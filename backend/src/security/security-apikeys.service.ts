@@ -1,53 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { createHash, randomBytes } from 'crypto';
+import {
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-
-/** Lifecycle state as the API reports it (revocation wins over expiry). */
-export type ApiKeyStatus = 'active' | 'expired' | 'revoked';
-
-/** Default API-key shape returned to the portal. */
-export interface ApiKeyView {
-  id: string;
-  tenant_id: string;
-  name: string;
-  key_prefix: string;
-  permissions: string[];
-  rate_limit: number;
-  expires_at?: string | null;
-  last_used_at?: string | null;
-  is_active: boolean;
-  /** Computed: 'expired' once expires_at has passed — is_active alone lied. */
-  status: ApiKeyStatus;
-  created_at: string;
-}
-
-/**
- * What the backend ACTUALLY enforces for tenant API keys — same
- * "state enforcement explicitly instead of letting the UI infer it" precedent
- * as security-enforcement.ts (SecurityEnforcementView).
- *
- * NO request path authenticates with an API key today: nothing reads
- * api_keys.key_hash outside this service, there is no x-api-key/ApiKey auth
- * strategy, and every route is guarded by SupabaseGuard (JWT). The issued
- * secrets therefore grant NOTHING, and scopes/rate-limit/expiry are metadata
- * until a consumer exists. A real implementation needs: (1) an ApiKeyGuard/
- * Passport strategy hashing the presented secret to api_keys.key_hash and
- * checking is_active + expires_at, (2) scope→route mapping, (3) a rate-limit
- * store keyed by key id, (4) last_used_at updates — plus explicit routes that
- * opt in to key auth.
- */
-export const API_KEY_ENFORCEMENT = {
-  authenticates_requests: false,
-  scopes_enforced: false,
-  rate_limit_enforced: false,
-  expiry_enforced: false,
-  notes: [
-    'API keys are issued and stored (hashed) but no endpoint accepts them for ' +
-      'authentication yet; all requests authenticate with a user JWT.',
-    'Scopes, rate limits and expiry are recorded and reported (see `status`) ' +
-      'but cannot take effect until key authentication exists.',
-  ],
-} as const;
+import {
+  API_KEY_ENFORCEMENT,
+  type ApiKeyPage,
+  apiKeyView,
+} from './security-apikey-view.helper';
+export { API_KEY_ENFORCEMENT } from './security-apikey-view.helper';
 
 /**
  * SecurityApiKeysService — tenant API-key management plus tenant security
@@ -68,54 +30,64 @@ export class SecurityApiKeysService {
   }
 
   /** List the tenant's API keys (never exposes the hash). */
-  async listKeys(userId: string): Promise<ApiKeyView[]> {
+  async listKeys(
+    userId: string,
+    cursor?: string,
+    limit = 50,
+  ): Promise<ApiKeyPage> {
     const tenantId = await this.tenantOf(userId);
-    if (!tenantId) return [];
-    const rows = await this.prisma.api_keys.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
-    return rows.map((r) => this.mapKey(r));
+    if (!tenantId) {
+      return {
+        items: [],
+        total: 0,
+        pageInfo: { hasMore: false, nextCursor: null },
+        enforcement: API_KEY_ENFORCEMENT,
+      };
+    }
+    const where = {
+      tenant_id: tenantId,
+      ...(cursor ? { id: { lt: cursor } } : {}),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.api_keys.findMany({
+        where,
+        orderBy: { id: 'desc' },
+        take: limit + 1,
+      }),
+      this.prisma.api_keys.count({ where: { tenant_id: tenantId } }),
+    ]);
+    const hasMore = rows.length > limit;
+    const visible = hasMore ? rows.slice(0, limit) : rows;
+    return {
+      items: visible.map(apiKeyView),
+      total,
+      pageInfo: {
+        hasMore,
+        nextCursor: hasMore ? (visible.at(-1)?.id ?? null) : null,
+      },
+      enforcement: API_KEY_ENFORCEMENT,
+    };
   }
 
-  /** Create a new API key, returning the one-time plaintext secret. */
+  /** Refuse issuance until a request path actually authenticates these keys. */
   async createKey(
     userId: string,
-    input: {
+    _input: {
       name: string;
       permissions: string[];
       rate_limit?: number;
       expires_at?: string;
     },
-  ): Promise<{
-    key: ApiKeyView;
-    secret: string;
-    enforcement: typeof API_KEY_ENFORCEMENT;
-  }> {
+  ): Promise<never> {
     const tenantId = await this.tenantOf(userId);
     if (!tenantId) throw new NotFoundException('Tenant context required');
 
-    const secret = `bp_${randomBytes(24).toString('hex')}`;
-    const key_hash = createHash('sha256').update(secret).digest('hex');
-    const key_prefix = secret.slice(0, 11);
-
-    const row = await this.prisma.api_keys.create({
-      data: {
-        tenant_id: tenantId,
-        name: input.name,
-        key_hash,
-        key_prefix,
-        scopes: input.permissions,
-        rate_limit_per_hour: input.rate_limit ?? 1000,
-        expires_at: input.expires_at ? new Date(input.expires_at) : null,
-        is_active: true,
-        created_by: userId,
-      },
+    throw new ServiceUnavailableException({
+      code: 'API_KEY_AUTHENTICATION_UNAVAILABLE',
+      message:
+        'API-key issuance is unavailable until request authentication and policy enforcement are implemented.',
+      enforcement: API_KEY_ENFORCEMENT,
     });
-    // The enforcement view rides along so the admin creating a key is told at
-    // that exact moment what the key does (and does not) control.
-    return { key: this.mapKey(row), secret, enforcement: API_KEY_ENFORCEMENT };
   }
 
   /** Soft-revoke a key (only within the caller's tenant). */
@@ -132,38 +104,5 @@ export class SecurityApiKeysService {
       data: { is_active: false },
     });
     return { success: true };
-  }
-
-  private mapKey(r: {
-    id: string;
-    tenant_id: string;
-    name: string;
-    key_prefix: string;
-    scopes: string[];
-    rate_limit_per_hour: number | null;
-    expires_at: Date | null;
-    last_used_at: Date | null;
-    is_active: boolean | null;
-    created_at: Date | null;
-  }): ApiKeyView {
-    const isActive = r.is_active ?? false;
-    // expires_at is @db.Timestamptz (an instant) — a plain now-comparison is
-    // correct. A key past its expiry must stop presenting as 'active': that
-    // was the one advertised control cheap enough to make truthful here.
-    const expired =
-      r.expires_at !== null && r.expires_at.getTime() <= Date.now();
-    return {
-      id: r.id,
-      tenant_id: r.tenant_id,
-      name: r.name,
-      key_prefix: r.key_prefix,
-      permissions: r.scopes ?? [],
-      rate_limit: r.rate_limit_per_hour ?? 1000,
-      expires_at: r.expires_at ? r.expires_at.toISOString() : null,
-      last_used_at: r.last_used_at ? r.last_used_at.toISOString() : null,
-      is_active: isActive,
-      status: !isActive ? 'revoked' : expired ? 'expired' : 'active',
-      created_at: r.created_at ? r.created_at.toISOString() : '',
-    };
   }
 }

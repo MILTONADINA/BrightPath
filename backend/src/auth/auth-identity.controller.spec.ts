@@ -18,7 +18,16 @@ import { RolesGuard } from './roles.guard';
  * userId) are interpolated into every query.
  */
 type RawCall = [TemplateStringsArray, ...unknown[]];
-const sqlText = (call: RawCall): string => Array.from(call[0]).join(' ');
+const sqlText = (call: RawCall | [unknown]): string => {
+  const query = call[0] as {
+    sql?: string | string[];
+    strings?: readonly string[];
+  };
+  if (typeof query?.sql === 'string') return query.sql;
+  if (Array.isArray(query?.sql)) return query.sql.join(' ');
+  if (query?.strings) return Array.from(query.strings).join(' ');
+  return Array.from(call[0] as TemplateStringsArray).join(' ');
+};
 const boundValues = (call: RawCall): unknown[] => call.slice(1);
 
 /**
@@ -158,13 +167,16 @@ describe('AuthIdentityController', () => {
 
   describe('setUsername', () => {
     it('UPDATEs the caller row (own user_id) without inserting when it exists', async () => {
-      txExecuteRaw.mockResolvedValueOnce(1); // UPDATE affected 1 row
+      txExecuteRaw.mockResolvedValueOnce(1).mockResolvedValueOnce(1);
       const res = await controller.setUsername(req, {
         username: 'Alice',
       } as never);
       expect(res).toEqual({ success: true });
-      expect(txExecuteRaw).toHaveBeenCalledTimes(1); // no INSERT fallback
-      const upd = txExecuteRaw.mock.calls[0] as RawCall;
+      expect(txExecuteRaw).toHaveBeenCalledTimes(2); // lock + UPDATE, no INSERT
+      expect(sqlText(txExecuteRaw.mock.calls[0] as [unknown])).toContain(
+        'pg_advisory_xact_lock',
+      );
+      const upd = txExecuteRaw.mock.calls[1] as RawCall;
       expect(sqlText(upd)).toContain('UPDATE user_identity');
       // keyed on the caller (u-1); canonical is lower-cased
       expect(boundValues(upd)).toContain('u-1');
@@ -174,13 +186,16 @@ describe('AuthIdentityController', () => {
     });
 
     it('INSERTs when no existing row (UPDATE affected 0)', async () => {
-      txExecuteRaw.mockResolvedValueOnce(0).mockResolvedValueOnce(1);
+      txExecuteRaw
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(1);
       const res = await controller.setUsername(req, {
         username: 'Bob',
       } as never);
       expect(res).toEqual({ success: true });
-      expect(txExecuteRaw).toHaveBeenCalledTimes(2);
-      const ins = txExecuteRaw.mock.calls[1] as RawCall;
+      expect(txExecuteRaw).toHaveBeenCalledTimes(3);
+      const ins = txExecuteRaw.mock.calls[2] as RawCall;
       expect(sqlText(ins)).toContain('INSERT INTO user_identity');
       expect(boundValues(ins)).toContain('u-1');
       expect(boundValues(ins)).toContain('t-1');

@@ -22,8 +22,11 @@ part 'update_assignment_dto.g.dart';
 /// * [dueDate] - Due date in ISO 8601 format
 /// * [totalPoints] - Total points (mapped to max_score)
 /// * [status] - Assignment status (e.g. draft, published)
+/// * [allowLateSubmission] - Whether submissions are accepted after the due date
+/// * [latePenaltyPercent] - Percentage penalty applied to late submissions (0-100)
 @BuiltValue()
-abstract class UpdateAssignmentDto implements Built<UpdateAssignmentDto, UpdateAssignmentDtoBuilder> {
+abstract class UpdateAssignmentDto
+    implements Built<UpdateAssignmentDto, UpdateAssignmentDtoBuilder> {
   /// Assignment title
   @BuiltValueField(wireName: r'title')
   String? get title;
@@ -68,20 +71,34 @@ abstract class UpdateAssignmentDto implements Built<UpdateAssignmentDto, UpdateA
   @BuiltValueField(wireName: r'status')
   String? get status;
 
+  /// Whether submissions are accepted after the due date
+  @BuiltValueField(wireName: r'allow_late_submission')
+  bool? get allowLateSubmission;
+
+  /// Percentage penalty applied to late submissions (0-100)
+  @BuiltValueField(wireName: r'late_penalty_percent')
+  num? get latePenaltyPercent;
+
   UpdateAssignmentDto._();
 
-  factory UpdateAssignmentDto([void updates(UpdateAssignmentDtoBuilder b)]) = _$UpdateAssignmentDto;
+  factory UpdateAssignmentDto([void updates(UpdateAssignmentDtoBuilder b)]) =
+      _$UpdateAssignmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateAssignmentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateAssignmentDto> get serializer => _$UpdateAssignmentDtoSerializer();
+  static Serializer<UpdateAssignmentDto> get serializer =>
+      _$UpdateAssignmentDtoSerializer();
 }
 
-class _$UpdateAssignmentDtoSerializer implements PrimitiveSerializer<UpdateAssignmentDto> {
+class _$UpdateAssignmentDtoSerializer
+    implements PrimitiveSerializer<UpdateAssignmentDto> {
   @override
-  final Iterable<Type> types = const [UpdateAssignmentDto, _$UpdateAssignmentDto];
+  final Iterable<Type> types = const [
+    UpdateAssignmentDto,
+    _$UpdateAssignmentDto,
+  ];
 
   @override
   final String wireName = r'UpdateAssignmentDto';
@@ -168,6 +185,20 @@ class _$UpdateAssignmentDtoSerializer implements PrimitiveSerializer<UpdateAssig
         specifiedType: const FullType(String),
       );
     }
+    if (object.allowLateSubmission != null) {
+      yield r'allow_late_submission';
+      yield serializers.serialize(
+        object.allowLateSubmission,
+        specifiedType: const FullType(bool),
+      );
+    }
+    if (object.latePenaltyPercent != null) {
+      yield r'late_penalty_percent';
+      yield serializers.serialize(
+        object.latePenaltyPercent,
+        specifiedType: const FullType(num),
+      );
+    }
   }
 
   @override
@@ -176,7 +207,11 @@ class _$UpdateAssignmentDtoSerializer implements PrimitiveSerializer<UpdateAssig
     UpdateAssignmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -192,81 +227,115 @@ class _$UpdateAssignmentDtoSerializer implements PrimitiveSerializer<UpdateAssig
       final value = serializedList[i + 1];
       switch (key) {
         case r'title':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.title = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'instructions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.instructions = valueDes;
           break;
         case r'assignment_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.assignmentType = valueDes;
           break;
         case r'course_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.courseId = valueDes;
           break;
         case r'class_section_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.classSectionId = valueDes;
           break;
         case r'subject_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.subjectId = valueDes;
           break;
         case r'term_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.termId = valueDes;
           break;
         case r'due_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.dueDate = valueDes;
           break;
         case r'total_points':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.totalPoints = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
+          break;
+        case r'allow_late_submission':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
+          result.allowLateSubmission = valueDes;
+          break;
+        case r'late_penalty_percent':
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
+          result.latePenaltyPercent = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -296,4 +365,3 @@ class _$UpdateAssignmentDtoSerializer implements PrimitiveSerializer<UpdateAssig
     return result.build();
   }
 }
-

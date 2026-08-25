@@ -247,15 +247,15 @@ describe('ProgramsService', () => {
         id: 'prog-1',
         program_name: 'BSc',
       });
-      const result = await service.findOne('prog-1', 'tenant-1');
+      const result = await service.findOne('prog-1', 'tenant-1', 'actor-1');
       expect(result.program_name).toBe('BSc');
     });
 
     it('should throw when not found', async () => {
       mockPrismaService.programs.findFirst.mockResolvedValue(null);
-      await expect(service.findOne('bad', 'tenant-1')).rejects.toThrow(
-        'Program not found',
-      );
+      await expect(
+        service.findOne('bad', 'tenant-1', 'actor-1'),
+      ).rejects.toThrow('Program not found');
     });
   });
 
@@ -335,7 +335,8 @@ describe('ProgramsService', () => {
       );
     }
 
-    const removeProgram = () => service.remove(PROGRAM_ID, TENANT_ID);
+    const removeProgram = () =>
+      service.remove(PROGRAM_ID, TENANT_ID, 'actor-1');
 
     // PRESERVATION. A program nothing depends on still deletes — the guard was
     // widened from 2 tables to the 4 the live DDL cascades, not turned into a
@@ -443,9 +444,9 @@ describe('ProgramsService', () => {
 
     it('should throw when not found', async () => {
       mockPrismaService.programs.findFirst.mockResolvedValue(null);
-      await expect(service.remove('bad', 'tenant-1')).rejects.toThrow(
-        'Program not found',
-      );
+      await expect(
+        service.remove('bad', 'tenant-1', 'actor-1'),
+      ).rejects.toThrow('Program not found');
     });
   });
 

@@ -48,7 +48,7 @@ const activeLoan = {
   due_date: '2099-04-30',
   returned_date: null,
   status: 'borrowed' as const,
-  fine_amount: 0,
+  fine_amount: '0.00',
   fine_paid: false,
   issued_by: 'lib1',
   created_at: '2026-04-01',

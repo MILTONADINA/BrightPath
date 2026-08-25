@@ -126,16 +126,63 @@ class _FakeApiClient extends ApiClient {
       );
     }
     final page = queryParameters?['page'] ?? 1;
-    final data = path == '/students' &&
-            page is int &&
-            studentPageResponses.containsKey(page)
-        ? studentPageResponses[page]
-        : getResponses[path];
+    final data = path.startsWith('/teacher/assessments/')
+        ? _assessmentRoster(path)
+        : path == '/students' &&
+                page is int &&
+                studentPageResponses.containsKey(page)
+            ? studentPageResponses[page]
+            : getResponses[path];
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
       data: data as T?,
     );
+  }
+
+  Map<String, dynamic> _assessmentRoster(String path) {
+    final assessmentId = path.split('/')[3];
+    final assessments = _rows(getResponses['/grades/assessments/list']);
+    final assessment = assessments.where((row) => row['id'] == assessmentId);
+    final termId = assessment.isEmpty ? null : assessment.first['term_id'];
+    final students = _rows(getResponses['/students']);
+    return {
+      'data': {
+        'students': [
+          for (final student in students)
+            {
+              ...student,
+              'student_id': student['student_id'] ?? student['id'],
+              'class_section_id':
+                  student['class_section_id'] ?? _sectionId(student, termId),
+            },
+        ],
+        'hasMore': false,
+        'nextCursor': null,
+      },
+    };
+  }
+
+  List<Map<String, dynamic>> _rows(dynamic body) {
+    dynamic rows = body;
+    if (rows is Map) rows = rows['data'];
+    if (rows is Map) rows = rows['data'];
+    if (rows is! List) return const [];
+    return [
+      for (final row in rows)
+        if (row is Map) Map<String, dynamic>.from(row),
+    ];
+  }
+
+  String? _sectionId(Map<String, dynamic> student, Object? termId) {
+    final enrollments = student['student_enrollments'];
+    if (enrollments is! List) return null;
+    final matching = enrollments.whereType<Map<String, dynamic>>().where(
+          (row) => termId == null || row['term_id'] == termId,
+        );
+    if (matching.isEmpty) return null;
+    final section = matching.first['class_sections'];
+    return section is Map ? section['id']?.toString() : null;
   }
 
   @override
@@ -621,7 +668,9 @@ void main() {
       expect(s.error, 'Failed to load existing grades');
       expect(s.entries, isEmpty);
       expect(
-          ctx.api.getCalls.where((call) => call.path == '/students'), isEmpty,);
+        ctx.api.getCalls.where((call) => call.path == '/students'),
+        isEmpty,
+      );
     });
 
     test('does nothing when no class has been selected', () async {
@@ -1252,6 +1301,10 @@ void main() {
         {'id': 'c1', 'name': 'Grade 5A'},
         {'id': 'c2', 'name': 'Grade 5B'},
       ];
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {'id': 'a1', 'name': 'A1', 'max_marks': 100, 'class_section_id': 'c1'},
+        {'id': 'a2', 'name': 'A2', 'max_marks': 100, 'class_section_id': 'c2'},
+      ];
 
       final classes = await ctx.container.read(gradeClassesProvider.future);
 
@@ -1267,6 +1320,9 @@ void main() {
           {'id': 'c9', 'name': 'Grade 6'},
         ],
       };
+      ctx.api.getResponses['/grades/assessments/list'] = [
+        {'id': 'a9', 'name': 'A9', 'max_marks': 100, 'class_section_id': 'c9'},
+      ];
 
       final classes = await ctx.container.read(gradeClassesProvider.future);
 

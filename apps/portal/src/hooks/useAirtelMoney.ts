@@ -14,7 +14,7 @@ export function useInitiateAirtelPayment() {
   return useMutation({
     // INV-MONEY-002: MobileMoneyInitiateDto.amount is @IsExactMoney — an exact
     // decimal string, never a JSON number.
-    mutationFn: async ({ invoiceId, phoneNumber, amount, currency = "UGX" }: { invoiceId: string; phoneNumber: string; amount: string; currency?: string }) => {
+    mutationFn: async ({ invoiceId, phoneNumber, amount }: { invoiceId: string; phoneNumber: string; amount: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "payments");
       // reference is the idempotency key the backend persists as
@@ -22,7 +22,9 @@ export function useInitiateAirtelPayment() {
       // webhook — must be present (DTO @IsNotEmpty) and stably unique.
       const reference = `airtel-${invoiceId}-${crypto.randomUUID()}`;
       const result = await financialApi.initiateAirtelPayment(invoiceId, phoneNumber, amount, reference);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "airtel_payment.initiated", entityType: "payment", details: { invoiceId, amount, phoneNumber: phoneNumber.slice(-4), currency } });
+      // The backend derives settlement currency from the invoice. Do not stamp
+      // a client default into the audit record and contradict the real charge.
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "airtel_payment.initiated", entityType: "payment", details: { invoiceId, amount, phoneNumber: phoneNumber.slice(-4) } });
       return result;
     },
     onSuccess: (data) => {

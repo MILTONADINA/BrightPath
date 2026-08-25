@@ -3,6 +3,7 @@ import { assertCanUpdateCalendarEvent } from './calendar-event-update-authz.help
 
 describe('assertCanUpdateCalendarEvent', () => {
   let prisma: { calendar_events: { findFirst: jest.Mock } };
+  const schoolScope = { tenantWide: false, organizationIds: ['school-1'] };
 
   beforeEach(() => {
     prisma = { calendar_events: { findFirst: jest.fn() } };
@@ -12,6 +13,8 @@ describe('assertCanUpdateCalendarEvent', () => {
     'rejects a %s rewriting a principal-created event',
     async (role) => {
       prisma.calendar_events.findFirst.mockResolvedValue({
+        id: 'institutional-event',
+        organization_id: 'school-1',
         created_by: 'principal-owner',
       });
 
@@ -20,14 +23,18 @@ describe('assertCanUpdateCalendarEvent', () => {
           prisma as never,
           'institutional-event',
           'tenant-1',
-          { userId: `${role}-attacker`, roles: [role] },
+          {
+            userId: `${role}-attacker`,
+            roles: [role],
+            organizationScope: schoolScope,
+          },
         ),
       ).rejects.toBeInstanceOf(ForbiddenException);
 
       expect(prisma.calendar_events.findFirst).toHaveBeenCalledTimes(1);
       expect(prisma.calendar_events.findFirst).toHaveBeenCalledWith({
         where: { id: 'institutional-event', tenant_id: 'tenant-1' },
-        select: { created_by: true },
+        select: { id: true, organization_id: true, created_by: true },
       });
     },
   );
@@ -36,6 +43,8 @@ describe('assertCanUpdateCalendarEvent', () => {
     'preserves a %s update to their own event',
     async (role) => {
       prisma.calendar_events.findFirst.mockResolvedValue({
+        id: 'owned-event',
+        organization_id: 'school-1',
         created_by: `${role}-owner`,
       });
 
@@ -44,30 +53,43 @@ describe('assertCanUpdateCalendarEvent', () => {
           prisma as never,
           'owned-event',
           'tenant-1',
-          { userId: `${role}-owner`, roles: [role] },
+          {
+            userId: `${role}-owner`,
+            roles: [role],
+            organizationScope: schoolScope,
+          },
         ),
       ).resolves.toBeUndefined();
 
       expect(prisma.calendar_events.findFirst).toHaveBeenCalledTimes(1);
       expect(prisma.calendar_events.findFirst.mock.calls[0][0]).toEqual({
         where: { id: 'owned-event', tenant_id: 'tenant-1' },
-        select: { created_by: true },
+        select: { id: true, organization_id: true, created_by: true },
       });
     },
   );
 
   it.each(['admin', 'school_admin', 'principal'] as const)(
-    'preserves tenant-wide edits for %s without an ownership lookup',
+    'preserves tenant-wide edits for %s after checking event school ownership',
     async (role) => {
+      prisma.calendar_events.findFirst.mockResolvedValue({
+        id: 'principal-institutional-event',
+        organization_id: 'school-1',
+        created_by: 'principal',
+      });
       await expect(
         assertCanUpdateCalendarEvent(
           prisma as never,
           'principal-institutional-event',
           'tenant-1',
-          { userId: `${role}-user`, roles: [role] },
+          {
+            userId: `${role}-user`,
+            roles: [role],
+            organizationScope: schoolScope,
+          },
         ),
       ).resolves.toBeUndefined();
-      expect(prisma.calendar_events.findFirst).toHaveBeenCalledTimes(0);
+      expect(prisma.calendar_events.findFirst).toHaveBeenCalledTimes(1);
     },
   );
 
@@ -79,7 +101,11 @@ describe('assertCanUpdateCalendarEvent', () => {
         prisma as never,
         'missing-event',
         'tenant-1',
-        { userId: 'teacher-owner', roles: ['teacher'] },
+        {
+          userId: 'teacher-owner',
+          roles: ['teacher'],
+          organizationScope: schoolScope,
+        },
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.calendar_events.findFirst).toHaveBeenCalledTimes(1);
@@ -94,8 +120,30 @@ describe('assertCanUpdateCalendarEvent', () => {
       assertCanUpdateCalendarEvent(prisma as never, 'owned-event', 'tenant-1', {
         userId: 'nurse-owner',
         roles: ['nurse'],
+        organizationScope: schoolScope,
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(prisma.calendar_events.findFirst).toHaveBeenCalledTimes(0);
+  });
+
+  it('rejects a school-A principal mutating a school-B event', async () => {
+    prisma.calendar_events.findFirst.mockResolvedValue({
+      id: 'school-b-event',
+      organization_id: 'school-b',
+      created_by: 'principal-b',
+    });
+
+    await expect(
+      assertCanUpdateCalendarEvent(
+        prisma as never,
+        'school-b-event',
+        'tenant-1',
+        {
+          userId: 'principal-a',
+          roles: ['principal'],
+          organizationScope: schoolScope,
+        },
+      ),
+    ).rejects.toThrow('Your role is not scoped to the event school');
   });
 });

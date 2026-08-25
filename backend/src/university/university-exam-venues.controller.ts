@@ -14,7 +14,6 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { UniversityExamVenuesService } from './university-exam-venues.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -24,6 +23,8 @@ import {
   CreateExamVenueDto,
 } from './dto/university-exams.dto';
 import { EXAM_ADMIN_ROLES } from './university-exams.roles';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 /**
  * Tertiary exam venues + invigilators. Split out of UniversityExamsController
@@ -42,8 +43,8 @@ export class UniversityExamVenuesController {
   @Roles(...EXAM_ADMIN_ROLES)
   @ApiOperation({ summary: 'List tertiary exam venues' })
   @ApiResponse({ status: 200, description: 'Venues returned' })
-  listVenues(@Req() req: Request) {
-    return this.venues.listVenues(req.user?.sub ?? '');
+  listVenues(@Req() req: RoleScopedRequest) {
+    return this.venues.listVenues(universityAuthorizationContext(req));
   }
 
   @Post('venues')
@@ -51,8 +52,8 @@ export class UniversityExamVenuesController {
   @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create a tertiary exam venue' })
   @ApiResponse({ status: 201, description: 'Venue created' })
-  createVenue(@Body() dto: CreateExamVenueDto, @Req() req: Request) {
-    return this.venues.createVenue(req.user?.sub ?? '', dto);
+  createVenue(@Body() dto: CreateExamVenueDto, @Req() req: RoleScopedRequest) {
+    return this.venues.createVenue(universityAuthorizationContext(req), dto);
   }
 
   // ---- Invigilators ----
@@ -64,8 +65,11 @@ export class UniversityExamVenuesController {
   @ApiResponse({ status: 409, description: 'Already assigned' })
   assignInvigilator(
     @Body() dto: AssignTertiaryInvigilatorDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.venues.assignInvigilator(req.user?.sub ?? '', dto);
+    return this.venues.assignInvigilator(
+      universityAuthorizationContext(req),
+      dto,
+    );
   }
 }

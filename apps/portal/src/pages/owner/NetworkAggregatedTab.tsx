@@ -24,11 +24,12 @@ import { formatCurrency } from "@/lib/utils";
 import { MeasuredGpa, MeasuredPercentText } from "@/components/owner/MeasuredMetric";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
+import { exactMoneyRatioPercent } from "@/lib/exact-money";
 
 export interface AggregatedReport {
   total_schools: number;
   total_students: number;
-  total_revenue: number;
+  total_revenue: string;
   avg_collection_rate: number;
   /** Denomination of total_revenue/revenue_trend; null when the API omits it. */
   currency?: string | null;
@@ -40,7 +41,7 @@ export interface AggregatedReport {
   avg_attendance_rate: number | null;
   avg_gpa: number | null;
   enrollment_trend: Array<{ month: string; count: number }>;
-  revenue_trend: Array<{ month: string; amount: number }>;
+  revenue_trend: Array<{ month: string; amount: string }>;
 }
 
 export interface AggregatedTabProps {
@@ -142,7 +143,7 @@ function TrendCard({
 }
 
 function ReportBody({ report, dateRange, onExport }: { report: AggregatedReport; dateRange: { start: string; end: string }; onExport: () => void }) {
-  const displayRevenue = (amount: number) =>
+  const displayRevenue = (amount: unknown) =>
     report.currency ? formatCurrency(amount, report.currency) : "Currency unavailable";
   const stats = [
     { label: "Total Schools", value: String(report.total_schools), icon: <BusinessIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} /> },
@@ -183,7 +184,9 @@ function ReportBody({ report, dateRange, onExport }: { report: AggregatedReport;
           description="Revenue over the last 6 months"
           rows={report.revenue_trend.map((item) => ({
             month: item.month,
-            ratio: item.amount / (report.total_revenue || 1),
+            ratio:
+              (exactMoneyRatioPercent(item.amount, report.total_revenue) ?? 0) /
+              100,
             display: displayRevenue(item.amount),
             width: 80,
           }))}

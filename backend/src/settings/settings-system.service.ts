@@ -1,7 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { mergeTenantSettings } from '../organization/tenant-settings-merge.helper';
+import {
+  isSupportedCurrencyCode,
+  normalizeCurrencyCode,
+} from '../common/iso-currency';
 
 /**
  * Write-side service for tenant-scoped system settings and the caller's own
@@ -77,9 +85,30 @@ export class SettingsSystemService {
     // save (taxConfig/calendar/...) is never clobbered. Scalars are direct.
     const tenant = await this.prisma.tenants.findUnique({
       where: { id: tenantId },
-      select: { id: true },
+      select: { id: true, currency: true },
     });
     if (!tenant) throw new NotFoundException('Tenant not found');
+
+    const currentCurrency = (tenant.currency ?? '').trim().toUpperCase();
+    const requestedCurrency =
+      data.currency === undefined
+        ? undefined
+        : normalizeCurrencyCode(data.currency);
+    if (requestedCurrency && !isSupportedCurrencyCode(requestedCurrency)) {
+      throw new BadRequestException(
+        'currency must be a supported ISO 4217 code',
+      );
+    }
+    if (requestedCurrency && requestedCurrency !== currentCurrency) {
+      const templates = await this.prisma.fee_structures.count({
+        where: { tenant_id: tenantId, deleted_at: null },
+      });
+      if (templates > 0) {
+        throw new BadRequestException(
+          'Currency cannot change while fee templates exist; archive and re-enter every template under the new denomination',
+        );
+      }
+    }
 
     if (data.settings !== undefined) {
       await mergeTenantSettings(this.prisma, tenantId, data.settings);
@@ -87,7 +116,7 @@ export class SettingsSystemService {
 
     const update: Prisma.tenantsUpdateInput = { updated_at: new Date() };
     if (data.timezone !== undefined) update.timezone = data.timezone;
-    if (data.currency !== undefined) update.currency = data.currency;
+    if (requestedCurrency !== undefined) update.currency = requestedCurrency;
     return this.prisma.tenants.update({
       where: { id: tenantId },
       data: update,

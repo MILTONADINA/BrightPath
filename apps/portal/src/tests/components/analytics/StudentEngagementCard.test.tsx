@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,14 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const engagementState = vi.hoisted(() => ({
+  data: undefined as unknown,
+  isLoading: true,
+  error: null as Error | null,
+}));
+
 vi.mock('@/hooks/useAdvancedAnalytics', () => ({
-  useStudentEngagement: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useStudentEngagement: () => ({ ...engagementState, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -45,8 +51,70 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('StudentEngagementCard', () => {
+  beforeEach(() => {
+    engagementState.data = undefined;
+    engagementState.isLoading = true;
+    engagementState.error = null;
+  });
+
   it('renders StudentEngagementCard without crashing', () => {
     const { container } = wrap(<StudentEngagementCard />);
     expect(container).toBeTruthy();
+  });
+
+  it('shows a failure instead of an empty engagement result', () => {
+    engagementState.isLoading = false;
+    engagementState.error = new Error('engagement failed');
+    wrap(<StudentEngagementCard />);
+    expect(screen.getByText('Student engagement unavailable')).toBeInTheDocument();
+  });
+
+  it('excludes unavailable participation from the measured headline', () => {
+    engagementState.isLoading = false;
+    engagementState.data = {
+      attendance: {
+        score: 93,
+        change: null,
+        trend: null,
+        description: 'Present 93/100 days',
+      },
+      submissions: {
+        score: 81,
+        change: null,
+        trend: null,
+        description: '20 graded records (avg 81%)',
+      },
+      participation: {
+        score: null,
+        change: null,
+        trend: null,
+        description: 'Participation data is unavailable',
+      },
+    };
+
+    wrap(<StudentEngagementCard />);
+
+    // (93 + 81) / 2 = 87. The absent participation metric must not be treated
+    // as a measured zero, which previously deflated the headline to 58.
+    expect(screen.getByText('87%')).toBeInTheDocument();
+    expect(screen.getByText('Participation')).toBeInTheDocument();
+    expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('58%')).toBeNull();
+    expect(screen.getAllByTestId('progress')).toHaveLength(2);
+    expect(screen.queryByTestId('badge')).toBeNull();
+  });
+
+  it('renders an explicit unavailable headline when no score can be measured', () => {
+    engagementState.isLoading = false;
+    engagementState.data = {
+      attendance: { score: null, change: null, trend: null, description: 'No attendance data available' },
+      submissions: { score: null, change: null, trend: null, description: 'No graded-work data available' },
+      participation: { score: null, change: null, trend: null, description: 'Participation data is unavailable' },
+    };
+
+    wrap(<StudentEngagementCard />);
+
+    expect(screen.getAllByText('Unavailable').length).toBeGreaterThanOrEqual(4);
+    expect(screen.getByText('No engagement metrics are available yet.')).toBeInTheDocument();
   });
 });

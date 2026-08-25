@@ -13,6 +13,10 @@ interface TenantSecretCandidate {
   secret: string;
 }
 
+export type StripeAccountProvenance =
+  | { source: "platform"; tenantId: null }
+  | { source: "tenant"; tenantId: string };
+
 const textEncoder = new TextEncoder();
 
 function decodeBase64(value: string): Uint8Array {
@@ -201,6 +205,61 @@ export async function resolveTenantStripeWebhookSecret(
   return typeof secret === "string" && secret.length > 0
     ? { tenantId, secret }
     : null;
+}
+
+/**
+ * Select the API credential for provider follow-ups from VERIFIED provenance.
+ * A tenant-authenticated event must never fall back to the platform account.
+ */
+export async function resolveStripeLifecycleAccountSecret(options: {
+  db: WebhookDb;
+  provenance: StripeAccountProvenance;
+  platformSecretKey?: string | null;
+  encryptionKey: string;
+}): Promise<string> {
+  if (options.provenance.source === "platform") {
+    if (!options.platformSecretKey) {
+      throw new StripeWebhookVerificationError(
+        "Platform Stripe lifecycle account is unavailable",
+        503,
+      );
+    }
+    return options.platformSecretKey;
+  }
+  const { data: row, error } = await options.db
+    .from("payment_gateway_settings")
+    .select("settings, is_active")
+    .eq("tenant_id", options.provenance.tenantId)
+    .eq("gateway", "stripe")
+    .maybeSingle();
+  if (error) {
+    throw new StripeWebhookVerificationError(
+      "Tenant Stripe lifecycle settings lookup failed",
+      503,
+    );
+  }
+  const encrypted = row?.is_active === true && row.settings &&
+      typeof row.settings === "object"
+    ? (row.settings as { _enc?: unknown })._enc
+    : null;
+  if (typeof encrypted !== "string" || !encrypted) {
+    throw new StripeWebhookVerificationError(
+      "Tenant Stripe lifecycle account is unavailable",
+      503,
+    );
+  }
+  const settings = await decryptGatewaySettingsForWebhook(
+    encrypted,
+    options.encryptionKey,
+  );
+  const secret = settings.secret_key;
+  if (typeof secret !== "string" || !secret) {
+    throw new StripeWebhookVerificationError(
+      "Tenant Stripe lifecycle account is unavailable",
+      503,
+    );
+  }
+  return secret;
 }
 
 export async function verifyStripeWebhookEvent<T>(options: {

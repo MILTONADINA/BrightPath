@@ -22,6 +22,7 @@ set -u
 
 cd "$(dirname "$0")/.." || { echo "FAIL: repo root not found"; exit 1; }
 BASELINE_FILE="backend/.assertion-free-spec-baseline"
+DETECTOR="scripts/count-assertion-free-specs.py"
 
 read_baseline() {
   python3 - "$1" <<'PY'
@@ -50,6 +51,7 @@ PY
 }
 
 if [ "${1:-}" = "--selftest" ]; then
+  python3 "$DETECTOR" --selftest || exit 1
   SELFTEST_DIR=$(mktemp -d) || exit 1
   trap 'rm -rf "$SELFTEST_DIR"' EXIT HUP INT TERM
   printf '# provenance\n  2498  \n# trailing note\n' > "$SELFTEST_DIR/valid"
@@ -71,45 +73,9 @@ if [ "${1:-}" = "--selftest" ]; then
   exit 0
 fi
 
-COUNT=$(python3 - <<'PY'
-import os, re, sys
-# Any binding, and a body that is empty OR contains nothing but comments.
-# The previous pattern required BOTH an underscore-prefixed binding and a
-# strictly whitespace-only body, so `catch (err) {}` and — far more common —
-# `catch (_) { /* expected to throw */ }` were invisible. 52 real
-# assertion-free blocks hid behind that, and the counter could be driven DOWN
-# simply by adding a comment to one.
-pat = re.compile(
-    r'catch\s*(?:\([^)]*\))?\s*\{\s*'
-    r'(?://[^\n]*\s*|/\*(?:[^*]|\*(?!/))*\*/\s*)*'
-    r'\}'
-)
-n = 0
-files_scanned = 0
-for root, _dirs, files in os.walk('backend/src'):
-    for f in files:
-        if not f.endswith('.spec.ts'):
-            continue
-        p = os.path.join(root, f)
-        try:
-            c = open(p, encoding='utf-8', errors='replace').read()
-        except OSError:
-            continue
-        files_scanned += 1
-        n += len(pat.findall(c))
-
-# A walk that finds nothing is indistinguishable from a clean tree: an empty
-# result would print 0, read as a massive improvement, and invite --update to
-# freeze the blind spot. The repo has well over a thousand backend spec files.
-if files_scanned < 800:
-    sys.stderr.write(
-        f'FAIL: scanned only {files_scanned} backend spec files (expected >= 800) — '
-        'the tree is missing or the pattern broke; an empty result is NOT a pass.\n'
-    )
-    sys.exit(1)
-print(n)
-PY
-)
+MIN_SPEC_FILES=800
+MIN_BLOCKS=2400
+COUNT=$(python3 "$DETECTOR" backend/src "$MIN_SPEC_FILES" "$MIN_BLOCKS") || exit 1
 
 case "$COUNT" in
   ''|*[!0-9]*)

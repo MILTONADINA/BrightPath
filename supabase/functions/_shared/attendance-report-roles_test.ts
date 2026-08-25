@@ -1,7 +1,10 @@
-import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
-  ATTENDANCE_REPORT_STAFF_ROLES,
+  assert,
+  assertEquals,
+} from "https://deno.land/std@0.224.0/assert/mod.ts";
+import {
   anyRoleHasAttendanceReportPrivilege,
+  ATTENDANCE_REPORT_STAFF_ROLES,
   hasAttendanceReportRole,
 } from "./attendance-report-roles.ts";
 import { getRoleLevel, MAX_INVITER_LEVEL } from "./invitation-roles.ts";
@@ -17,13 +20,15 @@ import { getRoleLevel, MAX_INVITER_LEVEL } from "./invitation-roles.ts";
  * URL. The capability now has ONE definition, and this suite pins it.
  */
 Deno.test("REGRESSION: money roles are denied even though they pass the old level gate", () => {
-  for (const role of [
-    "bursar",
-    "finance",
-    "finance_officer",
-    "accountant",
-    "university_bursar",
-  ]) {
+  for (
+    const role of [
+      "bursar",
+      "finance",
+      "finance_officer",
+      "accountant",
+      "university_bursar",
+    ]
+  ) {
     // Precondition: each of these DID pass the rank gate that was in place.
     assert(
       getRoleLevel(role) <= MAX_INVITER_LEVEL,
@@ -37,15 +42,17 @@ Deno.test("REGRESSION: money roles are denied even though they pass the old leve
 });
 
 Deno.test("REGRESSION: platform/vendor and co-curricular roles are denied", () => {
-  for (const role of [
-    "vendor",
-    "platform_admin",
-    "exam_officer",
-    "games_master",
-    "discipline_master",
-    "industrial_liaison",
-    "attachment_coordinator",
-  ]) {
+  for (
+    const role of [
+      "vendor",
+      "platform_admin",
+      "exam_officer",
+      "games_master",
+      "discipline_master",
+      "industrial_liaison",
+      "attachment_coordinator",
+    ]
+  ) {
     assert(!hasAttendanceReportRole(role), `${role} must be denied`);
   }
 });
@@ -53,31 +60,32 @@ Deno.test("REGRESSION: platform/vendor and co-curricular roles are denied", () =
 Deno.test("REGRESSION: the teaching tier gets no tenant-wide grant", () => {
   // Teachers mark attendance for their OWN classes; a blanket grant is the wrong
   // shape and belongs to a per-section assignment check.
-  for (const role of [
-    "teacher",
-    "class_teacher",
-    "professor",
-    "lecturer",
-    "instructor",
-    "tutorial_assistant",
-  ]) {
+  for (
+    const role of [
+      "teacher",
+      "class_teacher",
+      "professor",
+      "lecturer",
+      "instructor",
+      "tutorial_assistant",
+    ]
+  ) {
     assert(!hasAttendanceReportRole(role), `${role} must be denied`);
   }
 });
 
-Deno.test("PRESERVATION: leadership and academic-unit heads are allowed", () => {
-  for (const role of [
-    "owner",
-    "org_admin",
-    "admin",
-    "principal",
-    "deputy_principal",
-    "director_of_studies",
-    "registrar",
-    "dean",
-    "hod",
-    "program_coordinator",
-  ]) {
+Deno.test("PRESERVATION: organization-wide leadership is allowed", () => {
+  for (
+    const role of [
+      "owner",
+      "org_admin",
+      "admin",
+      "principal",
+      "deputy_principal",
+      "director_of_studies",
+      "registrar",
+    ]
+  ) {
     assert(hasAttendanceReportRole(role), `${role} must be allowed`);
   }
 });
@@ -85,22 +93,47 @@ Deno.test("PRESERVATION: leadership and academic-unit heads are allowed", () => 
 Deno.test("PRESERVATION: aliases resolve into the allowlist", () => {
   assertEquals(hasAttendanceReportRole("school_admin"), true);
   assertEquals(hasAttendanceReportRole("headmaster"), true);
-  assertEquals(hasAttendanceReportRole("head_of_department"), true);
+});
+
+Deno.test("academic-unit roles receive no organization-wide attendance grant", () => {
+  for (
+    const role of [
+      "dean",
+      "associate_dean",
+      "department_chair",
+      "hod",
+      "head_of_department",
+      "hod_tvet",
+      "program_coordinator",
+    ]
+  ) {
+    assert(
+      !hasAttendanceReportRole(role),
+      `${role} requires unit relationship scope`,
+    );
+  }
 });
 
 Deno.test("fails CLOSED for unknown, empty and null roles", () => {
   for (const role of ["", "  ", "not_a_role", null, undefined]) {
-    assert(!hasAttendanceReportRole(role as string), `${String(role)} must be denied`);
+    assert(
+      !hasAttendanceReportRole(role as string),
+      `${String(role)} must be denied`,
+    );
   }
 });
 
 Deno.test("a caller passes when ANY held role carries the mandate", () => {
   assert(
-    anyRoleHasAttendanceReportPrivilege([{ role: "bursar" }, { role: "principal" }]),
+    anyRoleHasAttendanceReportPrivilege([{ role: "bursar" }, {
+      role: "principal",
+    }]),
     "a principal who also holds bursar must still be allowed",
   );
   assert(
-    !anyRoleHasAttendanceReportPrivilege([{ role: "bursar" }, { role: "vendor" }]),
+    !anyRoleHasAttendanceReportPrivilege([{ role: "bursar" }, {
+      role: "vendor",
+    }]),
     "no held role carries the mandate -> denied",
   );
   assert(!anyRoleHasAttendanceReportPrivilege([]), "no roles -> denied");
@@ -109,16 +142,18 @@ Deno.test("a caller passes when ANY held role carries the mandate", () => {
 
 Deno.test("the allowlist contains no money, platform or teaching role", () => {
   // Guards against a future 'convenience' addition re-opening the leak.
-  for (const forbidden of [
-    "bursar",
-    "finance",
-    "accountant",
-    "vendor",
-    "platform_admin",
-    "teacher",
-    "professor",
-    "exam_officer",
-  ]) {
+  for (
+    const forbidden of [
+      "bursar",
+      "finance",
+      "accountant",
+      "vendor",
+      "platform_admin",
+      "teacher",
+      "professor",
+      "exam_officer",
+    ]
+  ) {
     assert(
       !ATTENDANCE_REPORT_STAFF_ROLES.has(forbidden),
       `${forbidden} must never be added to ATTENDANCE_REPORT_STAFF_ROLES`,
@@ -167,10 +202,12 @@ const codeOnly = (src: string) =>
   src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 Deno.test("neither attendance path gates on a hierarchy LEVEL", () => {
-  for (const f of [
-    "../get-attendance-report/authz.ts",
-    "../_shared/attendance-report-roles.ts",
-  ]) {
+  for (
+    const f of [
+      "../get-attendance-report/authz.ts",
+      "../_shared/attendance-report-roles.ts",
+    ]
+  ) {
     assert(
       !/getRoleLevel\([^)]*\)\s*<=\s*MAX_INVITER_LEVEL/.test(codeOnly(read(f))),
       `${f} must not gate a capability on an invitation RANK`,
@@ -187,7 +224,8 @@ Deno.test("the allowlist has exactly one definition", () => {
     "the canonical allowlist must live in _shared",
   );
   assert(
-    !/export const ATTENDANCE_REPORT_STAFF_ROLES:\s*ReadonlySet<string>\s*=\s*new Set/.test(local),
+    !/export const ATTENDANCE_REPORT_STAFF_ROLES:\s*ReadonlySet<string>\s*=\s*new Set/
+      .test(local),
     "get-attendance-report must re-export, never redefine, the allowlist",
   );
 });

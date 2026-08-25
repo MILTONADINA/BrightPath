@@ -23,6 +23,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { InitializeOrgDto } from './dto/initialize-org.dto';
 import { SkipRoles } from '../auth/skip-roles.decorator';
+import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
 
 interface AuthenticatedUser {
   sub: string;
@@ -39,6 +40,7 @@ export class OrganizationController {
   constructor(private readonly organizationService: OrganizationService) {}
 
   @Get('metrics')
+  @UseGuards(OrganizationTenantRootGuard)
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   @ApiOperation({ summary: 'Get organization metrics' })
   @ApiResponse({

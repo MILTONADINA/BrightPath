@@ -48,13 +48,6 @@ export const ATTENDANCE_REPORT_STAFF_ROLES: ReadonlySet<string> = new Set([
   "tvet_principal",
   "tvet_deputy",
   "tvet_registrar",
-  // Academic-unit heads (oversee their unit's classes)
-  "dean",
-  "associate_dean",
-  "department_chair",
-  "hod",
-  "hod_tvet",
-  "program_coordinator",
 ]);
 
 /**

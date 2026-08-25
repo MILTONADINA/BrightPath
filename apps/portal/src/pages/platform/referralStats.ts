@@ -2,16 +2,17 @@
 // from the partner + referral arrays the page already loads; switch to a
 // backend `/platform/referrals/stats` endpoint once one exists.
 
-import { normalizeReferralCurrency, roundMoney } from './referralPayout';
+import { normalizeReferralCurrency } from './referralPayout';
+import { sumExactMoney } from '@/lib/exact-money';
 
 export interface ReferralStatsInput {
   currency?: string | null;
   is_active?: boolean;
   status?: string;
-  total_earned?: number | null;
+  total_earned?: string | null;
   /** Settled out-of-band transfers recorded against the partner. */
-  total_paid?: number | null;
-  pending_payout?: number | null;
+  total_paid?: string | null;
+  pending_payout?: string | null;
 }
 
 export interface ReferralStats {
@@ -21,9 +22,9 @@ export interface ReferralStats {
   pendingReferrals: number;
   moneyByCurrency: Array<{
     currency: string;
-    totalEarned: number;
-    totalPaid: number;
-    pendingPayouts: number;
+    totalEarned: string;
+    totalPaid: string;
+    pendingPayouts: string;
   }>;
   currencyMissingPartners: number;
 }
@@ -32,7 +33,7 @@ export function computeReferralStats(
   partnersList: ReferralStatsInput[],
   referralsList: ReferralStatsInput[],
 ): ReferralStats {
-  const grouped = new Map<string, { totalEarned: number; totalPaid: number; pendingPayouts: number }>();
+  const grouped = new Map<string, { totalEarned: string; totalPaid: string; pendingPayouts: string }>();
   let currencyMissingPartners = 0;
   for (const partner of partnersList) {
     const currency = normalizeReferralCurrency(partner.currency);
@@ -40,10 +41,10 @@ export function computeReferralStats(
       currencyMissingPartners += 1;
       continue;
     }
-    const totals = grouped.get(currency) ?? { totalEarned: 0, totalPaid: 0, pendingPayouts: 0 };
-    totals.totalEarned = roundMoney(totals.totalEarned + (partner.total_earned || 0));
-    totals.totalPaid = roundMoney(totals.totalPaid + (partner.total_paid || 0));
-    totals.pendingPayouts = roundMoney(totals.pendingPayouts + (partner.pending_payout || 0));
+    const totals = grouped.get(currency) ?? { totalEarned: '0.00', totalPaid: '0.00', pendingPayouts: '0.00' };
+    totals.totalEarned = sumExactMoney([totals.totalEarned, partner.total_earned ?? '0.00'], 'referral earned');
+    totals.totalPaid = sumExactMoney([totals.totalPaid, partner.total_paid ?? '0.00'], 'referral paid');
+    totals.pendingPayouts = sumExactMoney([totals.pendingPayouts, partner.pending_payout ?? '0.00'], 'referral pending');
     grouped.set(currency, totals);
   }
 

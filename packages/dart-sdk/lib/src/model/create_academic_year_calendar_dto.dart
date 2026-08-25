@@ -18,7 +18,12 @@ part 'create_academic_year_calendar_dto.g.dart';
 /// * [endDate] - Academic year end date
 /// * [terms] - Terms within the academic year
 @BuiltValue()
-abstract class CreateAcademicYearCalendarDto implements Built<CreateAcademicYearCalendarDto, CreateAcademicYearCalendarDtoBuilder> {
+abstract class CreateAcademicYearCalendarDto
+    implements
+        Built<
+          CreateAcademicYearCalendarDto,
+          CreateAcademicYearCalendarDtoBuilder
+        > {
   /// Academic year name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -37,18 +42,25 @@ abstract class CreateAcademicYearCalendarDto implements Built<CreateAcademicYear
 
   CreateAcademicYearCalendarDto._();
 
-  factory CreateAcademicYearCalendarDto([void updates(CreateAcademicYearCalendarDtoBuilder b)]) = _$CreateAcademicYearCalendarDto;
+  factory CreateAcademicYearCalendarDto([
+    void updates(CreateAcademicYearCalendarDtoBuilder b),
+  ]) = _$CreateAcademicYearCalendarDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAcademicYearCalendarDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateAcademicYearCalendarDto> get serializer => _$CreateAcademicYearCalendarDtoSerializer();
+  static Serializer<CreateAcademicYearCalendarDto> get serializer =>
+      _$CreateAcademicYearCalendarDtoSerializer();
 }
 
-class _$CreateAcademicYearCalendarDtoSerializer implements PrimitiveSerializer<CreateAcademicYearCalendarDto> {
+class _$CreateAcademicYearCalendarDtoSerializer
+    implements PrimitiveSerializer<CreateAcademicYearCalendarDto> {
   @override
-  final Iterable<Type> types = const [CreateAcademicYearCalendarDto, _$CreateAcademicYearCalendarDto];
+  final Iterable<Type> types = const [
+    CreateAcademicYearCalendarDto,
+    _$CreateAcademicYearCalendarDto,
+  ];
 
   @override
   final String wireName = r'CreateAcademicYearCalendarDto';
@@ -77,7 +89,9 @@ class _$CreateAcademicYearCalendarDtoSerializer implements PrimitiveSerializer<C
       yield r'terms';
       yield serializers.serialize(
         object.terms,
-        specifiedType: const FullType(BuiltList, [FullType(AcademicYearTermDto)]),
+        specifiedType: const FullType(BuiltList, [
+          FullType(AcademicYearTermDto),
+        ]),
       );
     }
   }
@@ -88,7 +102,11 @@ class _$CreateAcademicYearCalendarDtoSerializer implements PrimitiveSerializer<C
     CreateAcademicYearCalendarDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -104,31 +122,41 @@ class _$CreateAcademicYearCalendarDtoSerializer implements PrimitiveSerializer<C
       final value = serializedList[i + 1];
       switch (key) {
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'startDate':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startDate = valueDes;
           break;
         case r'endDate':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endDate = valueDes;
           break;
         case r'terms':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(AcademicYearTermDto)]),
-          ) as BuiltList<AcademicYearTermDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(AcademicYearTermDto),
+                    ]),
+                  )
+                  as BuiltList<AcademicYearTermDto>;
           result.terms.replace(valueDes);
           break;
         default:
@@ -159,4 +187,3 @@ class _$CreateAcademicYearCalendarDtoSerializer implements PrimitiveSerializer<C
     return result.build();
   }
 }
-

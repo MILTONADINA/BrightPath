@@ -418,7 +418,7 @@ Each route/module is classified into its **primary surface** and **UX profile**:
 | `mpesa-webhook.ts` | Deleted from `src/lib/payments/` | Moved to edge function |
 | `supabase-query.ts` | Deleted from `src/lib/` | Direct Supabase access — removed |
 | `_refactor1.mjs` | Deleted | Utility script |
-| GraphQL server (`server/`) | `server/package.json` | Appears unused/experimental — evaluate for removal |
+| Legacy GraphQL/E2E server | Removed | Bypassed the canonical NestJS API and called Supabase business tables directly |
 
 ---
 

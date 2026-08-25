@@ -23,7 +23,8 @@ part 'create_program_dto.g.dart';
 /// * [admissionRequirements] - Admission requirements
 /// * [isActive] - Whether the program is active
 @BuiltValue()
-abstract class CreateProgramDto implements Built<CreateProgramDto, CreateProgramDtoBuilder> {
+abstract class CreateProgramDto
+    implements Built<CreateProgramDto, CreateProgramDtoBuilder> {
   /// Organization ID
   @BuiltValueField(wireName: r'organization_id')
   String? get organizationId;
@@ -70,17 +71,19 @@ abstract class CreateProgramDto implements Built<CreateProgramDto, CreateProgram
 
   CreateProgramDto._();
 
-  factory CreateProgramDto([void updates(CreateProgramDtoBuilder b)]) = _$CreateProgramDto;
+  factory CreateProgramDto([void updates(CreateProgramDtoBuilder b)]) =
+      _$CreateProgramDto;
 
   @BuiltValueHook(initializeBuilder: true)
-  static void _defaults(CreateProgramDtoBuilder b) => b
-      ..isActive = true;
+  static void _defaults(CreateProgramDtoBuilder b) => b..isActive = true;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateProgramDto> get serializer => _$CreateProgramDtoSerializer();
+  static Serializer<CreateProgramDto> get serializer =>
+      _$CreateProgramDtoSerializer();
 }
 
-class _$CreateProgramDtoSerializer implements PrimitiveSerializer<CreateProgramDto> {
+class _$CreateProgramDtoSerializer
+    implements PrimitiveSerializer<CreateProgramDto> {
   @override
   final Iterable<Type> types = const [CreateProgramDto, _$CreateProgramDto];
 
@@ -169,7 +172,11 @@ class _$CreateProgramDtoSerializer implements PrimitiveSerializer<CreateProgramD
     CreateProgramDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -185,80 +192,96 @@ class _$CreateProgramDtoSerializer implements PrimitiveSerializer<CreateProgramD
       final value = serializedList[i + 1];
       switch (key) {
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'program_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.programCode = valueDes;
           break;
         case r'program_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.programName = valueDes;
           break;
         case r'program_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.programType = valueDes;
           break;
         case r'faculty':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.faculty = valueDes;
           break;
         case r'department':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.department = valueDes;
           break;
         case r'duration_years':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.durationYears = valueDes;
           break;
         case r'credit_hours_required':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.creditHoursRequired = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'admission_requirements':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.admissionRequirements = valueDes;
           break;
         case r'is_active':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isActive = valueDes;
           break;
         default:
@@ -289,4 +312,3 @@ class _$CreateProgramDtoSerializer implements PrimitiveSerializer<CreateProgramD
     return result.build();
   }
 }
-

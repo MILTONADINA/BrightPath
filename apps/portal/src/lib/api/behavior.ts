@@ -35,6 +35,11 @@ export interface HousePoint {
   created_at: string;
 }
 
+export interface HouseLeaderboardEntry {
+  house: House;
+  totalPoints: number;
+}
+
 export interface BehaviorIncident {
   id: string;
   tenant_id: string;
@@ -59,6 +64,17 @@ export interface BehaviorIncident {
   status: 'reported' | 'investigating' | 'resolved' | 'escalated';
   created_at: string;
   updated_at: string;
+  students?: {
+    id: string;
+    first_name: string;
+    last_name: string;
+    admission_number: string;
+  } | null;
+  users?: {
+    id: string;
+    first_name: string;
+    last_name: string;
+  } | null;
 }
 
 export interface DisciplineAction {
@@ -139,8 +155,10 @@ export async function awardHousePoints(input: {
   return data;
 }
 
-export async function getHousePointsLeaderboard(academicYearId?: string) {
-  const { data } = await backendApi.get<Record<string, number>>(
+export async function getHousePointsLeaderboard(
+  academicYearId?: string,
+): Promise<HouseLeaderboardEntry[]> {
+  const { data } = await backendApi.get<HouseLeaderboardEntry[]>(
     '/activities/houses/leaderboard',
     { params: academicYearId ? { academicYearId } : undefined }
   );
@@ -181,8 +199,8 @@ export async function fetchBehaviorIncidents(params: {
   severity?: BehaviorIncident['severity'];
   startDate?: string;
   endDate?: string;
-}) {
-  const { data } = await backendApi.get('/disciplinary/incidents', { params });
+}): Promise<BehaviorIncident[]> {
+  const { data } = await backendApi.get<BehaviorIncident[]>('/disciplinary/incidents', { params });
   return data;
 }
 

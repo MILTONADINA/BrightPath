@@ -44,7 +44,7 @@ const getWaveStatusIcon = (status: string) => {
 };
 
 const PlatformDeployments = () => {
-  const { data: deployments, isLoading, error } = useDeployments();
+  const { data: deployments, isLoading, error, refetch } = useDeployments();
 
   if (isLoading) {
     return (
@@ -58,8 +58,9 @@ const PlatformDeployments = () => {
     return (
       <ErrorState
         error={error}
-        title="Failed to load deployments"
-        message="Please try again or contact support."
+        title="Deployment history unavailable"
+        message="No authoritative deployment provider is currently available."
+        retry={() => void refetch()}
       />
     );
   }

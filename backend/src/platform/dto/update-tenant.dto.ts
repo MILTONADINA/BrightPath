@@ -6,6 +6,7 @@ import {
   MaxLength,
   IsIn,
   IsUUID,
+  IsObject,
 } from 'class-validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
 
@@ -79,6 +80,18 @@ export class UpsertSubscriptionPlanDto {
   @IsOptional()
   @IsExactMoney({ min: '0', max: '10000000' })
   yearly_price?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Authoritative feature grants (true = unlimited, positive integer = capped)',
+    type: 'object',
+    additionalProperties: {
+      oneOf: [{ type: 'boolean' }, { type: 'integer', minimum: 0 }],
+    },
+  })
+  @IsOptional()
+  @IsObject()
+  features?: Record<string, boolean | number>;
 }
 
 export class UpdateSupportTicketDto {

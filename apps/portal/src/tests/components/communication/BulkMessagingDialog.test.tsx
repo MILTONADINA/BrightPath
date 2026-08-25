@@ -87,9 +87,10 @@ describe('BulkMessagingDialog', () => {
 
   it('does not render channel selection (backend broadcast has no channel field)', () => {
     wrap(<BulkMessagingDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.queryByTestId('checkbox-email')).toBeNull();
-    expect(screen.queryByTestId('checkbox-sms')).toBeNull();
-    expect(screen.queryByTestId('checkbox-whatsapp')).toBeNull();
+    // A role query observes the real rendered control. The removed test-id
+    // assertions could never fail after their test-authored checkbox mock was
+    // deleted, even if production checkboxes were restored.
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
     expect(screen.queryByText('Communication Channels')).toBeNull();
     expect(screen.queryByText(/Messages will be sent via/)).toBeNull();
   });

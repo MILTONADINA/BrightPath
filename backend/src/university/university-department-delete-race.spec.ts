@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UniversityDepartmentsService } from './university-departments.service';
+import { universityTestContext } from './university-test-context.spec-helper';
 
 function deferred() {
   let resolve!: () => void;
@@ -21,6 +22,7 @@ function deferred() {
 describe('department delete / programme creation serialization', () => {
   const DEPARTMENT = '11111111-1111-4111-8111-111111111111';
   const TENANT = '22222222-2222-4222-8222-222222222222';
+  const CONTEXT = universityTestContext(TENANT);
   const OTHER_TENANT = '99999999-9999-4999-8999-999999999999';
   // Tagged so a programme resurrected from any other source cannot pass for it.
   const PROGRAM_NAME = 'PROGRAM-WRITER-P-SAVED';
@@ -158,7 +160,7 @@ describe('department delete / programme creation serialization', () => {
     const db = statefulPrisma();
 
     const [deleted, created] = await Promise.allSettled([
-      db.service.deleteDepartment(TENANT, DEPARTMENT),
+      db.service.deleteDepartment(CONTEXT, DEPARTMENT),
       db.concurrentProgram(),
     ]);
 
@@ -182,7 +184,7 @@ describe('department delete / programme creation serialization', () => {
   it('runs the counts and the delete inside ONE locking transaction', async () => {
     const db = statefulPrisma();
 
-    await db.service.deleteDepartment(TENANT, DEPARTMENT);
+    await db.service.deleteDepartment(CONTEXT, DEPARTMENT);
 
     expect(db.prisma.$transaction as jest.Mock).toHaveBeenCalledTimes(1);
     // The guard must be taken under SELECT ... FOR UPDATE, tenant-scoped.
@@ -196,7 +198,7 @@ describe('department delete / programme creation serialization', () => {
   it('deletes an empty department on the uncontended happy path', async () => {
     const db = statefulPrisma();
 
-    const result = await db.service.deleteDepartment(TENANT, DEPARTMENT);
+    const result = await db.service.deleteDepartment(CONTEXT, DEPARTMENT);
 
     expect(result).toEqual({
       success: true,
@@ -219,10 +221,10 @@ describe('department delete / programme creation serialization', () => {
     });
 
     await expect(
-      db.service.deleteDepartment(TENANT, DEPARTMENT),
+      db.service.deleteDepartment(CONTEXT, DEPARTMENT),
     ).rejects.toThrow(ConflictException);
     await expect(
-      db.service.deleteDepartment(TENANT, DEPARTMENT),
+      db.service.deleteDepartment(CONTEXT, DEPARTMENT),
       // The operator-facing counts must survive the move into the transaction.
     ).rejects.toThrow(
       'Cannot delete department with 2 programs and 0 courses. Remove them first.',
@@ -240,7 +242,7 @@ describe('department delete / programme creation serialization', () => {
     });
 
     await expect(
-      db.service.deleteDepartment(TENANT, DEPARTMENT),
+      db.service.deleteDepartment(CONTEXT, DEPARTMENT),
     ).rejects.toThrow(
       'Cannot delete department with 0 programs and 1 courses. Remove them first.',
     );
@@ -255,7 +257,10 @@ describe('department delete / programme creation serialization', () => {
     const db = statefulPrisma();
 
     await expect(
-      db.service.deleteDepartment(OTHER_TENANT, DEPARTMENT),
+      db.service.deleteDepartment(
+        universityTestContext(OTHER_TENANT),
+        DEPARTMENT,
+      ),
     ).rejects.toThrow(NotFoundException);
     expect(db.departmentExists()).toBe(true);
     expect(

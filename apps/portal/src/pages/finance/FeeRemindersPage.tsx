@@ -43,8 +43,10 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFeeRemindersData } from "@/hooks/useFeeRemindersData";
 import { ReminderRuleDialog } from "@/components/finance/ReminderRuleDialog";
+import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 import { FeeRemindersLogsTab } from "./FeeRemindersLogsTab";
 import { FeesSummaryStats } from "./FeesSummaryStats";
+import { FeeRemindersReadState } from "./fee-reminders-read-state-helper";
 
 const Phone = ChatIcon;
 const Mail = ChatIcon;
@@ -60,6 +62,9 @@ export default function FeeRemindersPage() {
   const {
     rules,
     rulesLoading,
+    isLoading,
+    error,
+    refetch,
     templates,
     stats,
     logs,
@@ -80,6 +85,13 @@ export default function FeeRemindersPage() {
     handleDeleteRule,
   } = useFeeRemindersData();
 
+  const readState = FeeRemindersReadState({
+    isLoading,
+    error,
+    retry: () => void refetch(),
+  });
+  if (readState) return readState;
+
   return (
     <Box sx={{ maxWidth: 'lg', mx: 'auto', px: 2, py: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <div>
@@ -89,7 +101,6 @@ export default function FeeRemindersPage() {
         </Box>
       </div>
 
-      {/* Stats Cards */}
       <FeesSummaryStats stats={stats} />
 
       <Tabs defaultValue="rules" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -220,7 +231,9 @@ export default function FeeRemindersPage() {
                         <SelectContent>
                           <SelectItem value="sms">SMS</SelectItem>
                           <SelectItem value="email">Email</SelectItem>
-                          <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                          <SelectItem value="whatsapp" disabled={!WHATSAPP_CAPABILITY.available}>
+                            WhatsApp (Unavailable)
+                          </SelectItem>
                         </SelectContent>
                       </Select>
                     </Box>

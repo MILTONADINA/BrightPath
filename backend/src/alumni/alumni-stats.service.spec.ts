@@ -3,6 +3,7 @@ import { AlumniStatsService } from './alumni-stats.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const TENANT = 't-1';
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
 
 describe('AlumniStatsService', () => {
   let service: AlumniStatsService;
@@ -23,6 +24,16 @@ describe('AlumniStatsService', () => {
       ],
     }).compile();
     service = module.get(AlumniStatsService);
+    const getStatistics = service.getStatistics.bind(service);
+    service.getStatistics = ((tenantId, scope = TENANT_WIDE) =>
+      getStatistics(tenantId, scope)) as AlumniStatsService['getStatistics'];
+    const getDonationStats = service.getDonationStats.bind(service);
+    service.getDonationStats = ((tenantId, year, scope = TENANT_WIDE) =>
+      getDonationStats(
+        tenantId,
+        year,
+        scope,
+      )) as AlumniStatsService['getDonationStats'];
   });
 
   afterEach(() => jest.clearAllMocks());

@@ -32,6 +32,7 @@ export interface ClassFkInput {
 export async function assertClassFksInTenant(
   prisma: PrismaService,
   tenantId: string,
+  organizationId: string,
   fks: ClassFkInput,
 ): Promise<void> {
   const checks: Promise<void>[] = [];
@@ -48,6 +49,7 @@ export async function assertClassFksInTenant(
         where: {
           id: fks.class_teacher_id,
           tenant_id: tenantId,
+          organization_id: organizationId,
           deleted_at: null,
         },
         select: { id: true },
@@ -65,7 +67,11 @@ export async function assertClassFksInTenant(
   if (fks.grade_level_id)
     requireRow(
       prisma.grade_levels.findFirst({
-        where: { id: fks.grade_level_id, tenant_id: tenantId },
+        where: {
+          id: fks.grade_level_id,
+          tenant_id: tenantId,
+          OR: [{ organization_id: organizationId }, { organization_id: null }],
+        },
         select: { id: true },
       }),
       'Grade level not found',

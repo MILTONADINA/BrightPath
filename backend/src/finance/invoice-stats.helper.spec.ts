@@ -57,7 +57,10 @@ describe('computeInvoiceStats — per-currency aggregate', () => {
     const aggWhere = prisma.invoices.aggregate.mock.calls[0][0].where;
     // A non-default currency matches that code EXACTLY — a USD or KES row must
     // not fall into an NGN tenant's total.
-    expect(aggWhere.currency).toBe('NGN');
+    expect(aggWhere.currency).toEqual({
+      equals: 'NGN',
+      mode: 'insensitive',
+    });
     expect(aggWhere.OR).toBeUndefined();
     expect(aggWhere.tenant_id).toBe(TENANT);
   });
@@ -68,7 +71,10 @@ describe('computeInvoiceStats — per-currency aggregate', () => {
     await computeInvoiceStats(prisma, TENANT);
 
     const aggWhere = prisma.invoices.aggregate.mock.calls[0][0].where;
-    expect(aggWhere.OR).toEqual([{ currency: 'KES' }, { currency: null }]);
+    expect(aggWhere.OR).toEqual([
+      { currency: { equals: 'KES', mode: 'insensitive' } },
+      { currency: null },
+    ]);
   });
 
   it('falls back to the platform default currency when the tenant row has none', async () => {
@@ -86,7 +92,10 @@ describe('computeInvoiceStats — per-currency aggregate', () => {
 
     expect(prisma.invoices.count).toHaveBeenCalledTimes(3);
     for (const call of prisma.invoices.count.mock.calls) {
-      expect(call[0].where.currency).toBe('USD');
+      expect(call[0].where.currency).toEqual({
+        equals: 'USD',
+        mode: 'insensitive',
+      });
     }
     expect(stats.paidCount).toBe(4);
     expect(stats.pendingCount).toBe(3);
@@ -124,7 +133,19 @@ describe('computeInvoiceStats — per-currency aggregate', () => {
     for (const [args] of calls) {
       expect(args.where).toMatchObject({
         tenant_id: TENANT,
-        organization_id: 'school-a',
+        AND: [
+          {
+            OR: [
+              { organization_id: { in: ['school-a'] } },
+              {
+                organization_id: null,
+                students: {
+                  is: { organization_id: { in: ['school-a'] } },
+                },
+              },
+            ],
+          },
+        ],
         issue_date: {
           gte: new Date('2026-03-01T00:00:00.000Z'),
           lte: new Date('2026-03-31T00:00:00.000Z'),

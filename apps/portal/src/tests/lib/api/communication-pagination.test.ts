@@ -7,6 +7,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 import {
+  fetchCommunicationManagementPage,
   fetchAllCommunicationTemplates,
   fetchAllPendingMessageApprovals,
 } from '@/lib/api/communication/list-pages';
@@ -16,31 +17,46 @@ describe('communication aggregate pagination', () => {
     mockGet.mockReset();
   });
 
+  it('preserves the management cursor for the visible load-more action', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: [{ id: 'communication-50' }],
+        meta: { total: 51, limit: 50, hasMore: true, nextCursor: 'communication-page-2' },
+      })
+      .mockResolvedValueOnce({
+        data: [{ id: 'communication-51' }],
+        meta: { total: 51, limit: 50, hasMore: false, nextCursor: null },
+      });
+
+    const first = await fetchCommunicationManagementPage(50);
+    const second = await fetchCommunicationManagementPage(50, first.meta.nextCursor ?? undefined);
+
+    expect(second.data).toEqual([{ id: 'communication-51' }]);
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/communications/pages', {
+      params: { limit: 50, after: 'communication-page-2' },
+    });
+  });
+
   it('returns all 201 uniquely tagged templates beyond the old 200-row cap', async () => {
-    mockGet.mockImplementation(
-      (_path: string, config: { params: { after?: string } }) => {
-        if (!config) throw new Error(`missing config for ${_path}`);
-        const start = config.params.after
-          ? Number(config.params.after.split('-').at(-1))
-          : 0;
-        const count = Math.min(100, 201 - start);
-        return Promise.resolve({
-          data: {
-            data: Array.from({ length: count }, (_, index) => ({
-              id: `template-${start + index + 1}`,
-              template_name: `Template ${start + index + 1}`,
-            })),
-            meta: {
-              total: 201,
-              limit: 100,
-              hasMore: start + count < 201,
-              nextCursor:
-                start + count < 201 ? `after-template-${start + count}` : null,
-            },
+    mockGet.mockImplementation((_path: string, config: { params: { after?: string } }) => {
+      if (!config) throw new Error(`missing config for ${_path}`);
+      const start = config.params.after ? Number(config.params.after.split('-').at(-1)) : 0;
+      const count = Math.min(100, 201 - start);
+      return Promise.resolve({
+        data: {
+          data: Array.from({ length: count }, (_, index) => ({
+            id: `template-${start + index + 1}`,
+            template_name: `Template ${start + index + 1}`,
+          })),
+          meta: {
+            total: 201,
+            limit: 100,
+            hasMore: start + count < 201,
+            nextCursor: start + count < 201 ? `after-template-${start + count}` : null,
           },
-        });
-      },
-    );
+        },
+      });
+    });
 
     const rows = await fetchAllCommunicationTemplates<{ id: string }>();
 
@@ -83,27 +99,25 @@ describe('communication aggregate pagination', () => {
   });
 
   it('returns all 101 uniquely tagged pending approvals beyond the old cap', async () => {
-    mockGet.mockImplementation(
-      (_path: string, config: { params: { after?: string } }) => {
-        if (!config) throw new Error(`missing config for ${_path}`);
-        const start = config.params.after ? 100 : 0;
-        const count = start === 0 ? 100 : 1;
-        return Promise.resolve({
-          data: {
-            data: Array.from({ length: count }, (_, index) => ({
-              id: `pending-${start + index + 1}`,
-              status: 'pending',
-            })),
-            meta: {
-              total: 101,
-              limit: 100,
-              hasMore: start === 0,
-              nextCursor: start === 0 ? 'after-pending-100' : null,
-            },
+    mockGet.mockImplementation((_path: string, config: { params: { after?: string } }) => {
+      if (!config) throw new Error(`missing config for ${_path}`);
+      const start = config.params.after ? 100 : 0;
+      const count = start === 0 ? 100 : 1;
+      return Promise.resolve({
+        data: {
+          data: Array.from({ length: count }, (_, index) => ({
+            id: `pending-${start + index + 1}`,
+            status: 'pending',
+          })),
+          meta: {
+            total: 101,
+            limit: 100,
+            hasMore: start === 0,
+            nextCursor: start === 0 ? 'after-pending-100' : null,
           },
-        });
-      },
-    );
+        },
+      });
+    });
 
     const rows = await fetchAllPendingMessageApprovals<{
       id: string;

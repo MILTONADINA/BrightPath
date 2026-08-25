@@ -32,6 +32,18 @@ import sys
 GLOB_CHARS = "*?["
 QUOTED = re.compile(r"""["']([^"']+)["']""")
 
+# Measured from the rule-filtered Semgrep report, not from filesystem totals.
+# Each root has its own ratchet so a large sibling cannot conceal a shrunken or
+# misconfigured surface. Floors sit below the 2026-08-25 counts
+# (marketing=22, portal=2774, prisma=2, backend=3703, edge=469).
+ROOT_SCAN_FLOORS = {
+    "apps/marketing/src": 15,
+    "apps/portal/src": 2500,
+    "backend/prisma": 2,
+    "backend/src": 3000,
+    "supabase/functions": 350,
+}
+
 
 def _indent(line: str) -> int:
     return len(line) - len(line.lstrip())
@@ -120,6 +132,26 @@ def unscanned_roots(roots: list[str], scanned: list[str]) -> list[str]:
     ]
 
 
+def underscanned_roots(
+    roots: list[str],
+    scanned: list[str],
+    floors: dict[str, int] | None = None,
+) -> list[tuple[str, int, int]]:
+    """Return each root whose own scanned count is below its floor."""
+    effective_floors = ROOT_SCAN_FLOORS if floors is None else floors
+    failures = []
+    for root in roots:
+        seen = sum(
+            1
+            for path in scanned
+            if path == root or path.startswith(f"{root}/")
+        )
+        floor = effective_floors.get(root, 1)
+        if seen < floor:
+            failures.append((root, seen, floor))
+    return failures
+
+
 SELFTEST_CONFIG = """
 rules:
   - id: flow-style
@@ -177,12 +209,21 @@ def selftest() -> int:
     # A prefix that is not a path boundary is not coverage.
     if unscanned_roots(["backend/srcx"], scanned) != ["backend/srcx"]:
         failures.append("a non-boundary prefix was treated as coverage")
+    numeric_shortfalls = underscanned_roots(
+        ["backend/src", "apps/portal/src"],
+        ["backend/src/a.ts", "backend/src/b.ts", "apps/portal/src/a.tsx"],
+        {"backend/src": 2, "apps/portal/src": 2},
+    )
+    if numeric_shortfalls != [("apps/portal/src", 1, 2)]:
+        failures.append(
+            f"a shrunken nonempty root escaped its numeric floor: {numeric_shortfalls}"
+        )
 
     if failures:
         for failure in failures:
             print(f"FAIL selftest: {failure}")
         return 1
-    print("PASS: semgrep target-root derivation selftest (11 cases)")
+    print("PASS: semgrep target-root derivation selftest (12 cases)")
     return 0
 
 
@@ -202,18 +243,27 @@ def assert_scanned(report_path: str, roots: list[str]) -> int:
             "cannot be established, so zero findings prove nothing."
         )
         return 1
-    missing = unscanned_roots(roots, scanned)
-    if missing:
+    shortfalls = underscanned_roots(roots, scanned)
+    if shortfalls:
         print(
-            "FAIL: semgrep scanned 0 files under: "
-            + ", ".join(missing)
-            + ". A rule's paths.include names each of these, so a root that "
-            "contributes nothing means no rule can parse it (wrong `languages:`) "
-            "or the tree moved — either way the gate reports clean over an "
-            "unread surface."
+            "FAIL: Semgrep's per-root scan floor failed; a healthy sibling "
+            "cannot absorb a missing or shrunken surface:"
         )
+        for root, seen, floor in shortfalls:
+            print(f"  {root}: scanned {seen}, floor {floor}")
         return 1
-    print("semgrep roots scanned: " + ", ".join(sorted(roots)))
+    counts = {
+        root: sum(
+            1
+            for path in scanned
+            if path == root or path.startswith(f"{root}/")
+        )
+        for root in roots
+    }
+    print(
+        "semgrep roots scanned: "
+        + ", ".join(f"{root}={counts[root]}" for root in sorted(roots))
+    )
     return 0
 
 

@@ -66,7 +66,7 @@ describe('api/counseling', () => {
     mockGet.mockResolvedValue({ data: [sampleSession] });
     const result = await fetchCounselingSessions({ studentId: 's1', status: 'completed' });
     expect(mockGet).toHaveBeenCalledWith('/counseling/sessions', {
-      params: { studentId: 's1', status: 'completed' },
+      params: { studentId: 's1', status: 'completed', limit: 100 },
     });
     expect(result).toHaveLength(1);
     expect(result[0].session_type).toBe('academic');
@@ -75,7 +75,9 @@ describe('api/counseling', () => {
   it('fetchCounselingSessions without filters', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchCounselingSessions();
-    expect(mockGet).toHaveBeenCalledWith('/counseling/sessions', { params: undefined });
+    expect(mockGet).toHaveBeenCalledWith('/counseling/sessions', {
+      params: { limit: 100 },
+    });
   });
 
   it('fetchStudentCounselingHistory calls GET /counseling/students/:id/history', async () => {
@@ -110,14 +112,45 @@ describe('api/counseling', () => {
     const result = await fetchStudentCounselingHistory('student-W008');
 
     expect(result).not.toHaveLength(0);
-    expect(result.map(({ id }) => id)).toEqual([
-      'page-tag-W008-100',
-      'page-tag-W008-101',
-    ]);
-    expect(mockGet).toHaveBeenNthCalledWith(
-      2,
-      '/counseling/students/student-W008/history',
-      { params: { cursor: 'page-tag-W008-100' } },
+    expect(result.map(({ id }) => id)).toEqual(['page-tag-W008-100', 'page-tag-W008-101']);
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/counseling/students/student-W008/history', {
+      params: { limit: 100, cursor: 'page-tag-W008-100' },
+    });
+  });
+
+  it('rejects a repeated counseling cursor instead of returning a partial history', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ ...sampleSession, id: 'page-1' }],
+          meta: { hasMore: true, nextCursor: 'stuck-cursor' },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ ...sampleSession, id: 'page-2' }],
+          meta: { hasMore: true, nextCursor: 'stuck-cursor' },
+        },
+      });
+
+    await expect(fetchCounselingSessions()).rejects.toThrow(
+      'Counseling records pagination did not advance its cursor'
+    );
+  });
+
+  it('rejects an unbounded counseling materialization above the explicit ceiling', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        data: Array.from({ length: 10_001 }, (_, index) => ({
+          ...sampleSession,
+          id: `session-${index}`,
+        })),
+        meta: { hasMore: false, nextCursor: null },
+      },
+    });
+
+    await expect(fetchCounselingSessions()).rejects.toThrow(
+      'Counseling records has more than 10000 matching rows'
     );
   });
 
@@ -168,7 +201,9 @@ describe('api/counseling', () => {
   });
 
   it('addSessionNote calls POST /counseling/sessions/:id/notes', async () => {
-    mockPost.mockResolvedValue({ data: { id: 'note1', session_id: 'cs1', note_type: 'observation' } });
+    mockPost.mockResolvedValue({
+      data: { id: 'note1', session_id: 'cs1', note_type: 'observation' },
+    });
     const result = await addSessionNote('cs1', {
       note_type: 'observation',
       content: 'Student showed improvement',
@@ -204,8 +239,9 @@ describe('api/counseling', () => {
 
   it('fetchSchoolCounselingSessions calls GET /counseling/sessions', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'scs1', student_id: 's1' }] });
-    const result = await fetchSchoolCounselingSessions('sc1');
+    const result = await fetchSchoolCounselingSessions();
     expect(mockGet).toHaveBeenCalledWith('/counseling/sessions');
+    expect(fetchSchoolCounselingSessions).toHaveLength(0);
     expect(result).toHaveLength(1);
   });
 
@@ -221,6 +257,7 @@ describe('api/counseling', () => {
       '/counseling/sessions',
       expect.objectContaining({ student_id: 's2', type: 'behavioral' })
     );
+    expect(createSchoolCounselingSession).toHaveLength(1);
     expect(result.id).toBe('scs2');
   });
 
@@ -242,10 +279,42 @@ describe('api/counseling', () => {
     mockGet.mockResolvedValue({
       data: [{ id: 'wr1', student_id: 's1', category: 'mental_health', severity: 'medium' }],
     });
-    const result = await fetchWelfareRecords('sc1');
-    expect(mockGet).toHaveBeenCalledWith('/counseling/welfare-records');
+    const result = await fetchWelfareRecords();
+    expect(mockGet).toHaveBeenCalledWith('/counseling/welfare-records', {
+      params: { limit: 100 },
+    });
+    expect(fetchWelfareRecords).toHaveLength(0);
     expect(result).toHaveLength(1);
     expect(result[0].category).toBe('mental_health');
+  });
+
+  it('keeps an unresolved welfare case returned after the first page', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: [
+          { id: 'wr1', student_id: 's1', category: 'social', severity: 'low', status: 'resolved' },
+        ],
+        meta: { hasMore: true, nextCursor: 'welfare-page-2' },
+      })
+      .mockResolvedValueOnce({
+        data: [
+          {
+            id: 'wr101',
+            student_id: 's2',
+            category: 'health',
+            severity: 'critical',
+            status: 'open',
+          },
+        ],
+        meta: { hasMore: false, nextCursor: null },
+      });
+
+    const result = await fetchWelfareRecords();
+
+    expect(result.map((row) => row.id)).toEqual(['wr1', 'wr101']);
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/counseling/welfare-records', {
+      params: { limit: 100, cursor: 'welfare-page-2' },
+    });
   });
 
   it('createWelfareRecord calls POST /counseling/welfare-records', async () => {
@@ -261,6 +330,7 @@ describe('api/counseling', () => {
       '/counseling/welfare-records',
       expect.objectContaining({ category: 'family', severity: 'high' })
     );
+    expect(createWelfareRecord).toHaveLength(1);
     expect(result.id).toBe('wr2');
   });
 

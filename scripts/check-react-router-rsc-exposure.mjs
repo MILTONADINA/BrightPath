@@ -6,6 +6,7 @@ import { resolve } from 'node:path';
 const advisory = 'GHSA-qwww-vcr4-c8h2';
 const repoRoot = resolve(process.argv[2] ?? process.cwd());
 const portalRoot = resolve(repoRoot, 'apps/portal');
+const MIN_PORTAL_SOURCE_FILES = 2500;
 
 const affectedPatterns = [
   {
@@ -51,6 +52,16 @@ const dependencyGroups = [
   manifest.optionalDependencies ?? {},
 ];
 const violations = [];
+const portalSourceFiles = await sourceFiles(resolve(portalRoot, 'src'));
+
+if (portalSourceFiles.length < MIN_PORTAL_SOURCE_FILES) {
+  console.error(
+    `FAIL: ${advisory} applicability guard scanned only ${portalSourceFiles.length} ` +
+      `portal source files (floor ${MIN_PORTAL_SOURCE_FILES}); an empty or shrunken ` +
+      'tree cannot prove the affected APIs are absent.',
+  );
+  process.exit(1);
+}
 
 for (const dependencies of dependencyGroups) {
   for (const dependency of Object.keys(dependencies)) {
@@ -60,7 +71,7 @@ for (const dependencies of dependencyGroups) {
   }
 }
 
-for (const path of [resolve(portalRoot, 'vite.config.ts'), ...(await sourceFiles(resolve(portalRoot, 'src')))]) {
+for (const path of [resolve(portalRoot, 'vite.config.ts'), ...portalSourceFiles]) {
   const source = await readFile(path, 'utf8');
   const lines = source.split('\n');
 
@@ -79,5 +90,6 @@ if (violations.length > 0) {
 }
 
 console.log(
-  `PASS: ${advisory} applicability guard found no React Router RSC APIs or runtime dependencies`
+  `PASS: ${advisory} applicability guard found no React Router RSC APIs or runtime dependencies ` +
+    `(${portalSourceFiles.length} source files scanned)`,
 );

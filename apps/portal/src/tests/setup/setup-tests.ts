@@ -636,7 +636,7 @@ interface MockQueryBuilderState {
   _duplicateError: { message: string; code: string; details: string } | null;
 }
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     from: vi.fn((table: string) => {
       const queryBuilder = {

@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
-import { useNotifications, useUnreadNotificationsCount, useMarkNotificationAsRead, useMarkAllNotificationsAsRead, useDeleteNotification } from "@/hooks/useNotifications";
+import { useNotificationPreview, useUnreadNotificationsCount, useMarkNotificationAsRead, useMarkAllNotificationsAsRead, useDeleteNotification } from "@/hooks/useNotifications";
 import { formatDistanceToNow } from "date-fns";
 import {
   Select,
@@ -37,7 +37,7 @@ function channelInitial(channel?: string, channels?: string[]): string {
 
 export function NotificationCenter() {
   const [filter, setFilter] = useState<string>("all");
-  const { data: notifications, isLoading, refetch } = useNotifications(100);
+  const { data: notifications, isLoading, refetch } = useNotificationPreview(100);
   const { data: aggregateUnreadCount } = useUnreadNotificationsCount();
   const markAsRead = useMarkNotificationAsRead();
   const markAllAsRead = useMarkAllNotificationsAsRead();

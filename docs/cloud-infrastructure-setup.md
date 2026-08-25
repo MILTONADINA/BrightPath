@@ -128,7 +128,6 @@ Add to `/Users/milto/Projects/BrightPath/.env`:
 ```env
 # Backend API
 VITE_API_URL=http://localhost:3000
-VITE_GRAPHQL_URL=http://localhost:3000/graphql
 
 # Supabase (Already configured)
 VITE_SUPABASE_URL=your_url

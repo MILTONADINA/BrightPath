@@ -18,6 +18,7 @@ import re
 import secrets
 import shutil
 import socket
+import stat
 import subprocess
 import sys
 import tempfile
@@ -29,8 +30,13 @@ LANE_RECEIPT_VERSION = 1
 LANE_DRAFT_VERSION = 1
 LANE_REDUCER_VERSION = 2
 AUDIT_LEDGER_VERSION = 2
-ANCHOR_VERSION = 2
-QUALIFICATION_VERSION = 2
+ANCHOR_VERSION = 3
+QUALIFICATION_VERSION = 3
+RECONCILIATION_ROLL_FORWARD_VERSION = 2
+RECONCILIATION_TRANSITION_VERSION = 1
+TRANSITION_FINDINGS_VERSION = 2
+CANDIDATE_INVENTORY_VERSION = 1
+ORIGIN_CORRECTION_VERSION = 1
 MAX_TASK_FILES = 40
 PARTITION_PLAN_VERSION = 3
 MATRIX_CONTRACT_VERSION = 1
@@ -45,6 +51,42 @@ MUTABLE_CONTROL_OUTPUTS = frozenset(
     {
         "scripts/masterpiece/state.json",
         "scripts/masterpiece/audited_files.json",
+    }
+)
+RECONCILIATION_ROLL_FORWARD_KIND = "RECONCILIATION_ROLL_FORWARD"
+ORIGIN_CORRECTION_KIND = "R122_ORIGIN_FINGERPRINT_CORRECTION"
+CANDIDATE_INVENTORY_KIND = "R123_R124_TAKEOVER_CANDIDATES"
+PLATFORM_INVARIANTS_PATH = "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+
+# INV-VERIFY-030: the canonical battery is policy, not caller-selected prose.
+# These commands are deliberately exact and ordered: Docker viability precedes
+# the backend run, the receipt is checked immediately, then the full CI mirror
+# runs with mandatory semgrep enforcement.
+MANDATORY_CENTRAL_COMMANDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("docker-info", ("docker", "info")),
+    (
+        "canonical-backend-run",
+        ("node", "scripts/canonical-backend-verification.mjs", "run"),
+    ),
+    (
+        "canonical-backend-check",
+        ("node", "scripts/canonical-backend-verification.mjs", "check"),
+    ),
+    (
+        "ci-local-gates",
+        (
+            "env",
+            "CI=1",
+            "SEMGREP_REQUIRED=1",
+            "bash",
+            "scripts/ci-local-gates.sh",
+        ),
+    ),
+)
+MANDATORY_ARTIFACT_PATHS = frozenset(
+    {
+        ".git/brightpath-verification/backend.json",
+        ".git/brightpath-verification/backend.log",
     }
 )
 
@@ -128,41 +170,31 @@ def is_git_oid(value: Any) -> bool:
 
 
 def atomic_json(path: Path | str, value: Any) -> None:
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    descriptor, temporary = tempfile.mkstemp(
-        prefix=f".{path.name}.", suffix=".tmp", dir=path.parent
-    )
-    try:
-        with os.fdopen(descriptor, "wb") as handle:
-            handle.write(canonical_bytes(value) + b"\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(temporary, path)
-        directory = os.open(path.parent, os.O_RDONLY)
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)
-    except Exception:
-        try:
-            os.unlink(temporary)
-        except OSError:
-            pass
-        raise
+    atomic_bytes(path, canonical_bytes(value) + b"\n")
 
 
 def atomic_bytes(path: Path | str, value: bytes) -> None:
     path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    original_mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else None
     descriptor, temporary = tempfile.mkstemp(
         prefix=f".{path.name}.", suffix=".tmp", dir=path.parent
     )
     try:
+        if original_mode is not None:
+            os.fchmod(descriptor, original_mode)
         with os.fdopen(descriptor, "wb") as handle:
             handle.write(value)
             handle.flush()
             os.fsync(handle.fileno())
         os.replace(temporary, path)
+        if original_mode is not None and stat.S_IMODE(path.stat().st_mode) != original_mode:
+            raise ContractError(f"atomic replacement changed file mode: {path}")
+        directory = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
     except Exception:
         try:
             os.unlink(temporary)
@@ -340,6 +372,131 @@ def require_lane_origin(
             "cannot compare lane receipt source commit: "
             + result.stderr.decode(errors="replace").strip()
         )
+
+
+def _resolve_exact_commit(root: Path, value: Any, label: str) -> str:
+    if not is_git_oid(value):
+        raise ContractError(f"{label} is not a full git object id")
+    try:
+        resolved = git_output(root, "rev-parse", "--verify", f"{value}^{{commit}}")
+    except ContractError as error:
+        raise ContractError(f"{label} is not a reachable commit") from error
+    commit = resolved.decode().strip()
+    if commit != value:
+        raise ContractError(f"{label} is not an exact commit identity")
+    return commit
+
+
+def _require_ancestor(root: Path, ancestor: str, descendant: str, label: str) -> None:
+    result = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", ancestor, descendant],
+        cwd=root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if result.returncode == 0:
+        return
+    if result.returncode == 1:
+        raise ContractError(f"{label} is a gap or fork")
+    raise ContractError(
+        f"cannot prove {label}: {result.stderr.decode(errors='replace').strip()}"
+    )
+
+
+def _git_tree_entries(root: Path, commit: str) -> dict[str, dict[str, str]]:
+    """Return tracked commit entries with byte digests, without checking out."""
+    raw = git_output(root, "ls-tree", "-r", "-z", "--full-tree", commit)
+    parsed: list[tuple[str, str, str, str]] = []
+    for position, record in enumerate(part for part in raw.split(b"\0") if part):
+        try:
+            metadata, encoded_path = record.split(b"\t", 1)
+            mode, object_type, oid = metadata.decode().split(" ", 2)
+            relative = encoded_path.decode("utf-8", "surrogateescape")
+        except (ValueError, UnicodeError) as error:
+            raise ContractError(f"cannot parse git tree record {position}") from error
+        safe_relative(relative, f"git tree path {position}")
+        if relative in MUTABLE_CONTROL_OUTPUTS:
+            continue
+        parsed.append((relative, mode, object_type, oid))
+
+    object_ids = list(dict.fromkeys(oid for _path, _mode, _type, oid in parsed))
+    process = subprocess.run(
+        ["git", "cat-file", "--batch"],
+        cwd=root,
+        input=b"".join(oid.encode() + b"\n" for oid in object_ids),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    if process.returncode != 0:
+        raise ContractError(
+            "cannot content-address git tree objects: "
+            + process.stderr.decode(errors="replace").strip()
+        )
+    payload = process.stdout
+    offset = 0
+    digests: dict[str, str] = {}
+    for expected_oid in object_ids:
+        newline = payload.find(b"\n", offset)
+        if newline < 0:
+            raise ContractError("git cat-file batch output ended before its header")
+        header = payload[offset:newline].decode(errors="replace").split()
+        offset = newline + 1
+        if len(header) != 3 or header[0] != expected_oid:
+            raise ContractError("git cat-file batch output changed object identity")
+        try:
+            size = int(header[2])
+        except ValueError as error:
+            raise ContractError("git cat-file batch output has an invalid size") from error
+        end = offset + size
+        if end >= len(payload) or payload[end : end + 1] != b"\n":
+            raise ContractError("git cat-file batch output ended before its object")
+        digests[expected_oid] = sha256_bytes(payload[offset:end])
+        offset = end + 1
+    if offset != len(payload):
+        raise ContractError("git cat-file batch output has trailing bytes")
+
+    return {
+        relative: {
+            "mode": mode,
+            "type": object_type,
+            "oid": oid,
+            "sha256": digests[oid],
+        }
+        for relative, mode, object_type, oid in parsed
+    }
+
+
+def lane_source_at_commit(root: Path | str, commit: str) -> dict[str, Any]:
+    root = Path(root).resolve()
+    commit = _resolve_exact_commit(root, commit, "lane source commit")
+    entries = _git_tree_entries(root, commit)
+    manifest = [
+        {"path": relative, "sha256": entries[relative]["sha256"]}
+        for relative in sorted(entries)
+    ]
+    return {
+        "head": commit,
+        "fingerprint": sha256_value({"files": manifest}),
+        "manifest": manifest,
+        "tree_entries": entries,
+    }
+
+
+def changed_path_manifest(root: Path | str, before: str, after: str) -> list[dict[str, Any]]:
+    root = Path(root).resolve()
+    before = _resolve_exact_commit(root, before, "transition predecessor")
+    after = _resolve_exact_commit(root, after, "transition successor")
+    before_entries = _git_tree_entries(root, before)
+    after_entries = _git_tree_entries(root, after)
+    return [
+        {
+            "path": relative,
+            "before": before_entries.get(relative),
+            "after": after_entries.get(relative),
+        }
+        for relative in sorted(set(before_entries) | set(after_entries))
+        if before_entries.get(relative) != after_entries.get(relative)
+    ]
 
 
 def _validate_file_list(
@@ -1609,6 +1766,88 @@ def _task_assigned_paths(task: dict[str, Any], label: str) -> list[str]:
     return paths
 
 
+def _validate_task_coverage(
+    result: dict[str, Any], assigned_paths: list[str], label: str
+) -> None:
+    examined = result.get("examined")
+    if (
+        not isinstance(examined, list)
+        or any(not isinstance(path, str) for path in examined)
+        or len(examined) != len(assigned_paths)
+        or set(examined) != set(assigned_paths)
+    ):
+        raise ContractError(f"{label} examined inventory is not exact")
+    coverage = require_object(result.get("coverage"), f"{label}.coverage")
+    require_exact_keys(
+        coverage,
+        {"assigned_file_count", "reviewed_file_count", "limit_hit"},
+        f"{label}.coverage",
+    )
+    if coverage["limit_hit"] is not False:
+        raise ContractError(f"{label} hit a detector limit")
+    if (
+        coverage["assigned_file_count"] != len(assigned_paths)
+        or coverage["reviewed_file_count"] != len(assigned_paths)
+    ):
+        raise ContractError(f"{label} did not review every assigned file")
+
+
+def _derived_anchor_readiness(
+    dispatch: dict[str, Any], *, retired_angles_declared: bool
+) -> dict[str, Any]:
+    """Derive anchor readiness separately from exact-repeat qualification."""
+    qualification = require_object(dispatch.get("qualification"), "dispatch.qualification")
+    source = require_object(dispatch.get("source"), "dispatch.source")
+    reasons: list[str] = []
+    mode_eligible = (
+        dispatch.get("mode") == "fresh_sweep"
+        and dispatch.get("bounded_partition") is True
+        and qualification.get("recovery") is False
+    )
+    if dispatch.get("mode") != "fresh_sweep":
+        reasons.append(f"mode {dispatch.get('mode')} cannot establish an anchor")
+    if dispatch.get("bounded_partition") is not True:
+        reasons.append("anchor establishment requires a bounded partition")
+    if qualification.get("recovery") is not False:
+        reasons.append("recovery mode cannot establish an anchor")
+    if retired_angles_declared:
+        reasons.append("anchor establishment forbids retired angles")
+    if qualification.get("clean_source") is not True:
+        reasons.append("anchor source tree is not clean")
+    if qualification.get("active_writers_declared") != 0:
+        reasons.append("anchor establishment requires zero active writers")
+    if (
+        source.get("moved") is not False
+        or source.get("pre_tree_fingerprint") != source.get("post_tree_fingerprint")
+    ):
+        reasons.append("anchor source tree moved during detection")
+    incomplete = dispatch.get("incomplete_tasks")
+    if not isinstance(incomplete, list) or incomplete:
+        reasons.append("anchor tasks lack validated terminal artifacts")
+    return {
+        "anchor_eligible": mode_eligible,
+        "anchor_preconditions_met": mode_eligible and not reasons,
+        "anchor_reasons": reasons,
+    }
+
+
+def _validate_anchor_readiness_receipt(
+    dispatch: dict[str, Any], *, retired_angles_declared: bool
+) -> dict[str, Any]:
+    qualification = require_object(dispatch.get("qualification"), "dispatch.qualification")
+    actual = {
+        "anchor_eligible": qualification.get("anchor_eligible"),
+        "anchor_preconditions_met": qualification.get("anchor_preconditions_met"),
+        "anchor_reasons": qualification.get("anchor_reasons"),
+    }
+    expected = _derived_anchor_readiness(
+        dispatch, retired_angles_declared=retired_angles_declared
+    )
+    if actual != expected:
+        raise ContractError("dispatch anchor-readiness receipt is stale or forged")
+    return expected
+
+
 def validate_partition_dispatch(
     dispatch_path: Path | str, reachable_path: Path | str, round_dir: Path | str | None = None
 ) -> dict[str, Any]:
@@ -1645,6 +1884,16 @@ def validate_partition_dispatch(
         or source_manifest != current_source["manifest"]
     ):
         raise ContractError("partition dispatch is stale for the current clean source")
+    state = require_object(
+        read_json(repo_root / "scripts/masterpiece/state.json"),
+        "partition source state",
+    )
+    retired = state.get("retired_angles") or []
+    if not isinstance(retired, list) or any(not isinstance(item, str) for item in retired):
+        raise ContractError("partition source retired_angles must be a string array")
+    anchor_readiness = _validate_anchor_readiness_receipt(
+        dispatch, retired_angles_declared=bool(retired)
+    )
     tasks = dispatch.get("tasks")
     if not isinstance(tasks, list) or not tasks:
         raise ContractError("partition dispatch has no tasks")
@@ -1655,6 +1904,8 @@ def validate_partition_dispatch(
     validated_tasks = []
     task_ids: set[str] = set()
     artifact_root = Path(round_dir or dispatch_path.parent).resolve()
+    if dispatch.get("round_dir") != str(artifact_root):
+        raise ContractError("partition dispatch round_dir differs from its artifact root")
     for position, raw in enumerate(tasks):
         task = require_object(raw, f"dispatch.tasks[{position}]")
         task_id = require_nonempty_string(task.get("id"), f"dispatch.tasks[{position}].id")
@@ -1687,9 +1938,9 @@ def validate_partition_dispatch(
         if not artifact_path.is_file() or sha256_file(artifact_path) != task.get("artifact_sha256"):
             raise ContractError(f"task {task_id} artifact is missing or stale")
         result = require_object(read_json(artifact_path), f"task {task_id} artifact")
-        examined = result.get("examined")
-        if result.get("angle") != task_id or not isinstance(examined, list) or set(examined) != set(paths):
+        if result.get("angle") != task_id:
             raise ContractError(f"task {task_id} artifact is not an exact partition receipt")
+        _validate_task_coverage(result, paths, f"task {task_id} artifact")
         if not isinstance(result.get("findings"), list):
             raise ContractError(f"task {task_id} artifact findings are invalid")
         validated_tasks.append(
@@ -1742,6 +1993,7 @@ def validate_partition_dispatch(
         "sweep_owners": sweep_owners,
         "matrix_contract": contract,
         "tasks": validated_tasks,
+        "anchor_readiness": anchor_readiness,
     }
 
 
@@ -1797,6 +2049,15 @@ def validate_verification_plan(value: Any) -> dict[str, Any]:
             not isinstance(part, str) or not part for part in command["argv"]
         ):
             raise ContractError(f"central[{index}].argv must be a non-empty string array")
+    required_central = [
+        {"id": command_id, "argv": list(argv)}
+        for command_id, argv in MANDATORY_CENTRAL_COMMANDS
+    ]
+    if central != required_central:
+        raise ContractError(
+            "central verification must be the exact ordered canonical battery "
+            "(docker info, backend run/check, then enforced local CI)"
+        )
     power = plan["power"]
     if not isinstance(power, list) or not power:
         raise ContractError("verification plan.power must be non-empty")
@@ -1848,6 +2109,11 @@ def validate_verification_plan(value: Any) -> dict[str, Any]:
         safe_relative(artifact["path"], f"artifacts[{index}].path")
     if len({artifact["path"] for artifact in artifacts}) != len(artifacts):
         raise ContractError("verification artifacts contain duplicate paths")
+    artifact_paths = {artifact["path"] for artifact in artifacts}
+    if not MANDATORY_ARTIFACT_PATHS.issubset(artifact_paths):
+        raise ContractError(
+            "verification artifacts omit canonical backend receipt/log evidence"
+        )
     return plan
 
 
@@ -1908,7 +2174,31 @@ def freeze_anchor(
     *,
     round_dir: Path | str | None = None,
 ) -> dict[str, Any]:
+    output = Path(output).resolve()
+    evidence_root = Path(f"{output}.evidence")
+    if output.exists() or evidence_root.exists():
+        raise ContractError("anchor and its durable evidence directory must be new")
     validated = validate_partition_dispatch(dispatch_path, reachable_path, round_dir)
+    dispatch = validated["dispatch"]
+    if dispatch.get("mode") != "fresh_sweep":
+        raise ContractError("a new anchor must come from a fresh_sweep dispatch")
+    fresh_qualification = require_object(
+        dispatch.get("qualification"), "fresh anchor dispatch.qualification"
+    )
+    if (
+        fresh_qualification.get("eligible") is not False
+        or validated["anchor_readiness"]
+        != {
+            "anchor_eligible": True,
+            "anchor_preconditions_met": True,
+            "anchor_reasons": [],
+        }
+        or fresh_qualification.get("clean_source") is not True
+        or fresh_qualification.get("active_writers_declared") != 0
+        or fresh_qualification.get("recovery") is not False
+    ):
+        raise ContractError("a new anchor requires an anchor-ready, repeat-ineligible fresh dispatch")
+    _dispatch_zero(dispatch)
     if not any(task["kind"] == "self_review" for task in validated["tasks"]):
         raise ContractError("a frozen anchor requires at least one bounded self_review task")
     prompt = Path(frozen_prompt_path).read_bytes()
@@ -1920,6 +2210,46 @@ def freeze_anchor(
         validated["tasks"],
         validated["matrix_contract"],
     )
+    dispatch_path = Path(dispatch_path).resolve()
+    source_round_dir = Path(round_dir or dispatch_path.parent).resolve()
+    common_path = source_round_dir / "_common.txt"
+    if not common_path.is_file() or common_path.read_bytes() != prompt:
+        raise ContractError("fresh dispatch common prompt differs from the frozen prompt")
+    evidence_root.parent.mkdir(parents=True, exist_ok=True)
+    temporary = Path(
+        tempfile.mkdtemp(prefix=f".{evidence_root.name}.", dir=evidence_root.parent)
+    )
+    try:
+        atomic_bytes(temporary / "_dispatch.json", dispatch_path.read_bytes())
+        atomic_bytes(temporary / "_common.txt", common_path.read_bytes())
+        task_artifacts = []
+        for task in dispatch["tasks"]:
+            task_id = safe_identifier(task.get("id"), "fresh anchor task id")
+            artifact_relative = safe_relative(
+                task.get("artifact_path"), f"fresh anchor task {task_id}.artifact_path"
+            )
+            source_artifact = source_round_dir / artifact_relative
+            stored_relative = f"tasks/{task_id}.json"
+            atomic_bytes(temporary / stored_relative, source_artifact.read_bytes())
+            task_artifacts.append(
+                {
+                    "task_id": task_id,
+                    "file": {
+                        "path": stored_relative,
+                        "sha256": sha256_file(temporary / stored_relative),
+                    },
+                }
+            )
+        os.replace(temporary, evidence_root)
+        directory = os.open(evidence_root.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+    finally:
+        if temporary.exists():
+            shutil.rmtree(temporary, ignore_errors=True)
+
     anchor: dict[str, Any] = {
         "schema_version": ANCHOR_VERSION,
         "anchor_id": None,
@@ -1942,12 +2272,29 @@ def freeze_anchor(
             "audit_input_fingerprint": audit_input_fingerprint(
                 validated["source_digests"]
             ),
-            "dispatch_sha256": validated["dispatch_sha256"],
+            "evidence_root": str(evidence_root),
+            "dispatch": {
+                "path": "_dispatch.json",
+                "sha256": validated["dispatch_sha256"],
+            },
+            "common_prompt": {
+                "path": "_common.txt",
+                "sha256": sha256_bytes(prompt),
+            },
+            "task_artifacts": task_artifacts,
+            "task_artifacts_sha256": sha256_value(task_artifacts),
         },
     }
     anchor["anchor_id"] = sha256_value({key: value for key, value in anchor.items() if key != "anchor_id"})
-    atomic_json(output, anchor)
-    return anchor
+    try:
+        atomic_json(output, anchor)
+        validate_anchor(output)
+        return anchor
+    except Exception:
+        if output.exists():
+            output.unlink()
+        shutil.rmtree(evidence_root, ignore_errors=True)
+        raise
 
 
 def validate_anchor(path: Path | str) -> dict[str, Any]:
@@ -2047,12 +2394,20 @@ def validate_anchor(path: Path | str) -> dict[str, Any]:
     origin = require_object(anchor["origin"], "anchor.origin")
     require_exact_keys(
         origin,
-        {"source_fingerprint", "audit_input_fingerprint", "dispatch_sha256"},
+        {
+            "source_fingerprint",
+            "audit_input_fingerprint",
+            "evidence_root",
+            "dispatch",
+            "common_prompt",
+            "task_artifacts",
+            "task_artifacts_sha256",
+        },
         "anchor.origin",
     )
     if any(
         not is_sha256(origin.get(key))
-        for key in ("source_fingerprint", "audit_input_fingerprint", "dispatch_sha256")
+        for key in ("source_fingerprint", "audit_input_fingerprint")
     ):
         raise ContractError("anchor origin binding is invalid")
     matrix_contract = _validate_matrix_contract(
@@ -2064,6 +2419,135 @@ def validate_anchor(path: Path | str) -> dict[str, Any]:
     if anchor["question_fingerprint"] != expected_question:
         raise ContractError("anchor question_fingerprint is invalid")
     validate_verification_plan(anchor["verification"])
+
+    evidence_root = Path(
+        require_nonempty_string(origin["evidence_root"], "anchor origin evidence_root")
+    )
+    if not evidence_root.is_absolute() or not evidence_root.is_dir():
+        raise ContractError("anchor origin evidence_root is not a durable absolute directory")
+    dispatch_binding = bound_file(
+        evidence_root, origin["dispatch"], "anchor origin dispatch", require_nonempty=True
+    )
+    common_binding = bound_file(
+        evidence_root,
+        origin["common_prompt"],
+        "anchor origin common prompt",
+        require_nonempty=True,
+    )
+    if common_binding["sha256"] != prompt["sha256"]:
+        raise ContractError("anchor durable common prompt differs from frozen prompt")
+    frozen_dispatch = require_object(
+        read_json(evidence_root / dispatch_binding["path"]), "anchor origin dispatch"
+    )
+    if (
+        frozen_dispatch.get("outcome") != "COMPLETE"
+        or frozen_dispatch.get("complete") is not True
+        or frozen_dispatch.get("mode") != "fresh_sweep"
+        or frozen_dispatch.get("bounded_partition") is not True
+    ):
+        raise ContractError("anchor origin dispatch is not a complete fresh sweep")
+    frozen_qualification = require_object(
+        frozen_dispatch.get("qualification"),
+        "anchor origin dispatch.qualification",
+    )
+    if (
+        frozen_qualification.get("eligible") is not False
+        or frozen_qualification.get("anchor_eligible") is not True
+        or frozen_qualification.get("anchor_preconditions_met") is not True
+        or frozen_qualification.get("anchor_reasons") != []
+        or frozen_qualification.get("clean_source") is not True
+        or frozen_qualification.get("active_writers_declared") != 0
+        or frozen_qualification.get("recovery") is not False
+    ):
+        raise ContractError("anchor origin fresh dispatch was not anchor-ready and repeat-ineligible")
+    frozen_source = require_object(
+        frozen_dispatch.get("source"), "anchor origin dispatch.source"
+    )
+    frozen_manifest = frozen_source.get("manifest")
+    if not isinstance(frozen_manifest, list):
+        raise ContractError("anchor origin dispatch source manifest is missing")
+    frozen_digests: dict[str, str] = {}
+    for index, raw_item in enumerate(frozen_manifest):
+        item = require_object(raw_item, f"anchor origin source manifest[{index}]")
+        require_exact_keys(
+            item, {"path", "sha256"}, f"anchor origin source manifest[{index}]"
+        )
+        relative = safe_relative(
+            item["path"], f"anchor origin source manifest[{index}].path"
+        )
+        if relative in frozen_digests or not is_sha256(item["sha256"]):
+            raise ContractError("anchor origin source manifest is duplicate/invalid")
+        frozen_digests[relative] = item["sha256"]
+    if (
+        len(frozen_digests) != len(frozen_manifest)
+        or frozen_source.get("moved") is not False
+        or frozen_source.get("pre_tree_fingerprint") != origin["source_fingerprint"]
+        or frozen_source.get("post_tree_fingerprint") != origin["source_fingerprint"]
+        or audit_input_fingerprint(frozen_digests) != origin["audit_input_fingerprint"]
+        or frozen_dispatch.get("matrix_contract") != matrix_contract
+    ):
+        raise ContractError("anchor origin dispatch source/matrix binding is stale")
+    frozen_tasks = frozen_dispatch.get("tasks")
+    if not isinstance(frozen_tasks, list) or len(frozen_tasks) != len(normalized):
+        raise ContractError("anchor origin dispatch task inventory is incomplete")
+    actual_question_tasks = []
+    for index, task in enumerate(frozen_tasks):
+        task = require_object(task, f"anchor origin dispatch tasks[{index}]")
+        if task.get("status") != "completed" or task.get("artifact_valid") is not True:
+            raise ContractError("anchor origin dispatch contains a non-terminal task")
+        actual_question_tasks.append(
+            {
+                "id": task.get("id"),
+                "angle_id": task.get("angle_id"),
+                "shard": task.get("shard"),
+                "angle_scope_sha256": task.get("angle_scope_sha256"),
+                "kind": task.get("kind"),
+                "pinned_ref": task.get("pinned_ref"),
+                "brief_path": task.get("brief_path"),
+                "brief_sha256": task.get("brief_sha256"),
+                "assigned_paths": sorted(
+                    _task_assigned_paths(task, f"anchor origin task {task.get('id')}")
+                ),
+            }
+        )
+    if actual_question_tasks != normalized:
+        raise ContractError("anchor origin dispatch task question changed")
+    task_artifacts = origin["task_artifacts"]
+    if (
+        not isinstance(task_artifacts, list)
+        or len(task_artifacts) != len(frozen_tasks)
+        or origin["task_artifacts_sha256"] != sha256_value(task_artifacts)
+    ):
+        raise ContractError("anchor durable task artifact inventory is incomplete")
+    for index, (declared, frozen_task) in enumerate(zip(task_artifacts, frozen_tasks)):
+        declared = require_object(declared, f"anchor origin task_artifacts[{index}]")
+        require_exact_keys(
+            declared, {"task_id", "file"}, f"anchor origin task_artifacts[{index}]"
+        )
+        if declared["task_id"] != frozen_task.get("id"):
+            raise ContractError("anchor durable task artifact order/identity changed")
+        binding = bound_file(
+            evidence_root,
+            declared["file"],
+            f"anchor durable task artifact {declared['task_id']}",
+            require_nonempty=True,
+        )
+        if binding["sha256"] != frozen_task.get("artifact_sha256"):
+            raise ContractError("anchor durable task artifact differs from its dispatch")
+        result = require_object(
+            read_json(evidence_root / binding["path"]),
+            f"anchor durable task result {declared['task_id']}",
+        )
+        if (
+            result.get("angle") != declared["task_id"]
+            or result.get("findings") != []
+        ):
+            raise ContractError("anchor durable task result is not an exact zero receipt")
+        _validate_task_coverage(
+            result,
+            actual_question_tasks[index]["assigned_paths"],
+            f"anchor durable task result {declared['task_id']}",
+        )
     return anchor
 
 
@@ -2140,8 +2624,11 @@ def compare_repeat(dispatch_path: Path | str, anchor_path: Path | str) -> dict[s
     }
 
 
-def validate_reconciliation(
-    path: Path | str, root: Path | str | None = None
+def _validate_v2_reconciliation(
+    path: Path | str,
+    root: Path | str | None = None,
+    *,
+    source_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     receipt = require_object(read_json(path), "R122 reconciliation")
     require_exact_keys(
@@ -2235,8 +2722,8 @@ def validate_reconciliation(
         raise ContractError("R122 production_owner_actions must be an array")
     if root is not None:
         root = Path(root).resolve()
-        snapshot = lane_source_snapshot(root)
-        if receipt.get("source", {}).get("fingerprint") != snapshot["fingerprint"]:
+        snapshot = source_override or lane_source_snapshot(root)
+        if receipt.get("source", {}).get("fingerprint") != snapshot.get("fingerprint"):
             raise ContractError("R122 reconciliation is stale for the current clean source")
         inputs_dir = Path(require_nonempty_string(receipt.get("inputs_dir"), "R122 inputs_dir"))
         receipts_dir = Path(require_nonempty_string(receipt.get("receipts_dir"), "R122 receipts_dir"))
@@ -2325,6 +2812,866 @@ def validate_reconciliation(
     return receipt
 
 
+def _r122_receipt_sources(receipt: dict[str, Any]) -> list[dict[str, Any]]:
+    receipts_dir = Path(
+        require_nonempty_string(receipt.get("receipts_dir"), "R122 receipts_dir")
+    )
+    rows: list[dict[str, Any]] = []
+    for lane_id in LANE_IDS:
+        path = receipts_dir / f"lane_{lane_id}.receipt.json"
+        lane = require_object(read_json(path), f"R122 receipt source {lane_id}")
+        rows.append(
+            {
+                "lane_id": lane_id,
+                "receipt_sha256": sha256_file(path),
+                "source": lane.get("source"),
+            }
+        )
+    fleet_path = Path(
+        require_nonempty_string(
+            receipt.get("supplemental_receipt"), "R122 supplemental_receipt"
+        )
+    )
+    fleet = require_object(read_json(fleet_path), "R122 fleet receipt source")
+    rows.append(
+        {
+            "lane_id": "FLEET",
+            "receipt_sha256": sha256_file(fleet_path),
+            "source": fleet.get("source"),
+        }
+    )
+    return rows
+
+
+def _origin_correction_payload(
+    reconciliation_path: Path, root: Path
+) -> dict[str, Any]:
+    receipt = _validate_v2_reconciliation(reconciliation_path)
+    declared = require_object(receipt["source"], "R122 declared source")
+    derived = lane_source_at_commit(root, declared["head"])
+    if declared["fingerprint"] == derived["fingerprint"]:
+        raise ContractError("R122 origin correction is unnecessary; source identity is consistent")
+    sources = _r122_receipt_sources(receipt)
+    if len(sources) != 52 or any(row.get("source") != declared for row in sources):
+        raise ContractError(
+            "R122 origin anomaly is not uniform across all 51 lanes and the fleet receipt"
+        )
+    return {
+        "schema_version": ORIGIN_CORRECTION_VERSION,
+        "kind": ORIGIN_CORRECTION_KIND,
+        "correction_id": None,
+        "reconciliation": {
+            "path": str(reconciliation_path.resolve()),
+            "sha256": sha256_file(reconciliation_path),
+        },
+        "declared_source": dict(declared),
+        "derived_source": {
+            "head": derived["head"],
+            "fingerprint": derived["fingerprint"],
+            "manifest_count": len(derived["manifest"]),
+            "manifest_sha256": sha256_value(derived["manifest"]),
+        },
+        "receipt_sources": {
+            "count": len(sources),
+            "items_sha256": sha256_value(sources),
+        },
+        "rationale": (
+            "The immutable receipts uniformly declare one source fingerprint, while "
+            "the exact declared Git commit deterministically derives a different "
+            "manifest fingerprint; changed-file bytes remain revalidated at that commit."
+        ),
+    }
+
+
+def create_origin_correction(
+    reconciliation_path: Path | str, root: Path | str, output: Path | str
+) -> dict[str, Any]:
+    reconciliation_path = Path(reconciliation_path).resolve()
+    output = Path(output).resolve()
+    if output.exists():
+        raise ContractError("origin correction output must be new")
+    correction = _origin_correction_payload(reconciliation_path, Path(root).resolve())
+    correction["correction_id"] = sha256_value(
+        {key: value for key, value in correction.items() if key != "correction_id"}
+    )
+    atomic_json(output, correction)
+    validate_origin_correction(output, reconciliation_path, root)
+    return correction
+
+
+def validate_origin_correction(
+    correction_path: Path | str,
+    reconciliation_path: Path | str,
+    root: Path | str,
+) -> dict[str, Any]:
+    correction_path = Path(correction_path).resolve()
+    reconciliation_path = Path(reconciliation_path).resolve()
+    value = require_object(read_json(correction_path), "R122 origin correction")
+    require_exact_keys(
+        value,
+        {
+            "schema_version",
+            "kind",
+            "correction_id",
+            "reconciliation",
+            "declared_source",
+            "derived_source",
+            "receipt_sources",
+            "rationale",
+        },
+        "R122 origin correction",
+    )
+    if (
+        value["schema_version"] != ORIGIN_CORRECTION_VERSION
+        or value["kind"] != ORIGIN_CORRECTION_KIND
+        or value["correction_id"]
+        != sha256_value({key: item for key, item in value.items() if key != "correction_id"})
+    ):
+        raise ContractError("R122 origin correction identity is stale")
+    expected = _origin_correction_payload(reconciliation_path, Path(root).resolve())
+    expected["correction_id"] = value["correction_id"]
+    if value != expected:
+        raise ContractError("R122 origin correction does not match immutable receipts/Git")
+    return value
+
+
+def _validate_v2_at_historical_origin(
+    reconciliation_path: Path | str,
+    root: Path | str,
+    origin_correction_path: Path | str | None = None,
+) -> dict[str, Any]:
+    """Revalidate immutable v2 evidence in a guaranteed-clean origin worktree."""
+    root = Path(root).resolve()
+    receipt = _validate_v2_reconciliation(reconciliation_path)
+    origin = _resolve_exact_commit(
+        root, receipt.get("source", {}).get("head"), "R122 reconciliation origin"
+    )
+    source_override: dict[str, Any] | None = None
+    if origin_correction_path is not None:
+        correction = validate_origin_correction(
+            origin_correction_path, reconciliation_path, root
+        )
+        derived = lane_source_at_commit(root, origin)
+        source_override = {
+            "head": origin,
+            "fingerprint": correction["declared_source"]["fingerprint"],
+            "manifest": derived["manifest"],
+        }
+    temporary_parent = Path(tempfile.mkdtemp(prefix="masterpiece-r122-origin-"))
+    checkout = temporary_parent / "repo"
+    added = False
+    try:
+        result = subprocess.run(
+            ["git", "worktree", "add", "--detach", str(checkout), origin],
+            cwd=root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        if result.returncode != 0:
+            raise ContractError(
+                "cannot create historical reconciliation worktree: "
+                + result.stderr.decode(errors="replace").strip()
+            )
+        added = True
+        return _validate_v2_reconciliation(
+            reconciliation_path, checkout, source_override=source_override
+        )
+    finally:
+        if added:
+            subprocess.run(
+                ["git", "worktree", "remove", "--force", str(checkout)],
+                cwd=root,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        shutil.rmtree(temporary_parent, ignore_errors=True)
+        subprocess.run(
+            ["git", "worktree", "prune"],
+            cwd=root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+
+
+def _absolute_file_binding(value: Any, label: str) -> tuple[Path, dict[str, str]]:
+    value = require_object(value, label)
+    require_exact_keys(value, {"path", "sha256"}, label)
+    file_path = Path(require_nonempty_string(value["path"], f"{label}.path"))
+    if not file_path.is_absolute() or not file_path.is_file():
+        raise ContractError(f"{label}.path must be an existing absolute file")
+    if not is_sha256(value["sha256"]) or sha256_file(file_path) != value["sha256"]:
+        raise ContractError(f"{label} digest is stale")
+    return file_path, {"path": str(file_path), "sha256": value["sha256"]}
+
+
+def _candidate_inventory_payload(
+    r123_path: Path, clause_recovery_path: Path
+) -> dict[str, Any]:
+    sources = [
+        {
+            "id": "r123-candidate-index",
+            "kind": "r123_candidate_index_v1",
+            "file": {"path": str(r123_path), "sha256": sha256_file(r123_path)},
+        },
+        {
+            "id": "r124-clause-recovery",
+            "kind": "clause_workflow_recovery_v1",
+            "file": {
+                "path": str(clause_recovery_path),
+                "sha256": sha256_file(clause_recovery_path),
+            },
+        },
+    ]
+    r123 = require_object(read_json(r123_path), "R123 candidate index")
+    raw_r123 = r123.get("candidates")
+    if r123.get("schema_version") != 1 or not isinstance(raw_r123, list) or not raw_r123:
+        raise ContractError("R123 candidate index schema/inventory is incomplete")
+    recovery = require_object(read_json(clause_recovery_path), "R124 clause recovery")
+    clauses = recovery.get("clauses")
+    if recovery.get("schema_version") != 1 or not isinstance(clauses, list) or not clauses:
+        raise ContractError("R124 clause recovery schema/inventory is incomplete")
+
+    derived: list[tuple[str, str, dict[str, Any]]] = []
+    for index, raw in enumerate(raw_r123):
+        item = require_object(raw, f"R123 candidates[{index}]")
+        source_id = require_nonempty_string(
+            item.get("candidate_id"), f"R123 candidates[{index}].candidate_id"
+        )
+        finding = require_object(item.get("finding"), f"R123 candidates[{index}].finding")
+        if not finding:
+            raise ContractError(f"R123 candidate {source_id} has an empty finding")
+        derived.append(("r123-candidate-index", source_id, finding))
+    for clause_index, raw_clause in enumerate(clauses):
+        clause = require_object(raw_clause, f"R124 clauses[{clause_index}]")
+        clause_id = require_nonempty_string(
+            clause.get("clause"), f"R124 clauses[{clause_index}].clause"
+        )
+        sweep = require_object(clause.get("sweep"), f"R124 clause {clause_id}.sweep")
+        candidates = sweep.get("candidates")
+        if not isinstance(candidates, list):
+            raise ContractError(f"R124 clause {clause_id} candidate inventory is missing")
+        for candidate_index, raw in enumerate(candidates):
+            item = require_object(raw, f"R124 {clause_id} candidates[{candidate_index}]")
+            source_id = require_nonempty_string(
+                item.get("candidate_id"),
+                f"R124 {clause_id} candidates[{candidate_index}].candidate_id",
+            )
+            finding = {
+                "clause": clause_id,
+                **{
+                    key: item[key]
+                    for key in ("file", "line", "severity", "mechanism", "trigger")
+                    if key in item
+                },
+            }
+            if len(finding) != 6:
+                raise ContractError(
+                    f"R124 candidate {source_id} lacks its complete terminal finding"
+                )
+            derived.append(("r124-clause-recovery", source_id, finding))
+
+    counters = {"r123-candidate-index": 0, "r124-clause-recovery": 0}
+    candidates: list[dict[str, Any]] = []
+    for source_name, source_candidate_id, finding in derived:
+        counters[source_name] += 1
+        digest = sha256_value(finding)
+        prefix = "r123" if source_name.startswith("r123") else "r124"
+        candidates.append(
+            {
+                "id": f"{prefix}-{counters[source_name]:06d}-{digest[:12]}",
+                "source_id": source_name,
+                "source_candidate_id": source_candidate_id,
+                "finding": finding,
+                "finding_sha256": digest,
+            }
+        )
+    if not candidates:
+        raise ContractError("takeover candidate inventory is empty")
+    payload = {
+        "schema_version": CANDIDATE_INVENTORY_VERSION,
+        "kind": CANDIDATE_INVENTORY_KIND,
+        "complete": True,
+        "inventory_id": None,
+        "sources": sources,
+        "candidates": candidates,
+        "candidates_sha256": sha256_value(candidates),
+    }
+    return payload
+
+
+def create_candidate_inventory(
+    r123_path: Path | str,
+    clause_recovery_path: Path | str,
+    output: Path | str,
+) -> dict[str, Any]:
+    r123_path = Path(r123_path).resolve()
+    clause_recovery_path = Path(clause_recovery_path).resolve()
+    output = Path(output).resolve()
+    if output.exists():
+        raise ContractError("candidate inventory output must be new")
+    inventory = _candidate_inventory_payload(r123_path, clause_recovery_path)
+    inventory["inventory_id"] = sha256_value(
+        {key: value for key, value in inventory.items() if key != "inventory_id"}
+    )
+    atomic_json(output, inventory)
+    validate_candidate_inventory(output)
+    return inventory
+
+
+def validate_candidate_inventory(path: Path | str) -> dict[str, Any]:
+    path = Path(path).resolve()
+    value = require_object(read_json(path), "takeover candidate inventory")
+    require_exact_keys(
+        value,
+        {
+            "schema_version",
+            "kind",
+            "complete",
+            "inventory_id",
+            "sources",
+            "candidates",
+            "candidates_sha256",
+        },
+        "takeover candidate inventory",
+    )
+    sources = value.get("sources")
+    if not isinstance(sources, list) or len(sources) != 2:
+        raise ContractError("takeover candidate sources must be the exact R123/R124 pair")
+    expected_source_headers = [
+        ("r123-candidate-index", "r123_candidate_index_v1"),
+        ("r124-clause-recovery", "clause_workflow_recovery_v1"),
+    ]
+    source_paths: list[Path] = []
+    for index, (source, expected) in enumerate(zip(sources, expected_source_headers)):
+        source = require_object(source, f"candidate sources[{index}]")
+        require_exact_keys(source, {"id", "kind", "file"}, f"candidate sources[{index}]")
+        if (source.get("id"), source.get("kind")) != expected:
+            raise ContractError("takeover candidate source identity/order changed")
+        source_path, _ = _absolute_file_binding(
+            source.get("file"), f"candidate sources[{index}].file"
+        )
+        source_paths.append(source_path)
+    expected = _candidate_inventory_payload(*source_paths)
+    expected["inventory_id"] = value.get("inventory_id")
+    if (
+        value.get("schema_version") != CANDIDATE_INVENTORY_VERSION
+        or value.get("kind") != CANDIDATE_INVENTORY_KIND
+        or value.get("complete") is not True
+        or value.get("candidates_sha256") != sha256_value(value.get("candidates"))
+        or value.get("inventory_id")
+        != sha256_value({key: item for key, item in value.items() if key != "inventory_id"})
+        or value != expected
+    ):
+        raise ContractError("takeover candidate inventory is omitted, reordered, or stale")
+    return value
+
+
+def validate_transition_finding_inventory(
+    value: Any, changed_paths: set[str]
+) -> dict[str, Any]:
+    value = require_object(value, "transition finding inventory")
+    require_exact_keys(
+        value,
+        {
+            "schema_version",
+            "complete",
+            "candidate_inventory",
+            "candidates",
+            "dispositions",
+            "candidates_sha256",
+            "dispositions_sha256",
+        },
+        "transition finding inventory",
+    )
+    inventory_path, inventory_binding = _absolute_file_binding(
+        value["candidate_inventory"], "transition candidate inventory"
+    )
+    inventory = validate_candidate_inventory(inventory_path)
+    if value["candidate_inventory"] != inventory_binding:
+        raise ContractError("transition candidate inventory binding is not canonical")
+    candidates = value["candidates"]
+    dispositions = value["dispositions"]
+    if (
+        value["schema_version"] != TRANSITION_FINDINGS_VERSION
+        or value["complete"] is not True
+        or not isinstance(candidates, list)
+        or not candidates
+        or candidates != inventory["candidates"]
+        or not isinstance(dispositions, list)
+        or value["candidates_sha256"] != sha256_value(candidates)
+        or value["dispositions_sha256"] != sha256_value(dispositions)
+    ):
+        raise ContractError("transition finding inventory is incomplete or stale")
+    candidate_by_id: dict[str, dict[str, Any]] = {}
+    candidate_hashes: set[str] = set()
+    for index, raw in enumerate(candidates):
+        candidate = require_object(raw, f"transition candidates[{index}]")
+        require_exact_keys(
+            candidate,
+            {"id", "source_id", "source_candidate_id", "finding", "finding_sha256"},
+            f"transition candidates[{index}]",
+        )
+        candidate_id = safe_identifier(candidate["id"], f"transition candidates[{index}].id")
+        finding = require_object(candidate["finding"], f"transition candidates[{index}].finding")
+        if not finding or candidate["finding_sha256"] != sha256_value(finding):
+            raise ContractError(f"transition candidate {candidate_id} is not content-addressed")
+        require_nonempty_string(
+            candidate["source_id"], f"transition candidate {candidate_id}.source_id"
+        )
+        require_nonempty_string(
+            candidate["source_candidate_id"],
+            f"transition candidate {candidate_id}.source_candidate_id",
+        )
+        if candidate_id in candidate_by_id:
+            raise ContractError("transition finding inventory duplicates a candidate")
+        candidate_by_id[candidate_id] = candidate
+        candidate_hashes.add(candidate["finding_sha256"])
+
+    disposition_by_id: dict[str, dict[str, Any]] = {}
+    fixed_paths: set[str] = set()
+    for index, raw in enumerate(dispositions):
+        disposition = require_object(raw, f"transition dispositions[{index}]")
+        require_exact_keys(
+            disposition,
+            {
+                "candidate_id",
+                "finding_sha256",
+                "spec_clause",
+                "disposition",
+                "rationale",
+                "changed_paths",
+                "owner_actions",
+            },
+            f"transition dispositions[{index}]",
+        )
+        candidate_id = safe_identifier(
+            disposition["candidate_id"], f"transition dispositions[{index}].candidate_id"
+        )
+        candidate = candidate_by_id.get(candidate_id)
+        if candidate is None or disposition["finding_sha256"] != candidate["finding_sha256"]:
+            raise ContractError(f"transition disposition {candidate_id} is unbound")
+        if candidate_id in disposition_by_id:
+            raise ContractError(f"transition disposition {candidate_id} is duplicated")
+        clause = require_nonempty_string(
+            disposition["spec_clause"], f"transition disposition {candidate_id}.spec_clause"
+        )
+        if not re.fullmatch(r"INV-[A-Z]+-\d{3}", clause):
+            raise ContractError(f"transition disposition {candidate_id} has no resolved spec clause")
+        require_nonempty_string(
+            disposition["rationale"], f"transition disposition {candidate_id}.rationale"
+        )
+        owner_actions = disposition["owner_actions"]
+        if (
+            not isinstance(owner_actions, list)
+            or any(
+                not isinstance(action, str) or not action.strip()
+                for action in owner_actions
+            )
+            or len(owner_actions) != len(set(owner_actions))
+        ):
+            raise ContractError(
+                f"transition disposition {candidate_id}.owner_actions is invalid"
+            )
+        paths = disposition["changed_paths"]
+        if not isinstance(paths, list) or len(paths) != len(set(paths)):
+            raise ContractError(f"transition disposition {candidate_id}.changed_paths is invalid")
+        normalized_paths = {
+            safe_relative(path, f"transition disposition {candidate_id}.changed_paths")
+            for path in paths
+        }
+        if not normalized_paths.issubset(changed_paths):
+            raise ContractError(f"transition disposition {candidate_id} cites an unchanged path")
+        status = disposition["disposition"]
+        if status in {"FIXED", "FIXED_NOT_LIVE"}:
+            if not normalized_paths:
+                raise ContractError(f"transition fixed disposition {candidate_id} cites no change")
+            if status == "FIXED_NOT_LIVE" and not owner_actions:
+                raise ContractError(
+                    f"transition fixed-not-live disposition {candidate_id} lacks owner action"
+                )
+            if status == "FIXED" and owner_actions:
+                raise ContractError(
+                    f"transition fixed disposition {candidate_id} invents owner action"
+                )
+            fixed_paths.update(normalized_paths)
+        elif status == "REFUTED":
+            if normalized_paths or owner_actions:
+                raise ContractError(f"transition refuted disposition {candidate_id} invents a change")
+        else:
+            raise ContractError(f"transition disposition {candidate_id} is unresolved")
+        disposition_by_id[candidate_id] = disposition
+    if set(disposition_by_id) != set(candidate_by_id):
+        missing = sorted(set(candidate_by_id) - set(disposition_by_id))
+        extra = sorted(set(disposition_by_id) - set(candidate_by_id))
+        raise ContractError(
+            f"transition finding dispositions are not exact (missing={missing}, extra={extra})"
+        )
+    if fixed_paths != changed_paths:
+        missing = sorted(changed_paths - fixed_paths)
+        extra = sorted(fixed_paths - changed_paths)
+        raise ContractError(
+            f"transition findings do not cover the complete changed-path manifest "
+            f"(missing={missing}, extra={extra})"
+        )
+    return value
+
+
+def _transition_log(
+    evidence_root: Path,
+    value: Any,
+    execution_context: str,
+    role: str,
+    argv: list[str],
+    seen_paths: set[str],
+) -> dict[str, str]:
+    binding = bound_file(evidence_root, value, f"transition {role} log", require_nonempty=True)
+    if binding["path"] in seen_paths:
+        raise ContractError("transition evidence reuses a log path")
+    seen_paths.add(binding["path"])
+    expected = (
+        f"MASTERPIECE_TRANSITION {execution_context}\nROLE {role}\n"
+    ).encode() + b"COMMAND " + canonical_bytes(argv) + b"\n"
+    if not (evidence_root / binding["path"]).read_bytes().startswith(expected):
+        raise ContractError(f"transition {role} log was copied or lacks execution context")
+    return binding
+
+
+def _transition_identity_payload(transition: dict[str, Any]) -> dict[str, Any]:
+    return {key: value for key, value in transition.items() if key != "transition_id"}
+
+
+def _validate_reconciliation_transition(
+    transition: Any,
+    root: Path,
+    expected_from: dict[str, str],
+) -> dict[str, str]:
+    transition = require_object(transition, "reconciliation transition")
+    require_exact_keys(
+        transition,
+        {
+            "schema_version",
+            "transition_id",
+            "from",
+            "to",
+            "changed_paths",
+            "changed_paths_sha256",
+            "evidence_root",
+            "finding_inventory",
+            "verification_plan",
+            "execution",
+            "central_results",
+            "power_results",
+            "artifacts",
+            "finalization_lock",
+        },
+        "reconciliation transition",
+    )
+    if transition["schema_version"] != RECONCILIATION_TRANSITION_VERSION:
+        raise ContractError("reconciliation transition schema is unsupported")
+    predecessor = require_object(transition["from"], "transition.from")
+    successor = require_object(transition["to"], "transition.to")
+    require_exact_keys(predecessor, {"head", "fingerprint"}, "transition.from")
+    require_exact_keys(successor, {"head", "fingerprint"}, "transition.to")
+    if predecessor != expected_from:
+        raise ContractError("reconciliation transition has a gap or stale predecessor")
+    _resolve_exact_commit(root, predecessor["head"], "transition predecessor")
+    _resolve_exact_commit(root, successor.get("head"), "transition successor")
+    if not is_sha256(predecessor.get("fingerprint")) or not is_sha256(
+        successor.get("fingerprint")
+    ):
+        raise ContractError("reconciliation transition source fingerprints are invalid")
+    _require_ancestor(root, predecessor["head"], successor["head"], "transition ancestry")
+    if predecessor["head"] == successor["head"]:
+        raise ContractError("reconciliation transition does not advance source")
+    derived_successor = lane_source_at_commit(root, successor["head"])
+    if successor["fingerprint"] != derived_successor["fingerprint"]:
+        raise ContractError("reconciliation transition successor fingerprint is stale")
+
+    manifest = transition["changed_paths"]
+    expected_manifest = changed_path_manifest(root, predecessor["head"], successor["head"])
+    if not isinstance(manifest, list) or not manifest or manifest != expected_manifest:
+        raise ContractError("reconciliation transition changed-path manifest is stale or incomplete")
+    if transition["changed_paths_sha256"] != sha256_value(manifest):
+        raise ContractError("reconciliation transition changed-path digest is stale")
+
+    evidence_root = Path(
+        require_nonempty_string(transition["evidence_root"], "transition.evidence_root")
+    )
+    if not evidence_root.is_absolute() or not evidence_root.is_dir():
+        raise ContractError("transition.evidence_root must be an existing absolute directory")
+    finding_binding = bound_file(
+        evidence_root,
+        transition["finding_inventory"],
+        "transition finding inventory",
+        require_nonempty=True,
+    )
+    plan_binding = bound_file(
+        evidence_root,
+        transition["verification_plan"],
+        "transition verification plan",
+        require_nonempty=True,
+    )
+    finding_inventory = validate_transition_finding_inventory(
+        read_json(evidence_root / finding_binding["path"]),
+        {item["path"] for item in manifest},
+    )
+    try:
+        successor_spec = git_output(
+            root, "show", f"{successor['head']}:{PLATFORM_INVARIANTS_PATH}"
+        ).decode("utf-8")
+    except (ContractError, UnicodeError) as error:
+        raise ContractError("transition successor lacks its normative invariant spec") from error
+    for disposition in finding_inventory["dispositions"]:
+        if f"### {disposition['spec_clause']} —" not in successor_spec:
+            raise ContractError(
+                f"transition disposition clause is absent at successor: "
+                f"{disposition['spec_clause']}"
+            )
+    plan = validate_verification_plan(read_json(evidence_root / plan_binding["path"]))
+
+    execution = require_object(transition["execution"], "transition.execution")
+    require_exact_keys(execution, {"nonce", "context_sha256"}, "transition.execution")
+    nonce = execution["nonce"]
+    if (
+        not isinstance(nonce, str)
+        or not re.fullmatch(r"[0-9a-f]{32}", nonce)
+        or not is_sha256(execution["context_sha256"])
+    ):
+        raise ContractError("transition execution identity is invalid")
+    expected_context = sha256_value(
+        {
+            "from": predecessor,
+            "to": successor,
+            "changed_paths_sha256": transition["changed_paths_sha256"],
+            "finding_inventory_sha256": finding_binding["sha256"],
+            "verification_plan_sha256": plan_binding["sha256"],
+            "nonce": nonce,
+        }
+    )
+    if execution["context_sha256"] != expected_context:
+        raise ContractError("transition execution context is stale")
+
+    seen_evidence_paths = {finding_binding["path"], plan_binding["path"]}
+    central_results = transition["central_results"]
+    if not isinstance(central_results, list) or len(central_results) != len(plan["central"]):
+        raise ContractError("transition central result inventory is incomplete")
+    for index, (declared, raw) in enumerate(zip(plan["central"], central_results)):
+        result = require_object(raw, f"transition central_results[{index}]")
+        require_exact_keys(
+            result, {"id", "argv", "argv_sha256", "exit_code", "log"},
+            f"transition central_results[{index}]",
+        )
+        if (
+            result["id"] != declared["id"]
+            or result["argv"] != declared["argv"]
+            or result["argv_sha256"] != sha256_value(declared["argv"])
+            or result["exit_code"] != 0
+        ):
+            raise ContractError(f"transition central result {declared['id']} is stale or failing")
+        _transition_log(
+            evidence_root,
+            result["log"],
+            expected_context,
+            f"central:{declared['id']}",
+            declared["argv"],
+            seen_evidence_paths,
+        )
+
+    power_results = transition["power_results"]
+    if not isinstance(power_results, list) or len(power_results) != len(plan["power"]):
+        raise ContractError("transition power result inventory is incomplete")
+    for cluster_index, (declared_cluster, raw_cluster) in enumerate(
+        zip(plan["power"], power_results)
+    ):
+        cluster = require_object(raw_cluster, f"transition power_results[{cluster_index}]")
+        require_exact_keys(cluster, {"name", "mutations"}, "transition power result cluster")
+        if cluster["name"] != declared_cluster["name"]:
+            raise ContractError("transition power cluster identity changed")
+        results = cluster["mutations"]
+        if not isinstance(results, list) or len(results) != len(declared_cluster["mutations"]):
+            raise ContractError("transition power mutation inventory is incomplete")
+        for mutation_index, (declared, raw_result) in enumerate(
+            zip(declared_cluster["mutations"], results)
+        ):
+            target_entry = derived_successor["tree_entries"].get(declared["target"])
+            if (
+                target_entry is None
+                or target_entry["sha256"] != declared["target_sha256"]
+            ):
+                raise ContractError("transition power target is stale at the successor commit")
+            result = require_object(
+                raw_result,
+                f"transition power_results[{cluster_index}].mutations[{mutation_index}]",
+            )
+            require_exact_keys(
+                result,
+                {
+                    "id",
+                    "target",
+                    "target_sha256",
+                    "old_sha256",
+                    "new_sha256",
+                    "fail",
+                    "restore",
+                },
+                "transition power mutation result",
+            )
+            if (
+                result["id"] != declared["id"]
+                or result["target"] != declared["target"]
+                or result["target_sha256"] != declared["target_sha256"]
+                or result["old_sha256"] != sha256_bytes(declared["old"].encode())
+                or result["new_sha256"] != sha256_bytes(declared["new"].encode())
+            ):
+                raise ContractError("transition power mutation binding is stale")
+            for phase, should_fail in (("fail", True), ("restore", False)):
+                command = require_object(result[phase], f"transition mutation {phase}")
+                require_exact_keys(
+                    command, {"argv", "argv_sha256", "exit_code", "log"},
+                    f"transition mutation {phase}",
+                )
+                if (
+                    command["argv"] != declared["argv"]
+                    or command["argv_sha256"] != sha256_value(declared["argv"])
+                    or (should_fail and command["exit_code"] == 0)
+                    or (not should_fail and command["exit_code"] != 0)
+                ):
+                    raise ContractError("transition mutation did not prove fail then restore-pass")
+                _transition_log(
+                    evidence_root,
+                    command["log"],
+                    expected_context,
+                    f"power:{declared_cluster['name']}:{declared['id']}:{phase}",
+                    declared["argv"],
+                    seen_evidence_paths,
+                )
+
+    artifacts = transition["artifacts"]
+    if not isinstance(artifacts, list) or len(artifacts) != len(plan["artifacts"]):
+        raise ContractError("transition artifact inventory is incomplete")
+    for index, (declared, raw) in enumerate(zip(plan["artifacts"], artifacts)):
+        artifact = require_object(raw, f"transition artifacts[{index}]")
+        require_exact_keys(artifact, {"source_path", "file"}, "transition artifact")
+        if artifact["source_path"] != declared["path"]:
+            raise ContractError("transition artifact source binding changed")
+        binding = bound_file(
+            evidence_root, artifact["file"], f"transition artifact {index}",
+            require_nonempty=True,
+        )
+        if binding["path"] in seen_evidence_paths:
+            raise ContractError("transition evidence reuses an artifact path")
+        seen_evidence_paths.add(binding["path"])
+
+    lock = require_object(transition["finalization_lock"], "transition.finalization_lock")
+    require_exact_keys(
+        lock, {"path", "owner", "token", "acquired_exclusively"},
+        "transition.finalization_lock",
+    )
+    if (
+        lock["acquired_exclusively"] is not True
+        or not Path(require_nonempty_string(lock["path"], "transition lock path")).is_absolute()
+        or not require_nonempty_string(lock["owner"], "transition lock owner")
+        or not re.fullmatch(r"[0-9a-f]{32}", require_nonempty_string(lock["token"], "transition lock token"))
+    ):
+        raise ContractError("transition lacks exclusive lock identity")
+    if transition["transition_id"] != sha256_value(_transition_identity_payload(transition)):
+        raise ContractError("reconciliation transition identity is stale")
+    return {"head": successor["head"], "fingerprint": successor["fingerprint"]}
+
+
+def _validate_roll_forward_reconciliation(
+    path: Path | str,
+    root: Path | str,
+    *,
+    allow_pending_transition: bool = False,
+) -> dict[str, Any]:
+    path, root = Path(path).resolve(), Path(root).resolve()
+    wrapper = require_object(read_json(path), "reconciliation roll-forward")
+    require_exact_keys(
+        wrapper,
+        {
+            "schema_version",
+            "kind",
+            "complete",
+            "origin",
+            "transitions",
+            "endpoint",
+            "chain_sha256",
+        },
+        "reconciliation roll-forward",
+    )
+    if (
+        wrapper["schema_version"] != RECONCILIATION_ROLL_FORWARD_VERSION
+        or wrapper["kind"] != RECONCILIATION_ROLL_FORWARD_KIND
+        or wrapper["complete"] is not True
+    ):
+        raise ContractError("reconciliation roll-forward schema/status is unsupported")
+    current = lane_source_snapshot(root)
+    origin = require_object(wrapper["origin"], "reconciliation roll-forward origin")
+    require_exact_keys(
+        origin,
+        {"reconciliation", "source", "origin_correction"},
+        "roll-forward origin",
+    )
+    origin_path, _origin_binding = _absolute_file_binding(
+        origin["reconciliation"], "roll-forward origin reconciliation"
+    )
+    correction_binding = origin["origin_correction"]
+    correction_path: Path | None = None
+    if correction_binding is not None:
+        correction_path, _ = _absolute_file_binding(
+            correction_binding, "roll-forward origin correction"
+        )
+    origin_receipt = _validate_v2_at_historical_origin(
+        origin_path, root, correction_path
+    )
+    origin_source = require_object(origin["source"], "roll-forward origin source")
+    require_exact_keys(origin_source, {"head", "fingerprint"}, "roll-forward origin source")
+    if origin_source != origin_receipt["source"]:
+        raise ContractError("roll-forward origin source differs from immutable R122 evidence")
+    _require_ancestor(root, origin_source["head"], current["head"], "R122 origin ancestry")
+    transitions = wrapper["transitions"]
+    if not isinstance(transitions, list) or not transitions:
+        raise ContractError("reconciliation roll-forward has no transition chain")
+    endpoint = dict(origin_source)
+    lock_namespace: str | None = None
+    for transition in transitions:
+        endpoint = _validate_reconciliation_transition(transition, root, endpoint)
+        transition_lock = transition["finalization_lock"]["path"]
+        if lock_namespace is None:
+            lock_namespace = transition_lock
+        elif transition_lock != lock_namespace:
+            raise ContractError("reconciliation transitions changed exclusive lock namespace")
+    if wrapper["chain_sha256"] != sha256_value(transitions):
+        raise ContractError("reconciliation transition chain digest is stale")
+    declared_endpoint = require_object(wrapper["endpoint"], "roll-forward endpoint")
+    require_exact_keys(declared_endpoint, {"head", "fingerprint"}, "roll-forward endpoint")
+    if declared_endpoint != endpoint:
+        raise ContractError("reconciliation roll-forward endpoint is stale")
+    _require_ancestor(root, endpoint["head"], current["head"], "roll-forward endpoint ancestry")
+    post_transition = changed_path_manifest(root, endpoint["head"], current["head"])
+    if not allow_pending_transition:
+        if post_transition or current["fingerprint"] != endpoint["fingerprint"]:
+            raise ContractError("reconciliation endpoint is stale after a non-control source edit")
+    validated = dict(wrapper)
+    validated["receipts_fingerprint"] = origin_receipt["receipts_fingerprint"]
+    validated["origin_reconciliation"] = origin_receipt
+    validated["pending_changed_paths"] = post_transition
+    validated["lock_namespace"] = lock_namespace
+    return validated
+
+
+def validate_reconciliation(
+    path: Path | str, root: Path | str | None = None
+) -> dict[str, Any]:
+    receipt = require_object(read_json(path), "reconciliation")
+    if receipt.get("kind") == RECONCILIATION_ROLL_FORWARD_KIND:
+        if root is None:
+            raise ContractError("roll-forward reconciliation validation requires a repository root")
+        return _validate_roll_forward_reconciliation(path, root)
+    return _validate_v2_reconciliation(path, root)
+
+
 def blocking_known_open(state: dict[str, Any]) -> list[Any]:
     entries = state.get("known_open", [])
     if not isinstance(entries, list):
@@ -2367,10 +3714,30 @@ class ExclusiveLock:
             pass
 
 
-def _run_bound_command(root: Path, argv: list[str], log_path: Path) -> dict[str, Any]:
+def _run_bound_command(
+    root: Path,
+    argv: list[str],
+    log_path: Path,
+    *,
+    execution_context: str | None = None,
+    role: str | None = None,
+    evidence_label: str = "MASTERPIECE_TRANSITION",
+) -> dict[str, Any]:
     result = subprocess.run(argv, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    payload = b"COMMAND " + canonical_bytes(argv) + b"\n" + result.stdout
+    prefix = b""
+    if execution_context is not None:
+        if not is_sha256(execution_context) or not role:
+            raise ContractError("bound command execution context/role is invalid")
+        if evidence_label not in {
+            "MASTERPIECE_TRANSITION",
+            "MASTERPIECE_QUALIFICATION",
+        }:
+            raise ContractError("bound command evidence label is invalid")
+        prefix = (
+            f"{evidence_label} {execution_context}\nROLE {role}\n"
+        ).encode()
+    payload = prefix + b"COMMAND " + canonical_bytes(argv) + b"\n" + result.stdout
     if not payload.endswith(b"\n"):
         payload += b"\n"
     log_path.write_bytes(payload)
@@ -2387,7 +3754,11 @@ def _run_power_mutation(
     cluster_name: str,
     mutation: dict[str, Any],
     evidence_dir: Path,
+    *,
+    execution_context: str | None = None,
+    evidence_label: str = "MASTERPIECE_TRANSITION",
 ) -> dict[str, Any]:
+    root = Path(root).resolve()
     mutation_id = mutation["id"]
     relative = safe_relative(mutation["target"], "power mutation target")
     target = (root / relative).resolve()
@@ -2414,6 +3785,9 @@ def _run_power_mutation(
             root,
             mutation["argv"],
             evidence_dir / f"power-{cluster_name}-{mutation_id}-fail.log",
+            execution_context=execution_context,
+            role=f"power:{cluster_name}:{mutation_id}:fail" if execution_context else None,
+            evidence_label=evidence_label,
         )
         if fail_result["exit_code"] == 0:
             raise ContractError(
@@ -2430,6 +3804,9 @@ def _run_power_mutation(
         root,
         mutation["argv"],
         evidence_dir / f"power-{cluster_name}-{mutation_id}-restore.log",
+        execution_context=execution_context,
+        role=f"power:{cluster_name}:{mutation_id}:restore" if execution_context else None,
+        evidence_label=evidence_label,
     )
     if restore_result["exit_code"] != 0:
         raise ContractError(
@@ -2446,6 +3823,216 @@ def _run_power_mutation(
     }
 
 
+def write_reconciliation_transition(
+    root: Path | str,
+    reconciliation_path: Path | str,
+    finding_inventory_path: Path | str,
+    verification_plan_path: Path | str,
+    evidence_dir: Path | str,
+    lock_dir: Path | str,
+    output_path: Path | str,
+    origin_correction_path: Path | str | None = None,
+) -> dict[str, Any]:
+    """Advance immutable recovery evidence through one verified clean commit range."""
+    root = Path(root).resolve()
+    reconciliation_path = Path(reconciliation_path).resolve()
+    finding_inventory_path = Path(finding_inventory_path).resolve()
+    verification_plan_path = Path(verification_plan_path).resolve()
+    evidence_dir = Path(evidence_dir).resolve()
+    output_path = Path(output_path).resolve()
+    if output_path.exists() or evidence_dir.exists():
+        raise ContractError("roll-forward output and evidence directory must be new")
+    try:
+        output_path.relative_to(evidence_dir)
+    except ValueError:
+        pass
+    else:
+        raise ContractError("roll-forward output must not live inside its evidence directory")
+    if not reconciliation_path.is_file():
+        raise ContractError("input reconciliation is missing")
+    current = lane_source_snapshot(root)
+    incoming = require_object(read_json(reconciliation_path), "input reconciliation")
+    if incoming.get("kind") == RECONCILIATION_ROLL_FORWARD_KIND:
+        prior = _validate_roll_forward_reconciliation(
+            reconciliation_path, root, allow_pending_transition=True
+        )
+        origin = incoming["origin"]
+        transitions = list(incoming["transitions"])
+        predecessor = incoming["endpoint"]
+    else:
+        correction_path = (
+            Path(origin_correction_path).resolve()
+            if origin_correction_path is not None
+            else None
+        )
+        base = _validate_v2_at_historical_origin(
+            reconciliation_path, root, correction_path
+        )
+        predecessor = base["source"]
+        _require_ancestor(root, predecessor["head"], current["head"], "R122 origin ancestry")
+        origin = {
+            "reconciliation": {
+                "path": str(reconciliation_path),
+                "sha256": sha256_file(reconciliation_path),
+            },
+            "source": predecessor,
+            "origin_correction": (
+                {
+                    "path": str(correction_path),
+                    "sha256": sha256_file(correction_path),
+                }
+                if correction_path is not None
+                else None
+            ),
+        }
+        transitions = []
+        prior = None
+    _require_ancestor(root, predecessor["head"], current["head"], "transition ancestry")
+    successor = {"head": current["head"], "fingerprint": current["fingerprint"]}
+    manifest = changed_path_manifest(root, predecessor["head"], successor["head"])
+    if not manifest:
+        raise ContractError("no non-control repair change exists to roll forward")
+    if prior is not None and prior["pending_changed_paths"] != manifest:
+        raise ContractError("pending roll-forward changed-path manifest is stale")
+    finding_inventory = validate_transition_finding_inventory(
+        read_json(finding_inventory_path), {item["path"] for item in manifest}
+    )
+    verification_plan = validate_verification_plan(read_json(verification_plan_path))
+    finding_digest = sha256_file(finding_inventory_path)
+    plan_digest = sha256_file(verification_plan_path)
+    nonce = secrets.token_hex(16)
+    execution_context = sha256_value(
+        {
+            "from": predecessor,
+            "to": successor,
+            "changed_paths_sha256": sha256_value(manifest),
+            "finding_inventory_sha256": finding_digest,
+            "verification_plan_sha256": plan_digest,
+            "nonce": nonce,
+        }
+    )
+
+    evidence_dir.parent.mkdir(parents=True, exist_ok=True)
+    temporary = Path(
+        tempfile.mkdtemp(prefix=f".{evidence_dir.name}.", dir=evidence_dir.parent)
+    )
+    evidence_published = False
+    try:
+        atomic_bytes(temporary / "finding-inventory.json", finding_inventory_path.read_bytes())
+        atomic_bytes(temporary / "verification-plan.json", verification_plan_path.read_bytes())
+        with ExclusiveLock(lock_dir) as lock_receipt:
+            pre = lane_source_snapshot(root)
+            if pre["head"] != successor["head"] or pre["fingerprint"] != successor["fingerprint"]:
+                raise ContractError("source moved before transition verification")
+            central_results = []
+            for command in verification_plan["central"]:
+                result = _run_bound_command(
+                    root,
+                    command["argv"],
+                    temporary / f"central-{command['id']}.log",
+                    execution_context=execution_context,
+                    role=f"central:{command['id']}",
+                )
+                if result["exit_code"] != 0:
+                    raise ContractError(f"transition central command failed: {command['id']}")
+                central_results.append({"id": command["id"], **result})
+            power_results = []
+            for cluster in verification_plan["power"]:
+                power_results.append(
+                    {
+                        "name": cluster["name"],
+                        "mutations": [
+                            _run_power_mutation(
+                                root,
+                                cluster["name"],
+                                mutation,
+                                temporary,
+                                execution_context=execution_context,
+                            )
+                            for mutation in cluster["mutations"]
+                        ],
+                    }
+                )
+            artifacts = []
+            for index, artifact in enumerate(verification_plan["artifacts"]):
+                relative = safe_relative(artifact["path"], f"transition artifact {index}")
+                source = (root / relative).resolve()
+                try:
+                    source.relative_to(root)
+                except ValueError as error:
+                    raise ContractError("transition artifact escapes repository") from error
+                if not source.is_file() or source.stat().st_size == 0:
+                    raise ContractError(f"transition artifact is missing/empty: {relative}")
+                stored_name = f"artifact-{index:03d}.bin"
+                atomic_bytes(temporary / stored_name, source.read_bytes())
+                artifacts.append(
+                    {
+                        "source_path": relative,
+                        "file": {
+                            "path": stored_name,
+                            "sha256": sha256_file(temporary / stored_name),
+                        },
+                    }
+                )
+            post = lane_source_snapshot(root)
+            if post["head"] != pre["head"] or post["fingerprint"] != pre["fingerprint"]:
+                raise ContractError("source moved during transition verification")
+
+        os.replace(temporary, evidence_dir)
+        evidence_published = True
+        directory = os.open(evidence_dir.parent, os.O_RDONLY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
+        transition = {
+            "schema_version": RECONCILIATION_TRANSITION_VERSION,
+            "transition_id": "",
+            "from": predecessor,
+            "to": successor,
+            "changed_paths": manifest,
+            "changed_paths_sha256": sha256_value(manifest),
+            "evidence_root": str(evidence_dir),
+            "finding_inventory": {
+                "path": "finding-inventory.json",
+                "sha256": finding_digest,
+            },
+            "verification_plan": {
+                "path": "verification-plan.json",
+                "sha256": plan_digest,
+            },
+            "execution": {"nonce": nonce, "context_sha256": execution_context},
+            "central_results": central_results,
+            "power_results": power_results,
+            "artifacts": artifacts,
+            "finalization_lock": lock_receipt,
+        }
+        transition["transition_id"] = sha256_value(_transition_identity_payload(transition))
+        _validate_reconciliation_transition(transition, root, predecessor)
+        all_transitions = [*transitions, transition]
+        wrapper = {
+            "schema_version": RECONCILIATION_ROLL_FORWARD_VERSION,
+            "kind": RECONCILIATION_ROLL_FORWARD_KIND,
+            "complete": True,
+            "origin": origin,
+            "transitions": all_transitions,
+            "endpoint": successor,
+            "chain_sha256": sha256_value(all_transitions),
+        }
+        atomic_json(output_path, wrapper)
+        _validate_roll_forward_reconciliation(output_path, root)
+        return wrapper
+    except Exception:
+        if output_path.exists():
+            output_path.unlink()
+        if evidence_published:
+            shutil.rmtree(evidence_dir, ignore_errors=True)
+        raise
+    finally:
+        if temporary.exists():
+            shutil.rmtree(temporary, ignore_errors=True)
+
+
 def _dispatch_zero(dispatch: dict[str, Any]) -> None:
     tasks = dispatch.get("tasks")
     if not isinstance(tasks, list) or not tasks:
@@ -2453,8 +4040,32 @@ def _dispatch_zero(dispatch: dict[str, Any]) -> None:
     for task in tasks:
         result_path = safe_relative(task.get("artifact_path"), "task artifact_path")
         result = require_object(read_json(Path(dispatch["round_dir"]) / result_path), "task artifact")
+        assigned_paths = _task_assigned_paths(task, f"task {task.get('id')}")
+        _validate_task_coverage(result, assigned_paths, f"task {task.get('id')} artifact")
         if result.get("findings") != []:
             raise ContractError("qualification requires exactly zero findings")
+
+
+def _qualification_log(
+    evidence_root: Path,
+    value: Any,
+    execution_context: str,
+    role: str,
+    argv: list[str],
+    seen_paths: set[str],
+) -> dict[str, str]:
+    binding = bound_file(
+        evidence_root, value, f"qualification {role} log", require_nonempty=True
+    )
+    if binding["path"] in seen_paths:
+        raise ContractError("qualification evidence reuses a log/artifact path")
+    seen_paths.add(binding["path"])
+    expected = (
+        f"MASTERPIECE_QUALIFICATION {execution_context}\nROLE {role}\n"
+    ).encode() + b"COMMAND " + canonical_bytes(argv) + b"\n"
+    if not (evidence_root / binding["path"]).read_bytes().startswith(expected):
+        raise ContractError(f"qualification {role} log was copied or lacks execution context")
+    return binding
 
 
 def write_qualification(
@@ -2465,127 +4076,478 @@ def write_qualification(
     state_path: Path | str,
     lock_dir: Path | str,
 ) -> dict[str, Any]:
-    """Run central checks under a fresh exclusive lock and write schema v2 evidence."""
+    """Run the canonical battery and publish durable schema-v3 evidence."""
     root, round_dir = Path(root).resolve(), Path(round_dir).resolve()
     dispatch_path = round_dir / "_dispatch.json"
-    anchor_path, reconciliation_path, state_path = map(Path, (anchor_path, reconciliation_path, state_path))
+    anchor_path = Path(anchor_path).resolve()
+    reconciliation_path = Path(reconciliation_path).resolve()
+    state_path = Path(state_path).resolve()
+    receipt_path = round_dir / "_qualification.json"
+    evidence_dir = round_dir / "_qualification-evidence"
+    if receipt_path.exists() or evidence_dir.exists():
+        raise ContractError("qualification receipt and evidence directory must be new")
     expected_lock = (round_dir.parent / ".run-round.lock").resolve()
     if Path(lock_dir).resolve() != expected_lock:
-        raise ContractError(
-            f"finalize lock must use the detector namespace {expected_lock}"
-        )
-    with ExclusiveLock(expected_lock) as lock:
-        state = require_object(read_json(state_path), "state")
-        open_items = blocking_known_open(state)
-        if open_items:
-            raise ContractError(f"known_open blocks qualification ({len(open_items)} unresolved)")
-        reconciliation = validate_reconciliation(reconciliation_path, root)
-        anchor = validate_anchor(anchor_path)
-        control = require_object(
-            state.get("masterpiece_control"), "state.masterpiece_control"
-        )
-        active = require_object(
-            control.get("active_anchor"), "state.masterpiece_control.active_anchor"
-        )
-        if (
-            active.get("path") != str(anchor_path.resolve())
-            or active.get("sha256") != sha256_file(anchor_path)
-            or active.get("anchor_id") != anchor["anchor_id"]
-            or active.get("question_fingerprint") != anchor["question_fingerprint"]
-        ):
-            raise ContractError("qualification anchor is not the exact active state anchor")
-        comparison = compare_repeat(dispatch_path, anchor_path)
-        dispatch = require_object(read_json(dispatch_path), "dispatch")
-        if dispatch.get("round_dir") != str(round_dir):
-            raise ContractError("dispatch round_dir is not this exact directory")
-        qualification = require_object(dispatch.get("qualification"), "dispatch.qualification")
-        if (
-            qualification.get("eligible") is not True
-            or qualification.get("preconditions_met") is not True
-            or qualification.get("active_writers_declared") != 0
-            or qualification.get("recovery") is not False
-            or qualification.get("reasons") != []
-        ):
-            raise ContractError("dispatch was not qualification-eligible")
-        detection_lock = require_object(
-            qualification.get("exclusive_lock"), "dispatch qualification.exclusive_lock"
-        )
-        if detection_lock.get("path") != str(expected_lock):
-            raise ContractError("detection and finalization did not use the same lock namespace")
-        _dispatch_zero(dispatch)
-        explicit_paths = anchor_source_paths(anchor)
-        pre = require_clean_snapshot(root, explicit_paths=explicit_paths)
-        source = require_object(dispatch.get("source"), "dispatch.source")
-        if pre["fingerprint"] != source.get("pre_tree_fingerprint") or source.get("pre_tree_fingerprint") != source.get("post_tree_fingerprint"):
-            raise ContractError("current clean source is not the detection source")
-        evidence_dir = round_dir / "_qualification-evidence"
-        if evidence_dir.exists():
-            shutil.rmtree(evidence_dir)
-        evidence_dir.mkdir()
-        central_results = []
-        for command in anchor["verification"]["central"]:
-            result = _run_bound_command(root, command["argv"], evidence_dir / f"central-{command['id']}.log")
-            result["id"] = command["id"]
-            central_results.append(result)
-            if result["exit_code"] != 0:
-                raise ContractError(f"central verification failed: {command['id']}")
-        power_results = []
-        for cluster in anchor["verification"]["power"]:
-            mutations = []
-            for mutation in cluster["mutations"]:
-                mutations.append(
-                    _run_power_mutation(
-                        root, cluster["name"], mutation, evidence_dir
-                    )
+        raise ContractError(f"finalize lock must use the detector namespace {expected_lock}")
+    temporary = Path(
+        tempfile.mkdtemp(prefix="._qualification-evidence.", dir=round_dir)
+    )
+    published = False
+    try:
+        with ExclusiveLock(expected_lock) as lock:
+            state = require_object(read_json(state_path), "state")
+            open_items = blocking_known_open(state)
+            if open_items:
+                raise ContractError(
+                    f"known_open blocks qualification ({len(open_items)} unresolved)"
                 )
-            power_results.append({"name": cluster["name"], "mutations": mutations})
-        artifacts = []
-        for index, declaration in enumerate(anchor["verification"]["artifacts"]):
-            relative = safe_relative(declaration["path"], f"artifact {index}")
-            path = root / relative
-            if not path.is_file() or path.stat().st_size == 0:
-                raise ContractError(f"required verification artifact is missing/empty: {relative}")
-            artifacts.append({"path": relative, "sha256": sha256_file(path), "bytes": path.stat().st_size})
-        post = require_clean_snapshot(root, explicit_paths=explicit_paths)
-        if pre != post:
-            raise ContractError("source moved during central qualification")
-        receipt = {
-            "schema_version": QUALIFICATION_VERSION,
-            "outcome": "QUALIFIED",
-            "round": dispatch.get("round"),
-            "round_dir": str(round_dir),
-            "mode": "repeat_sweep",
-            "source": {
+            reconciliation = validate_reconciliation(reconciliation_path, root)
+            if (
+                reconciliation.get("kind") == RECONCILIATION_ROLL_FORWARD_KIND
+                and reconciliation.get("lock_namespace") != str(expected_lock)
+            ):
+                raise ContractError(
+                    "transition and qualification must use the same lock namespace"
+                )
+            anchor = validate_anchor(anchor_path)
+            control = require_object(
+                state.get("masterpiece_control"), "state.masterpiece_control"
+            )
+            active = require_object(
+                control.get("active_anchor"), "state.masterpiece_control.active_anchor"
+            )
+            if (
+                active.get("path") != str(anchor_path)
+                or active.get("sha256") != sha256_file(anchor_path)
+                or active.get("anchor_id") != anchor["anchor_id"]
+                or active.get("question_fingerprint") != anchor["question_fingerprint"]
+            ):
+                raise ContractError(
+                    "qualification anchor is not the exact active state anchor"
+                )
+            comparison = compare_repeat(dispatch_path, anchor_path)
+            dispatch = require_object(read_json(dispatch_path), "dispatch")
+            if dispatch.get("round_dir") != str(round_dir):
+                raise ContractError("dispatch round_dir is not this exact directory")
+            qualification = require_object(
+                dispatch.get("qualification"), "dispatch.qualification"
+            )
+            if (
+                qualification.get("eligible") is not True
+                or qualification.get("preconditions_met") is not True
+                or qualification.get("active_writers_declared") != 0
+                or qualification.get("recovery") is not False
+                or qualification.get("reasons") != []
+            ):
+                raise ContractError("dispatch was not qualification-eligible")
+            detection_lock = require_object(
+                qualification.get("exclusive_lock"),
+                "dispatch qualification.exclusive_lock",
+            )
+            if detection_lock.get("path") != str(expected_lock):
+                raise ContractError(
+                    "detection and finalization did not use the same lock namespace"
+                )
+            _dispatch_zero(dispatch)
+            explicit_paths = anchor_source_paths(anchor)
+            pre = require_clean_snapshot(root, explicit_paths=explicit_paths)
+            dispatch_source = require_object(dispatch.get("source"), "dispatch.source")
+            if (
+                pre["fingerprint"] != dispatch_source.get("pre_tree_fingerprint")
+                or dispatch_source.get("pre_tree_fingerprint")
+                != dispatch_source.get("post_tree_fingerprint")
+            ):
+                raise ContractError("current clean source is not the detection source")
+            source_binding = {
                 "head": pre["head"],
                 "pre_fingerprint": pre["fingerprint"],
-                "post_fingerprint": post["fingerprint"],
+                "post_fingerprint": pre["fingerprint"],
                 "clean_pre": True,
                 "clean_post": True,
-            },
-            "dispatch": {
-                "sha256": sha256_file(dispatch_path),
-                "matrix_fingerprint": dispatch.get("matrix_fingerprint"),
-                "detection_lock": qualification.get("exclusive_lock"),
-            },
-            "anchor": {
-                "path": str(anchor_path.resolve()),
-                "sha256": sha256_file(anchor_path),
-                **comparison,
-            },
-            "reconciliation": {
-                "path": str(reconciliation_path.resolve()),
-                "sha256": sha256_file(reconciliation_path),
-                "receipts_fingerprint": reconciliation.get("receipts_fingerprint"),
-            },
-            "finalization_lock": lock,
-            "central": central_results,
-            "power": power_results,
-            "artifacts": artifacts,
-            "verification_plan_sha256": sha256_value(anchor["verification"]),
-            "confirmed_findings": 0,
+            }
+            dispatch_digest = sha256_file(dispatch_path)
+            anchor_digest = sha256_file(anchor_path)
+            reconciliation_digest = sha256_file(reconciliation_path)
+            plan_digest = sha256_value(anchor["verification"])
+            nonce = secrets.token_hex(16)
+            execution_context = sha256_value(
+                {
+                    "round": dispatch.get("round"),
+                    "round_dir": str(round_dir),
+                    "source": source_binding,
+                    "dispatch_sha256": dispatch_digest,
+                    "anchor_sha256": anchor_digest,
+                    "reconciliation_sha256": reconciliation_digest,
+                    "verification_plan_sha256": plan_digest,
+                    "nonce": nonce,
+                }
+            )
+            central_results = []
+            for command in anchor["verification"]["central"]:
+                result = _run_bound_command(
+                    root,
+                    command["argv"],
+                    temporary / f"central-{command['id']}.log",
+                    execution_context=execution_context,
+                    role=f"central:{command['id']}",
+                    evidence_label="MASTERPIECE_QUALIFICATION",
+                )
+                result["id"] = command["id"]
+                central_results.append(result)
+                if result["exit_code"] != 0:
+                    raise ContractError(f"central verification failed: {command['id']}")
+            power_results = []
+            for cluster in anchor["verification"]["power"]:
+                power_results.append(
+                    {
+                        "name": cluster["name"],
+                        "mutations": [
+                            _run_power_mutation(
+                                root,
+                                cluster["name"],
+                                mutation,
+                                temporary,
+                                execution_context=execution_context,
+                                evidence_label="MASTERPIECE_QUALIFICATION",
+                            )
+                            for mutation in cluster["mutations"]
+                        ],
+                    }
+                )
+            artifacts = []
+            for index, declaration in enumerate(anchor["verification"]["artifacts"]):
+                relative = safe_relative(declaration["path"], f"artifact {index}")
+                source_path = (root / relative).resolve()
+                try:
+                    source_path.relative_to(root)
+                except ValueError as error:
+                    raise ContractError("verification artifact escapes repository") from error
+                if not source_path.is_file() or source_path.stat().st_size == 0:
+                    raise ContractError(
+                        f"required verification artifact is missing/empty: {relative}"
+                    )
+                stored = f"artifact-{index:03d}.bin"
+                atomic_bytes(temporary / stored, source_path.read_bytes())
+                artifacts.append(
+                    {
+                        "source_path": relative,
+                        "file": {
+                            "path": stored,
+                            "sha256": sha256_file(temporary / stored),
+                        },
+                        "bytes": source_path.stat().st_size,
+                    }
+                )
+            post = require_clean_snapshot(root, explicit_paths=explicit_paths)
+            if pre != post:
+                raise ContractError("source moved during central qualification")
+            os.replace(temporary, evidence_dir)
+            published = True
+            receipt = {
+                "schema_version": QUALIFICATION_VERSION,
+                "outcome": "QUALIFIED",
+                "round": dispatch.get("round"),
+                "round_dir": str(round_dir),
+                "mode": "repeat_sweep",
+                "source": source_binding,
+                "dispatch": {
+                    "sha256": dispatch_digest,
+                    "matrix_fingerprint": dispatch.get("matrix_fingerprint"),
+                    "detection_lock": qualification.get("exclusive_lock"),
+                },
+                "anchor": {
+                    "path": str(anchor_path),
+                    "sha256": anchor_digest,
+                    **comparison,
+                },
+                "reconciliation": {
+                    "path": str(reconciliation_path),
+                    "sha256": reconciliation_digest,
+                    "receipts_fingerprint": reconciliation.get("receipts_fingerprint"),
+                },
+                "execution": {
+                    "nonce": nonce,
+                    "context_sha256": execution_context,
+                },
+                "finalization_lock": lock,
+                "central": central_results,
+                "power": power_results,
+                "artifacts": artifacts,
+                "verification_plan_sha256": plan_digest,
+                "confirmed_findings": 0,
+            }
+            atomic_json(receipt_path, receipt)
+            return receipt
+    except Exception:
+        if receipt_path.exists():
+            receipt_path.unlink()
+        if published:
+            shutil.rmtree(evidence_dir, ignore_errors=True)
+        raise
+    finally:
+        if temporary.exists():
+            shutil.rmtree(temporary, ignore_errors=True)
+
+
+def validate_historical_qualification_receipt(
+    round_dir: Path | str,
+    anchor_path: Path | str,
+    reconciliation_path: Path | str,
+) -> dict[str, Any]:
+    """Replay durable qualification evidence without requiring its old HEAD now."""
+    round_dir = Path(round_dir).resolve()
+    anchor_path = Path(anchor_path).resolve()
+    reconciliation_path = Path(reconciliation_path).resolve()
+    receipt = require_object(
+        read_json(round_dir / "_qualification.json"), "qualification"
+    )
+    require_exact_keys(
+        receipt,
+        {
+            "schema_version",
+            "outcome",
+            "round",
+            "round_dir",
+            "mode",
+            "source",
+            "dispatch",
+            "anchor",
+            "reconciliation",
+            "execution",
+            "finalization_lock",
+            "central",
+            "power",
+            "artifacts",
+            "verification_plan_sha256",
+            "confirmed_findings",
+        },
+        "qualification",
+    )
+    if (
+        receipt["schema_version"] != QUALIFICATION_VERSION
+        or receipt["outcome"] != "QUALIFIED"
+        or receipt["mode"] != "repeat_sweep"
+        or receipt["round_dir"] != str(round_dir)
+        or receipt["confirmed_findings"] != 0
+    ):
+        raise ContractError("qualification is not a schema-v3 exact-zero receipt")
+    dispatch_path = round_dir / "_dispatch.json"
+    dispatch = require_object(read_json(dispatch_path), "qualification dispatch")
+    if dispatch.get("round_dir") != str(round_dir):
+        raise ContractError("qualification dispatch round_dir is stale")
+    anchor = validate_anchor(anchor_path)
+    comparison = compare_repeat(dispatch_path, anchor_path)
+    if receipt["round"] != dispatch.get("round"):
+        raise ContractError("qualification round identity is wrong")
+    source = require_object(receipt["source"], "qualification.source")
+    require_exact_keys(
+        source,
+        {"head", "pre_fingerprint", "post_fingerprint", "clean_pre", "clean_post"},
+        "qualification.source",
+    )
+    if (
+        not is_git_oid(source["head"])
+        or not is_sha256(source["pre_fingerprint"])
+        or source["pre_fingerprint"] != source["post_fingerprint"]
+        or source["clean_pre"] is not True
+        or source["clean_post"] is not True
+    ):
+        raise ContractError("qualification source pre/post binding is invalid")
+    dispatch_source = require_object(
+        dispatch.get("source"), "qualification dispatch.source"
+    )
+    if (
+        source["head"] != dispatch_source.get("head")
+        or source["pre_fingerprint"]
+        != dispatch_source.get("pre_tree_fingerprint")
+        or source["post_fingerprint"]
+        != dispatch_source.get("post_tree_fingerprint")
+    ):
+        raise ContractError("qualification source is not the exact detection source")
+    dispatch_qualification = require_object(
+        dispatch.get("qualification"), "qualification dispatch.qualification"
+    )
+    if (
+        dispatch_qualification.get("eligible") is not True
+        or dispatch_qualification.get("preconditions_met") is not True
+        or dispatch_qualification.get("active_writers_declared") != 0
+        or dispatch_qualification.get("recovery") is not False
+        or dispatch_qualification.get("reasons") != []
+    ):
+        raise ContractError("qualification historical dispatch was not eligible")
+    dispatch_binding = require_object(receipt["dispatch"], "qualification.dispatch")
+    require_exact_keys(
+        dispatch_binding,
+        {"sha256", "matrix_fingerprint", "detection_lock"},
+        "qualification.dispatch",
+    )
+    if (
+        dispatch_binding["sha256"] != sha256_file(dispatch_path)
+        or dispatch_binding["matrix_fingerprint"] != dispatch.get("matrix_fingerprint")
+        or dispatch_binding["detection_lock"]
+        != dispatch_qualification.get("exclusive_lock")
+    ):
+        raise ContractError("qualification dispatch/matrix/lock binding is stale")
+    anchor_binding = require_object(receipt["anchor"], "qualification.anchor")
+    require_exact_keys(
+        anchor_binding,
+        {"path", "sha256", "anchor_id", "question_fingerprint", "matrix_fingerprint"},
+        "qualification.anchor",
+    )
+    if anchor_binding != {
+        "path": str(anchor_path),
+        "sha256": sha256_file(anchor_path),
+        **comparison,
+    }:
+        raise ContractError("qualification anchor binding is stale")
+    reconciliation_binding = require_object(
+        receipt["reconciliation"], "qualification.reconciliation"
+    )
+    require_exact_keys(
+        reconciliation_binding,
+        {"path", "sha256", "receipts_fingerprint"},
+        "qualification.reconciliation",
+    )
+    if (
+        reconciliation_binding["path"] != str(reconciliation_path)
+        or reconciliation_binding["sha256"] != sha256_file(reconciliation_path)
+    ):
+        raise ContractError("qualification reconciliation binding is stale")
+    plan_digest = sha256_value(anchor["verification"])
+    if receipt["verification_plan_sha256"] != plan_digest:
+        raise ContractError("qualification verification plan binding is stale")
+    execution = require_object(receipt["execution"], "qualification.execution")
+    require_exact_keys(execution, {"nonce", "context_sha256"}, "qualification.execution")
+    if (
+        not isinstance(execution["nonce"], str)
+        or not re.fullmatch(r"[0-9a-f]{32}", execution["nonce"])
+    ):
+        raise ContractError("qualification execution nonce is invalid")
+    expected_context = sha256_value(
+        {
+            "round": receipt["round"],
+            "round_dir": str(round_dir),
+            "source": source,
+            "dispatch_sha256": dispatch_binding["sha256"],
+            "anchor_sha256": anchor_binding["sha256"],
+            "reconciliation_sha256": reconciliation_binding["sha256"],
+            "verification_plan_sha256": plan_digest,
+            "nonce": execution["nonce"],
         }
-        atomic_json(round_dir / "_qualification.json", receipt)
-        return receipt
+    )
+    if execution["context_sha256"] != expected_context:
+        raise ContractError("qualification execution context is stale")
+    evidence_root = round_dir / "_qualification-evidence"
+    seen_paths: set[str] = set()
+    central = receipt["central"]
+    if not isinstance(central, list) or len(central) != len(anchor["verification"]["central"]):
+        raise ContractError("qualification central result inventory is incomplete")
+    for declared, raw in zip(anchor["verification"]["central"], central):
+        result = require_object(raw, f"qualification central {declared['id']}")
+        require_exact_keys(
+            result, {"id", "argv", "argv_sha256", "exit_code", "log"},
+            f"qualification central {declared['id']}",
+        )
+        if (
+            result["id"] != declared["id"]
+            or result["argv"] != declared["argv"]
+            or result["argv_sha256"] != sha256_value(declared["argv"])
+            or result["exit_code"] != 0
+        ):
+            raise ContractError(f"central result is not bound/passing: {declared['id']}")
+        _qualification_log(
+            evidence_root,
+            result["log"],
+            expected_context,
+            f"central:{declared['id']}",
+            declared["argv"],
+            seen_paths,
+        )
+    power = receipt["power"]
+    if not isinstance(power, list) or len(power) != len(anchor["verification"]["power"]):
+        raise ContractError("qualification power result inventory is incomplete")
+    for declared_cluster, raw_cluster in zip(anchor["verification"]["power"], power):
+        result_cluster = require_object(raw_cluster, "qualification power cluster")
+        require_exact_keys(result_cluster, {"name", "mutations"}, "qualification power cluster")
+        if result_cluster["name"] != declared_cluster["name"]:
+            raise ContractError("qualification power cluster identity changed")
+        results = result_cluster["mutations"]
+        if not isinstance(results, list) or len(results) != len(declared_cluster["mutations"]):
+            raise ContractError("qualification power mutation inventory is incomplete")
+        for declared, raw_result in zip(declared_cluster["mutations"], results):
+            result = require_object(raw_result, "qualification power mutation")
+            require_exact_keys(
+                result,
+                {"id", "target", "target_sha256", "old_sha256", "new_sha256", "fail", "restore"},
+                "qualification power mutation",
+            )
+            if (
+                result["id"] != declared["id"]
+                or result["target"] != declared["target"]
+                or result["target_sha256"] != declared["target_sha256"]
+                or result["old_sha256"] != sha256_bytes(declared["old"].encode())
+                or result["new_sha256"] != sha256_bytes(declared["new"].encode())
+            ):
+                raise ContractError(
+                    f"power mutation did not prove failure: {declared_cluster['name']}/{declared['id']}"
+                )
+            for phase, should_fail in (("fail", True), ("restore", False)):
+                command = require_object(result[phase], f"qualification power {phase}")
+                require_exact_keys(
+                    command, {"argv", "argv_sha256", "exit_code", "log"},
+                    f"qualification power {phase}",
+                )
+                if (
+                    command["argv"] != declared["argv"]
+                    or command["argv_sha256"] != sha256_value(declared["argv"])
+                    or (should_fail and command["exit_code"] == 0)
+                    or (not should_fail and command["exit_code"] != 0)
+                ):
+                    raise ContractError(
+                        f"power mutation did not fail then restore: {declared_cluster['name']}/{declared['id']}"
+                    )
+                _qualification_log(
+                    evidence_root,
+                    command["log"],
+                    expected_context,
+                    f"power:{declared_cluster['name']}:{declared['id']}:{phase}",
+                    declared["argv"],
+                    seen_paths,
+                )
+    artifacts = receipt["artifacts"]
+    if not isinstance(artifacts, list) or len(artifacts) != len(anchor["verification"]["artifacts"]):
+        raise ContractError("qualification artifact inventory is incomplete")
+    for index, (declared, raw) in enumerate(zip(anchor["verification"]["artifacts"], artifacts)):
+        artifact = require_object(raw, f"qualification artifact {index}")
+        require_exact_keys(artifact, {"source_path", "file", "bytes"}, f"qualification artifact {index}")
+        binding = bound_file(
+            evidence_root, artifact["file"], f"qualification artifact {index}", require_nonempty=True
+        )
+        if (
+            artifact["source_path"] != declared["path"]
+            or artifact["bytes"] != (evidence_root / binding["path"]).stat().st_size
+            or binding["path"] in seen_paths
+        ):
+            raise ContractError("qualification durable artifact binding is stale")
+        seen_paths.add(binding["path"])
+    lock = require_object(receipt["finalization_lock"], "qualification.finalization_lock")
+    require_exact_keys(
+        lock, {"path", "owner", "token", "acquired_exclusively"},
+        "qualification.finalization_lock",
+    )
+    detection_lock = dispatch_binding["detection_lock"]
+    expected_lock_path = str((round_dir.parent / ".run-round.lock").resolve())
+    if (
+        lock["acquired_exclusively"] is not True
+        or lock["path"] != expected_lock_path
+        or detection_lock.get("path") != expected_lock_path
+        or not require_nonempty_string(lock["owner"], "qualification lock owner")
+        or not re.fullmatch(r"[0-9a-f]{32}", require_nonempty_string(lock["token"], "qualification lock token"))
+        or lock["token"] == detection_lock.get("token")
+    ):
+        raise ContractError("qualification lacks an independent exclusive lock identity")
+    _dispatch_zero(dispatch)
+    return receipt
 
 
 def validate_qualification_receipt(
@@ -2595,25 +4557,16 @@ def validate_qualification_receipt(
     reconciliation_path: Path | str,
     state_path: Path | str,
 ) -> dict[str, Any]:
-    root, round_dir = Path(root).resolve(), Path(round_dir).resolve()
-    receipt_path = round_dir / "_qualification.json"
-    receipt = require_object(read_json(receipt_path), "qualification")
-    if receipt.get("schema_version") != QUALIFICATION_VERSION or receipt.get("outcome") != "QUALIFIED":
-        raise ContractError("qualification is not a schema-v2 QUALIFIED receipt")
-    dispatch_path = round_dir / "_dispatch.json"
-    dispatch = require_object(read_json(dispatch_path), "dispatch")
+    root = Path(root).resolve()
+    receipt = validate_historical_qualification_receipt(
+        round_dir, anchor_path, reconciliation_path
+    )
     anchor = validate_anchor(anchor_path)
     reconciliation = validate_reconciliation(reconciliation_path, root)
     state = require_object(read_json(state_path), "state")
     if blocking_known_open(state):
         raise ContractError("known_open became unresolved after qualification")
-    comparison = compare_repeat(dispatch_path, anchor_path)
-    if receipt.get("round") != dispatch.get("round") or receipt.get("round_dir") != str(round_dir):
-        raise ContractError("qualification round identity is wrong")
-    current = require_clean_snapshot(
-        root, explicit_paths=anchor_source_paths(anchor)
-    )
-    source = receipt.get("source")
+    current = require_clean_snapshot(root, explicit_paths=anchor_source_paths(anchor))
     expected_source = {
         "head": current["head"],
         "pre_fingerprint": current["fingerprint"],
@@ -2621,85 +4574,52 @@ def validate_qualification_receipt(
         "clean_pre": True,
         "clean_post": True,
     }
-    if source != expected_source:
+    if receipt["source"] != expected_source:
         raise ContractError("qualification source binding is stale")
-    dispatch_binding = require_object(receipt.get("dispatch"), "qualification.dispatch")
     if (
-        dispatch_binding.get("sha256") != sha256_file(dispatch_path)
-        or dispatch_binding.get("matrix_fingerprint") != dispatch.get("matrix_fingerprint")
-        or dispatch_binding.get("detection_lock") != dispatch.get("qualification", {}).get("exclusive_lock")
+        receipt["reconciliation"]["receipts_fingerprint"]
+        != reconciliation.get("receipts_fingerprint")
     ):
-        raise ContractError("qualification dispatch/matrix/lock binding is stale")
-    anchor_binding = require_object(receipt.get("anchor"), "qualification.anchor")
+        raise ContractError("qualification reconciliation receipt inventory is stale")
     if (
-        anchor_binding.get("path") != str(Path(anchor_path).resolve())
-        or anchor_binding.get("sha256") != sha256_file(anchor_path)
-        or anchor_binding.get("anchor_id") != anchor["anchor_id"]
-        or anchor_binding.get("question_fingerprint") != comparison["question_fingerprint"]
+        reconciliation.get("kind") == RECONCILIATION_ROLL_FORWARD_KIND
+        and receipt["finalization_lock"]["path"] != reconciliation.get("lock_namespace")
     ):
-        raise ContractError("qualification anchor binding is stale")
-    reconciliation_binding = require_object(receipt.get("reconciliation"), "qualification.reconciliation")
-    if (
-        reconciliation_binding.get("path") != str(Path(reconciliation_path).resolve())
-        or reconciliation_binding.get("sha256") != sha256_file(reconciliation_path)
-        or reconciliation_binding.get("receipts_fingerprint") != reconciliation.get("receipts_fingerprint")
-    ):
-        raise ContractError("qualification R122 reconciliation binding is stale")
-    lock = require_object(receipt.get("finalization_lock"), "qualification.finalization_lock")
-    if lock.get("acquired_exclusively") is not True or not lock.get("owner") or not lock.get("token") or not lock.get("path"):
-        raise ContractError("qualification lacks finalization lock identity")
-    if receipt.get("verification_plan_sha256") != sha256_value(anchor["verification"]):
-        raise ContractError("qualification verification plan binding is stale")
-    central = receipt.get("central")
-    if not isinstance(central, list) or len(central) != len(anchor["verification"]["central"]):
-        raise ContractError("qualification central result inventory is incomplete")
-    evidence_root = round_dir / "_qualification-evidence"
-    for declared, result in zip(anchor["verification"]["central"], central):
-        if result.get("id") != declared["id"] or result.get("argv") != declared["argv"] or result.get("argv_sha256") != sha256_value(declared["argv"]) or result.get("exit_code") != 0:
-            raise ContractError(f"central result is not bound/passing: {declared['id']}")
-        bound_file(evidence_root, result.get("log"), f"central {declared['id']} log", require_nonempty=True)
-    power = receipt.get("power")
-    if not isinstance(power, list) or len(power) != len(anchor["verification"]["power"]):
-        raise ContractError("qualification power result inventory is incomplete")
-    for declared_cluster, result_cluster in zip(anchor["verification"]["power"], power):
-        if result_cluster.get("name") != declared_cluster["name"]:
-            raise ContractError("qualification power cluster identity changed")
-        results = result_cluster.get("mutations")
-        if not isinstance(results, list) or len(results) != len(declared_cluster["mutations"]):
-            raise ContractError("qualification power mutation inventory is incomplete")
-        for declared, result in zip(declared_cluster["mutations"], results):
-            if (
-                result.get("id") != declared["id"]
-                or result.get("target") != declared["target"]
-                or result.get("target_sha256") != declared["target_sha256"]
-                or result.get("old_sha256") != sha256_bytes(declared["old"].encode())
-                or result.get("new_sha256") != sha256_bytes(declared["new"].encode())
-            ):
-                raise ContractError(f"power mutation did not prove failure: {declared_cluster['name']}/{declared['id']}")
-            fail = require_object(result.get("fail"), "power fail result")
-            restore = require_object(result.get("restore"), "power restore result")
-            if (
-                fail.get("argv") != declared["argv"]
-                or fail.get("argv_sha256") != sha256_value(declared["argv"])
-                or fail.get("exit_code") == 0
-                or restore.get("argv") != declared["argv"]
-                or restore.get("argv_sha256") != sha256_value(declared["argv"])
-                or restore.get("exit_code") != 0
-            ):
-                raise ContractError(f"power mutation did not fail then restore: {declared_cluster['name']}/{declared['id']}")
-            bound_file(evidence_root, fail.get("log"), "power fail log", require_nonempty=True)
-            bound_file(evidence_root, restore.get("log"), "power restore log", require_nonempty=True)
-    actual_artifacts = []
-    for declaration in anchor["verification"]["artifacts"]:
-        relative = declaration["path"]
-        path = root / relative
-        if not path.is_file() or path.stat().st_size == 0:
-            raise ContractError(f"required verification artifact is missing/empty: {relative}")
-        actual_artifacts.append({"path": relative, "sha256": sha256_file(path), "bytes": path.stat().st_size})
-    if receipt.get("artifacts") != actual_artifacts or receipt.get("confirmed_findings") != 0:
-        raise ContractError("qualification artifact/zero binding is stale")
-    _dispatch_zero(dispatch)
+        raise ContractError("transition and qualification used different lock namespaces")
     return receipt
+
+
+def prepare_fresh_state(
+    state_path: Path | str, *, round_number: int | None = None
+) -> dict[str, Any]:
+    """Atomically normalize a legacy/deadlocked plan into a supported fresh sweep."""
+    state_path = Path(state_path).resolve()
+    state = require_object(read_json(state_path), "state")
+    current = state.get("round")
+    if isinstance(current, bool) or not isinstance(current, int) or current < 1:
+        raise ContractError("state.round must be a positive integer")
+    existing_control = state.get("masterpiece_control")
+    if isinstance(existing_control, dict) and existing_control.get("qualified_repeats"):
+        raise ContractError("cannot prepare a fresh anchor after repeat qualification started")
+    if round_number is None:
+        existing_plan = state.get("next_round_plan")
+        planned = existing_plan.get("round") if isinstance(existing_plan, dict) else None
+        round_number = planned if planned in {current, current + 1} else current
+    if (
+        isinstance(round_number, bool)
+        or not isinstance(round_number, int)
+        or round_number not in {current, current + 1}
+    ):
+        raise ContractError("fresh round must be state.round or its immediate successor")
+    state.pop("masterpiece_control", None)
+    state["consecutive_zero_rounds"] = 0
+    state["next_round_plan"] = {
+        "round": round_number,
+        "mode": "fresh_sweep",
+        "status": "READY",
+    }
+    atomic_json(state_path, state)
+    return state
 
 
 def activate_anchor(
@@ -2725,12 +4645,30 @@ def activate_anchor(
         != anchor["origin"]["audit_input_fingerprint"]
     ):
         raise ContractError("active anchor differs from the current audit inputs")
-    round_number = state.get("round")
-    if isinstance(round_number, bool) or not isinstance(round_number, int):
+    plan = require_object(state.get("next_round_plan"), "state.next_round_plan")
+    current_round = state.get("round")
+    if isinstance(current_round, bool) or not isinstance(current_round, int):
         raise ContractError("state.round must be an integer")
-    control = state.setdefault("masterpiece_control", {})
-    if control.get("qualified_repeats"):
+    round_number = plan.get("round")
+    if (
+        plan.get("mode") != "fresh_sweep"
+        or plan.get("status") != "READY"
+        or isinstance(round_number, bool)
+        or not isinstance(round_number, int)
+        or round_number not in {current_round, current_round + 1}
+    ):
+        raise ContractError("anchor activation requires the supported READY fresh_sweep plan")
+    origin_dispatch = read_json(
+        Path(anchor["origin"]["evidence_root"])
+        / anchor["origin"]["dispatch"]["path"]
+    )
+    if origin_dispatch.get("round") != round_number:
+        raise ContractError("fresh anchor dispatch round differs from the planned round")
+    prior_control = state.get("masterpiece_control")
+    if isinstance(prior_control, dict) and prior_control.get("qualified_repeats"):
         raise ContractError("cannot replace an anchor after repeat qualification started")
+    control: dict[str, Any] = {}
+    state["masterpiece_control"] = control
     control["active_anchor"] = {
         "path": str(anchor_path.resolve()),
         "sha256": sha256_file(anchor_path),
@@ -2743,7 +4681,9 @@ def activate_anchor(
         "sha256": sha256_file(reconciliation_path),
     }
     control["qualified_repeats"] = []
+    control["status"] = "ANCHOR_ACTIVE"
     state["consecutive_zero_rounds"] = 0
+    state["round"] = round_number
     state["next_round_plan"] = {
         "round": round_number,
         "mode": "repeat_sweep",
@@ -2773,6 +4713,13 @@ def advance_round(
         state = require_object(read_json(state_path), "state")
         if blocking_known_open(state):
             raise ContractError("known_open blocks round advancement")
+        active_plan = require_object(state.get("next_round_plan"), "state.next_round_plan")
+        if (
+            active_plan.get("mode") != "repeat_sweep"
+            or active_plan.get("status") != "READY"
+            or active_plan.get("round") != state.get("round")
+        ):
+            raise ContractError("round advancement requires the exact READY repeat plan")
         receipt = validate_qualification_receipt(
             root, round_dir, anchor_path, reconciliation_path, state_path
         )
@@ -2805,11 +4752,19 @@ def advance_round(
                 require_nonempty_string(previous.get("round_dir"), "qualified repeat round_dir")
             )
             previous_receipt = previous_round_dir / "_qualification.json"
+            historical = validate_historical_qualification_receipt(
+                previous_round_dir, anchor_path, reconciliation_path
+            )
             if (
                 previous.get("round") != expected_round
                 or previous.get("question_fingerprint") != anchor["question_fingerprint"]
                 or not previous_receipt.is_file()
                 or previous.get("qualification_sha256") != sha256_file(previous_receipt)
+                or historical.get("round") != expected_round
+                or previous.get("matrix_fingerprint")
+                != historical["dispatch"]["matrix_fingerprint"]
+                or previous.get("source_fingerprint")
+                != historical["source"]["pre_fingerprint"]
             ):
                 raise ContractError("qualified repeat history is missing, nonconsecutive, or stale")
         if any(item.get("round") == current_round for item in repeats if isinstance(item, dict)):
@@ -2838,8 +4793,141 @@ def advance_round(
             "question_fingerprint": anchor["question_fingerprint"],
             "status": "COMPLETE" if len(repeats) >= 2 else "READY",
         }
+        control["status"] = "COMPLETE" if len(repeats) >= 2 else "ANCHOR_ACTIVE"
         atomic_json(state_path, state)
         return state
+
+
+def validate_masterpiece_state(
+    state_path: Path | str,
+    root: Path | str,
+    *,
+    require_complete: bool = True,
+) -> dict[str, Any]:
+    """Revalidate the anchor, reconciliation, and every durable repeat receipt."""
+    state_path = Path(state_path).resolve()
+    root = Path(root).resolve()
+    state = require_object(read_json(state_path), "state")
+    if blocking_known_open(state):
+        raise ContractError("known_open blocks masterpiece validation")
+    control = require_object(state.get("masterpiece_control"), "state.masterpiece_control")
+    require_exact_keys(
+        control,
+        {"active_anchor", "r122_reconciliation", "qualified_repeats", "status"},
+        "state.masterpiece_control",
+    )
+    active = require_object(control.get("active_anchor"), "masterpiece active_anchor")
+    require_exact_keys(
+        active,
+        {
+            "path",
+            "sha256",
+            "anchor_id",
+            "question_fingerprint",
+            "first_repeat_round",
+        },
+        "masterpiece active_anchor",
+    )
+    reconciliation_binding = require_object(
+        control.get("r122_reconciliation"), "masterpiece reconciliation"
+    )
+    anchor_path, _ = _absolute_file_binding(
+        {"path": active.get("path"), "sha256": active.get("sha256")},
+        "masterpiece active anchor",
+    )
+    reconciliation_path, _ = _absolute_file_binding(
+        reconciliation_binding, "masterpiece reconciliation"
+    )
+    anchor = validate_anchor(anchor_path)
+    reconciliation = validate_reconciliation(reconciliation_path, root)
+    if (
+        active.get("anchor_id") != anchor["anchor_id"]
+        or active.get("question_fingerprint") != anchor["question_fingerprint"]
+    ):
+        raise ContractError("masterpiece active anchor identity is stale")
+    first_round = active.get("first_repeat_round")
+    if isinstance(first_round, bool) or not isinstance(first_round, int):
+        raise ContractError("masterpiece active anchor lacks first_repeat_round")
+    repeats = control.get("qualified_repeats")
+    if not isinstance(repeats, list) or len(repeats) > 2:
+        raise ContractError("masterpiece qualified repeat inventory is invalid")
+    for index, raw in enumerate(repeats):
+        entry = require_object(raw, f"masterpiece repeat {index}")
+        require_exact_keys(
+            entry,
+            {
+                "round",
+                "round_dir",
+                "question_fingerprint",
+                "matrix_fingerprint",
+                "source_fingerprint",
+                "qualification_sha256",
+            },
+            f"masterpiece repeat {index}",
+        )
+        expected_round = first_round + index
+        round_dir = Path(
+            require_nonempty_string(entry["round_dir"], f"masterpiece repeat {index}.round_dir")
+        ).resolve()
+        historical = validate_historical_qualification_receipt(
+            round_dir, anchor_path, reconciliation_path
+        )
+        if (
+            entry["round"] != expected_round
+            or entry["question_fingerprint"] != anchor["question_fingerprint"]
+            or entry["qualification_sha256"]
+            != sha256_file(round_dir / "_qualification.json")
+            or entry["matrix_fingerprint"]
+            != historical["dispatch"]["matrix_fingerprint"]
+            or entry["source_fingerprint"]
+            != historical["source"]["pre_fingerprint"]
+            or historical["reconciliation"]["receipts_fingerprint"]
+            != reconciliation.get("receipts_fingerprint")
+        ):
+            raise ContractError("masterpiece repeat history is nonconsecutive or stale")
+    if state.get("consecutive_zero_rounds") != len(repeats):
+        raise ContractError("masterpiece zero streak is not derived from repeat evidence")
+    if state.get("round") != first_round + len(repeats):
+        raise ContractError("masterpiece round is not derived from repeat evidence")
+    plan = require_object(state.get("next_round_plan"), "state.next_round_plan")
+    require_exact_keys(
+        plan,
+        {
+            "round",
+            "mode",
+            "anchor_path",
+            "anchor_id",
+            "question_fingerprint",
+            "status",
+        },
+        "state.next_round_plan",
+    )
+    if (
+        plan.get("round") != state["round"]
+        or plan.get("mode") != "repeat_sweep"
+        or plan.get("anchor_path") != str(anchor_path)
+        or plan.get("anchor_id") != anchor["anchor_id"]
+        or plan.get("question_fingerprint") != anchor["question_fingerprint"]
+        or plan.get("status") != ("COMPLETE" if len(repeats) == 2 else "READY")
+    ):
+        raise ContractError("masterpiece next plan is not derived from repeat evidence")
+    if require_complete and len(repeats) != 2:
+        raise ContractError("masterpiece requires two consecutive qualified repeats")
+    if control.get("status") != ("COMPLETE" if len(repeats) == 2 else "ANCHOR_ACTIVE"):
+        raise ContractError("masterpiece control status is not derived from repeat evidence")
+    if (
+        reconciliation.get("kind") == RECONCILIATION_ROLL_FORWARD_KIND
+        and repeats
+        and any(
+            validate_historical_qualification_receipt(
+                Path(entry["round_dir"]), anchor_path, reconciliation_path
+            )["finalization_lock"]["path"]
+            != reconciliation.get("lock_namespace")
+            for entry in repeats
+        )
+    ):
+        raise ContractError("masterpiece repeats changed the transition lock namespace")
+    return state
 
 
 def _print_result(value: Any) -> None:
@@ -2892,6 +4980,53 @@ def build_parser() -> argparse.ArgumentParser:
     reducer.add_argument("--output", required=True)
     reducer.add_argument("--round", type=int, default=122)
 
+    roll_forward = commands.add_parser(
+        "roll-forward-reconciliation",
+        help="append one contiguous verified repair transition to immutable R122 evidence",
+    )
+    for name in (
+        "root",
+        "reconciliation",
+        "findings",
+        "verification-plan",
+        "evidence-dir",
+        "lock-dir",
+        "output",
+    ):
+        roll_forward.add_argument(f"--{name}", required=True)
+    roll_forward.add_argument("--origin-correction")
+
+    origin_correction = commands.add_parser(
+        "create-origin-correction",
+        help="derive a content-addressed correction for the uniform R122 source anomaly",
+    )
+    origin_correction.add_argument("--reconciliation", required=True)
+    origin_correction.add_argument("--root", required=True)
+    origin_correction.add_argument("--output", required=True)
+
+    check_origin_correction = commands.add_parser("validate-origin-correction")
+    check_origin_correction.add_argument("--correction", required=True)
+    check_origin_correction.add_argument("--reconciliation", required=True)
+    check_origin_correction.add_argument("--root", required=True)
+
+    candidate_inventory = commands.add_parser(
+        "create-candidate-inventory",
+        help="derive the exact R123 plus terminal R124 takeover candidate inventory",
+    )
+    candidate_inventory.add_argument("--r123-candidates", required=True)
+    candidate_inventory.add_argument("--clause-recovery", required=True)
+    candidate_inventory.add_argument("--output", required=True)
+
+    check_candidate_inventory = commands.add_parser("validate-candidate-inventory")
+    check_candidate_inventory.add_argument("inventory")
+
+    validate_roll_forward = commands.add_parser(
+        "validate-reconciliation",
+        help="validate v2 historical evidence or its contiguous roll-forward wrapper",
+    )
+    validate_roll_forward.add_argument("--reconciliation", required=True)
+    validate_roll_forward.add_argument("--root", required=True)
+
     partition = commands.add_parser(
         "create-partition",
         help="expand every manifest angle into a clean-source <=40-file matrix",
@@ -2943,9 +5078,21 @@ def build_parser() -> argparse.ArgumentParser:
     for name in ("state", "anchor", "reconciliation", "root"):
         activate.add_argument(f"--{name}", required=True)
 
+    prepare = commands.add_parser(
+        "prepare-fresh", help="atomically normalize state to a supported fresh sweep"
+    )
+    prepare.add_argument("--state", required=True)
+    prepare.add_argument("--round", type=int)
+
     advance = commands.add_parser("advance-round")
     for name in ("state", "root", "round-dir", "anchor", "reconciliation", "lock-dir"):
         advance.add_argument(f"--{name}", required=True)
+    validate_masterpiece = commands.add_parser(
+        "validate-masterpiece",
+        help="replay the final anchor, reconciliation, and two repeat receipts",
+    )
+    validate_masterpiece.add_argument("--state", required=True)
+    validate_masterpiece.add_argument("--root", required=True)
     return parser
 
 
@@ -2974,6 +5121,33 @@ def main(argv: list[str] | None = None) -> int:
                 args.output,
                 round_number=args.round,
             )
+        elif args.command == "roll-forward-reconciliation":
+            result = write_reconciliation_transition(
+                args.root,
+                args.reconciliation,
+                args.findings,
+                args.verification_plan,
+                args.evidence_dir,
+                args.lock_dir,
+                args.output,
+                args.origin_correction,
+            )
+        elif args.command == "create-origin-correction":
+            result = create_origin_correction(
+                args.reconciliation, args.root, args.output
+            )
+        elif args.command == "validate-origin-correction":
+            result = validate_origin_correction(
+                args.correction, args.reconciliation, args.root
+            )
+        elif args.command == "create-candidate-inventory":
+            result = create_candidate_inventory(
+                args.r123_candidates, args.clause_recovery, args.output
+            )
+        elif args.command == "validate-candidate-inventory":
+            result = validate_candidate_inventory(args.inventory)
+        elif args.command == "validate-reconciliation":
+            result = validate_reconciliation(args.reconciliation, args.root)
         elif args.command == "create-partition":
             result = create_partition_plan(
                 args.root,
@@ -3015,6 +5189,8 @@ def main(argv: list[str] | None = None) -> int:
             )
         elif args.command == "activate-anchor":
             result = activate_anchor(args.state, args.anchor, args.reconciliation, args.root)
+        elif args.command == "prepare-fresh":
+            result = prepare_fresh_state(args.state, round_number=args.round)
         elif args.command == "advance-round":
             result = advance_round(
                 args.state,
@@ -3024,6 +5200,8 @@ def main(argv: list[str] | None = None) -> int:
                 args.reconciliation,
                 args.lock_dir,
             )
+        elif args.command == "validate-masterpiece":
+            result = validate_masterpiece_state(args.state, args.root)
         else:  # pragma: no cover - argparse makes this unreachable
             raise ContractError(f"unsupported command {args.command}")
         _print_result(result)

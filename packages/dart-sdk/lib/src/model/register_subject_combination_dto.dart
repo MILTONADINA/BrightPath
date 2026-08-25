@@ -15,7 +15,12 @@ part 'register_subject_combination_dto.g.dart';
 /// * [studentId] - Student identifier
 /// * [academicYearId] - Academic year identifier
 @BuiltValue()
-abstract class RegisterSubjectCombinationDto implements Built<RegisterSubjectCombinationDto, RegisterSubjectCombinationDtoBuilder> {
+abstract class RegisterSubjectCombinationDto
+    implements
+        Built<
+          RegisterSubjectCombinationDto,
+          RegisterSubjectCombinationDtoBuilder
+        > {
   /// Combination identifier
   @BuiltValueField(wireName: r'combination_id')
   String get combinationId;
@@ -30,18 +35,25 @@ abstract class RegisterSubjectCombinationDto implements Built<RegisterSubjectCom
 
   RegisterSubjectCombinationDto._();
 
-  factory RegisterSubjectCombinationDto([void updates(RegisterSubjectCombinationDtoBuilder b)]) = _$RegisterSubjectCombinationDto;
+  factory RegisterSubjectCombinationDto([
+    void updates(RegisterSubjectCombinationDtoBuilder b),
+  ]) = _$RegisterSubjectCombinationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RegisterSubjectCombinationDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RegisterSubjectCombinationDto> get serializer => _$RegisterSubjectCombinationDtoSerializer();
+  static Serializer<RegisterSubjectCombinationDto> get serializer =>
+      _$RegisterSubjectCombinationDtoSerializer();
 }
 
-class _$RegisterSubjectCombinationDtoSerializer implements PrimitiveSerializer<RegisterSubjectCombinationDto> {
+class _$RegisterSubjectCombinationDtoSerializer
+    implements PrimitiveSerializer<RegisterSubjectCombinationDto> {
   @override
-  final Iterable<Type> types = const [RegisterSubjectCombinationDto, _$RegisterSubjectCombinationDto];
+  final Iterable<Type> types = const [
+    RegisterSubjectCombinationDto,
+    _$RegisterSubjectCombinationDto,
+  ];
 
   @override
   final String wireName = r'RegisterSubjectCombinationDto';
@@ -78,7 +90,11 @@ class _$RegisterSubjectCombinationDtoSerializer implements PrimitiveSerializer<R
     RegisterSubjectCombinationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -94,24 +110,30 @@ class _$RegisterSubjectCombinationDtoSerializer implements PrimitiveSerializer<R
       final value = serializedList[i + 1];
       switch (key) {
         case r'combination_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.combinationId = valueDes;
           break;
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'academic_year_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.academicYearId = valueDes;
           break;
         default:
@@ -142,4 +164,3 @@ class _$RegisterSubjectCombinationDtoSerializer implements PrimitiveSerializer<R
     return result.build();
   }
 }
-

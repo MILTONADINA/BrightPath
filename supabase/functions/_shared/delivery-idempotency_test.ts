@@ -6,6 +6,7 @@ import {
 import {
   buildDeliveryReplayIdentity,
   completeDeliveryReplay,
+  completeRetryableDeliveryReplay,
   DeliveryIdempotencyError,
   requireDeliveryIdempotencyKey,
   reserveDeliveryReplay,
@@ -15,6 +16,7 @@ interface StoredReplay {
   path: string;
   response: unknown;
   status_code: number | null;
+  expires_at: string;
 }
 
 function fakeDb() {
@@ -34,6 +36,7 @@ function fakeDb() {
               path: String(row.path),
               response: null,
               status_code: null,
+              expires_at: String(row.expires_at),
             });
             await Promise.resolve();
             return { error: null };
@@ -53,21 +56,28 @@ function fakeDb() {
           },
           update(values: Partial<StoredReplay>) {
             let key = "";
-            let path = "";
+            const equals = new Map<string, unknown>();
+            const nulls = new Set<string>();
             const chain = {
-              eq(column: string, value: string) {
+              eq(column: string, value: unknown) {
                 if (column === "key") key = value;
-                if (column === "path") path = value;
+                else equals.set(column, value);
                 return chain;
               },
-              is() {
+              is(column: string, value: unknown) {
+                if (value === null) nulls.add(column);
                 return chain;
               },
               select() {
                 const existing = rows.get(key);
                 if (
-                  !existing || existing.path !== path ||
-                  existing.response !== null
+                  !existing ||
+                  [...equals].some(([column, value]) =>
+                    existing[column as keyof StoredReplay] !== value
+                  ) ||
+                  [...nulls].some((column) =>
+                    existing[column as keyof StoredReplay] !== null
+                  )
                 ) {
                   return Promise.resolve({ data: [], error: null });
                 }
@@ -173,6 +183,115 @@ Deno.test("completed response is replayed and an ambiguous reservation never res
       statusCode: 200,
       response: { success: true, id: "provider-1" },
     },
+  );
+});
+
+Deno.test("an expired completed failure can reserve again but an unresolved send cannot", async () => {
+  const completed = fakeDb();
+  const identity = await buildDeliveryReplayIdentity({
+    path: "/send-email",
+    requestKey: "notice-expiry",
+    payload: { to: "parent@example.com", text: "hello" },
+  });
+  const startedAt = Date.parse("2026-08-24T00:00:00.000Z");
+  assertEquals(
+    await reserveDeliveryReplay(
+      completed.db,
+      identity,
+      "/send-email",
+      undefined,
+      startedAt,
+    ),
+    { status: "reserved" },
+  );
+  await completeDeliveryReplay(
+    completed.db,
+    identity,
+    "/send-email",
+    502,
+    { success: false },
+  );
+  assertEquals(
+    await reserveDeliveryReplay(
+      completed.db,
+      identity,
+      "/send-email",
+      undefined,
+      startedAt + 24 * 60 * 60 * 1000 + 1,
+    ),
+    { status: "reserved" },
+  );
+
+  const unresolved = fakeDb();
+  await reserveDeliveryReplay(
+    unresolved.db,
+    identity,
+    "/send-email",
+    undefined,
+    startedAt,
+  );
+  assertEquals(
+    await reserveDeliveryReplay(
+      unresolved.db,
+      identity,
+      "/send-email",
+      undefined,
+      startedAt + 24 * 60 * 60 * 1000 + 1,
+    ),
+    { status: "in_doubt" },
+  );
+});
+
+Deno.test("proved transient rejection is cached only for its backoff lease", async () => {
+  const fake = fakeDb();
+  const identity = await buildDeliveryReplayIdentity({
+    path: "/send-email",
+    requestKey: "notice-transient",
+    payload: { to: "parent@example.com", text: "hello" },
+  });
+  const startedAt = Date.parse("2026-08-24T00:00:00.000Z");
+  assertEquals(
+    await reserveDeliveryReplay(
+      fake.db,
+      identity,
+      "/send-email",
+      undefined,
+      startedAt,
+    ),
+    { status: "reserved" },
+  );
+  await completeRetryableDeliveryReplay(
+    fake.db,
+    identity,
+    "/send-email",
+    503,
+    { success: false, retryable: true },
+    30_000,
+    startedAt,
+  );
+  assertEquals(
+    await reserveDeliveryReplay(
+      fake.db,
+      identity,
+      "/send-email",
+      undefined,
+      startedAt + 29_999,
+    ),
+    {
+      status: "cached",
+      statusCode: 503,
+      response: { success: false, retryable: true },
+    },
+  );
+  assertEquals(
+    await reserveDeliveryReplay(
+      fake.db,
+      identity,
+      "/send-email",
+      undefined,
+      startedAt + 30_001,
+    ),
+    { status: "reserved" },
   );
 });
 

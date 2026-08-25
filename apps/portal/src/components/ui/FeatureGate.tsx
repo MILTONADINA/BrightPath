@@ -66,7 +66,7 @@ export function FeatureGate({
   const { canUseFeature, canPerformAction } = useCapabilities();
   const { roles } = useAuth();
   const permissionAllowed = permission
-    ? roles.some(({ role }) => (FEATURE_PERMISSIONS[permission] as readonly string[]).includes(role))
+    ? roles.some(({ role }) => (FEATURE_PERMISSIONS[permission] ?? []).includes(role))
     : false;
   const [isAllowed, setIsAllowed] = useState(false);
   const [checking, setChecking] = useState(true);

@@ -10,6 +10,8 @@ import {
   settleMobileMoneyFeePayment,
   settleMobileMoneySubscriptionPayment,
 } from "../_shared/mobile-money-settlement.ts";
+import { createCanonicalMobileMoneySettlementClient } from "../_shared/canonical-mobile-money-settlement.ts";
+import type { DecimalMoneyString } from "../_shared/exact-money.ts";
 import {
   MPESA_HANDOFF_ALIAS_PROVIDER,
   readMpesaReservationHint,
@@ -76,8 +78,8 @@ interface MpesaCallback {
 // ---------------------------------------------------------------------------
 // The student-fee settlement must apply cash EXACTLY ONCE per real payment even
 // when Safaricom retries / concurrently delivers the same STK callback. A
-// tenant-scoped receipt pre-write leaves the row pending; the canonical RPC
-// then claims it, locks the invoice, and either credits it or quarantines late
+// tenant-scoped receipt pre-write leaves the row pending; the canonical backend
+// transaction then claims it, locks the invoice, and either credits it or quarantines late
 // cash in one transaction. Replays cannot repeat either outcome. This mirrors
 // MTN/Airtel/Stripe and is extracted for focused unit tests.
 
@@ -87,7 +89,7 @@ export type PendingFeePayment = {
   status: string;
   tenant_id: string | null;
   invoice_id: string | null;
-  amount: number | string | null;
+  amount: DecimalMoneyString | null;
   metadata?: Record<string, unknown> | null;
 };
 
@@ -135,7 +137,7 @@ export type PendingSubscriptionPayment = {
   id: string;
   tenant_id: string;
   invoice_id: string | null;
-  amount?: number | string | null;
+  amount?: DecimalMoneyString | null;
   payment_reference?: string | null;
 };
 
@@ -152,21 +154,26 @@ function errorText(error: unknown): string {
 /**
  * Confirm and settle an owner-subscription callback.
  *
- * Completed callbacks use the provider-neutral transactional RPC so payment
+ * Completed callbacks use the provider-neutral backend transaction so payment
  * and invoice lifecycle changes share one lock. Non-completed callbacks only
  * compare-and-set the payment row and never mutate the invoice.
  */
 export async function settleSubscriptionPayment(
-  client: MobileMoneySettlementClient & { from(table: string): any },
+  client: { from(table: string): any },
   pending: PendingSubscriptionPayment,
   status: string,
+  settlementClient: MobileMoneySettlementClient =
+    client as unknown as MobileMoneySettlementClient,
 ): Promise<boolean> {
   if (status === "completed") {
-    const settlement = await settleMobileMoneySubscriptionPayment(client, {
-      paymentId: pending.id,
-      tenantId: pending.tenant_id,
-      processedAt: new Date().toISOString(),
-    });
+    const settlement = await settleMobileMoneySubscriptionPayment(
+      settlementClient,
+      {
+        paymentId: pending.id,
+        tenantId: pending.tenant_id,
+        processedAt: new Date().toISOString(),
+      },
+    );
     if (settlement.state === "retryable-error") {
       const detail = settlement.error instanceof Error
         ? settlement.error.message
@@ -223,6 +230,8 @@ export async function settleFeePayment(
   status: string,
   receiptNumber: string | undefined,
   isCreditableCompletion: boolean,
+  settlementClient: MobileMoneySettlementClient =
+    client as MobileMoneySettlementClient,
 ): Promise<SettlementResult> {
   // ResultCode 0 without CallbackMetadata is not safe to settle: there is no
   // provider amount/receipt to validate and therefore no invoice credit can
@@ -276,7 +285,7 @@ export async function settleFeePayment(
         : {};
     let settlement: Awaited<ReturnType<typeof settleMobileMoneyFeePayment>>;
     try {
-      settlement = await settleMobileMoneyFeePayment(client, {
+      settlement = await settleMobileMoneyFeePayment(settlementClient, {
         paymentId: pendingPayment.id,
         tenantId: pendingPayment.tenant_id,
         metadata: priorMetadata,
@@ -505,6 +514,10 @@ const handleMpesaWebhook = async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const supabase = createClient(supabaseUrl, supabaseKey);
+  const settlementClient = createCanonicalMobileMoneySettlementClient({
+    backendUrl: Deno.env.get("BACKEND_URL") ?? "",
+    serviceRoleKey: supabaseKey ?? "",
+  });
 
   // Capture the raw body up-front so it is available for error logging even
   // if a later step throws.
@@ -657,7 +670,7 @@ const handleMpesaWebhook = async (req: Request) => {
     }
 
     // --- Process the callback ------------------------------------------
-    await processCallback(supabase, callback, clientIP);
+    await processCallback(supabase, callback, clientIP, settlementClient);
 
     return new Response(
       JSON.stringify({ ResultCode: 0, ResultDesc: "Success" }),
@@ -728,6 +741,8 @@ export async function processCallback(
   supabase: any,
   callback: MpesaCallback,
   sourceIP: string,
+  settlementClient: MobileMoneySettlementClient =
+    supabase as MobileMoneySettlementClient,
 ) {
   const { stkCallback } = callback.Body;
   const { CheckoutRequestID, ResultCode } = stkCallback;
@@ -850,6 +865,7 @@ export async function processCallback(
         status,
         details?.mpesaReceiptNumber,
         hasUsableMetadata,
+        settlementClient,
       );
     } catch (creditErr) {
       // A failed compare-and-set never claimed the row, so there is
@@ -986,7 +1002,12 @@ export async function processCallback(
       return;
     }
 
-    await settleSubscriptionPayment(supabase, pendingSub, status);
+    await settleSubscriptionPayment(
+      supabase,
+      pendingSub,
+      status,
+      settlementClient,
+    );
 
     await logCallback(supabase, callback, sourceIP);
     return;
@@ -1117,7 +1138,7 @@ export async function logCallback(
     status: "received",
     processed_at: new Date().toISOString(),
   });
-  if (insertError) {
+  if (insertError && insertError.code !== "23505") {
     throw new RetryableMpesaSettlementError(
       `webhook_logs insert failed for ${checkoutRequestId}: ${
         insertError.message ?? String(insertError)

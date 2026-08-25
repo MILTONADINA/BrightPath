@@ -24,18 +24,26 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const mockMutateAsync = vi.fn().mockResolvedValue({});
+const visitStudents = vi.hoisted(() => ({
+  data: [
+    { id: 'stu-1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-1' },
+    { id: 'stu-2', first_name: 'Ben', last_name: 'Kofi', admission_number: 'ADM-2' },
+  ] as any[],
+  isLoading: false,
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
 vi.mock('@/hooks/queries/useAdvancedFeatures', () => ({
   useRecordClinicVisit: () => ({ mutateAsync: mockMutateAsync, isPending: false }),
   useRecordImmunization: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
 }));
 
 vi.mock('@/hooks/useStudents', () => ({
-  useStudents: () => ({
-    data: [
-      { id: 'stu-1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-1' },
-      { id: 'stu-2', first_name: 'Ben', last_name: 'Kofi', admission_number: 'ADM-2' },
-    ],
-  }),
+  useStudents: () => visitStudents,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <div>{title}<button onClick={retry}>Retry</button></div>,
 }));
 
 // Minimal Select mock: a native <select> wired to onValueChange so tests can
@@ -104,7 +112,16 @@ const Wrapper = ({ children }: { children: React.ReactNode }) => (
 );
 
 describe('RecordClinicVisitDialog', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    visitStudents.data = [
+      { id: 'stu-1', first_name: 'Ada', last_name: 'Obi', admission_number: 'ADM-1' },
+      { id: 'stu-2', first_name: 'Ben', last_name: 'Kofi', admission_number: 'ADM-2' },
+    ];
+    visitStudents.isLoading = false;
+    visitStudents.error = null;
+    visitStudents.refetch = vi.fn();
+  });
 
   it('renders nothing when open=false', async () => {
     const { RecordClinicVisitDialog } = await import('@/components/health/RecordClinicVisitDialog');
@@ -178,7 +195,7 @@ describe('RecordClinicVisitDialog', () => {
     expect((submitBtn as HTMLButtonElement).disabled).toBe(false);
   });
 
-  it('submits a real student_id and the authenticated profile.id as attended_by (never a literal)', async () => {
+  it('submits the student and omits the server-derived attended_by identity', async () => {
     const { RecordClinicVisitDialog } = await import('@/components/health/RecordClinicVisitDialog');
     render(
       <Wrapper>
@@ -193,8 +210,7 @@ describe('RecordClinicVisitDialog', () => {
     const payload = mockMutateAsync.mock.calls[0][0];
     expect(payload.student_id).toBe('stu-2');
     expect(payload.complaint).toBe('Fever');
-    expect(payload.attended_by).toBe('u1');
-    expect(payload.attended_by).not.toBe('current-user-id');
+    expect(payload).not.toHaveProperty('attended_by');
   });
 
   it('calls onOpenChange(false) when Cancel is clicked', async () => {
@@ -217,5 +233,17 @@ describe('RecordClinicVisitDialog', () => {
       </Wrapper>
     );
     expect(screen.getByText(/student returned to class/i)).toBeDefined();
+  });
+
+  it('blocks submission and retries when the student directory fails', async () => {
+    visitStudents.data = [];
+    visitStudents.error = new Error('directory unavailable');
+    const { RecordClinicVisitDialog } = await import('@/components/health/RecordClinicVisitDialog');
+    render(<Wrapper><RecordClinicVisitDialog open onOpenChange={vi.fn()} /></Wrapper>);
+    expect(screen.getByText('Student directory unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No students found')).toBeNull();
+    expect(screen.getByText('Record Visit')).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(visitStudents.refetch).toHaveBeenCalledTimes(1);
   });
 });

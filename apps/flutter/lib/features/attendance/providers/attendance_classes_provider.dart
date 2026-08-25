@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
-import '../../../core/auth/role_implications.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/attendance_class_scope.dart';
 import '../../../core/offline/class_cache.dart';
@@ -23,12 +22,22 @@ import '../screens/attendance_models.dart';
 final attendanceClassesProvider =
     FutureProvider.autoDispose<List<AttendanceClassItem>>((ref) async {
   final auth = ref.watch(authProvider);
+  final tenantId = auth.tenantId;
+  final userId = auth.user?.id;
+  final organizationId = auth.organizationId;
   final rows = await loadClassesOfflineFirst(
     api: ref.read(apiClientProvider),
     dao: ref.read(classesDaoProvider),
-    tenantId: auth.tenantId,
-    roles: expandRoleImplications(auth.roles),
-    userId: auth.user?.id,
+    tenantId: tenantId,
+    userId: userId,
+    organizationId: organizationId,
+    requestIsCurrent: () {
+      if (!ref.mounted) return false;
+      final current = ref.read(authProvider);
+      return current.tenantId == tenantId &&
+          current.user?.id == userId &&
+          current.organizationId == organizationId;
+    },
   );
   return rows
       .where(isAttendanceMarkable)

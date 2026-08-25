@@ -15,6 +15,7 @@ export type DisciplinarySanction = Awaited<ReturnType<typeof disciplinaryApi.fet
 export interface DisciplinaryStats {
   totalIncidents: number;
   activeSanctions: number;
+  totalSanctions: number;
   pendingHearings: number;
 }
 
@@ -135,7 +136,7 @@ export function useDisciplinaryStats() {
   return useQuery({
     queryKey: ['disciplinary-stats', profile?.tenant_id],
     queryFn: async (): Promise<DisciplinaryStats> => {
-      if (!profile?.tenant_id) return { totalIncidents: 0, activeSanctions: 0, pendingHearings: 0 };
+      if (!profile?.tenant_id) return { totalIncidents: 0, activeSanctions: 0, totalSanctions: 0, pendingHearings: 0 };
 
       // INV-TRUTH-001: a rejected stats read must remain a rejected query. The
       // previous catch manufactured three zero measurements and made every

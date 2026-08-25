@@ -8,8 +8,13 @@ import { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
 import { InvoicesQueryService } from './invoices-query.service';
 import { InvoicesAnalyticsService } from './invoices-analytics.service';
 import { updateInvoice } from './invoice-update.helper';
-import { createFinanceInvoiceSerialized } from './invoice-create-serialized.helper';
+import {
+  createFinanceInvoiceSerialized,
+  type InvoiceCreateContext,
+} from './invoice-create-serialized.helper';
 import type { InvoiceStatsScope } from './invoice-stats.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type { TermReportPageRequest } from './term-financial-report.helper';
 
 @Injectable()
 export class InvoicesService {
@@ -19,16 +24,21 @@ export class InvoicesService {
     private analyticsService: InvoicesAnalyticsService,
   ) {}
 
-  async create(userId: string, data: CreateInvoiceWithItemsDto) {
-    return createFinanceInvoiceSerialized(this.prisma, userId, data);
+  async create(
+    userId: string,
+    data: CreateInvoiceWithItemsDto,
+    context?: InvoiceCreateContext,
+  ) {
+    return createFinanceInvoiceSerialized(this.prisma, userId, data, context);
   }
 
   update(
     userId: string,
     id: string,
     data: Prisma.invoicesUncheckedUpdateInput,
+    actorScope?: ActorOrganizationScope,
   ) {
-    return updateInvoice(this.prisma, userId, id, data);
+    return updateInvoice(this.prisma, userId, id, data, actorScope);
   }
 
   // ── Delegated to InvoicesQueryService ──
@@ -39,6 +49,7 @@ export class InvoicesService {
     status?: string,
     filters?: { startDate?: string; endDate?: string; termId?: string },
     pagination?: { limit: number; after?: string },
+    actorScope?: ActorOrganizationScope,
   ) {
     return this.queryService.findAll(
       userId,
@@ -46,39 +57,66 @@ export class InvoicesService {
       status,
       filters,
       pagination,
+      actorScope,
     );
   }
 
-  findOne(userId: string, id: string) {
-    return this.queryService.findOne(userId, id);
+  findOne(userId: string, id: string, actorScope?: ActorOrganizationScope) {
+    return this.queryService.findOne(userId, id, actorScope);
   }
 
-  findRecent(userId: string, limit: number) {
-    return this.queryService.findRecent(userId, limit);
+  findRecent(
+    userId: string,
+    limit: number,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return this.queryService.findRecent(userId, limit, actorScope);
   }
 
-  findUnpaid(userId: string) {
-    return this.queryService.findUnpaid(userId);
+  findUnpaid(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+    pagination?: { limit: number; after?: string },
+  ) {
+    return this.queryService.findUnpaid(userId, actorScope, pagination);
   }
 
-  findUnpaidByStudent(userId: string, studentId: string) {
-    return this.queryService.findUnpaidByStudent(userId, studentId);
+  findUnpaidByStudent(
+    userId: string,
+    studentId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return this.queryService.findUnpaidByStudent(userId, studentId, actorScope);
   }
 
-  getStats(userId: string, scope: InvoiceStatsScope = {}) {
-    return this.queryService.getStats(userId, scope);
+  getStats(
+    userId: string,
+    scope: InvoiceStatsScope = {},
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return this.queryService.getStats(userId, scope, actorScope);
   }
 
-  getSummaryStats(userId: string) {
-    return this.analyticsService.getSummaryStats(userId);
+  getSummaryStats(userId: string, actorScope?: ActorOrganizationScope) {
+    return this.analyticsService.getSummaryStats(userId, actorScope);
   }
 
-  getReportByTerm(userId: string, termId: string) {
-    return this.analyticsService.getReportByTerm(userId, termId);
+  getReportByTerm(
+    userId: string,
+    termId: string,
+    actorScope?: ActorOrganizationScope,
+    request?: TermReportPageRequest,
+  ) {
+    return this.analyticsService.getReportByTerm(
+      userId,
+      termId,
+      actorScope,
+      request,
+    );
   }
 
-  getCollectionByGrade(userId: string) {
-    return this.analyticsService.getCollectionByGrade(userId);
+  getCollectionByGrade(userId: string, actorScope?: ActorOrganizationScope) {
+    return this.analyticsService.getCollectionByGrade(userId, actorScope);
   }
 
   /** Unbounded tenant+student-scoped sum of invoice totals (R62 — see analytics). */

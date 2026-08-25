@@ -30,6 +30,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
 import { useAuth } from "@/contexts/AuthContext";
+import { getProgramsForImport } from "@/lib/api/course-import";
 
 const formSchema = z.object({
   code: z.string().min(2, "Course code is required"),
@@ -50,11 +51,6 @@ interface CreateCourseDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-interface ProgramOption {
-  id: string;
-  program_name: string;
-}
-
 export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogProps) {
   const queryClient = useQueryClient();
   const { hasRole } = useAuth();
@@ -73,11 +69,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
 
   const { data: programs } = useQuery({
     queryKey: ["programs"],
-    queryFn: async () => {
-      const response = await backendApi.get<ProgramOption[] | { data?: ProgramOption[] }>('/academic/programs');
-      const b = response.data;
-      return Array.isArray(b) ? b : (b.data ?? []);
-    },
+    queryFn: () => getProgramsForImport(),
   });
 
   const createCourseMutation = useMutation({
@@ -224,7 +216,7 @@ export function CreateCourseDialog({ open, onOpenChange }: CreateCourseDialogPro
                     <SelectContent>
                       {programs?.map((program) => (
                         <SelectItem key={program.id} value={program.id}>
-                          {program.program_name}
+                          {program.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

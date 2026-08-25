@@ -6,6 +6,6 @@
 # sites were removed before this baseline; the remaining newly visible residue
 # is reviewed detector debt to drive down, never a product regression or a
 # reason to re-baseline a future increase.
-bare_calls=51
-literal_currency_args=15
-jsx_currency_literals=20
+bare_calls=45
+literal_currency_args=0
+jsx_currency_literals=6

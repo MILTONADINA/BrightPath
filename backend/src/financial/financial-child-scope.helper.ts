@@ -5,6 +5,8 @@ import {
   createdAtCursorArgs,
 } from '../common/keyset-pagination.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { paymentOrganizationWhere } from '../finance/finance-organization-scope.helper';
 
 // Roles that see ALL students' financial records (no per-family scoping). Any
 // caller WITHOUT one of these (i.e. parent/student only) is scoped to their own
@@ -167,9 +169,14 @@ export async function getReceiptScoped(
   tenantId: string,
   id: string,
   parentScopeUserId?: string,
+  scope?: ActorOrganizationScope,
 ) {
   const payment = await prisma.payments.findFirst({
-    where: { id, tenant_id: tenantId },
+    where: {
+      id,
+      tenant_id: tenantId,
+      ...paymentOrganizationWhere(scope),
+    },
     include: {
       // PII clamp (parent/student-exposed): NEVER project date_of_birth /
       // national_id / guardian_* / address. The receipt renders only the name.

@@ -101,7 +101,7 @@ export default function NotificationsCenter() {
         <CardContent>
           {typedNotifications.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-              {typedNotifications.slice(0, 20).map((n) => (
+              {typedNotifications.map((n) => (
                 <Box key={n.id} sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, p: 1.5, bgcolor: 'gray.50', borderRadius: '8px' }}>
                   <Box sx={{ flex: 1 }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>

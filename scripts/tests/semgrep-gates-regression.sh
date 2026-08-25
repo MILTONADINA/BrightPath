@@ -96,9 +96,11 @@ add(
 # The ratchet also floors each ROOT separately (one healthy tree must not
 # conceal a sibling that contributed nothing), so a "complete scan" fixture has
 # to look complete on every root the rules include.
-scanned = [f"backend/src/scanned-{i}.ts" for i in range(2500)]
-scanned += [f"apps/portal/src/scanned-{i}.ts" for i in range(5)]
-scanned += ["apps/marketing/src/scanned-0.ts", "backend/prisma/schema.prisma"]
+scanned = [f"backend/src/scanned-{i}.ts" for i in range(3000)]
+scanned += [f"apps/portal/src/scanned-{i}.ts" for i in range(2500)]
+scanned += [f"apps/marketing/src/scanned-{i}.ts" for i in range(15)]
+scanned += ["backend/prisma/schema.prisma", "backend/prisma/applied-ddl.sql"]
+scanned += [f"supabase/functions/scanned-{i}.ts" for i in range(350)]
 with open(report_path, "w", encoding="utf-8") as handle:
     json.dump(
         {"results": results, "errors": [], "paths": {"scanned": scanned}},
@@ -287,6 +289,7 @@ mkdir -p \
   "$FIXTURE_REPO/apps/portal/src" \
   "$FIXTURE_REPO/apps/marketing/src" \
   "$FIXTURE_REPO/apps/flutter/lib" \
+  "$FIXTURE_REPO/supabase/functions" \
   "$FIXTURE_REPO/.claude/semgrep" \
   "$FIXTURE_REPO/fake-bin"
 cp "$REPO_ROOT/scripts/semgrep-invariants-ratchet.sh" "$FIXTURE_REPO/scripts/"
@@ -323,7 +326,7 @@ rules:
   - id: fixture-web
     languages: [ts]
     paths:
-      include: ["apps/portal/src", "apps/marketing/src"]
+      include: ["apps/portal/src", "apps/marketing/src", "supabase/functions"]
 YAML
 cat >"$FIXTURE_REPO/fake-bin/semgrep" <<'SH'
 #!/bin/sh
@@ -374,6 +377,11 @@ if (
     pass "custom scan walks backend/prisma"
   else
     fail "custom scan omitted backend/prisma"
+  fi
+  if grep -Fxq "supabase/functions" "$CUSTOM_ARGS"; then
+    pass "custom scan walks Edge functions"
+  else
+    fail "custom scan omitted Edge functions"
   fi
   if grep -Fxq "apps/portal/src/integrations/supabase/types.ts" "$CUSTOM_ARGS" \
       && grep -Fxq "apps/portal/src/types/database.types.ts" "$CUSTOM_ARGS"; then
@@ -716,7 +724,22 @@ if extract_workflow_run_script "name: Registry-ruleset ERROR ratchet" "$RATCHET_
       >"$case_dir/scripts/semgrep-errors-baseline.json"
     printf '0\n' >"$case_dir/.semgrep-registry-baseline"
     printf '%s\n' "$status_value" >"$case_dir/semgrep-status.txt"
-    printf '%s\n' "$report_json" >"$case_dir/semgrep-report.json"
+    if [ "$report_json" = "__COMPLETE_CLEAN_REPORT__" ]; then
+      python3 - "$case_dir/semgrep-report.json" <<'PY'
+import json
+import pathlib
+import sys
+
+scanned = [f"backend/src/scanned-{index}.ts" for index in range(3000)]
+scanned += [f"apps/portal/src/scanned-{index}.ts" for index in range(2500)]
+pathlib.Path(sys.argv[1]).write_text(
+    json.dumps({"results": [], "errors": [], "paths": {"scanned": scanned}}),
+    encoding="utf-8",
+)
+PY
+    else
+      printf '%s\n' "$report_json" >"$case_dir/semgrep-report.json"
+    fi
     if (cd "$case_dir" && sh "$RATCHET_SCRIPT" >output.txt 2>&1); then
       actual=pass
     else
@@ -735,7 +758,7 @@ if extract_workflow_run_script "name: Registry-ruleset ERROR ratchet" "$RATCHET_
   run_registry_case "reported-scan-error" 0 \
     '{"results":[],"errors":[{"type":"ParseError","message":"fixture parse failed"}]}' fail
   run_registry_case "complete-clean-scan" 0 \
-    '{"results":[],"errors":[]}' pass
+    '__COMPLETE_CLEAN_REPORT__' pass
 else
   fail "could not extract registry ratchet step"
 fi

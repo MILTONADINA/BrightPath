@@ -1,8 +1,10 @@
 import { backendApi } from '../backendApi';
+import { fetchCompleteAssignments } from '../assignments/pages';
 import { fetchAllStudentGradeRows } from '../grades/student-grade-pages';
 import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
 import type { StudentPayment } from './dashboard';
 import { fetchMailboxRows } from '../communication/mailbox-pages';
+import { toExactMoneyString } from '@/lib/exact-money';
 
 function unwrapPageRows<T>(payload: unknown, route: string): T[] {
   if (Array.isArray(payload)) return payload as T[];
@@ -88,8 +90,8 @@ export interface StudentInvoice {
   invoice_number: string;
   /** ISO-4217 unit of this row's amounts (`invoices.currency`). */
   currency?: string | null;
-  total_amount: number;
-  paid_amount: number;
+  total_amount: string;
+  paid_amount: string;
   status: string;
   due_date: string;
   created_at: string;
@@ -99,7 +101,7 @@ export interface StudentInvoice {
   invoice_items?: {
     id?: string;
     description: string;
-    amount: number;
+    amount: string;
   }[];
   payments?: StudentPayment[];
 }
@@ -116,14 +118,14 @@ export async function fetchStudentInvoices(
   // `paid_amount` convention + coerce Decimals to numbers, or the fee view
   // reads undefined → shows KES 0 paid + full balance on already-paid invoices.
   type RawRow = Omit<StudentInvoice, 'paid_amount' | 'total_amount'> & {
-    amount_paid?: number | string | null;
-    total_amount?: number | string | null;
+    amount_paid?: string | null;
+    total_amount?: string | null;
   };
   const rows = await fetchAllStudentInvoiceRows<RawRow>(studentId);
   return rows.map(({ amount_paid, ...row }) => ({
     ...row,
-    total_amount: Number(row.total_amount ?? 0),
-    paid_amount: Number(amount_paid ?? 0),
+    total_amount: toExactMoneyString(row.total_amount ?? '0', 'invoice total'),
+    paid_amount: toExactMoneyString(amount_paid ?? '0', 'invoice paid amount'),
   }));
 }
 
@@ -186,10 +188,8 @@ export async function fetchStudentAnnouncementsWithFilters(
 export async function fetchStudentAssignmentsWithStatus(studentId: string, classId: string) {
   // Realigned to the canonical assignments list endpoint (GET /assignments)
   // which supports a classId filter; studentId is passed for forward-compat.
-  const { data } = await backendApi.get('/assignments', {
-    params: { classId, studentId },
-  });
-  return data;
+  void studentId; // caller identity is derived from the JWT on the backend.
+  return fetchCompleteAssignments({ classId });
 }
 
 /**

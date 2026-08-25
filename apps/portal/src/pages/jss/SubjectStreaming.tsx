@@ -227,7 +227,9 @@ const SubjectStreaming: React.FC = () => {
                     )}
                   </div>
                   <Box sx={{ textAlign: 'right' }}>
-                    <Badge variant={pathway.is_active ? 'default' : 'outline'}>{pathway.code}</Badge>
+                    <Badge variant={pathway.is_active ? 'default' : 'outline'}>
+                      {pathway.is_active ? 'Active' : 'Inactive'}
+                    </Badge>
                   </Box>
                 </Box>
               ))}

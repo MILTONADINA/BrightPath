@@ -35,6 +35,17 @@ void main() {
           if (queueError != null) throw queueError;
           queued.add(operation);
         },
+        complete: (operationId) async {
+          queued.removeWhere((operation) => operation.id == operationId);
+        },
+        commit: (operationId) async {
+          final index =
+              queued.indexWhere((operation) => operation.id == operationId);
+          if (index >= 0) {
+            queued[index] =
+                queued[index].copyWith(status: SyncStatus.committed);
+          }
+        },
         owner: () => SyncOwnerScope.require(
           tenantId: 'tenant-1',
           userId: 'guard-1',
@@ -174,12 +185,27 @@ void main() {
     expect(queued, isEmpty);
   });
 
-  test('online success does not touch the offline queue', () async {
+  test('a durable outbox failure prevents the first online network effect',
+      () async {
+    final result = await service(
+      queueError: StateError('outbox unavailable'),
+    ).save(_body);
+
+    expect(result.success, isFalse);
+    expect(result.errorMessage, 'outbox unavailable');
+    expect(creates, isEmpty);
+    expect(queued, isEmpty);
+  });
+
+  test(
+      'online success retains a committed handoff until the read model sees it',
+      () async {
     final result = await service().save(_body);
 
     expect(result.success, isTrue);
     expect(result.savedOffline, isFalse);
     expect(creates, [_body]);
-    expect(queued, isEmpty);
+    expect(queued, hasLength(1));
+    expect(queued.single.status, SyncStatus.committed);
   });
 }

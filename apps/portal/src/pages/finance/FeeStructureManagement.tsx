@@ -39,7 +39,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { useFeeStructures, useCreateFeeStructure, useAcademicYearsDirect, type FeeStructure } from "@/hooks/useFees";
-import { isExactMoneyInRange } from "@/lib/exact-money";
+import { isExactMoneyInRange, sumExactMoney } from "@/lib/exact-money";
 
 import Box from "@mui/material/Box";
 import type { SxProps, Theme } from "@mui/material/styles";
@@ -125,7 +125,10 @@ export default function FeeStructureManagement() {
     );
   }
   const activeFees = feeStructures?.filter((f) => f.is_active) || [];
-  const totalFees = activeFees.reduce((sum, f) => sum + f.amount, 0);
+  const totalFees = sumExactMoney(
+    activeFees.map((fee) => fee.amount),
+    "active fee amount",
+  );
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

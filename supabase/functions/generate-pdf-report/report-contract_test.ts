@@ -53,7 +53,16 @@ function query(result: QueryResult, table: string) {
   let current = result;
   const chain: Record<string, unknown> = {};
   for (
-    const method of ["eq", "in", "is", "order", "limit", "range", "single"]
+    const method of [
+      "eq",
+      "in",
+      "is",
+      "order",
+      "limit",
+      "range",
+      "single",
+      "maybeSingle",
+    ]
   ) {
     chain[method] = () => chain;
   }
@@ -101,10 +110,16 @@ function handler(results: Record<string, QueryResult[]>) {
   const client = clientFor({
     profiles: [{ data: { tenant_id: "tenant-tagged" }, error: null }],
     user_roles: [{ data: [{ role: "admin" }], error: null }],
+    tenants: [{ data: { timezone: "Africa/Nairobi" }, error: null }],
     ...results,
   });
   return createGeneratePdfReportHandler({
     createClient: (() => client) as never,
+    resolveCaller: () =>
+      Promise.resolve({
+        userId: "report-user-tagged",
+        tenantId: "tenant-tagged",
+      }) as never,
     now: () => new Date("2026-08-21T00:00:00.000Z"),
   });
 }
@@ -122,7 +137,11 @@ function request(type: string) {
 
 Deno.test("the caller's tenant resolves against the APPLIED profiles columns", async () => {
   const response = await handler({
-    students: [{ data: [], error: null }],
+    students: [
+      { data: [], error: null },
+      { data: [], error: null },
+      { data: [], error: null },
+    ],
   })(request("student_list"));
   const body = await response.json();
 

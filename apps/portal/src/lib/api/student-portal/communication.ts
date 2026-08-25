@@ -17,15 +17,17 @@ import {
   type RawStudentMessage,
   type StudentMessage,
 } from './student-message-mapper';
+import { fetchCompleteStudentFeed } from './communication-pages';
+import { subtractExactMoney, toExactMoneyString } from '@/lib/exact-money';
 
 // Raw `invoices` row from the backend: money columns are `total_amount`,
 // `amount_paid`, DB-derived `balance` (Decimal -> JSON strings). NO `paid_amount`.
 interface RawChildInvoiceRow {
   id: string;
   invoice_number: string;
-  total_amount?: number | string | null;
-  amount_paid?: number | string | null;
-  balance?: number | string | null;
+  total_amount?: string | null;
+  amount_paid?: string | null;
+  balance?: string | null;
   status: string;
   due_date: string | null;
   created_at: string;
@@ -35,7 +37,7 @@ interface RawChildInvoiceRow {
 }
 // Portal shape: backend `amount_paid` is exposed as `paid_amount`.
 type ChildInvoice = Omit<RawChildInvoiceRow, 'total_amount' | 'amount_paid' | 'balance'> &
-  { total_amount: number; paid_amount: number; balance: number };
+  { total_amount: string; paid_amount: string; balance: string };
 
 // Extend the core service object with communication methods
 Object.assign(core, {
@@ -49,29 +51,29 @@ Object.assign(core, {
    * dialog show a blank heading + body (silent dead data).
    */
   async getAnnouncements(_tenantId: string): Promise<StudentAnnouncement[]> {
-    // The backend paginates announcements as { data, meta } — unwrap the array.
-    const { data } = await backendApi.get<{ data: RawAnnouncementRow[] }>(
+    const rows = await fetchCompleteStudentFeed<RawAnnouncementRow>(
       '/communication/announcements',
-      { params: { type: 'announcement', limit: 50 } },
+      { type: 'announcement' },
     );
-    return (data?.data ?? []).map(mapAnnouncementRow);
+    return rows.map(mapAnnouncementRow);
   },
 
   /**
    * Get messages for a student
    */
   async getStudentMessages(_profileId: string, _tenantId: string): Promise<StudentMessage[]> {
-    // The backend derives the recipient from the JWT; GET /communication/messages
-    // is the inbox route (the /inbox suffix never existed). Tolerate both a bare
-    // array and a { data, meta } envelope.
-    const { data } = await backendApi.get<
-      | RawStudentMessage[]
-      | { data: RawStudentMessage[] }
-    >('/communication/messages', {
-      params: { limit: 50 }
-    });
-    const rows = Array.isArray(data) ? data : (data?.data ?? []);
+    const rows = await fetchCompleteStudentFeed<RawStudentMessage>(
+      '/communication/messages',
+      {},
+    );
     return rows.map(mapStudentMessageRow);
+  },
+
+  async getStudentUnreadMessageCount(): Promise<number> {
+    const { data } = await backendApi.get<{ unread: number }>(
+      '/communication/messages/stats',
+    );
+    return data.unread;
   },
 
   /**
@@ -101,13 +103,16 @@ Object.assign(core, {
   async getChildInvoices(studentId: string, _tenantId: string): Promise<ChildInvoice[]> {
     const rows = await fetchAllStudentInvoiceRows<RawChildInvoiceRow>(studentId);
     return rows.map(({ amount_paid, ...row }) => {
-      const total = Number(row.total_amount ?? 0);
-      const paid = Number(amount_paid ?? 0);
+      const total = toExactMoneyString(row.total_amount ?? '0', 'invoice total');
+      const paid = toExactMoneyString(amount_paid ?? '0', 'invoice paid amount');
       return {
         ...row,
         total_amount: total,
         paid_amount: paid,
-        balance: row.balance != null ? Number(row.balance) : total - paid,
+        balance:
+          row.balance != null
+            ? toExactMoneyString(row.balance, 'invoice balance')
+            : subtractExactMoney(total, paid) ?? '0.00',
       };
     });
   },
@@ -117,7 +122,7 @@ Object.assign(core, {
    */
   async getChildPayments(_tenantId: string, invoiceIds: string[]): Promise<{
     id: string;
-    amount: number;
+    amount: string;
     payment_method: string | null;
     payment_reference: string | null;
     status: string;
@@ -128,7 +133,7 @@ Object.assign(core, {
     if (invoiceIds.length === 0) return [];
     const { data } = await backendApi.get<{
       id: string;
-      amount: number;
+      amount: string;
       payment_method: string | null;
       payment_reference: string | null;
       status: string;
@@ -211,7 +216,7 @@ Object.assign(core, {
   /**
    * Get payment receipts for an invoice
    */
-  async getPaymentReceipts(invoiceId: string): Promise<{
+  async getPaymentReceipts(studentId: string, invoiceId: string): Promise<{
     id: string;
     receipts?: {
       receipt_number: string;
@@ -224,7 +229,7 @@ Object.assign(core, {
         receipt_number: string;
         issued_at: string;
       } | null;
-    }[]>(`/finance/invoices/${invoiceId}/receipts`);
+    }[]>(`/finance/students/${studentId}/invoices/${invoiceId}/receipts`);
     return data;
   },
 

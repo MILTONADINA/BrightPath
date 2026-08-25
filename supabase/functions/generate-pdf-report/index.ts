@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import {
   academicReportScope,
   attendanceReportScope,
@@ -20,9 +21,10 @@ import {
   toSafeReportData,
 } from "./report-projection.ts";
 import {
-  fetchAllReportRows,
+  fetchStableReportRows,
   type FinanceReportFilters,
   parseFinanceReportFilters,
+  ReportSnapshotChangedError,
 } from "./report-query.ts";
 import {
   boundedPageLoader,
@@ -43,6 +45,26 @@ interface ReportRequest {
 interface ReportHandlerDependencies {
   createClient: typeof createClient;
   now: () => Date;
+  resolveCaller: typeof resolveCallerTenant;
+}
+
+class ReportDependencyUnavailableError extends Error {}
+
+export function formatTenantReportTimestamp(
+  at: Date,
+  timeZone: string,
+): string {
+  const rendered = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).format(at);
+  return `${rendered} (${timeZone})`;
 }
 
 /** A 403 in the shape every branch of this function already returns. */
@@ -62,6 +84,7 @@ export function createGeneratePdfReportHandler(
   const dependencies: ReportHandlerDependencies = {
     createClient,
     now: () => new Date(),
+    resolveCaller: resolveCallerTenant,
     ...overrides,
   };
 
@@ -73,79 +96,29 @@ export function createGeneratePdfReportHandler(
     }
 
     try {
-      const authHeader = req.headers.get("Authorization");
-      if (!authHeader) {
-        return new Response(
-          JSON.stringify({ error: "Missing authorization" }),
-          {
-            status: 401,
-            headers: {
-              ...corsHeaders(req.headers.get("origin")),
-              "Content-Type": "application/json",
-            },
+      const caller = await dependencies.resolveCaller(req);
+      if ("error" in caller) {
+        return new Response(JSON.stringify({ error: caller.error }), {
+          status: caller.status,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
           },
-        );
+        });
       }
 
       const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
       const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-      // Caller identity and database authority must not share an Authorization
-      // header. A caller header overrides the service JWT for PostgREST and
-      // would force this server-only report path back onto browser table grants.
-      const authClient = dependencies.createClient(
-        supabaseUrl,
-        supabaseServiceKey,
-        {
-          global: { headers: { Authorization: authHeader } },
-        },
-      );
       const serviceClient = dependencies.createClient(
         supabaseUrl,
         supabaseServiceKey,
         { auth: { autoRefreshToken: false, persistSession: false } },
       );
 
-      const {
-        data: { user },
-      } = await authClient.auth.getUser();
-      if (!user) {
-        return new Response(JSON.stringify({ error: "Unauthorized" }), {
-          status: 401,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        });
-      }
-
-      // Resolve the caller's tenant from the profile. The profiles table has NO
-      // `role` column — the canonical role source is the user_roles table (see
-      // bulk-create-users / sync-bank-account). Selecting a non-existent column
-      // would error the whole PostgREST query (42703) and yield a null profile,
-      // making every report fail with a misleading "No tenant context" 400, so we
-      // only request real columns here and surface the error explicitly.
-      //
-      // INV-CONTRACT-008: `school_id` was that mistake. The applied DDL drops it
-      // (`backend/prisma/applied-ddl.sql`: ALTER TABLE public.profiles DROP
-      // COLUMN IF EXISTS school_id), so requesting it errored 42703 on EVERY
-      // report request and this handler answered 400 "No tenant context" for
-      // every tenant. Nothing here reads school_id; organization scope comes
-      // from the caller's user_roles rows below.
-      const { data: profile, error: profileError } = await serviceClient
-        .from("profiles")
-        .select("tenant_id")
-        .eq("id", user.id)
-        .single();
-
-      if (profileError || !profile?.tenant_id) {
-        return new Response(JSON.stringify({ error: "No tenant context" }), {
-          status: 400,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        });
-      }
+      // The shared direct-Edge boundary already verified account lock/disabled
+      // status, active tenant lifecycle, and exact/cutoff session revocation.
+      const user = { id: caller.userId };
+      const profile = { tenant_id: caller.tenantId };
 
       // Resolve the caller's role(s) from the canonical user_roles table, scoped
       // to their tenant. This database client deliberately has no caller JWT and
@@ -164,6 +137,28 @@ export function createGeneratePdfReportHandler(
         .eq("tenant_id", profile.tenant_id);
 
       if (callerRolesError) throw callerRolesError;
+
+      const { data: tenant, error: tenantError } = await serviceClient
+        .from("tenants")
+        .select("timezone")
+        .eq("id", profile.tenant_id)
+        .maybeSingle();
+      if (
+        tenantError || typeof tenant?.timezone !== "string" ||
+        tenant.timezone.trim() === ""
+      ) {
+        throw new ReportDependencyUnavailableError(
+          "Unable to resolve tenant timezone",
+        );
+      }
+      const tenantTimezone = tenant.timezone.trim();
+      try {
+        formatTenantReportTimestamp(dependencies.now(), tenantTimezone);
+      } catch {
+        throw new ReportDependencyUnavailableError(
+          "Unable to resolve tenant timezone",
+        );
+      }
 
       // Coarse fail-closed gate: end users (parent/student) and weak support
       // staff never reach any report. This is a FLOOR, not the authorization —
@@ -189,6 +184,18 @@ export function createGeneratePdfReportHandler(
 
       const body: ReportRequest = await req.json();
       const { type, filters = {}, format = "html" } = body;
+      if (format !== "html") {
+        return new Response(
+          JSON.stringify({ error: "Unsupported report format; use html" }),
+          {
+            status: 400,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
 
       let financeFilters: FinanceReportFilters | null = null;
       if (type === "fee_collection" || type === "financial") {
@@ -222,17 +229,18 @@ export function createGeneratePdfReportHandler(
           }
           reportTitle = "Fee Collection Report";
           const filters = financeFilters!;
-          const fees = await fetchAllReportRows(
+          const fees = await fetchStableReportRows(
             boundedPageLoader((from, to) => {
               let query = serviceClient
                 .from("payments")
                 .select(
                   `
                 id, amount, currency, metadata, status, deleted_at, payment_date, created_at,
-                student:students!inner(first_name, last_name)
+                student:students!inner(first_name, last_name, tenant_id)
               `,
                 )
                 .eq("tenant_id", profile.tenant_id)
+                .eq("student.tenant_id", profile.tenant_id)
                 .eq("status", "completed")
                 .is("deleted_at", null);
               // user_roles are school-scoped. The service-role client bypasses
@@ -280,7 +288,7 @@ export function createGeneratePdfReportHandler(
           // date_of_birth, nationality, special_needs, guardian_* etc. and this
           // report's payload is returned to the caller. Only id + admission_number
           // + first/last name leave the function.
-          const students = await fetchAllReportRows(
+          const students = await fetchStableReportRows(
             boundedPageLoader((from, to) => {
               let query = serviceClient
                 .from("students")
@@ -328,7 +336,7 @@ export function createGeneratePdfReportHandler(
           // per class/day and one attendance_entries row per student. Page the
           // canonical child rows instead of the unwritten legacy `attendance`
           // table, and scope every joined table because this client bypasses RLS.
-          const attendance = await fetchAllReportRows(
+          const attendance = await fetchStableReportRows(
             boundedPageLoader((from, to) => {
               let query = serviceClient
                 .from("attendance_entries")
@@ -367,7 +375,7 @@ export function createGeneratePdfReportHandler(
             );
           }
           reportTitle = "Grades Report";
-          const grades = await fetchAllReportRows(
+          const grades = await fetchStableReportRows(
             boundedPageLoader((from, to) => {
               let query = serviceClient
                 .from("grades")
@@ -375,10 +383,12 @@ export function createGeneratePdfReportHandler(
                   `
               *,
               student:students!inner(first_name, last_name),
-              subject:subjects(name)
+              subject:subjects!inner(name, tenant_id)
             `,
                 )
                 .eq("tenant_id", profile.tenant_id)
+                .eq("student.tenant_id", profile.tenant_id)
+                .eq("subject.tenant_id", profile.tenant_id)
                 // Exclude soft-deleted (tombstoned) grades — a corrected/removed grade
                 // must not appear on the official Grades Report (mirrors the
                 // student_list case + generate-student-report).
@@ -411,7 +421,7 @@ export function createGeneratePdfReportHandler(
           const filters = financeFilters!;
           // Query and projector both enforce the real invoice-ledger set. The
           // projector remains a defense if a future query accidentally widens.
-          const invoices = await fetchAllReportRows(
+          const invoices = await fetchStableReportRows(
             boundedPageLoader((from, to) => {
               let query = serviceClient
                 .from("invoices")
@@ -419,6 +429,7 @@ export function createGeneratePdfReportHandler(
                   "id, student_id, issue_date, status, deleted_at, total_amount, amount_paid, currency, student:students!inner(id)",
                 )
                 .eq("tenant_id", profile.tenant_id)
+                .eq("student.tenant_id", profile.tenant_id)
                 .in("status", [...FINANCIAL_REPORT_INVOICE_STATUSES])
                 .is("deleted_at", null);
               if (!scope.tenantWide) {
@@ -469,6 +480,7 @@ export function createGeneratePdfReportHandler(
         type,
         safeData,
         generatedAt,
+        tenantTimezone,
       );
 
       return new Response(
@@ -495,6 +507,34 @@ export function createGeneratePdfReportHandler(
           JSON.stringify({ error: error.publicMessage }),
           {
             status: 413,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+      if (error instanceof ReportDependencyUnavailableError) {
+        return new Response(
+          JSON.stringify({
+            error: "Report configuration is temporarily unavailable",
+          }),
+          {
+            status: 503,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+      if (error instanceof ReportSnapshotChangedError) {
+        return new Response(
+          JSON.stringify({
+            error: "Report data changed during generation; please retry",
+          }),
+          {
+            status: 503,
             headers: {
               ...corsHeaders(req.headers.get("origin")),
               "Content-Type": "application/json",
@@ -615,6 +655,7 @@ function generateReportHtml(
   type: string,
   data: SafeReportData,
   generatedAt: Date,
+  tenantTimezone: string,
 ): string {
   const recordCount = Array.isArray(data) ? data.length : "N/A";
   return `
@@ -632,7 +673,9 @@ function generateReportHtml(
 </head>
 <body>
   <h1>${escapeHtml(title)}</h1>
-  <p class="meta">Generated: ${escapeHtml(generatedAt.toLocaleString())}</p>
+  <p class="meta">Generated: ${
+    escapeHtml(formatTenantReportTimestamp(generatedAt, tenantTimezone))
+  }</p>
   <p>Report Type: ${escapeHtml(type)}</p>
   <p>Records: ${escapeHtml(recordCount)}</p>
   ${renderReportBody(type, data)}

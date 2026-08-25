@@ -1,5 +1,5 @@
 // Concurrent charge.refunded deliveries are serialized inside one PostgreSQL
-// RPC. The fake below models the RPC's cumulative-target semantics: both calls
+// transaction. The fake models the relay's cumulative-target semantics: calls
 // can read the old payment, but only the first target change moves either ledger.
 import {
   assert,
@@ -59,17 +59,16 @@ function fakeAtomicRefundDb(options: {
         },
       };
     },
-    rpc(fn: string, args: Record<string, unknown>) {
-      assertEquals(fn, "apply_stripe_financial_effect");
+    applyFinancialEffect(args: Record<string, unknown>) {
       rpcCalls.push(structuredClone(args));
       if (options.rpcError) {
-        return Promise.resolve({ data: null, error: options.rpcError });
+        return Promise.reject(new Error(options.rpcError.message));
       }
       if (options.missingRpcData) {
-        return Promise.resolve({ data: null, error: null });
+        return Promise.resolve(null);
       }
 
-      const target = Number(args.p_refunded_amount);
+      const target = Number(args.refunded_amount);
       const prior = Number(state.payment.metadata.refunded_amount ?? 0);
       const delta = Math.max(target - prior, 0);
       if (delta > 0) {
@@ -79,7 +78,7 @@ function fakeAtomicRefundDb(options: {
           : "pending";
         state.payment.metadata = {
           ...state.payment.metadata,
-          stripe_event_id: args.p_event_id,
+          stripe_event_id: args.event_id,
           refunded_amount: target,
           stripe_disputed_amount: 0,
           stripe_financial_state: target >= Number(state.payment.amount)
@@ -95,18 +94,15 @@ function fakeAtomicRefundDb(options: {
       }
 
       return Promise.resolve({
-        data: {
-          outcome: delta > 0 ? "applied" : "unchanged",
-          payment_status: state.payment.status,
-          invoice_status: state.invoice.status,
-          original_amount: state.payment.amount,
-          refunded_amount: target.toFixed(2),
-          disputed_amount: "0.00",
-          effective_reversal: target.toFixed(2),
-          payment_amount: (Number(state.payment.amount) - target).toFixed(2),
-          invoice_amount_paid: state.invoice.amountPaid.toFixed(2),
-        },
-        error: null,
+        outcome: delta > 0 ? "applied" : "unchanged",
+        payment_status: state.payment.status,
+        invoice_status: state.invoice.status,
+        original_amount: state.payment.amount,
+        refunded_amount: target.toFixed(2),
+        disputed_amount: "0.00",
+        effective_reversal: target.toFixed(2),
+        payment_amount: (Number(state.payment.amount) - target).toFixed(2),
+        invoice_amount_paid: state.invoice.amountPaid.toFixed(2),
       });
     },
   };
@@ -124,8 +120,8 @@ Deno.test("concurrent duplicate partial refunds move both ledgers exactly once",
   const results = await Promise.all([run(), run()]);
   assertEquals(results, [true, true]);
   assertEquals(fake.rpcCalls.length, 2);
-  assertEquals(fake.rpcCalls[0].p_original_amount, "500.00");
-  assertEquals(fake.rpcCalls[0].p_refunded_amount, "100.00");
+  assertEquals(fake.rpcCalls[0].original_amount, "500.00");
+  assertEquals(fake.rpcCalls[0].refunded_amount, "100.00");
   assertEquals(fake.state.payment.metadata.refunded_amount, 100);
   assertEquals(fake.state.payment.status, "completed");
   assertEquals(fake.state.invoice.amountPaid, 813);
@@ -136,7 +132,7 @@ Deno.test("concurrent duplicate partial refunds move both ledgers exactly once",
   assertEquals(fake.directWrites(), 0);
 });
 
-Deno.test("a resolved RPC { error } commits neither tagged ledger", async () => {
+Deno.test("a rejected relay commits neither tagged ledger", async () => {
   const fake = fakeAtomicRefundDb({
     rpcError: { message: "transaction aborted at invoice-tag-913" },
   });
@@ -147,7 +143,7 @@ Deno.test("a resolved RPC { error } commits neither tagged ledger", async () => 
         currency: "usd",
       }),
     Error,
-    "atomic Stripe financial effect failed",
+    "transaction aborted at invoice-tag-913",
   );
   assertEquals(fake.state.payment.metadata, { tag: "payment-500" });
   assertEquals(fake.state.payment.status, "completed");
@@ -157,7 +153,7 @@ Deno.test("a resolved RPC { error } commits neither tagged ledger", async () => 
   assertEquals(fake.state.invoiceAmountWrites, 0);
 });
 
-Deno.test("a resolved RPC without returned state is never acknowledged", async () => {
+Deno.test("a relay without returned state is never acknowledged", async () => {
   const fake = fakeAtomicRefundDb({ missingRpcData: true });
   await assertRejects(
     () =>
@@ -172,7 +168,7 @@ Deno.test("a resolved RPC without returned state is never acknowledged", async (
   assertEquals(fake.state.effectRows, 0);
 });
 
-Deno.test("a refund read { error } fails closed before the RPC", async () => {
+Deno.test("a refund read { error } fails closed before the relay", async () => {
   const fake = fakeAtomicRefundDb({
     readError: { message: "payment-tag-500 read timeout" },
   });

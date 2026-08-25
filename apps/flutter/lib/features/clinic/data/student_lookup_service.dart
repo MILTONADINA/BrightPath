@@ -10,6 +10,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/daos/students_dao.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/connectivity_monitor.dart';
+import '../../../core/offline/offline_error.dart';
 import 'student_lookup_failure.dart';
 import 'student_option.dart';
 
@@ -83,7 +84,10 @@ class StudentLookupService {
         await _writeCacheSafe(requestTenant, options);
         if (_tenantId() != requestTenant) return const [];
         return options;
-      } catch (e) {
+      } catch (e, stackTrace) {
+        if (!isOfflineDioError(e)) {
+          Error.throwWithStackTrace(e, stackTrace);
+        }
         debugPrint('[StudentLookup] API search failed, using cache: $e');
       }
     }

@@ -21,15 +21,22 @@ const dvcState = vi.hoisted(() => ({
   error: null as Error | null,
   research: [] as Array<Record<string, unknown>>,
   theses: [] as Array<Record<string, unknown>>,
+  pendingResearch: 0,
+  pendingTheses: 0,
+  pendingPage: { items: [] as Array<Record<string, unknown>>, meta: { page: 1, limit: 25, total: 0, hasMore: false } },
 }));
 const dvcQuery = (data: unknown) => ({ data, isLoading: false, error: dvcState.error, refetch: vi.fn() });
 vi.mock('@/hooks/useUniversity', () => ({
-  useDVCStats: () => dvcQuery({ faculties: 5, departments: 20, researchProjects: 0, thesisSubmissions: 0 }),
+  useDVCStats: () => dvcQuery({ faculties: 5, departments: 20, researchProjects: 0, thesisSubmissions: 0, pendingResearch: dvcState.pendingResearch, pendingTheses: dvcState.pendingTheses }),
   useDVCFaculties: () => dvcQuery([]),
   useResearchProjects: () => dvcQuery(dvcState.research),
   useThesisSubmissions: () => dvcQuery(dvcState.theses),
+  useDVCPending: () => dvcQuery(dvcState.pendingPage),
 }));
 vi.mock('@/components/shared/ErrorState', () => ({ ErrorState: ({ title }: any) => <div>{title}</div> }));
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ formatCurrency: (amount: number) => `GHS ${amount}` }),
+}));
 
 vi.mock('date-fns', () => ({
   format: (_date: Date, _fmt: string) => '2026-01-01'
@@ -70,7 +77,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DVCDashboard', () => {
-  beforeEach(() => { dvcState.error = null; dvcState.research = []; dvcState.theses = []; });
+  beforeEach(() => {
+    dvcState.error = null; dvcState.research = []; dvcState.theses = [];
+    dvcState.pendingResearch = 0; dvcState.pendingTheses = 0;
+    dvcState.pendingPage = { items: [], meta: { page: 1, limit: 25, total: 0, hasMore: false } };
+  });
 
   it('renders without crashing', () => {
     const { container } = wrap(<DVCDashboard />);
@@ -85,16 +96,18 @@ describe('DVCDashboard', () => {
   });
 
   it('routes a research-only pending queue to the research tab', () => {
-    dvcState.research = [{ id: 'research-tag', status: 'pending', title: 'Research Tagged' }];
+    dvcState.pendingResearch = 51;
+    dvcState.pendingPage = { items: [{ id: 'research-tag', status: 'pending', title: 'Research Tagged' }], meta: { page: 3, limit: 25, total: 51, hasMore: false } };
     wrap(<DVCDashboard />);
-    fireEvent.click(screen.getByText('Review Research (1)'));
+    fireEvent.click(screen.getByText('Review Research (51)'));
     expect(screen.getByTestId('tabs').getAttribute('data-value')).toBe('research');
     expect(screen.queryByText(/Review Theses/)).toBeNull();
+    expect(screen.getByText('Pending approval queue (51)')).toBeTruthy();
   });
 
   it('preserves separate actions for a mixed research and thesis queue', () => {
-    dvcState.research = [{ id: 'research-tag', status: 'submitted', title: 'Research Tagged' }];
-    dvcState.theses = [{ id: 'thesis-tag', status: 'under_review', title: 'Thesis Tagged' }];
+    dvcState.pendingResearch = 1;
+    dvcState.pendingTheses = 1;
     wrap(<DVCDashboard />);
     expect(screen.getByText('Review Research (1)')).toBeTruthy();
     fireEvent.click(screen.getByText('Review Theses (1)'));
@@ -108,6 +121,16 @@ describe('DVCDashboard', () => {
     expect(screen.queryByText('92%')).toBeNull();
     expect(screen.queryByText('4.2/5')).toBeNull();
     expect(screen.queryByText('156')).toBeNull();
+  });
+
+  it('formats research funding in the tenant currency, never dollars', () => {
+    dvcState.research = [{
+      id: 'research-1', title: 'Solar Lab', funding_amount: 250000,
+      status: 'approved', start_date: '2026-01-01', end_date: null,
+    }];
+    wrap(<DVCDashboard />);
+    expect(screen.getByText('GHS 250000')).toBeTruthy();
+    expect(screen.queryByText('$250,000')).toBeNull();
   });
 
   it('renders DVC Academic Dashboard heading', () => {

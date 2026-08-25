@@ -4,6 +4,11 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
 import { tenantLocalMonthBounds } from '../common/tenant-timezone.util';
+import {
+  AnalyticsAccessContext,
+  analyticsOrganizationSql,
+  assertAnalyticsClassSectionAccess,
+} from './analytics-access-scope.helper';
 
 export interface StudentPerformanceChartPoint {
   name: string;
@@ -44,9 +49,18 @@ export class AnalyticsChartsService {
   async getStudentPerformanceChart(
     userId: string,
     filters?: { classId?: string; subjectId?: string },
+    context?: AnalyticsAccessContext,
   ): Promise<StudentPerformanceChartPoint[]> {
-    const tenantId = await this.dashboard.getTenantId(userId);
+    const tenantId =
+      context?.tenantId ?? (await this.dashboard.getTenantId(userId));
     if (!tenantId) return [];
+    if (context && filters?.classId) {
+      await assertAnalyticsClassSectionAccess(
+        this.prisma,
+        context,
+        filters.classId,
+      );
+    }
 
     // Average the FULL grade set DB-side (groupBy _avg), not a take:1000 sample
     // — a capped page drops subjects and biases the per-subject average once a
@@ -58,6 +72,15 @@ export class AnalyticsChartsService {
         deleted_at: null,
         ...(filters?.subjectId ? { subject_id: filters.subjectId } : {}),
         ...(filters?.classId ? { class_section_id: filters.classId } : {}),
+        ...(context && !context.organizationScope.tenantWide
+          ? {
+              students: {
+                organization_id: {
+                  in: context.organizationScope.organizationIds,
+                },
+              },
+            }
+          : {}),
       },
       _avg: { percentage: true },
     });
@@ -69,7 +92,7 @@ export class AnalyticsChartsService {
       ? await this.prisma.subjects.findMany({
           // prisma-scan-allow-unbounded: bounded by the in:subjectIds set (the
           // distinct subject_ids from the grouped-grade aggregate above).
-          where: { id: { in: subjectIds } },
+          where: { id: { in: subjectIds }, tenant_id: tenantId },
           select: { id: true, name: true },
         })
       : [];
@@ -93,16 +116,30 @@ export class AnalyticsChartsService {
   async getGradeDistributionChart(
     userId: string,
     filters?: { classId?: string; subjectId?: string },
+    context?: AnalyticsAccessContext,
   ): Promise<GradeDistributionPoint[]> {
-    const tenantId = await this.dashboard.getTenantId(userId);
+    const tenantId =
+      context?.tenantId ?? (await this.dashboard.getTenantId(userId));
     if (!tenantId) return [];
+    if (context && filters?.classId) {
+      await assertAnalyticsClassSectionAccess(
+        this.prisma,
+        context,
+        filters.classId,
+      );
+    }
 
     // Bucket the FULL grade set DB-side, but letter it through the ONE
     // canonical ladder. The CASE here used to re-implement percentage->letter
     // with DIFFERENT boundaries (>=80 'A' against the canonical >=90) and no
     // reference to the tenant's configured grade_ranges, so this chart
     // disagreed with transcripts and student stats about the same grades.
-    const rows = await computeGradeDistribution(this.prisma, tenantId, filters);
+    const rows = await computeGradeDistribution(
+      this.prisma,
+      tenantId,
+      filters,
+      context,
+    );
 
     return rows.slice().sort((a, b) => {
       const ia = GRADE_ORDER.indexOf(a.grade);
@@ -121,13 +158,21 @@ export class AnalyticsChartsService {
   async getEnrollmentChart(
     userId: string,
     months = 12,
+    context?: AnalyticsAccessContext,
   ): Promise<EnrollmentChartPoint[]> {
-    const tenantId = await this.dashboard.getTenantId(userId);
+    const tenantId =
+      context?.tenantId ?? (await this.dashboard.getTenantId(userId));
     if (!tenantId) return [];
 
     const { monthStart } = await tenantLocalMonthBounds(this.prisma, tenantId);
     const startDate = new Date(monthStart);
     startDate.setUTCMonth(startDate.getUTCMonth() - (months - 1));
+    const organizationFilter = context
+      ? analyticsOrganizationSql(
+          context.organizationScope,
+          'students.organization_id',
+        )
+      : Prisma.empty;
 
     // Count enrollments per month over the FULL set DB-side; a take:5000 sample
     // silently undercounts a large tenant's trailing-window enrollment curve.
@@ -140,6 +185,7 @@ export class AnalyticsChartsService {
       FROM students
       WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL
         AND enrollment_date >= ${startDate}
+        ${organizationFilter}
       GROUP BY 1
       ORDER BY 1
     `);

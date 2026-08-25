@@ -5,6 +5,7 @@
 import { backendApi } from '../backendApi';
 import { fetchAllStudentGradeRows } from './student-grade-pages';
 import type { GradeScaleItem } from './grade-scale';
+import { fetchAllClassGradeRows } from './class-grade-pages';
 export {
   bulkEnterGrades,
   bulkUpsertGrades,
@@ -88,19 +89,10 @@ export interface Grade {
 }
 
 export type AssessmentType =
-  | 'cat'
-  | 'exam'
-  | 'assignment'
-  | 'project'
-  | 'practical'
-  | 'quiz';
+  'cat' | 'exam' | 'assignment' | 'project' | 'practical' | 'quiz';
 
 export type AssessmentStatus =
-  | 'draft'
-  | 'published'
-  | 'submitted'
-  | 'verified'
-  | 'released';
+  'draft' | 'published' | 'submitted' | 'verified' | 'released';
 
 export interface Assessment {
   id: string;
@@ -116,12 +108,22 @@ export interface Assessment {
   subject_id?: string;
   class_section_id?: string;
   class_id?: string;
+  course_id?: string | null;
+  passing_marks?: number | null;
   created_at: string;
   updated_at: string;
-  courses?: { id?: string; name: string } | null;
+  courses?: {
+    id?: string;
+    name?: string;
+    code?: string;
+    course_name?: string;
+    course_code?: string;
+  } | null;
   // Backend ASSESSMENT_INCLUDE populates `subjects` (name/code), not `courses`.
   subjects?: { id?: string; name?: string; code?: string } | null;
   classes?: { id?: string; name: string } | null;
+  terms?: { id?: string; name: string; is_current?: boolean } | null;
+  _count?: { grades?: number };
 }
 
 export interface EnterGradeInput {
@@ -171,14 +173,14 @@ export async function enterGrade(input: EnterGradeInput): Promise<Grade> {
 
 export async function updateGrade(
   gradeId: string,
-  input: Partial<EnterGradeInput>
+  input: Partial<EnterGradeInput>,
 ): Promise<Grade> {
   const { data } = await backendApi.patch<Grade>(`/grades/${gradeId}`, input);
   return data;
 }
 
 export async function upsertGrade(
-  input: EnterGradeInput & { tenant_id: string }
+  input: EnterGradeInput & { tenant_id: string },
 ): Promise<Grade> {
   const { data } = await backendApi.post<Grade>('/grades/upsert', input);
   return data;
@@ -200,14 +202,14 @@ export async function deleteGrade(gradeId: string): Promise<void> {
 export async function fetchStudentGrades(
   studentId: string,
   termId?: string,
-  pageSize = 100
+  pageSize = 100,
 ): Promise<GradeWithSubject[]> {
   // termId is optional: when undefined, axios drops the param and the backend
   // returns ALL of the student's grades (parent grades view aggregates terms).
   const data = await fetchAllStudentGradeRows<RawGradeWithSubject>(
     studentId,
     { termId },
-    pageSize
+    pageSize,
   );
 
   return data.map((g) => ({
@@ -222,21 +224,16 @@ export async function fetchStudentGrades(
 export async function fetchClassGrades(
   classId: string,
   subjectId: string,
-  assessmentId: string
+  assessmentId: string,
 ): Promise<Grade[]> {
-  const { data } = await backendApi.get<Grade[] | { data: Grade[] }>('/grades', {
-    params: { classId, subjectId, assessmentId },
-  });
-  // GET /grades paginates ({ data, meta }); backendApi unwraps only the outer
-  // {success,data} envelope, so `data` is the inner page object — return its array.
-  return Array.isArray(data) ? data : (data?.data ?? []);
+  return fetchAllClassGradeRows<Grade>(classId, subjectId, assessmentId);
 }
 
 export async function fetchAssessmentGrades(
-  assessmentId: string
+  assessmentId: string,
 ): Promise<Grade[]> {
   const { data } = await backendApi.get<Grade[]>(
-    `/assessments/${assessmentId}/grades`
+    `/assessments/${assessmentId}/grades`,
   );
   return data;
 }
@@ -244,7 +241,7 @@ export async function fetchAssessmentGrades(
 export async function getGradeStatistics(
   classId: string,
   subjectId: string,
-  assessmentId: string
+  assessmentId: string,
 ): Promise<GradeStatistics> {
   const { data } = await backendApi.get<GradeStatistics>('/grades/statistics', {
     params: { classId, subjectId, assessmentId },
@@ -263,7 +260,7 @@ export async function setupGradingSystems(input: SetupGradingSystemsInput) {
 
 export async function generateReportCard(
   studentId: string,
-  termId: string
+  termId: string,
 ): Promise<Blob> {
   const response = await backendApi.get(`/report-cards/student/${studentId}`, {
     params: { termId },

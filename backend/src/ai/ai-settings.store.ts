@@ -13,6 +13,8 @@ import {
   tallyAiFeatureUse,
   tenantAiDayKey,
 } from './ai-usage-meter.helper';
+import { tenantLocalMonthInstantBounds } from '../common/tenant-timezone.util';
+import { reserveAiPlanUnit } from './ai-plan-entitlement-reservation.helper';
 
 export type AiFeatureToggle =
   | 'message_suggestions_enabled'
@@ -65,6 +67,7 @@ export class AiSettingsStore {
   async assertAllowed(
     tenantId: string,
     feature: AiFeatureToggle,
+    planFeatureKey: string,
   ): Promise<void> {
     // FAIL CLOSED on an unresolvable tenant. `profiles.tenant_id` is nullable
     // (`String? @db.Uuid`), and AiController passes `req.user?.tenant_id ?? ''`,
@@ -97,36 +100,59 @@ export class AiSettingsStore {
       });
     }
     const limit = settings?.daily_limit ?? 100;
-    if (limit <= 0) return;
-    let reserved: boolean;
+    const day = await tenantAiDayKey(this.prisma, tenant);
+    const { periodStart, periodEnd } = await tenantLocalMonthInstantBounds(
+      this.prisma,
+      tenant,
+    );
     try {
-      reserved = await reserveDailyAiUnit(
-        this.prisma,
-        tenant,
-        limit,
-        await tenantAiDayKey(this.prisma, tenant),
-      );
+      await this.prisma.$transaction(async (tx) => {
+        const plan = await reserveAiPlanUnit(
+          tx,
+          tenant,
+          planFeatureKey,
+          periodStart,
+          periodEnd,
+        );
+        if (!plan.entitled) {
+          throw new ForbiddenException({
+            code: 'AI_PLAN_NOT_ENTITLED',
+            message: 'Your subscription does not include this AI feature.',
+          });
+        }
+        if (!plan.reserved) {
+          throw new HttpException(
+            {
+              code: 'AI_PLAN_QUOTA_REACHED',
+              message: `Your plan's ${planFeatureKey} quota has been reached.`,
+            },
+            HttpStatus.TOO_MANY_REQUESTS,
+          );
+        }
+        if (limit > 0 && !(await reserveDailyAiUnit(tx, tenant, limit, day))) {
+          throw new HttpException(
+            {
+              code: 'AI_DAILY_LIMIT_REACHED',
+              message: `Your organization's daily AI limit (${limit}) has been reached. Try again tomorrow.`,
+            },
+            HttpStatus.TOO_MANY_REQUESTS,
+          );
+        }
+      });
     } catch (e) {
+      if (e instanceof HttpException) throw e;
       // FAIL CLOSED: with no reservation the paid call is unmeterable, which is
       // precisely the state that let the cap be bypassed indefinitely.
       this.logger.error(
-        `AI daily-limit reservation FAILED for tenant ${tenant} ` +
-          `(feature=${feature}); denying the paid call: ${String(e)}`,
+        `AI plan/daily reservation FAILED for tenant ${tenant} ` +
+          `(feature=${feature}, planFeature=${planFeatureKey}); ` +
+          `denying the paid call: ${String(e)}`,
       );
       throw new ServiceUnavailableException({
         code: 'AI_USAGE_METER_UNAVAILABLE',
         message:
           'AI usage metering is temporarily unavailable, so AI features are paused. Please try again shortly.',
       });
-    }
-    if (!reserved) {
-      throw new HttpException(
-        {
-          code: 'AI_DAILY_LIMIT_REACHED',
-          message: `Your organization's daily AI limit (${limit}) has been reached. Try again tomorrow.`,
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
     }
   }
 

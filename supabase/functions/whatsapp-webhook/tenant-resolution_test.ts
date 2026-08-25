@@ -17,6 +17,8 @@ import {
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   classifyTenantRows,
+  fetchAllLegacyTenantRows,
+  LEGACY_TENANT_PAGE_SIZE,
   resolveInboundTenant,
   type TenantResolution,
 } from "./tenant-resolution.ts";
@@ -33,6 +35,8 @@ interface Recorded {
   filters: Array<[string, unknown]>;
   limit?: number;
   contains?: unknown;
+  order?: string;
+  range?: [number, number];
 }
 
 /** Fake PostgREST builder that records the filters it was handed. */
@@ -62,6 +66,14 @@ function clientFor(
               entry.contains = value;
               return chain;
             },
+            order(column: string) {
+              entry.order = column;
+              return chain;
+            },
+            range(from: number, to: number) {
+              entry.range = [from, to];
+              return chain;
+            },
             then: (resolve: (value: Result) => unknown) =>
               Promise.resolve(result).then(resolve),
           };
@@ -73,7 +85,10 @@ function clientFor(
 }
 
 function legacyTenantsRow(tenantId: string, storedId: string) {
-  return { id: tenantId, settings: { whatsapp: { phone_number_id: storedId } } };
+  return {
+    id: tenantId,
+    settings: { whatsapp: { phone_number_id: storedId } },
+  };
 }
 
 Deno.test("REGRESSION: a canonical lookup error must NOT be answered from legacy tenant JSON", async () => {
@@ -220,9 +235,32 @@ Deno.test("PRESERVATION: a genuinely unmapped number is no_match (fail closed), 
   assertEquals(resolution, { disposition: "no_match" } as TenantResolution);
 });
 
+Deno.test("legacy tenant resolution reads past one full PostgREST page", async () => {
+  const ranges: Array<[number, number]> = [];
+  const first = Array.from(
+    { length: LEGACY_TENANT_PAGE_SIZE },
+    (_, index) => legacyTenantsRow(`tenant-${index}`, "OTHER"),
+  );
+  const hiddenOwner = legacyTenantsRow(LEGACY_TENANT, PHONE_NUMBER_ID);
+
+  const rows = await fetchAllLegacyTenantRows((from, to) => {
+    ranges.push([from, to]);
+    return { data: from === 0 ? first : [hiddenOwner], error: null };
+  });
+
+  assertEquals(rows.at(-1), hiddenOwner);
+  assertEquals(ranges, [
+    [0, LEGACY_TENANT_PAGE_SIZE - 1],
+    [LEGACY_TENANT_PAGE_SIZE, LEGACY_TENANT_PAGE_SIZE * 2 - 1],
+  ]);
+});
+
 Deno.test("classifyTenantRows: single object shape, empty, and error inputs", () => {
   assertEquals(
-    classifyTenantRows({ data: { tenant_id: RIGHTFUL_TENANT }, error: null }, "t"),
+    classifyTenantRows(
+      { data: { tenant_id: RIGHTFUL_TENANT }, error: null },
+      "t",
+    ),
     { disposition: "match", tenantId: RIGHTFUL_TENANT },
   );
   assertEquals(classifyTenantRows({ data: null, error: null }, "t"), {
@@ -241,9 +279,12 @@ Deno.test("classifyTenantRows: single object shape, empty, and error inputs", ()
     { disposition: "match", tenantId: RIGHTFUL_TENANT },
   );
   assertEquals(
-    classifyTenantRows({ data: [{ tenant_id: RIGHTFUL_TENANT }], error: {
-      message: "boom",
-    } }, "t").disposition,
+    classifyTenantRows({
+      data: [{ tenant_id: RIGHTFUL_TENANT }],
+      error: {
+        message: "boom",
+      },
+    }, "t").disposition,
     "error",
   );
 });

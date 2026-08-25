@@ -46,7 +46,18 @@ describe('generated sync client contract', () => {
       },
     };
     const prisma = {
-      classes: { findFirst: jest.fn().mockResolvedValue({ id: CLASS_ID }) },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: CLASS_ID,
+          class_teacher_id: null,
+          organization_id: 'organization-1',
+        }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
       $transaction: jest.fn((callback: (client: unknown) => unknown) =>
         callback(tx),
       ),

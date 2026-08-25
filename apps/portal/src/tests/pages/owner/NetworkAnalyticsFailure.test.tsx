@@ -119,9 +119,9 @@ describe('AggregatedTab — a failed read is not a zero report', () => {
       <AggregatedTab
         isLoading={false}
         aggregatedReport={{
-          total_schools: 3, total_students: 900, total_revenue: 4500000,
+          total_schools: 3, total_students: 900, total_revenue: '4500000.00',
           avg_collection_rate: 82, total_staff: 75, avg_attendance_rate: 91, avg_gpa: 3.4,
-          enrollment_trend: [{ month: 'Jan', count: 300 }], revenue_trend: [{ month: 'Jan', amount: 1500000 }],
+          enrollment_trend: [{ month: 'Jan', count: 300 }], revenue_trend: [{ month: 'Jan', amount: '1500000.00' }],
         }}
         dateRange={dateRange}
         onExport={vi.fn()}

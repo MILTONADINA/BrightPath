@@ -161,3 +161,17 @@ class SyncOperations extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Process-independent serialization point for the secure-storage sync queue.
+///
+/// The queue itself remains encrypted in platform secure storage. Updating this
+/// singleton row inside a SQLite write transaction makes SQLite own the lock,
+/// so Android can tear down a WorkManager Flutter engine without leaving a
+/// process-global Dart coordinator behind.
+class SyncQueueMutexes extends Table {
+  TextColumn get id => text()();
+  IntColumn get generation => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

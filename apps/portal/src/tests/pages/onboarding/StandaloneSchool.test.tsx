@@ -17,7 +17,7 @@ vi.mock('@/lib/services/edgeFunctionService', () => ({
   invokeOnboardingStandalone: (...args: unknown[]) => mockInvokeStandalone(...args),
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: { auth: { getSession: () => mockGetSession() } },
 }));
 
@@ -82,6 +82,7 @@ describe('StandaloneSchool', () => {
     vi.clearAllMocks();
     mockGetSession.mockResolvedValue({
       data: { session: { user: { email: 'admin@test.school', user_metadata: { full_name: 'Jane Admin' } } } },
+      error: null,
     });
     mockInvokeStandalone.mockResolvedValue({ success: true, tenant_id: 't-new' });
   });
@@ -132,6 +133,21 @@ describe('StandaloneSchool', () => {
     fireEvent.click(getByText('Continue'));
 
     await waitFor(() => expect(mockToast).toHaveBeenCalled());
+    expect(mockInvokeStandalone).not.toHaveBeenCalled();
+  });
+
+  it('does not invoke provisioning when getSession resolves an error', async () => {
+    mockGetSession.mockResolvedValueOnce({
+      data: { session: null }, error: new Error('session unavailable'),
+    });
+    const { getByLabelText, getAllByTestId, getByText } = wrap(<StandaloneSchool />);
+    fireEvent.change(getByLabelText(/School name/i), { target: { value: 'Safe School' } });
+    fireEvent.click(getAllByTestId('select-secondary')[1]);
+    fireEvent.click(getByText('Continue'));
+
+    await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Setup Failed', variant: 'destructive',
+    })));
     expect(mockInvokeStandalone).not.toHaveBeenCalled();
   });
 });

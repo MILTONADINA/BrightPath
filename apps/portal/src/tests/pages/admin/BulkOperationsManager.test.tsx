@@ -122,9 +122,10 @@ describe('BulkOperationsManager', () => {
     const btn = within(tab).getByRole('button', { name: /Perform bulk enrollment/i });
     expect(btn).not.toBeDisabled();
     fireEvent.click(btn);
-    expect(enrollMutate).toHaveBeenCalledWith({
-      studentIds: ['stu1'], classSectionId: 'cls1', gradeLevelId: 'grd1', academicYearId: 'yr1',
-    });
+    expect(enrollMutate).toHaveBeenCalledWith(
+      { studentIds: ['stu1'], classSectionId: 'cls1', gradeLevelId: 'grd1', academicYearId: 'yr1' },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
   });
 
   it('fires bulk invoice with the full payload shape', () => {
@@ -138,9 +139,10 @@ describe('BulkOperationsManager', () => {
     const btn = within(tab).getByRole('button', { name: /Generate bulk invoices/i });
     expect(btn).not.toBeDisabled();
     fireEvent.click(btn);
-    expect(invoiceMutate).toHaveBeenCalledWith({
-      studentIds: ['stu1'], academicYearId: 'yr1', termId: 'trm1', feeStructureIds: ['fee1'], dueDate: '2026-09-01',
-    });
+    expect(invoiceMutate).toHaveBeenCalledWith(
+      { studentIds: ['stu1'], academicYearId: 'yr1', termId: 'trm1', feeStructureIds: ['fee1'], dueDate: '2026-09-01' },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
   });
 
   it('fires bulk promote with the full payload shape', () => {
@@ -156,9 +158,10 @@ describe('BulkOperationsManager', () => {
     const btn = within(tab).getByRole('button', { name: /Promote students in bulk/i });
     expect(btn).not.toBeDisabled();
     fireEvent.click(btn);
-    expect(promoteMutate).toHaveBeenCalledWith({
-      enrollmentIds: ['enr1'], newClassSectionId: 'cls1', newGradeLevelId: 'grd1', newAcademicYearId: 'yr1',
-    });
+    expect(promoteMutate).toHaveBeenCalledWith(
+      { enrollmentIds: ['enr1'], newClassSectionId: 'cls1', newGradeLevelId: 'grd1', newAcademicYearId: 'yr1' },
+      expect.objectContaining({ onSuccess: expect.any(Function) }),
+    );
   });
 
   it.each(['students', 'fees'] as const)('renders and retries a %s rejection before empty workflow selectors', (key) => {

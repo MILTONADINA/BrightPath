@@ -31,7 +31,18 @@ export function probe(client: any, invoice: any) {
 }
 """
 
+PORTAL_MONEY_ALIAS_FIXTURE = """\
+export function normalizeMoneyInput(value: string) {
+  const numericValue = parseFloat(value) || 0;
+  return { amount: numericValue };
+}
+"""
+
 BACKEND_FIXTURE = """\
+@Controller('probe')
+export class OddNamedRoutes {
+ bad() { return { success: false }; }
+}
 export class ProbeService {
  constructor(private readonly prisma: any) {}
  async probe(tenantId: string, dto: any) {
@@ -48,6 +59,10 @@ export class ProbeService {
   const utcToday = new Date().toISOString().slice(0, 10);
   return { writeBoundary, utcToday };
  }
+}
+export async function aliasProbe(tenantId: string, client: any) {
+ await client.students.findFirst({ where: { id: 'foreign-alias' } });
+ await client.students.findFirst({ where: { id: 'safe-alias', tenant_id: tenantId } });
 }
 """
 
@@ -68,6 +83,7 @@ def run_fixture(config: str) -> list[dict]:
 
         fixtures = {
             "apps/portal/src/pages/primary/HomeworkTracker.tsx": PORTAL_FIXTURE,
+            "apps/portal/src/components/forms/MoneyAlias.tsx": PORTAL_MONEY_ALIAS_FIXTURE,
             "backend/src/probe.service.ts": BACKEND_FIXTURE,
             "supabase/functions/probe/index.ts": EDGE_FIXTURE,
         }
@@ -133,12 +149,19 @@ def behavior_failures(config: str) -> list[str]:
             ("apps/portal/src/pages/primary/HomeworkTracker.tsx", 4),
             ("supabase/functions/probe/index.ts", 2),
         },
+        "brightpath-no-parsefloat-in-money-context": {
+            ("apps/portal/src/components/forms/MoneyAlias.tsx", 2),
+        },
         "brightpath-no-instant-conversion-of-db-calendar-day": {
             ("apps/portal/src/pages/primary/HomeworkTracker.tsx", 5),
-            ("backend/src/probe.service.ts", 14),
+            ("backend/src/probe.service.ts", 18),
         },
         "brightpath-tenant-scope-on-service-id-lookups": {
-            ("backend/src/probe.service.ts", 11),
+            ("backend/src/probe.service.ts", 15),
+            ("backend/src/probe.service.ts", 23),
+        },
+        "brightpath-no-success-false-200-in-controllers": {
+            ("backend/src/probe.service.ts", 3),
         },
     }
     for rule, required in expected.items():
@@ -152,10 +175,11 @@ def behavior_failures(config: str) -> list[str]:
         },
         "brightpath-no-instant-conversion-of-db-calendar-day": {
             ("apps/portal/src/pages/primary/HomeworkTracker.tsx", 6),
-            ("backend/src/probe.service.ts", 13),
+            ("backend/src/probe.service.ts", 17),
         },
         "brightpath-tenant-scope-on-service-id-lookups": {
-            ("backend/src/probe.service.ts", 12),
+            ("backend/src/probe.service.ts", 16),
+            ("backend/src/probe.service.ts", 24),
         },
     }
     for rule, rejected in forbidden.items():
@@ -197,6 +221,19 @@ def main() -> int:
             "  - id: brightpath-disabled-tenant-scope-on-service-id-lookups",
             1,
         ),
+        "literal Prisma receiver": config.replace(
+            "$CLIENT.$MODEL.findFirst", "this.prisma.$MODEL.findFirst", 1
+        ),
+        "controller filename scope": config.replace(
+            '      include: ["backend/src"]\n      exclude:\n        - "*.spec.ts"',
+            '      include: ["backend/src/**/*.controller.ts"]\n      exclude:\n        - "*.spec.ts"',
+            1,
+        ),
+        "generic money alias detector removed": config.replace(
+            "  - id: brightpath-no-parsefloat-in-money-context",
+            "  - id: brightpath-disabled-parsefloat-in-money-context",
+            1,
+        ),
     }
     for name, mutated in mutations.items():
         if mutated == config:
@@ -211,7 +248,7 @@ def main() -> int:
             print(f"  {failure}")
         return 1
     print(
-        "PASS: Semgrep rule behavior + 4 live mutation proofs "
+        "PASS: Semgrep rule behavior + 7 live mutation proofs "
         "(receiver alias, cross-surface parseFloat, calendar-day exclusion, "
         "service-layer IDOR)"
     )

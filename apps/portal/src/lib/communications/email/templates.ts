@@ -3,6 +3,7 @@
  */
 
 import { sendEmail } from './index';
+import { formatCurrency } from '@/lib/utils';
 
 export const EMAIL_TEMPLATES = {
     WELCOME: (studentName: string, parentName: string, schoolName: string) => ({
@@ -37,7 +38,7 @@ export const EMAIL_TEMPLATES = {
     `,
     }),
 
-    FEE_INVOICE: (parentName: string, studentName: string, invoiceNumber: string, amount: number, dueDate: string) => ({
+    FEE_INVOICE: (parentName: string, studentName: string, invoiceNumber: string, amount: unknown, currency: string, dueDate: string) => ({
         subject: `Fee Invoice - ${studentName}`,
         html: `
       <!DOCTYPE html>
@@ -49,7 +50,7 @@ export const EMAIL_TEMPLATES = {
           <p>Please find below the fee invoice for ${studentName}:</p>
           <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
             <tr><td style="padding: 10px; border: 1px solid #ddd;"><strong>Invoice Number:</strong></td><td style="padding: 10px; border: 1px solid #ddd;">${invoiceNumber}</td></tr>
-            <tr><td style="padding: 10px; border: 1px solid #ddd;"><strong>Amount Due:</strong></td><td style="padding: 10px; border: 1px solid #ddd;">KES ${amount.toLocaleString()}</td></tr>
+            <tr><td style="padding: 10px; border: 1px solid #ddd;"><strong>Amount Due:</strong></td><td style="padding: 10px; border: 1px solid #ddd;">${formatCurrency(amount, currency)}</td></tr>
             <tr><td style="padding: 10px; border: 1px solid #ddd;"><strong>Due Date:</strong></td><td style="padding: 10px; border: 1px solid #ddd;">${dueDate}</td></tr>
           </table>
           <p>Please make payment before the due date to avoid inconvenience.</p>
@@ -61,7 +62,7 @@ export const EMAIL_TEMPLATES = {
     `,
     }),
 
-    PAYMENT_RECEIPT: (parentName: string, studentName: string, receiptNumber: string, amount: number, paymentDate: string) => ({
+    PAYMENT_RECEIPT: (parentName: string, studentName: string, receiptNumber: string, amount: unknown, currency: string, paymentDate: string) => ({
         subject: `Payment Receipt - ${receiptNumber}`,
         html: `
       <!DOCTYPE html>
@@ -74,7 +75,7 @@ export const EMAIL_TEMPLATES = {
           <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
             <tr><td style="padding: 10px; border: 1px solid #ddd;"><strong>Receipt Number:</strong></td><td style="padding: 10px; border: 1px solid #ddd;">${receiptNumber}</td></tr>
             <tr><td style="padding: 10px; border: 1px solid #ddd;"><strong>Student:</strong></td><td style="padding: 10px; border: 1px solid #ddd;">${studentName}</td></tr>
-            <tr><td style="padding: 10px; border: 1px solid #ddd;"><strong>Amount Paid:</strong></td><td style="padding: 10px; border: 1px solid #ddd;">KES ${amount.toLocaleString()}</td></tr>
+            <tr><td style="padding: 10px; border: 1px solid #ddd;"><strong>Amount Paid:</strong></td><td style="padding: 10px; border: 1px solid #ddd;">${formatCurrency(amount, currency)}</td></tr>
             <tr><td style="padding: 10px; border: 1px solid #ddd;"><strong>Payment Date:</strong></td><td style="padding: 10px; border: 1px solid #ddd;">${paymentDate}</td></tr>
           </table>
           <p>Keep this receipt for your records.</p>
@@ -110,12 +111,12 @@ export async function sendWelcomeEmail(parentEmail: string, parentName: string, 
     await sendEmail({ to: parentEmail, subject: template.subject, htmlContent: template.html });
 }
 
-export async function sendFeeInvoiceEmail(parentEmail: string, parentName: string, studentName: string, invoiceNumber: string, amount: number, dueDate: string): Promise<void> {
-    const template = EMAIL_TEMPLATES.FEE_INVOICE(parentName, studentName, invoiceNumber, amount, dueDate);
+export async function sendFeeInvoiceEmail(parentEmail: string, parentName: string, studentName: string, invoiceNumber: string, amount: unknown, currency: string, dueDate: string): Promise<void> {
+    const template = EMAIL_TEMPLATES.FEE_INVOICE(parentName, studentName, invoiceNumber, amount, currency, dueDate);
     await sendEmail({ to: parentEmail, subject: template.subject, htmlContent: template.html });
 }
 
-export async function sendPaymentReceiptEmail(parentEmail: string, parentName: string, studentName: string, receiptNumber: string, amount: number, paymentDate: string): Promise<void> {
-    const template = EMAIL_TEMPLATES.PAYMENT_RECEIPT(parentName, studentName, receiptNumber, amount, paymentDate);
+export async function sendPaymentReceiptEmail(parentEmail: string, parentName: string, studentName: string, receiptNumber: string, amount: unknown, currency: string, paymentDate: string): Promise<void> {
+    const template = EMAIL_TEMPLATES.PAYMENT_RECEIPT(parentName, studentName, receiptNumber, amount, currency, paymentDate);
     await sendEmail({ to: parentEmail, subject: template.subject, htmlContent: template.html });
 }

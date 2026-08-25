@@ -1,18 +1,33 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: {
+    log: vi.fn(),
+    error: vi.fn(),
+    warn: vi.fn(),
+    debug: vi.fn(),
+    info: vi.fn(),
+  },
+}));
 const reads = vi.hoisted(() => ({
   error: null as Error | null,
   refetch: vi.fn(),
   currency: 'NGN' as string | undefined,
+  rowCurrency: 'NGN' as string | null,
+  monthlyBuckets: [{ currency: 'NGN', amount: '812500.00' }],
+  unmeasuredMonthlyOrders: 0,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Procurement data unavailable</button>,
+  ErrorState: ({ retry }: { retry?: () => void }) => (
+    <button data-testid="read-error" onClick={retry}>
+      Procurement data unavailable
+    </button>
+  ),
 }));
 
 vi.mock('@/hooks/useProcurement', () => ({
@@ -23,8 +38,9 @@ vi.mock('@/hooks/useProcurement', () => ({
       approvedRequisitions: 12,
       activePOs: 3,
       suppliers: 24,
-      currency: reads.currency,
-      monthlySpend: 812500,
+      creationCurrency: reads.currency,
+      monthlySpendByCurrency: reads.monthlyBuckets,
+      unmeasuredMonthlyOrders: reads.unmeasuredMonthlyOrders,
       avgApprovalDays: 4.3,
       topCategory: { category: 'ICT', count: 7, percentage: 70 },
       totalRequisitions: 10,
@@ -41,7 +57,8 @@ vi.mock('@/hooks/useProcurement', () => ({
         priority: 'normal',
         status: 'pending',
         description: 'Required chemicals for Term 2 experiments.',
-        estimated_cost: 45000,
+        estimated_cost: '45000.00',
+        currency: reads.rowCurrency,
         created_at: '2026-04-01T08:00:00Z',
       },
     ],
@@ -54,7 +71,8 @@ vi.mock('@/hooks/useProcurement', () => ({
         id: 'po1',
         po_number: 'PO-2026-001',
         status: 'processing',
-        total_amount: 120000,
+        total_amount: '120000.00',
+        currency: reads.rowCurrency,
         order_date: '2026-04-02T00:00:00Z',
         expected_delivery: '2026-04-15T00:00:00Z',
         suppliers: { name: 'EduSupply Ltd' },
@@ -79,47 +97,99 @@ vi.mock('@/hooks/useProcurement', () => ({
 }));
 
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="card-header" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="card-title" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+  Card: ({ children, ...props }: any) => (
+    <div data-testid="card" {...props}>
+      {children}
+    </div>
+  ),
+  CardContent: ({ children, ...props }: any) => (
+    <div data-testid="card-content" {...props}>
+      {children}
+    </div>
+  ),
+  CardHeader: ({ children, ...props }: any) => (
+    <div data-testid="card-header" {...props}>
+      {children}
+    </div>
+  ),
+  CardTitle: ({ children, ...props }: any) => (
+    <div data-testid="card-title" {...props}>
+      {children}
+    </div>
+  ),
+  CardDescription: ({ children, ...props }: any) => (
+    <div {...props}>{children}</div>
+  ),
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, value, onValueChange }: any) => <div data-testid="tabs" data-value={value}>{children}</div>,
-  TabsList: ({ children }: any) => <div data-testid="tabs-list">{children}</div>,
-  TabsTrigger: ({ children, value }: any) => <button data-testid={`tab-${value}`}>{children}</button>,
-  TabsContent: ({ children, value }: any) => <div data-testid={`tab-content-${value}`}>{children}</div>,
+  Tabs: ({ children, value, onValueChange }: any) => (
+    <div data-testid="tabs" data-value={value}>
+      {children}
+    </div>
+  ),
+  TabsList: ({ children }: any) => (
+    <div data-testid="tabs-list">{children}</div>
+  ),
+  TabsTrigger: ({ children, value }: any) => (
+    <button data-testid={`tab-${value}`}>{children}</button>
+  ),
+  TabsContent: ({ children, value }: any) => (
+    <div data-testid={`tab-content-${value}`}>{children}</div>
+  ),
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, onClick, disabled, ...props }: any) => <button onClick={onClick} disabled={disabled} {...props}>{children}</button>,
+  Button: ({ children, onClick, disabled, ...props }: any) => (
+    <button onClick={onClick} disabled={disabled} {...props}>
+      {children}
+    </button>
+  ),
 }));
 
 vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <span data-testid="badge" {...props}>{children}</span>,
+  Badge: ({ children, ...props }: any) => (
+    <span data-testid="badge" {...props}>
+      {children}
+    </span>
+  ),
 }));
 
 vi.mock('@/components/ui/input', () => ({
   Input: ({ value, onChange, placeholder, type, ...props }: any) => (
-    <input value={value} onChange={onChange} placeholder={placeholder} type={type} {...props} />
+    <input
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      type={type}
+      {...props}
+    />
   ),
 }));
 
 vi.mock('@/components/ui/textarea', () => ({
   Textarea: ({ value, onChange, placeholder, ...props }: any) => (
-    <textarea value={value} onChange={onChange} placeholder={placeholder} {...props} />
+    <textarea
+      value={value}
+      onChange={onChange}
+      placeholder={placeholder}
+      {...props}
+    />
   ),
 }));
 
 vi.mock('@/components/ui/progress', () => ({
-  Progress: ({ value, ...props }: any) => <div data-testid="progress" data-value={value} {...props} />,
+  Progress: ({ value, ...props }: any) => (
+    <div data-testid="progress" data-value={value} {...props} />
+  ),
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
-  DialogContent: ({ children }: any) => <div data-testid="dialog-content">{children}</div>,
+  Dialog: ({ children, open }: any) =>
+    open ? <div data-testid="dialog">{children}</div> : null,
+  DialogContent: ({ children }: any) => (
+    <div data-testid="dialog-content">{children}</div>
+  ),
   DialogHeader: ({ children }: any) => <div>{children}</div>,
   DialogTitle: ({ children }: any) => <div>{children}</div>,
   DialogDescription: ({ children }: any) => <div>{children}</div>,
@@ -127,9 +197,13 @@ vi.mock('@/components/ui/dialog', () => ({
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => <div data-testid="select">{children}</div>,
+  Select: ({ children, value, onValueChange }: any) => (
+    <div data-testid="select">{children}</div>
+  ),
   SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
+  SelectItem: ({ children, value }: any) => (
+    <div data-value={value}>{children}</div>
+  ),
   SelectTrigger: ({ children }: any) => <div>{children}</div>,
   SelectValue: () => <span />,
 }));
@@ -137,13 +211,19 @@ vi.mock('@/components/ui/select', () => ({
 import ProcurementDashboard from '@/pages/support/procurement/Dashboard';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) =>
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
 
 afterEach(() => {
   reads.error = null;
   reads.currency = 'NGN';
+  reads.rowCurrency = 'NGN';
+  reads.monthlyBuckets = [{ currency: 'NGN', amount: '812500.00' }];
+  reads.unmeasuredMonthlyOrders = 0;
   reads.refetch.mockClear();
 });
 
@@ -206,6 +286,12 @@ describe('ProcurementDashboard', () => {
     expect(getByText('New Requisition')).toBeTruthy();
   });
 
+  it('labels exact requisition input with the loaded tenant currency', () => {
+    const { getByRole, getByText } = wrap(<ProcurementDashboard />);
+    fireEvent.click(getByRole('button', { name: 'New Requisition' }));
+    expect(getByText('Estimated Cost (NGN)')).toBeTruthy();
+  });
+
   it('renders Reports button', () => {
     const { getByText } = wrap(<ProcurementDashboard />);
     expect(getByText('Reports')).toBeTruthy();
@@ -216,11 +302,15 @@ describe('ProcurementDashboard', () => {
     expect(getByText('Monthly Spending')).toBeTruthy();
   });
 
-  it('fails closed instead of labelling spend when the tenant unit is absent', () => {
+  it('fails closed for creation without relabelling stored rows when the tenant setting is absent', () => {
     reads.currency = undefined;
-    const { container } = wrap(<ProcurementDashboard />);
-    expect(container.textContent).toContain('Currency unavailable');
+    const { container, getByRole } = wrap(<ProcurementDashboard />);
+    expect(container.textContent).toContain('₦ 45,000');
     expect(container.textContent).not.toContain('KSh');
+    expect(
+      (getByRole('button', { name: 'New Requisition' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
   });
 
   // This tab used to render four literals typed into the JSX — KSh 2,450,000
@@ -231,6 +321,35 @@ describe('ProcurementDashboard', () => {
     it('renders the real monthly spend in the tenant currency', () => {
       const { getByTestId } = wrap(<ProcurementDashboard />);
       expect(getByTestId('monthly-spend').textContent).toBe('₦ 812,500');
+    });
+
+    it('does not relabel a legacy row from the current tenant setting', () => {
+      reads.rowCurrency = null;
+      const { container } = wrap(<ProcurementDashboard />);
+      expect(container.textContent?.match(/Currency unavailable/g)?.length).toBe(
+        2,
+      );
+      expect(container.textContent).not.toContain('₦ 45,000');
+      expect(container.textContent).not.toContain('₦ 120,000');
+    });
+
+    it('renders mixed monthly currencies and huge cents exactly', () => {
+      reads.monthlyBuckets = [
+        { currency: 'USD', amount: '90071992547409.91' },
+        { currency: 'NGN', amount: '10.00' },
+      ];
+      const { getByTestId } = wrap(<ProcurementDashboard />);
+      expect(getByTestId('monthly-spend').textContent).toBe(
+        '$ 90,071,992,547,409.91 + ₦ 10',
+      );
+    });
+
+    it('admits excluded legacy orders instead of assigning them a unit', () => {
+      reads.unmeasuredMonthlyOrders = 3;
+      const { container } = wrap(<ProcurementDashboard />);
+      expect(container.textContent).toContain(
+        '3 legacy order(s) unmeasured because currency is unavailable',
+      );
     });
 
     it('renders the measured approval lead time', () => {

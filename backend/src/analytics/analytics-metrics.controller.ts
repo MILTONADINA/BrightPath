@@ -7,6 +7,7 @@ import {
   Query,
   DefaultValuePipe,
   ParseIntPipe,
+  Req,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -16,10 +17,11 @@ import {
 } from '@nestjs/swagger';
 import { StatsService } from './stats.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { UpdateValidationRulesDto } from './dto/update-validation-rules.dto';
+import { analyticsAccessContext } from './analytics-access-scope.helper';
 
 /**
  * Analytics Metrics Controller
@@ -37,8 +39,15 @@ export class AnalyticsMetricsController {
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
-  async getSchoolStats(@CurrentUser() user: { userId: string }) {
-    return this.statsService.getDashboardStats(user.userId);
+  async getSchoolStats(
+    @CurrentUser() user: { userId: string },
+    @Req() req: RoleScopedRequest,
+  ) {
+    return this.statsService.getDashboardStats(
+      user.userId,
+      req.userRoles ?? [],
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('signups/recent')
@@ -95,10 +104,14 @@ export class AnalyticsMetricsController {
   @Roles(UserRole.ADMIN)
   async getStudentEnrollmentStats(
     @CurrentUser() user: { userId: string; tenant_id?: string },
+    @Req() req: RoleScopedRequest,
   ) {
     // Tenant-scoped: a school ADMIN sees only their own tenant's enrollment
     // counts, never the platform-wide aggregate (audit F-014).
-    return this.statsService.getStudentEnrollmentStats(user.tenant_id ?? '');
+    return this.statsService.getStudentEnrollmentStats(
+      user.tenant_id ?? '',
+      analyticsAccessContext(req),
+    );
   }
 
   @Get('onboarding/funnel')

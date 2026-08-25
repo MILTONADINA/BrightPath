@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -7,9 +7,17 @@ import {
   isValidChargeAmount,
   assertCallerLinkedToInvoiceStudent,
 } from './finance-gateway-invoice.helper';
-import { findRecentPendingPayment } from './pending-payment-idempotency.helper';
 import { currentPaymentDateForWrite } from './payment-date-guard';
 import { Prisma } from '@prisma/client';
+import {
+  createOrReplayBankTransfer,
+  normalizeBankTransferReference,
+} from './bank-transfer-idempotency.helper';
+import {
+  assertPayableBankDestination,
+  payableBankAccountWhere,
+} from './bank-transfer-destination.helper';
+import { DEFAULT_CURRENCY } from './currency-default';
 
 /**
  * Parent/student self-service bank-transfer recording. The payer declares a
@@ -22,8 +30,8 @@ import { Prisma } from '@prisma/client';
  * invoice lookup, the SAME assertCallerLinkedToInvoiceStudent per-charge
  * ownership check (so a parent/student can only pay their OWN child/self
  * invoice), student_id DERIVED from the invoice (never the client body), amount
- * capped at the invoice balance, and R77-02 recent-window idempotency so a
- * double-submit reuses the existing pending row instead of duplicating it.
+ * capped at the invoice balance, and a required bank reference reserved by the
+ * database so a replay is exact and concurrent submissions cannot duplicate it.
  */
 @Injectable()
 export class BankTransferService {
@@ -45,7 +53,11 @@ export class BankTransferService {
    * so a payer can only ever see their OWN school's accounts. Primary account
    * first so the dialog's `[0]` is the configured primary when one exists.
    */
-  async listPayableAccounts(userId: string): Promise<
+  async listPayableAccounts(
+    userId: string,
+    invoiceId: string,
+    authorizedRoles?: string[],
+  ): Promise<
     Array<{
       id: string;
       bank_name: string;
@@ -56,8 +68,22 @@ export class BankTransferService {
   > {
     const t = await this.tenant(userId);
     if (!t) return [];
+    const ctx = await resolveChargeContext(this.prisma, t, invoiceId);
+    if (!ctx)
+      throw new DomainException(
+        ErrorCode.RESOURCE_NOT_FOUND,
+        'Invoice not found',
+        { invoiceId },
+      );
+    await assertCallerLinkedToInvoiceStudent(
+      this.prisma,
+      userId,
+      t,
+      ctx,
+      authorizedRoles,
+    );
     const rows = await this.prisma.bank_accounts.findMany({
-      where: { tenant_id: t, is_active: true },
+      where: payableBankAccountWhere(t, ctx.currency),
       orderBy: [{ is_primary: 'desc' }, { created_at: 'asc' }],
       take: 100,
       select: {
@@ -66,14 +92,22 @@ export class BankTransferService {
         account_name: true,
         account_number: true,
         currency: true,
+        is_primary: true,
       },
     });
+    if (rows.filter((row) => row.is_primary === true).length > 1) {
+      throw new ConflictException({
+        code: 'BANK_ACCOUNT_PRIMARY_AMBIGUOUS',
+        message:
+          'Multiple primary bank accounts are configured; transfer instructions are unavailable until an administrator resolves them.',
+      });
+    }
     return rows.map((r) => ({
       id: r.id,
       bank_name: r.bank_name,
       account_name: r.account_name,
       account_number: r.account_number,
-      currency: r.currency ?? 'KES',
+      currency: (r.currency ?? DEFAULT_CURRENCY).toUpperCase(),
     }));
   }
 
@@ -82,13 +116,13 @@ export class BankTransferService {
     dto: {
       invoice_id: string;
       amount: string;
-      payment_reference?: string;
+      payment_reference: string;
       notes?: string;
-      bank_account_id?: string;
+      bank_account_id: string;
     },
     nowMs: number,
     authorizedRoles?: string[],
-  ): Promise<{ id: string; status: 'pending' }> {
+  ): Promise<{ id: string; status: string }> {
     const t = await this.tenant(userId);
     if (!t)
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No tenant');
@@ -115,45 +149,25 @@ export class BankTransferService {
       ctx,
       authorizedRoles,
     );
+    await assertPayableBankDestination(
+      this.prisma,
+      t,
+      dto.bank_account_id,
+      ctx.currency,
+    );
     const amount = new Prisma.Decimal(dto.amount).toFixed(2);
-    // R77-02 idempotency: a double-submit short-circuits to the recent pending row.
-    const dup = await findRecentPendingPayment(this.prisma, {
+    return createOrReplayBankTransfer(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoice_id,
-      amount,
-      paymentMethod: 'bank_transfer',
+      studentId: ctx.studentId,
+      organizationId: ctx.organizationId,
+      amount: new Prisma.Decimal(amount),
+      currency: ctx.currency.toUpperCase(),
+      reference: normalizeBankTransferReference(dto.payment_reference),
+      paymentDate: await currentPaymentDateForWrite(this.prisma, t),
       nowMs,
+      notes: dto.notes,
+      bankAccountId: dto.bank_account_id,
     });
-    if (dup) return { id: dup.id, status: 'pending' };
-    const pay = await this.prisma.payments.create({
-      data: {
-        tenant_id: t,
-        invoice_id: dto.invoice_id,
-        // student_id is DERIVED from the tenant-scoped invoice, never the client.
-        student_id: ctx.studentId,
-        amount,
-        // Carried from the invoice, not defaulted. payments.currency is
-        // @default("KES"), so omitting it stamped every bank transfer as KES —
-        // a USD or NGN invoice would be settled by a payment row claiming a
-        // different currency, and reconciliation would sum them together.
-        // resolveChargeContext lowercases; payments.currency is VARCHAR(3) and
-        // the rest of finance compares uppercase ISO codes.
-        currency: ctx.currency.toUpperCase(),
-        payment_method: 'bank_transfer',
-        payment_reference: dto.payment_reference ?? null,
-        // receipt_number is required + uniquely indexed per tenant; the payer's
-        // bank reference may be absent or non-unique, so mint a stable
-        // server-side receipt the admin reconciliation flow keys on.
-        receipt_number: `BT-${nowMs}-${dto.invoice_id.slice(0, 8)}`,
-        payment_date: await currentPaymentDateForWrite(this.prisma, t),
-        status: 'pending',
-        notes: dto.notes ?? null,
-        metadata: dto.bank_account_id
-          ? { bank_account_id: dto.bank_account_id }
-          : undefined,
-      },
-      select: { id: true },
-    });
-    return { id: pay.id, status: 'pending' };
   }
 }

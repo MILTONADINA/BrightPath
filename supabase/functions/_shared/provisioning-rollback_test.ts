@@ -137,8 +137,14 @@ function mockClient(options: MockOptions = {}) {
     },
     auth: {
       admin: {
+        updateUserById(userId: string) {
+          calls.push(`auth:disable:${userId}`);
+          const outcome = outcomes.auth_disable;
+          if (outcome instanceof Error) return Promise.reject(outcome);
+          return Promise.resolve(outcome ?? { error: null });
+        },
         deleteUser(userId: string) {
-          calls.push(`auth:${userId}`);
+          calls.push(`auth:delete:${userId}`);
           const outcome = outcomes.auth;
           if (outcome instanceof Error) return Promise.reject(outcome);
           return Promise.resolve(outcome ?? { error: null });
@@ -185,7 +191,8 @@ Deno.test("cleanup is durably tracked, auth-first, tenant-scoped, then resolved"
   assertEquals(typeof audit.resolved_at, "string");
   assertEquals(calls, [
     `audit:insert:${audit.id}`,
-    "auth:new-user",
+    "auth:disable:new-user",
+    "auth:delete:new-user",
     "students:profile_id=new-user,tenant_id=tenant-a",
     "staff:user_id=new-user,tenant_id=tenant-a",
     "guardians:user_id=new-user,tenant_id=tenant-a",
@@ -208,8 +215,9 @@ Deno.test("resolved auth deletion failure preserves every public account row", a
   );
 
   assertEquals(error.failedSteps, ["auth"]);
-  assertEquals(calls.length, 2);
-  assertEquals(calls[1], "auth:new-user");
+  assertEquals(calls.length, 3);
+  assertEquals(calls[1], "auth:disable:new-user");
+  assertEquals(calls[2], "auth:delete:new-user");
   assertEquals(
     calls.filter((call) =>
       /^(students|staff|guardians|users|user_roles|profiles):/.test(call)
@@ -231,8 +239,33 @@ Deno.test("thrown auth deletion failure also preserves every public row", async 
     "auth",
   );
   assertEquals(error.failedSteps, ["auth"]);
-  assertEquals(calls.length, 2);
+  assertEquals(calls.length, 3);
   assertEquals(audits.size, 1);
+  assertEquals([...audits.values()][0].resolved, false);
+});
+
+Deno.test("a fresh identity is never deleted from the domain before its ban is proved", async () => {
+  const { client, calls, audits } = mockClient({
+    outcomes: {
+      auth_disable: { error: { message: "auth ban denied" } },
+    },
+  });
+
+  const error = await assertRejects(
+    () => rollbackProvisionedUser(client, ALL_RESOURCES),
+    ProvisioningRollbackError,
+    "auth_disable",
+  );
+
+  assertEquals(error.failedSteps, ["auth_disable"]);
+  assertEquals(calls.length, 2);
+  assertEquals(calls[1], "auth:disable:new-user");
+  assertEquals(
+    calls.some((call) =>
+      /^(students|staff|guardians|users|user_roles|profiles):/.test(call)
+    ),
+    false,
+  );
   assertEquals([...audits.values()][0].resolved, false);
 });
 
@@ -271,7 +304,8 @@ Deno.test("lost audit insert response recovers one work item and continues", asy
   assertEquals(calls, [
     `audit:insert:${audit.id}`,
     `audit:recover:${audit.id}`,
-    "auth:new-user",
+    "auth:disable:new-user",
+    "auth:delete:new-user",
     "profiles:id=new-user,tenant_id=tenant-a",
     `audit:resolve:${audit.id}`,
   ]);
@@ -300,7 +334,8 @@ Deno.test("after auth succeeds every selected public cleanup is still attempted"
 
   assertEquals(error.failedSteps, ["users", "profiles"]);
   assertEquals(calls.slice(1), [
-    "auth:new-user",
+    "auth:disable:new-user",
+    "auth:delete:new-user",
     "users:id=new-user,tenant_id=tenant-a",
     "user_roles:user_id=new-user,tenant_id=tenant-a",
     "profiles:id=new-user,tenant_id=tenant-a",
@@ -323,7 +358,8 @@ Deno.test("rollback can remove only the resources created before failure", async
   ]);
   assertEquals(calls, [
     `audit:insert:${audit.id}`,
-    "auth:new-user",
+    "auth:disable:new-user",
+    "auth:delete:new-user",
     "profiles:id=new-user,tenant_id=tenant-a",
     `audit:resolve:${audit.id}`,
   ]);
@@ -345,7 +381,7 @@ Deno.test("audit-resolution failure remains visible after successful cleanup", a
     "cleanup_audit_resolution",
   );
   assertEquals(error.failedSteps, ["cleanup_audit_resolution"]);
-  assertEquals(calls.some((call) => call === "auth:new-user"), true);
+  assertEquals(calls.some((call) => call === "auth:delete:new-user"), true);
   assertEquals(
     calls.some((call) => call === "profiles:id=new-user,tenant_id=tenant-a"),
     true,

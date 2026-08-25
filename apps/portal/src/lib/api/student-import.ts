@@ -16,6 +16,7 @@
 
 import { backendApi } from './backendApi';
 import { getUser } from '@/lib/auth/authService';
+import { fetchAllNumberedRows } from './pagination';
 
 interface ResumeRecord {
   tenantId: string;
@@ -97,11 +98,8 @@ interface ClassesListResponse {
  * complete reference list for templates and name lookups.
  */
 async function fetchAllClasses(): Promise<Array<{ id: string; name: string }>> {
-  const all: Array<{ id: string; name: string }> = [];
   const limit = 100;
-  let page = 1;
-  // Hard cap to avoid an unbounded loop on a misbehaving backend.
-  for (let guard = 0; guard < 100; guard++) {
+  return fetchAllNumberedRows(async (page) => {
     const { data } = await backendApi.get<
       ClassesListResponse | Array<{ id: string; name: string }>
     >('/classes', { params: { page, limit } });
@@ -113,17 +111,17 @@ async function fetchAllClasses(): Promise<Array<{ id: string; name: string }>> {
       : Array.isArray(data?.data)
         ? data.data
         : [];
-    all.push(...rows.map((c) => ({ id: c.id, name: c.name })));
     // Legacy { data, meta } exposes meta.hasMore; the hoisted bare-array form
     // drops meta (interceptor keeps only data), so fall back to a short-page check.
     const hasMore =
       !Array.isArray(data) && data?.meta !== undefined
         ? Boolean(data.meta.hasMore)
         : rows.length >= limit;
-    if (!hasMore) break;
-    page += 1;
-  }
-  return all;
+    return {
+      data: rows.map((c) => ({ id: c.id, name: c.name })),
+      meta: { hasMore, page, limit },
+    };
+  }, { resource: 'Student import class reference list' });
 }
 
 /**

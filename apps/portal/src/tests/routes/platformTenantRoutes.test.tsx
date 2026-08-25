@@ -8,6 +8,7 @@ describe('platform tenant routes', () => {
     expect(paths.length).toBeGreaterThan(0);
     expect(paths).toContain('/platform-admin/tenants');
     expect(paths).toContain('/platform-admin/tenants/:id');
+    expect(paths).not.toContain('/platform-admin/payment-settings');
     expect(paths).not.toContain('/platform/tenants');
     expect(paths).not.toContain('/platform/tenants/:id');
   });

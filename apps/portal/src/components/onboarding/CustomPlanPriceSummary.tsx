@@ -4,14 +4,14 @@ import { Box } from "@mui/material";
 
 interface FeaturePricing {
   name: string;
-  price: number;
+  price: number; // justified: non-authoritative whole-KES safe-integer onboarding estimate; no value is persisted or charged.
   included?: boolean;
 }
 
 interface ParameterPricing {
   name: string;
-  basePrice: number;
-  pricePerUnit: number;
+  basePrice: number; // justified: authored whole-KES safe-integer quote constant, never a Decimal wire value.
+  pricePerUnit: number; // justified: authored whole-KES safe-integer quote constant multiplied only by integer capacity.
 }
 
 interface CustomPlanPriceSummaryProps {
@@ -19,7 +19,7 @@ interface CustomPlanPriceSummaryProps {
   parameters: Record<string, number>;
   featurePricing: Record<string, FeaturePricing>;
   parameterPricing: Record<string, ParameterPricing>;
-  estimatedPrice: number;
+  estimatedPrice: number; // justified: presentation-only whole-KES safe-integer estimate; backend pricing remains authoritative.
   currency: string;
 }
 

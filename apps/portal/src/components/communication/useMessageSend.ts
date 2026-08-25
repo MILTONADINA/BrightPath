@@ -15,6 +15,7 @@ import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeatureAccess } from "@/hooks/useFeatureAccess";
 import { prodConsole } from "@/lib/production-logger";
+import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 
 interface SendMessageParams {
   subject: string;
@@ -31,11 +32,19 @@ export function useMessageSend() {
   const { checkAccess: checkFeatureAccess } = useFeatureAccess();
 
   const smsAccess = checkFeatureAccess("communication.sms");
-  const whatsappAccess = checkFeatureAccess("communication.whatsapp");
+  const planWhatsAppAccess = checkFeatureAccess("communication.whatsapp");
+  const whatsappAccess = WHATSAPP_CAPABILITY.available
+    ? planWhatsAppAccess
+    : { allowed: false, requiresUpgrade: false, reason: WHATSAPP_CAPABILITY.reason };
 
   const sendMessage = async ({ subject, body, channel, recipientType, recipients }: SendMessageParams) => {
     if (!subject || !body) {
       toast.error("Please fill in all fields");
+      return false;
+    }
+
+    if (channel === "whatsapp" && !WHATSAPP_CAPABILITY.available) {
+      toast.error(WHATSAPP_CAPABILITY.reason);
       return false;
     }
 
@@ -51,7 +60,7 @@ export function useMessageSend() {
         return false;
       }
     } else if (channel === "whatsapp") {
-      const whatsappCheck = checkFeatureAccess("communication.whatsapp");
+      const whatsappCheck = whatsappAccess;
       if (!whatsappCheck.allowed) {
         toast.error(
           whatsappCheck.requiresUpgrade

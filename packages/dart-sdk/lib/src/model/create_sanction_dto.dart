@@ -22,7 +22,8 @@ part 'create_sanction_dto.g.dart';
 /// * [notes] - Notes
 /// * [conditions] - Conditions of sanction
 @BuiltValue()
-abstract class CreateSanctionDto implements Built<CreateSanctionDto, CreateSanctionDtoBuilder> {
+abstract class CreateSanctionDto
+    implements Built<CreateSanctionDto, CreateSanctionDtoBuilder> {
   /// Related incident ID
   @BuiltValueField(wireName: r'incident_id')
   String get incidentId;
@@ -65,16 +66,19 @@ abstract class CreateSanctionDto implements Built<CreateSanctionDto, CreateSanct
 
   CreateSanctionDto._();
 
-  factory CreateSanctionDto([void updates(CreateSanctionDtoBuilder b)]) = _$CreateSanctionDto;
+  factory CreateSanctionDto([void updates(CreateSanctionDtoBuilder b)]) =
+      _$CreateSanctionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateSanctionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateSanctionDto> get serializer => _$CreateSanctionDtoSerializer();
+  static Serializer<CreateSanctionDto> get serializer =>
+      _$CreateSanctionDtoSerializer();
 }
 
-class _$CreateSanctionDtoSerializer implements PrimitiveSerializer<CreateSanctionDto> {
+class _$CreateSanctionDtoSerializer
+    implements PrimitiveSerializer<CreateSanctionDto> {
   @override
   final Iterable<Type> types = const [CreateSanctionDto, _$CreateSanctionDto];
 
@@ -156,7 +160,11 @@ class _$CreateSanctionDtoSerializer implements PrimitiveSerializer<CreateSanctio
     CreateSanctionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -172,73 +180,90 @@ class _$CreateSanctionDtoSerializer implements PrimitiveSerializer<CreateSanctio
       final value = serializedList[i + 1];
       switch (key) {
         case r'incident_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.incidentId = valueDes;
           break;
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'sanction_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.sanctionType = valueDes;
           break;
         case r'start_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startDate = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
           break;
         case r'end_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endDate = valueDes;
           break;
         case r'duration_days':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.durationDays = valueDes;
           break;
         case r'hearing_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.hearingId = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         case r'conditions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.conditions = valueDes;
           break;
         default:
@@ -269,4 +294,3 @@ class _$CreateSanctionDtoSerializer implements PrimitiveSerializer<CreateSanctio
     return result.build();
   }
 }
-

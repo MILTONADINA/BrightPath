@@ -20,7 +20,7 @@ import {
  *   - amount            -> Decimal(12,2), carried as an exact decimal STRING
  *                          (@IsExactMoney): 0 .. 1_000_000_000, max 2 decimals
  *   - contribution_type -> VarChar(50)
- *   - currency          -> VarChar(3)
+ *   - currency          -> canonical supported ISO 4217 code
  *   - purpose           -> VarChar(255)
  *   - payment_method    -> VarChar(50)
  *   - description        -> text (capped at 2000 chars for sanity)
@@ -80,7 +80,6 @@ describe('CreateContributionDto bounds', () => {
 
   describe.each<[string, number]>([
     ['contribution_type', 50],
-    ['currency', 3],
     ['purpose', 255],
     ['payment_method', 50],
     ['description', 2000],
@@ -91,6 +90,25 @@ describe('CreateContributionDto bounds', () => {
 
     it('accepts a string at the limit', async () => {
       expect(await errorsFor(field, 'x'.repeat(max))).toHaveLength(0);
+    });
+  });
+
+  describe('currency', () => {
+    it('rejects an unsupported three-letter code', async () => {
+      expect(await errorsFor('currency', 'ZZZ')).not.toHaveLength(0);
+    });
+
+    it('normalizes a supported code to canonical uppercase', async () => {
+      const dto = plainToInstance(CreateContributionDto, {
+        ...base,
+        currency: ' kes ',
+      });
+      expect(await validate(dto)).toHaveLength(0);
+      expect(dto.currency).toBe('KES');
+    });
+
+    it('preserves an omitted optional currency', async () => {
+      expect(await errorsFor('currency', undefined)).toHaveLength(0);
     });
   });
 });

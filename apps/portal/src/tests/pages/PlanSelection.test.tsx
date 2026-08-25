@@ -19,6 +19,15 @@ const queryState = vi.hoisted(() => ({
   plansError: null as Error | null,
   refetchCurrentPlan: vi.fn(),
   refetchPlans: vi.fn(),
+  upgradeData: undefined as undefined | {
+    kind: 'checkout';
+    invoice_id: string;
+    amount: string;
+    currency: string;
+    client_secret: string;
+    publishable_key: string;
+  },
+  resetUpgrade: vi.fn(),
 }));
 
 // R11-12: the plan list must populate from usePlanDefinitions and the Upgrade
@@ -34,7 +43,21 @@ vi.mock('@/hooks/usePlanGating', () => ({
 
 vi.mock('@/hooks/usePlanSelection', () => ({
   usePlanDefinitions: () => ({ data: mockPlans, isLoading: false, error: queryState.plansError, refetch: queryState.refetchPlans }),
-  useUpgradePlan: () => ({ mutate: mockUpgradeMutate, isPending: false }),
+  useUpgradePlan: () => ({ mutate: mockUpgradeMutate, isPending: false, data: queryState.upgradeData, reset: queryState.resetUpgrade }),
+}));
+
+vi.mock('@/components/payments/StripeProvider', () => ({
+  StripeProvider: ({ children, clientSecret, publishableKey }: any) => (
+    <div data-testid="stripe-provider" data-secret={clientSecret} data-key={publishableKey}>
+      {children}
+    </div>
+  ),
+}));
+
+vi.mock('@/components/payments/StripeCardForm', () => ({
+  StripeCardForm: ({ amount, currency }: any) => (
+    <div data-testid="stripe-card-form">{`${currency} ${amount}`}</div>
+  ),
 }));
 
 vi.mock('@/lib/utils', () => ({
@@ -71,6 +94,7 @@ describe('PlanSelection', () => {
     vi.clearAllMocks();
     queryState.currentPlanError = null;
     queryState.plansError = null;
+    queryState.upgradeData = undefined;
   });
 
   it('renders a plan card for every plan definition (list populates)', () => {
@@ -101,5 +125,24 @@ describe('PlanSelection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry plans' }));
     expect(queryState.refetchCurrentPlan).toHaveBeenCalledOnce();
     expect(queryState.refetchPlans).toHaveBeenCalledOnce();
+  });
+
+  it('renders provider checkout only after the server returns a durable invoice quote', () => {
+    queryState.upgradeData = {
+      kind: 'checkout',
+      invoice_id: 'invoice-1',
+      amount: '125.00',
+      currency: 'KES',
+      client_secret: 'secret-1',
+      publishable_key: 'pk-1',
+    };
+
+    wrap(<PlanSelection />);
+
+    expect(screen.getByText('Complete plan payment')).toBeTruthy();
+    expect(screen.getByTestId('stripe-card-form').textContent).toBe('KES 125.00');
+    expect(screen.getByTestId('stripe-provider').dataset.secret).toBe(
+      'secret-1',
+    );
   });
 });

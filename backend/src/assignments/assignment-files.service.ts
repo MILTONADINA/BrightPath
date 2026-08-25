@@ -6,9 +6,9 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
-import { assertAssignmentMutator } from './assignment-tenant-guard';
 import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
 import { removeAttachmentStorageObject } from './assignment-file-object-delete.helper';
+import { assertCanGradeAssignment } from './assignment-grade-authz';
 
 /**
  * AssignmentFilesService — soft/hard-delete attachments and reminders bound to
@@ -84,12 +84,17 @@ export class AssignmentFilesService {
     }
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: file.assignment_id, tenant_id: tenantId },
-      select: { created_by: true },
+      select: { created_by: true, class_id: true, subject_id: true },
     });
     if (!assignment) {
       throw new NotFoundException('Assignment not found');
     }
-    assertAssignmentMutator(assignment.created_by, userId, roles);
+    await assertCanGradeAssignment(this.prisma, {
+      tenantId,
+      assignment,
+      userId,
+      roles,
+    });
     // Bytes first, row second — a public URL outlives the metadata row.
     await this.purgeObject(file.file_path, tenantId, fileId);
     await this.prisma.assignment_files.deleteMany({
@@ -161,12 +166,17 @@ export class AssignmentFilesService {
     }
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: reminder.assignment_id, tenant_id: tenantId },
-      select: { created_by: true },
+      select: { created_by: true, class_id: true, subject_id: true },
     });
     if (!assignment) {
       throw new NotFoundException('Assignment not found');
     }
-    assertAssignmentMutator(assignment.created_by, userId, roles);
+    await assertCanGradeAssignment(this.prisma, {
+      tenantId,
+      assignment,
+      userId,
+      roles,
+    });
     await this.prisma.assignment_reminders.updateMany({
       where: { id: reminderId, tenant_id: tenantId, deleted_at: null },
       data: { deleted_at: new Date() },

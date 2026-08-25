@@ -38,14 +38,23 @@ mixin _GradeEntryLoading on Notifier<GradeEntryState> {
         api: _api,
         cache: _scaleCache,
         isOnline: ref.read(isOnlineProvider),
+        canWriteCache: () => ref.mounted && _loadSeq == seq,
       );
-      final assessments = await loadGradeAssessmentsOfflineFirst(
+      final assessmentsFuture = loadGradeAssessmentsOfflineFirst(
         api: _api,
         cache: _snapshotCache,
         classId: classId,
         isOnline: ref.read(isOnlineProvider),
+        canWriteCache: () => ref.mounted && _loadSeq == seq,
       );
-      final scale = await scaleFuture;
+      // Observe both parallel failures. Awaiting assessments first left a
+      // simultaneous authorization error from the scale request unhandled.
+      final loaded = await Future.wait<Object?>([
+        scaleFuture,
+        assessmentsFuture,
+      ]);
+      final scale = loaded[0] as List<GradeScaleBand>?;
+      final assessments = loaded[1] as List<AssessmentInfo>;
       if (!ref.mounted) return;
       // A newer load superseded this one while it was in flight — dropping it
       // keeps class A's assessment list from landing under class B.
@@ -120,6 +129,7 @@ mixin _GradeEntryLoading on Notifier<GradeEntryState> {
       classId: state.selectedClassId!,
       assessment: assessment,
       isOnline: ref.read(isOnlineProvider),
+      canWriteCache: () => ref.mounted && _loadSeq == seq,
     );
     if (!ref.mounted) return;
     // R100: the selection commits BEFORE this await, so two quick taps race —

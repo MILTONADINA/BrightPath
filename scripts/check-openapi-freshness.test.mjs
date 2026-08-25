@@ -9,7 +9,7 @@ import test from 'node:test';
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const checker = resolve(repoRoot, 'scripts/check-openapi-freshness.mjs');
 
-async function fixture(t, { tracked, generated, buildExit = 0 }) {
+async function fixture(t, { tracked, generated, buildExit = 0, rejectBackendScratch = false }) {
   const root = await mkdtemp(resolve(tmpdir(), 'brightpath-openapi-guard-test-'));
   t.after(() => rm(root, { recursive: true, force: true }));
 
@@ -24,6 +24,10 @@ const fs = require('node:fs');
 const path = require('node:path');
 if (${buildExit} !== 0) process.exit(${buildExit});
 const configPath = process.argv[process.argv.indexOf('--path') + 1];
+if (process.env.TEST_REJECT_BACKEND_SCRATCH === '1' && !configPath.startsWith('..')) {
+  console.error('freshness scratch was created under backend');
+  process.exit(42);
+}
 const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
 const output = config.compilerOptions.outDir;
 fs.mkdirSync(output, { recursive: true });
@@ -31,10 +35,17 @@ fs.copyFileSync(process.env.TEST_COMPILED_ENTRY, path.join(output, 'main.js'));
 `,
   );
   await chmod(nest, 0o755);
+  const runtimeDependency = resolve(
+    backend,
+    'node_modules/fixture-runtime-dependency/index.js',
+  );
+  await mkdir(dirname(runtimeDependency), { recursive: true });
+  await writeFile(runtimeDependency, 'module.exports = true;\n');
   const fakeEntry = resolve(root, 'fake-main.js');
   await writeFile(
     fakeEntry,
-    "require('node:fs').writeFileSync('openapi.json', process.env.TEST_GENERATED_SPEC);\n",
+    "require('fixture-runtime-dependency');\n" +
+      "require('node:fs').writeFileSync('openapi.json', process.env.TEST_GENERATED_SPEC);\n",
   );
 
   return spawnSync(process.execPath, [checker, '--repo-root', root], {
@@ -43,6 +54,7 @@ fs.copyFileSync(process.env.TEST_COMPILED_ENTRY, path.join(output, 'main.js'));
       ...process.env,
       TEST_COMPILED_ENTRY: fakeEntry,
       TEST_GENERATED_SPEC: generated,
+      TEST_REJECT_BACKEND_SCRATCH: rejectBackendScratch ? '1' : '0',
     },
   });
 }
@@ -76,4 +88,16 @@ test('fails closed when the exporter cannot build', async (t) => {
 
   assert.equal(result.status, 1);
   assert.match(result.stderr, /failed with exit 37/);
+});
+
+test('keeps build scratch outside the fingerprinted backend tree', async (t) => {
+  const spec = '{"paths":{}}\n';
+  const result = await fixture(t, {
+    tracked: spec,
+    generated: spec,
+    rejectBackendScratch: true,
+  });
+
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(result.stderr, /scratch was created under backend/);
 });

@@ -6,6 +6,11 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateFuelLogDto } from './dto/transport-trips.dto';
 import { fuel_logs } from '@prisma/client';
+import {
+  TRANSPORT_OPERATION_ROLES,
+  authorizedTransportVehicleIds,
+} from './transport-read-organization-scope.helper';
+import { assertTransportTripOrganizations } from './transport-operation-scope.helper';
 
 export interface FuelLogView {
   id: string;
@@ -54,8 +59,14 @@ export class TransportFuelService {
   async list(userId: string, limit = 15): Promise<FuelLogView[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
+    const vehicleIds = await authorizedTransportVehicleIds(
+      this.prisma,
+      tenantId,
+      userId,
+      TRANSPORT_OPERATION_ROLES,
+    );
     const rows = await this.prisma.fuel_logs.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: tenantId, vehicle_id: { in: vehicleIds } },
       orderBy: { date: 'desc' },
       take: Math.min(limit, TransportFuelService.MAX_TAKE),
     });
@@ -65,6 +76,12 @@ export class TransportFuelService {
   async create(userId: string, dto: CreateFuelLogDto): Promise<FuelLogView> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) throw new NotFoundException('No tenant for user');
+    await assertTransportTripOrganizations(
+      this.prisma,
+      tenantId,
+      userId,
+      dto.vehicle_id,
+    );
     const vehicle = await this.prisma.transport_vehicles.findFirst({
       where: { id: dto.vehicle_id, tenant_id: tenantId },
       select: { id: true },

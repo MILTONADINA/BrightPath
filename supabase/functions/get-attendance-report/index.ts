@@ -4,7 +4,10 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { CURRENT_ENROLLMENT_STATUSES } from "../_shared/enrollment-status.ts";
 import { MaterializationLimitExceededError } from "../_shared/materialization-limit.ts";
-import { fetchAllPaginatedRows } from "../_shared/paginated-read.ts";
+import {
+  fetchAllStableKeysetRows,
+  fetchAllStableKeysetRowsByIdBatches,
+} from "../_shared/paginated-read.ts";
 import { parseReportDateWindow } from "../_shared/report-date-window.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import {
@@ -83,7 +86,23 @@ export function createAttendanceReportHandler(
         .eq("user_id", caller.userId)
         .eq("tenant_id", tenantId);
 
-      if (!hasAttendanceReportPrivilege(callerRoles, !!rolesError)) {
+      if (rolesError) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: "Could not verify permissions; please retry",
+          }),
+          {
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+            status: 503,
+          },
+        );
+      }
+
+      if (!hasAttendanceReportPrivilege(callerRoles, false)) {
         return new Response(
           JSON.stringify({
             success: false,
@@ -125,7 +144,7 @@ export function createAttendanceReportHandler(
       // widened range ({"start_date":"1900-01-01","end_date":"2999-12-31"})
       // therefore drove the exhaustive pager below with a caller-chosen total.
       // Validate the shape and bound the span BEFORE any row is read; the
-      // materialisation ceiling inside fetchAllPaginatedRows is the backstop,
+      // materialisation ceiling inside fetchAllStableKeysetRows is the backstop,
       // not the plan.
       const dateWindow = parseReportDateWindow(body.start_date, body.end_date);
       if (!dateWindow.ok) {
@@ -201,34 +220,46 @@ export function createAttendanceReportHandler(
       }
 
       // 1. Get students in the class (tenant-scoped, honor soft-delete)
-      const { data: enrollments, error: enrollError } = await supabase
-        .from("student_enrollments")
-        .select("student_id, students(id, profile_id)")
-        .eq("class_section_id", classSectionId)
-        .eq("tenant_id", tenantId)
-        .in("status", [...CURRENT_ENROLLMENT_STATUSES])
-        .is("deleted_at", null);
+      const enrollments = await fetchAllStableKeysetRows(
+        (afterId, createdAtCutoff, pageSize) => {
+          let query = supabase
+            .from("student_enrollments")
+            .select("id, student_id, students(id, profile_id)")
+            .eq("class_section_id", classSectionId)
+            .eq("tenant_id", tenantId)
+            .in("status", [...CURRENT_ENROLLMENT_STATUSES])
+            .is("deleted_at", null)
+            .lte("created_at", createdAtCutoff);
+          if (afterId !== null) query = query.gt("id", afterId);
+          return query.order("id", { ascending: true }).limit(pageSize);
+        },
+        { pageSize: 500, context: "Class attendance enrollment roster" },
+      );
 
-      if (enrollError) throw enrollError;
-
-      const studentIds = (enrollments || []).map((e: any) => e.student_id);
-      const profileIds = (enrollments || [])
+      const studentIds = enrollments.map((e: any) => e.student_id);
+      const profileIds = enrollments
         .map((e: any) => e.students?.profile_id)
         .filter(Boolean) as string[];
 
       // 2. Get student profiles (tenant-scoped)
-      const { data: profiles, error: profilesError } = profileIds.length > 0
-        ? await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .in("id", profileIds)
-          .eq("tenant_id", tenantId)
-        : { data: [], error: null };
-
-      if (profilesError) throw profilesError;
+      const profiles = await fetchAllStableKeysetRowsByIdBatches(
+        profileIds,
+        (batchIds, afterId, createdAtCutoff, pageSize) => {
+          let query = supabase
+            .from("profiles")
+            .select("id, full_name")
+            .in("id", batchIds)
+            .eq("tenant_id", tenantId)
+            .or(`created_at.is.null,created_at.lte.${createdAtCutoff}`);
+          if (afterId !== null) query = query.gt("id", afterId);
+          return query.order("id", { ascending: true }).limit(pageSize);
+        },
+        100,
+        { pageSize: 500, context: "Class attendance student profiles" },
+      );
 
       const profileMap: Record<string, string> = {};
-      for (const p of (profiles || [])) {
+      for (const p of profiles) {
         profileMap[p.id] = p.full_name;
       }
 
@@ -240,23 +271,26 @@ export function createAttendanceReportHandler(
       //    inner-embed on the parent record. If the section has no class_id there
       //    can be no attendance, so we short-circuit to an empty result.
       const attendanceEntries = studentIds.length > 0 && section.class_id
-        ? await fetchAllPaginatedRows(
-          (from, to) =>
-            supabase
+        ? await fetchAllStableKeysetRowsByIdBatches(
+          studentIds,
+          (batchIds, afterId, createdAtCutoff, pageSize) => {
+            let query = supabase
               .from("attendance_entries")
               .select(
-                "student_id, status, attendance_records!inner(class_id, date, tenant_id)",
+                "id, student_id, status, attendance_records!inner(class_id, date, tenant_id)",
               )
-              .in("student_id", studentIds)
+              .in("student_id", batchIds)
               .eq("tenant_id", tenantId)
               .eq("attendance_records.tenant_id", tenantId)
               .eq("attendance_records.class_id", section.class_id)
               .gte("attendance_records.date", startDate)
               .lte("attendance_records.date", endDate)
-              .order("id", { ascending: true })
-              .range(from, to),
-          500,
-          "Class attendance report",
+              .lte("created_at", createdAtCutoff);
+            if (afterId !== null) query = query.gt("id", afterId);
+            return query.order("id", { ascending: true }).limit(pageSize);
+          },
+          100,
+          { pageSize: 500, context: "Class attendance report" },
         )
         : [];
 

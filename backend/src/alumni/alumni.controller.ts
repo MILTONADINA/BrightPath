@@ -19,7 +19,6 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { AlumniService } from './alumni.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -30,6 +29,8 @@ import {
   ConvertToAlumniDto,
 } from './dto/alumni.dto';
 import { AlumniListQueryDto } from './dto/alumni-list-query.dto';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { alumniRouteScopeArgs } from './alumni-route-scope.helper';
 
 @ApiTags('Alumni')
 @ApiBearerAuth('supabase-jwt')
@@ -42,23 +43,31 @@ export class AlumniController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create an alumni record' })
   @ApiResponse({ status: 201, description: 'Alumni record created' })
-  createAlumni(@Body() data: CreateAlumniDto, @Req() req: Request) {
+  createAlumni(@Body() data: CreateAlumniDto, @Req() req: RoleScopedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.alumniService.createAlumni({ ...data, tenant_id: tenantId });
+    return this.alumniService.createAlumni(
+      { ...data, tenant_id: tenantId },
+      ...alumniRouteScopeArgs(req),
+    );
   }
 
   @Get()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
   @ApiOperation({ summary: 'List all alumni' })
   @ApiResponse({ status: 200, description: 'List of alumni' })
-  findAllAlumni(@Req() req: Request, @Query() query: AlumniListQueryDto = {}) {
+  findAllAlumni(
+    @Req() req: RoleScopedRequest,
+    @Query() query: AlumniListQueryDto = {},
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.alumniService.findAllAlumni(tenantId, query).then((result) => ({
-      success: true,
-      data: result.data,
-      meta: result.meta,
-    }));
+    return this.alumniService
+      .findAllAlumni(tenantId, query, ...alumniRouteScopeArgs(req))
+      .then((result) => ({
+        success: true,
+        data: result.data,
+        meta: result.meta,
+      }));
   }
 
   @Get(':id')
@@ -66,9 +75,16 @@ export class AlumniController {
   @ApiOperation({ summary: 'Get alumni by ID' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Alumni details' })
-  findAlumni(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  findAlumni(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.alumniService.findAlumniById(id, tenantId);
+    return this.alumniService.findAlumniById(
+      id,
+      tenantId,
+      ...alumniRouteScopeArgs(req),
+    );
   }
 
   @Patch(':id')
@@ -79,10 +95,15 @@ export class AlumniController {
   updateAlumni(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateAlumniDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.alumniService.updateAlumni(id, tenantId, data);
+    return this.alumniService.updateAlumni(
+      id,
+      tenantId,
+      data,
+      ...alumniRouteScopeArgs(req),
+    );
   }
 
   @Delete(':id')
@@ -90,9 +111,16 @@ export class AlumniController {
   @ApiOperation({ summary: 'Delete an alumni record' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Alumni record deleted' })
-  deleteAlumni(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  deleteAlumni(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.alumniService.deleteAlumni(id, tenantId);
+    return this.alumniService.deleteAlumni(
+      id,
+      tenantId,
+      ...alumniRouteScopeArgs(req),
+    );
   }
   @Post('convert/:studentId')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
@@ -102,13 +130,14 @@ export class AlumniController {
   convertToAlumni(
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Body() data: ConvertToAlumniDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.alumniService.convertToAlumni(
       studentId,
       tenantId,
       data.graduationYear,
+      ...alumniRouteScopeArgs(req),
     );
   }
 }

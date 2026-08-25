@@ -34,13 +34,25 @@ import { assertActorCanMutateRole } from './role-mutation-policy';
  */
 export function resolveGrantOrganizationId(
   scope: ActorOrganizationScope,
+  requestedOrganizationId?: string,
 ): string | null {
+  if (requestedOrganizationId) {
+    if (
+      !scope.tenantWide &&
+      !scope.organizationIds.includes(requestedOrganizationId)
+    ) {
+      throw new ForbiddenException(
+        'You cannot grant a role outside your school scope',
+      );
+    }
+    return requestedOrganizationId;
+  }
   if (scope.tenantWide) return null;
   if (scope.organizationIds.length === 0) return null;
   if (scope.organizationIds.length === 1) return scope.organizationIds[0];
   throw new ForbiddenException(
     'Your role is scoped to several schools, so the school this grant belongs ' +
-      'to is ambiguous; grant the role from within one school',
+      'to is ambiguous; provide organization_id',
   );
 }
 

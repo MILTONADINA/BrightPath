@@ -3,15 +3,22 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchCompleteAssignments } from '../assignments/pages';
 
 // ============================================================================
 // TYPES
 // ============================================================================
 
+/** Mirrors the canonical CreateCourseMaterialDto/OpenAPI enum. */
+export const COURSE_MATERIAL_TYPES = [
+  'document', 'video', 'audio', 'link', 'image', 'other',
+] as const;
+export type CourseMaterialType = (typeof COURSE_MATERIAL_TYPES)[number];
+
 export interface CourseMaterial {
   id: string; tenant_id: string; organization_id: string; course_id?: string | null;
   subject_id?: string | null; class_id?: string | null; title: string;
-  description?: string | null; material_type: 'document' | 'video' | 'audio' | 'link' | 'image' | 'other';
+  description?: string | null; material_type: CourseMaterialType;
   file_url?: string | null; external_url?: string | null; file_size_bytes?: number | null;
   duration_seconds?: number | null; uploaded_by: string;
   visibility: 'public' | 'students_only' | 'draft'; display_order?: number | null;
@@ -73,7 +80,11 @@ export async function createLMSAssignment(input: Omit<LMSAssignment, 'id' | 'ten
 }
 
 export async function fetchLMSAssignments(params: { courseId?: string; classId?: string; isPublished?: boolean }): Promise<LMSAssignment[]> {
-  const { data } = await backendApi.get<LMSAssignment[]>('/assignments', { params }); return data;
+  return fetchCompleteAssignments<LMSAssignment>({
+    courseId: params.courseId,
+    classId: params.classId,
+    status: params.isPublished === undefined ? undefined : params.isPublished ? 'published' : 'draft',
+  });
 }
 
 export async function fetchLMSAssignmentById(id: string): Promise<LMSAssignment | null> {

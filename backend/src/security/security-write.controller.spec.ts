@@ -26,8 +26,10 @@ describe('SecurityWriteController', () => {
     disableMFA: jest.fn(),
   };
 
+  const organizationScope = { tenantWide: true, organizationIds: [] } as const;
   const req = {
     user: { sub: 'u-1', tenant_id: 't-1', sessionId: 'session-controller' },
+    organizationScope,
   } as never;
 
   beforeEach(async () => {
@@ -69,6 +71,7 @@ describe('SecurityWriteController', () => {
       'p-1',
       'approved',
       'ok',
+      organizationScope,
     );
   });
 
@@ -82,16 +85,23 @@ describe('SecurityWriteController', () => {
 
   it('deleteSessions forwards session ids', async () => {
     await controller.deleteSessions(req, 'target', { sessionIds: ['s-1'] });
-    expect(writes.deleteSessions).toHaveBeenCalledWith('u-1', 'target', [
-      's-1',
-    ]);
+    expect(writes.deleteSessions).toHaveBeenCalledWith(
+      'u-1',
+      'target',
+      ['s-1'],
+      organizationScope,
+    );
   });
 
   it('signOutAll and revokeAll both delegate to signOutAll', async () => {
     await controller.signOutAll(req, 'target');
     await controller.revokeAll(req, 'target');
     expect(writes.signOutAll).toHaveBeenCalledTimes(2);
-    expect(writes.signOutAll).toHaveBeenCalledWith('u-1', 'target');
+    expect(writes.signOutAll).toHaveBeenCalledWith(
+      'u-1',
+      'target',
+      organizationScope,
+    );
   });
 
   it('touchSession uses caller sub as owner', async () => {
@@ -110,7 +120,11 @@ describe('SecurityWriteController', () => {
 
   it('clearLoginAttempts forwards the target user', async () => {
     await controller.clearLoginAttempts(req, 'target');
-    expect(writes.clearLoginAttempts).toHaveBeenCalledWith('u-1', 'target');
+    expect(writes.clearLoginAttempts).toHaveBeenCalledWith(
+      'u-1',
+      'target',
+      organizationScope,
+    );
   });
 
   it('resolveAuditEvent forwards the event id', async () => {

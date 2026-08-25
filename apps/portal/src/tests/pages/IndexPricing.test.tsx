@@ -71,4 +71,13 @@ describe('IndexPricing', () => {
     const { container } = wrap(<IndexPricing {...baseProps} standalonePlans={plans} groupPlans={plans} />);
     expect(container).toBeTruthy();
   });
+
+  it('labels the canonical plan catalogue in USD', () => {
+    const plans = [{ id: 'p1', name: 'Basic', features: {} }];
+    const { getByText, queryByText } = wrap(
+      <IndexPricing {...baseProps} standalonePlans={plans} />
+    );
+    expect(getByText('$ 2,000')).toBeTruthy();
+    expect(queryByText(/KES 2,000/)).toBeNull();
+  });
 });

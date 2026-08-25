@@ -24,10 +24,11 @@ part 'create_dormitory_dto.g.dart';
 /// * [floorCount] - Number of floors
 /// * [isActive] - Whether the dormitory is active
 @BuiltValue()
-abstract class CreateDormitoryDto implements Built<CreateDormitoryDto, CreateDormitoryDtoBuilder> {
+abstract class CreateDormitoryDto
+    implements Built<CreateDormitoryDto, CreateDormitoryDtoBuilder> {
   /// Organization ID
   @BuiltValueField(wireName: r'organization_id')
-  String get organizationId;
+  String? get organizationId;
 
   /// Dormitory name
   @BuiltValueField(wireName: r'name')
@@ -75,18 +76,21 @@ abstract class CreateDormitoryDto implements Built<CreateDormitoryDto, CreateDor
 
   CreateDormitoryDto._();
 
-  factory CreateDormitoryDto([void updates(CreateDormitoryDtoBuilder b)]) = _$CreateDormitoryDto;
+  factory CreateDormitoryDto([void updates(CreateDormitoryDtoBuilder b)]) =
+      _$CreateDormitoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateDormitoryDtoBuilder b) => b
-      ..currentOccupancy = 0
-      ..isActive = true;
+    ..currentOccupancy = 0
+    ..isActive = true;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateDormitoryDto> get serializer => _$CreateDormitoryDtoSerializer();
+  static Serializer<CreateDormitoryDto> get serializer =>
+      _$CreateDormitoryDtoSerializer();
 }
 
-class _$CreateDormitoryDtoSerializer implements PrimitiveSerializer<CreateDormitoryDto> {
+class _$CreateDormitoryDtoSerializer
+    implements PrimitiveSerializer<CreateDormitoryDto> {
   @override
   final Iterable<Type> types = const [CreateDormitoryDto, _$CreateDormitoryDto];
 
@@ -98,11 +102,13 @@ class _$CreateDormitoryDtoSerializer implements PrimitiveSerializer<CreateDormit
     CreateDormitoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'organization_id';
-    yield serializers.serialize(
-      object.organizationId,
-      specifiedType: const FullType(String),
-    );
+    if (object.organizationId != null) {
+      yield r'organization_id';
+      yield serializers.serialize(
+        object.organizationId,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'name';
     yield serializers.serialize(
       object.name,
@@ -184,7 +190,11 @@ class _$CreateDormitoryDtoSerializer implements PrimitiveSerializer<CreateDormit
     CreateDormitoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -200,87 +210,102 @@ class _$CreateDormitoryDtoSerializer implements PrimitiveSerializer<CreateDormit
       final value = serializedList[i + 1];
       switch (key) {
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.code = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'gender_restriction':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.genderRestriction = valueDes;
           break;
         case r'capacity':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.capacity = valueDes;
           break;
         case r'current_occupancy':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.currentOccupancy = valueDes;
           break;
         case r'warden_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.wardenId = valueDes;
           break;
         case r'assistant_warden_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.assistantWardenId = valueDes;
           break;
         case r'building_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.buildingNumber = valueDes;
           break;
         case r'floor_count':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.floorCount = valueDes;
           break;
         case r'is_active':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isActive = valueDes;
           break;
         default:
@@ -311,4 +336,3 @@ class _$CreateDormitoryDtoSerializer implements PrimitiveSerializer<CreateDormit
     return result.build();
   }
 }
-

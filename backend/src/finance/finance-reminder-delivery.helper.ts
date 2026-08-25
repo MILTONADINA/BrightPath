@@ -15,6 +15,10 @@ import {
   assertMaterializationWithinLimit,
   materializedPageWeight,
 } from '../common/materialization-limit.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import { Prisma } from '@prisma/client';
 
 /**
  * Outcome of an actual fee-reminder delivery attempt.
@@ -339,6 +343,7 @@ export async function sendResolvedInvoiceReminder(
   invoiceId: string,
   dto: SendInvoiceReminderDto,
   requestIdempotencyKey?: string,
+  actorScope?: ActorOrganizationScope,
 ) {
   const invoice = await prisma.invoices.findFirst({
     where: {
@@ -346,6 +351,7 @@ export async function sendResolvedInvoiceReminder(
       tenant_id: tenantId,
       deleted_at: null,
       students: { tenant_id: tenantId, deleted_at: null },
+      ...invoiceOrganizationWhere(actorScope),
     },
     select: {
       id: true,
@@ -451,6 +457,18 @@ type DispatchLog = {
 
 async function claimReminderDispatch(
   prisma: PrismaService,
+  input: DispatchClaimInput,
+): Promise<DispatchLog> {
+  return withNaturalKeyLock(
+    prisma,
+    'fee-reminder-delivery',
+    [input.tenantId, input.invoiceId, input.studentId, input.channel],
+    (tx) => claimReminderDispatchLocked(tx, input),
+  );
+}
+
+async function claimReminderDispatchLocked(
+  prisma: Prisma.TransactionClient,
   input: DispatchClaimInput,
 ): Promise<DispatchLog> {
   if (input.claimId) {

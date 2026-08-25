@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { mpesaDuplicatePendingResponse } from '../finance/pending-payment-idempotency.helper';
 
@@ -23,7 +24,7 @@ export async function mpesaInFlightResponse(
   prisma: PrismaService,
   tenantId: string,
   invoiceId: string,
-  amount: number, // justified: whole-KES safe integer already validated by the charge guard.
+  amount: Prisma.Decimal.Value,
 ) {
   const dup = await mpesaDuplicatePendingResponse(prisma, {
     tenantId,

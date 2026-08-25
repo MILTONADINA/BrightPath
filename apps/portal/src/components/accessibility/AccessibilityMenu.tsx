@@ -6,7 +6,6 @@
 import { Button } from "@/components/ui/button";
 import BoltIcon from "@mui/icons-material/Bolt";
 import CenterFocusStrongIcon from "@mui/icons-material/CenterFocusStrong";
-import KeyboardIcon from "@mui/icons-material/Keyboard";
 import TextFieldsIcon from "@mui/icons-material/TextFields";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Label } from "@/components/ui/label";
@@ -25,9 +24,10 @@ import { Box } from "@mui/material";
 export function AccessibilityMenu() {
   const { preferences, updatePreference, isUpdating } = useAccessibility();
 
-  // The two local-only affordances (focus_indicators, keyboard_navigation) live
-  // on UiAccessibilityPreferences, NOT on the server DTO type — keying off the
-  // DTO type made those two toggles untypable.
+  // Local-only affordances live on UiAccessibilityPreferences, not the server
+  // DTO type. Keyboard navigation is deliberately not exposed as a switch:
+  // the browser's keyboard behavior is always available and the old setting
+  // was persisted without changing any UI behavior.
   const toggleSetting = (key: keyof UiAccessibilityPreferences) => {
     if (!preferences) return;
     const currentValue = preferences[key];
@@ -100,19 +100,6 @@ export function AccessibilityMenu() {
               id="focus-indicators"
               checked={preferences?.focus_indicators ?? true}
               onCheckedChange={() => toggleSetting('focus_indicators')}
-              disabled={isUpdating}
-            />
-          </Box>
-
-          <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', flexDirection: 'row', gap: 1 }}>
-              <KeyboardIcon sx={{ height: 16, width: 16 }} />
-              <Label htmlFor="keyboard-nav">Keyboard Navigation</Label>
-            </Box>
-            <Switch
-              id="keyboard-nav"
-              checked={preferences?.keyboard_navigation ?? true}
-              onCheckedChange={() => toggleSetting('keyboard_navigation')}
               disabled={isUpdating}
             />
           </Box>

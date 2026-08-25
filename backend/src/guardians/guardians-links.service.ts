@@ -6,6 +6,11 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  guardianStudentLinkWhere,
+  guardianTargetStudentWhere,
+} from './guardians-access.helper';
 
 /**
  * GuardiansLinksService — student-guardian link operations split from GuardiansService.
@@ -14,7 +19,10 @@ import { LinkGuardianToStudentDto } from './dto/link-guardian.dto';
 export class GuardiansLinksService {
   constructor(private prisma: PrismaService) {}
 
-  async linkToStudent(linkDto: LinkGuardianToStudentDto) {
+  async linkToStudent(
+    linkDto: LinkGuardianToStudentDto,
+    scope?: ActorOrganizationScope,
+  ) {
     // tenant_id is server-derived: the controller always overwrites it from
     // req.user.tenant_id before calling. The DTO field is @IsOptional (so the
     // client may omit it), so narrow it to a non-undefined string here and
@@ -26,28 +34,28 @@ export class GuardiansLinksService {
       );
     }
 
-    const guardian = await this.prisma.guardians.findFirst({
-      where: { id: linkDto.guardian_id, tenant_id: tenantId },
-    });
-    if (!guardian) {
-      throw new NotFoundException('Guardian not found');
-    }
-
     const student = await this.prisma.students.findFirst({
       where: {
         id: linkDto.student_id,
-        tenant_id: tenantId,
-        deleted_at: null,
+        ...guardianTargetStudentWhere(tenantId, scope),
       },
+      select: { id: true },
     });
     if (!student) {
       throw new NotFoundException('Student not found');
     }
 
+    const guardian = await this.prisma.guardians.findFirst({
+      where: { id: linkDto.guardian_id, tenant_id: tenantId },
+      select: { id: true },
+    });
+    if (!guardian) throw new NotFoundException('Guardian not found');
+
     const existingLink = await this.prisma.student_guardians.findFirst({
       where: {
         student_id: linkDto.student_id,
         guardian_id: linkDto.guardian_id,
+        tenant_id: tenantId,
       },
     });
     if (existingLink) {
@@ -64,7 +72,11 @@ export class GuardiansLinksService {
     return this.prisma.$transaction(async (tx) => {
       if (linkDto.is_primary_contact) {
         await tx.student_guardians.updateMany({
-          where: { student_id: linkDto.student_id, is_primary_contact: true },
+          where: {
+            student_id: linkDto.student_id,
+            tenant_id: tenantId,
+            is_primary_contact: true,
+          },
           data: { is_primary_contact: false },
         });
       }
@@ -79,12 +91,13 @@ export class GuardiansLinksService {
     studentId: string,
     guardianId: string,
     tenantId: string,
+    scope?: ActorOrganizationScope,
   ) {
     const link = await this.prisma.student_guardians.findFirst({
       where: {
         student_id: studentId,
         guardian_id: guardianId,
-        tenant_id: tenantId,
+        ...guardianStudentLinkWhere(tenantId, scope),
       },
     });
     if (!link) {
@@ -97,16 +110,16 @@ export class GuardiansLinksService {
     });
   }
 
-  /**
-   * List the students linked to a given guardian (parent), tenant-scoped.
-   * Returns the student_guardians link rows with the related student joined.
-   */
-  async findStudentsByGuardian(guardianId: string, tenantId: string) {
+  /** List only linked students whose school this route may read. */
+  async findStudentsByGuardian(
+    guardianId: string,
+    tenantId: string,
+    scope?: ActorOrganizationScope,
+  ) {
     return this.prisma.student_guardians.findMany({
       where: {
         guardian_id: guardianId,
-        tenant_id: tenantId,
-        students: { deleted_at: null },
+        ...guardianStudentLinkWhere(tenantId, scope),
       },
       include: {
         students: {
@@ -130,9 +143,13 @@ export class GuardiansLinksService {
   /**
    * Delete a single guardian-student link by its primary id, tenant-scoped.
    */
-  async deleteLinkById(linkId: string, tenantId: string) {
+  async deleteLinkById(
+    linkId: string,
+    tenantId: string,
+    scope?: ActorOrganizationScope,
+  ) {
     const link = await this.prisma.student_guardians.findFirst({
-      where: { id: linkId, tenant_id: tenantId },
+      where: { id: linkId, ...guardianStudentLinkWhere(tenantId, scope) },
     });
     if (!link) {
       throw new NotFoundException('Guardian-student link not found');
@@ -146,9 +163,10 @@ export class GuardiansLinksService {
     linkId: string,
     tenantId: string,
     updateData: Partial<LinkGuardianToStudentDto>,
+    scope?: ActorOrganizationScope,
   ) {
     const link = await this.prisma.student_guardians.findFirst({
-      where: { id: linkId, tenant_id: tenantId },
+      where: { id: linkId, ...guardianStudentLinkWhere(tenantId, scope) },
     });
     if (!link) {
       throw new NotFoundException('Guardian-student link not found');
@@ -162,6 +180,7 @@ export class GuardiansLinksService {
         await tx.student_guardians.updateMany({
           where: {
             student_id: link.student_id,
+            tenant_id: tenantId,
             is_primary_contact: true,
             id: { not: linkId },
           },

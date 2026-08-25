@@ -143,15 +143,18 @@ Deno.test("REGRESSION: persisted WhatsApp rules dispatch instead of being skippe
 Deno.test("REGRESSION: due window and dedup claim use the tenant calendar day", () => {
   assert(
     src.includes('.select("id, timezone")') &&
-      src.includes("if (tenantRowsError)") &&
+      src.includes("fetchAllTenantTimeZoneRows") &&
+      src.includes('.in("id", batchIds)') &&
+      src.includes("requireTenantTimeZones(tenantIds, tenantRows)") &&
       src.includes("calendarDayInTimeZone(runInstant, timeZone)") &&
       src.includes("const claimDate = tenantToday"),
-    "@db.Date comparisons and daily claims must share the tenant's IANA timezone",
+    "every rule tenant must be resolved through the complete bounded IANA-timezone scan",
   );
   assert(
-    !src.includes("today.toISOString().slice(0, 10)") &&
+    !src.includes('.in("id", tenantIds)') &&
+      !src.includes("today.toISOString().slice(0, 10)") &&
       !src.includes("target.setDate(target.getDate()"),
-    "host/UTC day arithmetic must not return",
+    "the capped dependency lookup and host/UTC day arithmetic must not return",
   );
 });
 

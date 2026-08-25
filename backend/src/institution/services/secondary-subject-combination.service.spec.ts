@@ -69,8 +69,9 @@ describe('SecondarySubjectCombinationService', () => {
       );
     });
 
-    it('defaults studentId to userId when not provided', async () => {
+    it('resolves the caller profile to students.id when studentId is omitted', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'own-student' });
       mockPrisma.student_subject_combinations.findMany.mockResolvedValue([]);
 
       await service.getStudentSubjectRegistrations(userId);
@@ -79,9 +80,17 @@ describe('SecondarySubjectCombinationService', () => {
         mockPrisma.student_subject_combinations.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: tenantId, student_id: userId },
+          where: { tenant_id: tenantId, student_id: 'own-student' },
         }),
       );
+      expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
+        where: {
+          profile_id: userId,
+          tenant_id: tenantId,
+          deleted_at: null,
+        },
+        select: { id: true },
+      });
     });
 
     it('throws ForbiddenException when profile has no tenant', async () => {
@@ -194,6 +203,7 @@ describe('SecondarySubjectCombinationService', () => {
     // must 404 before the create, since Prisma bypasses RLS.
     it('rejects a foreign-tenant combination_id and never creates', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
+      mockPrisma.students.findFirst.mockResolvedValue({ id: 'own-student' });
       mockPrisma.academic_years.findFirst.mockResolvedValue({ id: 'ay-1' });
       mockPrisma.student_subject_combinations.findFirst.mockResolvedValue(null);
       mockPrisma.subject_combinations.findFirst.mockResolvedValue(null);
@@ -487,7 +497,7 @@ describe('SecondarySubjectCombinationService', () => {
         mockPrisma.student_subject_combinations.findFirst.mock.calls[1][0];
       expect(yearDupQuery.where).toEqual({
         tenant_id: tenantId,
-        student_id: userId,
+        student_id: 'own-stu',
         academic_year_id: 'ay-1',
       });
       // Status-agnostic on purpose: a withdrawn row still holds the unique key.

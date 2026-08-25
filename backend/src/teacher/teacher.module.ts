@@ -3,8 +3,10 @@ import { TeacherController } from './teacher.controller';
 import { TeacherClassesController } from './teacher-classes.controller';
 import { TeacherClassCountsController } from './teacher-class-counts.controller';
 import { TeacherAssessmentsController } from './teacher-assessments.controller';
+import { TeacherAssessmentReadsController } from './teacher-assessment-reads.controller';
 import { TeacherGradesController } from './teacher-grades.controller';
 import { TeacherAnalyticsController } from './teacher-analytics.controller';
+import { TeacherDiscoveryController } from './teacher-discovery.controller';
 import { TeacherHomeworkController } from './teacher-homework.controller';
 import { TeacherActivityController } from './teacher-activity.controller';
 import { TeacherStatsController } from './teacher-stats.controller';
@@ -36,8 +38,10 @@ import { PrismaModule } from '../prisma/prisma.module';
     TeacherClassesController,
     TeacherClassCountsController,
     TeacherAssessmentsController,
+    TeacherAssessmentReadsController,
     TeacherGradesController,
     TeacherAnalyticsController,
+    TeacherDiscoveryController,
     TeacherHomeworkController,
     TeacherActivityController,
     TeacherStatsController,

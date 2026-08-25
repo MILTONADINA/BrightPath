@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   service: {
     getAnnouncements: vi.fn(),
     getStudentMessages: vi.fn(),
+    getStudentUnreadMessageCount: vi.fn(),
   },
 }));
 
@@ -64,6 +65,7 @@ describe('StudentAnnouncements', () => {
     qc.clear();
     h.service.getAnnouncements.mockReset().mockResolvedValue([]);
     h.service.getStudentMessages.mockReset().mockResolvedValue([]);
+    h.service.getStudentUnreadMessageCount.mockReset().mockResolvedValue(0);
   });
 
   it('renders without crashing', () => {
@@ -83,5 +85,14 @@ describe('StudentAnnouncements', () => {
     const { findByTestId, queryByText } = wrap(<StudentAnnouncements />);
     expect(await findByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
     expect(queryByText('No announcements yet')).toBeNull();
+  });
+
+  it('renders the authoritative unread aggregate instead of recounting loaded rows', async () => {
+    h.service.getStudentMessages.mockResolvedValue([
+      { id: 'm1', subject: 'Read', body: 'Body', created_at: '2026-01-01', read_at: '2026-01-02' },
+    ]);
+    h.service.getStudentUnreadMessageCount.mockResolvedValue(51);
+    const { findByText } = wrap(<StudentAnnouncements />);
+    expect(await findByText('51 unread')).toBeInTheDocument();
   });
 });

@@ -6,6 +6,7 @@ import {
   UseGuards,
   Get,
   Param,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -22,6 +23,7 @@ import {
   StripeIntentDto,
   MobileMoneyInitiateDto,
   BankTransferDto,
+  PayableBankAccountsQueryDto,
 } from './dto/gateway-payment.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -115,22 +117,22 @@ export class FinanceGatewayPaymentsController {
     );
   }
 
-  // Parent/student-readable: the tenant's ACTIVE bank accounts to transfer INTO,
-  // limited to non-sensitive payer-facing fields (no balances/swift/transactions
-  // — those stay on the FIN_ROLES /finance/bank-accounts endpoints). PAY_ROLES so
-  // only payment-capable roles in the tenant can read it; tenant is from the JWT,
-  // never a client param, so a payer only ever sees their OWN school's accounts.
+  // Payer-facing destinations are selected by the authorized invoice currency.
   @Get('bank-transfer/accounts')
   @Roles(...PAYMENT_ROUTE_ROLES)
-  @ApiOperation({ summary: 'List payable bank accounts for the caller tenant' })
-  bankTransferAccounts(@Req() req: AuthenticatedRequest) {
-    return this.bankTransfer.listPayableAccounts(this.sub(req));
+  @ApiOperation({ summary: 'List bank accounts payable for one invoice' })
+  bankTransferAccounts(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: PayableBankAccountsQueryDto,
+  ) {
+    return this.bankTransfer.listPayableAccounts(
+      this.sub(req),
+      query.invoice_id,
+      req.authorizedRoles ?? [],
+    );
   }
 
-  // Parent/student self-service: record a PENDING bank transfer for admin
-  // reconciliation. Ownership is enforced per-charge server-side (the same
-  // assertCallerLinkedToInvoiceStudent the gateway initiators use), so a
-  // parent/student can only record against their OWN child/self invoice.
+  // Parent/student self-service; invoice ownership is enforced per charge.
   @Post('bank-transfer')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Record a pending bank-transfer payment' })

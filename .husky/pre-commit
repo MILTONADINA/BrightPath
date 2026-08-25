@@ -78,9 +78,6 @@ fi
 # 2. Scan staged content for common secret patterns
 # -------------------------------------------------------
 STAGED_ADDITIONS=$(git diff --cached --unified=0 --no-ext-diff -- \
-  ':(exclude)*.example' \
-  ':(exclude)*.md' \
-  ':(exclude)*.txt' \
   | sed -n '/^+/ { /^+++/d; s/^+//; p; }')
 SECRETS=$(printf '%s\n' "$STAGED_ADDITIONS" | grep -iE "$SECRET_PATTERN" || true)
 

@@ -1,3 +1,7 @@
+import { type ProviderInteger, providerInteger } from "./exact-money.ts";
+
+export type StripeMinorUnitAmount = ProviderInteger;
+
 export const STRIPE_ZERO_DECIMAL = new Set([
   "bif",
   "clp",
@@ -64,7 +68,7 @@ function exactMajorUnitParts(
 export function toStripeAmount(
   amount: string,
   currency: string,
-): number {
+): StripeMinorUnitAmount {
   const parts = exactMajorUnitParts(amount, currency);
   if (!parts) throw new Error("Amount is not exactly representable by Stripe");
   const exponent = stripeCurrencyExponent(currency);
@@ -74,15 +78,16 @@ export function toStripeAmount(
   if (!Number.isSafeInteger(providerAmount)) {
     throw new Error("Stripe amount exceeds the safe integer range");
   }
-  return providerAmount;
+  return providerAmount as StripeMinorUnitAmount;
 }
 
 /** Convert a Stripe integer to an exact PostgreSQL Decimal string. */
 export function stripeAmountToDecimal(
-  providerAmount: number,
+  value: unknown,
   currency: string,
 ): string {
-  if (!Number.isSafeInteger(providerAmount) || providerAmount < 0) {
+  const providerAmount = providerInteger(value);
+  if (providerAmount === null) {
     throw new Error("Stripe amount must be a non-negative safe integer");
   }
   const scale = stripeCurrencyExponent(currency);
@@ -96,8 +101,8 @@ export function stripeAmountToDecimal(
 
 /** Exact read-side alias used for charge, refund, and reconciliation display. */
 export function fromStripeAmount(
-  providerAmount: number,
+  value: unknown,
   currency: string,
 ): string {
-  return stripeAmountToDecimal(providerAmount, currency);
+  return stripeAmountToDecimal(value, currency);
 }

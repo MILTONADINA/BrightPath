@@ -5,7 +5,15 @@ import {
   OnboardingEvent,
   persistOnboardingEvent,
 } from './onboarding-event-write.helper';
-import { getScopedNetworkAnalytics } from './network-analytics-scope.helper';
+import {
+  getScopedNetworkAnalytics,
+  type NetworkAnalyticsCaller,
+} from './network-analytics-scope.helper';
+import { AnalyticsAccessContext } from './analytics-access-scope.helper';
+import {
+  scopedStudentEnrollmentStats,
+  tenantEngagementMetrics,
+} from './stats-engagement-metrics.helper';
 
 @Injectable()
 export class StatsMetricsService {
@@ -78,12 +86,17 @@ export class StatsMetricsService {
       return null;
     }
   }
-  async getNetworkAnalytics(userId: string, organizationId: string) {
+  async getNetworkAnalytics(
+    userId: string,
+    organizationId: string,
+    caller?: NetworkAnalyticsCaller,
+  ) {
     try {
       return await getScopedNetworkAnalytics(
         this.prisma,
         userId,
         organizationId,
+        caller,
       );
     } catch (error) {
       this.logger.error(
@@ -95,21 +108,7 @@ export class StatsMetricsService {
   }
   async fetchEngagementMetrics(tenantId: string) {
     try {
-      const thirtyDaysAgo = new Date();
-      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-      const [logins, assignments] = await Promise.all([
-        this.prisma.audit_logs.count({
-          where: {
-            tenant_id: tenantId,
-            action: { contains: 'login' },
-            created_at: { gte: thirtyDaysAgo },
-          },
-        }),
-        this.prisma.assignment_submissions.count({
-          where: { tenant_id: tenantId, submitted_at: { gte: thirtyDaysAgo } },
-        }),
-      ]);
-      return { logins, assignmentSubmissions: assignments, period: '30d' };
+      return await tenantEngagementMetrics(this.prisma, tenantId);
     } catch (error) {
       this.logger.error(
         'fetchEngagementMetrics failed',
@@ -118,23 +117,12 @@ export class StatsMetricsService {
       throw error;
     }
   }
-  async getStudentEnrollmentStats(tenantId: string) {
+  async getStudentEnrollmentStats(
+    tenantId: string,
+    context?: AnalyticsAccessContext,
+  ) {
     try {
-      const countByStatus = (status: string) =>
-        this.prisma.students.count({
-          where: {
-            tenant_id: tenantId,
-            current_status: status,
-            deleted_at: null,
-          },
-        });
-      const [active, graduated, withdrawn, transferred] = await Promise.all([
-        countByStatus('active'),
-        countByStatus('graduated'),
-        countByStatus('withdrawn'),
-        countByStatus('transferred'),
-      ]);
-      return { active, graduated, withdrawn, transferred };
+      return await scopedStudentEnrollmentStats(this.prisma, tenantId, context);
     } catch (error) {
       this.logger.error(
         'getStudentEnrollmentStats failed',

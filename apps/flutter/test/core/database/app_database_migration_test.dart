@@ -106,7 +106,7 @@ void main() {
     expect(gradeRow.read<String?>('feed_scope'), isNull);
   });
 
-  test('upgrade creates clinic history and reports schemaVersion 3', () async {
+  test('upgrade creates every later table and reports schemaVersion 4', () async {
     final db = AppDatabase(v1Executor());
     addTearDown(db.close);
     final version = await db.customSelect('PRAGMA user_version').getSingle();
@@ -118,7 +118,15 @@ void main() {
         )
         .getSingleOrNull();
     expect(clinicTable, isNotNull);
-    expect(db.schemaVersion, 3);
-    expect(version.read<int>('user_version'), 3);
+
+    final syncMutexTable = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' "
+          "AND name='sync_queue_mutexes'",
+        )
+        .getSingleOrNull();
+    expect(syncMutexTable, isNotNull);
+    expect(db.schemaVersion, 4);
+    expect(version.read<int>('user_version'), 4);
   });
 }

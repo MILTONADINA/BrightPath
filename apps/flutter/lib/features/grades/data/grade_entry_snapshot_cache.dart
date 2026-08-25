@@ -37,22 +37,27 @@ class GradeEntrySnapshotCache {
   final GradesDao _dao;
   final String _tenantId;
   final String _userId;
+  final String? _organizationId;
   final Iterable<SyncOperation> Function()? _pendingOperations;
 
   const GradeEntrySnapshotCache(
     this._dao, {
     required String tenantId,
     required String userId,
+    String? organizationId,
     Iterable<SyncOperation> Function()? pendingOperations,
   })  : _tenantId = tenantId,
         _userId = userId,
+        _organizationId = organizationId,
         _pendingOperations = pendingOperations;
 
   String _catalogScope(String classId) =>
-      'grade-entry:$_userId:$classId:assessments';
+      'grade-entry:$_userId:${_organizationId ?? 'no-organization'}:'
+      '$classId:assessments';
 
   String _snapshotScope(String classId, String assessmentId) =>
-      'grade-entry:$_userId:$classId:$assessmentId';
+      'grade-entry:$_userId:${_organizationId ?? 'no-organization'}:'
+      '$classId:$assessmentId';
 
   Future<void> writeAssessments(
     String classId,
@@ -178,6 +183,7 @@ final gradeEntrySnapshotCacheProvider =
     ref.watch(gradesDaoProvider),
     tenantId: tenantId,
     userId: userId,
+    organizationId: auth.organizationId,
     pendingOperations: () => ref.read(syncQueueProvider).all,
   );
 });

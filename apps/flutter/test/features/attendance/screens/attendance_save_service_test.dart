@@ -65,6 +65,9 @@ class _ApiPostRecorder {
     Map<String, dynamic> body,
   ) async {
     await call(path, body);
+    if (body['entries'] is List) {
+      return {'data': body};
+    }
     return {
       'data': [
         for (final studentId in body['studentIds'] as List)
@@ -179,7 +182,7 @@ void main() {
       expect(queue.calls, isEmpty);
     });
 
-    test('[R101 bulk regression] chunks 101 identical statuses as 100 + 1',
+    test('an above-bulk-size roster is posted as one atomic transaction',
         () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
@@ -199,23 +202,21 @@ void main() {
 
       expect(result.success, isTrue);
       expect(result.savedOffline, isFalse);
-      expect(api.calls, hasLength(2));
-      final first = (api.calls[0].body['studentIds'] as List).cast<String>();
-      final second = (api.calls[1].body['studentIds'] as List).cast<String>();
-      expect(first, hasLength(100));
-      expect(first.first, _studentUuid(1));
-      expect(first.last, _studentUuid(100));
-      expect(second, [_studentUuid(101)]);
-      expect({...first, ...second}, hasLength(101));
+      expect(api.calls, hasLength(1));
+      expect(api.calls.single.path, '/sync/record/attendance_records');
+      final entries = (api.calls.single.body['entries'] as List)
+          .cast<Map<String, dynamic>>();
+      expect(entries, hasLength(101));
+      expect(entries.first['student_id'], _studentUuid(1));
+      expect(entries.last['student_id'], _studentUuid(101));
       expect(queue.calls, isEmpty);
     });
 
-    test(
-        '[R101 bulk preservation] partial connectivity failure queues the '
-        'entire tagged roster exactly once', () async {
+    test('a connectivity failure queues the entire atomic roster exactly once',
+        () async {
       final api = _ApiPostRecorder()
         ..throwOnCall = _connectionError()
-        ..throwOnCallNumber = 3;
+        ..throwOnCallNumber = 1;
       final queue = _RecordingQueue();
       final roster = _largeRoster(102);
       final service = _buildService(
@@ -237,22 +238,8 @@ void main() {
 
       expect(result.success, isTrue);
       expect(result.savedOffline, isTrue);
-      expect(api.calls, hasLength(3));
-      expect(api.calls[0].body['status'], 'absent');
-      expect(api.calls[0].body['studentIds'], [roster.first.id]);
-      expect(api.calls[1].body['status'], 'present');
-      expect(
-        api.calls[1].body['studentIds'],
-        roster.skip(1).take(100).map((student) => student.id).toList(),
-      );
-      expect(api.calls[2].body['studentIds'], [roster.last.id]);
+      expect(api.calls, hasLength(1));
       expect(queue.calls, hasLength(1));
-      expect(queue.calls.single.entityId, kPartialRecord);
-      expect(queue.calls.single.data['id'], kPartialRecord);
-      expect(
-        queue.calls.single.data['_base_updated_at'],
-        '2026-08-14T09:02:00.000Z',
-      );
       final entries = (queue.calls.single.data['entries'] as List)
           .cast<Map<String, dynamic>>();
       expect(entries, hasLength(102));
@@ -273,11 +260,11 @@ void main() {
     });
 
     test(
-        'a partial commit without server identity fails instead of poison-queueing',
+        'a lost atomic response queues the same complete replay without needing a server id',
         () async {
       final api = _ApiPostRecorder()
         ..throwOnCall = _connectionError()
-        ..throwOnCallNumber = 2;
+        ..throwOnCallNumber = 1;
       final queue = _RecordingQueue();
       final service = _buildService(api: api, queue: queue, isOnline: true);
 
@@ -287,14 +274,14 @@ void main() {
         attendance: const {kS1: 'present', kS2: 'absent', kS3: 'absent'},
       );
 
-      expect(result.success, isFalse);
-      expect(result.savedOffline, isFalse);
-      expect(result.errorMessage, contains('Reconnect and reload'));
-      expect(api.calls, hasLength(2));
-      expect(queue.calls, isEmpty);
+      expect(result.success, isTrue);
+      expect(result.savedOffline, isTrue);
+      expect(api.calls, hasLength(1));
+      expect(queue.calls, hasLength(1));
+      expect(queue.calls.single.data['entries'], hasLength(3));
     });
 
-    test('posts both present and absent payloads', () async {
+    test('posts present and absent marks in one roster payload', () async {
       final api = _ApiPostRecorder();
       final queue = _RecordingQueue();
       final service = _buildService(api: api, queue: queue, isOnline: true);
@@ -309,13 +296,14 @@ void main() {
       expect(result.savedOffline, isFalse);
       expect(result.errorMessage, isNull);
 
-      expect(api.calls, hasLength(2));
-      expect(api.calls[0].path, '/attendance/records/bulk');
-      expect(api.calls[0].body['status'], 'present');
-      expect(api.calls[0].body['studentIds'], [kS1, kS2]);
-      expect(api.calls[0].body['classId'], kClass);
-      expect(api.calls[1].body['status'], 'absent');
-      expect(api.calls[1].body['studentIds'], [kS3]);
+      expect(api.calls, hasLength(1));
+      expect(api.calls.single.path, '/sync/record/attendance_records');
+      expect(api.calls.single.body['class_id'], kClass);
+      expect(api.calls.single.body['entries'], [
+        {'student_id': kS1, 'status': 'present'},
+        {'student_id': kS2, 'status': 'present'},
+        {'student_id': kS3, 'status': 'absent'},
+      ]);
       expect(queue.calls, isEmpty);
     });
 
@@ -331,7 +319,11 @@ void main() {
       );
 
       expect(api.calls, hasLength(1));
-      expect(api.calls.single.body['status'], 'present');
+      expect(
+        (api.calls.single.body['entries'] as List)
+            .every((entry) => (entry as Map)['status'] == 'present'),
+        isTrue,
+      );
     });
 
     test('posts only absent when nobody is present', () async {
@@ -346,7 +338,11 @@ void main() {
       );
 
       expect(api.calls, hasLength(1));
-      expect(api.calls.single.body['status'], 'absent');
+      expect(
+        (api.calls.single.body['entries'] as List)
+            .every((entry) => (entry as Map)['status'] == 'absent'),
+        isTrue,
+      );
     });
 
     test('treats students with no map entry as absent', () async {
@@ -360,8 +356,14 @@ void main() {
         attendance: const {kS1: true},
       );
 
-      // s2 and s3 have no entry → != true → absent
-      expect(api.calls.last.body['studentIds'], [kS2, kS3]);
+      final entries = (api.calls.single.body['entries'] as List)
+          .cast<Map<String, dynamic>>();
+      expect(
+        entries
+            .where((entry) => entry['status'] == 'absent')
+            .map((entry) => entry['student_id']),
+        [kS2, kS3],
+      );
     });
 
     test('encodes the loaded calendar day as ISO yyyy-MM-dd', () async {
@@ -387,6 +389,26 @@ void main() {
   // save() — offline path
   // ---------------------------------------------------------------------------
   group('AttendanceSaveService.save — offline path', () {
+    test('rejects 501 students before acknowledging an unreplayable save',
+        () async {
+      final api = _ApiPostRecorder();
+      final queue = _RecordingQueue();
+      final roster = _largeRoster(501);
+      final service = _buildService(api: api, queue: queue, isOnline: false);
+
+      final result = await service.save(
+        classId: kLargeClass,
+        students: roster,
+        attendance: {for (final student in roster) student.id: 'present'},
+      );
+
+      expect(result.success, isFalse);
+      expect(result.savedOffline, isFalse);
+      expect(result.errorMessage, contains('more than 500 students'));
+      expect(api.calls, isEmpty);
+      expect(queue.calls, isEmpty);
+    });
+
     test('queues ONE op for the class/date carrying every student mark',
         () async {
       final api = _ApiPostRecorder();

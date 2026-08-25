@@ -1,5 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import { Prisma } from '@prisma/client';
 
 // justified: `total*` here are attendance HEAD-COUNTS and a percentage, not
 // money — no Decimal column is involved anywhere in this file.
@@ -26,6 +27,7 @@ export interface AttendanceWeeklySummary {
 export async function computeWeeklySummary(
   prisma: PrismaService,
   tenantId: string,
+  recordScope: Prisma.attendance_recordsWhereInput = { tenant_id: tenantId },
 ): Promise<AttendanceWeeklySummary> {
   // `attendance_records.date` is @db.Date: the seven-day window starts six
   // calendar days before the tenant's today. Server UTC picked the adjacent
@@ -40,7 +42,7 @@ export async function computeWeeklySummary(
     where: {
       tenant_id: tenantId,
       attendance_records: {
-        tenant_id: tenantId,
+        ...recordScope,
         date: { gte: weekStart, lte: new Date(`${endDay}T00:00:00.000Z`) },
       },
     },

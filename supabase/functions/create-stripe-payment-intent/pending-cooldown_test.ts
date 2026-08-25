@@ -192,7 +192,7 @@ Deno.test("a sole pending card row recovers its provider intent when the respons
     },
     null,
     undefined,
-    { amount: 100, currency: "usd" },
+    { amount: "100.00", currency: "usd" },
   );
   assertEquals(decision, {
     kind: "recover",
@@ -214,7 +214,7 @@ Deno.test("R101 money3: a local handoff sentinel resumes the idempotent create i
     },
     null,
     undefined,
-    { amount: 431, currency: "usd" },
+    { amount: "431.00", currency: "usd" },
   );
 
   assertEquals(decision, {
@@ -245,7 +245,7 @@ Deno.test("pending card recovery rejects a stale amount or currency", () => {
       { data: [row], error: null },
       null,
       undefined,
-      { amount: 100, currency: "usd" },
+      { amount: "100.00", currency: "usd" },
     );
     assertEquals(decision.kind, "blocked");
   }

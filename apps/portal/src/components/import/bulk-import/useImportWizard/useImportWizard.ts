@@ -1,11 +1,6 @@
 import { useState } from "react";
 import { useToast } from "@/hooks/useToast";
-import {
-  bulkImportValidate,
-  bulkImportExecute,
-  type BulkImportValidateResult,
-  type BulkImportExecuteResult,
-} from "@/lib/services/edgeFunctionService";
+import { bulkImportExecute, bulkImportValidate, type BulkImportExecuteResult, type BulkImportValidateResult } from "@/lib/services/edgeFunctionService";
 import {
   getCurrentUserForImport,
   getTenantIdForUser,
@@ -29,7 +24,7 @@ import {
   buildErrorsCSV,
   safeReleaseLock,
 } from "./helpers";
-
+import { useImportOrganizationScope } from "./useImportOrganizationScope";
 export function useImportWizard(onComplete?: () => void) {
   const [step, setStep] = useState<Step>("upload");
   const [entityType, setEntityType] = useState<EntityType>("students");
@@ -40,6 +35,13 @@ export function useImportWizard(onComplete?: () => void) {
   const [mapping, setMapping] = useState<FieldMapping>({});
   const [validationResult, setValidationResult] = useState<ValidationResult | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const {
+    organizationId,
+    setOrganizationId,
+    organizationOptions,
+    organizationOptionsError,
+    organizationSelectionError,
+  } = useImportOrganizationScope();
   const [_progress, setProgress] = useState(0);
   const { toast } = useToast();
 
@@ -112,6 +114,14 @@ export function useImportWizard(onComplete?: () => void) {
   };
 
   const handleValidate = async () => {
+    if (organizationSelectionError) {
+      toast({
+        title: "Organization scope unavailable",
+        description: organizationSelectionError,
+        variant: "destructive",
+      });
+      return;
+    }
     const missingFields = REQUIRED_FIELDS[entityType].filter((f) => !mapping[f]);
     if (missingFields.length > 0) {
       toast({
@@ -134,6 +144,7 @@ export function useImportWizard(onComplete?: () => void) {
         entityType,
         rows: mappedRows,
         isDryRun: true,
+        ...(organizationId ? { organizationId } : {}),
       });
 
       setValidationResult(data as BulkImportValidateResult);
@@ -212,6 +223,7 @@ export function useImportWizard(onComplete?: () => void) {
         rows: mappedRows,
         idempotencyKey: fileHash,
         mapping,
+        ...(organizationId ? { organizationId } : {}),
       });
 
       setProgress(100);
@@ -270,6 +282,10 @@ export function useImportWizard(onComplete?: () => void) {
     mapping,
     setMapping,
     validationResult,
+    organizationId,
+    setOrganizationId,
+    organizationOptions,
+    organizationOptionsError,
     isProcessing,
     downloadTemplate,
     handleFileUpload,

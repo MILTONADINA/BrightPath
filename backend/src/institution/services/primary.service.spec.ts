@@ -320,6 +320,9 @@ describe('PrimaryService', () => {
         notes: 'great progress',
       });
 
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { user_id: userId, tenant_id: tenantId },
+      });
       expect(mockPrisma.reading_levels.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           assessment_date: new Date('2026-05-01'),

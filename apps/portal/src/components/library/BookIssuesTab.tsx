@@ -81,8 +81,8 @@ export function BookIssuesTab() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Book Title</TableHead>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Admission No.</TableHead>
+                  <TableHead>Borrower</TableHead>
+                  <TableHead>Identifier</TableHead>
                   <TableHead>Issue Date</TableHead>
                   <TableHead>Due Date</TableHead>
                   <TableHead>Return Date</TableHead>
@@ -96,8 +96,8 @@ export function BookIssuesTab() {
                     <TableCell sx={{ fontWeight: 500 }}>
                       {transaction.library_books?.title || 'N/A'}
                     </TableCell>
-                    <TableCell>{transaction.student_name}</TableCell>
-                    <TableCell>{transaction.students?.admission_number || 'N/A'}</TableCell>
+                    <TableCell>{transaction.borrower?.name || 'Identity unavailable'}</TableCell>
+                    <TableCell>{transaction.borrower?.identifier || '—'}</TableCell>
                     <TableCell>
                       {transaction.issue_date
                         ? formatDbDate(transaction.issue_date, "MMM d, yyyy")

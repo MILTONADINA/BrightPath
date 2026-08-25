@@ -149,12 +149,14 @@ describe('OnboardingService', () => {
             email: 'teacher@school.edu',
             role: 'org_admin',
             tenant_id: 'tenant-1',
-            school_id: 'org-1',
             organization_id: 'org-1',
             status: 'pending',
           }),
         }),
       );
+      expect(
+        mockPrismaService.user_invitations_v2.create.mock.calls[0][0].data,
+      ).not.toHaveProperty('school_id');
       expect(mockPrismaService.profiles.findFirst).toHaveBeenCalledWith({
         where: { id: 'admin-1', tenant_id: 'tenant-1' },
         select: { organization_id: true, school_id: true },
@@ -187,11 +189,13 @@ describe('OnboardingService', () => {
       expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            school_id: 'legacy-org',
             organization_id: 'legacy-org',
           }),
         }),
       );
+      expect(
+        mockPrismaService.user_invitations_v2.create.mock.calls[0][0].data,
+      ).not.toHaveProperty('school_id');
     });
 
     it('fails closed when an organization-bound inviter has no organization assignment', async () => {
@@ -719,11 +723,13 @@ describe('OnboardingService', () => {
       expect(mockPrismaService.user_invitations_v2.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            school_id: null,
             organization_id: null,
           }),
         }),
       );
+      expect(
+        mockPrismaService.user_invitations_v2.create.mock.calls[0][0].data,
+      ).not.toHaveProperty('school_id');
     });
 
     it('allows an OWNER inviter minting an org_admin (governance) invitation', async () => {

@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface CourseMaterialsTableProps {
   searchQuery: string;
@@ -32,7 +33,7 @@ interface CourseMaterialsTableProps {
 export function CourseMaterialsTable({
   searchQuery,
 }: CourseMaterialsTableProps) {
-  const { data: allMaterials, isLoading } = useCourseMaterials();
+  const { data: allMaterials, isLoading, error, refetch } = useCourseMaterials();
   const del = useDeleteCourseMaterial();
   const dl = useDownloadCourseMaterial();
 
@@ -69,6 +70,16 @@ export function CourseMaterialsTable({
 
   if (isLoading) {
     return <LoadingSpinner />;
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Course materials unavailable"
+        retry={() => void refetch()}
+      />
+    );
   }
 
   if (!materials || materials.length === 0) {

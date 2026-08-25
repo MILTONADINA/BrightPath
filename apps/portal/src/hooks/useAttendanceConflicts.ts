@@ -3,8 +3,9 @@
  * Extracted from MarkAttendance page for component size management
  */
 
-import { useState, useCallback } from "react";
-import { toast } from "sonner";
+import { useState, useCallback } from 'react';
+import { toast } from 'sonner';
+import { type AttendanceDraft, requireCompleteAttendanceEntries } from '@/pages/attendance-marking-guard';
 
 export type AttendanceEntry = {
   student_id: string;
@@ -13,8 +14,18 @@ export type AttendanceEntry = {
 };
 
 export type AttendanceConflictData = {
-  local: Array<{ student_id: string; status: string; [key: string]: unknown }>;
-  server: Array<{ student_id: string; status: string; [key: string]: unknown }>;
+  local: Array<{
+    student_id: string;
+    status: string;
+    remarks?: string | null;
+    [key: string]: unknown;
+  }>;
+  server: Array<{
+    student_id: string;
+    status: string;
+    remarks?: string | null;
+    [key: string]: unknown;
+  }>;
   description: string;
 };
 
@@ -22,22 +33,35 @@ interface UseAttendanceConflictsOptions {
   classId: string | undefined;
   date: string;
   sessionId: string | undefined;
-  attendance: Record<string, { status: string; remarks: string }>;
-  setAttendance: (att: Record<string, { status: string; remarks: string }>) => void;
-  existingSessions: Array<{
-    id: string;
-    class_id: string;
-    date: string;
-    attendance_entries?: Array<{ student_id: string; status: string; notes?: string | null }>;
-  }> | undefined;
+  attendance: AttendanceDraft;
+  studentIds: string[];
+  setAttendance: (att: AttendanceDraft) => void;
+  existingSessions:
+    | Array<{
+        id: string;
+        class_id: string;
+        date: string;
+        updated_at: string;
+        attendance_entries?: Array<{
+          student_id: string;
+          status: string;
+          notes?: string | null;
+        }>;
+      }>
+    | undefined;
   createAttendanceSession: (data: {
     class_id: string;
     date: string;
     entries: unknown[];
-  }) => Promise<{ id: string }>;
+  }) => Promise<{ id: string; updated_at?: string }>;
   bulkUpsertAttendance: (records: unknown[]) => Promise<void>;
   isOnline: boolean;
-  queueOperation: (op: { type: string; table: string; data: unknown }) => void;
+  queueOperation: (op: {
+    type: string;
+    table: string;
+    data: unknown;
+    conflictResolution?: 'manual';
+  }) => void;
   pendingCount: number;
 }
 
@@ -46,6 +70,7 @@ export function useAttendanceConflicts({
   date,
   sessionId: initialSessionId,
   attendance,
+  studentIds,
   setAttendance,
   existingSessions,
   createAttendanceSession,
@@ -57,8 +82,11 @@ export function useAttendanceConflicts({
     Record<string, { status: string; remarks: string }>
   >({});
   const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
-  const [conflictData, setConflictData] = useState<AttendanceConflictData | null>(null);
-  const [sessionId, setSessionId] = useState<string | undefined>(initialSessionId);
+  const [conflictData, setConflictData] =
+    useState<AttendanceConflictData | null>(null);
+  const [sessionId, setSessionId] = useState<string | undefined>(
+    initialSessionId,
+  );
 
   // Sync sessionId when prop changes
   if (initialSessionId !== undefined && initialSessionId !== sessionId) {
@@ -68,42 +96,65 @@ export function useAttendanceConflicts({
   const handleSave = useCallback(async () => {
     if (!classId) return;
 
+    let markedEntries: ReturnType<typeof requireCompleteAttendanceEntries>;
+    try {
+      markedEntries = requireCompleteAttendanceEntries(attendance, studentIds);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : 'Mark every student before saving attendance',
+      );
+      return;
+    }
+
     setPreviousAttendance({ ...attendance });
 
     let currentSessionId = sessionId;
 
-    const records = Object.entries(attendance).map(([studentId, data]) => ({
-      session_id: currentSessionId || "pending",
-      student_id: studentId,
-      status: data.status as "present" | "absent" | "late" | "excused",
-      remarks: data.remarks || null,
+    const records = markedEntries.map((entry) => ({
+      session_id: currentSessionId || 'pending',
+      student_id: entry.student_id,
+      status: entry.status,
+      remarks: entry.remarks || null,
     }));
 
-    // Single sync-push record conforming to the backend SyncPushAttendanceDto:
-    // a client-generated record id + the full roster under `entries[]`. The
-    // backend (SyncUpsertService → upsertSyncedAttendanceEntries) derives the
-    // parent attendance_records row from `id` and upserts each student mark
-    // into attendance_entries keyed on (record, student). We must NOT queue a
-    // separate attendance_sessions op or ship a raw records array with the
-    // literal "pending" session_id — those never persist on reconnect.
-    const buildSyncRecord = () => ({
-      id: crypto.randomUUID(),
-      class_id: classId,
-      date,
-      status: "submitted" as const,
-      entries: Object.entries(attendance).map(([student_id, data]) => ({
-        student_id,
-        status: data.status as "present" | "absent" | "late" | "excused",
-      })),
-    });
+    // Queue one versioned SyncPushAttendanceDto. The backend derives the parent
+    // record and upserts the explicitly marked roster under entries[].
+    const observedSession = currentSessionId
+      ? existingSessions?.find((candidate) => candidate.id === currentSessionId)
+      : undefined;
+    let observedBaseUpdatedAt = observedSession?.updated_at;
+
+    const buildSyncRecord = () => {
+      if (currentSessionId && !observedBaseUpdatedAt) {
+        throw new Error(
+          'Cannot queue an existing attendance register without its server version',
+        );
+      }
+      return {
+        id: currentSessionId ?? crypto.randomUUID(),
+        class_id: classId,
+        date,
+        status: 'submitted' as const,
+        ...(observedBaseUpdatedAt
+          ? { _base_updated_at: observedBaseUpdatedAt }
+          : {}),
+        entries: markedEntries.map((entry) => ({
+          student_id: entry.student_id,
+          status: entry.status,
+        })),
+      };
+    };
 
     if (!isOnline) {
       queueOperation({
-        type: "create",
-        table: "attendance_records",
+        type: currentSessionId ? 'update' : 'create',
+        table: 'attendance_records',
         data: buildSyncRecord(),
+        conflictResolution: 'manual',
       });
-      toast.success("Attendance saved offline", {
+      toast.success('Attendance saved offline', {
         description: "Changes will sync when you're back online",
       });
       return;
@@ -117,64 +168,74 @@ export function useAttendanceConflicts({
           entries: [],
         });
         currentSessionId = session.id;
+        observedBaseUpdatedAt = session.updated_at;
         setSessionId(session.id);
       }
 
       if (!currentSessionId) {
-        throw new Error("Session ID is required but was not created");
+        throw new Error('Session ID is required but was not created');
       }
 
-      const recordsWithSession = Object.entries(attendance).map(
-        ([studentId, data]) => ({
+      const recordsWithSession = markedEntries.map(
+        (entry) => ({
           attendance_record_id: currentSessionId!,
-          student_id: studentId,
-          status: data.status as "present" | "absent" | "late" | "excused",
-          ...(data.remarks ? { notes: data.remarks } : {}),
+          student_id: entry.student_id,
+          status: entry.status,
+          ...(entry.remarks ? { notes: entry.remarks } : {}),
         }),
       );
 
       await bulkUpsertAttendance(recordsWithSession);
 
-      toast.success("Attendance saved successfully", {
+      toast.success('Attendance saved successfully', {
         action: {
-          label: "Undo",
+          label: 'Undo',
           onClick: () => {
             setAttendance(previousAttendance);
-            toast.info("Attendance reverted. Click Save again to confirm.");
+            toast.info('Attendance reverted. Click Save again to confirm.');
           },
         },
       });
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
+      const errorMessage =
+        error instanceof Error ? error.message : String(error);
       const errorCode =
-        error && typeof error === "object" && "code" in error
+        error && typeof error === 'object' && 'code' in error
           ? String(error.code)
           : undefined;
-      if (errorMessage?.includes("conflict") || errorCode === "23505") {
+      if (errorMessage?.includes('conflict') || errorCode === '23505') {
         setConflictData({
           local: records,
           server:
-            existingSessions?.find((s) => s.id === sessionId)?.attendance_entries || [],
+            existingSessions
+              ?.find((s) => s.id === sessionId)
+              ?.attendance_entries?.map((entry) => ({
+                student_id: entry.student_id,
+                status: entry.status,
+                remarks: entry.notes ?? '',
+              })) || [],
           description:
-            "Attendance data was modified on the server. How would you like to resolve this?",
+            'Attendance data was modified on the server. How would you like to resolve this?',
         });
         setConflictDialogOpen(true);
-      } else if (!navigator.onLine || errorMessage?.includes("fetch")) {
+      } else if (!navigator.onLine || errorMessage?.includes('fetch')) {
         queueOperation({
-          type: "create",
-          table: "attendance_records",
+          type: currentSessionId ? 'update' : 'create',
+          table: 'attendance_records',
           data: buildSyncRecord(),
+          conflictResolution: 'manual',
         });
-        toast.success("Network error - saved offline", {
-          description: "Changes will sync when connection is restored",
+        toast.success('Network error - saved offline', {
+          description: 'Changes will sync when connection is restored',
         });
       } else {
-        toast.error("Failed to save attendance. Please try again.");
+        toast.error('Failed to save attendance. Please try again.');
       }
     }
   }, [
     classId,
     attendance,
+    studentIds,
     sessionId,
     isOnline,
     date,
@@ -187,22 +248,42 @@ export function useAttendanceConflicts({
   ]);
 
   const handleConflictResolution = useCallback(
-    async (resolution: "keep-mine" | "keep-server" | "merge") => {
-      setConflictDialogOpen(false);
-
-      if (resolution === "keep-server") {
+    async (
+      resolution: 'keep-mine' | 'keep-server' | 'merge',
+      mergedData?: Array<{
+        student_id: string;
+        status: string;
+        remarks?: string | null;
+      }>,
+    ) => {
+      if (resolution === 'keep-server') {
+        setConflictDialogOpen(false);
         window.location.reload();
-      } else if (resolution === "keep-mine") {
+      } else if (resolution === 'keep-mine') {
         try {
           await handleSave();
+          setConflictDialogOpen(false);
         } catch {
-          toast.error("Failed to save. Please try again.");
+          toast.error('Failed to save. Please try again.');
         }
       } else {
-        toast.info("Merged changes. Review and save again if needed.");
+        if (!mergedData || mergedData.length === 0) {
+          toast.error('The merged register is unavailable. Please try again.');
+          return;
+        }
+        setAttendance(
+          Object.fromEntries(
+            mergedData.map((entry) => [
+              entry.student_id,
+              { status: entry.status, remarks: entry.remarks ?? '' },
+            ]),
+          ),
+        );
+        setConflictDialogOpen(false);
+        toast.info('Merged changes. Review and save again if needed.');
       }
     },
-    [handleSave]
+    [handleSave, setAttendance],
   );
 
   return {

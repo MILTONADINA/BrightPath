@@ -3,6 +3,8 @@
  * Manage school vehicles and drivers
  */
 
+import { useState } from 'react';
+
 import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -10,6 +12,7 @@ import PersonIcon from "@mui/icons-material/Person";
 import RouteIcon from "@mui/icons-material/Route";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
+import Pagination from "@mui/material/Pagination";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -21,14 +24,16 @@ import { formatDbDate } from "@/lib/db-calendar-date";
 import Box from "@mui/material/Box";
 
 interface Vehicle { id: string; vehicle_registration: string; make?: string; model?: string; capacity: number; status: string; insurance_expiry?: string; }
-interface Driver { id: string; name: string; phone?: string; license_number?: string; license_expiry?: string; status: string; }
+interface Driver { id: string; first_name: string; last_name: string; phone?: string; license_number?: string; license_expiry?: string; status: string; }
 interface Route { id: string; route_name: string; description?: string; is_active: boolean; vehicle_registration?: string | null; }
 interface TransportStats { totalVehicles: number; activeVehicles: number; totalDrivers: number; activeDrivers: number; totalRoutes: number; activeRoutes: number; studentsUsingTransport: number; }
 
 export default function TransportFleet() {
 
+  const [driverPage, setDriverPage] = useState(1);
+
   const { data: vehicles, isLoading, error } = useTransportVehicles();
-  const { data: drivers, error: driverError } = useTransportDrivers();
+  const { data: drivers, error: driverError } = useTransportDrivers(driverPage);
   const { data: routes, error: routeError } = useTransportRoutes();
   const { data: stats, error: statsError } = useTransportStats();
 
@@ -47,8 +52,7 @@ export default function TransportFleet() {
     );
   }
   const typedVehicles = (vehicles || []) as unknown as Vehicle[];
-  // useTransportDrivers returns objects with 'name', not 'full_name'
-  const typedDrivers = (drivers || []) as unknown as Driver[]; 
+  const typedDrivers = (drivers?.items || []) as Driver[];
   const typedRoutes = (routes || []) as unknown as Route[];
   const typedStats = (stats || { totalVehicles: 0, activeVehicles: 0, totalDrivers: 0, activeDrivers: 0, totalRoutes: 0, activeRoutes: 0, studentsUsingTransport: 0 }) as TransportStats;
 
@@ -124,7 +128,7 @@ export default function TransportFleet() {
 
         <TabsContent value="drivers">
           <Card>
-            <CardHeader><CardTitle>Drivers</CardTitle><CardDescription>{typedDrivers.length} drivers</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Drivers</CardTitle><CardDescription>{drivers?.meta.total ?? 0} drivers</CardDescription></CardHeader>
             <CardContent>
               {typedDrivers.length > 0 ? (
                 <Table>
@@ -132,7 +136,7 @@ export default function TransportFleet() {
                   <TableBody>
                     {typedDrivers.map((d) => (
                       <TableRow key={d.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{d.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{d.first_name} {d.last_name}</TableCell>
                         <TableCell>{d.phone || "-"}</TableCell>
                         <TableCell sx={{ fontFamily: 'monospace' }}>{d.license_number || "-"}</TableCell>
                         <TableCell>{d.license_expiry ? formatDbDate(d.license_expiry, "MMM d, yyyy") : "-"}</TableCell>
@@ -146,6 +150,14 @@ export default function TransportFleet() {
                   icon={PersonIcon}
                   title="No drivers"
                   description="There are no drivers registered in the system."
+                />
+              )}
+              {drivers && drivers.meta.total > drivers.meta.limit && (
+                <Pagination
+                  page={drivers.meta.page}
+                  count={Math.ceil(drivers.meta.total / drivers.meta.limit)}
+                  onChange={(_, page) => setDriverPage(page)}
+                  sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}
                 />
               )}
             </CardContent>

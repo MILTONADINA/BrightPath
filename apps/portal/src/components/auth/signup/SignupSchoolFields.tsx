@@ -86,8 +86,7 @@ export function SignupSchoolFields({
         </Box>
 
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-          <Label htmlFor="country">Country *</Label>
-          <AfricanCountrySelect value={country} onValueChange={onCountryChange} />
+          <AfricanCountrySelect value={country} onChange={onCountryChange} />
           {errors.country && (
             <Box component="p" sx={{ fontSize: { sm: '0.875rem' }, color: 'error.main' }}>
               {errors.country}

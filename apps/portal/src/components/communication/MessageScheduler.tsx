@@ -17,6 +17,7 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/useToast";
 import { format } from "date-fns";
+import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 
 type MessageChannel = "email" | "sms" | "whatsapp";
 
@@ -74,7 +75,9 @@ export function MessageScheduler() {
               <SelectContent>
                 <SelectItem value="email">Email</SelectItem>
                 <SelectItem value="sms">SMS</SelectItem>
-                <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                <SelectItem value="whatsapp" disabled={!WHATSAPP_CAPABILITY.available}>
+                  WhatsApp (Unavailable)
+                </SelectItem>
               </SelectContent>
             </Select>
           </Box>

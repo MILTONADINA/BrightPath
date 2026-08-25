@@ -5,6 +5,31 @@ import { AlumniEventsService } from './alumni-events.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ALUMNI_EVENT_REGISTRATION_LIVE_SELECT } from './alumni-registration.helper';
 
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
+const PRE_SCOPE_ARITY: Record<string, number> = {
+  createAlumni: 1,
+  findAllAlumni: 2,
+  findAlumniById: 2,
+  updateAlumni: 3,
+  deleteAlumni: 2,
+  convertToAlumni: 3,
+  addEmployment: 2,
+  updateEmployment: 3,
+  deleteEmployment: 2,
+  addContribution: 1,
+  markContributionAcknowledged: 2,
+  findContributions: 2,
+  createEvent: 1,
+  findAllEvents: 2,
+  findEventById: 2,
+  updateEvent: 3,
+  deleteEvent: 2,
+  registerForEvent: 3,
+  cancelEventRegistration: 2,
+  markAttendance: 2,
+  getAlumniStats: 1,
+};
+
 describe('AlumniService', () => {
   let service: AlumniService;
 
@@ -79,6 +104,18 @@ describe('AlumniService', () => {
     }).compile();
 
     service = module.get<AlumniService>(AlumniService);
+    for (const [method, arity] of Object.entries(PRE_SCOPE_ARITY)) {
+      const original = (service as any)[method].bind(service);
+      (service as any)[method] = (...args: unknown[]) => {
+        const last = args[args.length - 1] as
+          { tenantWide?: unknown } | undefined;
+        if (last && typeof last === 'object' && 'tenantWide' in last) {
+          return original(...args);
+        }
+        while (args.length < arity) args.push(undefined);
+        return original(...args, TENANT_WIDE);
+      };
+    }
     mockPrismaService.$transaction.mockImplementation((cb: any) =>
       cb(mockPrismaService),
     );
@@ -768,13 +805,15 @@ describe('AlumniService', () => {
 
       expect(result.graduation_year).toBe(2025);
       // R73 #16: the student guard must exclude soft-deleted students.
-      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: expect.objectContaining({
-          id: 'stu-1',
-          tenant_id: 'tenant-1',
-          deleted_at: null,
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'stu-1',
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
         }),
-      });
+      );
     });
 
     it('should throw NotFoundException when student not found', async () => {
@@ -792,9 +831,11 @@ describe('AlumniService', () => {
       await expect(
         service.convertToAlumni('stu-1', 'tenant-1', 2025),
       ).rejects.toThrow('Student not found');
-      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: expect.objectContaining({ deleted_at: null }),
-      });
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ deleted_at: null }),
+        }),
+      );
       expect(mockPrismaService.alumni.create).not.toHaveBeenCalled();
     });
 
@@ -1159,7 +1200,7 @@ describe('AlumniService', () => {
   // findAllAlumni — search filter
   // =========================================================================
   describe('findAllAlumni — search', () => {
-    it('should filter by search using email OR', async () => {
+    it('should filter by the displayed student identity and email', async () => {
       mockPrismaService.alumni.findMany.mockResolvedValue([]);
 
       await service.findAllAlumni('tenant-1', { search: 'john' });
@@ -1167,7 +1208,38 @@ describe('AlumniService', () => {
       expect(mockPrismaService.alumni.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            OR: [{ current_email: { contains: 'john', mode: 'insensitive' } }],
+            AND: [
+              {
+                OR: [
+                  {
+                    current_email: {
+                      contains: 'john',
+                      mode: 'insensitive',
+                    },
+                  },
+                  {
+                    students: {
+                      is: {
+                        OR: expect.arrayContaining([
+                          {
+                            first_name: {
+                              contains: 'john',
+                              mode: 'insensitive',
+                            },
+                          },
+                          {
+                            last_name: {
+                              contains: 'john',
+                              mode: 'insensitive',
+                            },
+                          },
+                        ]),
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
           }),
         }),
       );
@@ -1188,7 +1260,7 @@ describe('AlumniService', () => {
 
       const result = await service.getAlumniStats('tenant-1');
 
-      expect(result.totalContributionAmount).toBe(0);
+      expect(result.totalContributionAmount).toBe('0.00');
       expect(result.totalContributions).toBe(0);
     });
 
@@ -1207,11 +1279,37 @@ describe('AlumniService', () => {
 
       expect(result.contributionAmountsByCurrency.length).toBeGreaterThan(0);
       expect(result.contributionAmountsByCurrency).toEqual([
-        { currency: 'KES', amount: 100, count: 1 },
-        { currency: 'USD', amount: 100, count: 1 },
+        { currency: 'KES', amount: '100.00', count: 1 },
+        { currency: 'USD', amount: '100.00', count: 1 },
       ]);
       expect(result.totalContributionAmount).toBeNull();
       expect(result.mixedCurrency).toBe(true);
+    });
+
+    it('preserves Decimal contribution aggregates as exact transport strings', async () => {
+      mockPrismaService.alumni.count
+        .mockResolvedValueOnce(50)
+        .mockResolvedValueOnce(40);
+      mockPrismaService.alumni_contributions.groupBy.mockResolvedValue([
+        {
+          currency: 'KES',
+          _sum: { amount: '9007199254740991.01' },
+          _count: { _all: 1 },
+        },
+      ]);
+      mockPrismaService.alumni_events.count.mockResolvedValue(0);
+      mockPrismaService.alumni.groupBy.mockResolvedValue([]);
+
+      const result = await service.getAlumniStats('tenant-1');
+
+      expect(result.totalContributionAmount).toBe('9007199254740991.01');
+      expect(result.contributionAmountsByCurrency).toEqual([
+        {
+          currency: 'KES',
+          amount: '9007199254740991.01',
+          count: 1,
+        },
+      ]);
     });
   });
 

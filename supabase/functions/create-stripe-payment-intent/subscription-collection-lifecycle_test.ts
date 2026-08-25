@@ -16,6 +16,7 @@ import {
   type StripeSubscriptionCollectionStore,
   stripeSubscriptionReservationKey,
 } from "./subscription-collection-lifecycle.ts";
+import type { DecimalMoneyString } from "../_shared/exact-money.ts";
 
 Deno.test("local Stripe references preserve the exact provider idempotency key", () => {
   const reference = buildStripeSubscriptionCollectionReference(
@@ -108,7 +109,7 @@ function reservationOptions(input: {
   invoiceId: string;
   paymentMethod: string;
   paymentReference: string;
-  amount: number | string;
+  amount: DecimalMoneyString;
 }) {
   return {
     lockStore: input.lockStore,
@@ -428,7 +429,7 @@ Deno.test("a mobile-money-only collection remains a single tagged provider effec
       lockStore: new MemoryLockStore(),
       tenantId: "tenant-mobile-only-725",
       invoiceId: "invoice-mobile-only-725",
-      amount: 725,
+      amount: "725.00",
       paymentMethod: "mpesa",
       paymentReference: "mpesa_mobile_only_tagged_725",
     }),
@@ -445,7 +446,7 @@ Deno.test("a mobile-money-only collection remains a single tagged provider effec
     id: "ledger-row-1",
     tenant_id: "tenant-mobile-only-725",
     invoice_id: "invoice-mobile-only-725",
-    amount: 725,
+    amount: "725.00",
     currency: "KES",
     payment_method: "mpesa",
     payment_reference: "mpesa_mobile_only_tagged_725",

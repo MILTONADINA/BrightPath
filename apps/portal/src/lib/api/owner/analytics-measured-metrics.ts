@@ -42,6 +42,7 @@ import type {
   AggregatedReportData,
   SchoolComparisonData,
 } from './types-and-context';
+import { normalizeExactMoney } from '@/lib/exact-money';
 
 export { readMeasuredMetric };
 
@@ -67,7 +68,14 @@ export function normalizeSchoolComparisonRow(
   const row = asRecord(raw);
   const placeholders = UNMEASURED_SCHOOL_COMPARISON_METRICS;
   const currency = readCurrency(row);
-  const revenue = readMeasuredMetric(row, 'total_revenue', placeholders);
+  const measuredMetrics = new Set(
+    Array.isArray(row.measured_metrics)
+      ? row.measured_metrics.filter((key): key is string => typeof key === 'string')
+      : [],
+  );
+  const revenue = measuredMetrics.has('total_revenue')
+    ? normalizeExactMoney(row.total_revenue)
+    : null;
 
   return {
     school_id: typeof row.school_id === 'string' ? row.school_id : '',
@@ -103,7 +111,7 @@ export function normalizeAggregatedReport(raw: unknown): AggregatedReportData {
     total_students: finiteOrNull(row.total_students) ?? 0,
     total_staff: finiteOrNull(row.total_staff) ?? 0,
     // Genuinely aggregated server-side — pass through.
-    total_revenue: finiteOrNull(row.total_revenue) ?? 0,
+    total_revenue: normalizeExactMoney(row.total_revenue) ?? '0.00',
     avg_collection_rate: finiteOrNull(row.avg_collection_rate) ?? 0,
     currency: readCurrency(row),
     avg_attendance_rate: readMeasuredMetric(
@@ -118,7 +126,7 @@ export function normalizeAggregatedReport(raw: unknown): AggregatedReportData {
     })),
     revenue_trend: trend('revenue_trend', (item) => ({
       month: typeof item.month === 'string' ? item.month : '',
-      amount: finiteOrNull(item.amount) ?? 0,
+      amount: normalizeExactMoney(item.amount) ?? '0.00',
     })),
   };
 }

@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -13,9 +14,12 @@ part 'comm_update_announcement_dto.g.dart';
 /// Properties:
 /// * [title] - Updated title
 /// * [content] - Updated content
-/// * [isActive] - Whether the announcement is active
+/// * [targetAudience] - Updated target audience
+/// * [isPublished] - Whether the announcement is published (publish/unpublish)
 @BuiltValue()
-abstract class CommUpdateAnnouncementDto implements Built<CommUpdateAnnouncementDto, CommUpdateAnnouncementDtoBuilder> {
+abstract class CommUpdateAnnouncementDto
+    implements
+        Built<CommUpdateAnnouncementDto, CommUpdateAnnouncementDtoBuilder> {
   /// Updated title
   @BuiltValueField(wireName: r'title')
   String? get title;
@@ -24,24 +28,36 @@ abstract class CommUpdateAnnouncementDto implements Built<CommUpdateAnnouncement
   @BuiltValueField(wireName: r'content')
   String? get content;
 
-  /// Whether the announcement is active
-  @BuiltValueField(wireName: r'is_active')
-  bool? get isActive;
+  /// Updated target audience
+  @BuiltValueField(wireName: r'target_audience')
+  CommUpdateAnnouncementDtoTargetAudienceEnum? get targetAudience;
+  // enum targetAudienceEnum {  all,  students,  parents,  teachers,  staff,  class,  };
+
+  /// Whether the announcement is published (publish/unpublish)
+  @BuiltValueField(wireName: r'is_published')
+  bool? get isPublished;
 
   CommUpdateAnnouncementDto._();
 
-  factory CommUpdateAnnouncementDto([void updates(CommUpdateAnnouncementDtoBuilder b)]) = _$CommUpdateAnnouncementDto;
+  factory CommUpdateAnnouncementDto([
+    void updates(CommUpdateAnnouncementDtoBuilder b),
+  ]) = _$CommUpdateAnnouncementDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CommUpdateAnnouncementDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CommUpdateAnnouncementDto> get serializer => _$CommUpdateAnnouncementDtoSerializer();
+  static Serializer<CommUpdateAnnouncementDto> get serializer =>
+      _$CommUpdateAnnouncementDtoSerializer();
 }
 
-class _$CommUpdateAnnouncementDtoSerializer implements PrimitiveSerializer<CommUpdateAnnouncementDto> {
+class _$CommUpdateAnnouncementDtoSerializer
+    implements PrimitiveSerializer<CommUpdateAnnouncementDto> {
   @override
-  final Iterable<Type> types = const [CommUpdateAnnouncementDto, _$CommUpdateAnnouncementDto];
+  final Iterable<Type> types = const [
+    CommUpdateAnnouncementDto,
+    _$CommUpdateAnnouncementDto,
+  ];
 
   @override
   final String wireName = r'CommUpdateAnnouncementDto';
@@ -65,10 +81,19 @@ class _$CommUpdateAnnouncementDtoSerializer implements PrimitiveSerializer<CommU
         specifiedType: const FullType(String),
       );
     }
-    if (object.isActive != null) {
-      yield r'is_active';
+    if (object.targetAudience != null) {
+      yield r'target_audience';
       yield serializers.serialize(
-        object.isActive,
+        object.targetAudience,
+        specifiedType: const FullType(
+          CommUpdateAnnouncementDtoTargetAudienceEnum,
+        ),
+      );
+    }
+    if (object.isPublished != null) {
+      yield r'is_published';
+      yield serializers.serialize(
+        object.isPublished,
         specifiedType: const FullType(bool),
       );
     }
@@ -80,7 +105,11 @@ class _$CommUpdateAnnouncementDtoSerializer implements PrimitiveSerializer<CommU
     CommUpdateAnnouncementDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -96,25 +125,42 @@ class _$CommUpdateAnnouncementDtoSerializer implements PrimitiveSerializer<CommU
       final value = serializedList[i + 1];
       switch (key) {
         case r'title':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.title = valueDes;
           break;
         case r'content':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.content = valueDes;
           break;
-        case r'is_active':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
-          result.isActive = valueDes;
+        case r'target_audience':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CommUpdateAnnouncementDtoTargetAudienceEnum,
+                    ),
+                  )
+                  as CommUpdateAnnouncementDtoTargetAudienceEnum;
+          result.targetAudience = valueDes;
+          break;
+        case r'is_published':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
+          result.isPublished = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -145,3 +191,45 @@ class _$CommUpdateAnnouncementDtoSerializer implements PrimitiveSerializer<CommU
   }
 }
 
+class CommUpdateAnnouncementDtoTargetAudienceEnum extends EnumClass {
+  /// Updated target audience
+  @BuiltValueEnumConst(wireName: r'all')
+  static const CommUpdateAnnouncementDtoTargetAudienceEnum all =
+      _$commUpdateAnnouncementDtoTargetAudienceEnum_all;
+
+  /// Updated target audience
+  @BuiltValueEnumConst(wireName: r'students')
+  static const CommUpdateAnnouncementDtoTargetAudienceEnum students =
+      _$commUpdateAnnouncementDtoTargetAudienceEnum_students;
+
+  /// Updated target audience
+  @BuiltValueEnumConst(wireName: r'parents')
+  static const CommUpdateAnnouncementDtoTargetAudienceEnum parents =
+      _$commUpdateAnnouncementDtoTargetAudienceEnum_parents;
+
+  /// Updated target audience
+  @BuiltValueEnumConst(wireName: r'teachers')
+  static const CommUpdateAnnouncementDtoTargetAudienceEnum teachers =
+      _$commUpdateAnnouncementDtoTargetAudienceEnum_teachers;
+
+  /// Updated target audience
+  @BuiltValueEnumConst(wireName: r'staff')
+  static const CommUpdateAnnouncementDtoTargetAudienceEnum staff =
+      _$commUpdateAnnouncementDtoTargetAudienceEnum_staff;
+
+  /// Updated target audience
+  @BuiltValueEnumConst(wireName: r'class')
+  static const CommUpdateAnnouncementDtoTargetAudienceEnum class_ =
+      _$commUpdateAnnouncementDtoTargetAudienceEnum_class_;
+
+  static Serializer<CommUpdateAnnouncementDtoTargetAudienceEnum>
+  get serializer => _$commUpdateAnnouncementDtoTargetAudienceEnumSerializer;
+
+  const CommUpdateAnnouncementDtoTargetAudienceEnum._(String name)
+    : super(name);
+
+  static BuiltSet<CommUpdateAnnouncementDtoTargetAudienceEnum> get values =>
+      _$commUpdateAnnouncementDtoTargetAudienceEnumValues;
+  static CommUpdateAnnouncementDtoTargetAudienceEnum valueOf(String name) =>
+      _$commUpdateAnnouncementDtoTargetAudienceEnumValueOf(name);
+}

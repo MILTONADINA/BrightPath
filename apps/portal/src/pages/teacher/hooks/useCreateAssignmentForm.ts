@@ -7,7 +7,6 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { format } from "date-fns";
 import { teacherPortalService } from "@/lib/api/teacher-portal";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +22,11 @@ import { useDropzone } from "react-dropzone";
 import type { AssignmentType } from "@/types/database";
 import type { AssignmentFormData as CreateAssignmentBody } from "@/lib/api/assignments";
 import { assignmentSchema, type AssignmentFormData } from "../createAssignmentSchema";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import {
+  assignmentDueFormValues,
+  assignmentDueInstant,
+} from "../assignment-due-time";
 
 export type { AssignmentFormData };
 
@@ -30,6 +34,7 @@ export function useCreateAssignmentForm() {
   const navigate = useNavigate();
   const { assignmentId } = useParams<{ assignmentId?: string }>();
   const { profile } = useAuth();
+  const { locale, isLoading: tenantConfigLoading } = useTenantConfig();
   const isEditMode = !!assignmentId;
 
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
@@ -114,7 +119,10 @@ export function useCreateAssignmentForm() {
   // Load existing data in edit mode
   useEffect(() => {
     if (isEditMode && existingAssignment) {
-      const dueDate = new Date(existingAssignment.due_date);
+      const due = assignmentDueFormValues(
+        existingAssignment.due_date,
+        locale.timezone,
+      );
       form.reset({
         title: existingAssignment.title,
         description: existingAssignment.description || "",
@@ -123,8 +131,8 @@ export function useCreateAssignmentForm() {
         course_id: existingAssignment.course_id,
         class_id: existingAssignment.class_id,
         term_id: existingAssignment.term_id,
-        due_date: dueDate,
-        due_time: format(dueDate, "HH:mm"),
+        due_date: due.dueDate,
+        due_time: due.dueTime,
         close_date: existingAssignment.close_date
           ? new Date(existingAssignment.close_date)
           : undefined,
@@ -142,7 +150,7 @@ export function useCreateAssignmentForm() {
         max_file_size_mb: existingAssignment.max_file_size_mb || 10,
       });
     }
-  }, [isEditMode, existingAssignment, form]);
+  }, [isEditMode, existingAssignment, form, locale.timezone]);
 
   // Set default term to current term
   useEffect(() => {
@@ -186,11 +194,6 @@ export function useCreateAssignmentForm() {
 
   const onSubmit = async (data: AssignmentFormData) => {
     try {
-      // Combine date and time
-      const dueDateWithTime = new Date(data.due_date);
-      const [hours, minutes] = data.due_time.split(":");
-      dueDateWithTime.setHours(parseInt(hours), parseInt(minutes));
-
       // Build the body STRICTLY to the backend CreateAssignmentDto
       // (whitelist + forbidNonWhitelisted). Only DTO-recognized keys, with
       // class_section_id mapped from the form's class_id. The submission-policy
@@ -204,7 +207,11 @@ export function useCreateAssignmentForm() {
         course_id: data.course_id,
         class_section_id: data.class_id,
         term_id: data.term_id,
-        due_date: dueDateWithTime.toISOString(),
+        due_date: assignmentDueInstant(
+          data.due_date,
+          data.due_time,
+          locale.timezone,
+        ),
         total_points: data.total_points,
         allow_late_submission: data.allow_late_submission,
         late_penalty_percent: data.allow_late_submission
@@ -242,7 +249,8 @@ export function useCreateAssignmentForm() {
   };
 
   const selectedCourse = courses?.find((c) => c.id === form.watch("course_id"));
-  const isLoading = loadingAssignment || loadingCourses || loadingTerms;
+  const isLoading =
+    tenantConfigLoading || loadingAssignment || loadingCourses || loadingTerms;
 
   return {
     form,

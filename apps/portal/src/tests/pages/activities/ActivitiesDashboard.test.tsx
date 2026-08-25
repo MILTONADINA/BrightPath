@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,7 +14,29 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useActivities', () => ({
-  useActivities: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useActivities: () => ({
+    data: {
+      data: [{ id: 'activity-026', activity_name: 'Row 26 Activity', activity_type: 'club', status: 'active' }],
+      meta: { total: 101, page: 2, limit: 25, hasMore: true },
+    },
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useActivitiesStats: () => ({
+    data: {
+      totalActivities: 101,
+      activeActivities: 88,
+      totalParticipation: 320,
+      totalSessions: 50,
+      upcomingSessions: 4,
+      totalHouses: 2,
+      activitiesByType: [{ activity_type: 'sports', _count: 17 }],
+    },
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -57,5 +79,8 @@ describe('ActivitiesDashboard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ActivitiesDashboard />);
     expect(container).toBeTruthy();
+    expect(screen.getByText('Row 26 Activity')).toBeTruthy();
+    expect(screen.getByText('1 of 101 matching activities')).toBeTruthy();
+    expect(screen.getByText('320')).toBeTruthy();
   });
 });

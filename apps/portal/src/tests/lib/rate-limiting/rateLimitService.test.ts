@@ -9,7 +9,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 const mockGetUser = vi.fn();
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: { auth: { getUser: (...args: unknown[]) => mockGetUser(...args) } },
 }));
 

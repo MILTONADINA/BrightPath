@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
   IsEmail,
@@ -30,7 +30,7 @@ export class CreateStudentWithProfileDto {
   @IsEmail()
   p_email!: string;
   @ApiProperty() @IsString() @MaxLength(20) p_phone!: string;
-  @ApiProperty({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   @ValidateIf(
     (o: CreateStudentWithProfileDto) =>
       o.p_date_of_birth !== '' && o.p_date_of_birth != null,
@@ -64,7 +64,7 @@ export class CreateStudentWithProfileDto {
   p_guardian_email!: string;
   // student_guardians.relationship is @db.VarChar(50) — clamp to match.
   @ApiProperty() @IsString() @MaxLength(50) p_guardian_relationship!: string;
-  @ApiProperty({ nullable: true })
+  @ApiPropertyOptional({ type: String, nullable: true })
   @IsOptional()
   @IsString()
   p_medical_info!: string | null;

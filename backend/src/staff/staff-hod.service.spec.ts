@@ -4,10 +4,14 @@ import { PrismaService } from '../prisma/prisma.service';
 
 describe('StaffHodService', () => {
   let service: StaffHodService;
+  const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
   const mockPrisma = {
     profiles: { findUnique: jest.fn(), findMany: jest.fn() },
-    hod_assignments: { findMany: jest.fn() },
+    hod_assignments: {
+      findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
+    },
     staff: { findMany: jest.fn() },
     user_roles: { findMany: jest.fn() },
     organizations: { findFirst: jest.fn() },
@@ -52,7 +56,10 @@ describe('StaffHodService', () => {
 
   describe('listAssignments', () => {
     it('returns [] when tenant is empty', async () => {
-      expect(await service.listAssignments('')).toEqual([]);
+      expect(await service.listAssignments('', {})).toEqual({
+        data: [],
+        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+      });
       expect(mockPrisma.hod_assignments.findMany).not.toHaveBeenCalled();
     });
 
@@ -69,11 +76,16 @@ describe('StaffHodService', () => {
           departments: { name: 'Sciences' },
         },
       ]);
+      mockPrisma.hod_assignments.count.mockResolvedValue(1);
       mockPrisma.profiles.findMany.mockResolvedValue([
         { id: 'u1', full_name: 'Jane Doe' },
       ]);
 
-      const result = await service.listAssignments('t-1', 'd1');
+      const result = await service.listAssignments(
+        't-1',
+        { departmentId: 'd1' },
+        tenantWideScope,
+      );
       expect(mockPrisma.hod_assignments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 't-1', department_id: 'd1' },
@@ -84,7 +96,7 @@ describe('StaffHodService', () => {
           where: { id: { in: ['u1'] }, tenant_id: 't-1' },
         }),
       );
-      expect(result[0]).toMatchObject({
+      expect(result.data[0]).toMatchObject({
         id: 'a1',
         department_name: 'Sciences',
         staff_id: 'u1',
@@ -107,15 +119,16 @@ describe('StaffHodService', () => {
           departments: null,
         },
       ]);
+      mockPrisma.hod_assignments.count.mockResolvedValue(1);
       mockPrisma.profiles.findMany.mockResolvedValue([
         { id: 'u2', full_name: null },
       ]);
 
-      const result = await service.listAssignments('t-1');
+      const result = await service.listAssignments('t-1', {}, tenantWideScope);
       expect(mockPrisma.hod_assignments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { tenant_id: 't-1' } }),
       );
-      expect(result[0]).toMatchObject({
+      expect(result.data[0]).toMatchObject({
         department_name: undefined,
         staff_name: undefined,
         is_active: false,
@@ -126,8 +139,8 @@ describe('StaffHodService', () => {
 
     it('skips profile lookup when there are no rows', async () => {
       mockPrisma.hod_assignments.findMany.mockResolvedValue([]);
-      const result = await service.listAssignments('t-1');
-      expect(result).toEqual([]);
+      const result = await service.listAssignments('t-1', {}, tenantWideScope);
+      expect(result.data).toEqual([]);
       expect(mockPrisma.profiles.findMany).not.toHaveBeenCalled();
     });
   });
@@ -139,7 +152,9 @@ describe('StaffHodService', () => {
 
     it('returns 0 when there are no assignments', async () => {
       mockPrisma.hod_assignments.findMany.mockResolvedValue([]);
-      expect(await service.orphanedCount('t-1')).toEqual({ count: 0 });
+      expect(await service.orphanedCount('t-1', tenantWideScope)).toEqual({
+        count: 0,
+      });
       expect(mockPrisma.profiles.findMany).not.toHaveBeenCalled();
     });
 
@@ -150,7 +165,9 @@ describe('StaffHodService', () => {
         { user_id: 'u1' },
       ]);
       mockPrisma.profiles.findMany.mockResolvedValue([{ id: 'u1' }]);
-      expect(await service.orphanedCount('t-1')).toEqual({ count: 1 });
+      expect(await service.orphanedCount('t-1', tenantWideScope)).toEqual({
+        count: 1,
+      });
       expect(mockPrisma.profiles.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: { in: ['u1', 'u2'] }, tenant_id: 't-1' },
@@ -178,7 +195,7 @@ describe('StaffHodService', () => {
         { user_id: 'u1', role: 'hod' },
       ]);
 
-      const result = await service.eligibleHod('t-1', 'sch-1');
+      const result = await service.eligibleHod('t-1', 'sch-1', tenantWideScope);
       expect(mockPrisma.staff.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ organization_id: 'sch-1' }),
@@ -205,7 +222,7 @@ describe('StaffHodService', () => {
         .mockResolvedValueOnce(secondPage);
       mockPrisma.user_roles.findMany.mockResolvedValue([]);
 
-      const result = await service.eligibleHod('t-1', 'sch-1');
+      const result = await service.eligibleHod('t-1', 'sch-1', tenantWideScope);
 
       expect(result).toHaveLength(101);
       expect(mockPrisma.staff.findMany).toHaveBeenCalledTimes(2);
@@ -236,14 +253,22 @@ describe('StaffHodService', () => {
         },
       ]);
       mockPrisma.user_roles.findMany.mockResolvedValue([]);
-      const result = await service.eligibleHod('t-1');
+      const result = await service.eligibleHod(
+        't-1',
+        undefined,
+        tenantWideScope,
+      );
       expect(result[0].profile).toEqual({ id: 'u3', full_name: '', email: '' });
       expect(result[0].user_roles).toEqual([]);
     });
 
     it('skips role lookup when there is no staff', async () => {
       mockPrisma.staff.findMany.mockResolvedValue([]);
-      const result = await service.eligibleHod('t-1');
+      const result = await service.eligibleHod(
+        't-1',
+        undefined,
+        tenantWideScope,
+      );
       expect(result).toEqual([]);
       expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
     });
@@ -272,14 +297,57 @@ describe('StaffHodService', () => {
       mockPrisma.organizations.findFirst.mockResolvedValue({
         type: 'university',
       });
-      expect(await service.institutionLevel('t-1')).toEqual({
+      expect(await service.institutionLevel('t-1', tenantWideScope)).toEqual({
         level: 'university',
       });
     });
 
     it('returns null when no organization is found', async () => {
       mockPrisma.organizations.findFirst.mockResolvedValue(null);
-      expect(await service.institutionLevel('t-1')).toEqual({ level: null });
+      expect(await service.institutionLevel('t-1', tenantWideScope)).toEqual({
+        level: null,
+      });
     });
+  });
+
+  it('pairs HOD support reads and role projections to a school scope', async () => {
+    const scope = { tenantWide: false, organizationIds: ['school-a'] };
+    mockPrisma.hod_assignments.findMany.mockResolvedValue([]);
+
+    await service.listAssignments('t-1', {}, scope);
+    await service.orphanedCount('t-1', scope);
+    mockPrisma.staff.findMany.mockResolvedValue([]);
+    await service.eligibleHod('t-1', undefined, scope);
+    await service.institutionLevel('t-1', scope);
+
+    for (const [args] of mockPrisma.hod_assignments.findMany.mock.calls) {
+      expect(args.where.departments).toEqual({
+        OR: [
+          { organization_id: { in: ['school-a'] } },
+          { organization_id: null },
+        ],
+      });
+    }
+    expect(mockPrisma.staff.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: [
+            {
+              OR: [
+                { organization_id: { in: ['school-a'] } },
+                { organization_id: null },
+              ],
+            },
+          ],
+        }),
+      }),
+    );
+    expect(mockPrisma.organizations.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: expect.any(Array),
+        }),
+      }),
+    );
   });
 });

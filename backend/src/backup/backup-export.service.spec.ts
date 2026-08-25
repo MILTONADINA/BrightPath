@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { BackupExportService } from './backup-export.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { PayloadTooLargeException } from '@nestjs/common';
 
 // Builds an in-memory KEYSET-paginating findMany over a fixed row array, so a
 // test can prove the export reads EVERY row (not a truncated first page). R76:
@@ -48,7 +49,7 @@ function makePrisma(studentRows: Array<{ id: string }>) {
 }
 
 // Test subclass: shrink the page size and cap so the multi-page sweep and the
-// truncation branch are exercisable without millions of rows.
+// ceiling branch are exercisable without millions of rows.
 class TinyExportService extends BackupExportService {
   constructor(prisma: PrismaService, pageSize: number, maxRows: number) {
     super(prisma);
@@ -114,17 +115,23 @@ describe('BackupExportService (R7-23 — no silent truncation)', () => {
     expect(svc.getLastBackup('tenant-1')).toBeInstanceOf(Date);
   });
 
-  it('flags a TRUNCATED export and does NOT advance the last-backup stamp', async () => {
-    // 5 rows but a cap of 3 → truncation. Page size 2 forces several reads.
+  it('fails with 413 before returning a partial export at the hard ceiling', async () => {
+    // 5 rows but a cap of 3. Page size 2 crosses the cap on the second page.
     const { svc } = await build(rows(5), 2, 3);
+
+    await expect(svc.exportData('tenant-1')).rejects.toBeInstanceOf(
+      PayloadTooLargeException,
+    );
+    expect(svc.getLastBackup('tenant-1')).toBeUndefined();
+  });
+
+  it('allows a table whose row count is exactly the hard ceiling', async () => {
+    const { svc } = await build(rows(4), 2, 4);
 
     const result = await svc.exportData('tenant-1');
 
-    // Rows trimmed to the cap — never silently over-reported.
-    expect(result.tables.students).toHaveLength(3);
-    expect(result.metadata.complete).toBe(false);
-    // CRITICAL: a partial backup must not masquerade as a healthy one.
-    expect(svc.getLastBackup('tenant-1')).toBeUndefined();
+    expect(result.tables.students).toHaveLength(4);
+    expect(result.metadata.complete).toBe(true);
   });
 
   it('scopes the grades read by deleted_at:null and tenant_id', async () => {

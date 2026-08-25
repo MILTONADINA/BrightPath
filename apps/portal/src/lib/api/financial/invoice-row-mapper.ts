@@ -38,11 +38,11 @@ import type { Invoice, InvoiceItem } from './types';
 
 /** The money fields as they arrive on the wire, before normalisation. */
 export interface RawInvoiceAmounts {
-  subtotal?: number | string | null;
-  discount_amount?: number | string | null;
-  amount_paid?: number | string | null;
-  total_amount?: number | string | null;
-  balance?: number | string | null;
+  subtotal?: string | null;
+  discount_amount?: string | null;
+  amount_paid?: string | null;
+  total_amount?: string | null;
+  balance?: string | null;
   invoiceItems?: RawInvoiceItemAmounts[] | null;
 }
 
@@ -53,8 +53,8 @@ export interface RawInvoiceItemAmounts {
   fee_structure_id?: string | null;
   description: string;
   quantity: number;
-  unit_price?: number | string | null;
-  amount?: number | string | null;
+  unit_price?: string | null;
+  amount?: string | null;
   created_at: string;
 }
 
@@ -77,7 +77,7 @@ export type MappedInvoiceItemAmounts = Omit<
 };
 
 function exactDecimalString(
-  value: number | string | null | undefined,
+  value: string | null | undefined,
   fallback: string | null,
 ): string | null {
   if (value === null || value === undefined) return fallback;
@@ -115,6 +115,12 @@ export function mapInvoiceRow<T extends RawInvoiceAmounts>(
     invoiceItems,
     ...rest
   } = row;
+  const mappedItems: MappedInvoiceItemAmounts[] | null | undefined =
+    invoiceItems === null
+      ? null
+      : invoiceItems === undefined
+        ? undefined
+        : invoiceItems.map((item) => mapInvoiceItem(item));
   return {
     ...rest,
     subtotal: exactDecimalString(subtotal, '0') ?? '0',
@@ -122,7 +128,7 @@ export function mapInvoiceRow<T extends RawInvoiceAmounts>(
     total_amount: exactDecimalString(total_amount, '0') ?? '0',
     paid_amount: exactDecimalString(amount_paid, '0') ?? '0',
     balance: exactDecimalString(balance, null),
-    invoiceItems: invoiceItems?.map(mapInvoiceItem) ?? invoiceItems,
+    invoiceItems: mappedItems,
   };
 }
 
@@ -179,8 +185,19 @@ export type RawInvoiceWireRow = Omit<
     academic_years?: { name: string } | null;
     invoiceItems?: Array<
       Omit<InvoiceItem, 'unit_price' | 'amount'> & {
-        unit_price?: number | string | null;
-        amount?: number | string | null;
+        unit_price?: string | null;
+        amount?: string | null;
       }
     >;
   };
+
+/** Exact, relation-preserving invoice shape exposed to portal consumers. */
+export type MappedInvoiceWireRow = Omit<
+  RawInvoiceWireRow,
+  | 'subtotal'
+  | 'discount_amount'
+  | 'amount_paid'
+  | 'total_amount'
+  | 'balance'
+  | 'invoiceItems'
+> & MappedInvoiceAmounts;

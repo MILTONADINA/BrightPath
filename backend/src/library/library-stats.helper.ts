@@ -18,7 +18,7 @@ export async function readLibraryStats(
   const borrowingScope = libraryBorrowingOrganizationWhere(scope);
   const fineScope = libraryFineOrganizationWhere(scope);
   const [
-    totalBooks,
+    totalTitles,
     totalBorrowed,
     overdueBorrowings,
     pendingFines,
@@ -51,7 +51,7 @@ export async function readLibraryStats(
     }),
     prisma.library_books.aggregate({
       where: { tenant_id: tenantId, is_active: true, ...bookScope },
-      _sum: { available_copies: true },
+      _sum: { total_copies: true, available_copies: true },
     }),
     prisma.library_borrowings.count({
       where: { tenant_id: tenantId, ...borrowingScope },
@@ -63,21 +63,24 @@ export async function readLibraryStats(
   ]);
 
   const availableBooks = copiesAgg._sum.available_copies ?? 0;
+  const totalBooks = copiesAgg._sum.total_copies ?? 0;
+  const issuedBooks = Math.max(0, totalBooks - availableBooks);
   return {
+    totalTitles,
     totalBooks,
     totalBorrowed,
     overdueBorrowings,
     pendingFinesCount: pendingFines._count,
     pendingFinesAmount: Number(pendingFines._sum.amount ?? 0),
     availableBooks,
-    issuedBooks: totalBorrowed,
+    issuedBooks,
     activeIssues: totalBorrowed,
     overdueBooks: overdueBorrowings,
     totalTransactions,
     uniqueBorrowers: borrowerGroups.length,
     circulationRate:
       totalBooks > 0
-        ? `${((totalBorrowed / totalBooks) * 100).toFixed(1)}%`
+        ? `${Math.min(100, (issuedBooks / totalBooks) * 100).toFixed(1)}%`
         : '0%',
   };
 }

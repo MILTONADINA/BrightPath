@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UniversityFacultyService } from './university-faculty.service';
+import { universityTestContext } from './university-test-context.spec-helper';
 
 function deferred() {
   let resolve!: () => void;
@@ -20,6 +21,7 @@ function deferred() {
 describe('faculty delete / department creation serialization', () => {
   const FACULTY = '33333333-3333-4333-8333-333333333333';
   const TENANT = '44444444-4444-4444-8444-444444444444';
+  const CONTEXT = universityTestContext(TENANT);
   // Tagged so a department resurrected from any other source cannot pass for it.
   const DEPT_NAME = 'DEPT-WRITER-D-SAVED';
 
@@ -139,7 +141,7 @@ describe('faculty delete / department creation serialization', () => {
     const db = statefulPrisma();
 
     const [deleted, created] = await Promise.allSettled([
-      db.service.deleteFaculty(TENANT, FACULTY),
+      db.service.deleteFaculty(CONTEXT, FACULTY),
       db.concurrentDepartment(),
     ]);
 
@@ -162,7 +164,7 @@ describe('faculty delete / department creation serialization', () => {
   it('preserves the faculty and reports Conflict when a department already exists', async () => {
     const db = statefulPrisma([{ id: 'dept-1', name: 'Existing Department' }]);
 
-    await expect(db.service.deleteFaculty(TENANT, FACULTY)).rejects.toThrow(
+    await expect(db.service.deleteFaculty(CONTEXT, FACULTY)).rejects.toThrow(
       ConflictException,
     );
     expect(db.facultyExists()).toBe(true);
@@ -173,7 +175,7 @@ describe('faculty delete / department creation serialization', () => {
   it('deletes an empty faculty on the uncontended happy path', async () => {
     const db = statefulPrisma();
 
-    const result = await db.service.deleteFaculty(TENANT, FACULTY);
+    const result = await db.service.deleteFaculty(CONTEXT, FACULTY);
 
     expect(result).toEqual({
       success: true,
@@ -186,7 +188,10 @@ describe('faculty delete / department creation serialization', () => {
     const db = statefulPrisma();
 
     await expect(
-      db.service.deleteFaculty('55555555-5555-4555-8555-555555555555', FACULTY),
+      db.service.deleteFaculty(
+        universityTestContext('55555555-5555-4555-8555-555555555555'),
+        FACULTY,
+      ),
     ).rejects.toThrow(NotFoundException);
     expect(db.facultyExists()).toBe(true);
   });

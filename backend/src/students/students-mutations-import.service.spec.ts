@@ -18,6 +18,9 @@ describe('StudentsMutationsService import options', () => {
     organizations: {
       findFirst: jest.fn().mockResolvedValue({ id: 'org-tag' }),
     },
+    tenants: {
+      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+    },
     $transaction: jest.fn(async (work: (client: typeof tx) => unknown) =>
       work(tx),
     ),

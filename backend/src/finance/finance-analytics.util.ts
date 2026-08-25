@@ -1,12 +1,36 @@
-/** Shared numeric coercion/rounding helpers + raw-row types for finance analytics. */
+/** Shared exact-decimal arithmetic + raw-row types for finance analytics. */
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { sameCurrencyWhere } from './reconciliation-currency';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import { decimalFromUnknown } from './exact-decimal.helper';
 
-export const n = (v: unknown): number => Number(v ?? 0);
-export const round2 = (v: number): number => Math.round(v * 100) / 100;
-export const pct = (num: number, den: number): number =>
-  den ? Math.round((num / den) * 10000) / 100 : 0;
+/** Convert only at an API display boundary; all calculations stay Decimal. */
+export const decimal = (value: unknown): Prisma.Decimal =>
+  decimalFromUnknown(value);
+
+export const n = (value: unknown): number => decimal(value).toNumber();
+export const round2 = (value: unknown): number =>
+  decimal(value).toDecimalPlaces(2).toNumber();
+export const exactSum = (values: readonly unknown[]): Prisma.Decimal =>
+  values.reduce<Prisma.Decimal>(
+    (sum, value) => sum.plus(decimal(value)),
+    decimal(0),
+  );
+export const exactSubtract = (left: unknown, right: unknown): Prisma.Decimal =>
+  decimal(left).minus(decimal(right));
+export const pct = (numerator: unknown, denominator: unknown): number => {
+  const den = decimal(denominator);
+  return den.isZero()
+    ? 0
+    : decimal(numerator)
+        .dividedBy(den)
+        .times(100)
+        .toDecimalPlaces(2)
+        .toNumber();
+};
 
 /**
  * Collection rate — collected / invoiced over REAL invoices only.
@@ -26,22 +50,24 @@ export async function computeCollectionRate(
   prisma: PrismaService,
   tenantId: string,
   currency: string,
+  actorScope?: ActorOrganizationScope,
 ) {
   const agg = await prisma.invoices.aggregate({
     where: {
       tenant_id: tenantId,
       deleted_at: null,
       status: { in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'] },
+      ...invoiceOrganizationWhere(actorScope),
       ...sameCurrencyWhere(currency),
     },
     _sum: { total_amount: true, amount_paid: true },
   });
-  const total_invoiced = n(agg._sum.total_amount);
-  const total_collected = n(agg._sum.amount_paid);
+  const totalInvoiced = decimal(agg._sum.total_amount);
+  const totalCollected = decimal(agg._sum.amount_paid);
   return {
-    collection_rate: pct(total_collected, total_invoiced),
-    total_invoiced,
-    total_collected,
+    collection_rate: pct(totalCollected, totalInvoiced),
+    total_invoiced: totalInvoiced.toNumber(),
+    total_collected: totalCollected.toNumber(),
   };
 }
 

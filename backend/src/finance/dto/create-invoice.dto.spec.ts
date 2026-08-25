@@ -62,6 +62,30 @@ describe('CreateInvoiceWithItemsDto', () => {
     expect(errors.find((e) => e.property === 'issue_date')).toBeDefined();
   });
 
+  it('rejects offset instants and a due day before the issue day', async () => {
+    const base = {
+      invoice_number: 'INV-CALENDAR',
+      student_id: '11111111-1111-1111-1111-111111111111',
+      academic_year_id: '22222222-2222-2222-2222-222222222222',
+    };
+    const offset = plainToInstance(CreateInvoiceWithItemsDto, {
+      ...base,
+      issue_date: '2026-08-23',
+      due_date: '2026-08-23T00:00:00+03:00',
+    });
+    const reversed = plainToInstance(CreateInvoiceWithItemsDto, {
+      ...base,
+      issue_date: '2026-08-24',
+      due_date: '2026-08-23',
+    });
+    expect(
+      (await validate(offset)).find((error) => error.property === 'due_date'),
+    ).toBeDefined();
+    expect(
+      (await validate(reversed)).find((error) => error.property === 'due_date'),
+    ).toBeDefined();
+  });
+
   it('plain instantiation does not throw', () => {
     expect(() => new CreateInvoiceWithItemsDto()).not.toThrow();
   });

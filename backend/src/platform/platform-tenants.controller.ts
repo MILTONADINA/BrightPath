@@ -127,7 +127,7 @@ export class PlatformTenantsController {
   @ApiOperation({
     summary: 'Plan mix by tier and renewals due this month (platform-wide)',
   })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.PLATFORM_ADMIN, UserRole.VENDOR)
   getSubscriptionSummary() {
     // The page that consumes this used to state its plan mix and renewal
     // pipeline as JSX literals and issued no request at all.

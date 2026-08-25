@@ -16,10 +16,11 @@ import { Badge } from "@/components/ui/badge";
 import { useAssets, useAssetCategories } from "@/hooks/useAssets";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { sumExactMoney } from '@/lib/exact-money';
 
 import Box from "@mui/material/Box";
 
-interface Asset { id: string; asset_name: string; serial_number?: string; status: string; condition: string; location?: string; purchase_date?: string; purchase_price?: number | string; asset_categories?: { category_name: string }; }
+interface Asset { id: string; asset_name: string; serial_number?: string; status: string; condition: string; location?: string; purchase_date?: string; purchase_price?: string; asset_categories?: { category_name: string }; }
 interface Category { id: string; category_name: string; }
 
 export default function AssetInventory() {
@@ -53,10 +54,9 @@ export default function AssetInventory() {
   const available = assets.filter(a => a.status === "available");
   const assigned = assets.filter(a => a.status === "assigned");
   const maintenance = assets.filter(a => a.status === "maintenance");
-  // purchase_price is @db.Decimal(12,2) → serialized as a JSON STRING. Coerce
-  // with Number() before summing, else `0 + "1500.00"` concatenates into a
-  // garbage string that toLocaleString() then renders verbatim.
-  const totalValue = assets.reduce((sum, a) => sum + Number(a.purchase_price || 0), 0);
+  // purchase_price is @db.Decimal(12,2) → serialized as a JSON string. Sum in
+  // integer minor units so values such as 0.10 + 0.20 remain exact.
+  const totalValue = sumExactMoney(assets.map((asset) => asset.purchase_price ?? '0.00'), 'purchase price');
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { available: "success", assigned: "secondary", maintenance: "warning", retired: "outline" };
   const conditionColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { excellent: "success", good: "secondary", fair: "warning", poor: "destructive" };

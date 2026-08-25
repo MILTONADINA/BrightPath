@@ -29,7 +29,7 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
-import { useEnrollInActivity, useActivityParticipation } from '@/hooks/useActivities';
+import { useEnrollInActivity, useCompleteActivityParticipation } from '@/hooks/useActivities';
 import { useStudents } from '@/hooks/useStudents';
 import { useAcademicYears } from '@/hooks/useAcademicData';
 import { ErrorState } from '@/components/shared/ErrorState';
@@ -54,8 +54,9 @@ export function EnrollStudentDialog({
     const [role, setRole] = useState('');
 
     const enrollMutation = useEnrollInActivity();
-    const { data: students, isLoading: studentsLoading } = useStudents();
-    const participationQuery = useActivityParticipation(activityId);
+    const studentsQuery = useStudents();
+    const { data: students, isLoading: studentsLoading } = studentsQuery;
+    const participationQuery = useCompleteActivityParticipation(activityId);
     const academicYearsQuery = useAcademicYears();
     const { data: existingParticipation } = participationQuery;
     const { data: academicYears } = academicYearsQuery;
@@ -193,14 +194,18 @@ export function EnrollStudentDialog({
                                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
                                         <CircularProgress size={24} sx={{ color: 'text.secondary' }} />
                                     </Box>
-                                ) : participationQuery.error || academicYearsQuery.error || !currentAcademicYearId ? (
+                                ) : studentsQuery.error || participationQuery.error || academicYearsQuery.error || !currentAcademicYearId ? (
                                     <ErrorState
-                                        error={participationQuery.error || academicYearsQuery.error}
+                                        error={studentsQuery.error || participationQuery.error || academicYearsQuery.error}
                                         title="Enrollment eligibility unavailable"
-                                        message={!participationQuery.error && !academicYearsQuery.error && !currentAcademicYearId
+                                        message={!studentsQuery.error && !participationQuery.error && !academicYearsQuery.error && !currentAcademicYearId
                                             ? "No current academic year is configured."
                                             : undefined}
-                                        retry={() => void Promise.all([participationQuery.refetch(), academicYearsQuery.refetch()])}
+                                        retry={() => void Promise.all([
+                                            studentsQuery.refetch(),
+                                            participationQuery.refetch(),
+                                            academicYearsQuery.refetch(),
+                                        ])}
                                     />
                                 ) : filteredStudents.length === 0 ? (
                                     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'text.secondary' }}>

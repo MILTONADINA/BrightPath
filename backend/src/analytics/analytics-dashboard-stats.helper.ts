@@ -5,6 +5,10 @@ import {
   dashboardInvitationOrganizationWhere,
   dashboardOrganizationWhere,
   resolveAnalyticsDashboardScope,
+  dashboardRoleScopeAttendanceWhere,
+  dashboardRoleScopeGradeWhere,
+  dashboardRoleScopeInvitationWhere,
+  dashboardRoleScopeOrganizationWhere,
 } from './analytics-dashboard-scope.helper';
 import {
   analyticsInvoiceCurrencyScope,
@@ -12,18 +16,27 @@ import {
   exactCollectionRate,
 } from './analytics-finance-scope.helper';
 import { FINANCE_VIEW_ROLES } from './dashboard-stats-roles';
+import {
+  roleRowsAuthorizingCapabilities,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
+import { AnalyticsAccessContext } from './analytics-access-scope.helper';
 
 /** School-scoped dashboard aggregate derived only from authenticated context. */
 export async function getScopedDashboardStats(
   prisma: PrismaService,
   userId: string,
   roles: string[] = [],
+  context?: AnalyticsAccessContext,
 ) {
-  const { tenantId, organizationId } = await resolveAnalyticsDashboardScope(
-    prisma,
-    userId,
-  );
-  const organizationWhere = dashboardOrganizationWhere(organizationId);
+  const legacyScope = context
+    ? null
+    : await resolveAnalyticsDashboardScope(prisma, userId);
+  const tenantId = context?.tenantId ?? legacyScope?.tenantId ?? '';
+  const organizationId = legacyScope?.organizationId ?? null;
+  const organizationWhere = context
+    ? dashboardRoleScopeOrganizationWhere(context.organizationScope)
+    : dashboardOrganizationWhere(organizationId);
   const [
     totalStudents,
     activeStudents,
@@ -52,7 +65,9 @@ export async function getScopedDashboardStats(
       where: {
         tenant_id: tenantId,
         status: 'pending',
-        ...dashboardInvitationOrganizationWhere(organizationId),
+        ...(context
+          ? dashboardRoleScopeInvitationWhere(context.organizationScope)
+          : dashboardInvitationOrganizationWhere(organizationId)),
       },
     }),
   ]);
@@ -62,7 +77,9 @@ export async function getScopedDashboardStats(
   const attendanceWhere = {
     tenant_id: tenantId,
     created_at: { gte: thirtyDaysAgo },
-    ...dashboardAttendanceOrganizationWhere(organizationId),
+    ...(context
+      ? dashboardRoleScopeAttendanceWhere(context.organizationScope)
+      : dashboardAttendanceOrganizationWhere(organizationId)),
   };
   const [attendanceStats, presentStats] = await Promise.all([
     prisma.attendance_entries.aggregate({
@@ -82,23 +99,37 @@ export async function getScopedDashboardStats(
     prisma,
     tenantId,
   );
+  const financeRows = context
+    ? roleRowsAuthorizingCapabilities(
+        context.authorizedRoleRows,
+        FINANCE_VIEW_ROLES,
+      )
+    : [];
+  const canSeeFinance = context
+    ? financeRows.length > 0
+    : roles.some((role) => FINANCE_VIEW_ROLES.includes(role));
+  const financeOrganizationWhere = context
+    ? dashboardRoleScopeOrganizationWhere(scopeFromRoleRows(financeRows))
+    : organizationWhere;
   const invoiceStats = await prisma.invoices.aggregate({
     where: {
       tenant_id: tenantId,
       status: { not: 'cancelled' },
       deleted_at: null,
-      ...organizationWhere,
+      ...financeOrganizationWhere,
       ...currencyWhere,
     },
     _sum: { total_amount: true, amount_paid: true },
   });
-  const totalInvoiced = analyticsMoneyDecimal(invoiceStats._sum.total_amount);
-  const totalCollected = analyticsMoneyDecimal(invoiceStats._sum.amount_paid);
+  const totalInvoiced = analyticsMoneyDecimal(invoiceStats._sum?.total_amount);
+  const totalCollected = analyticsMoneyDecimal(invoiceStats._sum?.amount_paid);
 
   const gradeWhere = {
     tenant_id: tenantId,
     deleted_at: null,
-    ...dashboardGradeOrganizationWhere(organizationId),
+    ...(context
+      ? dashboardRoleScopeGradeWhere(context.organizationScope)
+      : dashboardGradeOrganizationWhere(organizationId)),
   };
   const [gradedCount, passedCount] = await Promise.all([
     prisma.grades.count({
@@ -110,8 +141,6 @@ export async function getScopedDashboardStats(
   ]);
   const passRate =
     gradedCount > 0 ? Math.round((passedCount / gradedCount) * 100) : 0;
-  const canSeeFinance = roles.some((role) => FINANCE_VIEW_ROLES.includes(role));
-
   return {
     totalStudents,
     activeStudents,

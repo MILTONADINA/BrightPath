@@ -14,8 +14,6 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
-import { useQuery } from "@tanstack/react-query";
-import { backendApi } from "@/lib/backend-api";
 import { exportPayments } from "@/lib/exportUtils";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -23,7 +21,7 @@ import axios from "axios";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@mui/material";
 import { exportSchema } from "./paymentExportSchema";
-import { fetchInvoiceRows } from "@/lib/api/financial/invoice-list-pages";
+import { fetchPaymentsForExport } from "@/lib/api/financial";
 
 interface PaymentExportDialogProps {
   open: boolean;
@@ -33,21 +31,11 @@ interface PaymentExportDialogProps {
 export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogProps) {
   const [startDate, setStartDate] = useState<Date>();
   const [endDate, setEndDate] = useState<Date>();
-  const [selectedClass, setSelectedClass] = useState<string>("all");
   const [selectedStatus, setSelectedStatus] = useState<string>("all");
   const [selectedMethod, setSelectedMethod] = useState<string>("all");
   const [includeStudentDetails, setIncludeStudentDetails] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
-
-  // Fetch classes for filter
-  const { data: classes } = useQuery({
-    queryKey: ["classes-for-filter"],
-    queryFn: async () => {
-      const response = await backendApi.get('/exams/completeness/class-sections');
-      return response.data || [];
-    },
-  });
 
   const handleExport = async () => {
     setValidationError(null);
@@ -58,24 +46,22 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
       const validated = exportSchema.parse({
         startDate,
         endDate,
-        classId: selectedClass !== "all" ? selectedClass : undefined,
         status: selectedStatus !== "all" ? selectedStatus : undefined,
         method: selectedMethod !== "all" ? selectedMethod : undefined,
       });
 
-      // Fetch payments via API
-      const params = new URLSearchParams();
-      if (validated.startDate) params.append('start_date', validated.startDate.toISOString());
+      let endDateIso: string | undefined;
       if (validated.endDate) {
         const endOfDay = new Date(validated.endDate);
         endOfDay.setHours(23, 59, 59, 999);
-        params.append('end_date', endOfDay.toISOString());
+        endDateIso = endOfDay.toISOString();
       }
-      if (validated.status) params.append('status', validated.status);
-      if (validated.method) params.append('method', validated.method);
-      
-      const paymentsResponse = await backendApi.get(`/finance/payments?${params.toString()}`);
-      const payments = paymentsResponse.data;
+      const payments = await fetchPaymentsForExport({
+        fromDate: validated.startDate?.toISOString(),
+        toDate: endDateIso,
+        status: validated.status,
+        method: validated.method,
+      });
 
       if (!payments || payments.length === 0) {
         toast.error("No payments found with the selected filters");
@@ -83,50 +69,21 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
         return;
       }
 
-      // Filter by class if selected (requires checking through invoice relationship)
-      let filteredPayments = payments;
-      if (validated.classId) {
-        const enrollmentsResponse = await backendApi.get('/student-enrollments', {
-          params: { class_section_id: validated.classId }
-        });
-        const enrollments = enrollmentsResponse.data || [];
-
-        const studentIds = new Set((enrollments).map((e: { student_id: string }) => e.student_id));
-
-        // Get invoices for these students
-        const relatedInvoices = (await fetchInvoiceRows()).filter(
-          (inv: { student_id?: string }) => inv.student_id && studentIds.has(inv.student_id)
-        );
-
-        const invoiceIds = new Set((relatedInvoices).map((inv: { id: string }) => inv.id));
-        filteredPayments = payments.filter((p: { invoice_id?: string }) => p.invoice_id && invoiceIds.has(p.invoice_id));
-      }
-
-      if (filteredPayments.length === 0) {
-        toast.error("No payments found with the selected filters");
-        setIsExporting(false);
-        return;
-      }
-
       // Export with or without student details based on checkbox
       const exportData = includeStudentDetails
-        ? filteredPayments
-        : filteredPayments.map(p => ({
+        ? payments
+        : payments.map(p => ({
             ...p,
-            invoices: p.invoices ? {
-              ...p.invoices,
-              students: undefined
-            } : null
+            students: undefined,
           }));
 
-      exportPayments(exportData);
-      toast.success(`Exported ${filteredPayments.length} payment(s)`);
+      await exportPayments(exportData);
+      toast.success(`Exported ${payments.length} payment(s)`);
       onOpenChange(false);
 
       // Reset filters
       setStartDate(undefined);
       setEndDate(undefined);
-      setSelectedClass("all");
       setSelectedStatus("all");
       setSelectedMethod("all");
     } catch (error) {
@@ -138,7 +95,7 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
           (axios.isAxiosError(error) &&
             (error.response?.data as { message?: string } | undefined)
               ?.message) ||
-          "Failed to export payments";
+          (error instanceof Error ? error.message : "Failed to export payments");
         toast.error(message);
       }
     } finally {
@@ -213,24 +170,6 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
             )}
           </Box>
 
-          {/* Class/Grade Filter */}
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label>Class/Grade</Label>
-            <Select value={selectedClass} onValueChange={setSelectedClass}>
-              <SelectTrigger>
-                <SelectValue placeholder="All classes" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All Classes</SelectItem>
-                {classes?.map((cls) => (
-                  <SelectItem key={cls.id} value={cls.id}>
-                    {cls.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </Box>
-
           {/* Payment Status Filter */}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Payment Status</Label>
@@ -275,12 +214,12 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
                 checked={includeStudentDetails}
                 onCheckedChange={(checked) => setIncludeStudentDetails(checked as boolean)}
               />
-              <label
+              <Label
                 htmlFor="include-student-details"
                 sx={{ fontSize: '0.875rem', fontWeight: 500, lineHeight: 1 }}
               >
-                Include student details (name, admission number, contact)
-              </label>
+                Include student name and admission number
+              </Label>
             </Box>
           </Box>
         </Box>

@@ -175,7 +175,7 @@ Widget _buildBody({
     child: MaterialApp(
       home: Scaffold(
         body: AttendanceMarkingBody(
-          classId: 'cls-1',
+          classId: '44444444-4444-4444-8444-444444444444',
           className: 'Grade 5A',
           studentCount: 2,
           onSaved: onSaved,
@@ -340,7 +340,7 @@ void main() {
           entityId: 'attendance-1',
           tenantId: 'tenant-1',
           data: {
-            'class_id': 'cls-1',
+            'class_id': '44444444-4444-4444-8444-444444444444',
             'date': '2026-08-21',
           },
         ),
@@ -393,7 +393,10 @@ void main() {
         table: 'attendance_records',
         entityId: 'attendance-1',
         tenantId: 'tenant-1',
-        data: {'class_id': 'cls-1', 'date': '2026-08-21'},
+        data: {
+          'class_id': '44444444-4444-4444-8444-444444444444',
+          'date': '2026-08-21',
+        },
       );
 
       // The failure must still reach the conflict sheet, so the queued write
@@ -473,7 +476,9 @@ void main() {
       // Online save → two bulk posts (present + absent), no offline queue.
       expect(api.posts, isNotEmpty);
       expect(
-        api.posts.every((p) => p.path == '/attendance/records/bulk'),
+        api.posts.every(
+          (p) => p.path == '/sync/record/attendance_records',
+        ),
         isTrue,
       );
       // onSaved fired with 1 present, 1 absent.

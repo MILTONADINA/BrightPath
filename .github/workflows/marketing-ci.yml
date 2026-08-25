@@ -50,13 +50,13 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Typecheck
-        run: pnpm --filter marketing typecheck
+        run: pnpm --filter marketing --fail-if-no-match exec tsc --noEmit
 
       - name: Lint (zero warnings)
         # Audit finding F-071: marketing previously had no lint gate, so the
         # platform-wide "zero-warning lint on all surfaces" rule was
         # unenforceable here. eslint flat config lives in apps/marketing.
-        run: pnpm --filter marketing lint:ci
+        run: pnpm --filter marketing --fail-if-no-match exec eslint "src/**/*.{ts,tsx}" --max-warnings=0
 
       - name: Build
         # `next build` runs tsc-level checks again, but typecheck above gives a

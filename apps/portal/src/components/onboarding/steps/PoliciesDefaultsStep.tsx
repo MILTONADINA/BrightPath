@@ -5,7 +5,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useToast } from "@/hooks/useToast";
 import { setupGradingSystems } from "@/lib/api/grades";
-import { updateMyOnboardingState } from "@/lib/api/onboarding";
 import {
   Card,
   CardContent,
@@ -20,9 +19,6 @@ import { Box } from "@mui/material";
 import { prodConsole } from "@/lib/production-logger";
 import {
   GradingTabPanel,
-  AttendanceTabPanel,
-  FeesTabPanel,
-  NotificationsTabPanel,
 } from "./PoliciesTabPanels";
 
 const policiesSchema = z.object({
@@ -68,16 +64,11 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
           is_default: index === 0,
         })),
       };
-      const metadataUpdate = { policies: data };
-
-      await Promise.all([
-        setupGradingSystems(gradingSystemsInput),
-        updateMyOnboardingState({ metadata: metadataUpdate }),
-      ]);
+      await setupGradingSystems(gradingSystemsInput);
 
       toast({
         title: "Success",
-        description: `Policies saved successfully. ${data.gradingSystems.length} grading ${data.gradingSystems.length === 1 ? 'system' : 'systems'} activated.`,
+        description: `${data.gradingSystems.length} grading ${data.gradingSystems.length === 1 ? 'system' : 'systems'} activated. Other policy groups remain unchanged.`,
       });
       onNext();
     } catch (error: unknown) {
@@ -112,13 +103,13 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
               <GradingTabPanel form={form} formValues={formValues} />
             </TabsContent>
             <TabsContent value="attendance" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <AttendanceTabPanel form={form} formValues={formValues} />
+              <UnavailablePolicyPanel area="Attendance rules" />
             </TabsContent>
             <TabsContent value="fees" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <FeesTabPanel form={form} formValues={formValues} />
+              <UnavailablePolicyPanel area="Fee reminder schedules" />
             </TabsContent>
             <TabsContent value="notifications" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              <NotificationsTabPanel form={form} formValues={formValues} />
+              <UnavailablePolicyPanel area="Parent notification rules" />
             </TabsContent>
           </Tabs>
 
@@ -134,5 +125,13 @@ export function PoliciesDefaultsStep({ onNext, onSkip }: OnboardingStepProps) {
         </Box>
       </CardContent>
     </Card>
+  );
+}
+
+function UnavailablePolicyPanel({ area }: { area: string }) {
+  return (
+    <Box role="status" sx={{ p: 2, border: 1, borderColor: "divider", borderRadius: 1 }}>
+      {area} cannot be configured during onboarding yet. Existing organisation settings will not be changed.
+    </Box>
   );
 }

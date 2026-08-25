@@ -16,7 +16,7 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (val: number) => `KES ${val.toLocaleString()}`,
+  formatCurrency: (val: number, currency?: string) => `${currency ?? 'UNSET'} ${val.toLocaleString()}`,
   cn: (...args: any[]) => args.filter(Boolean).join(' '),
 }));
 
@@ -62,7 +62,7 @@ const mockTransaction = {
   amount: 5000,
   balance_after: 10000,
   reference_number: 'REF001',
-  bank_accounts: { name: 'Main Account' },
+  bank_accounts: { name: 'Main Account', currency: 'USD' },
 };
 
 describe('BankTransactionsTable', () => {
@@ -81,7 +81,7 @@ describe('BankTransactionsTable', () => {
   });
 
   it('renders transactions table with data', () => {
-    const { getByTestId } = wrap(
+    const { getByTestId, getByText } = wrap(
       <BankTransactionsTable
         transactions={[mockTransaction as any]}
         isLoading={false}
@@ -90,6 +90,7 @@ describe('BankTransactionsTable', () => {
       />
     );
     expect(getByTestId('table')).toBeTruthy();
+    expect(getByText(/USD 5,000/)).toBeTruthy();
   });
 
   it('renders export button', () => {

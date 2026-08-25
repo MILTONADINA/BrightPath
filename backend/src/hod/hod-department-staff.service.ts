@@ -20,13 +20,9 @@ import type {
   DelegationStaffOption,
   DepartmentStaffMember,
 } from './hod-analytics.types';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
 
-/**
- * HOD department-staff reads: staff-to-course assignments, delegate candidates,
- * and richer staff profile cards. Every query is tenant-scoped from the caller's
- * profile; a plain HOD is object-level confined to a department they head.
- * Split from HodAnalyticsService to keep both files under the 200-line cap.
- */
+/** Organization-authorized HOD department-staff reads. */
 @Injectable()
 export class HodDepartmentStaffService {
   constructor(private readonly prisma: PrismaService) {}
@@ -35,12 +31,14 @@ export class HodDepartmentStaffService {
     userId: string,
     departmentId: string,
     roles?: string[],
+    roleRows: readonly ActorRoleRow[] = [],
   ): Promise<DepartmentStaffAssignment[]> {
     const d = await resolveHeadedDepartment(
       this.prisma,
       userId,
       departmentId,
       roles,
+      roleRows,
     );
     if (!d) return [];
     const rows = await this.prisma.staff.findMany({
@@ -119,12 +117,14 @@ export class HodDepartmentStaffService {
     userId: string,
     departmentId: string,
     roles?: string[],
+    roleRows: readonly ActorRoleRow[] = [],
   ): Promise<DelegationStaffOption[]> {
     const d = await resolveHeadedDepartment(
       this.prisma,
       userId,
       departmentId,
       roles,
+      roleRows,
     );
     if (!d) return [];
     const rows = await this.prisma.staff.findMany({
@@ -149,12 +149,14 @@ export class HodDepartmentStaffService {
     userId: string,
     departmentId: string,
     roles?: string[],
+    roleRows: readonly ActorRoleRow[] = [],
   ): Promise<DepartmentStaffMember[]> {
     const d = await resolveHeadedDepartment(
       this.prisma,
       userId,
       departmentId,
       roles,
+      roleRows,
     );
     if (!d) return [];
     const rows = await this.prisma.staff.findMany({

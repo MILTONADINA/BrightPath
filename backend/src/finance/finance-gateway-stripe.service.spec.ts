@@ -28,10 +28,12 @@ describe('FinanceGatewayStripeService', () => {
           amount_paid: 0,
           currency: 'KES',
           status: 'pending',
+          organization_id: 'school-1',
         }),
       },
       payments: {
         create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         // R77-02 idempotency dup-check; null => no in-flight pending row.
         findFirst: jest.fn().mockResolvedValue(null),
       },
@@ -58,6 +60,14 @@ describe('FinanceGatewayStripeService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([]),
       },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          status: 'pending',
+          total_amount: '999999999999.00',
+          amount_paid: '0.00',
+        },
+      ]),
+      $transaction: jest.fn((work: (tx: unknown) => unknown) => work(prisma)),
     };
     // R7-02: the initiator MUST read the DECRYPTED config via getForCharge(),
     // not the redacted client-facing get() (which strips secret_key et al.).
@@ -103,11 +113,16 @@ describe('FinanceGatewayStripeService', () => {
     // update silently no-ops.
     expect(decodeURIComponent(body)).toContain('metadata[invoice_id]=inv-1');
     expect(body).not.toContain('invoiceId');
+    expect(prisma.payments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ organization_id: 'school-1' }),
+      }),
+    );
     expect(prisma.idempotency_keys.deleteMany).not.toHaveBeenCalled();
   });
 
   it('persists the authoritative invoice currency on the pending Stripe row', async () => {
-    prisma.invoices.findFirst.mockResolvedValueOnce({
+    prisma.invoices.findFirst.mockResolvedValue({
       student_id: 's-1',
       total_amount: 1000,
       amount_paid: 0,
@@ -138,7 +153,7 @@ describe('FinanceGatewayStripeService', () => {
    * invoice, here.
    */
   it('returns the invoice currency so the confirmation UI can label the charge', async () => {
-    prisma.invoices.findFirst.mockResolvedValueOnce({
+    prisma.invoices.findFirst.mockResolvedValue({
       student_id: 's-1',
       total_amount: 1000,
       amount_paid: 0,
@@ -170,7 +185,7 @@ describe('FinanceGatewayStripeService', () => {
   });
 
   it('charges exactly 50,000 UGX at Stripe while persisting 50,000 UGX in the ledger', async () => {
-    prisma.invoices.findFirst.mockResolvedValueOnce({
+    prisma.invoices.findFirst.mockResolvedValue({
       student_id: 'student-ugx-50000',
       total_amount: '50000.00',
       amount_paid: '0.00',
@@ -280,6 +295,68 @@ describe('FinanceGatewayStripeService', () => {
     });
     expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
+  });
+
+  it('reuses a retryable failed Stripe intent instead of creating a second charge', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+    });
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      id: 'pay-failed',
+      payment_reference: 'pi-retryable',
+    });
+    mockedAxios.get.mockResolvedValueOnce({
+      data: {
+        id: 'pi-retryable',
+        client_secret: 'cs-retryable',
+        status: 'requires_payment_method',
+      },
+    } as any);
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).resolves.toMatchObject({
+      paymentId: 'pay-failed',
+      paymentIntentId: 'pi-retryable',
+      clientSecret: 'cs-retryable',
+    });
+    expect(prisma.payments.findFirst.mock.calls[0][0].where.status).toEqual({
+      in: ['pending', 'failed'],
+    });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  it('creates a replacement only after Stripe cancellation closes the local attempt', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+    });
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      id: 'pay-cancelled-provider',
+      payment_reference: 'pi-cancelled-provider',
+    });
+    mockedAxios.get.mockResolvedValueOnce({
+      data: { id: 'pi-cancelled-provider', status: 'canceled' },
+    } as any);
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { id: 'pi-replacement', client_secret: 'cs-replacement' },
+    } as any);
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).resolves.toMatchObject({ paymentIntentId: 'pi-replacement' });
+    expect(prisma.payments.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: 'pay-cancelled-provider' }),
+        data: expect.objectContaining({ status: 'cancelled' }),
+      }),
+    );
+    expect(prisma.payments.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
+      mockedAxios.post.mock.invocationCallOrder[0],
+    );
   });
 
   it('R7-02: reads the DECRYPTED secret via getForCharge() and sends it as the Bearer token (not Bearer undefined)', async () => {
@@ -458,6 +535,23 @@ describe('FinanceGatewayStripeService', () => {
     prisma.guardians.findFirst.mockResolvedValueOnce(null);
     await expect(
       service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 50 }),
+    ).rejects.toThrow(/your own children/i);
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('checks foreign-family authority before revealing an over-balance amount', async () => {
+    gateways.getForCharge.mockResolvedValueOnce({
+      secret_key: 'sk',
+      publishable_key: 'pk_test_tenant',
+      is_enabled: true,
+    });
+    prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
+    prisma.students.findFirst.mockResolvedValueOnce(null);
+    prisma.guardians.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      service.createStripeIntent(U, { invoiceId: 'inv-1', amount: 5000 }),
     ).rejects.toThrow(/your own children/i);
     expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();

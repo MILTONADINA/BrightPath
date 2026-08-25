@@ -10,6 +10,7 @@ import MuiDialogTitle from "@mui/material/DialogTitle";
 import MuiDialogActions from "@mui/material/DialogActions";
 import Typography from "@mui/material/Typography";
 import Box from "@mui/material/Box";
+import type { SxProps, Theme } from "@mui/material/styles";
 import { DialogContext } from "./dialog-context";
 
 export { DialogContext } from "./dialog-context";
@@ -111,6 +112,7 @@ export interface DialogContentProps {
   maxWidth?: "xs" | "sm" | "md" | "lg" | "xl" | false;
   /** MUI Dialog fullWidth */
   fullWidth?: boolean;
+  sx?: SxProps<Theme>;
 }
 
 export const DialogContent = ({

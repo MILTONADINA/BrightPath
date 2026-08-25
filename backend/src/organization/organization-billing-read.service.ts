@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PLATFORM_DEFAULT_CURRENCY } from '../finance/currency-default';
 import { Prisma } from '@prisma/client';
+import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 export interface InvoiceRecord {
   id: string;
@@ -78,6 +79,7 @@ export class OrganizationBillingReadService {
       where: { tenant_id: tenantId },
       orderBy: { created_at: 'desc' },
       take: 1000,
+      omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
     });
     return rows.map((r) => ({
       id: r.id,

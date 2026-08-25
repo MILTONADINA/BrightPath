@@ -225,6 +225,16 @@ describe('Tertiary Exams API', () => {
   // ============================================================================
 
   describe('error propagation', () => {
+    it('propagates a 404 from an implemented exam read instead of fabricating empty data', async () => {
+      const notFound = Object.assign(new Error('Not Found'), {
+        isAxiosError: true,
+        response: { status: 404 },
+      });
+      mockGet.mockRejectedValue(notFound);
+      await expect(fetchExamPeriods()).rejects.toThrow('Not Found');
+      await expect(fetchTertiaryExamTimetable()).rejects.toThrow('Not Found');
+    });
+
     it('propagates API errors from fetch', async () => {
       mockGet.mockRejectedValue(new Error('Forbidden'));
       await expect(fetchExamPeriods()).rejects.toThrow('Forbidden');

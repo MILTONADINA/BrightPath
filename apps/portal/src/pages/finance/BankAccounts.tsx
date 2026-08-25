@@ -21,7 +21,10 @@ import {
 } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { formatCurrency } from "@/lib/utils";
+import {
+  formatStoredFeeMoney,
+  resolveFeeAggregateCurrency,
+} from "@/lib/fee-currency";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { format } from "date-fns";
 import { toast } from "sonner";
@@ -30,14 +33,23 @@ import {
   useBankAccounts,
   useBankTransactions,
   useSyncBankAccount,
+  type BankAccount,
 } from "@/hooks/useBankAccounts";
-import type { BankTransaction } from "@/types/database";
 import { BankAccountDetailsDialog } from "@/components/finance/BankAccountDetailsDialog";
 import { ConnectBankAccountDialog } from "@/components/finance/ConnectBankAccountDialog";
 
 import Box from "@mui/material/Box";
 import { BankAccountsStatsCards } from "./BankAccountsStatsCards";
 import { BankTransactionsTable } from "./BankTransactionsTable";
+import { negateExactMoney, sumExactMoney } from "@/lib/exact-money";
+
+type DisplayBankAccount = Omit<BankAccount, "balance"> & {
+  balance?: string | null;
+  currency?: string | null;
+  is_active?: boolean;
+  last_sync_at?: string | null;
+  name?: string;
+};
 
 const BankAccounts = () => {
   useAuth();
@@ -49,27 +61,38 @@ const BankAccounts = () => {
   const { data: accounts, isLoading: isLoadingAccounts } = useBankAccounts();
   const { data: transactions, isLoading: isLoadingTransactions } = useBankTransactions(undefined, 20);
   const syncAllMutation = useSyncBankAccount();
+  const displayedAccounts = (accounts ?? []) as DisplayBankAccount[];
+  const balancesComplete = displayedAccounts.every((account) => account.balance != null);
 
-  const totalBalance = accounts?.reduce((sum, acc) => sum + (acc.balance || 0), 0) || 0;
-  const activeAccounts = accounts?.filter((acc) => acc.is_active) || [];
-  const unreconciledCount = transactions?.filter((txn: BankTransaction) => !txn.is_reconciled).length || 0;
+  const totalBalance = sumExactMoney(
+    displayedAccounts.map((account) => account.balance ?? "0.00"),
+    "bank account balance",
+  );
+  const totalBalanceCurrency = resolveFeeAggregateCurrency(displayedAccounts, balancesComplete);
+  const thisMonthCurrency = resolveFeeAggregateCurrency(displayedAccounts);
+  const activeAccounts = displayedAccounts.filter((acc) => acc.is_active);
+  const unreconciledCount = transactions?.filter((txn) => !txn.is_reconciled).length || 0;
 
   // Calculate this month's net change
   const thisMonthChange = transactions
-    ?.filter((txn: BankTransaction) => {
+    ?.filter((txn) => {
       if (!txn.transaction_date) return false;
       const txnDate = new Date(txn.transaction_date);
       const now = new Date();
       return txnDate.getMonth() === now.getMonth() && txnDate.getFullYear() === now.getFullYear();
     })
-    .reduce((sum: number, txn: BankTransaction) => {
-      const amount = txn.amount || 0;
-      return sum + (txn.type === "credit" ? amount : -amount);
-    }, 0) || 0;
+    .reduce(
+      (sum, txn) =>
+        sumExactMoney(
+          [sum, txn.type === "credit" ? txn.amount : negateExactMoney(txn.amount)],
+          "bank transaction amount",
+        ),
+      "0.00",
+    ) ?? "0.00";
 
   const handleRefresh = () => {
-    if (accounts && accounts.length > 0) {
-      const activeAccount = accounts.find((acc) => acc.is_active);
+    if (displayedAccounts.length > 0) {
+      const activeAccount = displayedAccounts.find((acc) => acc.is_active);
       if (activeAccount) syncAllMutation.mutate(activeAccount.id);
     } else {
       toast.info("No accounts to sync. Add a bank account first.");
@@ -90,14 +113,14 @@ const BankAccounts = () => {
     try {
       const timestamp = new Date().toISOString().split("T")[0];
       const filename = `bank_transactions_${timestamp}`;
-      const exportData = transactions.map((txn: BankTransaction) => ({
+      const exportData = transactions.map((txn) => ({
         Date: txn.transaction_date ? format(new Date(txn.transaction_date), "yyyy-MM-dd HH:mm") : "N/A",
         Account: txn.bank_accounts?.name || "N/A",
         Bank: txn.bank_accounts?.bank_name || "N/A",
         Description: txn.description || "N/A",
         Type: txn.type || "N/A",
-        Amount: txn.amount || 0,
-        "Balance After": txn.balance_after || 0,
+        Amount: txn.amount ?? "0.00",
+        "Balance After": txn.balance_after ?? "0.00",
         "Reference Number": txn.reference_number || "N/A",
         Category: txn.category || "N/A",
         Reconciled: txn.is_reconciled ? "Yes" : "No",
@@ -151,9 +174,11 @@ const BankAccounts = () => {
 
       <BankAccountsStatsCards
         totalBalance={totalBalance}
-        accountCount={accounts?.length || 0}
+        accountCount={displayedAccounts.length}
         activeAccountsCount={activeAccounts.length}
         thisMonthChange={thisMonthChange}
+        totalBalanceCurrency={totalBalanceCurrency}
+        thisMonthCurrency={thisMonthCurrency}
         unreconciledCount={unreconciledCount}
       />
 
@@ -170,7 +195,7 @@ const BankAccounts = () => {
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
               <LoadingSpinner />
             </Box>
-          ) : accounts && accounts.length > 0 ? (
+          ) : displayedAccounts.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -184,7 +209,7 @@ const BankAccounts = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {accounts.map((account) => (
+                {displayedAccounts.map((account) => (
                   <TableRow key={account.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{account.name || "N/A"}</TableCell>
                     <TableCell>{account.bank_name || "N/A"}</TableCell>
@@ -192,7 +217,7 @@ const BankAccounts = () => {
                       •••• {account.account_number?.slice(-4) || "N/A"}
                     </TableCell>
                     <TableCell sx={{ textAlign: 'right', fontWeight: 600 }}>
-                      {formatCurrency(account.balance || 0, account.currency || "KES")}
+                      {formatStoredFeeMoney(account.balance, account.currency)}
                     </TableCell>
                     <TableCell>
                       <Badge variant={account.is_active ? "default" : "secondary"}>

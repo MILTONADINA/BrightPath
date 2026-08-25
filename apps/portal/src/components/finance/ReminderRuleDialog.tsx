@@ -25,6 +25,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import type { NewRuleData } from "@/hooks/useFeeRemindersData";
+import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 
 interface ReminderRuleDialogProps {
   open: boolean;
@@ -110,7 +111,9 @@ export function ReminderRuleDialog({
               <SelectContent>
                 <SelectItem value="sms">SMS</SelectItem>
                 <SelectItem value="email">Email</SelectItem>
-                <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                <SelectItem value="whatsapp" disabled={!WHATSAPP_CAPABILITY.available}>
+                  WhatsApp (Unavailable)
+                </SelectItem>
               </SelectContent>
             </Select>
           </Box>

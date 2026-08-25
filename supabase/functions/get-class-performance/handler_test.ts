@@ -13,8 +13,12 @@ function query(result: QueryResult) {
       "select",
       "eq",
       "is",
+      "gt",
       "in",
+      "lte",
+      "or",
       "order",
+      "limit",
       "range",
       "maybeSingle",
     ]
@@ -29,7 +33,8 @@ function query(result: QueryResult) {
 function clientFor(results: Record<string, QueryResult[]>) {
   return {
     from: (table: string) => {
-      const result = results[table]?.shift();
+      const queue = results[table];
+      const result = queue?.length === 1 ? queue[0] : queue?.shift();
       if (!result) throw new Error(`Unexpected table read: ${table}`);
       return query(result);
     },
@@ -67,12 +72,15 @@ function handler(results: Record<string, QueryResult[]>) {
 }
 
 const enrollment = {
+  id: "enrollment-tagged",
   student_id: "student-tagged",
   students: { id: "student-tagged", profile_id: "profile-tagged" },
 };
 const grade = {
+  id: "grade-tagged",
   percentage: "87.5",
   marks_obtained: "35",
+  max_marks: 40,
   student_id: "student-tagged",
   assessment_id: "assessment-tagged",
 };
@@ -128,8 +136,8 @@ Deno.test("genuinely empty class still returns exact zero performance", async ()
       totalStudents: 0,
       avgScore: "0.0",
       passRate: "0.0",
-      highestScore: 0,
-      lowestScore: 100,
+      highestScore: null,
+      lowestScore: null,
       grades: [],
       students: [],
       profileMap: {},
@@ -168,6 +176,7 @@ Deno.test("fully enriched performance preserves tagged rows and statistics", asy
         id: "assessment-tagged",
         name: "Tagged Midterm",
         term_id: "term-tagged",
+        max_marks: 40,
       }],
       error: null,
     }],

@@ -9,7 +9,7 @@ import {
 const SUBSCRIPTION = {
   id: "sub-payment-1",
   invoice_id: "invoice-1",
-  amount: 5000,
+  amount: "5000.00",
   tenant_id: "tenant-1",
 };
 
@@ -54,7 +54,7 @@ function failedAtomicSettlementClient(result: {
   error: unknown;
 }) {
   return {
-    rpc() {
+    settleMobileMoney() {
       return Promise.resolve(result);
     },
     from(_table: string) {

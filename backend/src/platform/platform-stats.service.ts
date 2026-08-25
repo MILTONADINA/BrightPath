@@ -75,9 +75,10 @@ export class PlatformStatsService {
     startDate?: string,
     endDate?: string,
   ): Promise<ConvertedRevenue> {
+    const now = new Date();
     const gte =
       toValidDate(startDate, 'startDate') ??
-      new Date(new Date().getFullYear(), 0, 1);
+      new Date(Date.UTC(now.getUTCFullYear(), 0, 1));
     const lte = toValidDate(endDate, 'endDate') ?? new Date();
     return this.fx.paymentRevenue({
       status: 'completed',
@@ -105,8 +106,10 @@ export class PlatformStatsService {
       total_revenue_unconverted_currencies: revenue.unconvertedCurrencies,
       mrr,
       arr: Math.round(mrr * 12 * 100) / 100,
-      churn_rate: 0,
-      growth_rate: 0,
+      // This endpoint has no comparable-period aggregate. `null` is the
+      // truthful contract until churn/growth are measured canonically.
+      churn_rate: null,
+      growth_rate: null,
     };
   }
 

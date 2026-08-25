@@ -126,21 +126,21 @@ export interface FeeCollectionAnalytics {
 
 export interface StudentEngagement {
   attendance: {
-    score: number;
-    change: number;
-    trend: "up" | "down" | "stable";
+    score: number | null;
+    change: number | null;
+    trend: "up" | "down" | "stable" | null;
     description: string;
   };
   submissions: {
-    score: number;
-    change: number;
-    trend: "up" | "down" | "stable";
+    score: number | null;
+    change: number | null;
+    trend: "up" | "down" | "stable" | null;
     description: string;
   };
   participation: {
-    score: number;
-    change: number;
-    trend: "up" | "down" | "stable";
+    score: number | null;
+    change: number | null;
+    trend: "up" | "down" | "stable" | null;
     description: string;
   };
 }

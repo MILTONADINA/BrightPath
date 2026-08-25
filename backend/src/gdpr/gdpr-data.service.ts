@@ -7,6 +7,8 @@ import {
   readCompleteGdprRows,
 } from './gdpr-complete-read.helper';
 import { GDPR_PROFILE_EXPORT_SELECT } from './gdpr-export-selects';
+import type { GdprActorContext } from './gdpr-subject-organization.guard';
+import { resolveGdprExportStudentIds } from './gdpr-export-subject.helper';
 
 @Injectable()
 export class GdprDataService {
@@ -15,18 +17,21 @@ export class GdprDataService {
     private medicalEncryption: MedicalRecordsEncryptionService,
   ) {}
 
-  async requestDataExport(userId: string, format: string, tenantId: string) {
+  async requestDataExport(
+    userId: string,
+    format: string,
+    tenantId: string,
+    actor?: GdprActorContext,
+  ) {
     // Student-scoped tables key on students.id, not the profile/auth id —
     // resolve this profile's student rows so portability actually returns the
     // subject's enrollments/grades/attendance/medical data (previously empty).
-    const studentRecords = await this.prisma.students.findMany({
-      where: { profile_id: userId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-      // INV-TRUTH-004; prisma-scan-allow-unbounded: an identity's own current
-      // student rows are inherently bounded (~1). A fixed cap before the export
-      // fan-out could silently omit a subject row and every record beneath it.
-    });
-    const studentIds = studentRecords.map((s) => s.id);
+    const studentIds = await resolveGdprExportStudentIds(
+      this.prisma,
+      userId,
+      tenantId,
+      actor,
+    );
     const materializationBudget = newGdprMaterializationBudget();
 
     const [

@@ -28,6 +28,11 @@ describe('AssetsStoresService (R5-04)', () => {
     $executeRaw: executeRaw,
     $transaction: transaction,
     profiles: { findUnique },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'store_keeper', organization_id: null }]),
+    },
   };
 
   beforeEach(async () => {
@@ -39,6 +44,9 @@ describe('AssetsStoresService (R5-04)', () => {
     }).compile();
     service = module.get(AssetsStoresService);
     findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'store_keeper', organization_id: null },
+    ]);
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -162,13 +170,72 @@ describe('AssetsStoresService (R5-04)', () => {
   });
 
   it('listItems escapes LIKE metacharacters in the search term (no wildcard injection)', async () => {
-    queryRaw.mockResolvedValueOnce([]);
+    queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
     await service.listItems('user-1', '100%_a\\b');
     // The bound pattern must have %, _ and \ escaped so they match literally,
     // not as LIKE wildcards. Bare '%100%_a\b%' would match unintended rows.
     const bound = lastBound();
     expect(bound).toContain('%100\\%\\_a\\\\b%');
     expect(bound).not.toContain('%100%_a\\b%');
+  });
+
+  it('scopes school-store reads and fails closed on NULL attribution', async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'store_keeper', organization_id: 'school-a' },
+    ]);
+    queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
+
+    await service.listItems('user-1');
+
+    const query = queryRaw.mock.calls.at(-1)![0];
+    expect(query.values).toContain('school-a');
+    expect(query.strings.join('')).toContain('organization_id IN');
+    expect(query.strings.join('')).not.toContain('organization_id IS NULL OR');
+  });
+
+  it('preserves tenant-wide store authority without an organization filter', async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'store_keeper', organization_id: null },
+    ]);
+    queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([{ total: 0n }]);
+
+    await service.listItems('user-1');
+
+    const query = queryRaw.mock.calls.at(-1)![0];
+    expect(query.strings.join('')).not.toContain('organization_id IN');
+  });
+
+  it('returns stable page metadata and an offset that makes item 51 reachable', async () => {
+    const item51 = { id: 'i51', name: 'Zinc' };
+    queryRaw
+      .mockResolvedValueOnce([item51])
+      .mockResolvedValueOnce([{ total: 51n }]);
+
+    const result = await service.listItems('user-1', undefined, 50, 2);
+
+    expect(result).toEqual({
+      items: [item51],
+      meta: { page: 2, limit: 50, total: 51, hasMore: false },
+    });
+    expect(queryRaw.mock.calls[0][0].values).toEqual(
+      expect.arrayContaining([50, 50]),
+    );
+  });
+
+  it('excludes NULL and another school from a scoped store mutation', async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'store_keeper', organization_id: 'school-a' },
+    ]);
+    queryRaw.mockResolvedValueOnce([]);
+
+    await expect(
+      service.updateItemQuantity('user-1', 'item-school-b', 9),
+    ).rejects.toThrow(NotFoundException);
+
+    const query = queryRaw.mock.calls.at(-1)![0];
+    expect(query.values).toContain('school-a');
+    expect(query.strings.join('')).toContain('organization_id IN');
+    expect(query.strings.join('')).not.toContain('organization_id IS NULL OR');
   });
 
   it('listTransactions tenant-scopes the ledger and caps an oversized page', async () => {

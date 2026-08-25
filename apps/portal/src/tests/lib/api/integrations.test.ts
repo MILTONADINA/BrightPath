@@ -100,14 +100,18 @@ describe('Integrations API', () => {
 
       // Backend exposes a single upsert route (POST /settings/integrations/mpesa)
       // keyed by tenant; there is no per-id PATCH route, so existingId is ignored.
-      await saveMpesaSettings('tenant-1', {
-        shortcode: '174379',
-        consumer_key: 'key',
-        consumer_secret: 'secret',
-        passkey: 'passkey',
-        is_sandbox: false,
-        is_enabled: true,
-      }, 'existing-id');
+      await saveMpesaSettings(
+        'tenant-1',
+        {
+          shortcode: '174379',
+          consumer_key: 'key',
+          consumer_secret: 'secret',
+          passkey: 'passkey',
+          is_sandbox: false,
+          is_enabled: true,
+        },
+        'existing-id'
+      );
 
       expect(mockPatch).not.toHaveBeenCalled();
       expect(mockPost).toHaveBeenCalledWith('/settings/integrations/mpesa', {
@@ -215,6 +219,7 @@ describe('Integrations API', () => {
           bank_name: 'KCB',
           bank_code: 'Westlands',
           swift_code: 'KCBLKENX',
+          currency: 'USD',
           is_primary: true,
         },
       ];
@@ -231,14 +236,27 @@ describe('Integrations API', () => {
         account_number: '123456789',
         swift_code: 'KCBLKENX',
         branch_name: 'Westlands',
+        currency: 'USD',
         is_default: true,
       });
     });
 
     it('fetchBankAccountSettings picks the primary account when several exist', async () => {
       const rows = [
-        { id: 'a', account_name: 'Secondary', account_number: '111', bank_name: 'Equity', is_primary: false },
-        { id: 'b', account_name: 'Primary', account_number: '222', bank_name: 'KCB', is_primary: true },
+        {
+          id: 'a',
+          account_name: 'Secondary',
+          account_number: '111',
+          bank_name: 'Equity',
+          is_primary: false,
+        },
+        {
+          id: 'b',
+          account_name: 'Primary',
+          account_number: '222',
+          bank_name: 'KCB',
+          is_primary: true,
+        },
       ];
       mockGet.mockResolvedValue({ data: rows });
 
@@ -436,7 +454,9 @@ describe('Integrations API', () => {
 
     it('syncClassroomCourses posts courses', async () => {
       mockPost.mockResolvedValue({ data: {} });
-      const courses = [{ id: 'c1', name: 'Math 101', section: 'A', courseState: 'ACTIVE', enrollmentCode: 'XYZ' }];
+      const courses = [
+        { id: 'c1', name: 'Math 101', section: 'A', courseState: 'ACTIVE', enrollmentCode: 'XYZ' },
+      ];
 
       await syncClassroomCourses(courses, 'tenant-1');
       expect(mockPost).toHaveBeenCalledWith('/integrations/google-classroom/sync', { courses });
@@ -518,7 +538,7 @@ describe('Integrations API', () => {
 
     it('upsertSsoSettings fails closed without firing a dead 404 POST', async () => {
       await expect(
-        upsertSsoSettings({ tenant_id: 't1', provider_type: 'oauth', is_enabled: true }),
+        upsertSsoSettings({ tenant_id: 't1', provider_type: 'oauth', is_enabled: true })
       ).rejects.toThrow(/not available/i);
       expect(mockPost).not.toHaveBeenCalled();
     });
@@ -533,15 +553,17 @@ describe('Integrations API', () => {
 
     it('propagates post errors', async () => {
       mockPost.mockRejectedValue(new Error('Server error'));
-      await expect(saveBankAccountSettings({
-        bank_name: 'Test',
-        account_name: 'Test',
-        account_number: '123',
-        currency: 'KES',
-        country_code: 'KE',
-        is_active: true,
-        is_default: true,
-      })).rejects.toThrow('Server error');
+      await expect(
+        saveBankAccountSettings({
+          bank_name: 'Test',
+          account_name: 'Test',
+          account_number: '123',
+          currency: 'KES',
+          country_code: 'KE',
+          is_active: true,
+          is_default: true,
+        })
+      ).rejects.toThrow('Server error');
     });
   });
 });

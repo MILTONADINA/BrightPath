@@ -28,6 +28,7 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Ledger head: migrations at or before this timestamp are applied to prod. */
 export const APPLIED_THROUGH = '20260726140338';
+const MIN_APPLIED_MIGRATIONS = 140;
 
 export const OUTPUT = join(REPO, 'backend', 'prisma', 'applied-ddl.sql');
 
@@ -39,6 +40,13 @@ export function buildAppliedDdl() {
     // The baseline is already vendored under backend/prisma/migrations.
     .filter((f) => !f.includes('baseline'))
     .sort();
+
+  if (files.length < MIN_APPLIED_MIGRATIONS) {
+    throw new Error(
+      `refusing to vendor only ${files.length} applied migrations ` +
+        `(floor ${MIN_APPLIED_MIGRATIONS})`,
+    );
+  }
 
   const parts = [
     '-- GENERATED FILE — DO NOT EDIT BY HAND.',

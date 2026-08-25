@@ -1,7 +1,7 @@
-import {
-  type IdentifierLockStore,
-  reserveRateLimitedAction,
-} from "./identifier-rate-limit.ts";
+import { type IdentifierLockStore } from "./identifier-rate-limit.ts";
+import type { IdentifierSerializationResult } from "./identifier-serialization.ts";
+import { serializeIdentifierAction } from "./identifier-serialization.ts";
+import type { DecimalMoneyString } from "./exact-money.ts";
 
 const UNIQUE_VIOLATION = "23505";
 
@@ -15,7 +15,7 @@ export interface SubscriptionCollectionRow {
 export interface SubscriptionCollectionInsert {
   invoice_id: string;
   tenant_id: string;
-  amount: number | string;
+  amount: DecimalMoneyString;
   currency: string;
   payment_method: string;
   payment_reference: string;
@@ -40,7 +40,7 @@ export async function reserveSubscriptionCollection(options: {
   lockStore: IdentifierLockStore;
   tenantId: string;
   invoiceId: string;
-  amount: number | string;
+  amount: DecimalMoneyString;
   currency: string;
   paymentMethod: string;
   paymentReference: string;
@@ -55,9 +55,9 @@ export async function reserveSubscriptionCollection(options: {
   insertPending: (
     row: SubscriptionCollectionInsert,
   ) => PromiseLike<{ data: SubscriptionCollectionRow | null; error: DbError }>;
-}) {
+}): Promise<IdentifierSerializationResult<SubscriptionCollectionRow>> {
   try {
-    return await reserveRateLimitedAction({
+    return await serializeIdentifierAction({
       store: options.lockStore,
       namespace: "subscription-collection",
       identifier: `${options.tenantId}:${options.invoiceId}`,

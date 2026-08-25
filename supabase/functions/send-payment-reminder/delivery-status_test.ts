@@ -36,7 +36,7 @@ import {
   assertEquals,
   assertFalse,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { deliveryOutcomeFromInvoke } from "../process-fee-reminders/delivery-result.ts";
+import { deliveryOutcomeWithUncertainty } from "../process-fee-reminders/delivery-result.ts";
 
 const source = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
 /** index.ts with comment lines dropped, so prose can never satisfy a check. */
@@ -47,56 +47,55 @@ const code = source
   )
   .join("\n");
 
-/** The runtime's own `const delivered = …;` initialiser, verbatim. */
-function deliveredExpression(): string {
-  const match = /\bconst delivered\s*=\s*([\s\S]*?);\s*\n/.exec(code);
-  assert(
-    match,
-    "send-payment-reminder/index.ts must compute a `delivered` value",
-  );
-  return match![1];
-}
-
 // ── 1. SEMANTICS — the shared helper the runtime is required to use ──────────
 
-Deno.test("R8-33: provider 200 with success:false is NOT delivered", () => {
+Deno.test("R8-33: provider 200 with success:false is NOT delivered", async () => {
   // This is the precise defect: 2xx body, no transport error, success:false.
   assertEquals(
-    deliveryOutcomeFromInvoke({ data: { success: false }, error: null }),
-    "failed",
-  );
-});
-
-Deno.test("R8-33: a genuine provider success is delivered", () => {
-  assertEquals(
-    deliveryOutcomeFromInvoke({ data: { success: true }, error: null }),
-    "delivered",
-  );
-});
-
-Deno.test("R8-33: a transport/invoke error is failed", () => {
-  assertEquals(
-    deliveryOutcomeFromInvoke({
-      data: { success: true },
-      error: new Error("503"),
+    await deliveryOutcomeWithUncertainty({
+      data: { success: false },
+      error: null,
     }),
     "failed",
   );
 });
 
-Deno.test("REGRESSION: a 2xx body without provider acknowledgement is failed", () => {
-  assertEquals(deliveryOutcomeFromInvoke({ data: {}, error: null }), "failed");
+Deno.test("R8-33: a genuine provider success is delivered", async () => {
   assertEquals(
-    deliveryOutcomeFromInvoke({ data: null, error: null }),
+    await deliveryOutcomeWithUncertainty({
+      data: { success: true },
+      error: null,
+    }),
+    "delivered",
+  );
+});
+
+Deno.test("INV-CONC-002: a transport/invoke error is uncertain", async () => {
+  assertEquals(
+    await deliveryOutcomeWithUncertainty({
+      data: { success: true },
+      error: new Error("503"),
+    }),
+    "uncertain",
+  );
+});
+
+Deno.test("REGRESSION: a 2xx body without provider acknowledgement is failed", async () => {
+  assertEquals(
+    await deliveryOutcomeWithUncertainty({ data: {}, error: null }),
+    "failed",
+  );
+  assertEquals(
+    await deliveryOutcomeWithUncertainty({ data: null, error: null }),
     "failed",
   );
 });
 
-Deno.test("REGRESSION: an explicit simulation marker is never delivered", () => {
+Deno.test("REGRESSION: an explicit simulation marker is never delivered", async () => {
   // send-sms / send-whatsapp report an unconfigured provider this way; a
   // simulated send must not become a delivery/compliance record.
   assertEquals(
-    deliveryOutcomeFromInvoke({
+    await deliveryOutcomeWithUncertainty({
       data: { success: true, simulation: true },
       error: null,
     }),
@@ -114,29 +113,27 @@ Deno.test("WIRING: `delivered` is the canonical helper's verdict, not the transp
     "the delivery decision must come from the shared delivery-result helper",
   );
 
-  const expression = deliveredExpression();
   assert(
-    expression.includes("deliveryOutcomeFromInvoke("),
-    `\`delivered\` must be computed by deliveryOutcomeFromInvoke; found: ${expression}`,
+    code.includes("await deliveryOutcomeWithUncertainty("),
+    "the provider result must be interpreted by deliveryOutcomeWithUncertainty",
   );
   assert(
-    /===\s*["']delivered["']/.test(expression),
-    `\`delivered\` must test the helper's verdict against "delivered"; found: ${expression}`,
+    /const delivered\s*=\s*deliveryOutcome\s*===\s*["']delivered["']/.test(
+      code,
+    ),
+    "the success verdict must derive from the uncertainty-aware outcome",
   );
   assert(
-    /result\?\.data/.test(expression) && /result\?\.error/.test(expression),
-    `the helper must receive BOTH the provider body and the transport error; found: ${expression}`,
-  );
-  // The exact pre-fix shape: a bare transport-error test with no provider body.
-  assertFalse(
-    /^\s*!?\s*result\?\.error\s*$/.test(expression),
-    "a bare transport-error test logs provider rejections as sent (R8-33)",
+    /result\?\.data/.test(code) && /result\?\.error/.test(code),
+    "the helper must receive both the provider body and transport error",
   );
 });
 
 Deno.test("WIRING: both the audit row and the caller's answer derive from `delivered`", () => {
   assert(
-    /buildReminderLogPayload\(\{[\s\S]{0,400}\bdelivered,/.test(code),
+    /buildReminderLogPayload\(\{[\s\S]{0,400}\boutcome:\s*deliveryOutcome/.test(
+      code,
+    ),
     "the fee_reminder_logs row must be stamped from the provider outcome",
   );
   assert(
@@ -146,5 +143,11 @@ Deno.test("WIRING: both the audit row and the caller's answer derive from `deliv
   assertFalse(
     /status:\s*result\?\.error\s*\?/.test(code),
     "the persisted status must not be derived from the transport error",
+  );
+  assert(
+    /deliveryOutcome\s*===\s*["']uncertain["'][\s\S]{0,100}\?\s*409/.test(
+      code,
+    ),
+    "an uncertain provider result must return 409 in_doubt",
   );
 });

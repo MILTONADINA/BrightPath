@@ -210,11 +210,11 @@ export default function AdminDashboard() {
                     }}
                   >
                     <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                      {log.action}
+                      {log.event_type.replace(/_/g, " ")}
                     </Typography>
                     <Box sx={{ display: "flex", justifyContent: "space-between", mt: 0.25 }}>
                       <Typography variant="caption" color="text.secondary">
-                        {log.entity_type}
+                        {log.description || log.severity}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         {format(new Date(log.created_at), "MMM d, HH:mm")}

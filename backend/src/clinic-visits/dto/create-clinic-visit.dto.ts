@@ -133,14 +133,6 @@ export class CreateClinicVisitDto {
   @IsOptional()
   return_to_class?: boolean;
 
-  @ApiPropertyOptional({
-    description: 'Staff (user) UUID who attended',
-    format: 'uuid',
-  })
-  @IsUUID()
-  @IsOptional()
-  attended_by?: string;
-
   @ApiPropertyOptional({ description: 'Free-form notes' })
   @IsString()
   @IsOptional()

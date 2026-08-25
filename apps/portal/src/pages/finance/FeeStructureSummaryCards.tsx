@@ -5,13 +5,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 interface FeeStructureSummaryCardsProps {
   totalItems: number;
   activeCount: number;
-  totalAmount: number;
+  totalAmount: string;
   /**
    * The TENANT's formatter. `fee_structures` has no currency column, so its
    * amounts are in the tenant's own unit — the page used to print a "KES"
    * literal here, mislabelling every non-Kenyan school's fees.
    */
-  formatMoney: (amount: number) => string;
+  formatMoney: (amount: unknown) => string;
 }
 
 export function FeeStructureSummaryCards({

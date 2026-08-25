@@ -3,6 +3,8 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { ALUMNI_EMPLOYMENT_ORDER } from './alumni-employment-order';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { alumniStudentScopeWhere } from './alumni-organization-scope.helper';
 
 export interface AlumniListQuery {
   graduationYear?: number;
@@ -40,27 +42,50 @@ function decodeCursor(value: string): AlumniCursor {
 export async function listAlumniPage(
   prisma: PrismaService,
   tenantId: string,
+  scope: ActorOrganizationScope | undefined,
   query: AlumniListQuery = {},
 ) {
   const limit = query.limit ?? 50;
-  const where: Prisma.alumniWhereInput = { tenant_id: tenantId };
+  const where: Prisma.alumniWhereInput = {
+    tenant_id: tenantId,
+    ...alumniStudentScopeWhere(scope),
+  };
+  const and: Prisma.alumniWhereInput[] = [];
   if (query.graduationYear) where.graduation_year = query.graduationYear;
-  if (query.search) {
-    where.OR = [
-      { current_email: { contains: query.search, mode: 'insensitive' } },
-    ];
+  const searchTerms = query.search?.trim().split(/\s+/).filter(Boolean) ?? [];
+  for (const term of searchTerms) {
+    and.push({
+      OR: [
+        { current_email: { contains: term, mode: 'insensitive' } },
+        {
+          students: {
+            is: {
+              OR: [
+                { first_name: { contains: term, mode: 'insensitive' } },
+                { last_name: { contains: term, mode: 'insensitive' } },
+                {
+                  admission_number: {
+                    contains: term,
+                    mode: 'insensitive',
+                  },
+                },
+              ],
+            },
+          },
+        },
+      ],
+    });
   }
   if (query.after) {
     const cursor = decodeCursor(query.after);
-    where.AND = [
-      {
-        OR: [
-          { graduation_year: { lt: cursor.graduationYear } },
-          { graduation_year: cursor.graduationYear, id: { lt: cursor.id } },
-        ],
-      },
-    ];
+    and.push({
+      OR: [
+        { graduation_year: { lt: cursor.graduationYear } },
+        { graduation_year: cursor.graduationYear, id: { lt: cursor.id } },
+      ],
+    });
   }
+  if (and.length > 0) where.AND = and;
 
   const rows = await prisma.alumni.findMany({
     where,

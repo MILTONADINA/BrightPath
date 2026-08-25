@@ -2,6 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
+import {
+  assertScopeCoversOrganization,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
+import { TIMETABLE_STUDENT_READ_ROLES } from './timetable-policy.roles';
 
 /**
  * Per-student timetable: a student's timetable IS their current class
@@ -26,6 +31,7 @@ export class TimetableStudentService {
   private async currentClassSectionId(
     tenantId: string,
     studentId: string,
+    organizationId: string,
   ): Promise<string | null> {
     const enrollment = await this.prisma.student_enrollments.findFirst({
       where: {
@@ -33,6 +39,12 @@ export class TimetableStudentService {
         student_id: studentId,
         deleted_at: null,
         status: { in: ['enrolled', 'active'] },
+        class_sections: {
+          OR: [
+            { classes: { organization_id: organizationId } },
+            { programs: { organization_id: organizationId } },
+          ],
+        },
       },
       select: { class_section_id: true },
       orderBy: { enrollment_date: 'desc' },
@@ -41,9 +53,12 @@ export class TimetableStudentService {
   }
 
   /** The active timetable's id for the tenant, if any. */
-  private async activeTimetableId(tenantId: string): Promise<string | null> {
+  private async activeTimetableId(
+    tenantId: string,
+    organizationId: string,
+  ): Promise<string | null> {
     const active = await this.prisma.timetables.findFirst({
-      where: { tenant_id: tenantId, is_active: true },
+      where: { tenant_id: tenantId, organization_id: organizationId, is_active: true }, // prettier-ignore
       select: { id: true },
     });
     return active?.id ?? null;
@@ -58,13 +73,36 @@ export class TimetableStudentService {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
 
+    const [student, scope] = await Promise.all([
+      this.prisma.students.findFirst({
+        where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+        select: { organization_id: true },
+      }),
+      resolveActorCapabilityOrganizationScope(
+        this.prisma,
+        tenantId,
+        userId,
+        TIMETABLE_STUDENT_READ_ROLES,
+      ),
+    ]);
+    if (!student) return [];
+    assertScopeCoversOrganization(
+      scope,
+      student.organization_id,
+      'this student school',
+    );
+
     const classSectionId = await this.currentClassSectionId(
       tenantId,
       studentId,
+      student.organization_id,
     );
     if (!classSectionId) return [];
 
-    const activeTimetableId = await this.activeTimetableId(tenantId);
+    const activeTimetableId = await this.activeTimetableId(
+      tenantId,
+      student.organization_id,
+    );
     if (!activeTimetableId) return [];
 
     return this.prisma.timetable_entries.findMany({

@@ -38,4 +38,12 @@ describe('InvoiceExportQueryDto', () => {
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'toDate')).toBe(true);
   });
+
+  it('rejects timestamps because issue_date is a calendar day', async () => {
+    const dto = plainToInstance(InvoiceExportQueryDto, {
+      fromDate: '2026-01-01T23:30:00-05:00',
+    });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'fromDate')).toBe(true);
+  });
 });

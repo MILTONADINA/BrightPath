@@ -1,6 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
 import { FinanceGatewaySettingsController } from './finance-gateway-settings.controller';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { FinanceGatewaysService } from './finance-gateways.service';
@@ -8,8 +7,13 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const tenantWideScope = { tenantWide: true, organizationIds: [] };
+const req = {
+  user: { sub: 'u-1' },
+  organizationScope: tenantWideScope,
+} as unknown as RoleScopedRequest;
 
 describe('FinanceGatewaySettingsController', () => {
   let controller: FinanceGatewaySettingsController;
@@ -102,7 +106,27 @@ describe('FinanceGatewaySettingsController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.getMpesa({ user: {} } as unknown as Request);
+    await controller.getMpesa({
+      user: {},
+      organizationScope: tenantWideScope,
+    } as unknown as RoleScopedRequest);
     expect(svc.get).toHaveBeenCalledWith('', 'mpesa');
+  });
+
+  it('rejects school-scoped changes to tenant-global gateway settings', () => {
+    expect(() =>
+      controller.toggle(
+        {
+          user: { sub: 'u-1' },
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-a'],
+          },
+        } as unknown as RoleScopedRequest,
+        'g-1',
+        { enabled: true },
+      ),
+    ).toThrow('tenant-wide finance role');
+    expect(rows.toggle).not.toHaveBeenCalled();
   });
 });

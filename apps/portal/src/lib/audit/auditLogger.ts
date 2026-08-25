@@ -3,7 +3,7 @@
  * Centralized utility for logging business operations to audit_logs table
  */
 
-import { supabase } from "@/integrations/supabase/client"; // auth only
+import { supabase } from "@/lib/auth/supabase-client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 
@@ -44,7 +44,10 @@ export async function logAuditEvent(entry: AuditLogEntry): Promise<void> {
 
     // Get current user context if not provided (auth call - allowed)
     const authResult = await supabase.auth.getUser();
-    const user = authResult?.data?.user;
+    if (authResult.error) {
+      prodConsole.warn("Audit user lookup failed; persisting without a client user id:", authResult.error);
+    }
+    const user = authResult.error ? null : authResult.data.user;
     const userId = normalizedEntry.user_id || user?.id;
 
     // Persist via the security events endpoint (POST /security/events,
@@ -124,7 +127,7 @@ export async function logPaymentProcessing(
   invoiceId: string,
   // Money that crossed an @IsExactMoney wire boundary arrives as an exact
   // decimal string; log it verbatim rather than re-parsing it to a float.
-  amount: number | string,
+  amount: unknown,
   paymentMethod: string,
   transactionId?: string
 ): Promise<void> {

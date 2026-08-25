@@ -134,6 +134,11 @@ const ROLE_ALIASES: Record<string, string> = {
   head_teacher: "principal",
 };
 
+export const PLATFORM_ADMIN_ROLE_VALUES = [
+  "platform_admin",
+  "super_admin",
+] as const;
+
 /**
  * Normalize a role string to its canonical lowercase form, applying aliases.
  * Returns null for unknown/empty roles so callers can fail closed.
@@ -320,7 +325,10 @@ export function canInviteRole(
     return { ok: false, reason: "Insufficient privilege to invite users" };
   }
   if (targetLevel < inviterLevel) {
-    return { ok: false, reason: "Cannot invite a role with higher authority than your own" };
+    return {
+      ok: false,
+      reason: "Cannot invite a role with higher authority than your own",
+    };
   }
   // Equal levels are permitted above, and finance/academic roles share level 35
   // with `admin` — so without this an ordinary-account provisioner could mint an

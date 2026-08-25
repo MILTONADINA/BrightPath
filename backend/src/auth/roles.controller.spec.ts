@@ -42,6 +42,7 @@ describe('RolesController', () => {
 
   const mockReq = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
   } as any;
 
   // R20-05: createRoleContext/updateRoleContext now enforce the role ceiling via
@@ -113,17 +114,9 @@ describe('RolesController', () => {
         where: {
           user_id: 'user-2',
           tenant_id: 'tenant-1',
-          AND: [
-            {
-              OR: [
-                { organization_id: { in: ['school-a'] } },
-                { organization_id: null },
-              ],
-            },
-          ],
+          organization_id: { in: ['school-a'] },
         },
         orderBy: { created_at: 'desc' },
-        take: 100,
       });
     });
 
@@ -146,7 +139,6 @@ describe('RolesController', () => {
       expect(mockPrismaService.user_roles.findMany).toHaveBeenLastCalledWith({
         where: { user_id: 'user-2', tenant_id: 'tenant-1' },
         orderBy: { created_at: 'desc' },
-        take: 100,
       });
     });
 
@@ -176,8 +168,8 @@ describe('RolesController', () => {
       await contextsController.getAllContexts(mockReq);
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
-        orderBy: { created_at: 'desc' },
-        take: 200,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 51,
       });
     });
 
@@ -196,17 +188,10 @@ describe('RolesController', () => {
       expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-1',
-          AND: [
-            {
-              OR: [
-                { organization_id: { in: ['school-a'] } },
-                { organization_id: null },
-              ],
-            },
-          ],
+          organization_id: { in: ['school-a'] },
         },
-        orderBy: { created_at: 'desc' },
-        take: 200,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: 51,
       });
     });
 
@@ -374,10 +359,9 @@ describe('RolesController', () => {
     it('updates only within the caller tenant (updateMany scoped) + returns the row', async () => {
       asActorRoles('owner'); // owner outranks principal, so the grant is allowed
       mockPrismaService.user_roles.updateMany.mockResolvedValue({ count: 1 });
-      mockPrismaService.user_roles.findUnique.mockResolvedValue({
-        id: 'rc-1',
-        role: 'principal',
-      });
+      mockPrismaService.user_roles.findFirst
+        .mockResolvedValueOnce({ role: 'teacher', organization_id: null })
+        .mockResolvedValueOnce({ id: 'rc-1', role: 'principal' });
       const result = await contextsController.updateRoleContext(
         mockReq,
         'rc-1',

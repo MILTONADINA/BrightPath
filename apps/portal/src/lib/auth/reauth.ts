@@ -3,7 +3,7 @@
  * Phase 1: Step-up re-auth for sensitive actions
  */
 
-import { supabase } from "@/integrations/supabase/client"; // auth only
+import { supabase } from "@/lib/auth/supabase-client"; // auth only
 import { backendApi } from "@/lib/api/backendApi";
 import { updateLastReauth, isReauthRequired } from "./usernameAuth";
 

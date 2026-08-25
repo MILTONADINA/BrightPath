@@ -15,7 +15,7 @@ interface PlanPriceSummaryProps {
   currency: string;
   orgLevel: string;
   features: Record<string, boolean>;
-  getFeaturePricing: () => Record<string, { name: string; price: number }>;
+  getFeaturePricing: () => Record<string, { name: string; price: number }>; // justified: authored whole-unit estimate catalog used only for presentation, never a charge DTO.
   onContinue: () => void;
 }
 

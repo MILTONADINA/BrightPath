@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { ForbiddenException } from '@nestjs/common';
 import { GradesWorkflowController } from './grades-workflow.controller';
 import { GradesReportsController } from './grades-reports.controller';
 import { GradesVerificationController } from './grades-verification.controller';
@@ -41,6 +42,7 @@ describe('GradesWorkflowController', () => {
   const mockReq = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
     authorizedRoles: [APP_ROLES.ADMIN],
+    organizationScope: { tenantWide: true, organizationIds: [] },
   } as any;
   const mockPrisma = {
     student_enrollments: { findFirst: jest.fn() },
@@ -48,15 +50,25 @@ describe('GradesWorkflowController', () => {
       findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'year-1' }),
     },
     students: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     guardians: { findFirst: jest.fn() },
     class_sections: { findFirst: jest.fn() },
     staff: { findFirst: jest.fn() },
     classes: { findFirst: jest.fn() },
     timetable_entries: { findFirst: jest.fn() },
     class_subjects: { findFirst: jest.fn() },
+    subject_assignments: { findFirst: jest.fn() },
   };
 
   beforeEach(async () => {
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 's-1',
+      profile_id: 'student-user-1',
+      organization_id: 'org-1',
+    });
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: APP_ROLES.ADMIN, organization_id: null },
+    ]);
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
         GradesWorkflowController,
@@ -136,7 +148,11 @@ describe('GradesWorkflowController', () => {
   });
 
   it('publishByAssessments forwards the admitted roles for object authorization', () => {
-    const req = { ...mockReq, userRoles: ['exam_officer'] } as any;
+    const req = {
+      ...mockReq,
+      userRoles: ['principal'],
+      authorizedRoles: ['exam_officer'],
+    } as any;
     controller.publishByAssessments(
       { assessmentIds: ['assessment-tag'] } as any,
       req,
@@ -162,6 +178,7 @@ describe('GradesWorkflowController', () => {
         'school_admin',
         'principal',
         'exam_officer',
+        'deputy_academics',
       ]),
     );
   });
@@ -174,6 +191,21 @@ describe('GradesWorkflowController', () => {
       'tenant-1',
       'user-1',
     );
+  });
+
+  it('setupGradingSystems denies school-scoped authority over tenant-global configuration', () => {
+    const scoped = {
+      ...mockReq,
+      organizationScope: {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      },
+    } as any;
+
+    expect(() =>
+      controller.setupGradingSystems({ systems: [] } as any, scoped),
+    ).toThrow(ForbiddenException);
+    expect(mockGradesService.setupGradingSystems).not.toHaveBeenCalled();
   });
 
   it('getReportCard should call service', async () => {
@@ -193,6 +225,14 @@ describe('GradesWorkflowController', () => {
   });
 
   it('getReportCard denies an unrelated teacher before reading grades', async () => {
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 'student-foreign',
+      profile_id: 'student-user-foreign',
+      organization_id: 'org-1',
+    });
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: APP_ROLES.TEACHER, organization_id: 'org-1' },
+    ]);
     mockPrisma.student_enrollments.findFirst.mockResolvedValue({
       class_section_id: 'foreign-section',
     });
@@ -200,6 +240,8 @@ describe('GradesWorkflowController', () => {
       id: 'foreign-section',
       class_id: 'foreign-class',
       class_teacher_id: null,
+      classes: { organization_id: 'org-1' },
+      programs: null,
     });
     mockPrisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
     mockPrisma.classes.findFirst.mockResolvedValue({ class_teacher_id: null });
@@ -221,6 +263,7 @@ describe('GradesWorkflowController', () => {
     expect(mockGradesService.generateTranscript).toHaveBeenCalledWith(
       's-1',
       'tenant-1',
+      { userId: 'user-1', roles: [APP_ROLES.ADMIN] },
     );
   });
 
@@ -235,6 +278,7 @@ describe('GradesWorkflowController', () => {
       'c-1',
       'sub-1',
       'a-1',
+      { userId: 'user-1', roles: [APP_ROLES.ADMIN] },
     );
   });
 
@@ -251,7 +295,7 @@ describe('GradesWorkflowController', () => {
       'OK',
       'user-1',
       'tenant-1',
-      mockReq.userRoles, // R75: dept-binding roles forwarded
+      mockReq.authorizedRoles,
     );
   });
 
@@ -260,7 +304,14 @@ describe('GradesWorkflowController', () => {
     controller.verifyAsExamOfficer('a-1', { approved: true } as any, mockReq);
     expect(
       mockGradesService.verifyAssessmentAsExamOfficer,
-    ).toHaveBeenCalledWith('a-1', true, '', 'user-1', 'tenant-1');
+    ).toHaveBeenCalledWith(
+      'a-1',
+      true,
+      '',
+      'user-1',
+      'tenant-1',
+      mockReq.authorizedRoles,
+    );
   });
 
   it('verifyAsExamOfficer grants the exam_officer role its own endpoint', () => {
@@ -282,6 +333,7 @@ describe('GradesWorkflowController', () => {
       'a-1',
       'tenant-1',
       'user-1',
+      mockReq.authorizedRoles,
     );
   });
 
@@ -293,7 +345,7 @@ describe('GradesWorkflowController', () => {
       'Errors',
       'tenant-1',
       'user-1',
-      mockReq.userRoles, // R75: dept-binding identity forwarded
+      mockReq.authorizedRoles,
     );
   });
 
@@ -305,7 +357,7 @@ describe('GradesWorkflowController', () => {
       [],
       'tenant-1',
       'user-1',
-      mockReq.userRoles,
+      mockReq.authorizedRoles,
     );
   });
 
@@ -316,6 +368,9 @@ describe('GradesWorkflowController', () => {
     controller.getAssessmentDetail('a-1', mockReq);
     expect(
       mockAssessmentDetailService.getAssessmentDetailWithStats,
-    ).toHaveBeenCalledWith('a-1', 'tenant-1');
+    ).toHaveBeenCalledWith('a-1', 'tenant-1', {
+      userId: 'user-1',
+      roles: mockReq.authorizedRoles,
+    });
   });
 });

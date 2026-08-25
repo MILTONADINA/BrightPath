@@ -121,10 +121,12 @@ export class IdempotencyInterceptor implements NestInterceptor {
           // INV-CONC-002: a prior request reserved this key and never recorded
           // an outcome. Re-running could duplicate a committed mutation, and
           // assuming it did not run would be inventing state we do not have.
-          throw new ConflictException(
-            'A previous request with this idempotency key did not record an ' +
+          throw new ConflictException({
+            code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
+            message:
+              'A previous request with this idempotency key did not record an ' +
               'outcome. Confirm whether it applied before retrying with a new key.',
-          );
+          });
         }
         // state === 'reserved' — we own the key; run the handler then persist.
         return next.handle().pipe(

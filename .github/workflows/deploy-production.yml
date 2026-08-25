@@ -53,8 +53,8 @@ jobs:
 
       - name: Run full test suite
         run: |
-          pnpm --filter @brightpath/portal lint
-          pnpm --filter @brightpath/portal typecheck
+          pnpm --filter @brightpath/portal --fail-if-no-match exec eslint . --max-warnings=0
+          bash scripts/portal-typecheck-ratchet.sh
           pnpm --filter @brightpath/portal test
           # The API-probing security specs (auth-bypass, IDOR, tenant
           # isolation) are NOT verified anywhere today. This comment used to

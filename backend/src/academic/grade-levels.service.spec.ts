@@ -93,6 +93,7 @@ describe('GradeLevelsService', () => {
       mockPrismaService.grade_levels.findMany.mockResolvedValue([
         { id: '1', name: 'Grade 1', tenant_id: 'tenant-1' },
       ]);
+      mockPrismaService.grade_levels.count.mockResolvedValue(1);
 
       const result = await service.findAll('user-1');
 
@@ -100,7 +101,7 @@ describe('GradeLevelsService', () => {
         where: { id: 'user-1' },
         select: { tenant_id: true },
       });
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
     });
 
     it('restricts school-scoped actors to their own grade levels', async () => {
@@ -193,15 +194,15 @@ describe('GradeLevelsService', () => {
         id: 'gl1',
         name: 'Grade 2',
       });
-      const result = await service.findOne('gl1', 'tenant-1');
+      const result = await service.findOne('gl1', 'tenant-1', 'actor-1');
       expect(result.name).toBe('Grade 2');
     });
 
     it('should throw when not found', async () => {
       mockPrismaService.grade_levels.findFirst.mockResolvedValue(null);
-      await expect(service.findOne('bad', 'tenant-1')).rejects.toThrow(
-        'Grade level not found',
-      );
+      await expect(
+        service.findOne('bad', 'tenant-1', 'actor-1'),
+      ).rejects.toThrow('Grade level not found');
     });
   });
 
@@ -235,7 +236,7 @@ describe('GradeLevelsService', () => {
         id: GRADE_LEVEL_ID,
       });
       mockPrismaService.grade_levels.deleteMany.mockResolvedValue({ count: 1 });
-      const result = await service.remove(GRADE_LEVEL_ID, TENANT_ID);
+      const result = await service.remove(GRADE_LEVEL_ID, TENANT_ID, 'actor-1');
       expect(result).toEqual({ count: 1 });
     });
 
@@ -246,12 +247,12 @@ describe('GradeLevelsService', () => {
           id: GRADE_LEVEL_ID,
         });
         cascadeCounts = { [table]: 3 };
-        await expect(service.remove(GRADE_LEVEL_ID, TENANT_ID)).rejects.toThrow(
-          `Cannot delete grade level: 3 dependent record(s)`,
-        );
-        await expect(service.remove(GRADE_LEVEL_ID, TENANT_ID)).rejects.toThrow(
-          `3 ${table}`,
-        );
+        await expect(
+          service.remove(GRADE_LEVEL_ID, TENANT_ID, 'actor-1'),
+        ).rejects.toThrow(`Cannot delete grade level: 3 dependent record(s)`);
+        await expect(
+          service.remove(GRADE_LEVEL_ID, TENANT_ID, 'actor-1'),
+        ).rejects.toThrow(`3 ${table}`);
         expect(
           mockPrismaService.grade_levels.deleteMany,
         ).not.toHaveBeenCalled();
@@ -265,9 +266,9 @@ describe('GradeLevelsService', () => {
         id: GRADE_LEVEL_ID,
       });
       mockPrismaService.grade_levels.deleteMany.mockResolvedValue({ count: 1 });
-      await expect(service.remove(GRADE_LEVEL_ID, TENANT_ID)).resolves.toEqual({
-        count: 1,
-      });
+      await expect(
+        service.remove(GRADE_LEVEL_ID, TENANT_ID, 'actor-1'),
+      ).resolves.toEqual({ count: 1 });
       expect(
         mockPrismaService.student_enrollments.count,
       ).not.toHaveBeenCalled();
@@ -276,9 +277,9 @@ describe('GradeLevelsService', () => {
 
     it('should throw when not found', async () => {
       mockPrismaService.grade_levels.findFirst.mockResolvedValue(null);
-      await expect(service.remove('bad', 'tenant-1')).rejects.toThrow(
-        'Grade level not found',
-      );
+      await expect(
+        service.remove('bad', 'tenant-1', 'actor-1'),
+      ).rejects.toThrow('Grade level not found');
     });
   });
 

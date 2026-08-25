@@ -8,6 +8,7 @@ describe('GradesTeacherResolverService', () => {
   const mockPrisma = {
     staff: { findFirst: jest.fn() },
     timetable_entries: { findMany: jest.fn() },
+    user_roles: { findMany: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -77,6 +78,34 @@ describe('GradesTeacherResolverService', () => {
       expect(await service.isSameStaff('x', '', 'tenant-1')).toBe(false);
       expect(await service.isSameStaff('x', 'y', '')).toBe(false);
       expect(mockPrisma.staff.findFirst).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('assertCrossTeacherScope', () => {
+    it('denies principal@A from viewing a school-B teacher', async () => {
+      mockPrisma.staff.findFirst.mockResolvedValue({
+        organization_id: 'school-b',
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'principal', organization_id: 'school-a' },
+      ]);
+
+      await expect(
+        service.assertCrossTeacherScope('principal-a', 'teacher-b', 'tenant-1'),
+      ).rejects.toThrow('teacher school');
+    });
+
+    it('preserves a tenant-wide principal cross-teacher dashboard', async () => {
+      mockPrisma.staff.findFirst.mockResolvedValue({
+        organization_id: 'school-b',
+      });
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'principal', organization_id: null },
+      ]);
+
+      await expect(
+        service.assertCrossTeacherScope('principal', 'teacher-b', 'tenant-1'),
+      ).resolves.toBeUndefined();
     });
   });
 

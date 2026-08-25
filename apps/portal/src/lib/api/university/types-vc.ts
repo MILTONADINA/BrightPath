@@ -17,7 +17,7 @@ export interface Faculty {
   established_year?: number | null; is_active: boolean; created_at?: string; updated_at?: string;
 }
 
-export interface CreateFacultyPayload { faculty_name: string; faculty_code: string; dean_id?: string; description?: string; established_year?: number; }
+export interface CreateFacultyPayload { organization_id: string; faculty_name: string; faculty_code: string; dean_id?: string; description?: string; established_year?: number; }
 export interface UpdateFacultyPayload { faculty_name?: string; faculty_code?: string; dean_id?: string | null; description?: string; established_year?: number; is_active?: boolean; }
 export interface PotentialDean { id: string; first_name: string; last_name: string; }
 export interface Announcement { id: string; title: string; created_at: string; priority?: string; }
@@ -28,7 +28,7 @@ export interface CourseSection { id: string; section_number?: string; status?: s
 
 export interface Student { id: string; first_name: string; last_name: string; admission_number?: string; email?: string; status: string; created_at: string; }
 export interface TranscriptRequest { id: string; status: string; request_type?: string; created_at: string; students?: { first_name: string; last_name: string; admission_number?: string }; }
-export interface ResearchProject { id: string; title: string; status?: string; funding_amount?: number; start_date?: string; end_date?: string; }
+export interface ResearchProject { id: string; title: string; status?: string; funding_amount?: string; start_date?: string; end_date?: string; }
 export interface ThesisSubmission { id: string; title: string; status?: string; submission_date?: string; students?: { first_name: string; last_name: string }; }
 export interface StaffMember { id: string; user_id?: string; users?: { email?: string }; }
 export interface Course { id: string; code?: string; name: string; credits?: number; is_active?: boolean; course_sections?: CourseSection[]; }

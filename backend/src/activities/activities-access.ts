@@ -30,3 +30,10 @@ export const ACTIVITIES_MANAGER_ROLES = [
   UserRole.GAMES_MASTER,
   UserRole.PATRON,
 ] as const;
+
+/** Roles whose own school row may contribute to the activity register. */
+export const ACTIVITIES_READ_ROLES = [
+  ...ACTIVITIES_OPERATOR_ROLES,
+  UserRole.STUDENT,
+  UserRole.PARENT,
+] as const;

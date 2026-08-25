@@ -15,15 +15,18 @@ import {
   useStoreRequisitions,
   useAdjustStock,
   useProcessRequisition,
+  useCompleteStoreItemsForReport,
 } from "@/hooks/useStores";
 import Box from "@mui/material/Box";
 import { StoresTabContent } from "./StoresTabContent";
 import { StockAdjustmentDialog } from "./StockAdjustmentDialog";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { StoresReportsPanel } from './StoresReportsPanel';
 
 export default function StoresDashboard() {
   const [activeTab, setActiveTab] = useState("inventory");
   const [searchTerm, setSearchTerm] = useState("");
+  const [inventoryPage, setInventoryPage] = useState(1);
   const [isStockDialogOpen, setIsStockDialogOpen] = useState(false);
   const [stockAction, setStockAction] = useState<"in" | "out">("in");
   const [stockEntry, setStockEntry] = useState({
@@ -34,7 +37,9 @@ export default function StoresDashboard() {
   });
 
   const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useStoresStats();
-  const { data: inventory, isLoading: inventoryLoading, error: inventoryError, refetch: refetchInventory } = useStoreItems(searchTerm || undefined, 50);
+  const { data: inventoryPageData, isLoading: inventoryLoading, error: inventoryError, refetch: refetchInventory } = useStoreItems(searchTerm || undefined, 50, inventoryPage);
+  const inventory = inventoryPageData?.items;
+  const completeInventory = useCompleteStoreItemsForReport(activeTab === 'reports', searchTerm || undefined);
   const { data: transactions, error: transactionsError, refetch: refetchTransactions } = useStoreTransactions(20);
   const { data: requisitions, error: requisitionsError, refetch: refetchRequisitions } = useStoreRequisitions('pending');
 
@@ -139,8 +144,15 @@ export default function StoresDashboard() {
           transactions={transactions}
           requisitions={requisitions}
           searchTerm={searchTerm}
-          setSearchTerm={setSearchTerm}
+          setSearchTerm={(term) => { setSearchTerm(term); setInventoryPage(1); }}
+          inventoryMeta={inventoryPageData?.meta}
+          onInventoryPageChange={setInventoryPage}
           onProcessRequisition={(reqId, status) => processRequisitionMutation.mutate({ requisitionId: reqId, status })}
+        />
+        <StoresReportsPanel
+          inventory={completeInventory.data}
+          isLoading={completeInventory.isLoading}
+          error={completeInventory.error}
         />
       </Tabs>
 

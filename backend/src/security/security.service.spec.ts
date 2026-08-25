@@ -45,6 +45,7 @@ describe('SecurityService', () => {
             },
             security_audit_events: {
               findMany: jest.fn(),
+              count: jest.fn().mockResolvedValue(0),
               create: jest.fn(),
             },
             user_mfa: {
@@ -79,6 +80,7 @@ describe('SecurityService', () => {
             $transaction: jest.fn((ops: Promise<unknown>[]) =>
               Promise.all(ops),
             ),
+            $executeRaw: jest.fn().mockResolvedValue(1),
           },
         },
       ],
@@ -365,6 +367,7 @@ describe('SecurityService', () => {
       prisma.profiles = {
         findUnique: jest.fn(),
         update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       } as any;
     });
 
@@ -388,7 +391,7 @@ describe('SecurityService', () => {
       });
       const result = await service.checkAndLockAccount('u1', '1.1.1.1');
       expect(result).toEqual({ locked: true });
-      expect(prisma.profiles.update).not.toHaveBeenCalled();
+      expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
     });
 
     it('should auto-unlock account after AUTO_UNLOCK_MINUTES and return { locked: false }', async () => {
@@ -397,17 +400,32 @@ describe('SecurityService', () => {
         status: 'locked',
         updated_at: oldLock,
       });
-      prisma.profiles.update.mockResolvedValue({});
+      prisma.profiles.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await service.checkAndLockAccount('u1', '1.1.1.1');
 
       expect(result).toEqual({ locked: false });
-      expect(prisma.profiles.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'u1' },
-          data: expect.objectContaining({ status: 'active' }),
-        }),
-      );
+      expect(prisma.profiles.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'u1',
+          status: 'locked',
+          updated_at: oldLock,
+        },
+        data: expect.objectContaining({ status: 'active' }),
+      });
+    });
+
+    it('keeps a fresh concurrent lock when the stale auto-unlock CAS loses', async () => {
+      const oldLock = new Date(Date.now() - 31 * 60 * 1000);
+      prisma.profiles.findUnique.mockResolvedValue({
+        status: 'locked',
+        updated_at: oldLock,
+      });
+      prisma.profiles.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(
+        service.checkAndLockAccount('u1', '1.1.1.1'),
+      ).resolves.toEqual({ locked: true });
     });
 
     it('should return { locked: false } when failed attempts are below threshold', async () => {
@@ -789,7 +807,10 @@ describe('SecurityService', () => {
   describe('getMFASecret', () => {
     it('decrypts an encrypted secret at rest', async () => {
       prisma.user_mfa.findFirst.mockResolvedValue({
+        id: 'mfa-1',
         secret_encrypted: 'enc:JBSWY3DPEHPK3PXP',
+        verified_at: null,
+        updated_at: new Date('2026-08-24T10:00:00.000Z'),
       });
       const result = await service.getMFASecret('u1');
       // mock EncryptionService strips the 'enc:' prefix on decrypt
@@ -798,7 +819,10 @@ describe('SecurityService', () => {
 
     it('tolerates a legacy plaintext secret (decrypt passthrough)', async () => {
       prisma.user_mfa.findFirst.mockResolvedValue({
+        id: 'mfa-legacy',
         secret_encrypted: 'legacy-plaintext-secret',
+        verified_at: null,
+        updated_at: new Date('2026-08-24T10:00:00.000Z'),
       });
       const result = await service.getMFASecret('u1');
       expect(result).toBe('legacy-plaintext-secret');
@@ -816,25 +840,39 @@ describe('SecurityService', () => {
   // ============================================
   describe('enableMFA', () => {
     it('should update existing MFA record', async () => {
-      prisma.user_mfa.findFirst.mockResolvedValue({ id: 'mfa-1' });
-      prisma.user_mfa.update.mockResolvedValue({
+      const updatedAt = new Date('2026-08-24T10:00:00.000Z');
+      prisma.user_mfa.findFirst.mockResolvedValue({
         id: 'mfa-1',
+        user_id: 'u1',
+        method: 'totp',
         is_enabled: true,
+        secret_encrypted: 'enc:old',
+        verified_at: new Date(),
+        created_at: new Date(),
+        updated_at: updatedAt,
       });
+      prisma.user_mfa.updateMany.mockResolvedValue({ count: 1 });
 
       await service.enableMFA('u1', 'totp', 'secret');
 
-      expect(prisma.user_mfa.update).toHaveBeenCalledWith(
+      expect(prisma.user_mfa.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'mfa-1' },
+          where: expect.objectContaining({
+            id: 'mfa-1',
+            user_id: 'u1',
+            method: 'totp',
+            is_enabled: true,
+            secret_encrypted: 'enc:old',
+            verified_at: expect.any(Date),
+            updated_at: updatedAt,
+          }),
           // secret is encrypted at rest (mock prefixes 'enc:')
-          data: {
+          data: expect.objectContaining({
             is_enabled: true,
             secret_encrypted: 'enc:secret',
             verified_at: null,
-            version: { increment: 1 },
             updated_at: expect.any(Date),
-          },
+          }),
         }),
       );
     });
@@ -871,7 +909,6 @@ describe('SecurityService', () => {
         data: {
           is_enabled: false,
           verified_at: null,
-          version: { increment: 1 },
           updated_at: expect.any(Date),
         },
       });
@@ -983,11 +1020,12 @@ describe('SecurityService', () => {
   describe('fetchAuditLogs', () => {
     it('should return recent audit logs scoped to the tenant', async () => {
       prisma.security_audit_events.findMany.mockResolvedValue([]);
-      await service.fetchAuditLogs('tenant-1', 10);
+      await service.fetchAuditLogs('tenant-1', { limit: 10 });
       expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          take: 10,
+          take: 11,
           where: { tenant_id: 'tenant-1' },
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
           select: expect.objectContaining({
             resolved: true,
             resolved_at: true,
@@ -995,6 +1033,95 @@ describe('SecurityService', () => {
           }),
         }),
       );
+    });
+
+    it('applies resolved and severity predicates before the bounded queue read', async () => {
+      prisma.security_audit_events.findMany.mockResolvedValue([]);
+      await service.fetchAuditLogs('tenant-1', {
+        limit: 100,
+        resolved: false,
+        severity: 'critical',
+      });
+      expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          take: 101,
+          where: {
+            tenant_id: 'tenant-1',
+            resolved: { not: true },
+            severity: 'critical',
+          },
+        }),
+      );
+      expect(prisma.security_audit_events.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          resolved: { not: true },
+          severity: 'critical',
+        },
+      });
+    });
+
+    it('applies the resolved-only predicate before the page cap', async () => {
+      prisma.security_audit_events.findMany.mockResolvedValue([]);
+      await service.fetchAuditLogs('tenant-1', { resolved: true });
+      expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', resolved: true },
+        }),
+      );
+    });
+
+    it('fails closed without tenant context', async () => {
+      const result = await service.fetchAuditLogs('', { limit: 10 });
+      expect(result).toEqual({
+        data: [],
+        meta: { total: 0, limit: 10, hasMore: false, nextCursor: null },
+      });
+      expect(prisma.security_audit_events.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns a stable continuation for an older critical event beyond row 100', async () => {
+      const rows = Array.from({ length: 101 }, (_, index) => ({
+        id: `00000000-0000-4000-8000-${String(index).padStart(12, '0')}`,
+        tenant_id: 'tenant-1',
+        event_type: index === 100 ? 'older-critical' : 'newer-critical',
+        description: 'incident',
+        severity: 'critical',
+        created_at: new Date(Date.UTC(2026, 0, 2, 0, 0, 101 - index)),
+        user_id: null,
+        ip_address: null,
+        user_agent: null,
+        metadata: null,
+        resolved: false,
+        resolved_at: null,
+        resolved_by: null,
+      }));
+      prisma.security_audit_events.count.mockResolvedValue(101);
+      prisma.security_audit_events.findMany
+        .mockResolvedValueOnce(rows)
+        .mockResolvedValueOnce([rows[100]]);
+
+      const first = await service.fetchAuditLogs('tenant-1', {
+        limit: 100,
+        resolved: false,
+        severity: 'critical',
+      });
+      expect(first.data).toHaveLength(100);
+      expect(first.meta).toEqual(
+        expect.objectContaining({ total: 101, hasMore: true }),
+      );
+      expect(first.meta.nextCursor).toEqual(expect.any(String));
+
+      const second = await service.fetchAuditLogs('tenant-1', {
+        limit: 100,
+        resolved: false,
+        severity: 'critical',
+        after: first.meta.nextCursor!,
+      });
+      expect(second.data.map((event) => event.event_type)).toEqual([
+        'older-critical',
+      ]);
+      expect(second.meta.hasMore).toBe(false);
     });
   });
 
@@ -1019,7 +1146,7 @@ describe('SecurityService', () => {
       prisma.security_audit_events.findMany.mockResolvedValue([]);
       await sessionsSvc.fetchAuditLogs('tenant-1');
       expect(prisma.security_audit_events.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 5 }),
+        expect.objectContaining({ take: 6 }),
       );
     });
 
@@ -1081,8 +1208,11 @@ describe('SecurityService', () => {
 
     it('fetchAuditLogs with explicit limit (L96 default-arg arm0)', async () => {
       prisma.security_audit_events.findMany.mockResolvedValue([]);
-      const result = await service.fetchAuditLogs(10);
-      expect(result).toEqual([]);
+      const result = await service.fetchAuditLogs('tenant-1', { limit: 10 });
+      expect(result).toEqual({
+        data: [],
+        meta: { total: 0, limit: 10, hasMore: false, nextCursor: null },
+      });
     });
 
     it('recordLoginAttempt catches non-Error (L282 || arm)', async () => {
@@ -1137,6 +1267,7 @@ describe('SecurityService', () => {
     it('should use default limit of 5 (L96 arm=0)', async () => {
       (prisma as any).security_audit_events = {
         findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       };
       try {
         const result = await service.fetchAuditLogs();
@@ -1147,9 +1278,10 @@ describe('SecurityService', () => {
     it('should accept custom limit (L96 arm=0 with param)', async () => {
       (prisma as any).security_audit_events = {
         findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       };
       try {
-        const result = await service.fetchAuditLogs(10);
+        const result = await service.fetchAuditLogs('tenant-1', { limit: 10 });
         expect(result).toBeDefined();
       } catch (_) {}
     });

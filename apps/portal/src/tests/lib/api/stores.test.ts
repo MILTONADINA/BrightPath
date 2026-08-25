@@ -19,6 +19,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 import {
   fetchStoresStats,
   fetchStoreItems,
+  fetchAllStoreItemsForReport,
   fetchStoreItem,
   updateStoreItemQuantity,
   fetchStoreTransactions,
@@ -50,21 +51,36 @@ describe('api/stores', () => {
 
   it('fetchStoreItems calls GET /assets/stores/items with search and limit params', async () => {
     const items = [{ id: 'i1', name: 'Chalk', current_quantity: 100 }];
-    mockGet.mockResolvedValue({ data: items });
-    const result = await fetchStoreItems(undefined, 'chalk', 30);
+    mockGet.mockResolvedValue({ data: { items, meta: { page: 2, limit: 30, total: 31, hasMore: false } } });
+    const result = await fetchStoreItems(undefined, 'chalk', 30, 2);
     expect(mockGet).toHaveBeenCalledWith('/assets/stores/items', {
-      params: { search: 'chalk', limit: '30' },
+      params: { search: 'chalk', limit: '30', page: '2' },
     });
-    expect(result[0].name).toBe('Chalk');
+    expect(result.items[0].name).toBe('Chalk');
+    expect(result.meta.total).toBe(31);
   });
 
-  it('fetchStoreItems uses default limit 50 and returns empty array when null', async () => {
-    mockGet.mockResolvedValue({ data: null });
-    const result = await fetchStoreItems();
+  it('fetchStoreItems uses default limit 50', async () => {
+    mockGet.mockResolvedValue({ data: { items: [], meta: { page: 1, limit: 50, total: 0, hasMore: false } } });
+    await fetchStoreItems();
     expect(mockGet).toHaveBeenCalledWith('/assets/stores/items', {
-      params: { search: undefined, limit: '50' },
+      params: { search: undefined, limit: '50', page: '1' },
     });
-    expect(result).toEqual([]);
+  });
+
+  it('exhausts bounded pages so item 101 is included in inventory exports', async () => {
+    const first = Array.from({ length: 100 }, (_, index) => ({ id: `i${index + 1}` }));
+    mockGet
+      .mockResolvedValueOnce({ data: { items: first, meta: { page: 1, limit: 100, total: 101, hasMore: true } } })
+      .mockResolvedValueOnce({ data: { items: [{ id: 'i101' }], meta: { page: 2, limit: 100, total: 101, hasMore: false } } });
+
+    const result = await fetchAllStoreItemsForReport('t1');
+
+    expect(result).toHaveLength(101);
+    expect(result.at(-1)).toEqual({ id: 'i101' });
+    expect(mockGet).toHaveBeenLastCalledWith('/assets/stores/items', {
+      params: { search: undefined, limit: '100', page: '2' },
+    });
   });
 
   it('fetchStoreItem calls GET /assets/stores/items/:id', async () => {
@@ -95,10 +111,12 @@ describe('api/stores', () => {
     expect(result[0].type).toBe('stock_in');
   });
 
-  it('fetchStoreTransactions returns empty array when null', async () => {
-    mockGet.mockResolvedValue({ data: null });
-    const result = await fetchStoreTransactions();
-    expect(result).toEqual([]);
+  it('store reads propagate failures to React Query', async () => {
+    mockGet.mockRejectedValue(new Error('stores unavailable'));
+    await expect(fetchStoresStats()).rejects.toThrow('stores unavailable');
+    await expect(fetchStoreItems()).rejects.toThrow('stores unavailable');
+    await expect(fetchStoreTransactions()).rejects.toThrow('stores unavailable');
+    await expect(fetchStoreRequisitions()).rejects.toThrow('stores unavailable');
   });
 
   it('createStoreTransaction calls POST /assets/stores/transactions', async () => {

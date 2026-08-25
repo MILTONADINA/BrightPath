@@ -70,7 +70,10 @@ describe('SubjectsAdminController', () => {
     $transaction: jest.fn(),
   };
 
-  const req = { user: { sub: 'u1', tenant_id: 't1' } } as any;
+  const req = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  } as any;
 
   /** Rows the FOR UPDATE lock returns, and the dependent-count result. */
   let lockRows: Array<{ id: string }>;
@@ -122,8 +125,21 @@ describe('SubjectsAdminController', () => {
     expect(mockPrisma.subjects.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ name: 'Science', tenant_id: 't1' }),
+        omit: { department_id: true },
       }),
     );
+  });
+
+  it('rejects a school-scoped admin changing the tenant-global catalog', async () => {
+    const scopedReq = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      organizationScope: { tenantWide: false, organizationIds: ['school-a'] },
+    } as any;
+
+    await expect(
+      controller.create(scopedReq, { name: 'Science' } as any),
+    ).rejects.toThrow('Tenant-wide authority is required');
+    expect(mockPrisma.subjects.create).not.toHaveBeenCalled();
   });
 
   it('update should scope to tenant', async () => {
@@ -253,7 +269,10 @@ describe('SubjectsAdminController', () => {
 
   // ========== R65: fail CLOSED on a missing/empty tenant_id ==========
   describe('falsy tenant_id fails closed (no cross-tenant write)', () => {
-    const falsyReq = { user: { sub: 'u1', tenant_id: '' } } as any;
+    const falsyReq = {
+      user: { sub: 'u1', tenant_id: '' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as any;
 
     it('update with falsy tenant_id throws Forbidden and does NOT write', async () => {
       await expect(

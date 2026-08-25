@@ -18,7 +18,8 @@ part 'create_action_dto.g.dart';
 /// * [description] - Action description
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class CreateActionDto implements Built<CreateActionDto, CreateActionDtoBuilder> {
+abstract class CreateActionDto
+    implements Built<CreateActionDto, CreateActionDtoBuilder> {
   /// Related incident ID
   @BuiltValueField(wireName: r'incident_id')
   String get incidentId;
@@ -45,16 +46,19 @@ abstract class CreateActionDto implements Built<CreateActionDto, CreateActionDto
 
   CreateActionDto._();
 
-  factory CreateActionDto([void updates(CreateActionDtoBuilder b)]) = _$CreateActionDto;
+  factory CreateActionDto([void updates(CreateActionDtoBuilder b)]) =
+      _$CreateActionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateActionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateActionDto> get serializer => _$CreateActionDtoSerializer();
+  static Serializer<CreateActionDto> get serializer =>
+      _$CreateActionDtoSerializer();
 }
 
-class _$CreateActionDtoSerializer implements PrimitiveSerializer<CreateActionDto> {
+class _$CreateActionDtoSerializer
+    implements PrimitiveSerializer<CreateActionDto> {
   @override
   final Iterable<Type> types = const [CreateActionDto, _$CreateActionDto];
 
@@ -110,7 +114,11 @@ class _$CreateActionDtoSerializer implements PrimitiveSerializer<CreateActionDto
     CreateActionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -126,45 +134,54 @@ class _$CreateActionDtoSerializer implements PrimitiveSerializer<CreateActionDto
       final value = serializedList[i + 1];
       switch (key) {
         case r'incident_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.incidentId = valueDes;
           break;
         case r'action_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.actionType = valueDes;
           break;
         case r'action_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.actionDate = valueDes;
           break;
         case r'duration_days':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.durationDays = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -195,4 +212,3 @@ class _$CreateActionDtoSerializer implements PrimitiveSerializer<CreateActionDto
     return result.build();
   }
 }
-

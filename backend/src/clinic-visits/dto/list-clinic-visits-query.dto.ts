@@ -64,6 +64,9 @@ export class ClinicVisitPageMetaDto {
 
   @ApiProperty()
   hasMore!: boolean;
+
+  @ApiProperty({ description: 'Digest of the exact mutable result snapshot' })
+  snapshotVersion!: string;
 }
 
 export class ClinicVisitPageResponseDto {

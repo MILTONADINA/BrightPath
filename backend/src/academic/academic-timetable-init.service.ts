@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { TimetableInitQueryDto } from './dto/academic-timetable-init.dto';
+import {
+  assertOrganizationInTenant,
+  resolveActorCapabilityOrganizationId,
+} from '../common/organization-tenant-guard';
+import { TIMETABLE_GENERATOR_ROLES } from './academic-timetable-policy.roles';
 
 const TAKE_CAP = 1000;
 
@@ -59,27 +64,55 @@ export class AcademicTimetableInitService {
     };
     const tenantId = await this.tenant(userId);
     if (!tenantId) return empty;
+    const organizationId = query.schoolId
+      ? await this.requestedOrganization(tenantId, userId, query.schoolId)
+      : await resolveActorCapabilityOrganizationId(
+          this.prisma,
+          tenantId,
+          userId,
+          TIMETABLE_GENERATOR_ROLES,
+        );
 
     const yearScope = query.academicYearId
       ? { academic_year_id: query.academicYearId }
       : {};
+    const sectionOrganizationScope = {
+      OR: [
+        { classes: { organization_id: organizationId } },
+        { programs: { organization_id: organizationId } },
+      ],
+    };
 
     const [sections, enrollCounts, programCourses, staffRows, roomRows] =
       await Promise.all([
         this.prisma.class_sections.findMany({
           // is_active:true — exclude sections of soft-deleted classes (the
           // class-soft-delete cascade flips is_active=false; no deleted_at col).
-          where: { tenant_id: tenantId, is_active: true, ...yearScope },
+          where: {
+            tenant_id: tenantId,
+            is_active: true,
+            ...yearScope,
+            ...sectionOrganizationScope,
+          },
           select: { id: true, name: true, program_id: true },
           take: TAKE_CAP,
         }),
         this.prisma.student_enrollments.groupBy({
           by: ['class_section_id'],
-          where: { tenant_id: tenantId, deleted_at: null, ...yearScope },
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            ...yearScope,
+            class_sections: sectionOrganizationScope,
+          },
           _count: { _all: true },
         }),
         this.prisma.program_courses.findMany({
-          where: { courses: { tenant_id: tenantId, is_active: true } },
+          where: {
+            tenant_id: tenantId,
+            courses: { tenant_id: tenantId, is_active: true },
+            programs: { organization_id: organizationId },
+          },
           select: {
             program_id: true,
             courses: {
@@ -93,7 +126,7 @@ export class AcademicTimetableInitService {
             tenant_id: tenantId,
             deleted_at: null,
             profile_id: { not: null },
-            ...(query.schoolId ? { organization_id: query.schoolId } : {}),
+            organization_id: organizationId,
           },
           select: { profile_id: true },
           take: TAKE_CAP,
@@ -102,7 +135,11 @@ export class AcademicTimetableInitService {
           // INV-TRUTH-004: Prisma Client distinct is post-query; group in SQL
           // so duplicate section rooms cannot consume the final room cap.
           by: ['room_number'],
-          where: { tenant_id: tenantId, room_number: { not: null } },
+          where: {
+            tenant_id: tenantId,
+            room_number: { not: null },
+            ...sectionOrganizationScope,
+          },
           orderBy: { room_number: 'asc' },
           take: TAKE_CAP,
         }),
@@ -132,5 +169,20 @@ export class AcademicTimetableInitService {
         .map((r) => r.room_number)
         .filter((r): r is string => r != null),
     };
+  }
+
+  private async requestedOrganization(
+    tenantId: string,
+    userId: string,
+    organizationId: string,
+  ): Promise<string> {
+    await assertOrganizationInTenant(
+      this.prisma,
+      tenantId,
+      organizationId,
+      userId,
+      TIMETABLE_GENERATOR_ROLES,
+    );
+    return organizationId;
   }
 }

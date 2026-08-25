@@ -5,12 +5,15 @@ import { NotificationService } from '../notifications/notification.service';
 import { BROADCAST_EXCLUDED_STATUSES } from './communication-broadcast-dispatch.util';
 
 const T = 'tenant-1';
+const O = 'organization-1';
+const CAPABILITIES = ['admin', 'principal'] as const;
 
 describe('CommunicationBroadcastDispatchService', () => {
   let service: CommunicationBroadcastDispatchService;
   let prisma: {
     profiles: { findMany: jest.Mock };
     user_roles: { findMany: jest.Mock };
+    organizations: { findFirst: jest.Mock; findMany: jest.Mock };
     broadcast_logs: { create: jest.Mock; findFirst: jest.Mock };
     // INV-CONC-001: the log claim now runs inside an interactive transaction
     // that takes an advisory lock on the natural key first.
@@ -22,7 +25,23 @@ describe('CommunicationBroadcastDispatchService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findMany: jest.fn().mockResolvedValue([]) },
-      user_roles: { findMany: jest.fn().mockResolvedValue([]) },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockImplementation((args) =>
+            Promise.resolve(
+              args.where.user_id ? [{ role: 'admin', organization_id: O }] : [],
+            ),
+          ),
+      },
+      organizations: {
+        findFirst: jest.fn().mockResolvedValue({ id: O }),
+        // A same-row regression that lets the unrelated student@foreign row
+        // donate scope becomes ambiguous here and must fail this suite.
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ id: O }, { id: 'organization-foreign' }]),
+      },
       broadcast_logs: {
         create: jest.fn().mockResolvedValue({ id: 'b-1' }),
         findFirst: jest.fn().mockResolvedValue(null),
@@ -48,6 +67,7 @@ describe('CommunicationBroadcastDispatchService', () => {
   it('fails closed without a tenant (no log, no dispatch)', async () => {
     const res = await service.dispatch({
       tenant_id: '',
+      capability_roles: CAPABILITIES,
       sender_id: 's-1',
       message: 'hi',
       recipient_type: 'all',
@@ -64,12 +84,14 @@ describe('CommunicationBroadcastDispatchService', () => {
     ]);
     const res = await service.dispatch({
       tenant_id: T,
+      capability_roles: CAPABILITIES,
       sender_id: 's-1',
       message: 'hello',
       recipient_type: 'all',
     });
     expect(prisma.profiles.findMany.mock.calls[0][0].where).toEqual({
       tenant_id: T,
+      organization_id: O,
       status: { notIn: BROADCAST_EXCLUDED_STATUSES },
       archived_at: null,
     });
@@ -86,6 +108,7 @@ describe('CommunicationBroadcastDispatchService', () => {
     }
     expect(prisma.broadcast_logs.create.mock.calls[0][0].data).toMatchObject({
       tenant_id: T,
+      organization_id: O,
       recipient_count: 2,
       // queued, not confirmed delivered — see the persist-before-deliver test
       sent_count: 0,
@@ -102,6 +125,7 @@ describe('CommunicationBroadcastDispatchService', () => {
     ]);
     const res = await service.dispatch({
       tenant_id: T,
+      capability_roles: CAPABILITIES,
       sender_id: 's-1',
       message: 'hello',
       recipient_type: 'all',
@@ -119,28 +143,37 @@ describe('CommunicationBroadcastDispatchService', () => {
   });
 
   it('type=role resolves user ids from tenant-scoped user_roles, then filters out inactive profiles', async () => {
-    prisma.user_roles.findMany.mockResolvedValueOnce([
-      { id: 'r-1', user_id: 'u-1' },
-      { id: 'r-2', user_id: 'u-1' },
-      { id: 'r-3', user_id: 'u-3' },
-    ]);
+    prisma.user_roles.findMany.mockImplementation((args) =>
+      Promise.resolve(
+        args.where.user_id
+          ? [{ role: 'admin', organization_id: O }]
+          : [
+              { id: 'r-1', user_id: 'u-1' },
+              { id: 'r-2', user_id: 'u-1' },
+              { id: 'r-3', user_id: 'u-3' },
+            ],
+      ),
+    );
     // R69: only u-1 is active; u-3 is suspended/archived → excluded.
     prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'u-1' }]);
     await service.dispatch({
       tenant_id: T,
+      capability_roles: CAPABILITIES,
       sender_id: 's-1',
       message: 'hi',
       recipient_type: 'role',
       filter_ids: ['teacher'],
     });
-    expect(prisma.user_roles.findMany.mock.calls[0][0].where).toEqual({
+    expect(prisma.user_roles.findMany.mock.calls[1][0].where).toEqual({
       tenant_id: T,
+      OR: [{ organization_id: O }, { organization_id: null }],
       role: { in: ['teacher'] },
     });
     // R69: the role branch applies the SAME status/archived filter as 'all'.
     expect(prisma.profiles.findMany.mock.calls[0][0].where).toEqual({
       id: { in: ['u-1', 'u-3'] },
       tenant_id: T,
+      organization_id: O,
       status: { notIn: BROADCAST_EXCLUDED_STATUSES },
       archived_at: null,
     });
@@ -163,6 +196,7 @@ describe('CommunicationBroadcastDispatchService', () => {
 
     await service.dispatch({
       tenant_id: T,
+      capability_roles: CAPABILITIES,
       sender_id: 's-1',
       message: 'hello everyone',
       recipient_type: 'all',
@@ -175,6 +209,7 @@ describe('CommunicationBroadcastDispatchService', () => {
       expect(call[0].take).toBeLessThanOrEqual(1000);
       expect(call[0].where).toMatchObject({
         tenant_id: T,
+        organization_id: O,
         status: { notIn: BROADCAST_EXCLUDED_STATUSES },
         archived_at: null,
       });
@@ -209,9 +244,13 @@ describe('CommunicationBroadcastDispatchService', () => {
       { id: 'r-x', user_id: 'u-0' },
       { id: 'r-y', user_id: 'u-new' },
     ];
-    prisma.user_roles.findMany
-      .mockResolvedValueOnce(page1)
-      .mockResolvedValueOnce(page2);
+    let audiencePage = 0;
+    prisma.user_roles.findMany.mockImplementation((args) => {
+      if (args.where.user_id) {
+        return Promise.resolve([{ role: 'admin', organization_id: O }]);
+      }
+      return Promise.resolve(audiencePage++ === 0 ? page1 : page2);
+    });
     // R69: all 1001 distinct users are active → the status filter keeps them all.
     prisma.profiles.findMany.mockResolvedValueOnce([
       ...Array.from({ length: 1000 }, (_, i) => ({ id: `u-${i}` })),
@@ -220,18 +259,19 @@ describe('CommunicationBroadcastDispatchService', () => {
 
     await service.dispatch({
       tenant_id: T,
+      capability_roles: CAPABILITIES,
       sender_id: 's-1',
       message: 'staff notice',
       recipient_type: 'role',
       filter_ids: ['teacher'],
     });
 
-    expect(prisma.user_roles.findMany).toHaveBeenCalledTimes(2);
-    for (const call of prisma.user_roles.findMany.mock.calls) {
+    expect(prisma.user_roles.findMany).toHaveBeenCalledTimes(3);
+    for (const call of prisma.user_roles.findMany.mock.calls.slice(1)) {
       expect(typeof call[0].take).toBe('number');
       expect(call[0].take).toBeLessThanOrEqual(1000);
     }
-    expect(prisma.user_roles.findMany.mock.calls[1][0].where.id).toEqual({
+    expect(prisma.user_roles.findMany.mock.calls[2][0].where.id).toEqual({
       gt: 'r-999',
     });
     // 1000 from page1 + 1 new from page2, u-0 de-duplicated
@@ -247,6 +287,7 @@ describe('CommunicationBroadcastDispatchService', () => {
     });
     const res = await service.dispatch({
       tenant_id: T,
+      capability_roles: CAPABILITIES,
       sender_id: 's-1',
       message: 'hello',
       recipient_type: 'all',
@@ -256,6 +297,7 @@ describe('CommunicationBroadcastDispatchService', () => {
       prisma.broadcast_logs.findFirst.mock.calls[0][0].where,
     ).toMatchObject({
       tenant_id: T,
+      organization_id: O,
       broadcast_type: 'all',
       content: 'hello',
       initiated_by: 's-1',
@@ -278,6 +320,7 @@ describe('CommunicationBroadcastDispatchService', () => {
     prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'u-local' }]);
     const res = await service.dispatch({
       tenant_id: T,
+      capability_roles: CAPABILITIES,
       sender_id: 's-1',
       message: 'hi',
       recipient_type: 'individual',
@@ -287,6 +330,7 @@ describe('CommunicationBroadcastDispatchService', () => {
       where: {
         id: { in: ['u-local', 'u-foreign'] },
         tenant_id: T,
+        organization_id: O,
         status: { notIn: BROADCAST_EXCLUDED_STATUSES },
         archived_at: null,
       },
@@ -313,9 +357,17 @@ describe('CommunicationBroadcastDispatchService', () => {
     prisma.broadcast_logs.create
       .mockResolvedValueOnce({ id: 'b-parents' })
       .mockResolvedValueOnce({ id: 'b-staff' });
-    prisma.user_roles.findMany
-      .mockResolvedValueOnce([{ id: 'r-1', user_id: 'u-parent' }])
-      .mockResolvedValueOnce([{ id: 'r-2', user_id: 'u-staff' }]);
+    let audienceCall = 0;
+    prisma.user_roles.findMany.mockImplementation((args) => {
+      if (args.where.user_id) {
+        return Promise.resolve([{ role: 'admin', organization_id: O }]);
+      }
+      return Promise.resolve(
+        audienceCall++ === 0
+          ? [{ id: 'r-1', user_id: 'u-parent' }]
+          : [{ id: 'r-2', user_id: 'u-staff' }],
+      );
+    });
     // R69: both resolved users are active.
     prisma.profiles.findMany
       .mockResolvedValueOnce([{ id: 'u-parent' }])
@@ -323,6 +375,7 @@ describe('CommunicationBroadcastDispatchService', () => {
 
     const parents = await service.dispatch({
       tenant_id: T,
+      capability_roles: CAPABILITIES,
       sender_id: 's-1',
       message: 'School closes early today.',
       recipient_type: 'role',
@@ -330,6 +383,7 @@ describe('CommunicationBroadcastDispatchService', () => {
     });
     const staff = await service.dispatch({
       tenant_id: T,
+      capability_roles: CAPABILITIES,
       sender_id: 's-1',
       message: 'School closes early today.',
       recipient_type: 'role',
@@ -362,6 +416,7 @@ describe('CommunicationBroadcastDispatchService', () => {
   it("excludes non-active profiles from the 'all' audience via a status filter", async () => {
     await service.dispatch({
       tenant_id: T,
+      capability_roles: CAPABILITIES,
       sender_id: 's-1',
       message: 'hello everyone',
       recipient_type: 'all',
@@ -373,5 +428,54 @@ describe('CommunicationBroadcastDispatchService', () => {
     expect(BROADCAST_EXCLUDED_STATUSES).toEqual(
       expect.arrayContaining(['suspended', 'deactivated']),
     );
+  });
+
+  it('derives one school from the same ADMIN/PRINCIPAL role row and binds the complete dispatch', async () => {
+    prisma.user_roles.findMany.mockImplementation(async (args) => {
+      if (args.where.user_id === 's-1') {
+        return [
+          { role: 'admin', organization_id: O },
+          { role: 'student', organization_id: 'organization-foreign' },
+        ];
+      }
+      return [];
+    });
+    prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'u-local' }]);
+
+    await service.dispatch({
+      tenant_id: T,
+      sender_id: 's-1',
+      capability_roles: CAPABILITIES,
+      message: 'School-only notice',
+      recipient_type: 'all',
+    });
+
+    expect(prisma.organizations.findFirst).toHaveBeenCalledWith({
+      where: { id: O, tenant_id: T },
+      select: { id: true },
+    });
+    expect(prisma.profiles.findMany.mock.calls[0][0].where).toMatchObject({
+      tenant_id: T,
+      organization_id: O,
+    });
+    expect(prisma.broadcast_logs.create.mock.calls[0][0].data).toMatchObject({
+      tenant_id: T,
+      organization_id: O,
+    });
+  });
+
+  it('fails closed when neither a derived nor trusted organization is present', async () => {
+    const result = await service.dispatch({
+      tenant_id: T,
+      sender_id: 's-1',
+      capability_roles: [],
+      message: 'Must not escape',
+      recipient_type: 'all',
+    });
+
+    expect(result).toEqual({ id: null, status: 'failed', recipientCount: 0 });
+    expect(prisma.profiles.findMany).not.toHaveBeenCalled();
+    expect(prisma.broadcast_logs.create).not.toHaveBeenCalled();
+    expect(notifications.createBulkNotifications).not.toHaveBeenCalled();
   });
 });

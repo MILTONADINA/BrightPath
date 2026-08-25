@@ -8,6 +8,10 @@ import {
   aggregateTranscriptHistory,
   TranscriptTermEntry,
 } from './grades-transcript-aggregation.helper';
+import {
+  assertStudentGradeAccess,
+  type GradeReadCaller,
+} from './grades-read-authorization.helper';
 
 // Transcript generation extracted from GradesReportsService for Q-10.
 // Both report-card and transcript flows reason over a student's grade
@@ -22,7 +26,14 @@ export class GradesTranscriptService {
     private gradesCrud: GradesCrudService,
   ) {}
 
-  async generateTranscript(studentId: string, tenantId: string) {
+  async generateTranscript(
+    studentId: string,
+    tenantId: string,
+    caller?: GradeReadCaller,
+  ) {
+    if (caller) {
+      await assertStudentGradeAccess(this.prisma, tenantId, studentId, caller);
+    }
     const student = await this.prisma.students.findFirst({
       where: { id: studentId, tenant_id: tenantId, deleted_at: null },
       include: {

@@ -3,6 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { UsageMetricsService } from './usage-metrics.service';
 import { getScopedDashboardStats } from './analytics-dashboard-stats.helper';
+import {
+  AnalyticsAccessContext,
+  analyticsOrganizationSql,
+} from './analytics-access-scope.helper';
 
 @Injectable()
 export class StatsDashboardService {
@@ -21,17 +25,31 @@ export class StatsDashboardService {
     return profile?.tenant_id || '';
   }
 
-  async getDashboardStats(userId: string, roles: string[] = []) {
-    return getScopedDashboardStats(this.prisma, userId, roles);
+  async getDashboardStats(
+    userId: string,
+    roles: string[] = [],
+    context?: AnalyticsAccessContext,
+  ) {
+    return getScopedDashboardStats(this.prisma, userId, roles, context);
   }
 
-  async getAcademicPerformance(userId: string, termId?: string) {
-    const tenantId = await this.getTenantId(userId);
+  async getAcademicPerformance(
+    userId: string,
+    termId?: string,
+    context?: AnalyticsAccessContext,
+  ) {
+    const tenantId = context?.tenantId ?? (await this.getTenantId(userId));
     // Aggregate the FULL grade set DB-side — a take:100 unordered page is a
     // random slice that drops subjects/biases averages; studentCount is DISTINCT
     // students (not grade rows). Null percentage -> 0 (prior semantics).
     const termFilter = termId
       ? Prisma.sql`AND g.term_id = ${termId}`
+      : Prisma.empty;
+    const organizationFilter = context
+      ? analyticsOrganizationSql(
+          context.organizationScope,
+          'st.organization_id',
+        )
       : Prisma.empty;
     const rows = await this.prisma.$queryRaw<
       Array<{
@@ -48,9 +66,11 @@ export class StatsDashboardService {
              ROUND(100.0 * COUNT(*) FILTER (WHERE COALESCE(g.percentage, 0) >= 50) / NULLIF(COUNT(*), 0))::int AS pass_rate,
              COUNT(DISTINCT g.student_id)::int AS student_count
       FROM grades g
+      JOIN students st ON st.id = g.student_id AND st.tenant_id = g.tenant_id
       LEFT JOIN subjects s ON s.id = g.subject_id
       WHERE g.tenant_id = ${tenantId} AND g.deleted_at IS NULL AND g.subject_id IS NOT NULL
         ${termFilter}
+        ${organizationFilter}
       GROUP BY g.subject_id, s.name
     `);
     return rows.map((r) => ({

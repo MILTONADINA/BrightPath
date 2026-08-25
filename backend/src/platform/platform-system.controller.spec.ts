@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  NotImplementedException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { PlatformSystemController } from './platform-system.controller';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -70,10 +74,12 @@ describe('PlatformSystemController', () => {
       expect(result).toEqual([{ id: '1' }]);
     });
 
-    it('saveApiKeys forwards keys array', async () => {
+    it('saveApiKeys is unavailable until keys authenticate requests', async () => {
       const keys = [{ name: 'k1', value: 'v1' }];
-      await controller.saveApiKeys({ keys } as any);
-      expect(platform.saveApiKeys).toHaveBeenCalledWith(keys);
+      await expect(
+        controller.saveApiKeys({ keys } as any),
+      ).rejects.toBeInstanceOf(NotImplementedException);
+      expect(platform.saveApiKeys).not.toHaveBeenCalled();
     });
   });
 
@@ -153,16 +159,10 @@ describe('PlatformSystemController', () => {
         ],
       });
 
-      await controller.saveApiKeys(dto);
-
-      expect(platform.saveApiKeys).toHaveBeenCalledTimes(1);
-      const forwarded = platform.saveApiKeys.mock.calls[0][0];
-      expect(forwarded).toHaveLength(3);
-      expect(forwarded.map((k: { id: string }) => k.id)).toEqual([
-        'k1',
-        'k2',
-        'k3',
-      ]);
+      await expect(controller.saveApiKeys(dto)).rejects.toBeInstanceOf(
+        NotImplementedException,
+      );
+      expect(platform.saveApiKeys).not.toHaveBeenCalled();
     });
 
     it('REGRESSION: DISABLE — toggling is_active on a served key is accepted', async () => {
@@ -171,23 +171,20 @@ describe('PlatformSystemController', () => {
       );
 
       const dto = await validateBody({ keys: toggled });
-      await controller.saveApiKeys(dto);
-
-      const forwarded = platform.saveApiKeys.mock.calls[0][0];
-      expect(forwarded).toHaveLength(2);
-      expect(forwarded[0]).toMatchObject({ id: 'k1', is_active: false });
-      expect(forwarded[1]).toMatchObject({ id: 'k2', is_active: true });
+      await expect(controller.saveApiKeys(dto)).rejects.toBeInstanceOf(
+        NotImplementedException,
+      );
+      expect(platform.saveApiKeys).not.toHaveBeenCalled();
     });
 
     it('REGRESSION: DELETE — filtering one served key out is accepted', async () => {
       const remaining = served().filter((k) => k.id !== 'k1');
 
       const dto = await validateBody({ keys: remaining });
-      await controller.saveApiKeys(dto);
-
-      const forwarded = platform.saveApiKeys.mock.calls[0][0];
-      expect(forwarded).toHaveLength(1);
-      expect(forwarded[0]).toMatchObject({ id: 'k2', name: 'Reporting' });
+      await expect(controller.saveApiKeys(dto)).rejects.toBeInstanceOf(
+        NotImplementedException,
+      );
+      expect(platform.saveApiKeys).not.toHaveBeenCalled();
     });
 
     it('PRESERVATION: an undeclared field is still rejected (mass assignment)', async () => {
@@ -252,32 +249,14 @@ describe('PlatformSystemController', () => {
   });
 
   describe('getDeployments', () => {
-    it('returns three static deployment entries', () => {
-      const deployments = controller.getDeployments();
-      expect(deployments).toHaveLength(3);
-      const ids = deployments.map((d) => d.id);
-      expect(ids).toEqual(['current', 'previous', 'staging']);
-    });
-
-    it('current deployment has 3 wave entries with progress data', () => {
-      const [current] = controller.getDeployments();
-      expect(current.waves).toHaveLength(3);
-      expect(current.environment).toBe('production');
-      expect(current.status).toBe('deployed');
-    });
-
-    it('staging deployment is in testing status with no waves', () => {
-      const [, , staging] = controller.getDeployments();
-      expect(staging.environment).toBe('staging');
-      expect(staging.status).toBe('testing');
-      expect(staging.waves).toEqual([]);
-    });
-
-    it('emits ISO timestamps for deployed_at', () => {
-      const deployments = controller.getDeployments();
-      for (const d of deployments) {
-        expect(() => new Date(d.deployed_at).toISOString()).not.toThrow();
-      }
+    it('reports provider unavailability instead of fabricating release facts', () => {
+      expect(() => controller.getDeployments()).toThrow(
+        expect.objectContaining({
+          response: expect.objectContaining({
+            code: 'DEPLOYMENT_PROVIDER_UNAVAILABLE',
+          }),
+        }),
+      );
     });
   });
 });

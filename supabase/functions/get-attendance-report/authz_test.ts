@@ -18,7 +18,10 @@ import {
   hasOrganizationScopedAttendanceAccess,
   resolveSectionOrganizationId,
 } from "./authz.ts";
-import { getRoleLevel, MAX_INVITER_LEVEL } from "../_shared/invitation-roles.ts";
+import {
+  getRoleLevel,
+  MAX_INVITER_LEVEL,
+} from "../_shared/invitation-roles.ts";
 
 const ORG_A = "org-A-tagged";
 const ORG_B = "org-B-tagged";
@@ -56,7 +59,10 @@ Deno.test("REGRESSION: rank is not a capability — ranked non-attendance roles 
   // fixture list is the proof, not decoration — assert it is non-empty and that
   // every member really does out-rank the old ceiling, so the test cannot pass
   // vacuously or because a role was quietly renamed.
-  assert(RANKED_BUT_NOT_ATTENDANCE_ROLES.length > 0, "fixture must be non-empty");
+  assert(
+    RANKED_BUT_NOT_ATTENDANCE_ROLES.length > 0,
+    "fixture must be non-empty",
+  );
   for (const role of RANKED_BUT_NOT_ATTENDANCE_ROLES) {
     assert(
       getRoleLevel(role) <= MAX_INVITER_LEVEL,
@@ -69,12 +75,18 @@ Deno.test("REGRESSION: rank is not a capability — ranked non-attendance roles 
     );
     // And it must not slip past the organization gate either, in any org shape.
     assertEquals(
-      hasOrganizationScopedAttendanceAccess([{ role, organization_id: null }], ORG_A),
+      hasOrganizationScopedAttendanceAccess(
+        [{ role, organization_id: null }],
+        ORG_A,
+      ),
       false,
       `${role} must not read a roster tenant-wide (organization_id NULL)`,
     );
     assertEquals(
-      hasOrganizationScopedAttendanceAccess([{ role, organization_id: ORG_A }], ORG_A),
+      hasOrganizationScopedAttendanceAccess(
+        [{ role, organization_id: ORG_A }],
+        ORG_A,
+      ),
       false,
       `${role} must not read its own organization's roster either`,
     );
@@ -101,32 +113,27 @@ Deno.test("REGRESSION: the gate is an allowlist, not a level comparison", () => 
 });
 
 Deno.test("PRESERVATION: attendance-mandated leadership roles are allowed", () => {
-  for (const role of [
-    "admin",
-    "school_admin", // alias -> admin
-    "principal",
-    "headmaster", // alias -> principal
-    "deputy_principal",
-    "deputy_academics",
-    "director_of_studies",
-    "senior_master",
-    "owner",
-    "school_owner", // alias -> owner
-    "org_admin",
-    "vice_chancellor",
-    "deputy_vice_chancellor",
-    "registrar",
-    "tvet_principal",
-    "tvet_deputy",
-    "tvet_registrar",
-    "dean",
-    "associate_dean",
-    "department_chair",
-    "hod",
-    "head_of_department", // alias -> hod
-    "hod_tvet",
-    "program_coordinator",
-  ]) {
+  for (
+    const role of [
+      "admin",
+      "school_admin", // alias -> admin
+      "principal",
+      "headmaster", // alias -> principal
+      "deputy_principal",
+      "deputy_academics",
+      "director_of_studies",
+      "senior_master",
+      "owner",
+      "school_owner", // alias -> owner
+      "org_admin",
+      "vice_chancellor",
+      "deputy_vice_chancellor",
+      "registrar",
+      "tvet_principal",
+      "tvet_deputy",
+      "tvet_registrar",
+    ]
+  ) {
     assert(
       hasAttendanceReportPrivilege([{ role }], false),
       `${role} should be allowed`,
@@ -140,13 +147,27 @@ Deno.test("PRESERVATION: attendance-mandated leadership roles are allowed", () =
 
 Deno.test("a caller holding multiple roles is allowed if ANY is privileged", () => {
   assert(
-    hasAttendanceReportPrivilege([{ role: "parent" }, { role: "principal" }], false),
+    hasAttendanceReportPrivilege(
+      [{ role: "parent" }, { role: "principal" }],
+      false,
+    ),
     "principal among roles should grant access",
   );
 });
 
 Deno.test("end users / weak support / unknown roles are DENIED", () => {
-  for (const role of ["student", "parent", "nurse", "librarian", "teacher", "security", "not_a_role", ""]) {
+  for (
+    const role of [
+      "student",
+      "parent",
+      "nurse",
+      "librarian",
+      "teacher",
+      "security",
+      "not_a_role",
+      "",
+    ]
+  ) {
     assertEquals(
       hasAttendanceReportPrivilege([{ role }], false),
       false,
@@ -186,7 +207,15 @@ Deno.test("REGRESSION: an organization-A principal is DENIED an organization-B s
   // Same for the other roles the capability gate admits. These MUST be roles
   // that pass the capability gate, otherwise this loop would assert `false` for
   // the wrong reason (role denial) and never exercise the organization gate.
-  for (const role of ["admin", "school_admin", "dean", "hod", "senior_master"]) {
+  for (
+    const role of [
+      "admin",
+      "school_admin",
+      "principal",
+      "registrar",
+      "senior_master",
+    ]
+  ) {
     assert(
       hasAttendanceReportRole(role),
       `${role} must be capability-allowed for this to test the ORG gate`,
@@ -274,14 +303,20 @@ Deno.test("resolveSectionOrganizationId derives the organization from the parent
   // Object embed (runtime shape) and array embed (PostgREST type) both work.
   assertEquals(
     resolveSectionOrganizationId(
-      { class_id: "class-tagged", classes: { organization_id: ORG_B, tenant_id: TENANT } },
+      {
+        class_id: "class-tagged",
+        classes: { organization_id: ORG_B, tenant_id: TENANT },
+      },
       TENANT,
     ),
     ORG_B,
   );
   assertEquals(
     resolveSectionOrganizationId(
-      { class_id: "class-tagged", classes: [{ organization_id: ORG_B, tenant_id: TENANT }] },
+      {
+        class_id: "class-tagged",
+        classes: [{ organization_id: ORG_B, tenant_id: TENANT }],
+      },
       TENANT,
     ),
     ORG_B,
@@ -298,7 +333,10 @@ Deno.test("resolveSectionOrganizationId derives the organization from the parent
     null,
   );
   // Sectionless / classless / empty inputs resolve to "unknown", not a value.
-  assertEquals(resolveSectionOrganizationId({ class_id: null, classes: null }, TENANT), null);
+  assertEquals(
+    resolveSectionOrganizationId({ class_id: null, classes: null }, TENANT),
+    null,
+  );
   assertEquals(resolveSectionOrganizationId(null, TENANT), null);
   assertEquals(
     resolveSectionOrganizationId({ classes: { organization_id: "" } }, TENANT),

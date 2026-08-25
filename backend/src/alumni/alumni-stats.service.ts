@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  alumniStudentScopeWhere,
+  contributionAlumniScopeWhere,
+} from './alumni-organization-scope.helper';
 
 /**
  * Alumni statistics + donation (contribution) aggregates in the shapes the
@@ -12,19 +17,20 @@ import { PrismaService } from '../prisma/prisma.service';
 export class AlumniStatsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getStatistics(tenantId: string) {
+  async getStatistics(tenantId: string, scope?: ActorOrganizationScope) {
     const currentYear = new Date().getFullYear();
+    const where = { tenant_id: tenantId, ...alumniStudentScopeWhere(scope) };
     const [total, recentGraduates, byYear] = await Promise.all([
-      this.prisma.alumni.count({ where: { tenant_id: tenantId } }),
+      this.prisma.alumni.count({ where }),
       this.prisma.alumni.count({
         where: {
-          tenant_id: tenantId,
+          ...where,
           graduation_year: { gte: currentYear - 5 },
         },
       }),
       this.prisma.alumni.groupBy({
         by: ['graduation_year'],
-        where: { tenant_id: tenantId },
+        where,
         _count: { _all: true },
       }),
     ]);
@@ -36,9 +42,14 @@ export class AlumniStatsService {
     return { total, recentGraduates, mentors: 0, publicProfiles: 0, byDecade };
   }
 
-  async getDonationStats(tenantId: string, year?: number) {
+  async getDonationStats(
+    tenantId: string,
+    year: number | undefined,
+    scope?: ActorOrganizationScope,
+  ) {
     const where: Prisma.alumni_contributionsWhereInput = {
       tenant_id: tenantId,
+      ...contributionAlumniScopeWhere(scope),
     };
     if (year) {
       // contribution_date, NOT created_at. `contribution_date` is

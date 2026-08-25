@@ -17,7 +17,7 @@ vi.mock('@/lib/api/disciplinary', () => ({
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
     get: vi.fn().mockResolvedValue({
-      data: { totalIncidents: 5, activeSanctions: 2, pendingHearings: 1 },
+      data: { totalIncidents: 5, activeSanctions: 2, totalSanctions: 7, pendingHearings: 1 },
     }),
     post: vi.fn().mockResolvedValue({ data: {} }),
     patch: vi.fn().mockResolvedValue({}),

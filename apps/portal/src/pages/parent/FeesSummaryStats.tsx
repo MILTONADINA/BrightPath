@@ -9,8 +9,8 @@ import { formatFeeAggregate, type FeeCurrencyResolution } from "@/lib/fee-curren
 import Box from "@mui/material/Box";
 
 interface FeesSummaryStatsProps {
-  totalOutstanding: number;
-  totalPaid: number;
+  totalOutstanding: string;
+  totalPaid: string;
   invoiceCount: number;
   currencyResolution: FeeCurrencyResolution;
 }

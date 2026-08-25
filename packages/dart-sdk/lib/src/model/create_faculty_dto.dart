@@ -11,13 +11,19 @@ part 'create_faculty_dto.g.dart';
 /// CreateFacultyDto
 ///
 /// Properties:
+/// * [organizationId] - Owning organization identifier
 /// * [facultyName] - Faculty name
 /// * [facultyCode] - Faculty code (uppercase letters and numbers only)
 /// * [deanId] - Dean identifier
 /// * [description] - Faculty description
 /// * [establishedYear] - Year the faculty was established
 @BuiltValue()
-abstract class CreateFacultyDto implements Built<CreateFacultyDto, CreateFacultyDtoBuilder> {
+abstract class CreateFacultyDto
+    implements Built<CreateFacultyDto, CreateFacultyDtoBuilder> {
+  /// Owning organization identifier
+  @BuiltValueField(wireName: r'organization_id')
+  String get organizationId;
+
   /// Faculty name
   @BuiltValueField(wireName: r'faculty_name')
   String get facultyName;
@@ -40,16 +46,19 @@ abstract class CreateFacultyDto implements Built<CreateFacultyDto, CreateFaculty
 
   CreateFacultyDto._();
 
-  factory CreateFacultyDto([void updates(CreateFacultyDtoBuilder b)]) = _$CreateFacultyDto;
+  factory CreateFacultyDto([void updates(CreateFacultyDtoBuilder b)]) =
+      _$CreateFacultyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateFacultyDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateFacultyDto> get serializer => _$CreateFacultyDtoSerializer();
+  static Serializer<CreateFacultyDto> get serializer =>
+      _$CreateFacultyDtoSerializer();
 }
 
-class _$CreateFacultyDtoSerializer implements PrimitiveSerializer<CreateFacultyDto> {
+class _$CreateFacultyDtoSerializer
+    implements PrimitiveSerializer<CreateFacultyDto> {
   @override
   final Iterable<Type> types = const [CreateFacultyDto, _$CreateFacultyDto];
 
@@ -61,6 +70,11 @@ class _$CreateFacultyDtoSerializer implements PrimitiveSerializer<CreateFacultyD
     CreateFacultyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
+    yield r'organization_id';
+    yield serializers.serialize(
+      object.organizationId,
+      specifiedType: const FullType(String),
+    );
     yield r'faculty_name';
     yield serializers.serialize(
       object.facultyName,
@@ -100,7 +114,11 @@ class _$CreateFacultyDtoSerializer implements PrimitiveSerializer<CreateFacultyD
     CreateFacultyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -115,39 +133,55 @@ class _$CreateFacultyDtoSerializer implements PrimitiveSerializer<CreateFacultyD
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
+        case r'organization_id':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.organizationId = valueDes;
+          break;
         case r'faculty_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.facultyName = valueDes;
           break;
         case r'faculty_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.facultyCode = valueDes;
           break;
         case r'dean_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.deanId = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'established_year':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.establishedYear = valueDes;
           break;
         default:
@@ -178,4 +212,3 @@ class _$CreateFacultyDtoSerializer implements PrimitiveSerializer<CreateFacultyD
     return result.build();
   }
 }
-

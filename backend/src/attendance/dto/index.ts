@@ -17,3 +17,9 @@ export {
   AttendanceSessionsQueryDto,
   CreateAttendanceSessionDto,
 } from './attendance-session.dto';
+export {
+  MarkableAttendanceClassDto,
+  MarkableAttendanceClassesMetaDto,
+  MarkableAttendanceClassesQueryDto,
+  MarkableAttendanceClassesResponseDto,
+} from './markable-attendance-classes.dto';

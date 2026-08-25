@@ -78,8 +78,9 @@ function wallClockToUtc(timeZone: string, asUtc: number): Date {
 
 /**
  * The UTC instants bounding the calendar month that contains `now` IN
- * `timeZone`: `start` is local midnight on the 1st, `end` is local 23:59:59 on
- * the last day.
+ * `timeZone`: `start` is local midnight on the 1st and `end` is the exclusive
+ * local midnight starting the next month. The half-open interval has no
+ * precision gap, including for TIMESTAMPTZ values with microseconds.
  *
  * Throws when `timeZone` is missing or not a usable IANA id — callers MUST fail
  * closed rather than meter into a guessed period.
@@ -100,7 +101,6 @@ export function tenantMonthBoundsUtc(
   const { year, month } = tenantWallClock(zone, now);
   return {
     start: wallClockToUtc(zone, Date.UTC(year, month - 1, 1, 0, 0, 0)),
-    // Day 0 of the following month is the last day of this one.
-    end: wallClockToUtc(zone, Date.UTC(year, month, 0, 23, 59, 59)),
+    end: wallClockToUtc(zone, Date.UTC(year, month, 1, 0, 0, 0)),
   };
 }

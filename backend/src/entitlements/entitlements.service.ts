@@ -10,6 +10,7 @@ export interface QuotaStatus {
   available?: number;
   percentUsed?: number;
   reason?: string;
+  period_end?: string;
 }
 
 export interface Entitlement {

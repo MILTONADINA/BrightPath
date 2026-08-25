@@ -1,5 +1,7 @@
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { TimetableEntriesCrudController } from './timetable-entries-crud.controller';
+import { TimetableEntryDeletionController } from './timetable-entry-deletion.controller';
+import { TimetableLifecycleController } from './timetable-lifecycle.controller';
 import { TimetableOptionsController } from './timetable-options.controller';
 import { TimetableController } from './timetable.controller';
 import {
@@ -20,9 +22,9 @@ describe('timetable role policy', () => {
     (role) => {
       expect(TIMETABLE_READ_ROLES).toContain(role);
       expect(TIMETABLE_WRITE_ROLES).toContain(role);
-      expect(rolesFor(TimetableController.prototype, 'findActive')).toContain(
-        role,
-      );
+      expect(
+        rolesFor(TimetableLifecycleController.prototype, 'findActive'),
+      ).toContain(role);
       expect(
         rolesFor(TimetableEntriesCrudController.prototype, 'createEntry'),
       ).toContain(role);
@@ -49,14 +51,21 @@ describe('timetable role policy', () => {
   });
 
   it('does not turn timetable update permission into delete permission', () => {
-    const deleteRoles = rolesFor(
-      TimetableEntriesCrudController.prototype,
-      'removeEntry',
-    );
-    expect(deleteRoles).toEqual(
-      expect.arrayContaining([UserRole.ADMIN, UserRole.PRINCIPAL]),
-    );
-    expect(deleteRoles).not.toContain(UserRole.DEPUTY_ACADEMICS);
-    expect(deleteRoles).not.toContain(UserRole.DIRECTOR_OF_STUDIES);
+    const destructiveRoutes = [
+      rolesFor(TimetableEntryDeletionController.prototype, 'removeEntry'),
+      rolesFor(
+        TimetableEntryDeletionController.prototype,
+        'clearClassTimetable',
+      ),
+      rolesFor(TimetableController.prototype, 'remove'),
+      rolesFor(TimetableController.prototype, 'clearTimetable'),
+    ];
+    for (const deleteRoles of destructiveRoutes) {
+      expect(deleteRoles).toEqual(
+        expect.arrayContaining([UserRole.ADMIN, UserRole.PRINCIPAL]),
+      );
+      expect(deleteRoles).not.toContain(UserRole.DEPUTY_ACADEMICS);
+      expect(deleteRoles).not.toContain(UserRole.DIRECTOR_OF_STUDIES);
+    }
   });
 });

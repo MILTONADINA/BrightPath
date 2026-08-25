@@ -13,9 +13,8 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { PrincipalGradeReleaseService } from './principal-grade-release.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
 const PRINCIPAL_ROLES = [
@@ -25,6 +24,7 @@ const PRINCIPAL_ROLES = [
   UserRole.ADMIN,
   UserRole.ORG_ADMIN,
   UserRole.PLATFORM_ADMIN,
+  UserRole.DEPUTY_ACADEMICS,
 ] as const;
 
 /** Principal grade-release page: current term, its assessments and grade stats. */
@@ -38,8 +38,8 @@ export class PrincipalGradeReleaseController {
   @Get('grade-release/current-term')
   @Roles(...PRINCIPAL_ROLES)
   @ApiOperation({ summary: 'Current term for grade release (or null)' })
-  currentTerm(@Req() req: AuthenticatedRequest) {
-    return this.service.currentTerm(req.user.sub);
+  currentTerm(@Req() req: RoleScopedRequest) {
+    return this.service.currentTerm(req.user.sub, req.organizationScope);
   }
 
   @Get('grade-release/terms/:termId/assessments')
@@ -48,9 +48,13 @@ export class PrincipalGradeReleaseController {
   @ApiParam({ name: 'termId', format: 'uuid' })
   termAssessments(
     @Param('termId', ParseUUIDPipe) termId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.termAssessments(req.user.sub, termId);
+    return this.service.termAssessments(
+      req.user.sub,
+      termId,
+      req.organizationScope,
+    );
   }
 
   @Get('grade-release/terms/:termId/grade-stats')
@@ -59,15 +63,15 @@ export class PrincipalGradeReleaseController {
   @ApiParam({ name: 'termId', format: 'uuid' })
   gradeStats(
     @Param('termId', ParseUUIDPipe) termId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.gradeStats(req.user.sub, termId);
+    return this.service.gradeStats(req.user.sub, termId, req.organizationScope);
   }
 
   @Get('students/active-count')
   @Roles(...PRINCIPAL_ROLES)
   @ApiOperation({ summary: 'Active student count for the tenant' })
-  activeStudentCount(@Req() req: AuthenticatedRequest) {
-    return this.service.activeStudentCount(req.user.sub);
+  activeStudentCount(@Req() req: RoleScopedRequest) {
+    return this.service.activeStudentCount(req.user.sub, req.organizationScope);
   }
 }

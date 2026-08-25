@@ -32,18 +32,15 @@ const _tenantClasses = <Map<String, dynamic>>[
 ];
 
 class _ScopedClassApi extends ApiClient {
-  _ScopedClassApi({this.offline = false, this.schedule = _defaultSchedule})
-      : super(storage: FakeSecureStorage());
-
-  static const _defaultSchedule = <Map<String, dynamic>>[
-    {
-      'id': 'entry-1',
-      'class_sections': {'id': 'section-1', 'class_id': 'class-taught'},
-    },
-  ];
+  _ScopedClassApi({
+    this.offline = false,
+    this.markableIds = const ['class-homeroom', 'class-taught'],
+    this.malformedAuthorityFeed = false,
+  }) : super(storage: FakeSecureStorage());
 
   final bool offline;
-  final List<Map<String, dynamic>> schedule;
+  final List<String> markableIds;
+  final bool malformedAuthorityFeed;
   final requestedPaths = <String>[];
 
   @override
@@ -63,10 +60,18 @@ class _ScopedClassApi extends ApiClient {
           'data': _tenantClasses,
           'meta': {'hasMore': false},
         },
-      '/staff/by-user/teacher-1' => {
-          'data': {'id': 'staff-1'},
-        },
-      '/timetables/teacher/teacher-1/schedule' => {'data': schedule},
+      '/attendance/markable-classes' => malformedAuthorityFeed
+          ? {
+              'data': [
+                for (final id in markableIds) {'id': id},
+              ],
+            }
+          : {
+              'data': [
+                for (final id in markableIds) {'id': id},
+              ],
+              'meta': {'hasMore': false},
+            },
       _ => throw StateError('unexpected path $path'),
     };
     return Response<T>(
@@ -131,7 +136,13 @@ void main() {
   test('a privileged role still sees every class', () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
-    final api = _ScopedClassApi();
+    final api = _ScopedClassApi(
+      markableIds: const [
+        'class-homeroom',
+        'class-taught',
+        'class-other',
+      ],
+    );
 
     final classes = await _container(db, api, roles: const ['admin'])
         .read(attendanceClassesProvider.future);
@@ -143,26 +154,38 @@ void main() {
     ]);
     expect(
       api.requestedPaths,
-      ['/classes'],
-      reason: 'admins bypass assertCanMarkClass, so no scope lookup is needed',
+      ['/classes', '/attendance/markable-classes'],
+      reason:
+          'the backend feed is the only attendance authority for every role',
     );
   });
 
-  test('an unresolvable scope hides nothing', () async {
+  test('backend assignment authority does not depend on a published timetable',
+      () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
-    // An empty schedule cannot be told apart from a school that has published
-    // no timetable at all, so it must not remove a single class.
+    final api = _ScopedClassApi();
+    final classes =
+        await _container(db, api).read(attendanceClassesProvider.future);
+
+    expect(classes.map((c) => c.id), ['class-homeroom', 'class-taught']);
+    expect(
+      api.requestedPaths,
+      ['/classes', '/attendance/markable-classes'],
+    );
+  });
+
+  test('an unavailable authority feed never opens the tenant class list',
+      () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
     final classes = await _container(
       db,
-      _ScopedClassApi(schedule: const []),
+      _ScopedClassApi(malformedAuthorityFeed: true),
     ).read(attendanceClassesProvider.future);
 
-    expect(classes.map((c) => c.id), [
-      'class-homeroom',
-      'class-taught',
-      'class-other',
-    ]);
+    expect(classes, isEmpty);
   });
 }

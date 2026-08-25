@@ -30,6 +30,7 @@ describe('conversation write concurrency (INV-CONC-001)', () => {
             }),
             conversations: {
               findFirst: jest.fn(async () => rows[0] ?? null),
+              updateMany: jest.fn().mockResolvedValue({ count: 1 }),
               create: jest.fn(async () => {
                 await new Promise<void>((resolve) => setImmediate(resolve));
                 const row = {
@@ -43,6 +44,7 @@ describe('conversation write concurrency (INV-CONC-001)', () => {
             },
             conversation_participants: {
               createMany: jest.fn().mockResolvedValue({ count: 2 }),
+              updateMany: jest.fn().mockResolvedValue({ count: 2 }),
             },
           };
           try {

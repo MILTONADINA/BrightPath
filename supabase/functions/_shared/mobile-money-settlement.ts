@@ -1,12 +1,21 @@
-import {
-  missingSettlementContract,
-  type SettlementContractFunction,
-} from "./missing-database-contract.ts";
+export type CanonicalMobileMoneySettlementRequest =
+  | {
+    kind: "fee";
+    payment_id: string;
+    tenant_id: string;
+    metadata: Record<string, unknown>;
+    processed_at: string;
+  }
+  | {
+    kind: "subscription";
+    payment_id: string;
+    tenant_id: string;
+    processed_at: string;
+  };
 
 export interface MobileMoneySettlementClient {
-  rpc(
-    functionName: string,
-    args: Record<string, unknown>,
+  settleMobileMoney(
+    request: CanonicalMobileMoneySettlementRequest,
   ): PromiseLike<{ data: unknown; error: unknown }>;
 }
 
@@ -18,31 +27,20 @@ export type MobileMoneySettlement =
 /**
  * A settlement outcome is derived ONLY from what the database actually said.
  *
- * A missing settlement function (PGRST202/42883 — the RPC lives in a migration
- * that has not been applied to this project) stays `retryable-error`, because
- * money the database cannot settle atomically must never be acknowledged to the
- * provider. What changes is the diagnosis it carries: without it, "every
- * mobile-money callback for every tenant fails because the contract was never
- * deployed" is indistinguishable from a transient database error, and the
- * outage hides behind a retry that can never succeed (INV-CONTRACT-008).
+ * The canonical NestJS endpoint owns one applied-schema database transaction.
+ * Any transport/database failure stays retryable because money that was not
+ * proven settled must never be acknowledged to the provider.
  */
 function classifySettlement(
   result: {
     data: unknown;
     error: unknown;
   },
-  functionName: SettlementContractFunction,
-  paymentId: string,
 ): MobileMoneySettlement {
   if (result.error) {
     return {
       state: "retryable-error",
-      error: missingSettlementContract(
-        result.error,
-        functionName,
-        // Internal payment id only — never the payer's phone/email (INV-SEC-005).
-        `payment ${paymentId}`,
-      ) ?? result.error,
+      error: result.error,
     };
   }
   if (result.data === "settled") {
@@ -53,7 +51,9 @@ function classifySettlement(
   }
   return {
     state: "retryable-error",
-    error: new Error("Mobile-money settlement RPC returned an invalid outcome"),
+    error: new Error(
+      "Canonical mobile-money settlement returned an invalid outcome",
+    ),
   };
 }
 
@@ -72,23 +72,19 @@ export async function settleMobileMoneyFeePayment(
   },
 ): Promise<MobileMoneySettlement> {
   return classifySettlement(
-    await client.rpc(
-      "settle_mobile_money_fee_payment",
-      {
-        p_payment_id: input.paymentId,
-        p_tenant_id: input.tenantId,
-        p_metadata: input.metadata,
-        p_processed_at: input.processedAt,
-      },
-    ),
-    "settle_mobile_money_fee_payment",
-    input.paymentId,
+    await client.settleMobileMoney({
+      kind: "fee",
+      payment_id: input.paymentId,
+      tenant_id: input.tenantId,
+      metadata: input.metadata,
+      processed_at: input.processedAt,
+    }),
   );
 }
 
 /**
  * Atomically transitions a pending owner-subscription payment and marks its
- * linked invoice paid. A missing/failed invoice write aborts the whole RPC.
+ * linked invoice paid. A missing/failed invoice write aborts the transaction.
  */
 export async function settleMobileMoneySubscriptionPayment(
   client: MobileMoneySettlementClient,
@@ -99,15 +95,11 @@ export async function settleMobileMoneySubscriptionPayment(
   },
 ): Promise<MobileMoneySettlement> {
   return classifySettlement(
-    await client.rpc(
-      "settle_mobile_money_subscription_payment",
-      {
-        p_payment_id: input.paymentId,
-        p_tenant_id: input.tenantId,
-        p_processed_at: input.processedAt,
-      },
-    ),
-    "settle_mobile_money_subscription_payment",
-    input.paymentId,
+    await client.settleMobileMoney({
+      kind: "subscription",
+      payment_id: input.paymentId,
+      tenant_id: input.tenantId,
+      processed_at: input.processedAt,
+    }),
   );
 }

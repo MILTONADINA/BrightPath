@@ -3,6 +3,7 @@ import {
   assertThrows,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { isStrictIsoDate, resolveOptionalImportDate } from "./import-date.ts";
+import { validateImportRows } from "./import-row-validation.ts";
 
 Deno.test("staff hire date rejects non-ISO and impossible supplied dates", () => {
   assertEquals(isStrictIsoDate("2010-06-05"), true);
@@ -47,18 +48,32 @@ Deno.test("validation and execution use the same strict hire-date contract", asy
     new URL("../bulk-import-validate/index.ts", import.meta.url),
   );
   assertEquals(
-    /resolveOptionalImportDate\(\s*row\.hire_date,\s*tenantCalendarDay,\s*"hire_date",?\s*\)/
-      .test(
-        execute,
-      ),
+    execute.includes("validateImportRows(type, data, tenantCalendarDay"),
     true,
   );
   assertEquals(
-    /type === "staff"[\s\S]{0,200}row\.hire_date[\s\S]{0,200}!isStrictIsoDate\(row\.hire_date\)/
-      .test(
-        validate,
-      ),
+    validate.includes("validateImportRows(type, data, tenantCalendarDay"),
     true,
+  );
+
+  const invalid = validateImportRows(
+    "staff",
+    [{
+      full_name: "A Teacher",
+      role: "teacher",
+      email: "teacher@example.test",
+      phone: "+254700000001",
+      gender: "female",
+      date_of_birth: "1990-01-01",
+      hire_date: "2026-02-31",
+    }],
+    "2026-08-10",
+  );
+  assertEquals(invalid.errors.some((issue) => issue.field === "hire_date"), true);
+  assertThrows(
+    () => resolveOptionalImportDate("2026-02-31", "2026-08-10", "hire_date"),
+    Error,
+    "hire_date must be a valid date in YYYY-MM-DD format",
   );
 });
 
@@ -79,23 +94,25 @@ Deno.test("provisioning date defaults use the tenant calendar, never UTC today",
   }
   assertEquals(create.includes("enrollment_date: tenantCalendarDay"), true);
   assertEquals(
-    execute.includes(
-      "enrollment_date: isoDate(row.enrollment_date) ?? tenantCalendarDay",
-    ),
+    execute.includes("resolveOptionalImportDate(") &&
+      execute.includes('"enrollment_date"'),
     true,
   );
 });
 
-Deno.test("REGRESSION: DOB validation rejects normalized impossible dates", async () => {
-  const validate = await Deno.readTextFile(
-    new URL("../bulk-import-validate/index.ts", import.meta.url),
+Deno.test("REGRESSION: DOB validation rejects normalized impossible dates", () => {
+  const result = validateImportRows(
+    "students",
+    [{
+      full_name: "A Student",
+      admission_number: "BP-001",
+      gender: "female",
+      date_of_birth: "2026-02-31",
+    }],
+    "2026-08-10",
   );
   assertEquals(
-    /row\.date_of_birth[\s\S]{0,120}!isStrictIsoDate\(row\.date_of_birth\)/
-      .test(
-        validate,
-      ),
+    result.errors.some((issue) => issue.field === "date_of_birth"),
     true,
   );
-  assertEquals(validate.includes("new Date(date).getTime()"), false);
 });

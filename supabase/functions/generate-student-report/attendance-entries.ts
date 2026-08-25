@@ -1,5 +1,8 @@
+import { EDGE_MATERIALIZATION_MAX_ROWS } from "../_shared/materialization-limit.ts";
+import { fetchAllStableKeysetRows } from "../_shared/paginated-read.ts";
+
 export interface StudentAttendanceEntry {
-  id?: string;
+  id: string;
   status: string;
   // supabase-js infers embedded relations as arrays when generated relation
   // metadata is unavailable; runtime PostgREST returns the many-to-one record.
@@ -16,8 +19,9 @@ export interface AttendancePageResult {
 }
 
 export type FetchAttendancePage = (
-  from: number,
-  to: number,
+  afterId: string | null,
+  createdAtCutoff: string,
+  pageSize: number,
 ) => PromiseLike<AttendancePageResult>;
 
 // INV-CONTRACT-006 — a term-labelled report MUST count the term's attendance.
@@ -69,9 +73,10 @@ export function termAttendanceBounds(
 export interface AttendanceQuery {
   eq(column: string, value: unknown): AttendanceQuery;
   gte(column: string, value: unknown): AttendanceQuery;
+  gt(column: string, value: unknown): AttendanceQuery;
   lte(column: string, value: unknown): AttendanceQuery;
   order(column: string, options: { ascending: boolean }): AttendanceQuery;
-  range(from: number, to: number): PromiseLike<AttendancePageResult>;
+  limit(count: number): PromiseLike<AttendancePageResult>;
 }
 
 export interface StudentAttendanceScope {
@@ -91,43 +96,33 @@ export function studentAttendancePage(
   open: () => AttendanceQuery,
   scope: StudentAttendanceScope,
 ): FetchAttendancePage {
-  return (from, to) => {
+  return (afterId, createdAtCutoff, pageSize) => {
     let query = open()
       .eq("student_id", scope.studentId)
       .eq("tenant_id", scope.tenantId)
-      .eq("attendance_record.tenant_id", scope.tenantId);
+      .eq("attendance_record.tenant_id", scope.tenantId)
+      .lte("created_at", createdAtCutoff);
     if (scope.bounds.start) {
       query = query.gte("attendance_record.date", scope.bounds.start);
     }
     if (scope.bounds.end) {
       query = query.lte("attendance_record.date", scope.bounds.end);
     }
-    return query.order("id", { ascending: true }).range(from, to);
+    if (afterId !== null) query = query.gt("id", afterId);
+    return query.order("id", { ascending: true }).limit(pageSize);
   };
 }
 
 const PAGE_SIZE = 100;
 
-function errorMessage(error: unknown): string {
-  if (error instanceof Error) return error.message;
-  if (error && typeof error === "object" && "message" in error) {
-    return String((error as { message: unknown }).message);
-  }
-  return String(error);
-}
-
 /** Read every canonical entry in stable, bounded PostgREST pages. */
-export async function fetchAllAttendanceEntries(
+export function fetchAllAttendanceEntries(
   fetchPage: FetchAttendancePage,
+  limit: number = EDGE_MATERIALIZATION_MAX_ROWS,
 ): Promise<StudentAttendanceEntry[]> {
-  const rows: StudentAttendanceEntry[] = [];
-  for (let from = 0;; from += PAGE_SIZE) {
-    const { data, error } = await fetchPage(from, from + PAGE_SIZE - 1);
-    if (error) {
-      throw new Error(`attendance query failed: ${errorMessage(error)}`);
-    }
-    const page = data ?? [];
-    rows.push(...page);
-    if (page.length < PAGE_SIZE) return rows;
-  }
+  return fetchAllStableKeysetRows(fetchPage, {
+    pageSize: PAGE_SIZE,
+    context: "Student-report attendance history",
+    limit,
+  });
 }

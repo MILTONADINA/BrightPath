@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -19,7 +18,8 @@ part 'update_faculty_dto.g.dart';
 /// * [establishedYear] - Year the faculty was established
 /// * [isActive] - Whether the faculty is active
 @BuiltValue()
-abstract class UpdateFacultyDto implements Built<UpdateFacultyDto, UpdateFacultyDtoBuilder> {
+abstract class UpdateFacultyDto
+    implements Built<UpdateFacultyDto, UpdateFacultyDtoBuilder> {
   /// Faculty name
   @BuiltValueField(wireName: r'faculty_name')
   String? get facultyName;
@@ -30,7 +30,7 @@ abstract class UpdateFacultyDto implements Built<UpdateFacultyDto, UpdateFaculty
 
   /// Dean identifier
   @BuiltValueField(wireName: r'dean_id')
-  JsonObject? get deanId;
+  String? get deanId;
 
   /// Faculty description
   @BuiltValueField(wireName: r'description')
@@ -46,16 +46,19 @@ abstract class UpdateFacultyDto implements Built<UpdateFacultyDto, UpdateFaculty
 
   UpdateFacultyDto._();
 
-  factory UpdateFacultyDto([void updates(UpdateFacultyDtoBuilder b)]) = _$UpdateFacultyDto;
+  factory UpdateFacultyDto([void updates(UpdateFacultyDtoBuilder b)]) =
+      _$UpdateFacultyDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateFacultyDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateFacultyDto> get serializer => _$UpdateFacultyDtoSerializer();
+  static Serializer<UpdateFacultyDto> get serializer =>
+      _$UpdateFacultyDtoSerializer();
 }
 
-class _$UpdateFacultyDtoSerializer implements PrimitiveSerializer<UpdateFacultyDto> {
+class _$UpdateFacultyDtoSerializer
+    implements PrimitiveSerializer<UpdateFacultyDto> {
   @override
   final Iterable<Type> types = const [UpdateFacultyDto, _$UpdateFacultyDto];
 
@@ -85,7 +88,7 @@ class _$UpdateFacultyDtoSerializer implements PrimitiveSerializer<UpdateFacultyD
       yield r'dean_id';
       yield serializers.serialize(
         object.deanId,
-        specifiedType: const FullType.nullable(JsonObject),
+        specifiedType: const FullType.nullable(String),
       );
     }
     if (object.description != null) {
@@ -117,7 +120,11 @@ class _$UpdateFacultyDtoSerializer implements PrimitiveSerializer<UpdateFacultyD
     UpdateFacultyDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -133,46 +140,55 @@ class _$UpdateFacultyDtoSerializer implements PrimitiveSerializer<UpdateFacultyD
       final value = serializedList[i + 1];
       switch (key) {
         case r'faculty_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.facultyName = valueDes;
           break;
         case r'faculty_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.facultyCode = valueDes;
           break;
         case r'dean_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType.nullable(JsonObject),
-          ) as JsonObject?;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(String),
+                  )
+                  as String?;
           if (valueDes == null) continue;
           result.deanId = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'established_year':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.establishedYear = valueDes;
           break;
         case r'is_active':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isActive = valueDes;
           break;
         default:
@@ -203,4 +219,3 @@ class _$UpdateFacultyDtoSerializer implements PrimitiveSerializer<UpdateFacultyD
     return result.build();
   }
 }
-

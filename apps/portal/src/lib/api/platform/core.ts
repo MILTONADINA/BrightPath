@@ -4,8 +4,8 @@
 
 import { backendApi } from '../backend-api-client';
 import type {
-  PlatformStats, Tenant, SupportTicket, SubscriptionPlan,
-  AuditLogEntry, ScheduledJob, TransferRequest,
+  PlatformStats, Tenant, SupportTicket, SupportTicketPage, SubscriptionPlan,
+  AuditLogEntry, SecurityAuditEvent, ScheduledJob, TransferRequest,
   ReviewTransferRequestPayload, ReviewTransferRequestResponse,
   TenantSubscription, UpsertTenantSubscriptionPayload, RateLimitConfig,
   TenantAnalyticsComparisonRow,
@@ -76,9 +76,14 @@ export async function fetchPlatformRevenue(startDate: string, endDate: string): 
 }
 
 // Support Tickets
-export async function fetchSupportTickets(status?: string): Promise<SupportTicket[]> {
-    const { data } = await backendApi.get<SupportTicket[]>('/platform/support-tickets', {
-        params: { status }
+export async function fetchSupportTickets(params: {
+    status?: string;
+    search?: string;
+    after?: string;
+    limit?: number;
+} = {}): Promise<SupportTicketPage> {
+    const { data } = await backendApi.get<SupportTicketPage>('/platform/support-tickets', {
+        params
     });
     return data;
 }
@@ -114,12 +119,12 @@ export async function fetchPlatformAuditLogs(limit = 100): Promise<AuditLogEntry
  */
 export const SECURITY_AUDIT_MAX_ROWS = 5000;
 
-export async function fetchSecurityAuditLogs(pageSize = 100): Promise<AuditLogEntry[]> {
-    return fetchBoundedRows<AuditLogEntry>(
+export async function fetchSecurityAuditLogs(pageSize = 100): Promise<SecurityAuditEvent[]> {
+    return fetchBoundedRows<SecurityAuditEvent>(
         'The platform security audit trail',
         SECURITY_AUDIT_MAX_ROWS,
         (after) =>
-            backendApi.get<AuditLogEntry[]>('/platform/audit-logs/security', {
+            backendApi.get<SecurityAuditEvent[]>('/platform/audit-logs/security', {
                 params: { limit: pageSize, ...(after ? { after } : {}) }
             })
     );

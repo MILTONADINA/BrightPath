@@ -14,6 +14,8 @@ import { StripePaymentDialog } from "@/components/fees/StripePaymentDialog";
 import { Invoice } from "@/types/common";
 import { Box } from "@mui/material";
 import { prodConsole } from "@/lib/production-logger";
+import { deriveStoredFeeBalance } from '@/lib/fee-currency';
+import { compareExactMoney } from '@/lib/exact-money';
 
 interface InvoicesTableProps {
   searchQuery: string;
@@ -39,6 +41,9 @@ export default function InvoicesTable({ searchQuery, statusFilter }: InvoicesTab
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [mpesaDialogOpen, setMpesaDialogOpen] = useState(false);
   const [stripeDialogOpen, setStripeDialogOpen] = useState(false);
+  const selectedBalance = selectedInvoice
+    ? deriveStoredFeeBalance(selectedInvoice.total_amount, selectedInvoice.paid_amount)
+    : null;
 
   // Client-side filtering
   const normalizedStatus = statusFilter?.trim().toLowerCase();
@@ -123,17 +128,15 @@ export default function InvoicesTable({ searchQuery, statusFilter }: InvoicesTab
       <>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
           {invoices?.map((invoice) => {
-            const balance = invoice.total_amount - invoice.paid_amount;
-            const hasBalance = balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
+            const balance = deriveStoredFeeBalance(invoice.total_amount, invoice.paid_amount);
+            const hasBalance = compareExactMoney(balance, '0.00') === 1 && invoice.status !== "paid" && invoice.status !== "cancelled";
             
             return (
               <InvoiceCard
                 key={invoice.id}
                 invoice={{
                   ...invoice,
-                  // @ts-expect-error - Handling compat with InvoiceCard type
-                  student: invoice.students,
-                  balance
+                  balance: balance ?? '0.00'
                 }}
                 onView={(id) => {
                   navigate(`/invoice/${id}`);
@@ -178,13 +181,13 @@ export default function InvoicesTable({ searchQuery, statusFilter }: InvoicesTab
               open={mpesaDialogOpen}
               onOpenChange={setMpesaDialogOpen}
               invoice={selectedInvoice}
-              balance={selectedInvoice.total_amount - selectedInvoice.paid_amount}
+              balance={selectedBalance ?? '0.00'}
             />
             <StripePaymentDialog
               open={stripeDialogOpen}
               onOpenChange={setStripeDialogOpen}
               invoice={selectedInvoice}
-              balance={selectedInvoice.total_amount - selectedInvoice.paid_amount}
+              balance={selectedBalance ?? '0.00'}
             />
           </>
         )}
@@ -220,13 +223,13 @@ export default function InvoicesTable({ searchQuery, statusFilter }: InvoicesTab
             open={mpesaDialogOpen}
             onOpenChange={setMpesaDialogOpen}
             invoice={selectedInvoice}
-            balance={selectedInvoice.total_amount - selectedInvoice.paid_amount}
+            balance={selectedBalance ?? '0.00'}
           />
           <StripePaymentDialog
             open={stripeDialogOpen}
             onOpenChange={setStripeDialogOpen}
             invoice={selectedInvoice}
-            balance={selectedInvoice.total_amount - selectedInvoice.paid_amount}
+            balance={selectedBalance ?? '0.00'}
           />
         </>
       )}

@@ -23,6 +23,7 @@ import {
 import { useToast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { subtractExactMoney } from "@/lib/exact-money";
 
 type WaiverType = "partial" | "full";
 
@@ -31,7 +32,7 @@ interface FeeWaiverDialogProps {
   onOpenChange: (open: boolean) => void;
   invoiceId?: string;
   studentName?: string;
-  totalAmount?: number;
+  totalAmount?: string;
   currency?: string | null;
 }
 
@@ -39,7 +40,7 @@ export function FeeWaiverDialog({
   open,
   onOpenChange,
   studentName,
-  totalAmount = 0,
+  totalAmount = "0.00",
   currency,
 }: FeeWaiverDialogProps) {
   const { toast } = useToast();
@@ -141,13 +142,13 @@ export function FeeWaiverDialog({
                   <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                     <Box component="span" sx={{ color: 'text.secondary' }}>Waiver Amount:</Box>
                     <Box component="span" sx={{ fontWeight: 500, color: 'error.main' }}>
-                      - {formatStoredFeeMoney(Number(amount), currency)}
+                      - {formatStoredFeeMoney(amount, currency)}
                     </Box>
                   </Box>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', pt: 1, borderTop: 1, borderColor: 'divider' }}>
                     <Box component="span" sx={{ fontWeight: 600 }}>New Amount:</Box>
                     <Box component="span" sx={{ fontWeight: 700 }}>
-                      {formatStoredFeeMoney(totalAmount - Number(amount), currency)}
+                      {formatStoredFeeMoney(subtractExactMoney(totalAmount, amount), currency)}
                     </Box>
                   </Box>
                 </>

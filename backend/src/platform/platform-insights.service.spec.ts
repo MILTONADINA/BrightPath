@@ -11,7 +11,7 @@ describe('PlatformInsightsService', () => {
     $queryRaw: jest.Mock;
     tenants: { count: jest.Mock };
     audit_logs: { findMany: jest.Mock; count: jest.Mock };
-    tenant_subscription: { findMany: jest.Mock };
+    tenant_subscription: { findMany: jest.Mock; count: jest.Mock };
   };
   let stats: { getPlatformMetrics: jest.Mock };
   // The REAL fx service is used (only its rate SOURCE is mocked) so the revenue
@@ -26,7 +26,10 @@ describe('PlatformInsightsService', () => {
         findMany: jest.fn(),
         count: jest.fn().mockResolvedValue(0),
       },
-      tenant_subscription: { findMany: jest.fn() },
+      tenant_subscription: {
+        findMany: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+      },
     };
     stats = { getPlatformMetrics: jest.fn() };
     rates = { getRate: jest.fn().mockResolvedValue({ rate: null }) };
@@ -49,6 +52,7 @@ describe('PlatformInsightsService', () => {
   describe('getDashboardMetrics', () => {
     it('aggregates tenant/student/staff counts and MTD revenue', async () => {
       prisma.tenants.count.mockResolvedValue(12);
+      prisma.tenant_subscription.count.mockResolvedValue(9);
       prisma.$queryRaw.mockResolvedValue([{ currency: 'KES', revenue: 5000 }]);
       stats.getPlatformMetrics.mockResolvedValue({
         total_staff: 40,
@@ -59,6 +63,7 @@ describe('PlatformInsightsService', () => {
 
       expect(result).toEqual({
         totalTenants: 12,
+        activeSubscriptions: 9,
         totalActiveUsers: 40,
         totalStudentsManaged: 300,
         revenueThisMonth: 5000,
@@ -82,6 +87,7 @@ describe('PlatformInsightsService', () => {
 
       expect(result).toEqual({
         totalTenants: 0,
+        activeSubscriptions: 0,
         totalActiveUsers: 0,
         totalStudentsManaged: 0,
         revenueThisMonth: 0,

@@ -23,6 +23,7 @@ import {
   isEdgeSourceFile,
   listEdgeSources,
   parseScalarBaseline,
+  scanEdgeSources,
   scanFile,
 } from './scan-edge-unchecked-writes.mjs';
 
@@ -73,6 +74,23 @@ test('the live corpus actually contains the previously hidden sources', () => {
   }
 });
 
+test('gate-integrity installs the declared TypeScript parser before detector imports', () => {
+  const manifest = JSON.parse(readFileSync('package.json', 'utf8'));
+  assert.equal(manifest.devDependencies?.typescript, '5.9.3');
+  const lock = readFileSync('pnpm-lock.yaml', 'utf8');
+  assert.match(
+    lock,
+    /\n      typescript:\n        specifier: 5\.9\.3\n        version: 5\.9\.3\n/,
+  );
+
+  const workflow = readFileSync('.github/workflows/gate-integrity.yml', 'utf8');
+  const setupAt = workflow.indexOf('pnpm/action-setup@v6');
+  const installAt = workflow.indexOf('pnpm install --frozen-lockfile');
+  const detectorAt = workflow.indexOf('node scripts/check-direct-db-calls.mjs');
+  assert.ok(setupAt >= 0 && setupAt < installAt);
+  assert.ok(installAt < detectorAt);
+});
+
 test('an awaited write that destructures only data is UNCHECKED', () => {
   const rows = scanFile(
     'fixture.ts',
@@ -117,6 +135,49 @@ test('a concise-arrow error projection is a port to its policy helper', () => {
   assert.equal(rows[0].verdict, 'PORT');
 });
 
+test('a Promise.all concise arrow that discards the write result is UNCHECKED', () => {
+  const rows = scanFile(
+    'fixture.ts',
+    `await Promise.all(rows.map((row) => supabase.from("payments").update({ status: "paid" }).eq("id", row.id)));\n`,
+  );
+  assert.equal(rows[0].verdict, 'UNCHECKED');
+});
+
+test('a queued concise arrow that discards the write result is UNCHECKED', () => {
+  const rows = scanFile(
+    'fixture.ts',
+    `queueMicrotask(() => supabase.from("payments").delete().eq("id", id));\n`,
+  );
+  assert.equal(rows[0].verdict, 'UNCHECKED');
+});
+
+test('a result passed directly to a named policy function is CHECKED', () => {
+  const rows = scanFile(
+    'fixture.ts',
+    `const result = await supabase.from("payments").update({ status: "paid" }).eq("id", id);\nrequireExactWrite(result);\n`,
+  );
+  assert.equal(rows[0].verdict, 'CHECKED');
+});
+
+test('logging, coercing, or collecting a result does not inspect its error', () => {
+  for (const use of ['console.log(result)', 'String(result)', 'metrics.push(result)']) {
+    const rows = scanFile(
+      'fixture.ts',
+      `const result = await supabase.from("payments").update({ status: "paid" }).eq("id", id);\n${use};\n`,
+    );
+    assert.equal(rows[0].verdict, 'UNCHECKED', use);
+  }
+});
+
+test('a later const-arrow function cannot handle an earlier function error', () => {
+  const rows = scanFile(
+    'fixture.ts',
+    `const settle = async () => {\n  const { error } = await supabase.from("payments").update({ status: "paid" }).eq("id", id);\n};\nconst other = async () => {\n  const { error } = await supabase.from("audit").insert(row);\n  if (error) throw error;\n};\n`,
+  );
+  assert.equal(rows[0].verdict, 'UNCHECKED');
+  assert.equal(rows[1].verdict, 'CHECKED');
+});
+
 test('a bare awaited write is UNCHECKED', () => {
   const rows = scanFile(
     'fixture.ts',
@@ -124,6 +185,40 @@ test('a bare awaited write is UNCHECKED', () => {
   );
   assert.equal(rows.length, 1);
   assert.equal(rows[0].verdict, 'UNCHECKED');
+});
+
+test('a PostgREST table builder split across statements is still scanned', () => {
+  const rows = scanFile(
+    'fixture.ts',
+    `const payments = supabase.from("payments");
+const { error: updateError } = await payments.update({ status: "paid" }).eq("id", id);
+if (updateError) throw updateError;
+`,
+  );
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].verdict, 'CHECKED');
+  assert.equal(rows[0].verb, 'update');
+});
+
+test('an unchecked write through a split table builder cannot disappear', () => {
+  const rows = scanFile(
+    'fixture.ts',
+    `const payments = client.from("payments");
+await payments.update({ status: "paid" }).eq("id", id);
+`,
+  );
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].verdict, 'UNCHECKED');
+});
+
+test('an unrelated object variable with update remains outside the edge-write corpus', () => {
+  const rows = scanFile(
+    'fixture.ts',
+    `const cache = makeCache();
+await cache.update({ status: "paid" });
+`,
+  );
+  assert.equal(rows.length, 0);
 });
 
 test('Array/Map methods of the same name are not mistaken for table writes', () => {
@@ -151,5 +246,8 @@ test('the checked-in baseline is parseable and is the live corpus count', () => 
   const baseline = parseScalarBaseline(
     readFileSync('scripts/.edge-unchecked-writes-baseline', 'utf8'),
   );
-  assert.ok(Number.isInteger(baseline) && baseline >= 0);
+  const liveUnchecked = scanEdgeSources().filter(
+    (row) => row.verdict === 'UNCHECKED',
+  ).length;
+  assert.equal(baseline, liveUnchecked);
 });

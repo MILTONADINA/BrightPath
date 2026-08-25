@@ -7,26 +7,6 @@
 
 import { backendApi } from './backendApi';
 
-/**
- * Read-only GETs degrade gracefully: if the stores endpoints are unreachable
- * (e.g. the owner has not yet applied the stores-dashboard migration, or the
- * tenant has no store data yet) we return an empty result instead of letting
- * the query throw (R5-04). The dashboard renders empty states for zero/empty
- * data; writes (stock adjustments, requisition processing) still surface errors.
- */
-async function safeGet<T>(url: string, fallback: T, config?: object): Promise<T> {
-  try {
-    // Only pass config when present — `get(url, undefined)` is a 2-arg call that
-    // breaks exact toHaveBeenCalledWith(url) assertions and is needless.
-    const { data } = config
-      ? await backendApi.get<T>(url, config)
-      : await backendApi.get<T>(url);
-    return data ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
-
 // ============================================
 // Types
 // ============================================
@@ -83,17 +63,18 @@ export interface StoresStats {
   pendingRequests: number;
 }
 
+export interface StoreItemsPage {
+  items: StoreItem[];
+  meta: { page: number; limit: number; total: number; hasMore: boolean };
+}
+
 // ============================================
 // Stats Functions
 // ============================================
 
 export async function fetchStoresStats(_tenantId?: string): Promise<StoresStats> {
-  return safeGet<StoresStats>('/assets/stores/stats', {
-    totalItems: 0,
-    lowStock: 0,
-    outOfStock: 0,
-    pendingRequests: 0,
-  });
+  const { data } = await backendApi.get<StoresStats>('/assets/stores/stats');
+  return data;
 }
 
 // ============================================
@@ -103,11 +84,35 @@ export async function fetchStoresStats(_tenantId?: string): Promise<StoresStats>
 export async function fetchStoreItems(
   _tenantId?: string,
   searchTerm?: string,
-  limit: number = 50
-): Promise<StoreItem[]> {
-  return safeGet<StoreItem[]>('/assets/stores/items', [], {
-    params: { search: searchTerm, limit: String(limit) },
+  limit: number = 50,
+  page: number = 1,
+): Promise<StoreItemsPage> {
+  const { data } = await backendApi.get<StoreItemsPage>('/assets/stores/items', {
+    params: { search: searchTerm, limit: String(limit), page: String(page) },
   });
+  return data;
+}
+
+export async function fetchAllStoreItemsForReport(
+  tenantId?: string,
+  searchTerm?: string,
+): Promise<StoreItem[]> {
+  const first = await fetchStoreItems(tenantId, searchTerm, 100, 1);
+  // Browser-side materialisation is intentionally bounded. Above this ceiling,
+  // the report remains unavailable instead of exporting a partial inventory.
+  if (first.meta.total > 10_000) {
+    throw new Error('Inventory is too large for a complete browser export');
+  }
+  const items = [...first.items];
+  for (let page = 2; items.length < first.meta.total; page += 1) {
+    const next = await fetchStoreItems(tenantId, searchTerm, 100, page);
+    items.push(...next.items);
+    if (!next.meta.hasMore) break;
+  }
+  if (items.length !== first.meta.total) {
+    throw new Error('Inventory changed during export; refresh and try again');
+  }
+  return items;
 }
 
 export async function fetchStoreItem(itemId: string): Promise<StoreItem> {
@@ -133,9 +138,10 @@ export async function fetchStoreTransactions(
   _tenantId?: string,
   limit: number = 20
 ): Promise<StoreTransaction[]> {
-  return safeGet<StoreTransaction[]>('/assets/stores/transactions', [], {
+  const { data } = await backendApi.get<StoreTransaction[]>('/assets/stores/transactions', {
     params: { limit: String(limit) },
   });
+  return data;
 }
 
 export interface CreateTransactionInput {
@@ -191,9 +197,10 @@ export async function fetchStoreRequisitions(
   _tenantId?: string,
   status?: StoreRequisition['status']
 ): Promise<StoreRequisition[]> {
-  return safeGet<StoreRequisition[]>('/assets/stores/requisitions', [], {
+  const { data } = await backendApi.get<StoreRequisition[]>('/assets/stores/requisitions', {
     params: status ? { status } : undefined,
   });
+  return data;
 }
 
 export async function processRequisition(

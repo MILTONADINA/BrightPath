@@ -76,7 +76,7 @@ export default function HODAssignmentsPage() {
             <Table>
               <TableHeader><TableRow><TableHead>Start Date</TableHead><TableHead>Department</TableHead><TableHead>HOD</TableHead><TableHead>Status</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedAssignments.slice(0, 20).map((a) => (
+                {typedAssignments.map((a) => (
                   <TableRow key={a.id}>
                     <TableCell>{a.start_date ? formatDbDate(a.start_date, "MMM d, yyyy") : "-"}</TableCell>
                     <TableCell><Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>{a.department_name || "-"}</Badge></TableCell>

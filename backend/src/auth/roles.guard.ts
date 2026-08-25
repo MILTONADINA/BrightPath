@@ -11,6 +11,7 @@ import { ROLES_KEY } from './roles.decorator';
 import { SKIP_ROLES_KEY } from './skip-roles.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import {
+  APP_ROLES,
   type AppRole,
   expandRoleImplications,
   normalizeRole,
@@ -23,6 +24,17 @@ import {
   scopeCoversOrganization,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
+import {
+  CROSS_TENANT_RESOURCE_TARGET_KEY,
+  type CrossTenantResourceTargetMetadata,
+} from './cross-tenant-resource-target.decorator';
+import { RELATIONSHIP_AUTHORIZED_ORGANIZATION_PARAMS_KEY } from './relationship-authorized-organization.decorator';
+
+interface SuppliedTenantClaim {
+  key: string;
+  source: 'header' | 'query' | 'body';
+  value: string;
+}
 
 /**
  * Request fields the guard attaches. Declared here (not on
@@ -35,7 +47,9 @@ export interface RoleScopedRequest extends AuthenticatedRequest {
   authorizedRoles?: AppRole[];
   /** Every (role, organization) pair the caller holds in this tenant. */
   roleRows?: ActorRoleRow[];
-  /** The schools those rows grant authority in. */
+  /** Assigned rows whose own role authorizes this route. */
+  authorizedRoleRows?: ActorRoleRow[];
+  /** The schools the route-authorizing rows grant authority in. */
   organizationScope?: ActorOrganizationScope;
 }
 
@@ -125,13 +139,26 @@ export class RolesGuard implements CanActivate {
     const jwtTenantId = user?.tenant_id;
     // Read any client-supplied tenant_id (header/query/body) for spoof
     // detection ONLY. It is never used to derive the effective tenant.
-    const requestTenantId = this.getSuppliedTenantId(request);
+    const tenantClaim = this.getSuppliedTenantClaim(request);
+    const requestTenantId = tenantClaim?.value;
+    const targetMetadata =
+      this.reflector.getAllAndOverride<CrossTenantResourceTargetMetadata>(
+        CROSS_TENANT_RESOURCE_TARGET_KEY,
+        [context.getHandler(), context.getClass()],
+      );
+    const declaredResourceTarget =
+      tenantClaim !== undefined &&
+      this.isDeclaredResourceTarget(tenantClaim, targetMetadata);
 
-    // SECURITY: Prevent tenant spoofing. The check is UNCONDITIONAL — any
-    // client-supplied tenant_id must equal a non-null JWT tenant. This closes
-    // the hole where a null JWT tenant let an attacker-controlled X-Tenant-ID
-    // header become the effective tenant via the old fallback.
-    if (requestTenantId && requestTenantId !== jwtTenantId) {
+    // SECURITY: Prevent tenant spoofing. Only a field explicitly documented
+    // as a cross-tenant RESOURCE target may defer this check; the exception is
+    // proven against a global platform role below. Headers always claim caller
+    // context and can never use that exception.
+    if (
+      requestTenantId &&
+      requestTenantId !== jwtTenantId &&
+      !declaredResourceTarget
+    ) {
       this.logger.warn(
         `Tenant context mismatch: JWT=${jwtTenantId ?? 'null'}, request=${requestTenantId}, userId=${userId}`,
       );
@@ -200,22 +227,13 @@ export class RolesGuard implements CanActivate {
       request.tenantId = tenantId;
     }
 
-    // INV-TENANCY-002: publish the (role, school) pairs so a handler can check
-    // the school a capability came from, and enforce that pairing centrally
-    // against any school the REQUEST ITSELF names.
+    // INV-TENANCY-002: publish every assigned (role, school) pair so handlers
+    // that implement per-role policy retain the complete database truth.
     const roleRows: ActorRoleRow[] = userRoles.map((ur) => ({
       role: normalizeRole(ur.role) ?? ur.role,
       organization_id: ur.organization_id ?? null,
     }));
     request.roleRows = roleRows;
-    const organizationScope = scopeFromRoleRows(roleRows);
-    request.organizationScope = organizationScope;
-    await this.assertNamedOrganizationsInScope(
-      request,
-      tenantId,
-      organizationScope,
-      userId,
-    );
 
     // Attach normalized roles to request for use in controllers.
     // NOTE: this stays the ASSIGNED set (no implied roles). Per-role policy
@@ -228,18 +246,40 @@ export class RolesGuard implements CanActivate {
     // be re-declared at ~450 @Roles() sites. See ROLE_IMPLICATIONS.
     const effectiveRoles = expandRoleImplications(normalizedUserRoles);
 
-    // Preserve only the roles that authorized THIS route. Downstream
-    // relationship guards must not treat an unrelated secondary staff role as
-    // permission to bypass a parent/student ownership check.
-    const authorizedRoles = effectiveRoles.filter((role) =>
-      requiredRoles.includes(role),
-    );
+    // Authorize EACH database row independently. Role implications may widen
+    // the capabilities of that row, but authority must remain paired with the
+    // organization_id from the same row. Otherwise ADMIN@school-A plus
+    // TEACHER@school-B would make the teacher route look tenant-wide (or scoped
+    // to both schools) even though only the B row authorized it.
+    const authorizedRoleRows = roleRows.filter((row) => {
+      const role = normalizeRole(row.role);
+      return (
+        role !== null &&
+        expandRoleImplications([role]).some((candidate) =>
+          requiredRoles.includes(candidate),
+        )
+      );
+    });
+    request.authorizedRoleRows = authorizedRoleRows;
+
+    const authorizedRoles = [
+      ...new Set(
+        authorizedRoleRows.flatMap((row) => {
+          const role = normalizeRole(row.role);
+          return role === null
+            ? []
+            : expandRoleImplications([role]).filter((candidate) =>
+                requiredRoles.includes(candidate),
+              );
+        }),
+      ),
+    ];
     request.authorizedRoles = authorizedRoles;
 
-    // Check if user has any of the required roles
-    const hasRole = authorizedRoles.length > 0;
-
-    if (!hasRole) {
+    // Fail BEFORE resolving a named organization. A row that cannot authorize
+    // this route must never influence either the organization scope or the
+    // existence lookup used by that scope check.
+    if (authorizedRoleRows.length === 0) {
       this.logger.log(
         `RolesGuard Debug: ${JSON.stringify({
           userId,
@@ -254,6 +294,46 @@ export class RolesGuard implements CanActivate {
         `Insufficient permissions. Required: ${requiredRoles.join(' or ')}`,
       );
     }
+
+    // A documented resource target is not caller context, but it is exempted
+    // only after the same guard proves a canonical, NULL-tenant global
+    // PLATFORM_ADMIN row. A tenant-scoped platform role, a different role, or
+    // metadata accidentally placed on another route still fails closed.
+    if (
+      requestTenantId &&
+      requestTenantId !== jwtTenantId &&
+      declaredResourceTarget &&
+      (jwtTenantId != null ||
+        !requiredRoles.includes(APP_ROLES.PLATFORM_ADMIN) ||
+        !authorizedRoleRows.some(
+          (row) =>
+            normalizeRole(row.role) === APP_ROLES.PLATFORM_ADMIN &&
+            row.organization_id == null,
+        ))
+    ) {
+      this.logger.warn(
+        `Cross-tenant resource target denied: request=${requestTenantId}, userId=${userId}`,
+      );
+      throw new ForbiddenException('Tenant context mismatch');
+    }
+
+    // Enforce any school named by the request against only the rows that
+    // authorized THIS route. Full assigned rows remain available above via
+    // request.roleRows/request.userRoles for explicit per-role policy checks.
+    const organizationScope = scopeFromRoleRows(authorizedRoleRows);
+    request.organizationScope = organizationScope;
+    const relationshipAuthorizedParams =
+      this.reflector.getAllAndOverride<string[]>(
+        RELATIONSHIP_AUTHORIZED_ORGANIZATION_PARAMS_KEY,
+        [context.getHandler(), context.getClass()],
+      ) ?? [];
+    await this.assertNamedOrganizationsInScope(
+      request,
+      tenantId,
+      organizationScope,
+      userId,
+      relationshipAuthorizedParams,
+    );
 
     return true;
   }
@@ -276,24 +356,46 @@ export class RolesGuard implements CanActivate {
     tenantId: string | undefined,
     scope: ActorOrganizationScope,
     userId: string,
+    relationshipAuthorizedParams: readonly string[],
   ): Promise<void> {
     if (scope.tenantWide || !tenantId) return;
-    const named = this.getNamedOrganizationIds(request).filter(
-      (id) => !scopeCoversOrganization(scope, id),
-    );
+    const named = this.getNamedOrganizationIds(
+      request,
+      relationshipAuthorizedParams,
+    ).filter((id) => !scopeCoversOrganization(scope, id));
     if (named.length === 0) return;
 
-    const foreign = await this.prisma.organizations.findMany({
+    const organizations = await this.prisma.organizations.findMany({
       where: { id: { in: named }, tenant_id: tenantId },
       select: { id: true },
       take: named.length,
     });
+    const organizationIds = new Set(organizations.map(({ id }) => id));
+    const unresolved = named.filter((id) => !organizationIds.has(id));
+    const schools = unresolved.length
+      ? await this.prisma.schools.findMany({
+          where: { id: { in: unresolved }, tenant_id: tenantId },
+          select: { id: true, organization_id: true },
+          take: unresolved.length,
+        })
+      : [];
+    for (const school of schools) {
+      if (!school.organization_id) {
+        throw new ForbiddenException(
+          'The requested school has no unambiguous organization scope',
+        );
+      }
+      organizationIds.add(school.organization_id);
+    }
+    const foreign = [...organizationIds].filter(
+      (id) => !scopeCoversOrganization(scope, id),
+    );
     if (foreign.length === 0) return;
 
     this.logger.warn(
       `Organization scope mismatch: userId=${userId}, holds=[${scope.organizationIds.join(
         ',',
-      )}], requested=[${foreign.map((o) => o.id).join(',')}]`,
+      )}], requested=[${foreign.join(',')}]`,
     );
     throw new ForbiddenException(
       'Your role is not scoped to that school; a role row for one school does ' +
@@ -306,17 +408,29 @@ export class RolesGuard implements CanActivate {
    * header). Non-UUID values are ignored — they cannot be an organization id
    * and would turn a typo into a 500 on a UUID column.
    */
-  private getNamedOrganizationIds(request: RoleScopedRequest): string[] {
-    const keys = ['organizationId', 'organization_id', 'schoolId', 'school_id'];
+  private getNamedOrganizationIds(
+    request: RoleScopedRequest,
+    relationshipAuthorizedParams: readonly string[],
+  ): string[] {
+    const keys = [
+      'organizationId',
+      'organization_id',
+      'orgId',
+      'schoolId',
+      'school_id',
+    ];
     const sources: (Record<string, unknown> | undefined)[] = [
       request.params,
       request.query,
       (request.body ?? undefined) as Record<string, unknown> | undefined,
     ];
     const found = new Set<string>();
-    for (const source of sources) {
+    for (const [sourceIndex, source] of sources.entries()) {
       if (!source || typeof source !== 'object') continue;
       for (const key of keys) {
+        if (sourceIndex === 0 && relationshipAuthorizedParams.includes(key)) {
+          continue;
+        }
         const value = source[key];
         if (typeof value === 'string' && UUID_RE.test(value)) found.add(value);
       }
@@ -335,26 +449,40 @@ export class RolesGuard implements CanActivate {
    * spoofing attempts (mismatch vs the JWT tenant) and is NEVER used to derive
    * the effective tenant context. The JWT tenant is the only trusted source.
    */
-  private getSuppliedTenantId(
+  private getSuppliedTenantClaim(
     request: AuthenticatedRequest,
-  ): string | undefined {
+  ): SuppliedTenantClaim | undefined {
     // Check header first (X-Tenant-ID)
     const headerTenant = request.headers?.['x-tenant-id'];
-    if (typeof headerTenant === 'string') return headerTenant;
+    if (typeof headerTenant === 'string') {
+      return { key: 'x-tenant-id', source: 'header', value: headerTenant };
+    }
 
     // Check query parameter
-    const queryTenant =
-      (request.query?.tenant_id as string | undefined) ??
-      (request.query?.tenantId as string | undefined);
-    if (queryTenant) return queryTenant;
+    for (const key of ['tenant_id', 'tenantId']) {
+      const value = request.query?.[key];
+      if (typeof value === 'string' && value) {
+        return { key, source: 'query', value };
+      }
+    }
 
     // Check body
     const body = request.body as Record<string, unknown> | undefined;
-    const bodyTenant =
-      (body?.tenant_id as string | undefined) ??
-      (body?.tenantId as string | undefined);
-    if (bodyTenant) return bodyTenant;
+    for (const key of ['tenant_id', 'tenantId']) {
+      const value = body?.[key];
+      if (typeof value === 'string' && value) {
+        return { key, source: 'body', value };
+      }
+    }
 
     return undefined;
+  }
+
+  private isDeclaredResourceTarget(
+    claim: SuppliedTenantClaim,
+    metadata: CrossTenantResourceTargetMetadata | undefined,
+  ): boolean {
+    if (!metadata || claim.source === 'header') return false;
+    return (metadata[claim.source] ?? []).includes(claim.key);
   }
 }

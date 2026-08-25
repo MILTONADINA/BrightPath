@@ -78,6 +78,29 @@ describe('ChildConsentPolicyService', () => {
       });
       expect((await service.getPolicy('t1')).minorAgeThreshold).toBe(13);
     });
+
+    it('reads through the supplied transaction client during student creation', async () => {
+      const tx = {
+        tenant_settings: {
+          findFirst: jest.fn().mockResolvedValue({
+            settings: { enabled: true, minor_age_threshold: 16 },
+          }),
+        },
+      };
+
+      await expect(service.getPolicy('t1', tx as any)).resolves.toMatchObject({
+        enabled: true,
+        minorAgeThreshold: 16,
+      });
+      expect(tx.tenant_settings.findFirst).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          setting_category: 'child_consent_policy',
+        },
+        select: { settings: true },
+      });
+      expect(prisma.tenant_settings.findFirst).not.toHaveBeenCalled();
+    });
   });
 
   // ---- assessMinor ----

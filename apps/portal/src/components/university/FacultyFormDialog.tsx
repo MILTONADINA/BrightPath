@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PotentialDean } from "@/lib/api/university";
-import { Box } from "@mui/material";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 
 const MAX_CODE_LENGTH = 10;
 
@@ -31,6 +32,9 @@ interface FacultyFormDialogProps {
   formData: FacultyFormData;
   formErrors: FormErrors;
   potentialDeans: PotentialDean[];
+  potentialDeansError: Error | null;
+  isFetchingPotentialDeans: boolean;
+  onRetryPotentialDeans: () => void;
   isMutating: boolean;
   onSubmit: (e: React.FormEvent) => void;
   onInputChange: (field: keyof FacultyFormData, value: string) => void;
@@ -44,6 +48,9 @@ export function FacultyFormDialog({
   formData,
   formErrors,
   potentialDeans,
+  potentialDeansError,
+  isFetchingPotentialDeans,
+  onRetryPotentialDeans,
   isMutating,
   onSubmit,
   onInputChange,
@@ -91,9 +98,27 @@ export function FacultyFormDialog({
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="faculty-dean">Dean (Optional)</Label>
+            {potentialDeansError && (
+              <Alert
+                severity="error"
+                role="alert"
+                action={
+                  <Button
+                    size="small"
+                    onClick={onRetryPotentialDeans}
+                    disabled={isFetchingPotentialDeans}
+                  >
+                    {isFetchingPotentialDeans ? "Retrying..." : "Retry"}
+                  </Button>
+                }
+              >
+                Eligible deans could not be loaded. Retry before saving this faculty.
+              </Alert>
+            )}
             <Select
               value={formData.dean_id}
               onValueChange={(value) => onInputChange("dean_id", value)}
+              disabled={!!potentialDeansError}
             >
               <SelectTrigger id="faculty-dean">
                 <SelectValue placeholder="Select a dean" />
@@ -111,7 +136,7 @@ export function FacultyFormDialog({
           <Button
             type="submit"
             sx={{ width: '100%' }}
-            disabled={isMutating}
+            disabled={isMutating || !!potentialDeansError}
           >
             {isMutating ? "Saving..." : (editingFaculty ? "Update Faculty" : "Create Faculty")}
           </Button>

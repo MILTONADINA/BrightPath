@@ -58,7 +58,7 @@ export function useOfflinePacks(classId?: string) {
 
   // INV-TRUTH-001: callers need the rejected read and a real retry; exposing
   // only `packs || []` made an outage indistinguishable from no available packs.
-  return { packs: packs || [], isLoading, error, refetch, createPack: createMutation.mutate, downloadPack: downloadMutation.mutate, isCreating: createMutation.isPending, isDownloading: downloadMutation.isPending };
+  return { packs: packs || [], isLoading, error, refetch, createPack: createMutation.mutate, downloadPack: downloadMutation.mutate, canDownload: offlineApi.OFFLINE_PACK_DOWNLOAD_AVAILABLE, isCreating: createMutation.isPending, isDownloading: downloadMutation.isPending };
 }
 
 // ============================================================================

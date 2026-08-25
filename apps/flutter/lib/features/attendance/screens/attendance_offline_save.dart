@@ -15,6 +15,26 @@ Future<void> enqueueAttendanceOffline({
   required SyncOwnerScope owner,
   required AttendanceReplayAnchor? replayAnchor,
 }) async {
+  await enqueue(
+    buildAttendanceOfflineOperation(
+      classId: classId,
+      date: date,
+      statuses: statuses,
+      baseUpdatedAt: baseUpdatedAt,
+      owner: owner,
+      replayAnchor: replayAnchor,
+    ),
+  );
+}
+
+SyncOperation buildAttendanceOfflineOperation({
+  required String classId,
+  required String date,
+  required Map<String, String> statuses,
+  required String? baseUpdatedAt,
+  required SyncOwnerScope owner,
+  AttendanceReplayAnchor? replayAnchor,
+}) {
   if (!isUuid(classId)) {
     throw StateError(
       'Cannot save attendance — reload the class and try again.',
@@ -29,15 +49,13 @@ Future<void> enqueueAttendanceOffline({
       'No valid students to save — reload the class roster and retry.',
     );
   }
-  await enqueue(
-    SyncPayloads.attendanceOp(
-      classId: classId,
-      date: date,
-      studentStatuses: studentStatuses,
-      tenantId: owner.tenantId,
-      userId: owner.userId,
-      recordId: replayAnchor?.recordId,
-      baseUpdatedAt: replayAnchor?.baseUpdatedAt ?? baseUpdatedAt,
-    ),
+  return SyncPayloads.attendanceOp(
+    classId: classId,
+    date: date,
+    studentStatuses: studentStatuses,
+    tenantId: owner.tenantId,
+    userId: owner.userId,
+    recordId: replayAnchor?.recordId,
+    baseUpdatedAt: replayAnchor?.baseUpdatedAt ?? baseUpdatedAt,
   );
 }

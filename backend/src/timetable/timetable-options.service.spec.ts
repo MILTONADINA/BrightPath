@@ -5,10 +5,16 @@ describe('TimetableOptionsService', () => {
     class_sections: { findMany: jest.fn(), count: jest.fn() },
     subjects: { findMany: jest.fn(), count: jest.fn() },
     staff: { findMany: jest.fn(), count: jest.fn() },
+    user_roles: { findMany: jest.fn() },
   } as any;
   const service = new TimetableOptionsService(prisma);
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'org-1' },
+    ]);
+  });
 
   it('returns a bounded first subject page with an explicit continuation', async () => {
     const rows = Array.from({ length: 101 }, (_, index) => ({
@@ -33,7 +39,7 @@ describe('TimetableOptionsService', () => {
     });
     expect(prisma.subjects.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 'tenant-tagged' },
+        where: expect.objectContaining({ tenant_id: 'tenant-tagged' }),
         orderBy: { id: 'asc' },
         take: 101,
       }),
@@ -56,7 +62,10 @@ describe('TimetableOptionsService', () => {
     expect(result.meta.hasMore).toBe(false);
     expect(prisma.subjects.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 'tenant-tagged', id: { gt: 'subject-100' } },
+        where: expect.objectContaining({
+          tenant_id: 'tenant-tagged',
+          id: { gt: 'subject-100' },
+        }),
       }),
     );
   });
@@ -73,7 +82,10 @@ describe('TimetableOptionsService', () => {
     expect(result.data[0].id).toBe('class-tagged');
     expect(prisma.class_sections.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: 'tenant-tagged', is_active: true },
+        where: expect.objectContaining({
+          tenant_id: 'tenant-tagged',
+          is_active: true,
+        }),
       }),
     );
   });
@@ -105,5 +117,47 @@ describe('TimetableOptionsService', () => {
         },
       }),
     );
+  });
+
+  it('applies teacher search before pagination and total calculation', async () => {
+    prisma.staff.findMany.mockResolvedValue([
+      {
+        id: 'staff-101',
+        user_id: 'user-101',
+        profiles: { full_name: 'Zulu Teacher Tagged' },
+      },
+    ]);
+    prisma.staff.count.mockResolvedValue(1);
+
+    const result = await service.teachers('tenant-tagged', {
+      limit: 100,
+      search: '  Zulu Teacher  ',
+    });
+
+    expect(result.data[0].id).toBe('staff-101');
+    const expectedWhere = expect.objectContaining({
+      tenant_id: 'tenant-tagged',
+      deleted_at: null,
+      OR: [
+        {
+          staff_number: {
+            contains: 'Zulu Teacher',
+            mode: 'insensitive',
+          },
+        },
+        {
+          profiles: {
+            full_name: {
+              contains: 'Zulu Teacher',
+              mode: 'insensitive',
+            },
+          },
+        },
+      ],
+    });
+    expect(prisma.staff.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expectedWhere }),
+    );
+    expect(prisma.staff.count).toHaveBeenCalledWith({ where: expectedWhere });
   });
 });

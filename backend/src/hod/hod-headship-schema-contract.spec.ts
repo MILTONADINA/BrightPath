@@ -25,6 +25,7 @@ describe('HOD delegated-headship applied-schema contract', () => {
         'tenant-A',
         'teacher-A',
         'verify_grades',
+        [{ role: 'teacher', organization_id: null }],
       ),
     ).rejects.toMatchObject({
       status: 503,
@@ -43,6 +44,7 @@ describe('HOD delegated-headship applied-schema contract', () => {
         'tenant-A',
         'teacher-A',
         'verify_grades',
+        [{ role: 'teacher', organization_id: null }],
       ),
     ).rejects.toBe(databaseFailure);
   });

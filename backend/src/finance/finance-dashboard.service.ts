@@ -5,9 +5,17 @@ import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 import { sameCurrencyWhere } from './reconciliation-currency';
 import { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import { DEFAULT_CURRENCY } from './currency-default';
+import {
+  emptyStudentInvoicePage,
+  readStudentInvoicePage,
+} from './student-fee-pages.helper';
 
-const n = (v: unknown) => Number(v ?? 0);
 const toDecimal = (v: unknown) => new Prisma.Decimal((v ?? 0) as never);
+const currencyOf = (value: string | null | undefined) =>
+  (value ?? DEFAULT_CURRENCY).trim().toUpperCase() || DEFAULT_CURRENCY;
 
 /**
  * Misc finance dashboard reads (overdue fees, per-student fee lists, the user's
@@ -35,7 +43,7 @@ export class FinanceDashboardService {
    * this reason (invoice-stats.helper.ts); this one was not, so the two
    * dashboards disagreed about the same school's debt.
    */
-  async getOverdueFees(userId: string) {
+  async getOverdueFees(userId: string, actorScope?: ActorOrganizationScope) {
     const t = await this.tenant(userId);
     // null currency, not 'KES': "no school" is not "zero shillings".
     if (!t) return { count: 0, total: 0, currency: null };
@@ -51,6 +59,7 @@ export class FinanceDashboardService {
       // matching every other "outstanding" query in the slice.
       status: { in: OUTSTANDING_INVOICE_STATUSES },
       due_date: { lt: startOfToday },
+      ...invoiceOrganizationWhere(actorScope),
       ...sameCurrencyWhere(currency),
     };
     const [agg, count] = await Promise.all([
@@ -72,41 +81,86 @@ export class FinanceDashboardService {
     };
   }
 
-  private async studentInvoices(userId: string, studentId: string) {
+  private async studentInvoices(
+    userId: string,
+    studentId: string,
+    limit: number,
+    after?: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
-    if (!t) return [];
-    return this.prisma.invoices.findMany({
-      where: { tenant_id: t, student_id: studentId, deleted_at: null },
-      take: 200,
-      orderBy: { due_date: 'desc' },
-    });
+    if (!t) return emptyStudentInvoicePage(limit);
+    return readStudentInvoicePage(
+      this.prisma,
+      t,
+      studentId,
+      limit,
+      after,
+      actorScope,
+    );
   }
 
   /** Per-student fee list in the portal's StudentFee/ChildFee shape. */
-  async getStudentFees(userId: string, studentId: string) {
-    const rows = await this.studentInvoices(userId, studentId);
-    return rows.map((i) => ({
-      id: i.id,
-      amount: n(i.total_amount),
-      due_date: i.due_date,
-      status: i.status,
-      description: i.invoice_number,
-    }));
+  async getStudentFees(
+    userId: string,
+    studentId: string,
+    limit = 25,
+    after?: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    const page = await this.studentInvoices(
+      userId,
+      studentId,
+      limit,
+      after,
+      actorScope,
+    );
+    return {
+      data: page.data.map((i) => ({
+        id: i.id,
+        amount: toDecimal(i.total_amount).toFixed(2),
+        currency: currencyOf(i.currency),
+        due_date: i.due_date,
+        status: i.status,
+        description: i.invoice_number,
+      })),
+      meta: page.meta,
+    };
   }
 
   /** Detailed per-student fees (adds balance + paid amounts). */
-  async getStudentFeesDetailed(userId: string, studentId: string) {
-    const rows = await this.studentInvoices(userId, studentId);
-    return rows.map((i) => ({
-      id: i.id,
-      invoice_number: i.invoice_number,
-      amount: n(i.total_amount),
-      amount_paid: n(i.amount_paid),
-      balance: n(i.total_amount) - n(i.amount_paid),
-      due_date: i.due_date,
-      status: i.status,
-      description: i.invoice_number,
-    }));
+  async getStudentFeesDetailed(
+    userId: string,
+    studentId: string,
+    limit = 25,
+    after?: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    const page = await this.studentInvoices(
+      userId,
+      studentId,
+      limit,
+      after,
+      actorScope,
+    );
+    return {
+      data: page.data.map((i) => {
+        const total = toDecimal(i.total_amount);
+        const paid = toDecimal(i.amount_paid);
+        return {
+          id: i.id,
+          invoice_number: i.invoice_number,
+          amount: total.toFixed(2),
+          amount_paid: paid.toFixed(2),
+          balance: total.minus(paid).toFixed(2),
+          currency: currencyOf(i.currency),
+          due_date: i.due_date,
+          status: i.status,
+          description: i.invoice_number,
+        };
+      }),
+      meta: page.meta,
+    };
   }
 
   /** The organization (school_id) of a user within the caller's tenant. */

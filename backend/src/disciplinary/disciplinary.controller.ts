@@ -30,6 +30,7 @@ import {
 } from './disciplinary-access';
 import {
   DisciplinaryCreateIncidentDto,
+  DisciplinaryIncidentsQueryDto,
   UpdateIncidentDto,
 } from './dto/disciplinary.dto';
 import { toValidDate } from '../common/date-query.helper';
@@ -66,23 +67,18 @@ export class DisciplinaryController {
   @ApiResponse({ status: 200, description: 'List of incidents' })
   findAllIncidents(
     @Req() req: Request,
-    // uuid filter column — 400 a malformed value instead of 500ing in Prisma.
-    @Query('studentId', new ParseUUIDPipe({ optional: true }))
-    studentId?: string,
-    @Query('severity') severity?: string,
-    @Query('status') status?: string,
-    @Query('incidentType') incidentType?: string,
-    @Query('fromDate') fromDate?: string,
-    @Query('toDate') toDate?: string,
+    @Query() query: DisciplinaryIncidentsQueryDto = {},
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.disciplinaryService.findAllIncidents(tenantId, {
-      studentId,
-      severity,
-      status,
-      incidentType,
-      fromDate: toValidDate(fromDate, 'fromDate'),
-      toDate: toValidDate(toDate, 'toDate'),
+      studentId: query.studentId,
+      severity: query.severity,
+      status: query.status,
+      incidentType: query.incidentType,
+      fromDate: toValidDate(query.fromDate, 'fromDate'),
+      toDate: toValidDate(query.toDate, 'toDate'),
+      ...(query.page !== undefined ? { page: query.page } : {}),
+      ...(query.limit !== undefined ? { limit: query.limit } : {}),
     });
   }
 

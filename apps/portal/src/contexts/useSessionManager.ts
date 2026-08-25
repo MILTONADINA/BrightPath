@@ -1,6 +1,6 @@
 import { useEffect, useCallback } from "react";
 import { User, Session } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
 import { flushClientSessionData } from "./auth-helpers";
 import type { Profile, UserRole } from "./auth-types";
@@ -150,7 +150,8 @@ export function useSessionManager({
     // THEN check for existing session
     supabase.auth
       .getSession()
-      .then(({ data: { session } }) => {
+      .then(({ data: { session }, error }) => {
+        if (error) throw error;
         // Any auth event observed after getSession started is newer than this
         // initial snapshot and must win.
         if (!isMounted || authRevision !== 0) return;

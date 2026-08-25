@@ -32,8 +32,8 @@ interface Invoice {
   currency?: string | null;
   description?: string;
   due_date?: string;
-  total_amount?: number;
-  paid_amount?: number;
+  total_amount?: string;
+  paid_amount?: string;
   status: string;
   terms?: { name?: string } | null;
   academic_years?: { name?: string } | null;
@@ -85,8 +85,8 @@ export function InvoicesTable({ invoices, isLoading, childName }: InvoicesTableP
             </TableHeader>
             <TableBody>
               {invoices.map((invoice) => {
-                const total = Number(invoice.total_amount || 0);
-                const paid = Number(invoice.paid_amount || 0);
+                const total = invoice.total_amount ?? '0.00';
+                const paid = invoice.paid_amount ?? '0.00';
 
                 return (
                   <TableRow key={invoice.id}>
@@ -138,7 +138,7 @@ interface Payment {
   created_at?: string;
   payment_method?: string;
   payment_reference?: string;
-  amount?: number;
+  amount?: string;
   /** payments.currency is its own column — a payment need not match the
    *  invoice's unit (a refund/settlement can be booked in another). */
   currency?: string | null;
@@ -153,9 +153,10 @@ interface Payment {
 interface PaymentHistoryTableProps {
   payments?: Payment[];
   isLoading: boolean;
+  studentId: string;
 }
 
-export function PaymentHistoryTable({ payments, isLoading }: PaymentHistoryTableProps) {
+export function PaymentHistoryTable({ payments, isLoading, studentId }: PaymentHistoryTableProps) {
   const generateReceiptPDF = useGenerateReceiptPDF();
   return (
     <Card>
@@ -230,7 +231,7 @@ export function PaymentHistoryTable({ payments, isLoading }: PaymentHistoryTable
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => generateReceiptPDF.mutate({ paymentId: payment.id })}
+                      onClick={() => generateReceiptPDF.mutate({ paymentId: payment.id, studentId })}
                       disabled={generateReceiptPDF.isPending || payment.status !== "completed"}
                     >
                       <DownloadIcon sx={{ height: 16, width: 16, mr: 0.5 }} />

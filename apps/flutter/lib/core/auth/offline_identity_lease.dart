@@ -45,6 +45,7 @@ Map<String, dynamic> newOfflineIdentityLease({
   required List<String> roles,
   required String? tenantId,
   String? tenantTimezone,
+  String? organizationId,
   required DateTime now,
 }) {
   final at = now.toUtc().toIso8601String();
@@ -52,6 +53,7 @@ Map<String, dynamic> newOfflineIdentityLease({
     'roles': roles,
     'tenant_id': tenantId,
     'tenant_timezone': tenantTimezone,
+    'organization_id': organizationId,
     'saved_at': at,
     'last_seen_at': at,
     'consumed_ms': 0,
@@ -65,6 +67,7 @@ class OfflineIdentityLeaseDecision {
     this.roles = const <String>[],
     this.tenantId,
     this.tenantTimezone,
+    this.organizationId,
     this.renewal,
   });
 
@@ -77,6 +80,7 @@ class OfflineIdentityLeaseDecision {
   final List<String> roles;
   final String? tenantId;
   final String? tenantTimezone;
+  final String? organizationId;
 
   /// The blob the caller must persist BEFORE serving [roles]. Recording the
   /// charge is the whole control: an unrecorded read is an unbounded lease.
@@ -101,6 +105,7 @@ OfflineIdentityLeaseDecision evaluateOfflineIdentityLease(
   final tenantId = decoded['tenant_id']?.toString();
   final hasTenantTimezone = decoded.containsKey('tenant_timezone');
   final tenantTimezone = decoded['tenant_timezone']?.toString().trim();
+  final organizationId = decoded['organization_id']?.toString().trim();
   if (tenantId != null && (tenantTimezone == null || tenantTimezone.isEmpty)) {
     // R121-19 — INV-TIME-001: a tenant-scoped lease without its canonical zone
     // cannot authorize calendar-day work; admitting the preceding writer's
@@ -134,6 +139,9 @@ OfflineIdentityLeaseDecision evaluateOfflineIdentityLease(
     roles: (decoded['roles'] as List).map((role) => role.toString()).toList(),
     tenantId: tenantId,
     tenantTimezone: tenantTimezone,
+    organizationId: organizationId == null || organizationId.isEmpty
+        ? null
+        : organizationId,
     renewal: <String, dynamic>{
       'roles': decoded['roles'],
       'tenant_id': decoded['tenant_id'],
@@ -141,6 +149,8 @@ OfflineIdentityLeaseDecision evaluateOfflineIdentityLease(
       // upgrade it. Writing a null key would make the second offline start look
       // like corrupt new-schema data and recreate the upgrade lockout.
       if (hasTenantTimezone) 'tenant_timezone': decoded['tenant_timezone'],
+      if (decoded.containsKey('organization_id'))
+        'organization_id': decoded['organization_id'],
       'saved_at': savedAt.toIso8601String(),
       'last_seen_at':
           (at.isAfter(lastSeenAt) ? at : lastSeenAt).toIso8601String(),

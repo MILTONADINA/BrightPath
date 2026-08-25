@@ -12,6 +12,11 @@ import {
   TvetPageQuery,
 } from './tvet-catalog-pagination.helper';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
+import {
+  optionalPlacementOrganizationWhere,
+  TvetOrganizationCaller,
+} from './tvet-organization-scope.helper';
+import { serializeIndustryPartner } from './tvet-industry-serialize.helper';
 
 @Injectable()
 export class TvetIndustryService {
@@ -20,10 +25,6 @@ export class TvetIndustryService {
   // Pass all scalar columns through (so the principal/liaison dashboards get
   // current_attachments, partnership_type, website, rating) and normalize the
   // Decimal rating to a JSON number instead of a Prisma.Decimal string.
-  private serialize<T extends { rating: unknown }>(p: T) {
-    return { ...p, rating: p.rating != null ? Number(p.rating) : null };
-  }
-
   async getPartners(tenantId: string, page?: TvetPageQuery) {
     const limit = tvetPageLimit(page);
     const where: Prisma.industry_partnersWhereInput = {
@@ -40,7 +41,7 @@ export class TvetIndustryService {
       orderBy: [{ company_name: 'asc' }, { id: 'asc' }],
       take: limit + 1,
     });
-    const rows = partners.map((p) => this.serialize(p));
+    const rows = partners.map(serializeIndustryPartner);
     return tvetCursorPage(rows, limit, 'partners', (row) => ({
       name: row.company_name,
       id: row.id,
@@ -50,11 +51,17 @@ export class TvetIndustryService {
   // Liaison dashboard "Placements" tab. Tenant comes from the JWT; the portal
   // table reads placement.students.{first_name,last_name} and
   // placement.industry_partners.company_name, so include those relations.
-  async getPlacements(tenantId: string, status?: string, page?: TvetPageQuery) {
+  async getPlacements(
+    tenantId: string,
+    status?: string,
+    page?: TvetPageQuery,
+    caller?: TvetOrganizationCaller,
+  ) {
     const limit = tvetPageLimit(page);
     const where: Prisma.attachment_placementsWhereInput = {
       tenant_id: tenantId,
       ...(status ? { status } : {}),
+      ...optionalPlacementOrganizationWhere(caller),
     };
     const cursor = readTvetCursor(page?.after, 'placements');
     if (cursor) {
@@ -90,7 +97,7 @@ export class TvetIndustryService {
     });
     if (!partner)
       throw new NotFoundException(`Partner with ID ${id} not found`);
-    return this.serialize(partner);
+    return serializeIndustryPartner(partner);
   }
 
   async createPartner(
@@ -118,7 +125,7 @@ export class TvetIndustryService {
         is_active: true,
       },
     });
-    return this.serialize(partner);
+    return serializeIndustryPartner(partner);
   }
 
   async updatePartner(
@@ -164,7 +171,7 @@ export class TvetIndustryService {
         updated_at: new Date(),
       },
     });
-    return this.serialize(updated);
+    return serializeIndustryPartner(updated);
   }
 
   async deletePartner(id: string, tenantId: string) {

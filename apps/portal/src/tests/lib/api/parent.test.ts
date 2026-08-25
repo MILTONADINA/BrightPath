@@ -93,7 +93,9 @@ describe('Parent API', () => {
 
       const result = await fetchChildFees('stu-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/fees');
+      expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/fees', {
+        params: { limit: 100 },
+      });
       expect(result).toEqual(fees);
     });
   });
@@ -292,7 +294,9 @@ describe('Parent API', () => {
 
       const result = await fetchConsentRecords('parent-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/parents/parent-1/consent-records');
+      expect(mockGet).toHaveBeenCalledWith('/parents/parent-1/consent-record-pages', {
+        params: { limit: 100, after: undefined },
+      });
       expect(result).toEqual(records);
     });
   });
@@ -380,7 +384,10 @@ describe('Parent API', () => {
 
       const result = await fetchChildFeesDetails('stu-1');
 
-      expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/fees/detailed');
+      expect(mockGet).toHaveBeenCalledWith(
+        '/finance/students/stu-1/fees/detailed',
+        { params: { limit: 100 } },
+      );
       expect(result).toEqual(fees);
     });
   });
@@ -398,8 +405,8 @@ describe('Parent API', () => {
       expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/invoices', {
         params: { limit: 100 },
       });
-      expect(result[0].total_amount).toBe(10000);
-      expect(result[0].paid_amount).toBe(4000);
+      expect(result[0].total_amount).toBe('10000.00');
+      expect(result[0].paid_amount).toBe('4000.00');
       // The raw wire column name does not leak onward.
       expect((result[0] as Record<string, unknown>).amount_paid).toBeUndefined();
     });
@@ -570,9 +577,9 @@ describe('Parent API', () => {
       expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/invoices', {
         params: { limit: 100 },
       });
-      expect(result[0].total_amount).toBe(10000);
-      expect(result[0].paid_amount).toBe(4000);
-      expect(result[0].balance).toBe(6000);
+      expect(result[0].total_amount).toBe('10000.00');
+      expect(result[0].paid_amount).toBe('4000.00');
+      expect(result[0].balance).toBe('6000.00');
       expect((result[0] as Record<string, unknown>).amount_paid).toBeUndefined();
     });
   });
@@ -602,7 +609,7 @@ describe('Parent API', () => {
       expect(result).toEqual([
         {
           id: 'pay-1',
-          amount: 5000,
+          amount: '5000.00',
           payment_method: 'mpesa',
           // payment_reference is coalesced into the field the UI reads
           transaction_reference: 'MPX123',

@@ -64,7 +64,7 @@ import {
 import { generateCsrfToken, validateCsrfToken } from '@/lib/csrf';
 import { RateLimiter } from '@/lib/rate-limiter';
 import { signInUser } from '@/contexts/auth-helpers';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 
 /**
  * Transport stubs only. `backendApi` is the HTTP client, `supabase.auth` is the
@@ -90,7 +90,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       signInWithPassword: vi.fn(async () => ({

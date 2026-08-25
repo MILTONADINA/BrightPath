@@ -6,6 +6,10 @@ describe('TeacherLmsService', () => {
   let service: TeacherLmsService;
 
   const mockPrismaService = {
+    $queryRaw: jest.fn(),
+    user_roles: {
+      findMany: jest.fn(),
+    },
     lms_assignments: {
       findMany: jest.fn(),
       create: jest.fn(),
@@ -15,6 +19,9 @@ describe('TeacherLmsService', () => {
       findMany: jest.fn(),
       count: jest.fn(),
     },
+    course_materials: {
+      count: jest.fn(),
+    },
     // R12-04 sibling: createHomework now FK-validates class_id + subject_id.
     classes: {
       findFirst: jest.fn(),
@@ -22,8 +29,20 @@ describe('TeacherLmsService', () => {
     subjects: {
       findFirst: jest.fn(),
     },
-    class_subjects: {
+    staff: {
       findFirst: jest.fn(),
+    },
+    tenants: {
+      findUnique: jest.fn(),
+    },
+    timetable_entries: {
+      findMany: jest.fn(),
+    },
+    class_sections: {
+      findFirst: jest.fn(),
+    },
+    class_subjects: {
+      findMany: jest.fn(),
     },
   };
 
@@ -40,11 +59,26 @@ describe('TeacherLmsService', () => {
 
     service = module.get<TeacherLmsService>(TeacherLmsService);
     // Default: the createHomework FK lookups resolve in-tenant (happy path).
-    mockPrismaService.classes.findFirst.mockResolvedValue({ id: 'class-1' });
-    mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'subj-1' });
-    mockPrismaService.class_subjects.findFirst.mockResolvedValue({
-      id: 'assigned-pair',
+    mockPrismaService.classes.findFirst.mockResolvedValue({
+      id: 'class-1',
+      organization_id: null,
     });
+    mockPrismaService.subjects.findFirst.mockResolvedValue({ id: 'subj-1' });
+    mockPrismaService.staff.findFirst.mockImplementation(({ where }) =>
+      where.user_id === 'geography-teacher' ? { id: 'staff-geo' } : null,
+    );
+    mockPrismaService.tenants.findUnique.mockResolvedValue({
+      timezone: 'Africa/Nairobi',
+    });
+    mockPrismaService.timetable_entries.findMany.mockResolvedValue([]);
+    mockPrismaService.class_sections.findFirst.mockResolvedValue(null);
+    mockPrismaService.class_subjects.findMany.mockResolvedValue([]);
+    mockPrismaService.user_roles.findMany.mockImplementation(({ where }) => [
+      {
+        role: where.user_id === 'geography-teacher' ? 'teacher' : 'admin',
+        organization_id: null,
+      },
+    ]);
   });
 
   afterEach(() => {
@@ -58,14 +92,22 @@ describe('TeacherLmsService', () => {
   describe('getLMSStats', () => {
     it('should return LMS statistics', async () => {
       mockPrismaService.lms_assignments.count.mockResolvedValue(15);
-      mockPrismaService.assignment_submissions.count.mockResolvedValue(5);
+      mockPrismaService.assignment_submissions.count
+        .mockResolvedValueOnce(5)
+        .mockResolvedValueOnce(9);
+      mockPrismaService.course_materials.count.mockResolvedValue(7);
+      mockPrismaService.$queryRaw.mockResolvedValue([{ count: 4n }]);
 
       const result = await service.getLMSStats('user-1', 'tenant-1');
 
       expect(result.assignments).toBe(15);
       expect(result.pendingSubmissions).toBe(5);
-      expect(result.forumPosts).toBe(0);
-      expect(result.materials).toBe(0);
+      expect(result.gradedSubmissions).toBe(9);
+      expect(result.forumPosts).toBe(4);
+      expect(result.materials).toBe(7);
+      expect(mockPrismaService.course_materials.count).toHaveBeenCalledWith({
+        where: { uploaded_by: 'user-1', tenant_id: 'tenant-1' },
+      });
     });
 
     // pendingSubmissions must count the un-graded post-submission states
@@ -73,7 +115,11 @@ describe('TeacherLmsService', () => {
     // written — the old filter always returned 0.
     it('counts submitted/late submissions as awaiting grading', async () => {
       mockPrismaService.lms_assignments.count.mockResolvedValue(3);
-      mockPrismaService.assignment_submissions.count.mockResolvedValue(4);
+      mockPrismaService.assignment_submissions.count
+        .mockResolvedValueOnce(4)
+        .mockResolvedValueOnce(2);
+      mockPrismaService.course_materials.count.mockResolvedValue(1);
+      mockPrismaService.$queryRaw.mockResolvedValue([{ count: 3n }]);
 
       await service.getLMSStats('user-1', 'tenant-1');
 
@@ -81,8 +127,18 @@ describe('TeacherLmsService', () => {
         mockPrismaService.assignment_submissions.count,
       ).toHaveBeenCalledWith({
         where: {
+          tenant_id: 'tenant-1',
           lms_assignments: { created_by: 'user-1', tenant_id: 'tenant-1' },
           status: { in: ['submitted', 'late'] },
+        },
+      });
+      expect(
+        mockPrismaService.assignment_submissions.count,
+      ).toHaveBeenNthCalledWith(2, {
+        where: {
+          tenant_id: 'tenant-1',
+          lms_assignments: { created_by: 'user-1', tenant_id: 'tenant-1' },
+          status: { in: ['graded', 'returned'] },
         },
       });
     });
@@ -251,7 +307,7 @@ describe('TeacherLmsService', () => {
 
   describe('createHomework', () => {
     it('rejects a plain teacher creating homework for an unrelated class-subject pair', async () => {
-      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrismaService.class_subjects.findMany.mockResolvedValue([]);
       mockPrismaService.lms_assignments.create.mockResolvedValue({
         id: 'phantom-homework',
       });
@@ -273,9 +329,18 @@ describe('TeacherLmsService', () => {
     });
 
     it('preserves homework creation for the assigned class-subject teacher', async () => {
-      mockPrismaService.class_subjects.findFirst.mockResolvedValue({
-        id: 'geography-form-4-assignment',
-      });
+      mockPrismaService.class_subjects.findMany.mockResolvedValue([
+        {
+          class_section_id: 'section-form-4',
+          subject_id: 'geography',
+          class_sections: {
+            id: 'section-form-4',
+            class_id: 'form-4',
+            classes: { organization_id: null, class_teacher_id: null },
+          },
+          subjects: { id: 'geography', name: 'Geography', code: 'GEO' },
+        },
+      ]);
       mockPrismaService.lms_assignments.create.mockResolvedValue({
         id: 'assigned-homework',
         title: 'Map Skills',
@@ -291,15 +356,14 @@ describe('TeacherLmsService', () => {
       });
 
       expect(result).toEqual({ id: 'assigned-homework', title: 'Map Skills' });
-      expect(mockPrismaService.class_subjects.findFirst).toHaveBeenCalledWith({
-        where: {
-          tenant_id: 'tenant-1',
-          subject_id: 'geography',
-          teacher_id: 'geography-teacher',
-          class_sections: { class_id: 'form-4' },
-        },
-        select: { id: true },
-      });
+      expect(mockPrismaService.class_subjects.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            teacher_id: 'geography-teacher',
+          }),
+        }),
+      );
       expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledTimes(1);
       expect(
         mockPrismaService.lms_assignments.create.mock.calls[0][0].data,
@@ -311,7 +375,7 @@ describe('TeacherLmsService', () => {
     });
 
     it('preserves tenant-wide homework creation for an admin', async () => {
-      mockPrismaService.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrismaService.class_subjects.findMany.mockResolvedValue([]);
       mockPrismaService.lms_assignments.create.mockResolvedValue({
         id: 'admin-homework',
         title: 'Institution Exercise',
@@ -330,7 +394,7 @@ describe('TeacherLmsService', () => {
         id: 'admin-homework',
         title: 'Institution Exercise',
       });
-      expect(mockPrismaService.class_subjects.findFirst).toHaveBeenCalledTimes(
+      expect(mockPrismaService.class_subjects.findMany).toHaveBeenCalledTimes(
         0,
       );
       expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledTimes(1);
@@ -343,6 +407,7 @@ describe('TeacherLmsService', () => {
         subject_id: 'subj-1',
         created_by: 'user-1',
         tenant_id: 'tenant-1',
+        roles: ['admin'],
       };
       const mockAssignment = { id: 'hw-1', ...homeworkData };
       mockPrismaService.lms_assignments.create.mockResolvedValue(
@@ -373,13 +438,16 @@ describe('TeacherLmsService', () => {
         due_date: '2026-06-15',
         created_by: 'u1',
         tenant_id: 'tn1',
+        roles: ['admin'],
       });
 
-      expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          due_date: expect.any(Date),
+      expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            due_date: expect.any(Date),
+          }),
         }),
-      });
+      );
     });
 
     it('404s on a foreign-tenant class_id and never creates (R12-04 sibling)', async () => {

@@ -94,7 +94,7 @@ describe('library school isolation (INV-TENANCY-002)', () => {
     });
     const booksAggregate = jest
       .fn()
-      .mockResolvedValue({ _sum: { available_copies: 1 } });
+      .mockResolvedValue({ _sum: { total_copies: 2, available_copies: 1 } });
     const groupBy = jest.fn().mockResolvedValue([]);
     const prisma = {
       user_roles: roleRows(),

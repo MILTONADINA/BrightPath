@@ -28,8 +28,16 @@ describe('AttendanceMarkService', () => {
         findFirst: jest.fn().mockResolvedValue({ id: 'cs-1' }),
       },
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+      },
       classes: {
-        findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+        findFirst: jest.fn().mockResolvedValue({
+          class_teacher_id: null,
+          organization_id: null,
+        }),
       },
       profiles: { findUnique: jest.fn() },
       // R113-37: markBulkAttendance now rejects a day that is future on the
@@ -71,6 +79,12 @@ describe('AttendanceMarkService', () => {
         cb({
           attendance_records: {
             upsert: prisma.attendance_records.upsert,
+            findMany: jest.fn().mockImplementation(({ where }: any) =>
+              (where.id?.in ?? []).map((id: string) => ({
+                id,
+                updated_at: new Date('2026-08-24T07:00:00.000Z'),
+              })),
+            ),
             updateMany: prisma.attendance_records.updateMany,
           },
           attendance_entries: {
@@ -201,6 +215,9 @@ describe('AttendanceMarkService', () => {
 
     it('allows a privileged role (admin) even when not assigned to the class', async () => {
       setupHappyPath();
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: null },
+      ]);
       prisma.class_sections.findMany.mockResolvedValue([
         { id: 'sec-1', class_teacher_id: 'other' },
       ]);
@@ -222,6 +239,7 @@ describe('AttendanceMarkService', () => {
       prisma.staff.findFirst.mockResolvedValue({ id: 'staff-home-tag' });
       prisma.classes.findFirst.mockResolvedValue({
         class_teacher_id: 'staff-home-tag',
+        organization_id: null,
       });
       prisma.class_sections.findMany.mockResolvedValue([
         { id: 'sec-1', class_teacher_id: 'staff-home-tag' },

@@ -9,6 +9,7 @@ import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 describe('GradesAcademicStandingController', () => {
   let controller: GradesAcademicStandingController;
   const service = {
+    myGpaRecords: jest.fn().mockResolvedValue([]),
     gpaRecords: jest.fn().mockResolvedValue([]),
     currentGpa: jest.fn().mockResolvedValue([]),
     calculateGpa: jest.fn().mockResolvedValue({ cumulative_gpa: 0 }),
@@ -34,6 +35,11 @@ describe('GradesAcademicStandingController', () => {
   });
 
   afterEach(() => jest.clearAllMocks());
+
+  it('myGpaRecords delegates with only the authenticated caller', async () => {
+    await controller.myGpaRecords(req);
+    expect(service.myGpaRecords).toHaveBeenCalledWith('user-1');
+  });
 
   it('gpaRecords delegates with caller + studentId', async () => {
     await controller.gpaRecords('stu-1', req);

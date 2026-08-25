@@ -1,12 +1,20 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
 import { FinanceInvoiceActionsController } from './finance-invoice-actions.controller';
 import { FinanceInvoiceActionsService } from './finance-invoice-actions.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' }, headers: {} } as unknown as Request;
-const reqNoSub = { user: {} } as unknown as Request;
+const organizationScope = {
+  tenantWide: false,
+  organizationIds: ['school-1'],
+};
+const req = {
+  user: { sub: 'u-1' },
+  headers: {},
+  organizationScope,
+} as unknown as RoleScopedRequest;
+const reqNoSub = { user: {} } as unknown as RoleScopedRequest;
 
 describe('FinanceInvoiceActionsController', () => {
   let controller: FinanceInvoiceActionsController;
@@ -35,7 +43,11 @@ describe('FinanceInvoiceActionsController', () => {
 
   it('cancel delegates with the caller sub and id', async () => {
     const res = await controller.cancel(req, 'inv-1');
-    expect(svc.cancelInvoice).toHaveBeenCalledWith('u-1', 'inv-1');
+    expect(svc.cancelInvoice).toHaveBeenCalledWith(
+      'u-1',
+      'inv-1',
+      organizationScope,
+    );
     expect(res).toEqual({ success: true });
   });
 
@@ -43,9 +55,12 @@ describe('FinanceInvoiceActionsController', () => {
     await controller.void(req, 'inv-1', {
       metadata: { voided_reason: 'duplicate' },
     });
-    expect(svc.voidInvoice).toHaveBeenCalledWith('u-1', 'inv-1', {
-      metadata: { voided_reason: 'duplicate' },
-    });
+    expect(svc.voidInvoice).toHaveBeenCalledWith(
+      'u-1',
+      'inv-1',
+      { metadata: { voided_reason: 'duplicate' } },
+      organizationScope,
+    );
   });
 
   it('sendReminder delegates with the caller sub, id and dto', async () => {
@@ -55,6 +70,7 @@ describe('FinanceInvoiceActionsController', () => {
       'inv-1',
       { channel: 'email' },
       undefined,
+      organizationScope,
     );
   });
 
@@ -62,7 +78,8 @@ describe('FinanceInvoiceActionsController', () => {
     const identifiedReq = {
       user: { sub: 'u-1' },
       headers: { 'x-idempotency-key': 'outer-request-tagged' },
-    } as unknown as Request;
+      organizationScope,
+    } as unknown as RoleScopedRequest;
 
     await controller.sendReminder(identifiedReq, 'inv-1', { channel: 'sms' });
 
@@ -71,26 +88,39 @@ describe('FinanceInvoiceActionsController', () => {
       'inv-1',
       { channel: 'sms' },
       'outer-request-tagged',
+      organizationScope,
     );
   });
 
   it('verifyReceipt delegates with the caller sub, id and dto', async () => {
     await controller.verifyReceipt(req, 'pay-1', { status: 'verified' });
-    expect(svc.verifyReceipt).toHaveBeenCalledWith('u-1', 'pay-1', {
-      status: 'verified',
-    });
+    expect(svc.verifyReceipt).toHaveBeenCalledWith(
+      'u-1',
+      'pay-1',
+      { status: 'verified' },
+      organizationScope,
+    );
   });
 
   it('falls back to an empty sub on every handler when the JWT has none', async () => {
     await controller.cancel(reqNoSub, 'inv-1');
-    expect(svc.cancelInvoice).toHaveBeenCalledWith('', 'inv-1');
+    expect(svc.cancelInvoice).toHaveBeenCalledWith('', 'inv-1', undefined);
     await controller.void(reqNoSub, 'inv-1', {});
-    expect(svc.voidInvoice).toHaveBeenCalledWith('', 'inv-1', {});
+    expect(svc.voidInvoice).toHaveBeenCalledWith('', 'inv-1', {}, undefined);
     await controller.sendReminder(reqNoSub, 'inv-1', {});
-    expect(svc.sendReminder).toHaveBeenCalledWith('', 'inv-1', {}, undefined);
+    expect(svc.sendReminder).toHaveBeenCalledWith(
+      '',
+      'inv-1',
+      {},
+      undefined,
+      undefined,
+    );
     await controller.verifyReceipt(reqNoSub, 'pay-1', { status: 'verified' });
-    expect(svc.verifyReceipt).toHaveBeenCalledWith('', 'pay-1', {
-      status: 'verified',
-    });
+    expect(svc.verifyReceipt).toHaveBeenCalledWith(
+      '',
+      'pay-1',
+      { status: 'verified' },
+      undefined,
+    );
   });
 });

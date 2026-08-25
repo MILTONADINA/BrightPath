@@ -16,6 +16,8 @@ import {
   ApiResponse,
   ApiBearerAuth,
   ApiParam,
+  ApiProperty,
+  ApiPropertyOptional,
 } from '@nestjs/swagger';
 import { IsBoolean, IsEnum, IsOptional } from 'class-validator';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -30,9 +32,11 @@ import {
 } from './message-channel-registry.helper';
 
 class UpdateOptInDto {
+  @ApiProperty({ enum: ['sms', 'whatsapp', 'push'] })
   @IsEnum(['sms', 'whatsapp', 'push'])
   channelType!: OptInChannel;
 
+  @ApiPropertyOptional({ type: Boolean })
   @IsOptional()
   @IsBoolean()
   optedIn?: boolean;

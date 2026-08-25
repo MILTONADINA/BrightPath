@@ -8,6 +8,15 @@ import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
 import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
 import { validateReconcileAmount } from './reconciliation-amount';
 import { DEFAULT_CURRENCY } from './currency-default';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  invoiceOrganizationWhere,
+  paymentOrganizationWhere,
+} from './finance-organization-scope.helper';
+import {
+  claimInvoiceCreditArbiter,
+  releaseInvoiceCreditArbiter,
+} from './pending-payment-idempotency.helper';
 
 /**
  * Apply a single payment to a single invoice inside an existing transaction.
@@ -23,6 +32,7 @@ export async function applyPaymentToInvoiceRun(
     tenantId: string;
     expectedPaymentAmount?: Prisma.Decimal.Value;
     expectedPaymentCurrency?: string | null;
+    actorScope?: ActorOrganizationScope;
   },
 ): Promise<boolean> {
   const { paymentId, invoiceId, amount, tenantId } = args;
@@ -33,6 +43,7 @@ export async function applyPaymentToInvoiceRun(
       tenant_id: tenantId,
       status: 'completed',
       deleted_at: null,
+      ...paymentOrganizationWhere(args.actorScope),
     },
   });
   if (!payment) throw new NotFoundException(`Payment ${paymentId} not found`);
@@ -47,7 +58,11 @@ export async function applyPaymentToInvoiceRun(
     : payment.currency;
 
   const invoiceRecord = await tx.invoices.findFirst({
-    where: { id: invoiceId, tenant_id: tenantId },
+    where: {
+      id: invoiceId,
+      tenant_id: tenantId,
+      ...invoiceOrganizationWhere(args.actorScope),
+    },
   });
   if (!invoiceRecord)
     throw new NotFoundException(`Invoice ${invoiceId} not found`);
@@ -90,6 +105,13 @@ export async function applyPaymentToInvoiceRun(
 
   // Clamp caller amount to the paid amount and invoice open balance.
   const amt = validateReconcileAmount(amount, payment, invoiceRecord);
+  const creditSource = `reconciliation:${paymentId}`;
+  const arbiter = await claimInvoiceCreditArbiter(
+    tx,
+    tenantId,
+    invoiceId,
+    creditSource,
+  );
 
   // Idempotency: claim the payment only if not yet applied → no double-credit.
   // Returns false when the payment was already reconciled (invoice_id set) so
@@ -103,10 +125,14 @@ export async function applyPaymentToInvoiceRun(
       deleted_at: null,
       ...(expectedAmount !== undefined ? { amount: expectedAmount } : {}),
       ...(expectedCurrency !== undefined ? { currency: expectedCurrency } : {}),
+      ...paymentOrganizationWhere(args.actorScope),
     },
     data: { invoice_id: invoiceId },
   });
-  if (claimed.count === 0) return false;
+  if (claimed.count === 0) {
+    await releaseInvoiceCreditArbiter(tx, arbiter, creditSource);
+    return false;
+  }
 
   // Atomic increment with terminal filter in WHERE (TOCTOU guard, R10-09).
   // A 0-row landing after the payment claim is a hard failure: throwing makes
@@ -117,6 +143,7 @@ export async function applyPaymentToInvoiceRun(
       id: invoiceId,
       tenant_id: tenantId,
       status: { notIn: TERMINAL_CREDIT_STATUSES },
+      ...invoiceOrganizationWhere(args.actorScope),
     },
     data: { amount_paid: { increment: amt } },
   });
@@ -133,6 +160,7 @@ export async function applyPaymentToInvoiceRun(
   await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId, {
     enforceNoOverCredit: true,
   });
+  await releaseInvoiceCreditArbiter(tx, arbiter, creditSource);
   return true;
 }
 

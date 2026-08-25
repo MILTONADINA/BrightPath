@@ -67,7 +67,12 @@ export async function transitionAssessmentStatus(
     throw new NotFoundException(`Assessment with ID ${id} not found`);
 
   // Object-level auth: bind a plain teacher to the assessments they teach.
-  await assertCallerCanMutateAssessment(prisma, assessment, tenantId, caller);
+  const effectiveRoles = await assertCallerCanMutateAssessment(
+    prisma,
+    assessment,
+    tenantId,
+    caller,
+  );
 
   // Role gate: `verified`/`released` are the HOD-verify / exam-officer-release
   // terminal states of the approval chain. A non-privileged teacher who teaches
@@ -78,7 +83,7 @@ export async function transitionAssessmentStatus(
   // deny the generic transition to them for any non-privileged caller.
   if (
     caller &&
-    !isPrivilegedAssessmentRole(caller.roles) &&
+    !isPrivilegedAssessmentRole(effectiveRoles) &&
     (status === 'verified' || status === 'released')
   ) {
     throw new ForbiddenException(
@@ -98,7 +103,7 @@ export async function transitionAssessmentStatus(
       userId: caller.userId,
       tenantId,
       assessmentId: id,
-      roles: caller.roles,
+      roles: effectiveRoles,
     });
   }
 

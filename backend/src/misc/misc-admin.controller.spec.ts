@@ -36,8 +36,8 @@ describe('MiscAdminController', () => {
 
   it('listWhitelist delegates with the caller sub', () => {
     whitelist.list.mockReturnValue([]);
-    expect(controller.listWhitelist(user)).toEqual([]);
-    expect(whitelist.list).toHaveBeenCalledWith('u1');
+    expect(controller.listWhitelist({ limit: 25 }, user)).toEqual([]);
+    expect(whitelist.list).toHaveBeenCalledWith('u1', { limit: 25 });
   });
 
   it('createWhitelist delegates with the dto', () => {

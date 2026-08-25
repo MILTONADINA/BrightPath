@@ -6,6 +6,7 @@ import { OwnerService } from './owner.service';
 import { OwnerOrganizationService } from './owner-organization.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('OwnerController', () => {
   let controller: OwnerController;
@@ -499,10 +500,14 @@ describe('OwnerController', () => {
 
       expect(
         (analyticsController['ownerService'] as any).getAggregatedReport,
-      ).toHaveBeenCalledWith('tenant-1', {
-        start: '2024-01-01',
-        end: '2024-06-30',
-      });
+      ).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          start: '2024-01-01',
+          end: '2024-06-30',
+        },
+        'user-1',
+      );
     });
 
     it('should pass undefined dateRange without both params', async () => {
@@ -518,7 +523,7 @@ describe('OwnerController', () => {
 
       expect(
         (analyticsController['ownerService'] as any).getAggregatedReport,
-      ).toHaveBeenCalledWith('tenant-1', undefined);
+      ).toHaveBeenCalledWith('tenant-1', undefined, 'user-1');
     });
 
     it('should reject a malformed start date with 400', async () => {
@@ -550,11 +555,26 @@ describe('OwnerController', () => {
 
       expect(
         (analyticsController['ownerService'] as any).getSchoolComparison,
-      ).toHaveBeenCalledWith('tenant-1', {
-        start: '2024-01-01',
-        end: '2024-12-31',
-      });
+      ).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          start: '2024-01-01',
+          end: '2024-12-31',
+        },
+        'user-1',
+      );
     });
+
+    it.each(['getAggregatedReport', 'getSchoolComparison'] as const)(
+      '%s preserves the advertised ORG_ADMIN workflow',
+      (method) => {
+        const roles = Reflect.getMetadata(
+          ROLES_KEY,
+          OwnerAnalyticsController.prototype[method],
+        );
+        expect(roles).toEqual([UserRole.OWNER, UserRole.ORG_ADMIN]);
+      },
+    );
   });
 
   describe('getSharedResources', () => {

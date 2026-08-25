@@ -3,6 +3,7 @@ import { APP_ROLES, type AppRole } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
+import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 
 export const STUDENT_MATERIAL_VISIBILITY = ['students_only', 'public'] as const;
 
@@ -137,6 +138,46 @@ export function materialAudienceWhere(
       ? [{ class_id: null, course_id: { in: audience.courseIds } }]
       : []),
   ];
+}
+
+/**
+ * Access branches for a caller who may be staff in one school and a learner in
+ * another. Staff authority stays paired with its own role row; the learner
+ * branch remains published-only instead of being widened by an unrelated role.
+ */
+export async function materialAccessWhereForCaller(
+  prisma: PrismaService,
+  userId: string | undefined,
+  tenantId: string,
+  roles: AppRole[],
+  staffCapabilityRoles: readonly string[] = LMS_MATERIAL_AUTHOR_ROLES,
+): Promise<Prisma.course_materialsWhereInput[]> {
+  const branches: Prisma.course_materialsWhereInput[] = [];
+  if (hasTenantMaterialAccess(roles)) {
+    const scope = await resolveActorCapabilityOrganizationScope(
+      prisma,
+      tenantId,
+      userId ?? '',
+      staffCapabilityRoles,
+    );
+    if (scope.tenantWide) return [{}];
+    if (scope.organizationIds.length > 0) {
+      branches.push({ organization_id: { in: scope.organizationIds } });
+    }
+  }
+  if (
+    userId &&
+    (roles.includes(APP_ROLES.STUDENT) || roles.includes(APP_ROLES.PARENT))
+  ) {
+    const studentIds = await learnerStudentIds(prisma, userId, tenantId, roles);
+    const audience = await enrolledAudience(prisma, tenantId, studentIds);
+    for (const target of materialAudienceWhere(audience)) {
+      branches.push({
+        AND: [target, { visibility: { in: [...STUDENT_MATERIAL_VISIBILITY] } }],
+      });
+    }
+  }
+  return branches;
 }
 
 /** Predicate used by progress writes so a tenant UUID alone never grants access. */

@@ -36,6 +36,9 @@ const PaymentsReceipts = () => {
     isLoading: isLoadingUnmatched,
     isError: isUnmatchedError,
     refetch: refetchUnmatched,
+    hasNextPage: hasMoreUnmatched,
+    fetchNextPage: fetchMoreUnmatched,
+    isFetchingNextPage: isLoadingMoreUnmatched,
   } = usePayments({
     status: 'pending,processing',
     method: 'mpesa'
@@ -49,7 +52,8 @@ const PaymentsReceipts = () => {
     refetch: refetchRecent,
   } = usePayments({
     status: 'completed',
-    method: 'mpesa'
+    method: 'mpesa',
+    limit: 10,
   });
   const recentPayments = recentPaymentsData?.slice(0, 10) || [];
 
@@ -168,6 +172,15 @@ const PaymentsReceipts = () => {
               onReconcile={handleManualReconcile}
               isReconciling={isReconciling || reconcileMutation.isPending}
             />
+            {hasMoreUnmatched && !isUnmatchedError && (
+              <Button
+                variant="outline"
+                onClick={() => { void fetchMoreUnmatched(); }}
+                disabled={isLoadingMoreUnmatched}
+              >
+                {isLoadingMoreUnmatched ? "Loading older payments..." : "Load older pending payments"}
+              </Button>
+            )}
 
             {/* Recent Reconciled Payments */}
             {isRecentError ? (

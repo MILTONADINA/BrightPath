@@ -17,7 +17,8 @@ part 'update_term_dto.g.dart';
 /// * [endDate] - End date
 /// * [isCurrent] - Whether this is the current term
 @BuiltValue()
-abstract class UpdateTermDto implements Built<UpdateTermDto, UpdateTermDtoBuilder> {
+abstract class UpdateTermDto
+    implements Built<UpdateTermDto, UpdateTermDtoBuilder> {
   /// Term name
   @BuiltValueField(wireName: r'name')
   String? get name;
@@ -40,13 +41,15 @@ abstract class UpdateTermDto implements Built<UpdateTermDto, UpdateTermDtoBuilde
 
   UpdateTermDto._();
 
-  factory UpdateTermDto([void updates(UpdateTermDtoBuilder b)]) = _$UpdateTermDto;
+  factory UpdateTermDto([void updates(UpdateTermDtoBuilder b)]) =
+      _$UpdateTermDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateTermDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateTermDto> get serializer => _$UpdateTermDtoSerializer();
+  static Serializer<UpdateTermDto> get serializer =>
+      _$UpdateTermDtoSerializer();
 }
 
 class _$UpdateTermDtoSerializer implements PrimitiveSerializer<UpdateTermDto> {
@@ -104,7 +107,11 @@ class _$UpdateTermDtoSerializer implements PrimitiveSerializer<UpdateTermDto> {
     UpdateTermDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -120,38 +127,45 @@ class _$UpdateTermDtoSerializer implements PrimitiveSerializer<UpdateTermDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.number = valueDes;
           break;
         case r'start_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startDate = valueDes;
           break;
         case r'end_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endDate = valueDes;
           break;
         case r'is_current':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isCurrent = valueDes;
           break;
         default:
@@ -182,4 +196,3 @@ class _$UpdateTermDtoSerializer implements PrimitiveSerializer<UpdateTermDto> {
     return result.build();
   }
 }
-

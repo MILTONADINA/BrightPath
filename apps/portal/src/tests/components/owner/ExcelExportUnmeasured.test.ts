@@ -30,7 +30,8 @@ vi.mock('@/lib/excel-utils', () => ({
 }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (val: number, currency = 'KES') => `${currency} ${val}`,
+  formatCurrency: (value: unknown, currency = 'KES') =>
+    `${currency} ${String(value).replace(/\.00$/, '')}`,
 }));
 
 vi.mock('date-fns', () => ({ format: vi.fn(() => '2026-01-01_120000') }));
@@ -106,8 +107,8 @@ describe('network comparison export — unmeasured metrics', () => {
     await exportNetworkData({
       type: 'comparison',
       schoolComparison: [
-        { ...unmeasuredRows[0], total_revenue: 1_000_000, currency: 'NGN', collection_rate: 90, attendance_rate: 95, avg_gpa: 3.2 },
-        { ...unmeasuredRows[1], total_revenue: 500_000, currency: 'NGN', collection_rate: 70, attendance_rate: 85, avg_gpa: 2.8 },
+        { ...unmeasuredRows[0], total_revenue: '1000000.00', currency: 'NGN', collection_rate: 90, attendance_rate: 95, avg_gpa: 3.2 },
+        { ...unmeasuredRows[1], total_revenue: '500000.00', currency: 'NGN', collection_rate: 70, attendance_rate: 85, avg_gpa: 2.8 },
       ],
     });
 
@@ -126,7 +127,7 @@ describe('network comparison export — unmeasured metrics', () => {
         total_schools: 4,
         total_students: 1600,
         total_staff: 120,
-        total_revenue: 8_400_000,
+        total_revenue: '8400000.00',
         avg_collection_rate: 71.5,
         currency: 'TZS',
         avg_attendance_rate: null,

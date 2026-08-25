@@ -7,9 +7,16 @@ import {
   Param,
   Query,
   NotFoundException,
+  NotImplementedException,
+  ServiceUnavailableException,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -51,9 +58,12 @@ export class PlatformSystemController {
   @Put('api-keys')
   @ApiOperation({ summary: 'Save API keys' })
   @Roles(UserRole.PLATFORM_ADMIN)
-  async saveApiKeys(@Body() dto: SaveApiKeysDto) {
-    return this.platformService.saveApiKeys(
-      dto.keys as unknown as Array<Record<string, unknown>>,
+  saveApiKeys(@Body() dto: SaveApiKeysDto): Promise<never> {
+    void dto;
+    return Promise.reject(
+      new NotImplementedException(
+        'Platform API-key changes are unavailable until request authentication is implemented',
+      ),
     );
   }
 
@@ -90,6 +100,7 @@ export class PlatformSystemController {
 
   @Get('system/activity')
   @ApiOperation({ summary: 'Get live activity feed' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, minimum: 1 })
   @Roles(UserRole.PLATFORM_ADMIN)
   async getLiveActivityFeed(@Query('limit') limit = 50) {
     return this.platformService.getLiveActivityFeed(limit);
@@ -99,46 +110,10 @@ export class PlatformSystemController {
   @ApiOperation({ summary: 'Get deployment status and history' })
   @Roles(UserRole.PLATFORM_ADMIN)
   getDeployments() {
-    return [
-      {
-        id: 'current',
-        version: '2.8.4',
-        environment: 'production',
-        status: 'deployed',
-        deployed_at: new Date(
-          Date.now() - 7 * 24 * 60 * 60 * 1000,
-        ).toISOString(),
-        waves: [
-          { name: 'Beta Group', progress: 100, status: 'complete' },
-          { name: 'Early Adopters', progress: 100, status: 'complete' },
-          { name: 'General Release', progress: 85, status: 'in_progress' },
-        ],
-        release_notes: 'Performance improvements and bug fixes',
-      },
-      {
-        id: 'previous',
-        version: '2.8.3',
-        environment: 'production',
-        status: 'superseded',
-        deployed_at: new Date(
-          Date.now() - 14 * 24 * 60 * 60 * 1000,
-        ).toISOString(),
-        waves: [
-          { name: 'Beta Group', progress: 100, status: 'complete' },
-          { name: 'Early Adopters', progress: 100, status: 'complete' },
-          { name: 'General Release', progress: 100, status: 'complete' },
-        ],
-        release_notes: 'New dashboard features and UI updates',
-      },
-      {
-        id: 'staging',
-        version: '2.9.0-beta.1',
-        environment: 'staging',
-        status: 'testing',
-        deployed_at: new Date().toISOString(),
-        waves: [],
-        release_notes: 'Upcoming features for v2.9',
-      },
-    ];
+    throw new ServiceUnavailableException({
+      code: 'DEPLOYMENT_PROVIDER_UNAVAILABLE',
+      message:
+        'Deployment history is unavailable until an authoritative provider is configured',
+    });
   }
 }

@@ -9,6 +9,10 @@ import {
   currentStudentGradeWhere,
   learnerGradeVisibilityWhere,
 } from './grades-learner-visibility.helper';
+import {
+  assertStudentGradeAccess,
+  type GradeReadCaller,
+} from './grades-read-authorization.helper';
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -33,9 +37,17 @@ export class GradesStudentReportService {
   }
 
   /** { subjects: [{ name, score, grade }], overallAverage } */
-  async gradeCard(userId: string, studentId: string, learnerOnly = false) {
+  async gradeCard(
+    userId: string,
+    studentId: string,
+    learnerOnly = false,
+    caller?: GradeReadCaller,
+  ) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return { subjects: [], overallAverage: 0 };
+    if (caller) {
+      await assertStudentGradeAccess(this.prisma, tenantId, studentId, caller);
+    }
     // Per-subject mean of pct over the student's FULL history, aggregated
     // DB-side — no take:1000 cap that would bias/drop past 1000 grades.
     const rows = await queryGradeCardAverages(
@@ -64,9 +76,13 @@ export class GradesStudentReportService {
     userId: string,
     studentId: string,
     learnerOnly = false,
+    caller?: GradeReadCaller,
   ) {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
+    if (caller) {
+      await assertStudentGradeAccess(this.prisma, tenantId, studentId, caller);
+    }
     // Per-(subject, term, section) pct sum+count over the FULL history,
     // aggregated DB-side (no take:1000 cap). sum/count reconstruct the slot
     // averages and the row-weighted per-subject overall exactly.

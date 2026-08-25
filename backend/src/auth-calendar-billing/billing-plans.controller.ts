@@ -1,8 +1,10 @@
 import {
   Controller,
+  ForbiddenException,
   Get,
   Param,
   ParseUUIDPipe,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -15,12 +17,12 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipRoles } from '../auth/skip-roles.decorator';
-import { CurrentUser } from '../auth/current-user.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import {
   AuthCalendarBillingService,
   ActivePlanInstanceResult,
 } from './auth-calendar-billing.service';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
 /**
  * Billing — the tenant's currently active plan instance, used by the settings
@@ -37,17 +39,22 @@ export class BillingPlansController {
   @SkipSubscription()
   @Roles(
     UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
+    UserRole.OWNER,
+    UserRole.ORG_ADMIN,
     UserRole.PLATFORM_ADMIN,
   )
   @ApiOperation({ summary: 'Get the active plan instance for the tenant' })
   @ApiResponse({ status: 200, description: 'Active plan instance returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getActivePlan(
-    @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
   ): Promise<ActivePlanInstanceResult | null> {
-    const tenantId = await this.service.getTenantId(user.sub);
+    if (!req.organizationScope?.tenantWide || !req.user.tenant_id) {
+      throw new ForbiddenException(
+        'A tenant-wide role grant is required to read tenant billing',
+      );
+    }
+    const tenantId = await this.service.getTenantId(req.user.sub);
     return this.service.getActivePlanInstance(tenantId);
   }
 

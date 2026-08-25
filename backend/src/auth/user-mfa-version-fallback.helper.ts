@@ -1,5 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
-import { isMissingColumnError } from './applied-schema-fallback.helper';
+import { createHash } from 'crypto';
 
 /**
  * INV-CONTRACT-008 — `user_mfa.version` is NOT in the applied schema.
@@ -12,15 +12,10 @@ import { isMissingColumnError } from './applied-schema-fallback.helper';
  * route — and, through the proofMode branch, every MFA settings/enrolment route
  * on every tenant — is answered 503 rather than authorised or denied.
  *
- * The factor generation is therefore read WITHOUT the column when the column is
- * absent, and the version falls back to the schema's own default (1) so the
- * value matches what the post-migration database would hold for a factor that
- * was never rotated. The proof stays bound to `factorId` + `verified_at`, which
- * are applied columns and are already compared: re-enrolment changes the id and
- * re-verification moves `verified_at`, so both still invalidate a stale session
- * proof. What is lost until the migration lands is invalidation of a rotation
- * that changes NEITHER — the honest cost of the column not existing, and
- * strictly better than answering 503 to everyone.
+ * The factor generation is therefore read WITHOUT the column when it is
+ * absent. Its compatibility generation is derived from applied columns that
+ * change on rotation, so the fallback does not leave an old session proof
+ * valid after a secret change.
  */
 export const MFA_FACTOR_DEFAULT_VERSION = 1;
 
@@ -30,7 +25,30 @@ export interface VerifiedMfaFactor {
   verified_at: Date | null;
 }
 
-/** The verified, enabled factor for this user, tolerant of the pending column. */
+/**
+ * Applied-schema generation surrogate.
+ *
+ * Before `user_mfa.version` lands, bind a session proof to the encrypted
+ * factor material and its last mutation timestamp. A secret rotation therefore
+ * invalidates the old proof even though the integer column is unavailable.
+ * The first 48 hash bits stay within JavaScript's exact-integer range.
+ */
+export function deriveAppliedMfaFactorVersion(
+  factorId: string,
+  secretEncrypted: string | null,
+  updatedAt: Date | null,
+): number {
+  const digest = createHash('sha256')
+    .update(factorId)
+    .update('\0')
+    .update(secretEncrypted ?? '')
+    .update('\0')
+    .update(updatedAt?.toISOString() ?? '')
+    .digest();
+  return digest.readUIntBE(0, 6) || MFA_FACTOR_DEFAULT_VERSION;
+}
+
+/** The verified, enabled factor derived only from columns in the applied schema. */
 export async function loadVerifiedMfaFactor(
   prisma: Pick<PrismaService, 'user_mfa'>,
   userId: string,
@@ -40,17 +58,24 @@ export async function loadVerifiedMfaFactor(
     is_enabled: true,
     verified_at: { not: null },
   };
-  try {
-    return await prisma.user_mfa.findFirst({
-      where,
-      select: { id: true, version: true, verified_at: true },
-    });
-  } catch (error) {
-    if (!isMissingColumnError(error)) throw error;
-    const factor = await prisma.user_mfa.findFirst({
-      where,
-      select: { id: true, verified_at: true },
-    });
-    return factor ? { ...factor, version: MFA_FACTOR_DEFAULT_VERSION } : null;
-  }
+  const factor = await prisma.user_mfa.findFirst({
+    where,
+    select: {
+      id: true,
+      verified_at: true,
+      secret_encrypted: true,
+      updated_at: true,
+    },
+  });
+  return factor
+    ? {
+        id: factor.id,
+        verified_at: factor.verified_at,
+        version: deriveAppliedMfaFactorVersion(
+          factor.id,
+          factor.secret_encrypted,
+          factor.updated_at,
+        ),
+      }
+    : null;
 }

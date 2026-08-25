@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within, fireEvent } from '@testing-library/react';
+import { render, screen, within, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -28,14 +28,17 @@ const clubs = vi.hoisted(() => ({
     createMutation: { mutate: (..._a: any[]) => {}, isPending: false } as any,
   },
   tenantIdSeen: undefined as unknown,
-  categorySeen: undefined as unknown,
+  filtersSeen: undefined as any,
 }));
 
 vi.mock('@/hooks/jss/useStudentClubs', () => ({
-  useStudentClubs: (tenantId?: string, category?: string) => {
+  useStudentClubPage: (tenantId?: string, filters?: any) => {
     clubs.tenantIdSeen = tenantId;
-    clubs.categorySeen = category;
-    return clubs.state;
+    clubs.filtersSeen = filters;
+    const search = filters?.search?.toLowerCase();
+    if (!search || !clubs.state.data) return clubs.state;
+    const rows = clubs.state.data.data.filter((club: any) => club.name.toLowerCase().includes(search));
+    return { ...clubs.state, data: { ...clubs.state.data, data: rows, meta: { ...clubs.state.data.meta, total: rows.length } } };
   },
 }));
 
@@ -66,13 +69,19 @@ const statValue = (label: string) => {
 
 beforeEach(() => {
   clubs.state = {
-    data: CLUBS,
+    data: {
+      data: CLUBS,
+      meta: {
+        total: 4, page: 1, limit: 25, hasMore: false,
+        summary: { total: 4, byCategory: { academic: 1, sports: 1, arts: 1, service: 1 } },
+      },
+    },
     isLoading: false,
     error: null,
     createMutation: { mutate: vi.fn(), isPending: false },
   };
   clubs.tenantIdSeen = undefined;
-  clubs.categorySeen = undefined;
+  clubs.filtersSeen = undefined;
 });
 
 describe('ClubsManagement', () => {
@@ -86,7 +95,7 @@ describe('ClubsManagement', () => {
   it('scopes the clubs query to the signed-in tenant and the selected category', () => {
     wrap(<ClubsManagement />);
     expect(clubs.tenantIdSeen).toBe('t1');
-    expect(clubs.categorySeen).toBe('all');
+    expect(clubs.filtersSeen).toMatchObject({ category: 'all', page: 1, limit: 25 });
   });
 
   it('counts clubs per stat card from the real data', () => {
@@ -116,9 +125,10 @@ describe('ClubsManagement', () => {
     expect(screen.getByText('No description provided')).toBeTruthy();
   });
 
-  it('filters the grid by the search term without refetching', () => {
+  it('sends search to the authoritative server population while retaining aggregate cards', async () => {
     wrap(<ClubsManagement />);
     fireEvent.change(screen.getByPlaceholderText('Search clubs...'), { target: { value: 'dra' } });
+    await waitFor(() => expect(clubs.filtersSeen.search).toBe('dra'));
     expect(screen.getByText('1 clubs found')).toBeTruthy();
     expect(screen.getByText('Drama Society')).toBeTruthy();
     expect(screen.queryByText('Science Club')).toBeNull();
@@ -126,15 +136,15 @@ describe('ClubsManagement', () => {
     expect(statValue('Total Clubs')).toContain('4');
   });
 
-  it('shows the search-specific empty state when nothing matches', () => {
+  it('shows the search-specific empty state when the server returns no matches', async () => {
     wrap(<ClubsManagement />);
     fireEvent.change(screen.getByPlaceholderText('Search clubs...'), { target: { value: 'zzz' } });
-    expect(screen.getByText('No Clubs Found')).toBeTruthy();
+    expect(await screen.findByText('No Clubs Found')).toBeTruthy();
     expect(screen.getByText('No clubs match your search criteria.')).toBeTruthy();
   });
 
   it('shows the create-first empty state when the tenant has no clubs', () => {
-    clubs.state = { ...clubs.state, data: [] };
+    clubs.state = { ...clubs.state, data: { ...clubs.state.data, data: [], meta: { ...clubs.state.data.meta, total: 0, summary: { total: 0, byCategory: {} } } } };
     wrap(<ClubsManagement />);
     expect(screen.getByText('No Clubs Found')).toBeTruthy();
     expect(screen.getByText("No clubs have been created yet. Click 'Create Club' to add one.")).toBeTruthy();

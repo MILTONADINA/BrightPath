@@ -1,8 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const roleState = vi.hoisted(() => ({
+  roles: [{ role: 'admin' }, { role: 'exam_officer' }, { role: 'teacher' }],
+  isHod: true,
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -29,9 +34,9 @@ vi.mock('@/hooks/useToast', () => ({
 // grant real roles rather than blanket-true predicates.
 vi.mock('@/hooks/useRoleHierarchy', () => ({
   useRoleHierarchy: () => ({
-    isHODOfDepartment: () => true,
+    isHODOfDepartment: () => roleState.isHod,
     hasRole: () => true,
-    userRoles: [{ role: 'admin' }, { role: 'exam_officer' }, { role: 'teacher' }],
+    userRoles: roleState.roles,
     canVerifyGrades: () => true,
     canReleaseGrades: () => true,
   }),
@@ -87,6 +92,11 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('GradeWorkflowActions', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    roleState.roles = [{ role: 'admin' }, { role: 'exam_officer' }, { role: 'teacher' }];
+    roleState.isHod = true;
+  });
   it('renders status badge for draft', () => {
     wrap(<GradeWorkflowActions assessmentId="a1" currentStatus="draft" courseId="c1" />);
     expect(screen.getByTestId('badge')).toBeTruthy();
@@ -117,14 +127,16 @@ describe('GradeWorkflowActions', () => {
     expect(screen.getByText('Reject')).toBeTruthy();
   });
 
-  it('shows Exam Verify action when hod_verified', () => {
-    wrap(<GradeWorkflowActions assessmentId="a1" currentStatus="hod_verified" courseId="c1" />);
-    expect(screen.getByText('Exam Verify')).toBeTruthy();
+  it('shows Release Grades for an authorized releaser in the verified state', () => {
+    wrap(<GradeWorkflowActions assessmentId="a1" currentStatus="verified" courseId="c1" />);
+    expect(screen.getByText('Release Grades')).toBeTruthy();
   });
 
-  it('shows Release Grades action when exam_verified', () => {
-    wrap(<GradeWorkflowActions assessmentId="a1" currentStatus="exam_verified" courseId="c1" />);
-    expect(screen.getByText('Release Grades')).toBeTruthy();
+  it('truthfully labels the exam-officer operation that verifies and releases', () => {
+    roleState.roles = [{ role: 'exam_officer' }];
+    roleState.isHod = false;
+    wrap(<GradeWorkflowActions assessmentId="a1" currentStatus="verified" courseId="c1" />);
+    expect(screen.getByText('Verify and Release Grades')).toBeTruthy();
   });
 
   it('shows released status label', () => {
@@ -143,14 +155,14 @@ describe('GradeWorkflowActions', () => {
     expect(screen.getByTestId('workflow-confirm-dialog')).toBeTruthy();
   });
 
-  it('R80: Submit for Review dispatches PATCH /status { status: published } (not the old grade_status payload)', async () => {
+  it('submits into the actual HOD source state', async () => {
     const api = await import('@/lib/api/grades');
     wrap(<GradeWorkflowActions assessmentId="a1" currentStatus="draft" courseId="c1" />);
     fireEvent.click(screen.getByText('Submit for Review'));
     fireEvent.click(screen.getByText('Confirm'));
     await waitFor(() =>
       expect(api.updateAssessmentWorkflow).toHaveBeenCalledWith('a1', {
-        status: 'published',
+        status: 'submitted',
       }),
     );
   });
@@ -160,7 +172,7 @@ describe('GradeWorkflowActions', () => {
     wrap(
       <GradeWorkflowActions
         assessmentId="a1"
-        currentStatus="exam_verified"
+        currentStatus="verified"
         courseId="c1"
       />,
     );
@@ -169,6 +181,24 @@ describe('GradeWorkflowActions', () => {
     await waitFor(() =>
       expect(api.releaseGrades).toHaveBeenCalledWith('a1'),
     );
+  });
+
+  it('dispatches HOD verification from submitted', async () => {
+    const api = await import('@/lib/api/grades');
+    wrap(<GradeWorkflowActions assessmentId="a1" currentStatus="submitted" courseId="c1" departmentId="dept-1" />);
+    fireEvent.click(screen.getByText('HOD Verify'));
+    fireEvent.click(screen.getByText('Confirm'));
+    await waitFor(() => expect(api.verifyAssessmentAsHOD).toHaveBeenCalledWith('a1', true, ''));
+  });
+
+  it('dispatches the exam-officer verify-and-release endpoint', async () => {
+    const api = await import('@/lib/api/grades');
+    roleState.roles = [{ role: 'exam_officer' }];
+    roleState.isHod = false;
+    wrap(<GradeWorkflowActions assessmentId="a1" currentStatus="verified" courseId="c1" />);
+    fireEvent.click(screen.getByText('Verify and Release Grades'));
+    fireEvent.click(screen.getByText('Confirm'));
+    await waitFor(() => expect(api.verifyAssessmentAsExamOfficer).toHaveBeenCalledWith('a1', true, ''));
   });
 
   it('opens rejection dialog when Reject clicked', () => {

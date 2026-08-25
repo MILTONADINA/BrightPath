@@ -496,17 +496,17 @@ describe('AdvancedAnalyticsService', () => {
   });
 
   describe('getStudentEngagement', () => {
-    it('should return zero engagement when user has no tenant', async () => {
+    it('should return unavailable engagement when user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
 
       const result = await service.getStudentEngagement('user-1');
 
-      expect(result.attendance.score).toBe(0);
-      expect(result.submissions.score).toBe(0);
-      expect(result.participation.score).toBe(0);
+      expect(result.attendance.score).toBeNull();
+      expect(result.submissions.score).toBeNull();
+      expect(result.participation.score).toBeNull();
     });
 
-    it('should return zero engagement when no active students exist', async () => {
+    it('should return unavailable engagement when no active students exist', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -514,8 +514,8 @@ describe('AdvancedAnalyticsService', () => {
 
       const result = await service.getStudentEngagement('user-1');
 
-      expect(result.attendance.score).toBe(0);
-      expect(result.submissions.score).toBe(0);
+      expect(result.attendance.score).toBeNull();
+      expect(result.submissions.score).toBeNull();
     });
 
     it('should calculate attendance score and submission count', async () => {
@@ -530,29 +530,31 @@ describe('AdvancedAnalyticsService', () => {
           .mockResolvedValueOnce(3) // present
           .mockResolvedValueOnce(4), // total
       };
-      // avg marks 85 over 2 graded records, aggregated DB-side.
+      // Normalized average percentage 85 over 2 graded records, aggregated DB-side.
       mockPrismaService.grades.aggregate.mockResolvedValue({
-        _avg: { marks_obtained: 85 },
+        _avg: { percentage: 85 },
         _count: { _all: 2 },
       });
 
       const result = await service.getStudentEngagement('user-1');
 
       expect(result.attendance.score).toBe(75);
-      expect(result.attendance.trend).toBe('stable');
-      expect(result.attendance.description).toBe('Present 3/4 days');
-      // submissions.score is now a REAL average of marks_obtained (85),
-      // not a fabricated constant; participation has no data source -> honest 0.
+      expect(result.attendance.trend).toBeNull();
+      expect(result.attendance.description).toBe(
+        'Present in 3/4 attendance entries',
+      );
+      // submissions.score is the real normalized percentage; participation has
+      // no defensible denominator and remains explicitly unavailable.
       expect(result.submissions.score).toBe(85);
       expect(result.submissions.description).toBe('2 graded records (avg 85%)');
-      expect(result.participation.score).toBe(0);
+      expect(result.participation.score).toBeNull();
       // The average path uses aggregate() with no row cap — never a capped page.
       const aggArgs = mockPrismaService.grades.aggregate.mock.calls[0][0];
       expect(aggArgs).not.toHaveProperty('take');
-      expect(aggArgs._avg).toEqual({ marks_obtained: true });
+      expect(aggArgs._avg).toEqual({ percentage: true });
     });
 
-    it('should set attendance trend to up when above 85%', async () => {
+    it('does not infer a trend from a high current attendance score', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -564,17 +566,17 @@ describe('AdvancedAnalyticsService', () => {
           .mockResolvedValueOnce(10), // total
       };
       mockPrismaService.grades.aggregate.mockResolvedValue({
-        _avg: { marks_obtained: null },
+        _avg: { percentage: null },
         _count: { _all: 0 },
       });
 
       const result = await service.getStudentEngagement('user-1');
 
       expect(result.attendance.score).toBe(100);
-      expect(result.attendance.trend).toBe('up');
+      expect(result.attendance.trend).toBeNull();
     });
 
-    it('should handle zero grades (submissions score = 0)', async () => {
+    it('should handle zero grades as an unavailable submission score', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
@@ -583,14 +585,14 @@ describe('AdvancedAnalyticsService', () => {
         count: jest.fn().mockResolvedValue(0),
       };
       mockPrismaService.grades.aggregate.mockResolvedValue({
-        _avg: { marks_obtained: null },
+        _avg: { percentage: null },
         _count: { _all: 0 },
       });
 
       const result = await service.getStudentEngagement('user-1');
 
-      expect(result.attendance.score).toBe(0);
-      expect(result.submissions.score).toBe(0);
+      expect(result.attendance.score).toBeNull();
+      expect(result.submissions.score).toBeNull();
     });
 
     it('excludes null marks from the DB-side submission average', async () => {
@@ -601,10 +603,10 @@ describe('AdvancedAnalyticsService', () => {
       (mockPrismaService as any).attendance_entries = {
         count: jest.fn().mockResolvedValue(1),
       };
-      // grades.aggregate({_avg}) ignores NULL marks_obtained, so the average is
+      // grades.aggregate({_avg}) ignores NULL percentage, so the average is
       // 80 over the one scored record; _count._all still counts both rows.
       mockPrismaService.grades.aggregate.mockResolvedValue({
-        _avg: { marks_obtained: 80 },
+        _avg: { percentage: 80 },
         _count: { _all: 2 },
       });
 
@@ -925,7 +927,15 @@ describe('AdvancedAnalyticsService', () => {
         .mockResolvedValueOnce(5000); // total (well beyond any take:100 cap)
       // Grade GPA/pass aggregates computed DB-side, not over a 500-row JS slice
       (mockPrismaService as any).$queryRaw.mockResolvedValue([
-        { valid_grades: 2n, avg_gpa: 2.6, passing_grades: 1n },
+        {
+          valid_grades: 2n,
+          avg_gpa: 2.6,
+          passing_grades: 1n,
+          top_performers: 1n,
+          student_rankings: [
+            { id: 'student-9', name: 'Ada Mensah', score: '92.5', rank: 1 },
+          ],
+        },
       ]);
       // Single ledger aggregate: SUM(amount_paid) / SUM(total_amount) over the
       // same non-deleted invoice population — partial payments are captured.
@@ -941,6 +951,10 @@ describe('AdvancedAnalyticsService', () => {
       expect(result!.overview.collectionRate).toBeCloseTo(66.7, 0); // 1000/1500
       expect(result!.overview.passRate).toBe(50); // 1 of 2 valid grades passes
       expect(result!.overview.averageGPA).toBe(2.6);
+      expect(result!.overview.topPerformers).toBe(1);
+      expect(result!.studentRankings).toEqual([
+        { id: 'student-9', name: 'Ada Mensah', score: 92.5, rank: 1 },
+      ]);
       // No findMany sampling: the full set is aggregated DB-side, scoped by tenant
       expect(
         (mockPrismaService as any).attendance_entries.count,
@@ -955,7 +969,10 @@ describe('AdvancedAnalyticsService', () => {
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           _sum: { total_amount: true, amount_paid: true },
-          where: { tenant_id: 'tenant-1', deleted_at: null },
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            deleted_at: null,
+          }),
         }),
       );
       // The denominator counts ALL attendance rows for the tenant, not a sample
@@ -964,6 +981,12 @@ describe('AdvancedAnalyticsService', () => {
       ).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1' },
       });
+      const rankingSql = (
+        mockPrismaService as any
+      ).$queryRaw.mock.calls[0][0].strings.join(' ');
+      expect(rankingSql).toContain('ROW_NUMBER() OVER');
+      expect(rankingSql).toContain('average_score >= 80');
+      expect(rankingSql).toContain('rank <= 10');
     });
 
     it('counts a PARTIAL invoice (paid 900 of 1000) as 90% collected, not 0%', async () => {
@@ -990,6 +1013,33 @@ describe('AdvancedAnalyticsService', () => {
       const result = await service.getAdvancedAnalytics('user-1');
 
       expect(result!.overview.collectionRate).toBe(90);
+    });
+
+    it('INV-MONEY-003 scopes the collection ratio to the tenant currency', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        currency: 'USD',
+      });
+      mockPrismaService.students.count.mockResolvedValue(1);
+      (mockPrismaService as any).attendance_entries.count.mockResolvedValue(0);
+      (mockPrismaService as any).$queryRaw.mockResolvedValue([
+        { valid_grades: 0n, avg_gpa: null, passing_grades: 0n },
+      ]);
+      (mockPrismaService as any).invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 100, amount_paid: 25 },
+      });
+
+      const result = await service.getAdvancedAnalytics('user-1');
+
+      expect(result!.overview.collectionRate).toBe(25);
+      expect(
+        (mockPrismaService as any).invoices.aggregate.mock.calls[0][0].where,
+      ).toMatchObject({
+        tenant_id: 'tenant-1',
+        currency: { equals: 'USD', mode: 'insensitive' },
+      });
     });
 
     it('aligns the pass-rate threshold to the canonical >= 50 (not 60)', async () => {

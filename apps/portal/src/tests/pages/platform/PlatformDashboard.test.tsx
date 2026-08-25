@@ -4,51 +4,117 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' },
+    roles: [{ role: 'admin' }],
+    hasRole: () => true,
+    isLoading: false,
+    user: { id: 'u1' },
+    tenantId: 't1',
+    getCurrentTenantId: () => 't1',
+  }),
+}));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+}));
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => mockNavigate, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+    useParams: () => ({}),
+    useSearchParams: () => [new URLSearchParams(), vi.fn()],
+    useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }),
+  };
 });
 
 let mockPlatformData: Record<string, unknown> = {
-  searchQuery: '', setSearchQuery: vi.fn(),
+  searchQuery: '',
+  setSearchQuery: vi.fn(),
   platformMetrics: {
-    totalTenants: 41, totalActiveUsers: 52, totalStudentsManaged: 630,
-    revenueThisMonth: 74000, revenueCurrency: 'KES', revenueUnconvertedCurrencies: [],
+    totalTenants: 41,
+    totalActiveUsers: 52,
+    totalStudentsManaged: 630,
+    activeSubscriptions: 17,
+    revenueThisMonth: 74000,
+    revenueCurrency: 'KES',
+    revenueUnconvertedCurrencies: [],
   },
-  tenantsList: [], paymentIssues: { count: 0, tenants: [] },
-  paymentIssuesLoading: false, paymentIssuesError: null, refetchPaymentIssues: vi.fn(),
-  quotaBreaches: [], quotaBreachesLoading: false, quotaBreachesError: null, refetchQuotaBreaches: vi.fn(),
-  systemHealth: { database: 'healthy', storage: 'healthy', functions: 'healthy', lastChecked: '2026-08-14T12:34:56.000Z' },
-  systemHealthLoading: false, systemHealthError: null, refetchSystemHealth: vi.fn(),
-  isLoading: false, criticalError: null,
+  tenantsList: [],
+  paymentIssues: { count: 0, tenants: [] },
+  paymentIssuesLoading: false,
+  paymentIssuesError: null,
+  refetchPaymentIssues: vi.fn(),
+  quotaBreaches: [],
+  quotaBreachesLoading: false,
+  quotaBreachesError: null,
+  refetchQuotaBreaches: vi.fn(),
+  systemHealth: {
+    database: 'healthy',
+    storage: 'healthy',
+    functions: 'healthy',
+    lastChecked: '2026-08-14T12:34:56.000Z',
+  },
+  systemHealthLoading: false,
+  systemHealthError: null,
+  refetchSystemHealth: vi.fn(),
+  isLoading: false,
+  criticalError: null,
 };
 vi.mock('@/hooks/usePlatformDashboardData', () => ({
   usePlatformDashboardData: () => mockPlatformData,
 }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
+  formatCurrency: vi.fn(),
 }));
 
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="cardcontent" {...props}>{children}</div>,
-  CardDescription: ({ children, ...props }: any) => <div data-testid="carddescription" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="cardheader" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <div data-testid="cardtitle" {...props}>{children}</div>
+  Card: ({ children, ...props }: any) => (
+    <div data-testid="card" {...props}>
+      {children}
+    </div>
+  ),
+  CardContent: ({ children, ...props }: any) => (
+    <div data-testid="cardcontent" {...props}>
+      {children}
+    </div>
+  ),
+  CardDescription: ({ children, ...props }: any) => (
+    <div data-testid="carddescription" {...props}>
+      {children}
+    </div>
+  ),
+  CardHeader: ({ children, ...props }: any) => (
+    <div data-testid="cardheader" {...props}>
+      {children}
+    </div>
+  ),
+  CardTitle: ({ children, ...props }: any) => (
+    <div data-testid="cardtitle" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => (
+    <div data-testid="button" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+  Badge: ({ children, ...props }: any) => (
+    <div data-testid="badge" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/shared/DataTable', () => ({
@@ -61,51 +127,92 @@ vi.mock('@/components/shared/DataTable', () => ({
         ))}
       </div>
     );
-  }
+  },
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
+  PageHeader: ({ children, ...props }: any) => (
+    <div data-testid="pageheader" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/shared/LoadingSpinner', () => ({
-  LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>
+  LoadingSpinner: ({ children, ...props }: any) => (
+    <div data-testid="loadingspinner" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
-  ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
+  ErrorState: ({ children, ...props }: any) => (
+    <div data-testid="errorstate" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: ({ children, ...props }: any) => (
+    <div data-testid="input" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/pages/platform/PlatformSystemCards', () => ({
-  PlatformSystemCards: (props: any) => <div data-testid="PlatformSystemCards">{props.children || 'PlatformSystemCards'}</div>
+  PlatformSystemCards: (props: any) => (
+    <div data-testid="PlatformSystemCards">{props.children || 'PlatformSystemCards'}</div>
+  ),
 }));
 
 import PlatformDashboard from '@/pages/platform/PlatformDashboard';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) =>
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
 
 describe('PlatformDashboard', () => {
   beforeEach(() => {
     mockNavigate.mockClear();
     mockPlatformData = {
-      searchQuery: '', setSearchQuery: vi.fn(),
+      searchQuery: '',
+      setSearchQuery: vi.fn(),
       platformMetrics: {
-        totalTenants: 41, totalActiveUsers: 52, totalStudentsManaged: 630,
-        revenueThisMonth: 74000, revenueCurrency: 'KES', revenueUnconvertedCurrencies: [],
+        totalTenants: 41,
+        totalActiveUsers: 52,
+        totalStudentsManaged: 630,
+        activeSubscriptions: 17,
+        revenueThisMonth: 74000,
+        revenueCurrency: 'KES',
+        revenueUnconvertedCurrencies: [],
       },
-      tenantsList: [], paymentIssues: { count: 0, tenants: [] },
-      paymentIssuesLoading: false, paymentIssuesError: null, refetchPaymentIssues: vi.fn(),
-      quotaBreaches: [], quotaBreachesLoading: false, quotaBreachesError: null, refetchQuotaBreaches: vi.fn(),
-      systemHealth: { database: 'healthy', storage: 'healthy', functions: 'healthy', lastChecked: '2026-08-14T12:34:56.000Z' },
-      systemHealthLoading: false, systemHealthError: null, refetchSystemHealth: vi.fn(),
-      isLoading: false, criticalError: null,
+      tenantsList: [],
+      paymentIssues: { count: 0, tenants: [] },
+      paymentIssuesLoading: false,
+      paymentIssuesError: null,
+      refetchPaymentIssues: vi.fn(),
+      quotaBreaches: [],
+      quotaBreachesLoading: false,
+      quotaBreachesError: null,
+      refetchQuotaBreaches: vi.fn(),
+      systemHealth: {
+        database: 'healthy',
+        storage: 'healthy',
+        functions: 'healthy',
+        lastChecked: '2026-08-14T12:34:56.000Z',
+      },
+      systemHealthLoading: false,
+      systemHealthError: null,
+      refetchSystemHealth: vi.fn(),
+      isLoading: false,
+      criticalError: null,
     };
   });
 
@@ -130,7 +237,12 @@ describe('PlatformDashboard', () => {
   it('shows measured degraded health instead of an unconditional green state', () => {
     mockPlatformData = {
       ...mockPlatformData,
-      systemHealth: { database: 'healthy', storage: 'down', functions: 'healthy', lastChecked: 'health-check-77' },
+      systemHealth: {
+        database: 'healthy',
+        storage: 'down',
+        functions: 'healthy',
+        lastChecked: 'health-check-77',
+      },
     };
 
     wrap(<PlatformDashboard />);
@@ -236,10 +348,17 @@ describe('PlatformDashboard', () => {
   it('routes tenant list and active-tenant actions through the admitted platform-admin hierarchy', () => {
     mockPlatformData = {
       ...mockPlatformData,
-      tenantsList: [{
-        id: 'tenant-1', name: 'Acme School', type: 'School', subscription_plan: 'Gold',
-        student_count: 120, status: 'Active', created_date: '2026-01-01',
-      }],
+      tenantsList: [
+        {
+          id: 'tenant-1',
+          name: 'Acme School',
+          type: 'School',
+          subscription_plan: 'Gold',
+          student_count: 120,
+          status: 'active',
+          created_date: '2026-01-01',
+        },
+      ],
     };
     wrap(<PlatformDashboard />);
 
@@ -248,22 +367,34 @@ describe('PlatformDashboard', () => {
     fireEvent.click(screen.getByLabelText('Manage Acme School'));
     fireEvent.click(screen.getByText('Suspend'));
 
-    expect(mockNavigate.mock.calls).toEqual(expect.arrayContaining([
-      ['/platform-admin/tenants'],
-      ['/platform-admin/tenants/tenant-1'],
-      ['/platform-admin/tenants/tenant-1?action=impersonate'],
-      ['/platform-admin/tenants/tenant-1?action=suspend'],
-    ]));
+    expect(mockNavigate.mock.calls).toEqual(
+      expect.arrayContaining([
+        ['/platform-admin/tenants'],
+        ['/platform-admin/tenants/tenant-1'],
+        ['/platform-admin/tenants/tenant-1?action=impersonate'],
+        ['/platform-admin/tenants/tenant-1?action=suspend'],
+      ])
+    );
   });
 
   it('routes reactivation and payment-issue suspension to admitted tenant details', () => {
     mockPlatformData = {
       ...mockPlatformData,
-      tenantsList: [{
-        id: 'tenant-2', name: 'Beta School', type: 'School', subscription_plan: 'Free',
-        student_count: 20, status: 'Suspended', created_date: '2026-02-01',
-      }],
-      paymentIssues: { count: 1, tenants: [{ tenant_id: 'tenant-3', tenants: { name: 'Gamma School' } }] },
+      tenantsList: [
+        {
+          id: 'tenant-2',
+          name: 'Beta School',
+          type: 'School',
+          subscription_plan: 'Free',
+          student_count: 20,
+          status: 'suspended',
+          created_date: '2026-02-01',
+        },
+      ],
+      paymentIssues: {
+        count: 1,
+        tenants: [{ tenant_id: 'tenant-3', tenants: { name: 'Gamma School' } }],
+      },
     };
     wrap(<PlatformDashboard />);
 
@@ -281,9 +412,14 @@ describe('PlatformDashboard', () => {
     mockPlatformData = {
       ...mockPlatformData,
       platformMetrics: {
-        totalTenants: 2, totalActiveUsers: 0, totalStudentsManaged: 0,
-        revenueThisMonth: 541800, revenueCurrency: 'KES',
-        revenueMixedCurrency: true, revenueUnconvertedCurrencies: [],
+        totalTenants: 2,
+        totalActiveUsers: 0,
+        totalStudentsManaged: 0,
+        activeSubscriptions: 1,
+        revenueThisMonth: 541800,
+        revenueCurrency: 'KES',
+        revenueMixedCurrency: true,
+        revenueUnconvertedCurrencies: [],
       },
     };
     wrap(<PlatformDashboard />);
@@ -294,14 +430,21 @@ describe('PlatformDashboard', () => {
     mockPlatformData = {
       ...mockPlatformData,
       platformMetrics: {
-        totalTenants: 2, totalActiveUsers: 0, totalStudentsManaged: 0,
-        revenueThisMonth: 500000, revenueCurrency: 'KES',
-        revenueMixedCurrency: true, revenueUnconvertedCurrencies: ['GHS', 'NGN'],
+        totalTenants: 2,
+        totalActiveUsers: 0,
+        totalStudentsManaged: 0,
+        activeSubscriptions: 1,
+        revenueThisMonth: 500000,
+        revenueCurrency: 'KES',
+        revenueMixedCurrency: true,
+        revenueUnconvertedCurrencies: ['GHS', 'NGN'],
       },
     };
     wrap(<PlatformDashboard />);
     // Silently dropping the money would understate revenue; folding it in at
     // parity would overstate it. The page says so instead.
-    expect(screen.getAllByText(/Excludes GHS, NGN — no exchange rate on file/).length).toBeGreaterThan(0);
+    expect(
+      screen.getAllByText(/Excludes GHS, NGN — no exchange rate on file/).length
+    ).toBeGreaterThan(0);
   });
 });

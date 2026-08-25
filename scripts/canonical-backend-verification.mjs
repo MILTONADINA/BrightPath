@@ -41,11 +41,10 @@ export function resolveRepoRoot(cwd = process.cwd()) {
   ).trim();
 }
 
-export function captureRepositoryState(repoRoot) {
-  const head = String(
-    runGit(repoRoot, ['rev-parse', '--verify', 'HEAD'], { encoding: 'utf8' }),
-  ).trim();
-  const untrackedBackendPaths = runGit(repoRoot, [
+class RepositoryStateChangedDuringCapture extends Error {}
+
+function listUntrackedBackendPaths(repoRoot) {
+  return runGit(repoRoot, [
     'ls-files',
     '--others',
     '--exclude-standard',
@@ -57,20 +56,46 @@ export function captureRepositoryState(repoRoot) {
     .split('\0')
     .filter(Boolean)
     .sort();
+}
+
+function captureRepositoryStateOnce(repoRoot, hooks, attempt) {
+  const head = String(
+    runGit(repoRoot, ['rev-parse', '--verify', 'HEAD'], { encoding: 'utf8' }),
+  ).trim();
+  const untrackedBackendPaths = listUntrackedBackendPaths(repoRoot);
   const untrackedBackend = [];
   for (const relativePath of untrackedBackendPaths) {
     const absolutePath = path.resolve(repoRoot, relativePath);
-    const stat = lstatSync(absolutePath);
+    hooks.beforeReadUntrackedPath?.({ absolutePath, relativePath, attempt });
+    let stat;
+    let content;
+    try {
+      stat = lstatSync(absolutePath);
+      content = stat.isSymbolicLink()
+        ? Buffer.from(readlinkSync(absolutePath))
+        : stat.isFile()
+          ? readFileSync(absolutePath)
+          : Buffer.alloc(0);
+    } catch (error) {
+      if (error?.code === 'ENOENT') {
+        throw new RepositoryStateChangedDuringCapture(
+          `backend input disappeared during state capture: ${relativePath}`,
+        );
+      }
+      throw error;
+    }
     const kind = stat.isSymbolicLink() ? 'symlink' : stat.isFile() ? 'file' : 'other';
-    const content = stat.isSymbolicLink()
-      ? Buffer.from(readlinkSync(absolutePath))
-      : stat.isFile()
-        ? readFileSync(absolutePath)
-        : Buffer.alloc(0);
     untrackedBackend.push(
       Buffer.from(`${relativePath}\0${kind}\0${stat.mode.toString(8)}\0`),
       content,
       Buffer.from('\0'),
+    );
+  }
+  hooks.beforeConfirmUntrackedPaths?.({ attempt });
+  const confirmedPaths = listUntrackedBackendPaths(repoRoot);
+  if (JSON.stringify(confirmedPaths) !== JSON.stringify(untrackedBackendPaths)) {
+    throw new RepositoryStateChangedDuringCapture(
+      'backend untracked inputs changed during state capture',
     );
   }
   const components = [
@@ -109,6 +134,25 @@ export function captureRepositoryState(repoRoot) {
     head,
     trackedState: createHash('sha256').update(Buffer.concat(components)).digest('hex'),
   };
+}
+
+export function captureRepositoryState(
+  repoRoot,
+  { maxAttempts = 3, hooks = {} } = {},
+) {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return captureRepositoryStateOnce(repoRoot, hooks, attempt);
+    } catch (error) {
+      if (!(error instanceof RepositoryStateChangedDuringCapture)) throw error;
+      if (attempt === maxAttempts) {
+        throw new Error(
+          `backend source changed during ${maxAttempts} state-capture attempts: ${error.message}`,
+        );
+      }
+    }
+  }
+  throw new Error('backend state capture exhausted without a result');
 }
 
 function defaultReceiptPath(repoRoot) {
@@ -189,20 +233,14 @@ function parseCoverage(output) {
 /**
  * The dependency tree the canonical run is allowed to test against.
  *
- * `/app/node_modules` is a PERSISTENT named volume (bp_nm) that overlays the
- * bind-mounted checkout, and nothing installed into it: the command ran
- * straight to `npm run test:cov`, whose only pre-hook is `prisma generate`.
- * So every module under test came from a tree derived from no tracked file,
- * with no freshness gate — and the receipt, which binds exact HEAD and tracked
- * state, had no field that could describe it. Bump a dependency and the local
- * gate certifies a tree CI (`npm ci --workspaces=false`) never runs.
- *
- * The fingerprint below is derived from the two tracked files that DEFINE the
- * tree. The container compares it with a stamp inside the volume and reinstalls
- * from the lockfile when they differ, so a stale or hand-populated bp_nm cannot
- * supply the evidence for a PASS.
+ * `/app/node_modules` is an anonymous volume owned by this one `docker run`.
+ * Every canonical run starts with an empty dependency tree and executes
+ * `npm ci` from the exact tracked lockfile before loading product code. It
+ * therefore neither reads nor writes the shared `bp_nm` volume used by focused
+ * developer tests, and `--rm` disposes the anonymous volume with the container.
+ * The fingerprint remains in the receipt so a later check binds the declared
+ * dependency inputs as well as the freshly installed tree.
  */
-export const DEPENDENCY_STAMP = '/app/node_modules/.brightpath-deps-fingerprint';
 const DEPENDENCY_INPUTS = Object.freeze(['package.json', 'package-lock.json']);
 
 export function computeDependencyFingerprint(repoRoot) {
@@ -229,13 +267,12 @@ function containerCommand() {
   // and the caller deletes the receipt on a non-zero exit.
   return [
     'set -eu',
-    `stamp=${DEPENDENCY_STAMP}`,
-    'if [ ! -f "$stamp" ] || [ "$(cat "$stamp")" != "$BP_DEPS_FINGERPRINT" ]; then',
-    '  echo "BP_DEPS install: node_modules does not match backend/package-lock.json"',
-    '  npm ci --workspaces=false --include-workspace-root=false',
-    '  printf %s "$BP_DEPS_FINGERPRINT" > "$stamp"',
-    'fi',
+    'echo "BP_DEPS install: fresh anonymous node_modules from backend/package-lock.json"',
+    'npm ci --workspaces=false --include-workspace-root=false',
     'echo "BP_DEPS current: $BP_DEPS_FINGERPRINT"',
+    // Invoke generation in the canonical command itself. A package lifecycle
+    // hook is editable ambient configuration, not a verified precondition.
+    'npx prisma generate',
     'npm run test:cov -- --maxWorkers=2',
   ].join('\n');
 }
@@ -249,7 +286,7 @@ function dockerArguments(repoRoot, profilePath, dependencyFingerprint) {
     '--mount',
     `type=bind,src=${profilePath},dst=/app/.env,readonly`,
     '--mount',
-    'type=volume,src=bp_nm,dst=/app/node_modules',
+    'type=volume,dst=/app/node_modules',
     '--mount',
     'type=volume,src=bp_npmcache,dst=/root/.npm',
     '--workdir',

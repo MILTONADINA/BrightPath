@@ -114,6 +114,32 @@ describe('useClasses', () => {
     });
   });
 
+  it('reports an error instead of silently truncating an oversized class selector', async () => {
+    mockGet.mockResolvedValueOnce({
+      data: {
+        data: Array.from({ length: 10_001 }, (_, index) => ({
+          id: `class-${index}`,
+          name: `Class ${index}`,
+          created_at: '',
+          updated_at: '',
+        })),
+        meta: { total: 10_001, page: 1, limit: 100, hasMore: false },
+      },
+    });
+
+    const { result } = renderHook(() => useClasses(), { wrapper });
+
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current.error).toEqual(
+      expect.objectContaining({
+        name: 'RowMaterializationLimitError',
+        resource: 'Class selector',
+        limit: 10_000,
+      }),
+    );
+    expect(result.current.classes).toEqual([]);
+  });
+
   it('createClass is a function', () => {
     const { result } = renderHook(() => useClasses(), { wrapper });
     expect(typeof result.current.createClass).toBe('function');

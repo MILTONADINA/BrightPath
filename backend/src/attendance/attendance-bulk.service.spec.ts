@@ -22,16 +22,33 @@ describe('AttendanceBulkService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       },
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'teacher', organization_id: null },
+          { role: 'admin', organization_id: null },
+        ]),
+      },
       classes: {
-        findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+        findFirst: jest.fn().mockResolvedValue({
+          class_teacher_id: null,
+          organization_id: null,
+        }),
       },
       // R16-01 FK guard: bulkUpsertEntries now asserts every referenced record
       // and student is in-tenant first. Default: all owned (echo back the ids).
       attendance_records: {
         findMany: jest.fn().mockImplementation(({ where }: any) => {
           const ids = where.id?.in ?? [];
-          return Promise.resolve(ids.map((id: string) => ({ id })));
+          return Promise.resolve(
+            ids.map((id: string) => ({
+              id,
+              updated_at: new Date('2026-08-24T07:00:00.000Z'),
+            })),
+          );
         }),
+        updateMany: jest.fn().mockImplementation(({ where }: any) => ({
+          count: (where.id?.in ?? [where.id]).filter(Boolean).length,
+        })),
       },
       students: {
         findMany: jest.fn().mockImplementation(({ where }: any) => {
@@ -47,6 +64,15 @@ describe('AttendanceBulkService', () => {
       },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
+          attendance_records: {
+            findMany: jest.fn().mockImplementation(({ where }: any) =>
+              (where.id?.in ?? []).map((id: string) => ({
+                id,
+                updated_at: new Date('2026-08-24T07:00:00.000Z'),
+              })),
+            ),
+            updateMany: prisma.attendance_records.updateMany,
+          },
           attendance_entries: {
             findMany: prisma.attendance_entries.findMany,
             update: prisma.attendance_entries.update,
@@ -241,6 +267,16 @@ describe('AttendanceBulkService', () => {
         }),
       );
       expect(prisma.attendance_entries.update).not.toHaveBeenCalled();
+      expect(prisma.attendance_records.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: 'r1',
+            tenant_id: 'tenant-1',
+            updated_at: new Date('2026-08-24T07:00:00.000Z'),
+          }),
+          data: { updated_at: expect.any(Date) },
+        }),
+      );
       expect(result).toHaveLength(2);
     });
 

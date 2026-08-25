@@ -9,9 +9,12 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { multiplyExactMoneyByInteger, subtractExactMoney } from "@/lib/exact-money";
+import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
+import { formatCurrency } from "@/lib/utils";
 
 interface OwnerPlanPricingSummaryProps {
-  pricing: { monthly: number; annual: number };
+  pricing: { monthly: string; annual: string };
   cadence: string;
   planName: string;
   setPlanName: (name: string) => void;
@@ -40,7 +43,7 @@ export function OwnerPlanPricingSummary({
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly</Box>
               <Box component="span" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {pricing.monthly.toLocaleString()}
+                {formatCurrency(pricing.monthly, PLAN_CATALOG_CURRENCY)}
               </Box>
             </Box>
             <Separator />
@@ -48,10 +51,16 @@ export function OwnerPlanPricingSummary({
               <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Annual</Box>
               <Box sx={{ textAlign: 'right' }}>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                  {pricing.annual.toLocaleString()}
+                  {formatCurrency(pricing.annual, PLAN_CATALOG_CURRENCY)}
                 </Box>
                 <Box sx={{ fontSize: '0.75rem', color: 'success.main' }}>
-                  Save {(pricing.monthly * 12 - pricing.annual).toLocaleString()}
+                  Save {formatCurrency(
+                    subtractExactMoney(
+                      multiplyExactMoneyByInteger(pricing.monthly, 12),
+                      pricing.annual,
+                    ) ?? "0.00",
+                    PLAN_CATALOG_CURRENCY,
+                  )}
                 </Box>
               </Box>
             </Box>
@@ -81,7 +90,7 @@ export function OwnerPlanPricingSummary({
           </Box>
 
           <Box sx={{ fontSize: '0.75rem', color: 'text.secondary', display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-            <p>- Currency unavailable in the pricing catalog</p>
+            <p>- Prices use the published {PLAN_CATALOG_CURRENCY} catalog</p>
             <p>- Pricing includes all discounts</p>
             <p>- Templates can be assigned to organizations</p>
             <p>- Prices are in {cadence === "annual" ? "annual" : "monthly"} terms</p>

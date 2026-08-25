@@ -18,8 +18,22 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
+import {
+  assertScopeCoversOrganization,
+  resolveActorCapabilityOrganizationScope,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
+import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
 
 const RECENT_REPLAY_WINDOW_MS = 10 * 60 * 1000;
+
+export type InvoiceCreateContext = {
+  authorizedRoleRows?: readonly ActorRoleRow[];
+  capabilityRoles?: readonly string[];
+  /** Server-resolved currency shared by one bulk operation. */
+  currency?: string;
+};
 
 type ReplayCandidate = {
   id: string;
@@ -110,6 +124,7 @@ export async function createFinanceInvoiceSerialized(
   prisma: PrismaService,
   userId: string,
   data: CreateInvoiceWithItemsDto,
+  context: InvoiceCreateContext = {},
 ) {
   const user = await prisma.profiles.findUnique({
     where: { id: userId },
@@ -131,7 +146,7 @@ export async function createFinanceInvoiceSerialized(
   } = data;
   const student = await prisma.students.findFirst({
     where: { id: student_id, tenant_id: tenantId, deleted_at: null },
-    select: { id: true },
+    select: { id: true, organization_id: true },
   });
   if (!student) {
     throw new DomainException(
@@ -139,6 +154,20 @@ export async function createFinanceInvoiceSerialized(
       'Student not found in your tenant',
     );
   }
+  const capabilityRoles = context.capabilityRoles ?? ['admin'];
+  const scope = context.authorizedRoleRows?.length
+    ? scopeFromRoleRows(context.authorizedRoleRows)
+    : await resolveActorCapabilityOrganizationScope(
+        prisma,
+        tenantId,
+        userId,
+        capabilityRoles,
+      );
+  assertScopeCoversOrganization(
+    scope,
+    student.organization_id,
+    'the invoice student school',
+  );
   validateInvoiceCreate(items, invoiceData.status);
   const { subtotal, discount_amount, total_amount } = deriveInvoiceTotals(
     items,
@@ -146,15 +175,13 @@ export async function createFinanceInvoiceSerialized(
     invoiceData.discount_amount,
     invoiceData.total_amount,
   );
-  await assertInvoiceFksInTenant(
-    prisma,
-    tenantId,
-    academic_year_id,
-    invoiceData.term_id,
-    items,
-  );
-  const currency = await resolveTenantCurrency(prisma, tenantId);
-  const dueDate = new Date(invoiceData.due_date);
+  const currency = (
+    context.currency ?? (await resolveTenantCurrency(prisma, tenantId))
+  ).toUpperCase();
+  const [issueDate, dueDate] = await Promise.all([
+    resolveTenantCalendarDateInput(prisma, tenantId, invoiceData.issue_date),
+    resolveTenantCalendarDateInput(prisma, tenantId, invoiceData.due_date),
+  ]);
   const identity: InvoiceCreateIdentity = {
     tenantId,
     clientRequestId: client_request_id,
@@ -178,6 +205,39 @@ export async function createFinanceInvoiceSerialized(
 
   return prisma.$transaction(async (tx) => {
     await lockInvoiceCreate(tx, identity);
+    // INV-CONC-002: lock and revalidate the authoritative student inside the
+    // insert transaction. A pre-read alone can race soft deletion and create
+    // new debt after the student ceased to be live.
+    const lockedStudents = await tx.$queryRaw<
+      Array<{ id: string; organization_id: string | null }>
+    >(Prisma.sql`
+      SELECT id, organization_id
+      FROM students
+      WHERE id = ${student_id}::uuid
+        AND tenant_id = ${tenantId}::uuid
+        AND deleted_at IS NULL
+      FOR UPDATE
+    `);
+    const lockedStudent = lockedStudents[0];
+    if (!lockedStudent) {
+      throw new DomainException(
+        ErrorCode.STUDENT_NOT_FOUND,
+        'Student is no longer active in your tenant',
+      );
+    }
+    assertScopeCoversOrganization(
+      scope,
+      lockedStudent.organization_id,
+      'the invoice student school',
+    );
+    await assertInvoiceFksInTenant(
+      tx as unknown as PrismaService,
+      tenantId,
+      academic_year_id,
+      invoiceData.term_id,
+      items,
+      lockedStudent.organization_id,
+    );
     let existing: ReplayCandidate | null;
     if (client_request_id) {
       const candidates = (await tx.invoices.findMany({
@@ -216,10 +276,11 @@ export async function createFinanceInvoiceSerialized(
         total_amount,
         currency,
         balance: deriveInvoiceBalance(total_amount),
-        issue_date: new Date(invoiceData.issue_date),
+        issue_date: issueDate,
         due_date: dueDate,
         academic_year_id,
         student_id,
+        organization_id: lockedStudent.organization_id,
         created_by: userId,
         tenant_id: tenantId,
         invoiceItems:

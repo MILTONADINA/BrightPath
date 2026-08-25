@@ -15,6 +15,7 @@ class AuthState {
   final User? user;
   final String? tenantId;
   final String? tenantTimezone;
+  final String? organizationId;
   final List<String> roles;
 
   const AuthState({
@@ -22,6 +23,7 @@ class AuthState {
     this.user,
     this.tenantId,
     this.tenantTimezone,
+    this.organizationId,
     this.roles = const [],
   });
 
@@ -37,10 +39,12 @@ class AuthState {
     User? user,
     String? tenantId,
     String? tenantTimezone,
+    String? organizationId,
     List<String>? roles,
     bool clearUser = false,
     bool clearTenant = false,
     bool clearTenantTimezone = false,
+    bool clearOrganization = false,
   }) =>
       AuthState(
         status: status ?? this.status,
@@ -49,6 +53,8 @@ class AuthState {
         tenantTimezone: clearTenantTimezone
             ? null
             : (tenantTimezone ?? this.tenantTimezone),
+        organizationId:
+            clearOrganization ? null : (organizationId ?? this.organizationId),
         roles: roles ?? this.roles,
       );
 
@@ -60,5 +66,6 @@ class AuthState {
         clearUser: true,
         clearTenant: true,
         clearTenantTimezone: true,
+        clearOrganization: true,
       );
 }

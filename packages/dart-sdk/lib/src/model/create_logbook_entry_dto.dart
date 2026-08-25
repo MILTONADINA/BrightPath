@@ -12,51 +12,59 @@ part 'create_logbook_entry_dto.g.dart';
 ///
 /// Properties:
 /// * [entryDate] - Entry date
-/// * [activities] - Activities performed
+/// * [activitiesDescription] - Activities performed (required)
 /// * [skillsLearned] - Skills learned
-/// * [challenges] - Challenges faced
+/// * [weekNumber] - Week number
 /// * [supervisorComments] - Supervisor comments
-/// * [hours] - Hours worked
+/// * [supervisorSignatureUrl] - Supervisor signature URL
 @BuiltValue()
-abstract class CreateLogbookEntryDto implements Built<CreateLogbookEntryDto, CreateLogbookEntryDtoBuilder> {
+abstract class CreateLogbookEntryDto
+    implements Built<CreateLogbookEntryDto, CreateLogbookEntryDtoBuilder> {
   /// Entry date
   @BuiltValueField(wireName: r'entry_date')
   String get entryDate;
 
-  /// Activities performed
-  @BuiltValueField(wireName: r'activities')
-  String? get activities;
+  /// Activities performed (required)
+  @BuiltValueField(wireName: r'activities_description')
+  String get activitiesDescription;
 
   /// Skills learned
   @BuiltValueField(wireName: r'skills_learned')
   String? get skillsLearned;
 
-  /// Challenges faced
-  @BuiltValueField(wireName: r'challenges')
-  String? get challenges;
+  /// Week number
+  @BuiltValueField(wireName: r'week_number')
+  num? get weekNumber;
 
   /// Supervisor comments
   @BuiltValueField(wireName: r'supervisor_comments')
   String? get supervisorComments;
 
-  /// Hours worked
-  @BuiltValueField(wireName: r'hours')
-  num? get hours;
+  /// Supervisor signature URL
+  @BuiltValueField(wireName: r'supervisor_signature_url')
+  String? get supervisorSignatureUrl;
 
   CreateLogbookEntryDto._();
 
-  factory CreateLogbookEntryDto([void updates(CreateLogbookEntryDtoBuilder b)]) = _$CreateLogbookEntryDto;
+  factory CreateLogbookEntryDto([
+    void updates(CreateLogbookEntryDtoBuilder b),
+  ]) = _$CreateLogbookEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateLogbookEntryDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateLogbookEntryDto> get serializer => _$CreateLogbookEntryDtoSerializer();
+  static Serializer<CreateLogbookEntryDto> get serializer =>
+      _$CreateLogbookEntryDtoSerializer();
 }
 
-class _$CreateLogbookEntryDtoSerializer implements PrimitiveSerializer<CreateLogbookEntryDto> {
+class _$CreateLogbookEntryDtoSerializer
+    implements PrimitiveSerializer<CreateLogbookEntryDto> {
   @override
-  final Iterable<Type> types = const [CreateLogbookEntryDto, _$CreateLogbookEntryDto];
+  final Iterable<Type> types = const [
+    CreateLogbookEntryDto,
+    _$CreateLogbookEntryDto,
+  ];
 
   @override
   final String wireName = r'CreateLogbookEntryDto';
@@ -71,13 +79,11 @@ class _$CreateLogbookEntryDtoSerializer implements PrimitiveSerializer<CreateLog
       object.entryDate,
       specifiedType: const FullType(String),
     );
-    if (object.activities != null) {
-      yield r'activities';
-      yield serializers.serialize(
-        object.activities,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'activities_description';
+    yield serializers.serialize(
+      object.activitiesDescription,
+      specifiedType: const FullType(String),
+    );
     if (object.skillsLearned != null) {
       yield r'skills_learned';
       yield serializers.serialize(
@@ -85,11 +91,11 @@ class _$CreateLogbookEntryDtoSerializer implements PrimitiveSerializer<CreateLog
         specifiedType: const FullType(String),
       );
     }
-    if (object.challenges != null) {
-      yield r'challenges';
+    if (object.weekNumber != null) {
+      yield r'week_number';
       yield serializers.serialize(
-        object.challenges,
-        specifiedType: const FullType(String),
+        object.weekNumber,
+        specifiedType: const FullType(num),
       );
     }
     if (object.supervisorComments != null) {
@@ -99,11 +105,11 @@ class _$CreateLogbookEntryDtoSerializer implements PrimitiveSerializer<CreateLog
         specifiedType: const FullType(String),
       );
     }
-    if (object.hours != null) {
-      yield r'hours';
+    if (object.supervisorSignatureUrl != null) {
+      yield r'supervisor_signature_url';
       yield serializers.serialize(
-        object.hours,
-        specifiedType: const FullType(num),
+        object.supervisorSignatureUrl,
+        specifiedType: const FullType(String),
       );
     }
   }
@@ -114,7 +120,11 @@ class _$CreateLogbookEntryDtoSerializer implements PrimitiveSerializer<CreateLog
     CreateLogbookEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -130,46 +140,55 @@ class _$CreateLogbookEntryDtoSerializer implements PrimitiveSerializer<CreateLog
       final value = serializedList[i + 1];
       switch (key) {
         case r'entry_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.entryDate = valueDes;
           break;
-        case r'activities':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.activities = valueDes;
+        case r'activities_description':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.activitiesDescription = valueDes;
           break;
         case r'skills_learned':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.skillsLearned = valueDes;
           break;
-        case r'challenges':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.challenges = valueDes;
+        case r'week_number':
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
+          result.weekNumber = valueDes;
           break;
         case r'supervisor_comments':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.supervisorComments = valueDes;
           break;
-        case r'hours':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
-          result.hours = valueDes;
+        case r'supervisor_signature_url':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.supervisorSignatureUrl = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -199,4 +218,3 @@ class _$CreateLogbookEntryDtoSerializer implements PrimitiveSerializer<CreateLog
     return result.build();
   }
 }
-

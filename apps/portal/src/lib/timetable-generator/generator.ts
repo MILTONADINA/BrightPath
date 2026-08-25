@@ -21,7 +21,7 @@
  */
 
 import { backendApi } from "@/lib/api/backendApi";
-import { supabase } from "@/integrations/supabase/client"; // For Edge Functions only
+import { supabase } from "@/lib/auth/supabase-client"; // For Edge Functions only
 import type {
   GenerationConfig,
   TimeSlot,
@@ -189,9 +189,10 @@ export async function saveTimetableToDatabase(
   tenantId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await supabase.functions.invoke('manage-timetable', {
+    const { error: deleteError } = await supabase.functions.invoke('manage-timetable', {
       body: { action: 'delete_entries', timetableId }
     });
+    if (deleteError) throw deleteError;
 
     const entries = assignments.map((a, index) => ({
       class_id: a.classSectionId,

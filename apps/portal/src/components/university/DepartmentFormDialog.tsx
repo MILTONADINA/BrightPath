@@ -4,7 +4,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import AddIcon from "@mui/icons-material/Add";
-import { Box } from "@mui/material";
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
 import type { Department, SimpleFaculty } from "@/lib/api/university";
 import {
   type DepartmentFormData,
@@ -21,6 +22,9 @@ interface DepartmentFormDialogProps {
   formErrors: FormErrors;
   isMutating: boolean;
   faculties: SimpleFaculty[];
+  facultiesError: Error | null;
+  isFetchingFaculties: boolean;
+  onRetryFaculties: () => void;
   onOpenCreate: () => void;
   onCloseDialog: () => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -35,6 +39,9 @@ export function DepartmentFormDialog({
   formErrors,
   isMutating,
   faculties,
+  facultiesError,
+  isFetchingFaculties,
+  onRetryFaculties,
   onOpenCreate,
   onCloseDialog,
   onSubmit,
@@ -88,9 +95,27 @@ export function DepartmentFormDialog({
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="dept-faculty">Faculty</Label>
+            {facultiesError && (
+              <Alert
+                severity="error"
+                role="alert"
+                action={
+                  <Button
+                    size="small"
+                    onClick={onRetryFaculties}
+                    disabled={isFetchingFaculties}
+                  >
+                    {isFetchingFaculties ? "Retrying..." : "Retry"}
+                  </Button>
+                }
+              >
+                Faculties could not be loaded. Retry before saving this department.
+              </Alert>
+            )}
             <Select
               value={formData.faculty_id}
               onValueChange={val => onInputChange("faculty_id", val)}
+              disabled={!!facultiesError}
             >
               <SelectTrigger
                 id="dept-faculty"
@@ -114,7 +139,7 @@ export function DepartmentFormDialog({
           <Button
             type="submit"
             sx={{ width: '100%' }}
-            disabled={isMutating}
+            disabled={isMutating || !!facultiesError}
           >
             {isMutating ? "Saving..." : (editingDept ? "Update Department" : "Create Department")}
           </Button>

@@ -23,18 +23,31 @@ import { format } from "date-fns";
 import { formatCalendarDate } from "@/lib/calendar-date";
 import { subscriptionSettlementTimestamp } from "@/lib/subscription-payment-date";
 import {
-  formatFeeAggregate,
   formatStoredFeeMoney,
-  resolveFeeAggregateCurrency,
 } from "@/lib/fee-currency";
+import { formatBillingAmounts } from "@/lib/billing-currency";
 
 import Box from "@mui/material/Box";
 
-interface SubscriptionInvoice { id: string; amount: number; currency: string; status: string; billing_period_start?: string; billing_period_end?: string; created_at?: string; due_date?: string; }
-interface Payment { id: string; invoice_id?: string | null; amount: number; currency: string; status: string; method?: string; processed_at?: string | null; created_at: string; }
+interface SubscriptionInvoice { id: string; amount: string | number; currency: string; status: string; billing_period_start?: string; billing_period_end?: string; created_at?: string; due_date?: string; }
+interface Payment { id: string; invoice_id?: string | null; amount: string | number; currency: string; status: string; method?: string; processed_at?: string | null; created_at: string; }
 
 export default function SubscriptionBillingPage() {
-  const { invoices, payments, isLoading, error, retry } = useSubscriptionBilling();
+  const {
+    invoices,
+    payments,
+    summary,
+    paymentTotal,
+    isLoading,
+    error,
+    retry,
+    hasMoreInvoices,
+    hasMorePayments,
+    loadMoreInvoices,
+    loadMorePayments,
+    isLoadingMoreInvoices,
+    isLoadingMorePayments,
+  } = useSubscriptionBilling();
 
   // R6-29: the quota-block "Upgrade Plan" CTA deep-links here as
   // /finance/subscription-billing?upgrade=true (forwarded through the
@@ -69,26 +82,9 @@ export default function SubscriptionBillingPage() {
 
   const typedInvoices = (invoices || []) as SubscriptionInvoice[];
   const typedPayments = (payments || []) as Payment[];
-  const paid = typedInvoices.filter(i => i.status === "paid");
-  const pending = typedInvoices.filter(i => i.status === "pending");
-  const completedPayments = typedPayments.filter((payment) => payment.status === "completed");
-  const invoicesWithCompletedPayments = new Set(
-    completedPayments
-      .map((payment) => payment.invoice_id)
-      .filter((invoiceId): invoiceId is string => !!invoiceId),
-  );
-  const revenueRows = [
-    ...completedPayments,
-    // Preserve legacy paid invoices that predate subscription-payment rows,
-    // while never double-counting a modern paid invoice and its payments.
-    ...paid.filter((invoice) => !invoicesWithCompletedPayments.has(invoice.id)),
-  ];
-  const totalRevenue = revenueRows.reduce((sum, row) => sum + (Number(row.amount) || 0), 0);
-  // INV-MONEY-003: a cross-currency paid ledger cannot be presented as one
-  // scalar; the shared resolution vocabulary fails closed on mixed units.
-  const formattedTotalRevenue = formatFeeAggregate(
-    totalRevenue,
-    resolveFeeAggregateCurrency(revenueRows),
+  const formattedTotalRevenue = formatBillingAmounts(
+    summary?.amountsByCurrency,
+    "totalRevenue",
   );
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { paid: "success", pending: "warning", overdue: "destructive", cancelled: "outline", completed: "success", failed: "destructive" };
@@ -118,14 +114,14 @@ export default function SubscriptionBillingPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Invoices</CardTitle>
             <ReceiptIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedInvoices.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{summary?.totalInvoices ?? "—"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending</CardTitle>
             <PaymentIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{pending.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{summary?.pendingInvoices ?? "—"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -142,13 +138,13 @@ export default function SubscriptionBillingPage() {
 
         <TabsContent value="invoices">
           <Card>
-            <CardHeader><CardTitle>Invoices</CardTitle><CardDescription>{typedInvoices.length} invoices</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Invoices</CardTitle><CardDescription>Showing {typedInvoices.length} of {summary?.totalInvoices ?? "—"} invoices</CardDescription></CardHeader>
             <CardContent>
               {typedInvoices.length > 0 ? (
                 <Table>
                   <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Period</TableHead><TableHead sx={{ textAlign: 'right' }}>Amount</TableHead><TableHead>Due</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    {typedInvoices.slice(0, 20).map((inv) => (
+                    {typedInvoices.map((inv) => (
                       <TableRow key={inv.id}>
                         <TableCell>{inv.created_at ? format(new Date(inv.created_at), "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell>{inv.billing_period_start && inv.billing_period_end ? `${formatCalendarDate(inv.billing_period_start, "MMM d")} - ${formatCalendarDate(inv.billing_period_end, "MMM d")}` : "-"}</TableCell>
@@ -165,19 +161,24 @@ export default function SubscriptionBillingPage() {
                   </TableBody>
                 </Table>
               ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><ReceiptIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No invoices</p></Box>)}
+              {hasMoreInvoices && (
+                <Button variant="outline" onClick={() => { void loadMoreInvoices(); }} disabled={isLoadingMoreInvoices} sx={{ mt: 2 }}>
+                  {isLoadingMoreInvoices ? "Loading older invoices..." : "Load older invoices"}
+                </Button>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
 
         <TabsContent value="payments">
           <Card>
-            <CardHeader><CardTitle>Payments</CardTitle><CardDescription>{typedPayments.length} payments</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Payments</CardTitle><CardDescription>Showing {typedPayments.length} of {paymentTotal ?? "—"} payments</CardDescription></CardHeader>
             <CardContent>
               {typedPayments.length > 0 ? (
                 <Table>
                   <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Method</TableHead><TableHead sx={{ textAlign: 'right' }}>Amount</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
                   <TableBody>
-                    {typedPayments.slice(0, 20).map((pay) => {
+                    {typedPayments.map((pay) => {
                       const settledAt = subscriptionSettlementTimestamp(pay);
                       return <TableRow key={pay.id}>
                         <TableCell>{settledAt ? format(new Date(settledAt), "MMM d, yyyy HH:mm") : "-"}</TableCell>
@@ -191,6 +192,11 @@ export default function SubscriptionBillingPage() {
                   </TableBody>
                 </Table>
               ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><PaymentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No payments</p></Box>)}
+              {hasMorePayments && (
+                <Button variant="outline" onClick={() => { void loadMorePayments(); }} disabled={isLoadingMorePayments} sx={{ mt: 2 }}>
+                  {isLoadingMorePayments ? "Loading older payments..." : "Load older payments"}
+                </Button>
+              )}
             </CardContent>
           </Card>
         </TabsContent>

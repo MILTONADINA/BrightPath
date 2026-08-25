@@ -30,6 +30,7 @@ import { CalendarEventDialog } from "@/components/calendar/CalendarEventDialog";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface EventsListProps {
   selectedDate?: Date;
@@ -44,7 +45,7 @@ export default function EventsList({ selectedDate }: EventsListProps) {
   const [deleteTarget, setDeleteTarget] = useState<CalendarEvent | null>(null);
 
   const dateStr = selectedDate ? format(selectedDate, "yyyy-MM-dd") : undefined;
-  const { data: events, isLoading } = useCalendarEvents(
+  const { data: events, isLoading, error, refetch } = useCalendarEvents(
     dateStr,
     dateStr
   );
@@ -61,6 +62,15 @@ export default function EventsList({ selectedDate }: EventsListProps) {
 
   if (isLoading) {
     return <Box sx={{ textAlign: 'center', py: 4 }}>Loading events...</Box>;
+  }
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Events unavailable"
+        retry={() => void refetch()}
+      />
+    );
   }
 
   return (

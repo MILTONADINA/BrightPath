@@ -2,11 +2,9 @@
  * Tab content panels for Stores Dashboard
  */
 import AssignmentIcon from "@mui/icons-material/Assignment";
-import BarChartIcon from "@mui/icons-material/BarChart";
 import Inventory2Icon from "@mui/icons-material/Inventory2";
 import InventoryIcon from "@mui/icons-material/Inventory";
 import SearchIcon from "@mui/icons-material/Search";
-import WarningIcon from "@mui/icons-material/Warning";
 import SwapVertIcon from "@mui/icons-material/SwapVert";
 import AddBoxIcon from "@mui/icons-material/AddBox";
 import IndeterminateCheckBoxIcon from "@mui/icons-material/IndeterminateCheckBox";
@@ -24,12 +22,7 @@ import {
 } from "@/hooks/useStores";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
-import { toast } from "sonner";
-import {
-  exportStockValuationReport,
-  exportMovementReport,
-  exportReorderReport,
-} from "./storesReports";
+import Pagination from "@mui/material/Pagination";
 
 interface StoresTabContentProps {
   inventory: StoreItem[] | undefined;
@@ -39,6 +32,8 @@ interface StoresTabContentProps {
   searchTerm: string;
   setSearchTerm: (term: string) => void;
   onProcessRequisition: (requisitionId: string, status: string) => void;
+  inventoryMeta: { page: number; limit: number; total: number; hasMore: boolean } | undefined;
+  onInventoryPageChange: (page: number) => void;
 }
 
 function getStockStatus(quantity: number, minLevel: number) {
@@ -55,36 +50,9 @@ export function StoresTabContent({
   searchTerm,
   setSearchTerm,
   onProcessRequisition,
+  inventoryMeta,
+  onInventoryPageChange,
 }: StoresTabContentProps) {
-  const hasInventory = !!inventory && inventory.length > 0;
-  const hasTransactions = !!transactions && transactions.length > 0;
-
-  const handleStockValuation = () => {
-    if (!hasInventory) {
-      toast.error("No inventory to report on");
-      return;
-    }
-    exportStockValuationReport(inventory!);
-    toast.success("Stock valuation report exported");
-  };
-
-  const handleMovementReport = () => {
-    if (!hasTransactions) {
-      toast.error("No stock movements to report on");
-      return;
-    }
-    exportMovementReport(transactions!);
-    toast.success("Movement report exported");
-  };
-
-  const handleReorderReport = () => {
-    if (!hasInventory) {
-      toast.error("No inventory to report on");
-      return;
-    }
-    exportReorderReport(inventory!);
-    toast.success("Reorder report exported");
-  };
 
   return (
     <>
@@ -161,6 +129,14 @@ export function StoresTabContent({
                     </Box>
                   );
                 })}
+                {inventoryMeta && inventoryMeta.total > inventoryMeta.limit && (
+                  <Pagination
+                    page={inventoryMeta.page}
+                    count={Math.ceil(inventoryMeta.total / inventoryMeta.limit)}
+                    onChange={(_, page) => onInventoryPageChange(page)}
+                    sx={{ alignSelf: 'center' }}
+                  />
+                )}
               </Box>
             ) : (
               <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
@@ -270,30 +246,6 @@ export function StoresTabContent({
         </Card>
       </TabsContent>
 
-      <TabsContent value="reports">
-        <Card>
-          <CardHeader>
-            <CardTitle>Inventory Reports</CardTitle>
-            <CardDescription>Generate stock and usage reports</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ gridTemplateColumns: { md: 'repeat(3, 1fr)' }, display: 'grid', gap: 2 }}>
-              <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} disabled={!hasInventory} onClick={handleStockValuation}>
-                <BarChartIcon sx={{ height: 24, width: 24, mb: 1 }} />
-                Stock Valuation
-              </Button>
-              <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} disabled={!hasTransactions} onClick={handleMovementReport}>
-                <SwapVertIcon sx={{ height: 24, width: 24, mb: 1 }} />
-                Movement Report
-              </Button>
-              <Button variant="outline" sx={{ height: 80, flexDirection: 'column' }} disabled={!hasInventory} onClick={handleReorderReport}>
-                <WarningIcon sx={{ height: 24, width: 24, mb: 1 }} />
-                Reorder Report
-              </Button>
-            </Box>
-          </CardContent>
-        </Card>
-      </TabsContent>
     </>
   );
 }

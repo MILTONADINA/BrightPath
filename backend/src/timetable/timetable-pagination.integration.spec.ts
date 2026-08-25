@@ -10,7 +10,6 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { TimetableEntriesCrudController } from './timetable-entries-crud.controller';
 import { TimetableEntriesService } from './timetable-entries.service';
-import { TimetableService } from './timetable.service';
 
 const rows = Array.from({ length: 101 }, (_, index) => ({
   id: `entry-${index + 1}`,
@@ -21,6 +20,11 @@ const rows = Array.from({ length: 101 }, (_, index) => ({
 }));
 
 const prisma = {
+  user_roles: {
+    findMany: jest
+      .fn()
+      .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+  },
   timetable_entries: {
     count: jest.fn().mockResolvedValue(rows.length),
     findMany: jest
@@ -46,14 +50,6 @@ describe('GET /timetables/entries pagination contract', () => {
       providers: [
         TimetableEntriesService,
         { provide: PrismaService, useValue: prisma },
-        {
-          provide: TimetableService,
-          inject: [TimetableEntriesService],
-          useFactory: (entries: TimetableEntriesService) => ({
-            findEntries: (tenantId: string, query: Record<string, unknown>) =>
-              entries.findEntries(tenantId, query),
-          }),
-        },
       ],
     })
       .overrideGuard(SupabaseGuard)

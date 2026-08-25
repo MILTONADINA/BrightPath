@@ -19,7 +19,9 @@ part 'update_onboarding_state_dto.g.dart';
 /// * [skippedSteps] - List of skipped step identifiers
 /// * [metadata] - Arbitrary metadata for the onboarding state
 @BuiltValue()
-abstract class UpdateOnboardingStateDto implements Built<UpdateOnboardingStateDto, UpdateOnboardingStateDtoBuilder> {
+abstract class UpdateOnboardingStateDto
+    implements
+        Built<UpdateOnboardingStateDto, UpdateOnboardingStateDtoBuilder> {
   /// User persona (e.g. admin, teacher)
   @BuiltValueField(wireName: r'persona')
   String? get persona;
@@ -42,18 +44,25 @@ abstract class UpdateOnboardingStateDto implements Built<UpdateOnboardingStateDt
 
   UpdateOnboardingStateDto._();
 
-  factory UpdateOnboardingStateDto([void updates(UpdateOnboardingStateDtoBuilder b)]) = _$UpdateOnboardingStateDto;
+  factory UpdateOnboardingStateDto([
+    void updates(UpdateOnboardingStateDtoBuilder b),
+  ]) = _$UpdateOnboardingStateDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateOnboardingStateDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateOnboardingStateDto> get serializer => _$UpdateOnboardingStateDtoSerializer();
+  static Serializer<UpdateOnboardingStateDto> get serializer =>
+      _$UpdateOnboardingStateDtoSerializer();
 }
 
-class _$UpdateOnboardingStateDtoSerializer implements PrimitiveSerializer<UpdateOnboardingStateDto> {
+class _$UpdateOnboardingStateDtoSerializer
+    implements PrimitiveSerializer<UpdateOnboardingStateDto> {
   @override
-  final Iterable<Type> types = const [UpdateOnboardingStateDto, _$UpdateOnboardingStateDto];
+  final Iterable<Type> types = const [
+    UpdateOnboardingStateDto,
+    _$UpdateOnboardingStateDto,
+  ];
 
   @override
   final String wireName = r'UpdateOnboardingStateDto';
@@ -106,7 +115,11 @@ class _$UpdateOnboardingStateDtoSerializer implements PrimitiveSerializer<Update
     UpdateOnboardingStateDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -122,38 +135,49 @@ class _$UpdateOnboardingStateDtoSerializer implements PrimitiveSerializer<Update
       final value = serializedList[i + 1];
       switch (key) {
         case r'persona':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.persona = valueDes;
           break;
         case r'current_step':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.currentStep = valueDes;
           break;
         case r'completed_steps':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.completedSteps.replace(valueDes);
           break;
         case r'skipped_steps':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.skippedSteps.replace(valueDes);
           break;
         case r'metadata':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(JsonObject),
-          ) as JsonObject;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(JsonObject),
+                  )
+                  as JsonObject;
           result.metadata = valueDes;
           break;
         default:
@@ -184,4 +208,3 @@ class _$UpdateOnboardingStateDtoSerializer implements PrimitiveSerializer<Update
     return result.build();
   }
 }
-

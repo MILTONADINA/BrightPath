@@ -30,7 +30,7 @@ vi.mock('@/lib/api/auth', () => ({
   getUserRolesForOAuthCallback: fx.getRoles,
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: { auth: { getSession: fx.getSession } },
 }));
 

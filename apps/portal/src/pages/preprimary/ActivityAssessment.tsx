@@ -80,7 +80,7 @@ const ActivityAssessment: React.FC = () => {
 
   const { data: stats, error: statsError, refetch: refetchStats } = useQuery({
     queryKey: ['activity-assessment-stats', tenantId],
-    queryFn: () => getActivityAssessmentStats(tenantId!),
+    queryFn: () => getActivityAssessmentStats(),
     enabled: !!tenantId
   });
 
@@ -152,7 +152,7 @@ const ActivityAssessment: React.FC = () => {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Today's Activities</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.todayActivities || 0}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.todayActivities ?? 0}</Box>
           </CardContent>
         </Card>
         <Card>
@@ -160,7 +160,7 @@ const ActivityAssessment: React.FC = () => {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>High Engagement</CardTitle>
           </CardHeader>
           <CardContent>
-            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.highEngagement || 0}</Box>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{stats?.highEngagement ?? 0}</Box>
           </CardContent>
         </Card>
         <Card>

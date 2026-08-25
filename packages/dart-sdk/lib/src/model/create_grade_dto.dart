@@ -23,7 +23,8 @@ part 'create_grade_dto.g.dart';
 /// * [points] - Grade points
 /// * [remarks] - Teacher remarks
 @BuiltValue()
-abstract class CreateGradeDto implements Built<CreateGradeDto, CreateGradeDtoBuilder> {
+abstract class CreateGradeDto
+    implements Built<CreateGradeDto, CreateGradeDtoBuilder> {
   /// Tenant ID
   @BuiltValueField(wireName: r'tenant_id')
   String get tenantId;
@@ -54,7 +55,7 @@ abstract class CreateGradeDto implements Built<CreateGradeDto, CreateGradeDtoBui
 
   /// Maximum possible marks
   @BuiltValueField(wireName: r'max_marks')
-  num get maxMarks;
+  int get maxMarks;
 
   /// Letter grade (e.g., A, B+, C)
   @BuiltValueField(wireName: r'letter_grade')
@@ -62,7 +63,7 @@ abstract class CreateGradeDto implements Built<CreateGradeDto, CreateGradeDtoBui
 
   /// Grade points
   @BuiltValueField(wireName: r'points')
-  num? get points;
+  int? get points;
 
   /// Teacher remarks
   @BuiltValueField(wireName: r'remarks')
@@ -70,16 +71,19 @@ abstract class CreateGradeDto implements Built<CreateGradeDto, CreateGradeDtoBui
 
   CreateGradeDto._();
 
-  factory CreateGradeDto([void updates(CreateGradeDtoBuilder b)]) = _$CreateGradeDto;
+  factory CreateGradeDto([void updates(CreateGradeDtoBuilder b)]) =
+      _$CreateGradeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateGradeDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateGradeDto> get serializer => _$CreateGradeDtoSerializer();
+  static Serializer<CreateGradeDto> get serializer =>
+      _$CreateGradeDtoSerializer();
 }
 
-class _$CreateGradeDtoSerializer implements PrimitiveSerializer<CreateGradeDto> {
+class _$CreateGradeDtoSerializer
+    implements PrimitiveSerializer<CreateGradeDto> {
   @override
   final Iterable<Type> types = const [CreateGradeDto, _$CreateGradeDto];
 
@@ -129,7 +133,7 @@ class _$CreateGradeDtoSerializer implements PrimitiveSerializer<CreateGradeDto> 
     yield r'max_marks';
     yield serializers.serialize(
       object.maxMarks,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(int),
     );
     if (object.letterGrade != null) {
       yield r'letter_grade';
@@ -142,7 +146,7 @@ class _$CreateGradeDtoSerializer implements PrimitiveSerializer<CreateGradeDto> 
       yield r'points';
       yield serializers.serialize(
         object.points,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(int),
       );
     }
     if (object.remarks != null) {
@@ -160,7 +164,11 @@ class _$CreateGradeDtoSerializer implements PrimitiveSerializer<CreateGradeDto> 
     CreateGradeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -176,80 +184,93 @@ class _$CreateGradeDtoSerializer implements PrimitiveSerializer<CreateGradeDto> 
       final value = serializedList[i + 1];
       switch (key) {
         case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.tenantId = valueDes;
           break;
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'subject_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.subjectId = valueDes;
           break;
         case r'assessment_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.assessmentId = valueDes;
           break;
         case r'class_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.classId = valueDes;
           break;
         case r'term_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.termId = valueDes;
           break;
         case r'marks_obtained':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.marksObtained = valueDes;
           break;
         case r'max_marks':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.maxMarks = valueDes;
           break;
         case r'letter_grade':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.letterGrade = valueDes;
           break;
         case r'points':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
           result.points = valueDes;
           break;
         case r'remarks':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.remarks = valueDes;
           break;
         default:
@@ -280,4 +301,3 @@ class _$CreateGradeDtoSerializer implements PrimitiveSerializer<CreateGradeDto> 
     return result.build();
   }
 }
-

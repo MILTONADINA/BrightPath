@@ -25,43 +25,42 @@
 // is inspected explicitly and anything unverifiable aborts before dispatch — an
 // outage must never be rendered as "nothing was paid yet".
 import { isTerminalInvoiceStatus } from "./payable-status.ts";
+import {
+  decimalMinorUnits,
+  type DecimalMoneyString,
+  subtractDecimalMoney,
+} from "../_shared/exact-money.ts";
 
 type DbError = { code?: string; message?: string } | null;
 
 export interface ReservedInvoiceSnapshot {
   status?: string | null;
-  total_amount?: number | string | null;
+  total_amount?: DecimalMoneyString | null;
   currency?: string | null;
 }
 
 export interface CompletedPaymentAmount {
-  amount: number | string;
+  amount: DecimalMoneyString;
 }
 
 export type OutstandingRevalidation =
-  | { outcome: "unchanged"; outstanding: number }
+  | { outcome: "unchanged"; outstanding: DecimalMoneyString }
   | { outcome: "settled"; reason: string }
-  | { outcome: "changed"; outstanding: number; reason: string }
+  | { outcome: "changed"; outstanding: DecimalMoneyString; reason: string }
   | { outcome: "currency_changed"; reason: string }
   | { outcome: "unverifiable"; reason: string };
 
 /**
- * Outstanding balance in invoice units, rounded to 2dp.
- *
- * Mirrors the initiators' `Math.round((total - paid) * 100) / 100` exactly so a
- * re-read can be compared to the pre-read value without rounding drift.
- * `@db.Decimal` columns arrive as JSON strings, hence the Number() coercions.
+ * Outstanding balance as an exact Decimal(…,2) transport string.
  */
 export function computeOutstandingBalance(
-  totalAmount: number | string | null | undefined,
+  totalAmount: DecimalMoneyString | null | undefined,
   completedPayments: ReadonlyArray<CompletedPaymentAmount> | null | undefined,
-): number {
-  const total = Number(totalAmount);
-  const paid = (completedPayments ?? []).reduce(
-    (sum: number, row) => sum + Number(row.amount),
-    0,
+): DecimalMoneyString | null {
+  return subtractDecimalMoney(
+    totalAmount,
+    (completedPayments ?? []).map((row) => row.amount),
   );
-  return Math.round((total - paid) * 100) / 100;
 }
 
 /**
@@ -73,7 +72,7 @@ export function computeOutstandingBalance(
  * "changed" and block legitimate payments.
  */
 export async function revalidateReservedOutstanding(options: {
-  expectedOutstanding: number;
+  expectedOutstanding: DecimalMoneyString;
   /**
    * The provider's settlement-currency guard. The pre-reservation guard ran on a
    * snapshot read outside the lock, so re-check it here: the amount dispatched
@@ -137,13 +136,20 @@ export async function revalidateReservedOutstanding(options: {
     invoice.data.total_amount,
     completed.data,
   );
-  if (!Number.isFinite(outstanding)) {
+  if (outstanding === null) {
     return {
       outcome: "unverifiable",
       reason: "outstanding balance did not resolve to a finite amount",
     };
   }
-  if (outstanding <= 0) {
+  const outstandingMinor = decimalMinorUnits(outstanding);
+  if (outstandingMinor === null) {
+    return {
+      outcome: "unverifiable",
+      reason: "outstanding balance did not resolve to a finite amount",
+    };
+  }
+  if (outstandingMinor <= 0n) {
     return {
       outcome: "settled",
       reason:

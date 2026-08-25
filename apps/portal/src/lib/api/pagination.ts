@@ -16,12 +16,12 @@ export const DEFAULT_MATERIALIZATION_LIMIT = 10_000;
 export class RowMaterializationLimitError extends Error {
   constructor(
     readonly resource: string,
-    readonly limit: number,
+    readonly limit: number
   ) {
     super(
-      `${resource} has more than ${limit} matching rows; narrow the request before loading the complete result`,
+      `${resource} has more than ${limit} matching rows; narrow the request before loading the complete result`
     );
-    this.name = "RowMaterializationLimitError";
+    this.name = 'RowMaterializationLimitError';
   }
 }
 
@@ -30,24 +30,21 @@ export interface MaterializationOptions {
   resource?: string;
 }
 
-function assertWithinMaterializationLimit(
+export function assertWithinMaterializationLimit(
   count: number,
-  options: MaterializationOptions,
+  options: MaterializationOptions
 ): void {
   const limit = options.maxRows ?? DEFAULT_MATERIALIZATION_LIMIT;
   if (!Number.isInteger(limit) || limit < 1) {
-    throw new Error("Pagination materialization limit must be a positive integer");
+    throw new Error('Pagination materialization limit must be a positive integer');
   }
   if (count > limit) {
-    throw new RowMaterializationLimitError(
-      options.resource ?? "Paginated request",
-      limit,
-    );
+    throw new RowMaterializationLimitError(options.resource ?? 'Paginated request', limit);
   }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+  return typeof value === 'object' && value !== null;
 }
 
 export function unwrapPage<T>(response: PageResponse<T>): {
@@ -55,7 +52,7 @@ export function unwrapPage<T>(response: PageResponse<T>): {
   meta?: PageMeta;
 } {
   const body = response.data;
-  if (isRecord(body) && "data" in body && "meta" in body) {
+  if (isRecord(body) && 'data' in body && ('meta' in body || Array.isArray(body.data))) {
     return {
       data: body.data as T,
       meta: isRecord(body.meta) ? (body.meta as PageMeta) : undefined,
@@ -72,24 +69,32 @@ export function unwrapPage<T>(response: PageResponse<T>): {
 export async function fetchAllPages<T>(
   fetchPage: (after?: string) => Promise<PageResponse<T>>,
   isEmpty: (data: T) => boolean,
+  options: MaterializationOptions = {}
 ): Promise<T[]> {
   const pages: T[] = [];
+  let materializedItems = 0;
   let after: string | undefined;
   const seenCursors = new Set<string>();
 
   while (true) {
     const current = unwrapPage(await fetchPage(after));
     if (isEmpty(current.data)) {
+      if (current.meta?.hasMore === true) {
+        throw new Error('Paginated response claimed more data but returned an empty page');
+      }
       // Preserve an empty first page for callers whose payload also carries
       // non-list data (for example, a zero-line statement summary).
       if (pages.length === 0) pages.push(current.data);
       break;
     }
+    const pageItems = Array.isArray(current.data) ? current.data.length : 1;
+    assertWithinMaterializationLimit(materializedItems + pageItems, options);
+    materializedItems += pageItems;
     pages.push(current.data);
     if (current.meta?.hasMore !== true) break;
     const next = current.meta.nextCursor;
     if (!next || next === after || seenCursors.has(next)) {
-      throw new Error("Paginated response did not advance its cursor");
+      throw new Error('Paginated response did not advance its cursor');
     }
     seenCursors.add(next);
     after = next;
@@ -100,23 +105,34 @@ export async function fetchAllPages<T>(
 
 export async function fetchAllRows<T>(
   fetchPage: (after?: string) => Promise<PageResponse<T[]>>,
-  options: MaterializationOptions = {},
+  options: MaterializationOptions = {}
 ): Promise<T[]> {
   const rows: T[] = [];
   const seenCursors = new Set<string>();
   let after: string | undefined;
+  const paginationLabel = options.resource
+    ? `${options.resource} pagination`
+    : 'Paginated response';
 
   while (true) {
     const current = unwrapPage(await fetchPage(after));
     const page = current.data;
-    if (page.length === 0) return rows;
+    if (!Array.isArray(page)) {
+      throw new Error(`${paginationLabel} omitted its row array`);
+    }
+    if (page.length === 0) {
+      if (current.meta?.hasMore === true) {
+        throw new Error(`${paginationLabel} claimed more rows but returned an empty page`);
+      }
+      return rows;
+    }
     assertWithinMaterializationLimit(rows.length + page.length, options);
     rows.push(...page);
     if (current.meta?.hasMore !== true) return rows;
 
     const next = current.meta.nextCursor;
     if (!next || next === after || seenCursors.has(next)) {
-      throw new Error("Paginated response did not advance its cursor");
+      throw new Error(`${paginationLabel} did not advance its cursor`);
     }
     seenCursors.add(next);
     after = next;
@@ -126,33 +142,42 @@ export async function fetchAllRows<T>(
 /** Exhaust a numbered-page endpoint using only authoritative server metadata. */
 export async function fetchAllNumberedRows<T>(
   fetchPage: (page: number) => Promise<PageResponse<T[]>>,
-  options: MaterializationOptions = {},
+  options: MaterializationOptions = {}
 ): Promise<T[]> {
   const rows: T[] = [];
+  const paginationLabel = options.resource
+    ? `${options.resource} pagination`
+    : 'Paginated response';
   let page = 1;
 
   while (true) {
     const current = unwrapPage(await fetchPage(page));
     const meta = current.meta;
-    assertWithinMaterializationLimit(rows.length + current.data.length, options);
-    rows.push(...current.data);
+    const pageRows = current.data;
+    if (!Array.isArray(pageRows)) {
+      throw new Error(`${paginationLabel} omitted its row array`);
+    }
+    assertWithinMaterializationLimit(rows.length + pageRows.length, options);
+    rows.push(...pageRows);
 
-    const hasMore = meta?.hasMore ?? (
-      typeof meta?.total === "number" &&
-      typeof meta?.page === "number" &&
-      typeof meta?.limit === "number"
+    const hasMore =
+      meta?.hasMore ??
+      (typeof meta?.total === 'number' &&
+      typeof meta?.page === 'number' &&
+      typeof meta?.limit === 'number'
         ? meta.page * meta.limit < meta.total
-        : undefined
-    );
+        : undefined);
     if (hasMore === undefined) {
-      throw new Error("Paginated response omitted authoritative page metadata");
+      throw new Error('Paginated response omitted authoritative page metadata');
     }
     if (!hasMore) return rows;
-    if (current.data.length === 0) {
-      throw new Error("Paginated response claimed more rows but returned an empty page");
+    if (pageRows.length === 0) {
+      throw new Error('Paginated response claimed more rows but returned an empty page');
     }
     if (meta?.page !== undefined && meta.page !== page) {
-      throw new Error(`Paginated response returned page ${meta.page} while page ${page} was requested`);
+      throw new Error(
+        `Paginated response returned page ${meta.page} while page ${page} was requested`
+      );
     }
     page += 1;
   }

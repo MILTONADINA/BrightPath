@@ -82,7 +82,7 @@ interface DdlSource {
  * it after the vendored copies means the final state is the state after the
  * full chronological replay, whatever the earlier chunks said.
  */
-function resolveDdlSources(): DdlSource[] {
+function resolveDdlSources(includePendingMigrations = true): DdlSource[] {
   const sources: DdlSource[] = [];
 
   const baseline = path.join(
@@ -109,7 +109,7 @@ function resolveDdlSources(): DdlSource[] {
   }
 
   const migrations = path.join(REPO_ROOT, 'supabase', 'migrations');
-  if (existsSync(migrations)) {
+  if (includePendingMigrations && existsSync(migrations)) {
     sources.push({
       label: 'supabase/migrations',
       files: readdirSync(migrations)
@@ -122,7 +122,11 @@ function resolveDdlSources(): DdlSource[] {
   return sources;
 }
 
-const SOURCES = resolveDdlSources();
+const APPLIED_SOURCES = resolveDdlSources(false);
+const APPLIED_DDL = APPLIED_SOURCES.flatMap((source) => source.files).map((file) =>
+  readFileSync(file, 'utf8'),
+);
+const SOURCES = resolveDdlSources(true);
 const DDL = SOURCES.flatMap((s) => s.files).map((f) => readFileSync(f, 'utf8'));
 
 // ── parsing ─────────────────────────────────────────────────────────────────
@@ -322,7 +326,8 @@ function parseRlsDdl(chunks: string[]): RlsState {
   return { rlsEnabled, policies };
 }
 
-const LIVE = parseRlsDdl(DDL);
+const APPLIED = parseRlsDdl(APPLIED_DDL);
+const DESIRED = parseRlsDdl(DDL);
 
 // ── the contract being asserted ─────────────────────────────────────────────
 
@@ -423,15 +428,31 @@ describe('RLS DDL sources', () => {
   });
 
   it('parsed real policy DDL, not an empty match set (guards a vacuous regex)', () => {
-    const enabled = [...LIVE.rlsEnabled.values()].filter(Boolean).length;
+    const enabled = [...DESIRED.rlsEnabled.values()].filter(Boolean).length;
     expect(enabled).toBeGreaterThanOrEqual(450);
-    expect(LIVE.policies.size).toBeGreaterThanOrEqual(440);
-    const total = [...LIVE.policies.values()].reduce((n, p) => n + p.size, 0);
+    expect(DESIRED.policies.size).toBeGreaterThanOrEqual(440);
+    const total = [...DESIRED.policies.values()].reduce((n, p) => n + p.size, 0);
     expect(total).toBeGreaterThanOrEqual(950);
   });
 
+  it('keeps the applied contract separate from queued policy migrations', () => {
+    expect(APPLIED_SOURCES.map((source) => source.label)).toEqual([
+      'backend/prisma/migrations/0_baseline/migration.sql',
+      'backend/prisma/applied-ddl.sql',
+    ]);
+    const appliedUnscoped = SENSITIVE_TABLES.flatMap((table) =>
+      unscopedWritePolicies(APPLIED, table).map((policy) =>
+        `${table}.${policy.name}`,
+      ),
+    ).sort();
+    expect(appliedUnscoped).toEqual([
+      'audit_logs.audit_logs_insert',
+      ...Object.keys(NARROWER_THAN_TENANT),
+    ].sort());
+  });
+
   it('reads the clauses, not just the statement names', () => {
-    const all = [...LIVE.policies.values()].flatMap((p) => [...p.values()]);
+    const all = [...DESIRED.policies.values()].flatMap((p) => [...p.values()]);
     const commands = new Set(all.map((p) => p.command));
     for (const command of ['SELECT', 'INSERT', 'UPDATE', 'DELETE', 'ALL']) {
       expect(commands).toContain(command);
@@ -445,7 +466,7 @@ describe('RLS DDL sources', () => {
   });
 
   it('leaves no table with RLS turned back off', () => {
-    const disabled = [...LIVE.rlsEnabled.entries()]
+    const disabled = [...DESIRED.rlsEnabled.entries()]
       .filter(([, on]) => !on)
       .map(([table]) => table)
       .sort();
@@ -455,20 +476,20 @@ describe('RLS DDL sources', () => {
 
 describe('every tenant-confidential table declares RLS', () => {
   it.each(SENSITIVE_TABLES)('%s has ROW LEVEL SECURITY enabled', (table) => {
-    expect(`${table}:${LIVE.rlsEnabled.get(table)}`).toBe(`${table}:true`);
+    expect(`${table}:${DESIRED.rlsEnabled.get(table)}`).toBe(`${table}:true`);
   });
 
   it.each(SENSITIVE_TABLES)('%s has at least one policy', (table) => {
     // RLS enabled with zero policies denies everything, which is safe but is
     // never what these tables mean; an empty set here means the policies were
     // dropped and not replaced.
-    expect(policiesFor(LIVE, table).length).toBeGreaterThan(0);
+    expect(policiesFor(DESIRED, table).length).toBeGreaterThan(0);
   });
 
   it.each(SENSITIVE_TABLES)(
     '%s can only be READ within the caller’s tenant',
     (table) => {
-      const scoped = tenantScopedReadPolicies(LIVE, table)
+      const scoped = tenantScopedReadPolicies(DESIRED, table)
         .map((p) => `${p.name}(${p.command})`)
         .join(', ');
       expect(
@@ -482,7 +503,7 @@ describe('every tenant-confidential table declares RLS', () => {
     (table) => {
       // `USING (true)` on one of these is a full cross-tenant read of the
       // table, whatever the other policies say — policies OR together.
-      const blanket = policiesFor(LIVE, table)
+      const blanket = policiesFor(DESIRED, table)
         .filter(
           (p) =>
             UNCONDITIONAL.test(p.using ?? '') || UNCONDITIONAL.test(p.check ?? ''),
@@ -494,7 +515,7 @@ describe('every tenant-confidential table declares RLS', () => {
 
   it('tenant-qualifies every write policy except three pinned exceptions', () => {
     const unscoped = SENSITIVE_TABLES.flatMap((table) =>
-      unscopedWritePolicies(LIVE, table).map((p) => `${table}.${p.name}`),
+      unscopedWritePolicies(DESIRED, table).map((p) => `${table}.${p.name}`),
     ).sort();
     expect(unscoped).toEqual(Object.keys(NARROWER_THAN_TENANT).sort());
   });
@@ -503,7 +524,7 @@ describe('every tenant-confidential table declares RLS', () => {
     '%s is narrowed by something stricter than tenant membership',
     (key, pattern) => {
       const [table, name] = key.split('.');
-      const policy = LIVE.policies.get(table)?.get(name);
+      const policy = DESIRED.policies.get(table)?.get(name);
       expect(policy).toBeDefined();
       const clause = governingClause(policy!);
       expect(`${key}: ${clause.replace(/\s+/g, ' ').trim()}`).toMatch(pattern);

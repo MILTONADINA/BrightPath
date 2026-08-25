@@ -86,14 +86,20 @@ export function isValidChargeAmount(
 
 /** M-Pesa/Daraja accepts only whole major units denominated in KES. */
 export function isValidMpesaCharge(
-  amount: number, // justified: whole-unit provider amount, validated as a safe integer
+  amount: Prisma.Decimal.Value,
   context: ChargeContext | null,
 ): context is ChargeContext {
-  return (
-    context?.currency === 'kes' &&
-    Number.isSafeInteger(amount) &&
-    isValidChargeAmount(amount, context.balance)
-  );
+  try {
+    const requested = new Prisma.Decimal(amount);
+    return (
+      context?.currency === 'kes' &&
+      requested.isInteger() &&
+      requested.lessThanOrEqualTo(Number.MAX_SAFE_INTEGER) &&
+      isValidChargeAmount(requested, context.balance)
+    );
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -164,16 +170,19 @@ export async function resolveMpesaPaymentStatus(
       metadata: true,
       student_id: true,
       organization_id: true,
+      invoices: { select: { organization_id: true } },
     },
     orderBy: { payment_date: 'desc' },
   });
   if (!payment) throw notFound();
+  const organizationId =
+    payment.organization_id ?? payment.invoices?.organization_id ?? null;
   const roles = await resolvePaymentAuthorizedRoles(
     prisma,
     userId,
     tenantId,
     authorizedRoles,
-    payment.organization_id,
+    organizationId,
   );
   if (roles.length === 0) throw notFound();
   const studentIds = await resolveAccessibleStudentIds(
@@ -185,6 +194,11 @@ export async function resolveMpesaPaymentStatus(
   if (studentIds !== null && !studentIds.includes(payment.student_id)) {
     throw notFound();
   }
-  const { student_id: _studentId, organization_id: _orgId, ...view } = payment;
+  const {
+    student_id: _studentId,
+    organization_id: _orgId,
+    invoices: _invoice,
+    ...view
+  } = payment;
   return view;
 }

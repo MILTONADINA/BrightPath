@@ -25,14 +25,15 @@ import { useStudents } from "@/hooks/useStudents";
 import { useTerms } from "@/hooks/useAcademicData";
 import type { InvoiceItemInput } from "@/hooks/useFees";
 import { useInvoiceCurrency } from "@/hooks/useInvoiceCurrency";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { isExactMoney, isExactMoneyAtLeast, normalizeExactMoney, sumExactMoney } from "@/lib/exact-money";
-import { formatLocalDate } from "@/lib/local-date";
+import { tenantInvoiceIssueDate } from "@/components/finance/invoice-issue-date";
 
 interface FeeProfile {
   id: string;
   name: string;
-  amount: number;
+  amount: string;
 }
 
 interface CreateInvoiceDialogProps {
@@ -47,6 +48,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
   // useFeeProfiles aliases useFeeStructures (query hook); list is under `data` not `feeStructures` (R74 #10)
   const { data: feeProfiles } = useFeeProfiles();
   const { currency, isCurrencyLoading, currencyError } = useInvoiceCurrency(open);
+  const { locale, isLoading: isTenantConfigLoading } = useTenantConfig();
   const usableCurrency = currencyError || isCurrencyLoading ? undefined : currency;
   const [formData, setFormData] = useState({
     student_id: "",
@@ -63,7 +65,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
   const removeItem = (index: number) => setItems(items.filter((_, i) => i !== index));
   // Functional updater so chained calls in one handler compose (applyFeeProfile
   // writes description+amount+fee_profile_id back-to-back). R-fees stale-closure.
-  const updateItem = (index: number, field: string, value: string | number | undefined) =>
+  const updateItem = (index: number, field: string, value: string | undefined) =>
     setItems((prev) => prev.map((it, i) => (i === index ? { ...it, [field]: value } : it)));
   const applyFeeProfile = (index: number, profileId: string) => {
     const profile = feeProfiles?.find((p: FeeProfile) => p.id === profileId);
@@ -84,7 +86,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
     // academic_year_id is a REQUIRED @IsUUID on CreateInvoiceWithItemsDto; resolve
     // it from the selected term row (terms carry their academic_year_id).
     const selectedTerm = terms?.find((t) => t.id === formData.term_id);
-    if (!usableCurrency || !formData.student_id || !formData.term_id || !selectedTerm?.academic_year_id || !formData.due_date || items.length === 0 || itemsTotal === null || !itemAmountsValid) return;
+    if (!usableCurrency || isTenantConfigLoading || !formData.student_id || !formData.term_id || !selectedTerm?.academic_year_id || !formData.due_date || items.length === 0 || itemsTotal === null || !itemAmountsValid) return;
     const formattedItems: InvoiceItemInput[] = items.map(item => ({
       description: item.description, amount: item.amount,
       fee_profile_id: item.fee_profile_id, quantity: 1, unit_price: item.amount
@@ -98,7 +100,7 @@ export function CreateInvoiceDialog({ open, onOpenChange }: CreateInvoiceDialogP
       invoice_number: `INV-${Date.now()}`,
       academic_year_id: selectedTerm.academic_year_id,
       term_id: formData.term_id,
-      issue_date: formatLocalDate(),
+      issue_date: tenantInvoiceIssueDate(locale.timezone),
       due_date: formData.due_date,
       notes: formData.notes,
       client_request_id: crypto.randomUUID(),

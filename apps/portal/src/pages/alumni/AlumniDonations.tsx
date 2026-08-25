@@ -21,11 +21,11 @@ import { useAlumniStats } from "@/hooks/useAlumni";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
-import { formatCurrency } from "@/lib/utils";
-import { formatStoredFeeMoney, parseStoredFeeNumber } from "@/lib/fee-currency";
+import { formatStoredFeeMoney } from "@/lib/fee-currency";
+import { divideExactMoneyByInteger } from "@/lib/exact-money";
 
 // `amount` is @db.Decimal(12,2) — an exact decimal STRING on the wire.
-interface Donation { id: string; donor_name: string; amount: string; currency: string; donation_type: string; donation_date: string; thank_you_sent: boolean; }
+interface Donation { id: string; donor_name: string; amount: string; currency: string | null; donation_type: string; donation_date: string; thank_you_sent: boolean; }
 /**
  * The real /alumni/stats/donations payload (backend/src/alumni/
  * alumni-stats.service.ts). `totalAmount` is `null` ON PURPOSE when the gifts
@@ -91,22 +91,20 @@ export default function AlumniDonations() {
             .join(" + ")
         : "Amount unavailable";
     }
-    return formatStoredFeeMoney(typedStats.totalAmount, typedStats.currency ?? "KES");
+    return formatStoredFeeMoney(typedStats.totalAmount, typedStats.currency);
   };
 
   const averageDonation = (): string => {
     // Dividing a coerced 0 by the count produced a confident "$0" average for a
     // tenant whose gifts simply span two currencies.
-    // The total is a decimal STRING; parse it before dividing rather than
-    // leaning on `"6600.00" / 3` string coercion.
-    const total = parseStoredFeeNumber(typedStats.totalAmount);
-    if (total === null || !typedStats.totalDonations) {
+    const average = divideExactMoneyByInteger(
+      typedStats.totalAmount,
+      typedStats.totalDonations,
+    );
+    if (average === null) {
       return "—";
     }
-    return formatCurrency(
-      Math.round(total / typedStats.totalDonations),
-      typedStats.currency ?? "KES",
-    );
+    return formatStoredFeeMoney(average, typedStats.currency);
   };
 
   const currentYear = new Date().getFullYear();
@@ -165,9 +163,7 @@ export default function AlumniDonations() {
                 {typedDonations.map((don) => (
                   <TableRow key={don.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{don.donor_name}</TableCell>
-                    {/* amount is @db.Decimal → a JSON string; Number()-coerce so
-                        toLocaleString actually groups thousands. */}
-                    <TableCell sx={{ fontWeight: 700, color: 'success.main' }}>{don.currency || "$"}{Number(don.amount ?? 0).toLocaleString()}</TableCell>
+                    <TableCell sx={{ fontWeight: 700, color: 'success.main' }}>{formatStoredFeeMoney(don.amount, don.currency)}</TableCell>
                     <TableCell><Badge variant="outline">{don.donation_type}</Badge></TableCell>
                     <TableCell>{formatDbDate(don.donation_date, "MMM d, yyyy")}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge variant={don.thank_you_sent ? "default" : "secondary"}>{don.thank_you_sent ? "Sent" : "Pending"}</Badge></TableCell>

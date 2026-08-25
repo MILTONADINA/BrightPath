@@ -2,13 +2,13 @@
  * Alumni Dashboard Hooks
  * Wraps existing alumni API with React Query for dashboard
  */
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import * as alumniApi from "@/lib/api/alumni";
-import { backendApi } from "@/lib/api/backendApi";
-import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
-import { logAuditEvent } from "@/lib/audit/auditLogger";
-import { requirePermission } from "@/lib/authorization/checkPermissions";
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import * as alumniApi from '@/lib/api/alumni';
+import { backendApi } from '@/lib/api/backendApi';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
+import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { requirePermission } from '@/lib/authorization/checkPermissions';
 
 export interface AlumniOverview {
   totalAlumni: number;
@@ -20,7 +20,7 @@ export interface AlumniOverview {
    * number that means anything then (alumni-events-stats.helper.ts). Coercing
    * that null with `|| 0` renders a confident "0" over real money.
    */
-  totalContributionAmount: number | null;
+  totalContributionAmount: string | null;
   /** Unit of `totalContributionAmount`; null when mixed or empty. */
   contributionCurrency: string | null;
   /** True when contributions span more than one denomination. */
@@ -28,7 +28,7 @@ export interface AlumniOverview {
   /** The per-denomination breakdown — the only complete answer when mixed. */
   contributionAmountsByCurrency: Array<{
     currency: string | null;
-    amount: number;
+    amount: string;
     count: number;
   }>;
   upcomingEvents: number;
@@ -38,15 +38,13 @@ export interface AlumniOverview {
 export function useAlumniStats() {
   const { profile } = useAuth();
   return useQuery({
-    queryKey: ["alumni-stats", profile?.tenant_id],
+    queryKey: ['alumni-stats', profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.tenant_id) throw new Error("No tenant");
+      if (!profile?.tenant_id) throw new Error('No tenant');
       // GET /alumni/stats/overview returns the totalAlumni/upcomingEvents/
       // totalContributionAmount the dashboard cards read — /alumni/statistics
       // (total/byDecade) has none of those keys, so cards rendered permanent 0.
-      const { data } = await backendApi.get<AlumniOverview>(
-        "/alumni/stats/overview",
-      );
+      const { data } = await backendApi.get<AlumniOverview>('/alumni/stats/overview');
       return data;
     },
     enabled: !!profile?.tenant_id,
@@ -58,9 +56,9 @@ export function useAlumniStats() {
 export function useAlumni(filters?: { search?: string; graduationYear?: number; limit?: number }) {
   const { profile } = useAuth();
   return useQuery({
-    queryKey: ["alumni", profile?.tenant_id, filters],
+    queryKey: ['alumni', profile?.tenant_id, filters],
     queryFn: async () => {
-      if (!profile?.tenant_id) throw new Error("No tenant");
+      if (!profile?.tenant_id) throw new Error('No tenant');
       return alumniApi.fetchAlumni({
         search: filters?.search,
         graduationYear: filters?.graduationYear,
@@ -89,24 +87,24 @@ export function useCreateAlumni() {
       current_phone?: string;
       is_contactable?: boolean;
     }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
-      await requirePermission(profile.id, "create", "alumni");
+      await requirePermission(profile.id, 'create', 'alumni');
 
       const result = await alumniApi.createAlumni(input);
       await logAuditEvent({
         userId: profile.id,
         tenantId: profile.tenant_id,
-        action: "alumni.created",
-        entityType: "alumni",
+        action: 'alumni.created',
+        entityType: 'alumni',
         entityId: result?.id,
       });
       return result;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["alumni"] });
-      queryClient.invalidateQueries({ queryKey: ["alumni-stats"] });
-      toast.success("Alumni record created");
+      queryClient.invalidateQueries({ queryKey: ['alumni'] });
+      queryClient.invalidateQueries({ queryKey: ['alumni-stats'] });
+      toast.success('Alumni record created');
     },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
@@ -115,9 +113,9 @@ export function useCreateAlumni() {
 export function useAlumniDirectory(searchTerm?: string, limit = 50) {
   const { profile } = useAuth();
   return useQuery({
-    queryKey: ["alumni-directory", profile?.tenant_id, searchTerm, limit],
+    queryKey: ['alumni-directory', profile?.tenant_id, searchTerm, limit],
     queryFn: async () => {
-      if (!profile?.tenant_id) throw new Error("No tenant");
+      if (!profile?.tenant_id) throw new Error('No tenant');
       return alumniApi.fetchAlumni({ search: searchTerm, limit });
     },
     enabled: !!profile?.tenant_id,
@@ -129,9 +127,9 @@ export function useAlumniDirectory(searchTerm?: string, limit = 50) {
 export function useAlumniEvents(_limit = 10) {
   const { profile } = useAuth();
   return useQuery({
-    queryKey: ["alumni-events", profile?.tenant_id],
+    queryKey: ['alumni-events', profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.tenant_id) throw new Error("No tenant");
+      if (!profile?.tenant_id) throw new Error('No tenant');
       return alumniApi.fetchAlumniEvents({ upcoming: true });
     },
     enabled: !!profile?.tenant_id,
@@ -144,25 +142,39 @@ export function useCreateAlumniEvent() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { title: string; date: string; location?: string; description?: string; type: string }) => {
-      if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
-      
-      await requirePermission(profile.id, "create", "alumni_event");
+    mutationFn: async (input: {
+      title: string;
+      date: string;
+      location?: string;
+      description?: string;
+    }) => {
+      if (!profile?.id || !profile?.tenant_id) throw new Error('Not authenticated');
 
-      const result = await alumniApi.createAlumniEvent({
-        tenant_id: profile.tenant_id,
-        title: input.title,
-        event_date: input.date,
-        location: input.location,
-        description: input.description,
-        event_type: input.type as alumniApi.AlumniEvent['event_type'],
-        is_published: true,
-        created_by: profile.id,
-      }, profile.id);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "alumni_event.created", entityType: "alumni_event", entityId: result?.id });
+      await requirePermission(profile.id, 'create', 'alumni_event');
+
+      const result = await alumniApi.createAlumniEvent(
+        {
+          title: input.title,
+          event_date: input.date,
+          location: input.location,
+          description: input.description,
+        },
+        profile.id
+      );
+      await logAuditEvent({
+        userId: profile.id,
+        tenantId: profile.tenant_id,
+        action: 'alumni_event.created',
+        entityType: 'alumni_event',
+        entityId: result?.id,
+      });
       return result;
     },
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["alumni-events"] }); queryClient.invalidateQueries({ queryKey: ["alumni-stats"] }); toast.success("Event created"); },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['alumni-events'] });
+      queryClient.invalidateQueries({ queryKey: ['alumni-stats'] });
+      toast.success('Event created');
+    },
     onError: (error: Error) => toast.error(`Failed: ${error.message}`),
   });
 }
@@ -170,9 +182,9 @@ export function useCreateAlumniEvent() {
 export function useAlumniDonations(_limit = 10) {
   const { profile } = useAuth();
   return useQuery({
-    queryKey: ["alumni-donations", profile?.tenant_id],
+    queryKey: ['alumni-donations', profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.tenant_id) throw new Error("No tenant");
+      if (!profile?.tenant_id) throw new Error('No tenant');
       return alumniApi.fetchAlumniDonations({});
     },
     enabled: !!profile?.tenant_id,

@@ -3,7 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
+import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { persistRegistrationChallenge } from "./persist-challenge.ts";
 
 serve(async (req: Request) => {
@@ -14,68 +14,23 @@ serve(async (req: Request) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(
-        JSON.stringify({ error: "Missing authorization header" }),
-        {
-          status: 401,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
+    const caller = await resolveCallerTenant(req);
+    if ("error" in caller) {
+      return new Response(JSON.stringify({ error: caller.error }), {
+        status: caller.status,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
         },
-      );
+      });
     }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const authClient = createClient(supabaseUrl, supabaseServiceKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
     const serviceClient = createClient(supabaseUrl, supabaseServiceKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-
-    const {
-      data: { user },
-      error: authError,
-    } = await authClient.auth.getUser();
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
-      });
-    }
-    const { data: profile, error: profileError } = await serviceClient
-      .from("profiles")
-      .select("status")
-      .eq("id", user.id)
-      .maybeSingle();
-    if (profileError) {
-      return new Response(
-        JSON.stringify({ error: "Profile lookup unavailable" }),
-        {
-          status: 503,
-          headers: {
-            ...corsHeaders(req.headers.get("origin")),
-            "Content-Type": "application/json",
-          },
-        },
-      );
-    }
-    if (!profile || isDisabledProfileStatus(profile.status)) {
-      return new Response(JSON.stringify({ error: "Account is not active" }), {
-        status: 403,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
-      });
-    }
+    const user = { id: caller.userId, email: caller.email };
 
     // Generate registration challenge
     const challenge = crypto.getRandomValues(new Uint8Array(32));

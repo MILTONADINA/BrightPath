@@ -133,12 +133,14 @@ describe('api/behavior', () => {
   });
 
   it('getHousePointsLeaderboard calls GET /activities/houses/leaderboard', async () => {
-    mockGet.mockResolvedValue({ data: { h1: 120, h2: 85 } });
+    mockGet.mockResolvedValue({
+      data: [{ house: { id: 'h1', name: 'Red' }, totalPoints: 120 }],
+    });
     const result = await getHousePointsLeaderboard();
     expect(mockGet).toHaveBeenCalledWith('/activities/houses/leaderboard', {
       params: undefined,
     });
-    expect(result['h1']).toBe(120);
+    expect(result[0]).toMatchObject({ house: { id: 'h1' }, totalPoints: 120 });
   });
 
   // ---- Behavior Incidents ----

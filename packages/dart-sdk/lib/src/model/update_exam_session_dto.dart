@@ -16,7 +16,8 @@ part 'update_exam_session_dto.g.dart';
 /// * [endDate] - End date
 /// * [status] - Status
 @BuiltValue()
-abstract class UpdateExamSessionDto implements Built<UpdateExamSessionDto, UpdateExamSessionDtoBuilder> {
+abstract class UpdateExamSessionDto
+    implements Built<UpdateExamSessionDto, UpdateExamSessionDtoBuilder> {
   /// Session name
   @BuiltValueField(wireName: r'name')
   String? get name;
@@ -35,18 +36,24 @@ abstract class UpdateExamSessionDto implements Built<UpdateExamSessionDto, Updat
 
   UpdateExamSessionDto._();
 
-  factory UpdateExamSessionDto([void updates(UpdateExamSessionDtoBuilder b)]) = _$UpdateExamSessionDto;
+  factory UpdateExamSessionDto([void updates(UpdateExamSessionDtoBuilder b)]) =
+      _$UpdateExamSessionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateExamSessionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateExamSessionDto> get serializer => _$UpdateExamSessionDtoSerializer();
+  static Serializer<UpdateExamSessionDto> get serializer =>
+      _$UpdateExamSessionDtoSerializer();
 }
 
-class _$UpdateExamSessionDtoSerializer implements PrimitiveSerializer<UpdateExamSessionDto> {
+class _$UpdateExamSessionDtoSerializer
+    implements PrimitiveSerializer<UpdateExamSessionDto> {
   @override
-  final Iterable<Type> types = const [UpdateExamSessionDto, _$UpdateExamSessionDto];
+  final Iterable<Type> types = const [
+    UpdateExamSessionDto,
+    _$UpdateExamSessionDto,
+  ];
 
   @override
   final String wireName = r'UpdateExamSessionDto';
@@ -92,7 +99,11 @@ class _$UpdateExamSessionDtoSerializer implements PrimitiveSerializer<UpdateExam
     UpdateExamSessionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -108,31 +119,39 @@ class _$UpdateExamSessionDtoSerializer implements PrimitiveSerializer<UpdateExam
       final value = serializedList[i + 1];
       switch (key) {
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'start_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startDate = valueDes;
           break;
         case r'end_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endDate = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
           break;
         default:
@@ -163,4 +182,3 @@ class _$UpdateExamSessionDtoSerializer implements PrimitiveSerializer<UpdateExam
     return result.build();
   }
 }
-

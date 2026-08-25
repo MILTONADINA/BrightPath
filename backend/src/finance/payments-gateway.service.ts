@@ -1,20 +1,18 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { FinanceMomoService } from './finance-momo.service';
-import {
-  buildStripeRefundRequest,
-  refundStatusIsReversed,
-} from './stripe-refund.util';
+import { refundStatusIsReversed } from './stripe-refund.util';
 import { resolveAccessibleStudentIds } from './payments-scope.util';
 import { resolvePaymentAuthorizedRoles } from './payments-roles.util';
 import { AirtelInitiateDto, StripeRefundDto } from './dto/payments-gateway.dto';
 import { findStripeRefundPayment } from './payments-gateway-refund-lookup.helper';
 import {
   FAILED_REFUND_RESULT,
-  issueStripeRefund,
   type RefundResult,
 } from './stripe-refund-provider.helper';
+import { executeStripeRefund } from './stripe-refund-orchestration.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 type PaymentByReference = {
   id: string;
@@ -75,16 +73,19 @@ export class PaymentsGatewayService {
         updated_at: true,
         student_id: true,
         organization_id: true,
+        invoices: { select: { organization_id: true } },
       },
       orderBy: { created_at: 'desc' },
     });
     if (!pay) return null;
+    const organizationId =
+      pay.organization_id ?? pay.invoices?.organization_id ?? null;
     const roles = await resolvePaymentAuthorizedRoles(
       this.prisma,
       userId,
       t,
       authorizedRoles,
-      pay.organization_id,
+      organizationId,
     );
     if (roles.length === 0) return null;
     const studentIds = await resolveAccessibleStudentIds(
@@ -145,6 +146,7 @@ export class PaymentsGatewayService {
     userId: string,
     dto: StripeRefundDto,
     operationId?: string,
+    actorScope?: ActorOrganizationScope,
   ): Promise<RefundResult> {
     const fail = FAILED_REFUND_RESULT;
     // A caller-supplied logical operation id is the only way to distinguish a
@@ -153,7 +155,7 @@ export class PaymentsGatewayService {
     if (!operationId?.trim()) return fail;
     const t = await this.tenant(userId);
     if (!t) return fail;
-    const pay = await findStripeRefundPayment(this.prisma, t, dto);
+    const pay = await findStripeRefundPayment(this.prisma, t, dto, actorScope);
     if (!pay) return fail;
     // A sequential double-submit against an already-reversed payment must be a
     // safe no-op, never a second disbursement.
@@ -162,32 +164,16 @@ export class PaymentsGatewayService {
     if (!cfg || !cfg.is_enabled || !cfg.secret_key) return fail;
     const intentId = dto.payment_intent_id ?? pay.payment_reference;
     if (!intentId) return fail;
-    const refundRequest = buildStripeRefundRequest(
-      pay.id,
-      intentId,
-      dto.amount,
-      pay.currency,
+    return executeStripeRefund({
+      prisma: this.prisma,
+      tenantId: t,
+      paymentId: pay.id,
+      paymentIntentId: intentId,
+      currency: pay.currency,
+      amount: dto.amount,
       operationId,
-    );
-    if (!refundRequest) {
-      throw new BadRequestException(
-        `Refund amount cannot be represented exactly in ${pay.currency ?? 'the payment currency'}`,
-      );
-    }
-    try {
-      return await issueStripeRefund(this.prisma, {
-        tenantId: t,
-        paymentId: pay.id,
-        secretKey: cfg.secret_key as string,
-        body: refundRequest.body,
-        idempotencyKey: refundRequest.idempotencyKey,
-        requestedAmount: dto.amount,
-      });
-    } catch (err) {
-      this.logger.error(
-        `Stripe refund failed for payment ${pay.id} (tenant ${t}): ${(err as Error)?.message ?? err}`,
-      );
-      return fail;
-    }
+      secretKey: cfg.secret_key as string,
+      reportError: (message) => this.logger.error(message),
+    });
   }
 }

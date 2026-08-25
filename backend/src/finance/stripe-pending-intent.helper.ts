@@ -11,6 +11,7 @@ export async function fetchStripePendingIntent(
   secretKey: string,
   paymentIntentId: string,
   logger: Pick<Logger, 'warn'>,
+  onProviderCancelled?: () => Promise<void>,
 ): Promise<{ clientSecret: string; paymentIntentId: string } | null> {
   try {
     const res = await axios.get(
@@ -22,7 +23,10 @@ export async function fetchStripePendingIntent(
       id?: string;
       status?: string;
     };
-    if (data.status === 'canceled') return null;
+    if (data.status === 'canceled') {
+      await onProviderCancelled?.();
+      return null;
+    }
     if (!data.id || !data.client_secret) {
       logger.warn(
         `Stripe PaymentIntent ${paymentIntentId} returned incomplete state on idempotent re-initiate; refusing a duplicate intent`,

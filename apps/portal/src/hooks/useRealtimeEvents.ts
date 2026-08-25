@@ -1,5 +1,5 @@
 import { useEffect, useRef, useCallback, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import { prodConsole } from '@/lib/production-logger';
 
 /**
@@ -79,7 +79,8 @@ export function useRealtimeEvents(options: UseRealtimeEventsOptions = {}) {
     }
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
+      const { data: { session }, error } = await supabase.auth.getSession();
+      if (error) throw error;
       if (!session?.access_token) {
         prodConsole.warn('[SSE] No session token available, skipping SSE connect');
         return;

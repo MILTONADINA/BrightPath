@@ -4,7 +4,6 @@ import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AddIcon from "@mui/icons-material/Add";
 import BarChartIcon from "@mui/icons-material/BarChart";
 
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import DescriptionIcon from "@mui/icons-material/Description";
 import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
@@ -34,7 +33,8 @@ export default function DeanDashboard() {
   // Use hooks instead of inline queries
   const { data: facultyStats, isLoading, error: statsError, refetch: refetchStats } = useDeanStats(tenantId);
   const { data: departments, error: departmentsError, refetch: refetchDepartments } = useDeanDepartments(tenantId);
-  const { data: courseSections, error: sectionsError, refetch: refetchSections } = useDeanCourseSections(tenantId);
+  const { data: courseSectionPage, error: sectionsError, refetch: refetchSections } = useDeanCourseSections(tenantId);
+  const courseSections = courseSectionPage?.items;
 
   const readError = statsError || departmentsError || sectionsError;
   // INV-TRUTH-001: failed dean reads are not zero faculty KPIs, empty
@@ -42,9 +42,6 @@ export default function DeanDashboard() {
   if (readError) return <ErrorState error={readError} title="Failed to load dean dashboard"
     retry={() => void Promise.all([refetchStats(), refetchDepartments(), refetchSections()])} />;
   
-  // Placeholder for pending approvals (would be a separate hook in full implementation)
-  const pendingApprovals: unknown[] = [];
-
   const statCards = [
     { label: "Departments", value: facultyStats?.departments || 0, icon: MenuBookIcon, color: "#2563eb" },
     // Was a literal `0`: the card claimed a measurement no query produced, next to
@@ -108,7 +105,7 @@ export default function DeanDashboard() {
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="departments">Departments</TabsTrigger>
           <TabsTrigger value="courses">Courses</TabsTrigger>
-          <TabsTrigger value="approvals">Approvals</TabsTrigger>
+          <TabsTrigger value="approvals" disabled>Approvals unavailable</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -161,17 +158,13 @@ export default function DeanDashboard() {
                 <CardDescription>Items requiring your attention</CardDescription>
               </CardHeader>
               <CardContent>
-                {pendingApprovals && pendingApprovals.length > 0 ? (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                    {/* Approval items would be rendered here */}
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <AccessTimeIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                  <p>Approval queue unavailable</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem' }}>
+                    No authoritative dean approval source is connected yet, so this dashboard cannot report whether work is pending.
                   </Box>
-                ) : (
-                  <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                    <CheckCircleIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5, color: 'success.main' }} />
-                    <p>All caught up!</p>
-                    <Box component="p" sx={{ fontSize: '0.875rem' }}>No pending approvals</Box>
-                  </Box>
-                )}
+                </Box>
               </CardContent>
             </Card>
           </Box>
@@ -183,7 +176,11 @@ export default function DeanDashboard() {
                 <SchoolIcon sx={{ height: 20, width: 20 }} />
                 Current Semester Courses
               </CardTitle>
-              <CardDescription>Active course sections and enrollment status</CardDescription>
+              <CardDescription>
+                {courseSectionPage?.period
+                  ? `${courseSectionPage.period.academicYearName} · ${courseSectionPage.period.semesterName} · ${courseSectionPage.total} active section${courseSectionPage.total === 1 ? '' : 's'}`
+                  : 'No current academic period is configured'}
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {courseSections && courseSections.length > 0 ? (
@@ -226,10 +223,16 @@ export default function DeanDashboard() {
                     </tbody>
                   </table>
                 </Box>
-              ) : (
+              ) : courseSectionPage?.period ? (
                 <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                   <SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
                   <p>No course sections for current semester</p>
+                </Box>
+              ) : (
+                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+                  <SchoolIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 1, opacity: 0.5 }} />
+                  <p>Current semester unavailable</p>
+                  <Box component="p" sx={{ fontSize: '0.875rem' }}>Configure a current academic year and semester before using this view.</Box>
                 </Box>
               )}
             </CardContent>
@@ -268,9 +271,9 @@ export default function DeanDashboard() {
             </CardHeader>
             <CardContent>
               <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-                <CheckCircleIcon sx={{ height: 48, width: 48, opacity: 0.5, color: 'success.main' }} />
-                <p>No items awaiting your approval.</p>
-                <Box component="p" sx={{ fontSize: '0.875rem' }}>Grade releases and department requests will appear here when submitted.</Box>
+                <AccessTimeIcon sx={{ height: 48, width: 48, opacity: 0.5 }} />
+                <p>Approval queue unavailable.</p>
+                <Box component="p" sx={{ fontSize: '0.875rem' }}>No authoritative approval source is connected for this role.</Box>
               </Box>
             </CardContent>
           </Card>

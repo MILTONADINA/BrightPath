@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import CircularProgress from "@mui/material/CircularProgress";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { fetchUserProfile, getUserRolesForOAuthCallback } from "@/lib/api/auth";
 import { useToast } from "@/hooks/useToast";
 import { prodConsole } from "@/lib/logging/prod-console";

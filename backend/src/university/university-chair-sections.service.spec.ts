@@ -1,7 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { UniversityChairSectionsService } from './university-chair-sections.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { universityTestContext } from './university-test-context.spec-helper';
 
 describe('UniversityChairSectionsService', () => {
   let service: UniversityChairSectionsService;
@@ -22,7 +23,14 @@ describe('UniversityChairSectionsService', () => {
 
   const USER = 'user-1';
   const TENANT = 'tenant-1';
-  const ADMIN_ROLES = ['admin'];
+  const ADMIN_CONTEXT = universityTestContext(TENANT, USER);
+  const CHAIR_CONTEXT = universityTestContext(TENANT, USER, 'department_chair');
+  const sectionIn = (organizationId = 'school-a') => ({
+    id: 'sec-1',
+    university_courses: {
+      academic_departments: { faculties: { organization_id: organizationId } },
+    },
+  });
 
   const dto = {
     courseId: '00000000-0000-0000-0000-000000000001',
@@ -57,7 +65,7 @@ describe('UniversityChairSectionsService', () => {
       mockPrismaService.university_courses.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createSection(USER, dto, ['department_chair']),
+        service.createSection(CHAIR_CONTEXT, dto),
       ).rejects.toBeInstanceOf(NotFoundException);
 
       const departments =
@@ -93,9 +101,7 @@ describe('UniversityChairSectionsService', () => {
         id: 'section-own-tagged',
       });
 
-      const result = await service.createSection(USER, dto, [
-        'department_chair',
-      ]);
+      const result = await service.createSection(CHAIR_CONTEXT, dto);
 
       expect(result).toEqual({ id: 'section-own-tagged' });
     });
@@ -114,7 +120,7 @@ describe('UniversityChairSectionsService', () => {
         id: 'sec-1',
       });
 
-      const result = await service.createSection(USER, dto, ADMIN_ROLES);
+      const result = await service.createSection(ADMIN_CONTEXT, dto);
 
       expect(result).toEqual({ id: 'sec-1' });
       expect(mockPrismaService.course_sections.create).toHaveBeenCalledWith({
@@ -127,13 +133,12 @@ describe('UniversityChairSectionsService', () => {
       });
     });
 
-    it('throws BadRequest when caller has no tenant', async () => {
-      mockPrismaService.profiles.findUnique.mockResolvedValue(null);
-
+    it('does not re-read a mutable profile tenant after authorization', async () => {
+      mockPrismaService.university_courses.findFirst.mockResolvedValue(null);
       await expect(
-        service.createSection(USER, dto, ADMIN_ROLES),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      expect(mockPrismaService.course_sections.create).not.toHaveBeenCalled();
+        service.createSection(ADMIN_CONTEXT, dto),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.profiles.findUnique).not.toHaveBeenCalled();
     });
 
     it('throws NotFound when the course is not in the caller tenant', async () => {
@@ -143,7 +148,7 @@ describe('UniversityChairSectionsService', () => {
       mockPrismaService.university_courses.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createSection(USER, dto, ADMIN_ROLES),
+        service.createSection(ADMIN_CONTEXT, dto),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrismaService.course_sections.create).not.toHaveBeenCalled();
     });
@@ -159,7 +164,7 @@ describe('UniversityChairSectionsService', () => {
       mockPrismaService.academic_years.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.createSection(USER, dto, ADMIN_ROLES),
+        service.createSection(ADMIN_CONTEXT, dto),
       ).rejects.toBeInstanceOf(NotFoundException);
 
       expect(mockPrismaService.academic_years.findFirst).toHaveBeenCalledWith({
@@ -175,9 +180,9 @@ describe('UniversityChairSectionsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: TENANT,
       });
-      mockPrismaService.course_sections.findFirst.mockResolvedValue({
-        id: 'sec-1',
-      });
+      mockPrismaService.course_sections.findFirst.mockResolvedValue(
+        sectionIn(),
+      );
       mockPrismaService.staff.findFirst.mockResolvedValue({
         id: 'staff-inst-1',
       });
@@ -189,16 +194,30 @@ describe('UniversityChairSectionsService', () => {
         instructor_id: 'inst-1',
       });
 
-      const result = await service.updateSection(
-        USER,
-        'sec-1',
-        { instructor_id: 'inst-1' },
-        ADMIN_ROLES,
-      );
+      const result = await service.updateSection(ADMIN_CONTEXT, 'sec-1', {
+        instructor_id: 'inst-1',
+      });
 
       expect(result.instructor_id).toBe('inst-1');
       expect(mockPrismaService.course_sections.findFirst).toHaveBeenCalledWith({
         where: { id: 'sec-1', tenant_id: TENANT },
+        select: {
+          id: true,
+          university_courses: {
+            select: {
+              academic_departments: {
+                select: { faculties: { select: { organization_id: true } } },
+              },
+            },
+          },
+        },
+      });
+      expect(mockPrismaService.user_roles.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          user_id: 'inst-1',
+          tenant_id: TENANT,
+          OR: [{ organization_id: 'school-a' }, { organization_id: null }],
+        }),
         select: { id: true },
       });
     });
@@ -210,12 +229,9 @@ describe('UniversityChairSectionsService', () => {
       mockPrismaService.course_sections.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateSection(
-          USER,
-          'sec-x',
-          { instructor_id: 'inst-1' },
-          ADMIN_ROLES,
-        ),
+        service.updateSection(ADMIN_CONTEXT, 'sec-x', {
+          instructor_id: 'inst-1',
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(mockPrismaService.course_sections.update).not.toHaveBeenCalled();
     });
@@ -224,25 +240,23 @@ describe('UniversityChairSectionsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: TENANT,
       });
-      mockPrismaService.course_sections.findFirst.mockResolvedValue({
-        id: 'sec-1',
-      });
+      mockPrismaService.course_sections.findFirst.mockResolvedValue(
+        sectionIn(),
+      );
       // Instructor UUID resolves to a row outside the caller tenant.
       mockPrismaService.staff.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateSection(
-          USER,
-          'sec-1',
-          { instructor_id: 'foreign-user' },
-          ADMIN_ROLES,
-        ),
+        service.updateSection(ADMIN_CONTEXT, 'sec-1', {
+          instructor_id: 'foreign-user',
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
 
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
         where: {
           user_id: 'foreign-user',
           tenant_id: TENANT,
+          organization_id: 'school-a',
           deleted_at: null,
           employment_status: { in: ['active', 'probation', 'on_leave'] },
         },
@@ -255,20 +269,17 @@ describe('UniversityChairSectionsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: TENANT,
       });
-      mockPrismaService.course_sections.findFirst.mockResolvedValue({
-        id: 'sec-1',
-      });
+      mockPrismaService.course_sections.findFirst.mockResolvedValue(
+        sectionIn(),
+      );
       mockPrismaService.course_sections.update.mockResolvedValue({
         id: 'sec-1',
         status: 'closed',
       });
 
-      const result = await service.updateSection(
-        USER,
-        'sec-1',
-        { status: 'closed' },
-        ADMIN_ROLES,
-      );
+      const result = await service.updateSection(ADMIN_CONTEXT, 'sec-1', {
+        status: 'closed',
+      });
 
       expect(result.status).toBe('closed');
       expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
@@ -279,22 +290,46 @@ describe('UniversityChairSectionsService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: TENANT,
       });
-      mockPrismaService.course_sections.findFirst.mockResolvedValue({
-        id: 'sec-1',
-      });
+      mockPrismaService.course_sections.findFirst.mockResolvedValue(
+        sectionIn(),
+      );
       mockPrismaService.staff.findFirst.mockResolvedValue({
         id: 'staff-parent',
       });
       mockPrismaService.user_roles.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateSection(
-          USER,
-          'sec-1',
-          { instructor_id: 'parent-user' },
-          ADMIN_ROLES,
-        ),
+        service.updateSection(ADMIN_CONTEXT, 'sec-1', {
+          instructor_id: 'parent-user',
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.course_sections.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a same-tenant instructor from another school', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: TENANT,
+      });
+      mockPrismaService.course_sections.findFirst.mockResolvedValue(
+        sectionIn('school-a'),
+      );
+      // The staff reader applies school-a; a staff member filed in school-b
+      // therefore resolves to null even though their tenant matches.
+      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.updateSection(ADMIN_CONTEXT, 'sec-1', {
+          instructor_id: 'school-b-lecturer',
+        }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          user_id: 'school-b-lecturer',
+          tenant_id: TENANT,
+          organization_id: 'school-a',
+        }),
+        select: { id: true },
+      });
       expect(mockPrismaService.course_sections.update).not.toHaveBeenCalled();
     });
   });

@@ -26,6 +26,7 @@ import {
 import {
   type ProvisionedUserResources,
   type ProvisioningCleanupClient,
+  makeProvisionedUserNonLoginable,
   ProvisioningRollbackError,
   rollbackProvisionedUser,
 } from "../_shared/provisioning-rollback.ts";
@@ -35,11 +36,13 @@ export const STUDENT_PRE_DELETE_STEP = "students_before_auth";
 
 export interface StudentRollbackDeps {
   begin: typeof beginProvisioningCleanup;
+  disable: typeof makeProvisionedUserNonLoginable;
   rollback: typeof rollbackProvisionedUser;
 }
 
 const DEFAULT_DEPS: StudentRollbackDeps = {
   begin: beginProvisioningCleanup,
+  disable: makeProvisionedUserNonLoginable,
   rollback: rollbackProvisionedUser,
 };
 
@@ -76,6 +79,8 @@ export async function rollbackProvisionedUserWithStudent(
   } catch {
     throw new ProvisioningRollbackError(["cleanup_audit"]);
   }
+
+  await deps.disable(client, resources.userId);
 
   // Doubly scoped exactly like the shared helper's deletes: the service-role
   // client bypasses RLS, so profile_id alone would not be tenant isolation.

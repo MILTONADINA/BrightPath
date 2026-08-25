@@ -26,6 +26,8 @@ import {
   useOutstandingInvoices,
 } from "@/hooks/usePlatformRevenue";
 import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
+import { sumExactMoney } from "@/lib/exact-money";
+import { formatCurrency } from "@/lib/utils";
 
 import Box from "@mui/material/Box";
 
@@ -94,9 +96,15 @@ export default function PlatformRevenueDashboard() {
   const outstandingTotals = Array.from(
     (outstandingData ?? []).reduce((totals, row) => {
       const currency = row.currency?.trim().toUpperCase() || "UNSPECIFIED";
-      totals.set(currency, (totals.get(currency) ?? 0) + (row.amount || 0));
+      totals.set(
+        currency,
+        sumExactMoney(
+          [totals.get(currency) ?? "0.00", row.amount || "0.00"],
+          `${currency} outstanding invoice total`,
+        ),
+      );
       return totals;
-    }, new Map<string, number>()),
+    }, new Map<string, string>()),
     ([currency, amount]) => ({ currency, amount }),
   ).sort((left, right) => left.currency.localeCompare(right.currency));
   const outstandingMissingFx = [...new Set(
@@ -182,7 +190,7 @@ export default function PlatformRevenueDashboard() {
                 </Box>
               ) : outstandingTotals.map(({ currency, amount }) => (
                 <Box key={currency} sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>
-                  {currency} {amount.toLocaleString()}
+                  {formatCurrency(amount, currency)}
                 </Box>
               ))}
               {outstandingMissingFx.length > 0 && (

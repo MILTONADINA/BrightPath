@@ -13,25 +13,29 @@ part 'bulk_grade_entry_dto.g.dart';
 /// BulkGradeEntryDto
 ///
 /// Properties:
-/// * [grades] - Array of grade entries
+/// * [grades] - Array of grade entries (max 100)
 @BuiltValue()
-abstract class BulkGradeEntryDto implements Built<BulkGradeEntryDto, BulkGradeEntryDtoBuilder> {
-  /// Array of grade entries
+abstract class BulkGradeEntryDto
+    implements Built<BulkGradeEntryDto, BulkGradeEntryDtoBuilder> {
+  /// Array of grade entries (max 100)
   @BuiltValueField(wireName: r'grades')
   BuiltList<GradeEntryDto> get grades;
 
   BulkGradeEntryDto._();
 
-  factory BulkGradeEntryDto([void updates(BulkGradeEntryDtoBuilder b)]) = _$BulkGradeEntryDto;
+  factory BulkGradeEntryDto([void updates(BulkGradeEntryDtoBuilder b)]) =
+      _$BulkGradeEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BulkGradeEntryDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<BulkGradeEntryDto> get serializer => _$BulkGradeEntryDtoSerializer();
+  static Serializer<BulkGradeEntryDto> get serializer =>
+      _$BulkGradeEntryDtoSerializer();
 }
 
-class _$BulkGradeEntryDtoSerializer implements PrimitiveSerializer<BulkGradeEntryDto> {
+class _$BulkGradeEntryDtoSerializer
+    implements PrimitiveSerializer<BulkGradeEntryDto> {
   @override
   final Iterable<Type> types = const [BulkGradeEntryDto, _$BulkGradeEntryDto];
 
@@ -56,7 +60,11 @@ class _$BulkGradeEntryDtoSerializer implements PrimitiveSerializer<BulkGradeEntr
     BulkGradeEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -72,10 +80,14 @@ class _$BulkGradeEntryDtoSerializer implements PrimitiveSerializer<BulkGradeEntr
       final value = serializedList[i + 1];
       switch (key) {
         case r'grades':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(GradeEntryDto)]),
-          ) as BuiltList<GradeEntryDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(GradeEntryDto),
+                    ]),
+                  )
+                  as BuiltList<GradeEntryDto>;
           result.grades.replace(valueDes);
           break;
         default:
@@ -106,4 +118,3 @@ class _$BulkGradeEntryDtoSerializer implements PrimitiveSerializer<BulkGradeEntr
     return result.build();
   }
 }
-

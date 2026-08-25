@@ -63,7 +63,7 @@ describe('replaceUserRoleSet organization scope (INV-TENANCY-002)', () => {
       where: {
         user_id: 'target-1',
         tenant_id: 'tenant-1',
-        organization_id: { in: [SCHOOL_A] },
+        organization_id: SCHOOL_A,
         role: { in: ['teacher'] },
       },
     });
@@ -105,7 +105,7 @@ describe('replaceUserRoleSet organization scope (INV-TENANCY-002)', () => {
       (call) => call[0].where.user_id === 'target-1',
     );
     expect(currentRead?.[0].where).toEqual(
-      expect.objectContaining({ organization_id: { in: [SCHOOL_A] } }),
+      expect.objectContaining({ organization_id: SCHOOL_A }),
     );
   });
 
@@ -121,6 +121,7 @@ describe('replaceUserRoleSet organization scope (INV-TENANCY-002)', () => {
       where: {
         user_id: 'target-1',
         tenant_id: 'tenant-1',
+        organization_id: null,
         role: { in: ['teacher'] },
       },
     });
@@ -135,5 +136,62 @@ describe('replaceUserRoleSet organization scope (INV-TENANCY-002)', () => {
       ],
       skipDuplicates: true,
     });
+  });
+
+  it('uses an explicit destination for a multi-school administrator', async () => {
+    const { tx, createMany } = makeTx(
+      [
+        { role: 'admin', organization_id: SCHOOL_A },
+        { role: 'admin', organization_id: SCHOOL_B },
+      ],
+      [],
+    );
+
+    await replaceUserRoleSet({
+      prisma: {
+        $transaction: (cb: (client: unknown) => unknown) => cb(tx),
+      } as unknown as PrismaService,
+      tenantId: 'tenant-1',
+      userId: 'target-1',
+      actorUserId: 'actor-1',
+      desired: ['teacher'],
+      organizationId: SCHOOL_B,
+    });
+
+    expect(createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          user_id: 'target-1',
+          tenant_id: 'tenant-1',
+          organization_id: SCHOOL_B,
+          role: 'teacher',
+        },
+      ],
+      skipDuplicates: true,
+    });
+  });
+
+  it('does not borrow an unrelated role row as a replacement destination', async () => {
+    const { tx, createMany } = makeTx(
+      [
+        { role: 'admin', organization_id: SCHOOL_A },
+        { role: 'teacher', organization_id: SCHOOL_B },
+      ],
+      [],
+    );
+
+    await expect(
+      replaceUserRoleSet({
+        prisma: {
+          $transaction: (cb: (client: unknown) => unknown) => cb(tx),
+        } as unknown as PrismaService,
+        tenantId: 'tenant-1',
+        userId: 'target-1',
+        actorUserId: 'actor-1',
+        desired: ['teacher'],
+        organizationId: SCHOOL_B,
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(createMany).not.toHaveBeenCalled();
   });
 });

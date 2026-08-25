@@ -14,13 +14,13 @@ describe('listStatementStudentsPage', () => {
   const row = (over: Record<string, unknown> = {}) => ({
     id: 'student-1',
     admission_number: 'ADM-001',
+    organization_id: 'school-1',
     first_name: 'Amara',
     last_name: 'Okonkwo',
     created_at: new Date('2026-01-01T00:00:00Z'),
     profiles: {
       full_name: 'Amara Okonkwo',
       email: 'amara@example.school',
-      school_id: 'school-1',
     },
     ...over,
   });
@@ -61,12 +61,22 @@ describe('listStatementStudentsPage', () => {
   it('prefers the profile full_name when one exists', async () => {
     const prisma = prismaWith([
       row({
-        profiles: { full_name: 'A. Okonkwo', email: 'a@x.io', school_id: 's2' },
+        organization_id: 's2',
+        profiles: { full_name: 'A. Okonkwo', email: 'a@x.io' },
       }),
     ]);
     const page = await listStatementStudentsPage(prisma, TENANT, 50);
     expect(page.data[0].profiles.full_name).toBe('A. Okonkwo');
     expect(page.data[0].profiles.school_id).toBe('s2');
+  });
+
+  it('does not depend on the pending profiles.school_id compatibility column', async () => {
+    const prisma = prismaWith([row()]);
+    await listStatementStudentsPage(prisma, TENANT, 10);
+
+    const select = prisma.students.findMany.mock.calls[0][0].select;
+    expect(select.organization_id).toBe(true);
+    expect(select.profiles.select).toEqual({ full_name: true, email: true });
   });
 
   it.each([

@@ -37,7 +37,11 @@ describe('MiscGuardianVerifyController', () => {
 
   it('sendOtp delegates with the dto and returns only a non-secret success flag (no code)', () => {
     service.sendOtp.mockReturnValue({ success: true });
-    const dto: any = { parent_id: 'p1', method: 'phone' };
+    const dto: any = {
+      parent_id: 'p1',
+      student_id: 's1',
+      method: 'phone',
+    };
     const res = controller.sendOtp(dto, user) as any;
     expect(res).toEqual({ success: true });
     // The controller must never surface a code field to the caller.
@@ -47,7 +51,11 @@ describe('MiscGuardianVerifyController', () => {
 
   it('validateOtp delegates with the dto', () => {
     service.validateOtp.mockReturnValue({ valid: true });
-    const dto: any = { verificationId: 'v1', otp: '123456' };
+    const dto: any = {
+      parent_id: 'p1',
+      student_id: 's1',
+      code: '123456',
+    };
     expect(controller.validateOtp(dto, user)).toEqual({ valid: true });
     expect(service.validateOtp).toHaveBeenCalledWith('u1', dto);
   });

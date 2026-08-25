@@ -8,6 +8,8 @@ import {
 } from '../common/keyset-pagination.helper';
 import { PaymentsQueryDto } from './dto/payments-query.dto';
 import { buildCreatedAtRange, csv } from './payments-scope.util';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 
 const EXPORT_STUDENT_SELECT = {
   id: true,
@@ -20,7 +22,11 @@ const EXPORT_STUDENT_SELECT = {
 export class PaymentsExportQueryService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async findPage(userId: string, query: PaymentsQueryDto) {
+  async findPage(
+    userId: string,
+    query: PaymentsQueryDto,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -36,11 +42,17 @@ export class PaymentsExportQueryService {
     const where: Prisma.paymentsWhereInput = {
       tenant_id: profile.tenant_id,
       deleted_at: null,
+      ...paymentOrganizationWhere(actorScope),
     };
     if (query.student_id) where.student_id = query.student_id;
     if (query.status) where.status = csv(query.status);
     if (query.method) where.payment_method = csv(query.method);
-    const createdAt = buildCreatedAtRange(query.start_date, query.end_date);
+    const createdAt = await buildCreatedAtRange(
+      this.prisma,
+      profile.tenant_id,
+      query.start_date,
+      query.end_date,
+    );
     if (createdAt) where.created_at = createdAt;
 
     const cursor = decodeCreatedAtCursor(query.after);

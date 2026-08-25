@@ -52,7 +52,11 @@ AuthIdentityFetcher _online(FlutterSecureStorage storage, DateTime now) =>
               'roles': [_role],
             }
           : path == '/users/me/profile'
-              ? {'id': _userId, 'tenant_id': _tenant}
+              ? {
+                  'id': _userId,
+                  'tenant_id': _tenant,
+                  'organization_id': 'school-1',
+                }
               : {'timezone': 'Africa/Nairobi'},
       storage: storage,
       userId: _userId,
@@ -87,6 +91,7 @@ void main() {
           await _offline(storage, t0.add(const Duration(days: 6))).fetch();
       expect(sixDaysLater.roles, [_role]);
       expect(sixDaysLater.tenantId, _tenant);
+      expect(sixDaysLater.organizationId, 'school-1');
 
       // The revoked user winds the device clock back to an instant the lease
       // already covered. Pre-fix this read age as one day and re-authorized.
@@ -114,8 +119,11 @@ void main() {
       }
 
       expect(servedRoles, [_role], reason: 'early reads must still be served');
-      expect(reads, greaterThan(1),
-          reason: 'offline work must not die at once',);
+      expect(
+        reads,
+        greaterThan(1),
+        reason: 'offline work must not die at once',
+      );
       // Pre-fix this loop never ended: age stayed at one day forever.
       expect(reads, lessThan(2000), reason: 'the lease must run out');
     });
@@ -359,7 +367,9 @@ void main() {
     test('denies an exhausted budget even with no wall-clock progress', () {
       final decision = evaluateOfflineIdentityLease(
         lease(
-            savedAt: t0, consumedMs: offlineAuthIdentityMaxAge.inMilliseconds,),
+          savedAt: t0,
+          consumedMs: offlineAuthIdentityMaxAge.inMilliseconds,
+        ),
         t0,
       );
 
@@ -384,18 +394,22 @@ void main() {
         'malformed',
       );
       expect(
-        evaluateOfflineIdentityLease({
-          'roles': [_role],
-        }, t0,)
-            .reason,
+        evaluateOfflineIdentityLease(
+          {
+            'roles': [_role],
+          },
+          t0,
+        ).reason,
         'no-saved-at',
       );
       expect(
-        evaluateOfflineIdentityLease({
-          'roles': [_role],
-          'saved_at': 'not-a-timestamp',
-        }, t0,)
-            .reason,
+        evaluateOfflineIdentityLease(
+          {
+            'roles': [_role],
+            'saved_at': 'not-a-timestamp',
+          },
+          t0,
+        ).reason,
         'no-saved-at',
       );
     });
@@ -403,8 +417,9 @@ void main() {
     test('a corrupt negative counter cannot buy back lease time', () {
       final decision = evaluateOfflineIdentityLease(
         lease(
-            savedAt: t0,
-            consumedMs: -1 * const Duration(days: 30).inMilliseconds,),
+          savedAt: t0,
+          consumedMs: -1 * const Duration(days: 30).inMilliseconds,
+        ),
         t0.add(const Duration(days: 8)),
       );
 

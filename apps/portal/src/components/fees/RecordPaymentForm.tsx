@@ -16,7 +16,7 @@ import {
 import { formatCurrency } from "@/lib/utils";
 import { Invoice } from "@/types/common";
 import { Box } from "@mui/material";
-import { exactMoneyMinorUnits, normalizeExactMoney } from "@/lib/exact-money";
+import { compareExactMoney, normalizeExactMoney, subtractExactMoney } from "@/lib/exact-money";
 
 interface PaymentFormData {
   // The amount stays as the user's TYPED TEXT all the way to the request body.
@@ -31,7 +31,7 @@ interface PaymentFormData {
 
 interface RecordPaymentFormProps {
   invoice: Invoice;
-  balance: number;
+  balance: string;
   currency: string;
   formData: PaymentFormData;
   onFormDataChange: (data: PaymentFormData) => void;
@@ -46,12 +46,10 @@ export function RecordPaymentForm({
   onFormDataChange,
   onDuplicateVerificationChange,
 }: RecordPaymentFormProps) {
-  // Display-only numeric view. An unparseable/empty field reads as 0 here, the
-  // same as the old `parseFloat(...) || 0`, but it never reaches the wire.
-  const amountMinor = exactMoneyMinorUnits(formData.amount) ?? 0n;
-  const amountValue = Number(amountMinor) / 100;
-  const isPartialPayment = amountValue < balance;
-  const remainingAfterPayment = balance - amountValue;
+  const amountVsZero = compareExactMoney(formData.amount, "0.00");
+  const amountVsBalance = compareExactMoney(formData.amount, balance);
+  const isPartialPayment = amountVsBalance === -1;
+  const remainingAfterPayment = subtractExactMoney(balance, formData.amount) ?? balance;
   const shouldCheckDuplicate =
     formData.payment_reference.length > 0 &&
     (formData.method === "mpesa" ||
@@ -118,7 +116,7 @@ export function RecordPaymentForm({
             </Badge>
           )}
         </Box>
-        {amountValue > 0 && amountValue < balance && (
+        {amountVsZero === 1 && amountVsBalance === -1 && (
           <Button
             type="button"
             variant="outline"

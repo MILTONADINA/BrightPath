@@ -3,6 +3,11 @@ interface FunctionInvokeResult {
   error?: unknown;
 }
 
+export type EmailDeliveryOutcome =
+  | { kind: "ok"; detail: null }
+  | { kind: "retryable"; detail: string }
+  | { kind: "in_doubt"; detail: string };
+
 function message(value: unknown): string | null {
   if (typeof value === "string" && value.trim()) return value.trim();
   if (value && typeof value === "object") {
@@ -14,22 +19,63 @@ function message(value: unknown): string | null {
   return null;
 }
 
+async function responseReportsInDoubt(error: unknown): Promise<boolean> {
+  if (!error || typeof error !== "object" || !("context" in error)) {
+    return false;
+  }
+  const context = (error as { context?: unknown }).context;
+  if (!(context instanceof Response)) return false;
+  try {
+    const payload = await context.clone().json();
+    return Boolean(
+      payload && typeof payload === "object" &&
+        (payload as { in_doubt?: unknown }).in_doubt === true,
+    );
+  } catch {
+    return false;
+  }
+}
+
 /** A send-email invocation counts only when the child function confirms it. */
-export function emailDeliveryFailure(
+export async function emailDeliveryOutcome(
   result: FunctionInvokeResult | null | undefined,
-): string | null {
-  if (!result) return "send-email returned no delivery result";
+): Promise<EmailDeliveryOutcome> {
+  if (!result) {
+    return {
+      kind: "retryable",
+      detail: "send-email returned no delivery result",
+    };
+  }
+  if (
+    (result.data && typeof result.data === "object" &&
+      (result.data as { in_doubt?: unknown }).in_doubt === true) ||
+    await responseReportsInDoubt(result.error)
+  ) {
+    return {
+      kind: "in_doubt",
+      detail: "send-email delivery outcome is unresolved",
+    };
+  }
   if (result.error) {
-    return message(result.error) ?? "send-email invocation failed";
+    return {
+      kind: "retryable",
+      detail: message(result.error) ?? "send-email invocation failed",
+    };
   }
   if (!result.data || typeof result.data !== "object") {
-    return "send-email returned no delivery confirmation";
+    return {
+      kind: "retryable",
+      detail: "send-email returned no delivery confirmation",
+    };
   }
   const payload = result.data as { success?: unknown; error?: unknown };
   if (payload.success !== true) {
-    return message(payload.error) ?? "send-email did not confirm delivery";
+    return {
+      kind: "retryable",
+      detail: message(payload.error) ?? "send-email did not confirm delivery",
+    };
   }
-  return null;
+  return { kind: "ok", detail: null };
 }
 
 /** Give every email in a batch its own stable downstream delivery identity. */

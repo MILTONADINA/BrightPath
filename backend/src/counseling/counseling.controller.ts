@@ -17,7 +17,7 @@ import {
   ApiBearerAuth,
   ApiParam,
 } from '@nestjs/swagger';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { CounselingSessionsService } from './counseling-sessions.service';
 import { CounselingCreateSessionDto } from './dto/create-counseling-session.dto';
 import { CounselingUpdateSessionDto } from './dto/update-counseling-session.dto';
@@ -39,7 +39,7 @@ export class CounselingController {
     private readonly auditService: AuditService,
   ) {}
 
-  private tenantOrThrow(req: Request): string {
+  private tenantOrThrow(req: RoleScopedRequest): string {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new ForbiddenException('Missing tenant context');
     return tenantId;
@@ -48,23 +48,26 @@ export class CounselingController {
   @Post('sessions')
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Schedule / record a counseling session' })
-  create(@Body() dto: CounselingCreateSessionDto, @Req() req: Request) {
+  create(
+    @Body() dto: CounselingCreateSessionDto,
+    @Req() req: RoleScopedRequest,
+  ) {
     const tenantId = this.tenantOrThrow(req);
     auditCounseling(this.auditService, req, 'CREATE', 'create');
-    return this.service.create(tenantId, dto);
+    return this.service.create(tenantId, req.organizationScope, dto);
   }
 
   @Get('sessions')
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'List counseling sessions (filterable)' })
   findAll(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query()
     query: CounselingSessionListQueryDto = new CounselingSessionListQueryDto(),
   ) {
     const tenantId = this.tenantOrThrow(req);
     auditCounseling(this.auditService, req, 'READ', 'list');
-    return this.service.findAll(tenantId, query);
+    return this.service.findAll(tenantId, req.organizationScope, query);
   }
 
   @Patch('sessions/:id')
@@ -74,7 +77,7 @@ export class CounselingController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: CounselingUpdateSessionDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = this.tenantOrThrow(req);
     auditCounseling(this.auditService, req, 'UPDATE', 'update', id);

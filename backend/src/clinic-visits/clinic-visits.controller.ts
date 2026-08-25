@@ -1,25 +1,7 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Patch,
-  Delete,
-  Body,
-  Param,
-  Query,
-  Req,
-  UseGuards,
-  ParseUUIDPipe,
-} from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBearerAuth,
-  ApiParam,
-  ApiQuery,
-  ApiOkResponse,
-} from '@nestjs/swagger';
+// prettier-ignore
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+// prettier-ignore
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
 import { ClinicVisitsService } from './clinic-visits.service';
 import { CreateClinicVisitDto } from './dto/create-clinic-visit.dto';
@@ -30,7 +12,7 @@ import {
   ListClinicVisitsQueryDto,
 } from './dto/list-clinic-visits-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -39,6 +21,11 @@ import {
 } from './clinic-visits-controller.helper';
 
 const CLINIC_ROLES = [UserRole.ADMIN, UserRole.NURSE, UserRole.PRINCIPAL];
+type ClinicRequest = Request & RoleScopedRequest;
+
+function clinicScope(req: ClinicRequest) {
+  return req.organizationScope ?? { tenantWide: false, organizationIds: [] };
+}
 
 @ApiTags('Clinic Visits')
 @ApiBearerAuth('supabase-jwt')
@@ -54,8 +41,13 @@ export class ClinicVisitsController {
   @Roles(...CLINIC_ROLES)
   @ApiOperation({ summary: 'Log a clinic visit' })
   @ApiResponse({ status: 201, description: 'Clinic visit created' })
-  create(@Body() dto: CreateClinicVisitDto, @Req() req: Request) {
-    return this.service.create(clinicTenantOrThrow(req), dto, req.user?.sub);
+  create(@Body() dto: CreateClinicVisitDto, @Req() req: ClinicRequest) {
+    return this.service.create(
+      clinicTenantOrThrow(req),
+      dto,
+      req.user?.sub,
+      clinicScope(req),
+    );
   }
 
   @Get()
@@ -65,10 +57,17 @@ export class ClinicVisitsController {
     description: 'Paginated list of clinic visits',
     type: ClinicVisitPageResponseDto,
   })
-  async findAll(@Req() req: Request, @Query() query: ListClinicVisitsQueryDto) {
+  async findAll(
+    @Req() req: ClinicRequest,
+    @Query() query: ListClinicVisitsQueryDto,
+  ) {
     const tenantId = clinicTenantOrThrow(req);
     await auditClinicRead(this.auditService, req, 'tenant-list');
-    const result = await this.service.findAll(tenantId, query);
+    const result = await this.service.findAll(
+      tenantId,
+      query,
+      clinicScope(req),
+    );
     return { success: true, data: result.data, meta: result.meta };
   }
 
@@ -79,7 +78,7 @@ export class ClinicVisitsController {
   @ApiQuery({ name: 'endDate', required: false })
   @ApiResponse({ status: 200, description: 'Statistics returned' })
   statistics(
-    @Req() req: Request,
+    @Req() req: ClinicRequest,
     @Query('startDate') startDate?: string,
     @Query('endDate') endDate?: string,
   ) {
@@ -87,6 +86,7 @@ export class ClinicVisitsController {
       clinicTenantOrThrow(req),
       startDate,
       endDate,
+      clinicScope(req),
     );
   }
 
@@ -100,12 +100,17 @@ export class ClinicVisitsController {
   })
   async findByStudent(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: Request,
+    @Req() req: ClinicRequest,
     @Query() query: ClinicVisitPaginationQueryDto,
   ) {
     const tenantId = clinicTenantOrThrow(req);
     await auditClinicRead(this.auditService, req, 'student-history', studentId);
-    const result = await this.service.findByStudent(tenantId, studentId, query);
+    const result = await this.service.findByStudent(
+      tenantId,
+      studentId,
+      query,
+      clinicScope(req),
+    );
     return { success: true, data: result.data, meta: result.meta };
   }
 
@@ -118,9 +123,14 @@ export class ClinicVisitsController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateClinicVisitDto,
-    @Req() req: Request,
+    @Req() req: ClinicRequest,
   ) {
-    return this.service.update(clinicTenantOrThrow(req), id, dto);
+    return this.service.update(
+      clinicTenantOrThrow(req),
+      id,
+      dto,
+      clinicScope(req),
+    );
   }
 
   @Delete(':id')
@@ -129,7 +139,7 @@ export class ClinicVisitsController {
   @ApiParam({ name: 'id', description: 'Clinic visit UUID' })
   @ApiResponse({ status: 200, description: 'Clinic visit deleted' })
   @ApiResponse({ status: 404, description: 'Not found' })
-  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.service.remove(clinicTenantOrThrow(req), id);
+  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: ClinicRequest) {
+    return this.service.remove(clinicTenantOrThrow(req), id, clinicScope(req));
   }
 }

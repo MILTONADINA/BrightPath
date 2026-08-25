@@ -31,6 +31,26 @@ describe('bulkEnrollWithAuth', () => {
       'year-1',
     );
 
-    expect(result).toEqual({ success: 1, failed: 1 });
+    expect(result).toEqual({
+      success: 1,
+      failed: 1,
+      outcomes: [
+        { requestedId: 'student-1', status: 'succeeded' },
+        { requestedId: 'student-2', status: 'failed', reason: 'Student was not enrolled' },
+      ],
+    });
+  });
+
+  it('fails closed when the response does not identify failed students', async () => {
+    mockPost.mockResolvedValueOnce({ data: [{ id: 'enrollment-1' }] } as never);
+
+    await expect(
+      bulkEnrollWithAuth(
+        ['student-1', 'student-2'],
+        'class-1',
+        'grade-1',
+        'year-1',
+      ),
+    ).rejects.toThrow('omitted per-student outcomes');
   });
 });

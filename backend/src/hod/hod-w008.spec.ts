@@ -48,7 +48,7 @@ const prisma = () => ({
     findMany: jest.fn(),
     create: jest.fn(),
   },
-  grades: { count: jest.fn() },
+  grades: { findMany: jest.fn() },
   announcements: { findMany: jest.fn() },
   announcement_department_recipients: { createMany: jest.fn() },
   user_roles: { findMany: jest.fn() },
@@ -62,6 +62,10 @@ const prisma = () => ({
  * audience contract; it is not evidence the recipient table is deployed.
  */
 describe('W008 HOD authorization and scoping', () => {
+  const HOD_ROWS = [{ role: 'hod', organization_id: null }];
+  const TEACHER_ROWS = [{ role: 'teacher', organization_id: null }];
+  const ADMIN_ROWS = [{ role: 'admin', organization_id: null }];
+
   it('admits TEACHER at both delegated verify endpoints', () => {
     const pendingRoles = Reflect.getMetadata(
       ROLES_KEY,
@@ -78,7 +82,17 @@ describe('W008 HOD authorization and scoping', () => {
   it('lets a teacher verify a non-empty grade set only for a live delegated department', async () => {
     const db = prisma();
     db.staff.findFirst.mockResolvedValue(null);
-    db.departments.findMany.mockResolvedValue([]);
+    db.departments.findFirst.mockResolvedValue({
+      id: 'dept-MATH',
+      name: 'Mathematics',
+      organization_id: null,
+      head_of_department_id: null,
+    });
+    db.departments.findMany.mockImplementation(({ where }) =>
+      Promise.resolve(
+        where.id?.in ? [{ id: 'dept-MATH', organization_id: null }] : [],
+      ),
+    );
     db.department_delegations.findMany.mockImplementation(({ where }) => {
       expect(where).toEqual(
         expect.objectContaining({
@@ -91,7 +105,9 @@ describe('W008 HOD authorization and scoping', () => {
       expect(where.AND).toHaveLength(2);
       return Promise.resolve([{ department_id: 'dept-MATH' }]);
     });
-    db.grades.count.mockResolvedValue(0);
+    db.grades.findMany.mockResolvedValue([
+      { id: 'grade-MATH-1', subjects: { department_id: 'dept-MATH' } },
+    ]);
 
     await assertCanVerifyGrades(
       db as never,
@@ -99,28 +115,39 @@ describe('W008 HOD authorization and scoping', () => {
       'tenant-A',
       'teacher-A',
       ['teacher'],
+      TEACHER_ROWS,
     );
 
-    expect(db.grades.count).toHaveBeenCalledWith({
-      where: {
-        deleted_at: null,
-        id: { in: ['grade-MATH-1'] },
-        tenant_id: 'tenant-A',
-        NOT: {
-          subjects: {
-            is: { department_id: { in: ['dept-MATH'] } },
-          },
+    expect(db.grades.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          deleted_at: null,
+          id: { in: ['grade-MATH-1'] },
+          tenant_id: 'tenant-A',
         },
-      },
-    });
+      }),
+    );
   });
 
   it('preserves direct HOD verification and rejects an unrelated teacher', async () => {
     const direct = prisma();
     direct.staff.findFirst.mockResolvedValue({ id: 'staff-HOD' });
-    direct.departments.findMany.mockResolvedValue([{ id: 'dept-SCIENCE' }]);
+    direct.departments.findFirst.mockResolvedValue({
+      id: 'dept-SCIENCE',
+      name: 'Science',
+      organization_id: null,
+      head_of_department_id: 'staff-HOD',
+    });
+    direct.departments.findMany.mockResolvedValue([
+      { id: 'dept-SCIENCE', organization_id: null },
+    ]);
     direct.department_delegations.findMany.mockResolvedValue([]);
-    direct.grades.count.mockResolvedValue(0);
+    direct.grades.findMany.mockResolvedValue([
+      {
+        id: 'grade-SCIENCE-1',
+        subjects: { department_id: 'dept-SCIENCE' },
+      },
+    ]);
     await expect(
       assertCanVerifyGrades(
         direct as never,
@@ -128,14 +155,27 @@ describe('W008 HOD authorization and scoping', () => {
         'tenant-A',
         'hod-A',
         ['hod'],
+        HOD_ROWS,
       ),
-    ).resolves.toBeUndefined();
-    expect(direct.grades.count).toHaveBeenCalledTimes(1);
+    ).resolves.toEqual(['dept-SCIENCE']);
+    expect(direct.grades.findMany).toHaveBeenCalledTimes(1);
 
     const unrelated = prisma();
     unrelated.staff.findFirst.mockResolvedValue(null);
     unrelated.departments.findMany.mockResolvedValue([]);
     unrelated.department_delegations.findMany.mockResolvedValue([]);
+    unrelated.departments.findFirst.mockResolvedValue({
+      id: 'dept-FOREIGN',
+      name: 'Foreign',
+      organization_id: null,
+      head_of_department_id: null,
+    });
+    unrelated.grades.findMany.mockResolvedValue([
+      {
+        id: 'grade-FOREIGN-1',
+        subjects: { department_id: 'dept-FOREIGN' },
+      },
+    ]);
     await expect(
       assertCanVerifyGrades(
         unrelated as never,
@@ -143,9 +183,10 @@ describe('W008 HOD authorization and scoping', () => {
         'tenant-A',
         'teacher-B',
         ['teacher'],
+        TEACHER_ROWS,
       ),
-    ).rejects.toThrow('You can only verify grades');
-    expect(unrelated.grades.count).not.toHaveBeenCalled();
+    ).rejects.toThrow('Missing delegated verify_grades permission');
+    expect(unrelated.grades.findMany).toHaveBeenCalledTimes(1);
   });
 
   it('INV-TRUTH-004: includes a directly headed department after 100 rows', async () => {
@@ -164,10 +205,11 @@ describe('W008 HOD authorization and scoping', () => {
       'tenant-A',
       'hod-A',
       'verify_grades',
+      HOD_ROWS,
     );
 
     expect(ids).toContain('dept-100');
-    expect(db.departments.findMany).toHaveBeenCalledTimes(2);
+    expect(db.departments.findMany).toHaveBeenCalledTimes(3);
   });
 
   it('INV-TRUTH-004: includes a live delegation after 100 rows', async () => {
@@ -180,12 +222,21 @@ describe('W008 HOD authorization and scoping', () => {
     db.department_delegations.findMany.mockImplementation((args) =>
       Promise.resolve(pageById(delegations, args)),
     );
+    db.departments.findMany.mockImplementation(({ where }) =>
+      Promise.resolve(
+        (where.id?.in ?? []).map((id: string) => ({
+          id,
+          organization_id: null,
+        })),
+      ),
+    );
 
     const ids = await findAuthorizedDepartmentIds(
       db as never,
       'tenant-A',
       'teacher-A',
       'verify_grades',
+      TEACHER_ROWS,
     );
 
     expect(ids).toContain('dept-100');
@@ -345,7 +396,11 @@ describe('W008 HOD authorization and scoping', () => {
     db.staff.findFirst.mockResolvedValue({ id: 'staff-HOD' });
     db.departments.findFirst
       .mockResolvedValueOnce({ head_of_department_id: 'staff-HOD' })
-      .mockResolvedValueOnce({ id: 'dept-MATH', name: 'Mathematics' });
+      .mockResolvedValueOnce({
+        id: 'dept-MATH',
+        name: 'Mathematics',
+        organization_id: 'school-MATH',
+      });
     const tx = {
       $queryRaw: jest
         .fn()
@@ -372,12 +427,13 @@ describe('W008 HOD authorization and scoping', () => {
         content: 'Only Mathematics',
         targetAudience: 'all',
       },
-      { userId: 'hod-A', roles: ['hod'] },
+      { userId: 'hod-A', roles: ['hod'], roleRows: HOD_ROWS },
     );
 
     expect(tx.announcements.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         department_id: 'dept-MATH',
+        organization_id: 'school-MATH',
         title: 'Tagged Math Notice',
       }),
     });
@@ -395,17 +451,51 @@ describe('W008 HOD authorization and scoping', () => {
     );
   });
 
+  it('refuses to create a department announcement with no school owner', async () => {
+    const db = prisma();
+    db.staff.findFirst.mockResolvedValue({ id: 'staff-HOD' });
+    db.departments.findFirst
+      .mockResolvedValueOnce({ head_of_department_id: 'staff-HOD' })
+      .mockResolvedValueOnce({
+        id: 'dept-MATH',
+        name: 'Mathematics',
+        organization_id: null,
+      });
+
+    await expect(
+      createDepartmentAnnouncement(
+        db as never,
+        {
+          tenantId: 'tenant-A',
+          departmentId: 'dept-MATH',
+          authorId: 'hod-A',
+          title: 'Unowned',
+          content: 'Must not publish',
+          targetAudience: 'all',
+        },
+        { userId: 'hod-A', roles: ['hod'], roleRows: HOD_ROWS },
+      ),
+    ).rejects.toThrow('organization ownership cannot be established');
+    expect(db.$transaction).not.toHaveBeenCalled();
+  });
+
   it('scopes HOD history by department and ordinary readers by materialized recipient [PENDING MIGRATION — NOT DEPLOYED: announcement_department_recipients]', async () => {
     const db = prisma();
     db.announcements.findMany.mockResolvedValue([
       { id: 'announcement-MATH', department_id: 'dept-MATH' },
     ]);
+    db.departments.findFirst.mockResolvedValue({
+      id: 'dept-MATH',
+      name: 'Mathematics',
+      organization_id: null,
+      head_of_department_id: null,
+    });
     const rows = await listDepartmentAnnouncements(
       db as never,
       'dept-MATH',
       'hod-A',
       'tenant-A',
-      { userId: 'admin-A', roles: ['admin'] },
+      { userId: 'admin-A', roles: ['admin'], roleRows: ADMIN_ROWS },
     );
     expect(rows).toHaveLength(1);
     expect(db.announcements.findMany).toHaveBeenCalledWith(
@@ -451,11 +541,15 @@ describe('W008 HOD authorization and scoping', () => {
           : [],
       ),
     );
+    db.departments.findMany.mockResolvedValue([
+      { id: 'dept-VERIFY', organization_id: null },
+    ]);
     const ids = await findAuthorizedDepartmentIds(
       db as never,
       'tenant-A',
       'teacher-A',
       'verify_grades',
+      TEACHER_ROWS,
     );
     expect(ids).toEqual(['dept-VERIFY']);
   });

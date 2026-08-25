@@ -1,5 +1,11 @@
 import * as ExcelJS from 'exceljs';
 import { neutralizeSpreadsheetValue } from '../export/spreadsheet-injection.util';
+import {
+  isSupportedCurrencyCode,
+  normalizeCurrencyCode,
+} from '../common/iso-currency';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
 
 /**
  * The Invoices and Payments sheets of GET /finance/reports/export.
@@ -23,9 +29,15 @@ function amountCell(value: unknown): number {
 }
 
 export function exportRowCurrency(value: unknown): string {
-  if (typeof value !== 'string') return LEGACY_EXPORT_CURRENCY;
-  const code = value.trim().toUpperCase();
-  return /^[A-Z]{3}$/.test(code) ? code : LEGACY_EXPORT_CURRENCY;
+  if (value === null || value === undefined) return LEGACY_EXPORT_CURRENCY;
+  if (typeof value === 'string' && isSupportedCurrencyCode(value)) {
+    return normalizeCurrencyCode(value);
+  }
+  throw new DomainException(
+    ErrorCode.VALIDATION_FIELD_INVALID,
+    'Finance export row has an unsupported stored currency',
+    { field: 'currency', value },
+  );
 }
 
 export interface ExportInvoiceRow {

@@ -14,6 +14,12 @@ import {
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import type { IdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
 import {
+  decimalMinorUnits,
+  type DecimalMoneyString,
+  positiveWholeProviderUnits,
+  type ProviderInteger,
+} from "../_shared/exact-money.ts";
+import {
   requireExactSubscriptionReservationWrite,
   reserveSubscriptionCollection,
   type SubscriptionCollectionInsert,
@@ -38,18 +44,21 @@ const INVOICE = "invoice-f1264";
 Deno.test("computeOutstandingBalance mirrors the initiators' 2dp formula", () => {
   // @db.Decimal columns arrive as JSON strings; distinct tagged values so a
   // wrong-source amount cannot coincidentally match.
-  assertEquals(computeOutstandingBalance("480.50", []), 480.5);
+  assertEquals(computeOutstandingBalance("480.50", []), "480.50");
   assertEquals(
     computeOutstandingBalance("480.50", [{ amount: "130.25" }]),
-    350.25,
+    "350.25",
   );
   assertEquals(
-    computeOutstandingBalance(480.5, [{ amount: 130.25 }, { amount: 350.25 }]),
-    0,
+    computeOutstandingBalance("480.50", [
+      { amount: "130.25" },
+      { amount: "350.25" },
+    ]),
+    "0.00",
   );
   // Null/undefined coverage must NOT be read as "nothing paid yet" by callers;
   // the revalidation treats an unreadable list as unverifiable (below).
-  assertEquals(computeOutstandingBalance("480.50", null), 480.5);
+  assertEquals(computeOutstandingBalance("480.50", null), "480.50");
 });
 
 // --------------------------------------------------------------------------
@@ -59,11 +68,11 @@ Deno.test("computeOutstandingBalance mirrors the initiators' 2dp formula", () =>
 function readers(options: {
   invoice?: {
     status?: string | null;
-    total_amount?: string | number | null;
+    total_amount?: DecimalMoneyString | null;
     currency?: string | null;
   };
   invoiceError?: { message: string } | null;
-  completed?: Array<{ amount: number | string }> | null;
+  completed?: Array<{ amount: DecimalMoneyString }> | null;
   completedError?: { message: string } | null;
 }) {
   return {
@@ -87,19 +96,19 @@ function readers(options: {
 
 Deno.test("PRESERVATION: an untouched invoice keeps its reserved balance", async () => {
   const result = await revalidateReservedOutstanding({
-    expectedOutstanding: 350.25,
+    expectedOutstanding: "350.25",
     ...readers({
       invoice: { status: "sent", total_amount: "480.50", currency: "KES" },
       completed: [{ amount: "130.25" }],
     }),
   });
-  assertEquals(result, { outcome: "unchanged", outstanding: 350.25 });
+  assertEquals(result, { outcome: "unchanged", outstanding: "350.25" });
 });
 
 Deno.test("REGRESSION: an invoice that turned terminal during the window is settled", async () => {
   for (const status of ["paid", "PAID", "cancelled", "void", "refunded"]) {
     const result = await revalidateReservedOutstanding({
-      expectedOutstanding: 480.5,
+      expectedOutstanding: "480.50",
       ...readers({
         // The settlement RPC flips the pending row to completed AND the invoice
         // to paid, so the coverage read may lag behind the status read.
@@ -113,7 +122,7 @@ Deno.test("REGRESSION: an invoice that turned terminal during the window is sett
 
 Deno.test("REGRESSION: coverage that caught up with the total is settled", async () => {
   const result = await revalidateReservedOutstanding({
-    expectedOutstanding: 480.5,
+    expectedOutstanding: "480.50",
     ...readers({
       invoice: { status: "sent", total_amount: "480.50", currency: "KES" },
       completed: [{ amount: "480.50" }],
@@ -124,7 +133,7 @@ Deno.test("REGRESSION: coverage that caught up with the total is settled", async
 
 Deno.test("REGRESSION: a partial settlement during the window reports changed", async () => {
   const result = await revalidateReservedOutstanding({
-    expectedOutstanding: 480.5,
+    expectedOutstanding: "480.50",
     ...readers({
       invoice: { status: "partial", total_amount: "480.50", currency: "KES" },
       completed: [{ amount: "130.25" }],
@@ -132,9 +141,9 @@ Deno.test("REGRESSION: a partial settlement during the window reports changed", 
   });
   assertEquals(result, {
     outcome: "changed",
-    outstanding: 350.25,
+    outstanding: "350.25",
     reason:
-      "outstanding balance moved from 480.5 to 350.25 while the collection was being prepared",
+      "outstanding balance moved from 480.50 to 350.25 while the collection was being prepared",
   });
 });
 
@@ -143,7 +152,7 @@ Deno.test("REGRESSION: an invoice re-denominated during the window is not charge
   // the dispatched amount carries a hardcoded provider currency.
   for (const currency of ["USD", null, "", "UGX"]) {
     const result = await revalidateReservedOutstanding({
-      expectedOutstanding: 480.5,
+      expectedOutstanding: "480.50",
       ...readers({
         invoice: { status: "sent", total_amount: "480.50", currency },
         completed: [],
@@ -159,13 +168,13 @@ Deno.test("REGRESSION: an invoice re-denominated during the window is not charge
 
 Deno.test("an outage is never rendered as a payable balance (fail closed)", async () => {
   const invoiceOutage = await revalidateReservedOutstanding({
-    expectedOutstanding: 480.5,
+    expectedOutstanding: "480.50",
     ...readers({ invoiceError: { message: "invoice read exploded" } }),
   });
   assertEquals(invoiceOutage.outcome, "unverifiable");
 
   const coverageOutage = await revalidateReservedOutstanding({
-    expectedOutstanding: 480.5,
+    expectedOutstanding: "480.50",
     ...readers({
       invoice: { status: "sent", total_amount: "480.50", currency: "KES" },
       completedError: { message: "coverage read exploded" },
@@ -174,13 +183,13 @@ Deno.test("an outage is never rendered as a payable balance (fail closed)", asyn
   assertEquals(coverageOutage.outcome, "unverifiable");
 
   const vanished = await revalidateReservedOutstanding({
-    expectedOutstanding: 480.5,
+    expectedOutstanding: "480.50",
     ...readers({ invoice: undefined, completed: [] }),
   });
   assertEquals(vanished.outcome, "unverifiable");
 
   const unreadableCoverage = await revalidateReservedOutstanding({
-    expectedOutstanding: 480.5,
+    expectedOutstanding: "480.50",
     ...readers({
       invoice: { status: "sent", total_amount: "480.50", currency: "KES" },
       completed: null,
@@ -189,7 +198,7 @@ Deno.test("an outage is never rendered as a payable balance (fail closed)", asyn
   assertEquals(unreadableCoverage.outcome, "unverifiable");
 
   const nonNumeric = await revalidateReservedOutstanding({
-    expectedOutstanding: 480.5,
+    expectedOutstanding: "480.50",
     ...readers({
       invoice: {
         status: "sent",
@@ -220,7 +229,7 @@ Deno.test("abort outcomes map to the functions' existing response codes", () => 
   assertEquals(
     reservationRevalidationFailure({
       outcome: "changed",
-      outstanding: 350.25,
+      outstanding: "350.25",
       reason: "r",
     }),
     {
@@ -258,7 +267,7 @@ Deno.test("abort outcomes map to the functions' existing response codes", () => 
   );
   assertThrows(() =>
     reservationRevalidationFailure(
-      { outcome: "unchanged", outstanding: 1 } as OutstandingRevalidation,
+      { outcome: "unchanged", outstanding: "1.00" } as OutstandingRevalidation,
     )
   );
 });
@@ -271,7 +280,7 @@ interface PaymentRow {
   id: string;
   tenant_id: string;
   invoice_id: string;
-  amount: number | string;
+  amount: DecimalMoneyString;
   currency: string;
   payment_method: string;
   payment_reference: string;
@@ -414,7 +423,7 @@ class MemoryBilling {
 interface InitiatorOutcome {
   status: number;
   code?: string;
-  dispatched: Array<{ amount: number; currency: string }>;
+  dispatched: Array<{ amount: ProviderInteger; currency: string }>;
 }
 
 /**
@@ -428,7 +437,7 @@ async function runInitiator(
   options: { settleDuringWindow?: () => void; lockStore?: MemoryLockStore } =
     {},
 ): Promise<InitiatorOutcome> {
-  const dispatched: Array<{ amount: number; currency: string }> = [];
+  const dispatched: Array<{ amount: ProviderInteger; currency: string }> = [];
 
   const invoiceRead = await db.readInvoice();
   if (isTerminalInvoiceStatus(invoiceRead.data.status)) {
@@ -439,13 +448,15 @@ async function runInitiator(
     invoiceRead.data.total_amount,
     coverage.data,
   );
-  if (amount <= 0) {
+  const amountMinor = amount === null ? null : decimalMinorUnits(amount);
+  if (amountMinor === null || amountMinor <= 0n) {
     return { status: 409, code: "INVOICE_NOT_PAYABLE", dispatched };
   }
   if (!isMpesaSupportedCurrency(invoiceRead.data.currency)) {
     return { status: 400, code: "CURRENCY_NOT_SUPPORTED", dispatched };
   }
-  if (!isWholeKesAmount(amount)) {
+  const providerAmount = positiveWholeProviderUnits(amount);
+  if (providerAmount === null || !isWholeKesAmount(providerAmount)) {
     return { status: 400, code: "WHOLE_KES_REQUIRED", dispatched };
   }
 
@@ -482,7 +493,7 @@ async function runInitiator(
     return { status: failure.status, code: failure.body.code, dispatched };
   }
 
-  dispatched.push({ amount, currency: "KES" });
+  dispatched.push({ amount: providerAmount, currency: "KES" });
   return { status: 200, dispatched };
 }
 
@@ -555,7 +566,7 @@ Deno.test("PRESERVATION: an undisturbed invoice still charges the outstanding ba
     pending.length === 1,
     "the reservation stays pending for the callback",
   );
-  assertEquals(pending[0].amount, 481);
+  assertEquals(pending[0].amount, "481.00");
 });
 
 Deno.test("REGRESSION: a fractional KES balance is rejected without rounding or reserving", async () => {
@@ -622,7 +633,7 @@ Deno.test("initiate-mpesa-payment revalidates after reserving and before the STK
     "revalidation must run BEFORE the live STK push",
   );
   assert(
-    src.includes("expectedOutstanding: amount"),
+    src.includes("expectedOutstanding: outstandingAmount"),
     "the reserved outstanding balance must be the compared expectation",
   );
   assert(

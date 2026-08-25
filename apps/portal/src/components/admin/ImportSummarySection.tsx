@@ -8,18 +8,7 @@ import DescriptionIcon from "@mui/icons-material/Description";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { Box } from "@mui/material";
-
-interface ImportDetails {
-  file_name: string;
-  entity_type: string;
-  status: string | null;
-  created_at: string | null;
-  completed_at: string | null;
-  total_records: number | null;
-  processed_records: number | null;
-  failed_records: number | null;
-  file_size: number | null;
-}
+import type { ImportDetails } from "@/lib/api/imports";
 
 interface ImportSummarySectionProps {
   importDetails: ImportDetails;

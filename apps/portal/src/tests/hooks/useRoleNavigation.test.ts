@@ -187,7 +187,24 @@ describe('useRoleNavigation', () => {
       expect(labels).toContain('Feature Flags');
       expect(labels).toContain('Deployments');
       expect(labels).toContain('Audit Logs');
-      expect(labels).toContain('Payment Settings');
+      expect(labels).not.toContain('Payment Settings');
+    });
+  });
+
+  describe('vendor navigation', () => {
+    it('keeps the vendor on its registered, capability-owned workflow', () => {
+      accessibleRoutes = ['/vendor'];
+      mockHomeRoute = '/vendor/dashboard';
+
+      const { result } = renderHook(() => useRoleNavigation());
+
+      expect(result.current.homeRoute).toBe('/vendor/dashboard');
+      expect(result.current.navigationItems).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ label: 'Vendor', href: '/vendor/dashboard' }),
+          expect.objectContaining({ label: 'Transfer Requests', href: '/vendor/transfer-requests' }),
+        ]),
+      );
     });
   });
 

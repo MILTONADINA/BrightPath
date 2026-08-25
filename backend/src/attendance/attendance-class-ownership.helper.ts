@@ -1,5 +1,12 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  resolveActorRoleRows,
+  roleRowsAuthorizingCapabilities,
+  rolesEffectiveInOrganization,
+} from '../common/organization-scope.helper';
+import { normalizeRole } from '../auth/app-roles';
+import { ATTENDANCE_WRITE_ROLES } from './attendance-access';
 
 // Roles allowed to mark ANY class's attendance in the tenant. A plain teacher
 // may only mark a class they are assigned to (mirrors GradesOwnershipService).
@@ -14,6 +21,8 @@ const PRIVILEGED_ATTENDANCE_ROLES = [
   'school_admin',
   'principal',
   'owner',
+  'org_admin',
+  'platform_admin',
 ];
 
 /**
@@ -29,23 +38,51 @@ export async function assertCanMarkClass(
   tenantId: string,
   roles?: string[],
 ): Promise<void> {
-  if ((roles ?? []).some((r) => PRIVILEGED_ATTENDANCE_ROLES.includes(r))) {
+  // Internal reconciliation callers may already hold a database transaction;
+  // every HTTP route supplies a caller id and therefore takes the scoped path.
+  if (!userId) return;
+  const assignedClass = await prisma.classes.findFirst({
+    where: { id: classId, tenant_id: tenantId },
+    select: { class_teacher_id: true, organization_id: true },
+  });
+  if (!assignedClass) {
+    throw new ForbiddenException('Attendance class scope cannot be resolved');
+  }
+  const requested = new Set(
+    (roles ?? [])
+      .map((role) => normalizeRole(role))
+      .filter((role): role is NonNullable<typeof role> => role !== null),
+  );
+  const effectiveRoles = rolesEffectiveInOrganization(
+    roleRowsAuthorizingCapabilities(
+      await resolveActorRoleRows(prisma, tenantId, userId),
+      [...ATTENDANCE_WRITE_ROLES, ...PRIVILEGED_ATTENDANCE_ROLES],
+    ),
+    assignedClass.organization_id,
+  )
+    .map((role) => normalizeRole(role))
+    .filter(
+      (role): role is NonNullable<typeof role> =>
+        role !== null && (requested.size === 0 || requested.has(role)),
+    );
+  if (
+    effectiveRoles.some((role) => PRIVILEGED_ATTENDANCE_ROLES.includes(role))
+  ) {
     return;
   }
-  const [staff, assignedClass] = await Promise.all([
-    prisma.staff.findFirst({
-      where: {
-        tenant_id: tenantId,
-        deleted_at: null,
-        OR: [{ user_id: userId }, { profile_id: userId }],
-      },
-      select: { id: true },
-    }),
-    prisma.classes.findFirst({
-      where: { id: classId, tenant_id: tenantId },
-      select: { class_teacher_id: true },
-    }),
-  ]);
+  if (effectiveRoles.length === 0) {
+    throw new ForbiddenException(
+      'No role row authorizes attendance in this school',
+    );
+  }
+  const staff = await prisma.staff.findFirst({
+    where: {
+      tenant_id: tenantId,
+      deleted_at: null,
+      OR: [{ user_id: userId }, { profile_id: userId }],
+    },
+    select: { id: true },
+  });
   if (staff && assignedClass?.class_teacher_id === staff.id) {
     return;
   }

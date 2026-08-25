@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "clause": "INV-CONC-005",
+  "inventory_sha256": "f1392b63bc7da1a5b085b090241a7455bb8a35e3878615567c03dfc405fcc943",
+  "note": "Per-surface source and call corpora are independently floored; exact source-bound unchecked identities may only decrease. A call floor may contract only through the guarded --update derivation after a zero-debt, known-inventory scan. The portal 108-to-106 contraction records two status-specific direct auth.signOut calls in useProfileManager.ts centralized through signOutUser.",
+  "surfaces": {
+    "portal": {
+      "minimum_source_files": 2878,
+      "minimum_call_sites": 106,
+      "unchecked_sites": []
+    },
+    "marketing": {
+      "minimum_source_files": 22,
+      "minimum_call_sites": 0,
+      "unchecked_sites": []
+    }
+  }
+}

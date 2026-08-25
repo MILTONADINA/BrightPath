@@ -26,8 +26,8 @@ void main() {
       await db.close();
     });
 
-    test('schemaVersion is 3', () {
-      expect(db.schemaVersion, 3);
+    test('schemaVersion is 4', () {
+      expect(db.schemaVersion, 4);
     });
 
     test('opens without throwing', () async {
@@ -38,7 +38,7 @@ void main() {
       expect(count.read<int>('c'), 0);
     });
 
-    test('all eight tables exist after opening', () async {
+    test('all nine tables exist after opening', () async {
       const tables = [
         'cached_students',
         'cached_classes',
@@ -48,6 +48,7 @@ void main() {
         'cached_messages',
         'cached_clinic_visits',
         'sync_operations',
+        'sync_queue_mutexes',
       ];
 
       for (final table in tables) {
@@ -192,6 +193,13 @@ void main() {
           )
           .getSingleOrNull();
       expect(classTable, isNotNull);
+      final queueMutexTable = await migrated
+          .customSelect(
+            'SELECT name FROM sqlite_master '
+            "WHERE type='table' AND name='sync_queue_mutexes'",
+          )
+          .getSingleOrNull();
+      expect(queueMutexTable, isNotNull);
     });
   });
 }

@@ -24,7 +24,7 @@ describe('canonical activities authorization profile', () => {
     ActivitiesSportsController.prototype.updateSportsEvent,
   ];
 
-  it.each([UserRole.GAMES_MASTER, UserRole.SENIOR_MASTER])(
+  it.each([UserRole.GAMES_MASTER, UserRole.SENIOR_MASTER, UserRole.PATRON])(
     'grants %s every core handler while preserving the established operators',
     (role) => {
       expect(coreHandlers).not.toHaveLength(0);

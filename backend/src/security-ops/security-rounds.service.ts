@@ -6,6 +6,12 @@ import {
   tenantDayStartUtc,
 } from '../common/tenant-timezone.util';
 import { assertRoundOwnership } from './security-round-ownership.guard';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  assertSecurityPrincipalInScope,
+  listRoundsInScope,
+  listTodayRoundsInScope,
+} from './security-record-scope.helper';
 
 const TODAY_PREVIEW_LIMIT = 200;
 
@@ -31,8 +37,14 @@ export class SecurityRoundsService {
     return user.tenant_id;
   }
 
-  async create(data: CreateSecurityRoundDto, userId: string, roles?: string[]) {
+  async create(
+    data: CreateSecurityRoundDto,
+    userId: string,
+    roles?: string[],
+    scope?: ActorOrganizationScope,
+  ) {
     const tenantId = await this.getUserTenant(userId);
+    await assertSecurityPrincipalInScope(this.prisma, tenantId, userId, scope);
 
     const payload = {
       checkpoint: data.checkpoint,
@@ -48,6 +60,12 @@ export class SecurityRoundsService {
       where: { id: data.id, tenant_id: tenantId },
     });
     if (existing) {
+      await assertSecurityPrincipalInScope(
+        this.prisma,
+        tenantId,
+        existing.officer_id,
+        scope,
+      );
       assertRoundOwnership(existing, userId, roles);
       return existing;
     }
@@ -66,24 +84,18 @@ export class SecurityRoundsService {
     }
   }
 
-  async list(userId: string, query: RoundQueryDto) {
+  async list(
+    userId: string,
+    query: RoundQueryDto,
+    scope?: ActorOrganizationScope,
+  ) {
     const tenantId = await this.getUserTenant(userId);
     const page = query.page ?? 1;
     const limit = query.limit ?? 25;
-    const where = { tenant_id: tenantId };
-    const [data, total] = await Promise.all([
-      this.prisma.security_rounds.findMany({
-        where,
-        orderBy: [{ round_time: 'desc' }, { id: 'desc' }],
-        skip: (page - 1) * limit,
-        take: limit,
-      }),
-      this.prisma.security_rounds.count({ where }),
-    ]);
-    return { data, meta: { total, page, limit } };
+    return listRoundsInScope(this.prisma, tenantId, scope, page, limit);
   }
 
-  async today(userId: string) {
+  async today(userId: string, scope?: ActorOrganizationScope) {
     const tenantId = await this.getUserTenant(userId);
     // R75: round_time is Timestamptz; bound "today" at the tenant-local day
     // start (server is UTC on Vercel), so an EAT tenant near midnight doesn't
@@ -91,25 +103,13 @@ export class SecurityRoundsService {
     const tz = await resolveTenantTimezone(this.prisma, tenantId);
     const now = new Date();
     const start = tenantDayStartUtc(tz, now);
-    const where = {
-      tenant_id: tenantId,
-      round_time: { gte: start, lte: now },
-    };
-    const [data, total] = await Promise.all([
-      this.prisma.security_rounds.findMany({
-        where,
-        orderBy: [{ round_time: 'desc' }, { id: 'desc' }],
-        take: TODAY_PREVIEW_LIMIT,
-      }),
-      this.prisma.security_rounds.count({ where }),
-    ]);
-    return {
-      data,
-      meta: {
-        total,
-        limit: TODAY_PREVIEW_LIMIT,
-        hasMore: total > data.length,
-      },
-    };
+    return listTodayRoundsInScope(
+      this.prisma,
+      tenantId,
+      scope,
+      start,
+      now,
+      TODAY_PREVIEW_LIMIT,
+    );
   }
 }

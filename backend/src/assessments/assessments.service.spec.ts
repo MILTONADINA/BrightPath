@@ -41,11 +41,20 @@ describe('AssessmentsService', () => {
     class_sections: {
       findFirst: jest.fn(),
     },
+    classes: {
+      findFirst: jest.fn(),
+    },
+    user_roles: {
+      findMany: jest.fn(),
+    },
     terms: {
       findFirst: jest.fn(),
     },
-    class_subjects: {
+    courses: {
       findFirst: jest.fn(),
+    },
+    class_subjects: {
+      findMany: jest.fn(),
     },
     // R75 follow-up: generic verified/released transitions dept-bind an HOD
     // caller via assertHodDepartmentAuthority — these back that guard.
@@ -61,35 +70,59 @@ describe('AssessmentsService', () => {
     departments: {
       findMany: jest.fn(),
     },
-    staff_subject_assignments: {
-      findMany: jest.fn(),
-    },
-    staff_departments: {
-      findMany: jest.fn(),
-    },
     trade_departments: {
       findMany: jest.fn(),
     },
   };
 
+  const effectiveAssignment = (
+    id: string,
+    parentClassId = 'cls-1',
+    subjectId = 'subj-1',
+  ) => ({
+    id,
+    class_section_id: `${parentClassId}-section`,
+    subject_id: subjectId,
+    class_sections: {
+      id: `${parentClassId}-section`,
+      class_id: parentClassId,
+      name: 'A',
+      class_teacher_id: null,
+      grade_levels: null,
+      programs: null,
+      classes: {
+        organization_id: 'school-1',
+        class_teacher_id: null,
+      },
+      _count: { student_enrollments: 0 },
+    },
+    subjects: {
+      id: subjectId,
+      name: subjectId,
+      code: subjectId,
+      category: null,
+    },
+  });
+
   // Arm the HOD dept guard's queries: caller heads dept-sci, and the
-  // assessment's subject maps (teacher -> staff_departments) into `subjectDept`.
+  // assessment subject's canonical department is `subjectDept`.
   const armHodDeptGuard = (subjectDept = 'dept-sci') => {
     mockPrisma.tenants.findUnique.mockResolvedValue({
       timezone: 'Africa/Nairobi',
     });
     mockPrisma.hod_assignments.findMany.mockResolvedValue([
-      { department_id: 'dept-sci' },
+      {
+        id: 'headship-1',
+        department_id: 'dept-sci',
+        created_at: new Date('2026-08-01T00:00:00.000Z'),
+      },
     ]);
     mockPrisma.staff.findFirst.mockResolvedValue(null);
     mockPrisma.departments.findMany.mockResolvedValue([]);
-    mockPrisma.staff_subject_assignments.findMany.mockResolvedValue([
-      { staff_id: 'st-1' },
-    ]);
-    mockPrisma.staff_departments.findMany.mockResolvedValue([
-      { department_id: subjectDept },
-    ]);
     mockPrisma.trade_departments.findMany.mockResolvedValue([]);
+    mockPrisma.subjects.findFirst.mockResolvedValue({
+      department_id: subjectDept,
+    });
   };
 
   // Re-arm the tenant-guard happy path before each test: caller resolves to
@@ -105,9 +138,27 @@ describe('AssessmentsService', () => {
     mockPrisma.class_sections.findFirst.mockImplementation((args: any) =>
       Promise.resolve(args?.where?.id ? { class_id: args.where.id } : null),
     );
+    mockPrisma.classes.findFirst.mockImplementation((args: any) =>
+      Promise.resolve(args?.where?.id ? { organization_id: 'school-1' } : null),
+    );
+    mockPrisma.user_roles.findMany.mockResolvedValue(
+      [
+        'admin',
+        'teacher',
+        'class_teacher',
+        'hod',
+        'hod_tvet',
+        'principal',
+        'deputy_principal',
+        'exam_officer',
+      ].map((role) => ({ role, organization_id: null })),
+    );
     mockPrisma.terms.findFirst.mockImplementation(ownEcho);
+    mockPrisma.courses.findFirst.mockImplementation(ownEcho);
+    mockPrisma.tenants.findUnique.mockResolvedValue({ timezone: 'UTC' });
     // Idempotency dedup: no duplicate assessment in the happy path → create.
     mockPrisma.assessments.findFirst.mockResolvedValue(null);
+    mockPrisma.class_subjects.findMany.mockResolvedValue([]);
   };
 
   beforeEach(async () => {
@@ -323,7 +374,9 @@ describe('AssessmentsService', () => {
       class_section_id: 'cls-1',
       subject_id: 'subj-1',
     });
-    mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
+    mockPrisma.class_subjects.findMany.mockResolvedValue([
+      effectiveAssignment('cs-1'),
+    ]);
     await expect(
       service.update('a1', tenantId, { status: 'released' } as any, {
         userId: 'teacher-x',
@@ -547,7 +600,7 @@ describe('AssessmentsService', () => {
 
     it('update forbids a teacher not assigned to the class/subject (no write)', async () => {
       mockPrisma.assessments.findFirst.mockResolvedValue(draft);
-      mockPrisma.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrisma.class_subjects.findMany.mockResolvedValue([]);
       await expect(
         service.update('a1', tenantId, { name: 'X' } as any, {
           userId: 'teacher-x',
@@ -559,7 +612,9 @@ describe('AssessmentsService', () => {
 
     it('update succeeds for the assigned teacher', async () => {
       mockPrisma.assessments.findFirst.mockResolvedValue(draft);
-      mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
+      mockPrisma.class_subjects.findMany.mockResolvedValue([
+        effectiveAssignment('cs-1'),
+      ]);
       mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
       await service.update('a1', tenantId, { name: 'X' } as any, {
         userId: 'teacher-x',
@@ -568,15 +623,14 @@ describe('AssessmentsService', () => {
       // assessments.class_section_id holds a classes.id (parent class); the
       // guard joins class_subjects -> class_sections and filters class_id, so a
       // teacher on any section of that class+subject is authorized.
-      expect(mockPrisma.class_subjects.findFirst).toHaveBeenCalledWith({
-        where: {
-          tenant_id: tenantId,
-          subject_id: 'subj-1',
-          teacher_id: 'teacher-x',
-          class_sections: { class_id: 'cls-1' },
-        },
-        select: { id: true },
-      });
+      expect(mockPrisma.class_subjects.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: tenantId,
+            teacher_id: 'teacher-x',
+          }),
+        }),
+      );
       expect(mockPrisma.assessments.update).toHaveBeenCalled();
     });
 
@@ -585,9 +639,9 @@ describe('AssessmentsService', () => {
       mockPrisma.class_sections.findFirst.mockResolvedValue({
         class_id: 'target-parent-class',
       });
-      mockPrisma.class_subjects.findFirst
-        .mockResolvedValueOnce({ id: 'old-pair-assignment' })
-        .mockResolvedValueOnce(null);
+      mockPrisma.class_subjects.findMany
+        .mockResolvedValueOnce([effectiveAssignment('old-pair-assignment')])
+        .mockResolvedValueOnce([]);
       mockPrisma.assessments.update.mockResolvedValue({ id: 'a1' });
 
       await expect(
@@ -602,14 +656,10 @@ describe('AssessmentsService', () => {
         ),
       ).rejects.toThrow('You can only modify an assessment');
 
-      expect(mockPrisma.class_subjects.findFirst).toHaveBeenCalledTimes(2);
-      expect(
-        mockPrisma.class_subjects.findFirst.mock.calls[1][0].where,
-      ).toEqual(
+      expect(mockPrisma.class_subjects.findMany).toHaveBeenCalledTimes(2);
+      expect(mockPrisma.class_subjects.findMany.mock.calls[1][0].where).toEqual(
         expect.objectContaining({
-          subject_id: 'untaught-subject',
           teacher_id: 'teacher-x',
-          class_sections: { class_id: 'target-parent-class' },
         }),
       );
       expect(mockPrisma.assessments.update).not.toHaveBeenCalled();
@@ -620,9 +670,15 @@ describe('AssessmentsService', () => {
       mockPrisma.class_sections.findFirst.mockResolvedValue({
         class_id: 'target-parent-class',
       });
-      mockPrisma.class_subjects.findFirst
-        .mockResolvedValueOnce({ id: 'old-pair-assignment' })
-        .mockResolvedValueOnce({ id: 'target-pair-assignment' });
+      mockPrisma.class_subjects.findMany
+        .mockResolvedValueOnce([effectiveAssignment('old-pair-assignment')])
+        .mockResolvedValueOnce([
+          effectiveAssignment(
+            'target-pair-assignment',
+            'target-parent-class',
+            'taught-subject',
+          ),
+        ]);
       mockPrisma.assessments.update.mockResolvedValue({
         id: 'a1',
         subject_id: 'taught-subject',
@@ -680,13 +736,13 @@ describe('AssessmentsService', () => {
         userId: 'admin-user',
         roles: ['admin'],
       });
-      expect(mockPrisma.class_subjects.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.class_subjects.findMany).not.toHaveBeenCalled();
       expect(mockPrisma.assessments.update).toHaveBeenCalled();
     });
 
     it('delete forbids an unassigned teacher (no write)', async () => {
       mockPrisma.assessments.findFirst.mockResolvedValue(draft);
-      mockPrisma.class_subjects.findFirst.mockResolvedValue(null);
+      mockPrisma.class_subjects.findMany.mockResolvedValue([]);
       await expect(
         service.delete('a1', tenantId, {
           userId: 'teacher-x',
@@ -699,7 +755,9 @@ describe('AssessmentsService', () => {
 
     it('delete succeeds for the assigned teacher with no grades', async () => {
       mockPrisma.assessments.findFirst.mockResolvedValue(draft);
-      mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-1' });
+      mockPrisma.class_subjects.findMany.mockResolvedValue([
+        effectiveAssignment('cs-1'),
+      ]);
       mockPrisma.grades.count.mockResolvedValue(0);
       mockPrisma.assessments.deleteMany.mockResolvedValue({ count: 1 });
       await service.delete('a1', tenantId, {
@@ -722,7 +780,7 @@ describe('AssessmentsService', () => {
           roles: ['teacher'],
         }),
       ).rejects.toThrow('You can only modify an assessment');
-      expect(mockPrisma.class_subjects.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.class_subjects.findMany).not.toHaveBeenCalled();
     });
   });
 
@@ -734,7 +792,7 @@ describe('AssessmentsService', () => {
     mockPrisma.class_sections.findFirst.mockResolvedValue({
       class_id: 'form-4',
     });
-    mockPrisma.class_subjects.findFirst.mockResolvedValue(null);
+    mockPrisma.class_subjects.findMany.mockResolvedValue([]);
     mockPrisma.assessments.findFirst.mockResolvedValue({
       id: 'phantom-mathematics-assessment',
     });
@@ -765,9 +823,9 @@ describe('AssessmentsService', () => {
     mockPrisma.class_sections.findFirst.mockResolvedValue({
       class_id: 'form-4',
     });
-    mockPrisma.class_subjects.findFirst.mockResolvedValue({
-      id: 'geography-form-4-assignment',
-    });
+    mockPrisma.class_subjects.findMany.mockResolvedValue([
+      effectiveAssignment('geography-form-4-assignment', 'form-4', 'geography'),
+    ]);
     mockPrisma.assessments.create.mockResolvedValue({
       id: 'assigned-geography-assessment',
       status: 'published',
@@ -788,15 +846,14 @@ describe('AssessmentsService', () => {
       id: 'assigned-geography-assessment',
       status: 'published',
     });
-    expect(mockPrisma.class_subjects.findFirst).toHaveBeenCalledWith({
-      where: {
-        tenant_id: tenantId,
-        subject_id: 'geography',
-        teacher_id: 'geography-teacher',
-        class_sections: { class_id: 'form-4' },
-      },
-      select: { id: true },
-    });
+    expect(mockPrisma.class_subjects.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: tenantId,
+          teacher_id: 'geography-teacher',
+        }),
+      }),
+    );
     expect(mockPrisma.assessments.create).toHaveBeenCalledTimes(1);
     expect(mockPrisma.assessments.create.mock.calls[0][0].data).toMatchObject({
       class_section_id: 'form-4',
@@ -821,8 +878,50 @@ describe('AssessmentsService', () => {
       id: 'admin-generic-assessment',
       name: 'Institution Benchmark',
     });
-    expect(mockPrisma.class_subjects.findFirst).toHaveBeenCalledTimes(0);
+    expect(mockPrisma.class_subjects.findMany).toHaveBeenCalledTimes(0);
     expect(mockPrisma.assessments.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('create validates and persists course, passing mark, and assessment date', async () => {
+    mockPrisma.assessments.create.mockResolvedValue({
+      id: 'course-assessment',
+    });
+    await service.create(
+      {
+        name: 'Course Midterm',
+        course_id: 'course-1',
+        passing_marks: 40.5,
+        date: '2026-08-20',
+      } as any,
+      'admin-user',
+      ['admin'],
+    );
+
+    expect(mockPrisma.courses.findFirst).toHaveBeenCalledWith({
+      where: { id: 'course-1', tenant_id: tenantId },
+      select: { id: true },
+    });
+    expect(mockPrisma.assessments.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          course_id: 'course-1',
+          passing_marks: 40.5,
+          date: expect.any(Date),
+        }),
+      }),
+    );
+  });
+
+  it('create rejects a cross-tenant course before inserting', async () => {
+    mockPrisma.courses.findFirst.mockResolvedValue(null);
+    await expect(
+      service.create(
+        { name: 'Foreign Course', course_id: 'foreign-course' } as any,
+        'admin-user',
+        ['admin'],
+      ),
+    ).rejects.toThrow('The referenced course is not in your tenant');
+    expect(mockPrisma.assessments.create).not.toHaveBeenCalled();
   });
 
   it('create preserves an HOD assessment inside their department', async () => {
@@ -847,7 +946,7 @@ describe('AssessmentsService', () => {
 
     expect(result.id).toBe('science-hod-assessment');
     expect(mockPrisma.assessments.create).toHaveBeenCalledTimes(1);
-    expect(mockPrisma.class_subjects.findFirst).toHaveBeenCalledTimes(0);
+    expect(mockPrisma.class_subjects.findMany).toHaveBeenCalledTimes(0);
   });
 
   it('create retains the HOD department boundary', async () => {
@@ -1139,7 +1238,7 @@ describe('AssessmentsService', () => {
       class_section_id: 'cs1',
       subject_id: 'sub1',
     });
-    mockPrisma.class_subjects.findFirst.mockResolvedValue(null); // not assigned
+    mockPrisma.class_subjects.findMany.mockResolvedValue([]); // not assigned
     await expect(
       service.updateStatus('a1', tenantId, 'verified', {
         userId: 'teacher-x',
@@ -1156,7 +1255,9 @@ describe('AssessmentsService', () => {
       class_section_id: 'cs1',
       subject_id: 'sub1',
     });
-    mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-a' });
+    mockPrisma.class_subjects.findMany.mockResolvedValue([
+      effectiveAssignment('cs-a', 'cs1', 'sub1'),
+    ]);
     mockPrisma.assessments.updateMany.mockResolvedValue({ count: 1 });
     await service.updateStatus('a1', tenantId, 'draft', {
       userId: 'teacher-1',
@@ -1176,7 +1277,9 @@ describe('AssessmentsService', () => {
       class_section_id: 'cs1',
       subject_id: 'sub1',
     });
-    mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-a' });
+    mockPrisma.class_subjects.findMany.mockResolvedValue([
+      effectiveAssignment('cs-a', 'cs1', 'sub1'),
+    ]);
     await expect(
       service.updateStatus('a1', tenantId, 'verified', {
         userId: 'teacher-1',
@@ -1195,7 +1298,9 @@ describe('AssessmentsService', () => {
       class_section_id: 'cs1',
       subject_id: 'sub1',
     });
-    mockPrisma.class_subjects.findFirst.mockResolvedValue({ id: 'cs-a' });
+    mockPrisma.class_subjects.findMany.mockResolvedValue([
+      effectiveAssignment('cs-a', 'cs1', 'sub1'),
+    ]);
     await expect(
       service.updateStatus('a1', tenantId, 'released', {
         userId: 'teacher-1',

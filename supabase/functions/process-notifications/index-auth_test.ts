@@ -57,7 +57,11 @@ async function sign(
 function request(headers: Record<string, string>, body = BODY): Request {
   return new Request("https://brightpath.test/process-notifications", {
     method: "POST",
-    headers: { "content-type": "application/json", ...headers },
+    headers: {
+      "content-type": "application/json",
+      "x-idempotency-key": "notification-auth-test-tag-47",
+      ...headers,
+    },
     body,
   });
 }

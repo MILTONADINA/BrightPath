@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { scopeCoversOrganization } from '../common/organization-scope.helper';
 
 /**
  * Join table linking a student to a fee household (household_students).
@@ -26,53 +28,98 @@ export class MiscHouseholdStudentsService {
     return profile.tenant_id;
   }
 
-  async linkStudent(userId: string, householdId: string, studentId: string) {
+  async linkStudent(
+    userId: string,
+    householdId: string,
+    studentId: string,
+    organizationScope: ActorOrganizationScope | undefined,
+  ) {
+    if (!organizationScope) {
+      throw new ForbiddenException('Household organization scope is required');
+    }
+    const scope = organizationScope;
     const tenantId = await this.resolveTenant(userId);
-
-    const household = await this.prisma.households.findFirst({
-      where: { id: householdId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!household) {
-      throw new NotFoundException('Household not found');
-    }
-
-    const student = await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!student) {
-      throw new NotFoundException('Student not found');
-    }
-
-    const existing = await this.prisma.household_students.findFirst({
-      where: {
-        tenant_id: tenantId,
-        household_id: householdId,
-        student_id: studentId,
-        deleted_at: null,
-      },
-      select: { id: true },
-    });
-    if (existing) {
-      throw new ConflictException('Student already linked to this household');
-    }
-
-    // The findFirst → create above is NON-atomic: two concurrent link POSTs
-    // both read null before either commits, so both INSERT a second active row.
-    // The partial-unique index household_students_active_unique on
-    // (tenant_id, household_id, student_id) WHERE deleted_at IS NULL
-    // (migration 20260719030000) enforces the natural key at the DB. On its
-    // P2002 the loser re-reads and returns the winner's row idempotently.
     try {
-      return await this.prisma.household_students.create({
-        data: {
-          tenant_id: tenantId,
-          household_id: householdId,
-          student_id: studentId,
-        },
+      return await this.prisma.$transaction(async (tx) => {
+        // Serialize every cooperative membership mutation on the household.
+        // The authority snapshot and INSERT therefore cannot be separated by
+        // another request adding a school the actor does not cover.
+        const household = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+          SELECT id
+          FROM households
+          WHERE id = ${householdId}::uuid
+            AND tenant_id = ${tenantId}::uuid
+          FOR UPDATE
+        `);
+        if (!household[0]) throw new NotFoundException('Household not found');
+
+        const student = await tx.students.findFirst({
+          where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+          select: { id: true, organization_id: true },
+        });
+        if (!student) throw new NotFoundException('Student not found');
+
+        const linked = await tx.$queryRaw<
+          Array<{ organization_id: string | null }>
+        >(Prisma.sql`
+          SELECT DISTINCT s.organization_id
+          FROM household_students hs
+          LEFT JOIN students s
+            ON s.id = hs.student_id
+           AND s.tenant_id = ${tenantId}::uuid
+           AND s.deleted_at IS NULL
+          WHERE hs.tenant_id = ${tenantId}::uuid
+            AND hs.household_id = ${householdId}::uuid
+            AND hs.deleted_at IS NULL
+        `);
+        const requiredOrganizations = new Set<string>([
+          student.organization_id,
+        ]);
+        for (const row of linked) {
+          if (!row.organization_id) {
+            throw new ForbiddenException(
+              'Household organization authority cannot be established',
+            );
+          }
+          requiredOrganizations.add(row.organization_id);
+        }
+        if (
+          [...requiredOrganizations].some(
+            (organizationId) => !scopeCoversOrganization(scope, organizationId),
+          )
+        ) {
+          throw new ForbiddenException(
+            'Finance authority is required for every household school',
+          );
+        }
+
+        const existing = await tx.household_students.findFirst({
+          where: {
+            tenant_id: tenantId,
+            household_id: householdId,
+            student_id: studentId,
+            deleted_at: null,
+          },
+          select: { id: true },
+        });
+        if (existing) {
+          throw new ConflictException(
+            'Student already linked to this household',
+          );
+        }
+
+        return tx.household_students.create({
+          data: {
+            tenant_id: tenantId,
+            household_id: householdId,
+            student_id: studentId,
+          },
+        });
       });
     } catch (e) {
+      // The partial unique index on active membership is the final duplicate
+      // race backstop. The failed transaction has rolled back before this
+      // root-client re-read, so the winner can be returned idempotently.
       if (
         e instanceof Prisma.PrismaClientKnownRequestError &&
         e.code === 'P2002'

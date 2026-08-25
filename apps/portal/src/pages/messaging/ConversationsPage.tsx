@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import AddIcon from "@mui/icons-material/Add";
 import ChatIcon from "@mui/icons-material/Chat";
 import {
@@ -46,6 +46,9 @@ export default function ConversationsPage() {
     isLoading,
     error: conversationsError,
     refetch: refetchConversations,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
   } = useConversations();
   const {
     data: unreadCount,
@@ -75,6 +78,10 @@ export default function ConversationsPage() {
     student_id: "",
     initial_message: "",
   });
+  const initialMessageAttempt = useRef<{
+    fingerprint: string;
+    clientMessageId: string;
+  } | null>(null);
 
   const handleStartConversation = () => {
     if (
@@ -83,6 +90,14 @@ export default function ConversationsPage() {
       !newConversation.recipient_id
     )
       return;
+
+    const fingerprint = JSON.stringify(newConversation);
+    if (initialMessageAttempt.current?.fingerprint !== fingerprint) {
+      initialMessageAttempt.current = {
+        fingerprint,
+        clientMessageId: crypto.randomUUID(),
+      };
+    }
 
     createConversation.mutate(
       {
@@ -94,9 +109,11 @@ export default function ConversationsPage() {
         student_id: newConversation.student_id,
         subject_line: newConversation.subject_line,
         initial_message: newConversation.initial_message,
+        client_message_id: initialMessageAttempt.current.clientMessageId,
       },
       {
         onSuccess: (data) => {
+          initialMessageAttempt.current = null;
           setIsNewConversationOpen(false);
           setNewConversation({
             subject_line: "",
@@ -232,6 +249,9 @@ export default function ConversationsPage() {
           onSearchChange={setSearchTerm}
           selectedConversation={selectedConversation}
           onSelectConversation={setSelectedConversation}
+          hasMore={hasNextPage}
+          isLoadingMore={isFetchingNextPage}
+          onLoadMore={() => void fetchNextPage()}
         />
 
         <Card sx={{ gridColumn: { md: 'span 2' } }}>

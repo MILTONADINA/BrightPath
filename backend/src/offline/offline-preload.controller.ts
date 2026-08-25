@@ -11,9 +11,8 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 
 /**
  * Offline preload bundle for the portal/PWA sync service. Staff-only: the
- * bundle carries the tenant's full student roster and recent attendance, so
- * it is restricted to staff surfaces that legitimately see roster-wide data
- * (parents/students never pull the whole tenant here).
+ * bundle carries the caller's authorized school rosters and recent attendance,
+ * so it is restricted to staff surfaces (parents/students never preload it).
  */
 @ApiTags('Offline')
 @ApiBearerAuth('supabase-jwt')
@@ -35,7 +34,7 @@ export class OfflinePreloadController {
     UserRole.TEACHER,
   )
   @ApiOperation({
-    summary: 'Tenant-scoped offline data bundle to seed IndexedDB',
+    summary: 'Organization-scoped offline data bundle to seed IndexedDB',
   })
   preload(@Req() req: AuthenticatedRequest): Promise<OfflinePreloadBundle> {
     return this.service.preload(req.user.sub);

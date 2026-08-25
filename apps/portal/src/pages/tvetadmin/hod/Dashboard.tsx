@@ -39,7 +39,14 @@ export default function HODTVETDashboard() {
   useToast();
   const [activeTab, setActiveTab] = useState("overview");
 
-  const canReadAggregateStats = hasAnyRole?.(["admin", "principal", "hod"]) ?? false;
+  const canReadAggregateStats = hasAnyRole?.([
+    "admin",
+    "principal",
+    "hod",
+    "tvet_principal",
+    "hod_tvet",
+    "tvet_deputy",
+  ]) ?? false;
   const statsQuery = useTVETHODStats(canReadAggregateStats ? tenantId : undefined);
   const unitsQuery = useTVETCompetencyUnits(tenantId);
   const workloadQuery = useTVETInstructorWorkload(tenantId);

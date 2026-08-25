@@ -18,6 +18,8 @@ export interface ApiKey {
   expires_at: string | null;
   is_active: boolean;
   usage_count: number;
+  /** Server-computed: false until a request guard consumes these records. */
+  authenticates_requests: boolean;
 }
 
 export async function fetchApiKeys(): Promise<ApiKey[]> {
@@ -26,7 +28,8 @@ export async function fetchApiKeys(): Promise<ApiKey[]> {
 }
 
 export async function saveApiKeys(keys: ApiKey[]): Promise<void> {
-  await backendApi.put('/platform/api-keys', { keys });
+  void keys;
+  throw new Error('Platform API-key changes are unavailable until server-side credential authentication is implemented');
 }
 
 // ============================================================================
@@ -50,10 +53,7 @@ export async function fetchChangelogEntries(): Promise<ChangelogEntry[]> {
 }
 
 export async function saveChangelogEntries(_entries: ChangelogEntry[]): Promise<void> {
-  // No changelog persistence exists: the backend has no changelog table and
-  // GET /platform/changelog intentionally returns []. Saving would 404, so this
-  // is a no-op until a changelog table + write endpoint are introduced
-  // (tracked as a BLOCKED migration in the org_billing API-drift sweep).
+  throw new Error('Changelog publishing is unavailable until durable CRUD endpoints are implemented');
 }
 
 // ============================================================================
@@ -148,7 +148,7 @@ export interface PaymentIssuesData {
   tenant_id: string;
   tenant_name: string;
   issue_type: 'overdue' | 'failed' | 'cancelled';
-  amount: number;
+  amount: string;
   due_date: string;
   days_overdue?: number;
 }

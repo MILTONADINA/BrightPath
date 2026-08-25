@@ -1,14 +1,19 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { CounselingQueriesController } from './counseling-queries.controller';
 import { CounselingSessionsService } from './counseling-sessions.service';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
+const SCHOOL_A = { tenantWide: false, organizationIds: ['school-a'] };
 const req = (over: Record<string, unknown> = {}) =>
-  ({ user: { tenant_id: 't-1', sub: 'u-1' }, ...over }) as unknown as Request;
+  ({
+    user: { tenant_id: 't-1', sub: 'u-1' },
+    organizationScope: SCHOOL_A,
+    ...over,
+  }) as unknown as RoleScopedRequest;
 
 describe('CounselingQueriesController', () => {
   let controller: CounselingQueriesController;
@@ -45,7 +50,7 @@ describe('CounselingQueriesController', () => {
 
   it('statistics delegates with the optional counselor filter', async () => {
     await controller.statistics(req(), 'c-1');
-    expect(service.getStatistics).toHaveBeenCalledWith('t-1', 'c-1');
+    expect(service.getStatistics).toHaveBeenCalledWith('t-1', SCHOOL_A, 'c-1');
   });
 
   it('statistics throws Forbidden without tenant context', () => {
@@ -56,9 +61,12 @@ describe('CounselingQueriesController', () => {
 
   it('history delegates + audits the PII access', async () => {
     await controller.history('stu-1', req(), { limit: 25 });
-    expect(service.findByStudent).toHaveBeenCalledWith('t-1', 'stu-1', {
-      limit: 25,
-    });
+    expect(service.findByStudent).toHaveBeenCalledWith(
+      't-1',
+      SCHOOL_A,
+      'stu-1',
+      { limit: 25 },
+    );
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceId: 'stu-1',
@@ -83,9 +91,12 @@ describe('CounselingQueriesController', () => {
       resourceId: 'c-1',
       changes: { scope: 'counselor-upcoming' },
     });
-    expect(service.upcomingForCounselor).toHaveBeenCalledWith('t-1', 'c-1', {
-      limit: 25,
-    });
+    expect(service.upcomingForCounselor).toHaveBeenCalledWith(
+      't-1',
+      SCHOOL_A,
+      'c-1',
+      { limit: 25 },
+    );
     expect(audit.logAwait.mock.invocationCallOrder[0]).toBeLessThan(
       service.upcomingForCounselor.mock.invocationCallOrder[0],
     );
@@ -104,9 +115,12 @@ describe('CounselingQueriesController', () => {
     expect(service.upcomingForCounselor).not.toHaveBeenCalled();
     releaseAudit();
     await pending;
-    expect(service.upcomingForCounselor).toHaveBeenCalledWith('t-1', 'c-2', {
-      limit: 50,
-    });
+    expect(service.upcomingForCounselor).toHaveBeenCalledWith(
+      't-1',
+      SCHOOL_A,
+      'c-2',
+      { limit: 50 },
+    );
   });
 
   it('upcoming throws Forbidden without tenant context', async () => {

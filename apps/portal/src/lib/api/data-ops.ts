@@ -17,6 +17,8 @@
 
 import { backendApi } from './backendApi';
 import { toExactMoneyString } from '@/lib/exact-money';
+import { fetchAllAcademicPrograms } from './academic-program-pages';
+import { fetchDepartmentPage, fetchDepartments } from './staff/departments';
 
 export interface CreateStudentParams {
   p_full_name: string;
@@ -67,11 +69,7 @@ export async function findDepartmentByName(
 ): Promise<{ id: string; name: string } | null> {
   const target = name.trim();
   if (!target) return null;
-  const { data } = await backendApi.get<Array<{ id: string; name: string }>>(
-    '/departments',
-    { params: { schoolId, name: target } },
-  );
-  const rows = Array.isArray(data) ? data : [];
+  const rows = (await fetchDepartmentPage({ schoolId, name: target, page: 1, limit: 100 })).data;
   return (
     rows.find(
       (department) =>
@@ -224,12 +222,11 @@ export async function logImportExecution(body: ImportLogBody) {
  * `program_name` field to `name` for the import callers.
  */
 export async function getProgramsForSchool(schoolId: string) {
-  const { data } = await backendApi.get<
-    Array<{ id: string; name?: string | null; program_name?: string | null }>
-  >('/academic/programs', {
-    params: { schoolId },
-  });
-  const rows = Array.isArray(data) ? data : [];
+  const rows = await fetchAllAcademicPrograms<{
+    id: string;
+    name?: string | null;
+    program_name?: string | null;
+  }>(schoolId);
   return rows.map((p) => ({ id: p.id, name: p.name ?? p.program_name ?? '' }));
 }
 
@@ -237,10 +234,7 @@ export async function getProgramsForSchool(schoolId: string) {
  * Fetches existing departments for a school via the routed GET /departments.
  */
 export async function getDepartmentsForSchool(schoolId: string) {
-  const { data } = await backendApi.get<{ id: string; name: string }[]>('/departments', {
-    params: { schoolId }
-  });
-  return Array.isArray(data) ? data : [];
+  return fetchDepartments(undefined, schoolId);
 }
 
 /**

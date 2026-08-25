@@ -206,6 +206,7 @@ export function useAttendance(
         pagination: query.data?.pagination ?? { total: 0, page: filters?.page ?? 1, limit: filters?.limit ?? 25, hasMore: false },
         isLoading: query.isLoading,
         error: query.error,
+        refetch: query.refetch,
         markAttendance: createMutation.mutateAsync,
         createAttendanceSession: createMutation.mutateAsync,
         updateAttendance: updateMutation.mutate,

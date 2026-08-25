@@ -29,6 +29,14 @@ class ClinicVisitSnapshotTooLarge implements Exception {
       'narrow the date range.';
 }
 
+class ClinicVisitSnapshotChanged implements Exception {
+  const ClinicVisitSnapshotChanged();
+
+  @override
+  String toString() =>
+      'Clinic visit history changed while loading; refresh the log.';
+}
+
 typedef ApplyClinicVisitRows = Future<void> Function(
   List<ClinicVisit> rows, {
   required bool responseIsPartialOrCapped,
@@ -36,10 +44,10 @@ typedef ApplyClinicVisitRows = Future<void> Function(
 
 /// Loads every authoritative page in order.
 ///
-/// Intermediate pages are partial and may only be upserted. The final callback
-/// receives the accumulated snapshot and is authoritative only when its exact
-/// unique count agrees with `meta.total`. A legacy/malformed-metadata response
-/// remains usable for display but is always partial and never prunes.
+/// No page is installed until the complete, generation-consistent snapshot is
+/// present. This matters when a later page exceeds [maxRows] or changes
+/// generation: caching the earlier prefix would let a later offline open treat
+/// work from a failed load as the tenant's medical history.
 ///
 /// At most [maxRows] unique visits are materialised; a larger result throws
 /// [ClinicVisitSnapshotTooLarge] instead of returning a silent prefix.
@@ -53,6 +61,7 @@ Future<List<ClinicVisit>> loadClinicVisitPages({
 }) async {
   final snapshot = <String, ClinicVisit>{};
   var pageNumber = 1;
+  String? snapshotVersion;
   while (true) {
     final page = await api.fetchVisits(
       startDate: startDate,
@@ -61,6 +70,12 @@ Future<List<ClinicVisit>> loadClinicVisitPages({
       page: pageNumber,
       limit: clinicVisitPageSize,
     );
+    if (pageNumber == 1) {
+      snapshotVersion = page.snapshotVersion;
+    } else if (snapshotVersion == null ||
+        page.snapshotVersion != snapshotVersion) {
+      throw const ClinicVisitSnapshotChanged();
+    }
     for (final visit in page.data) {
       snapshot[visit.id] = visit;
     }
@@ -69,12 +84,19 @@ Future<List<ClinicVisit>> loadClinicVisitPages({
     }
 
     final complete = page.completesSnapshot(snapshot.length);
-    await applyRows(
-      complete ? snapshot.values.toList(growable: false) : page.data,
-      responseIsPartialOrCapped: !complete,
-    );
+    if (complete) {
+      final rows = snapshot.values.toList(growable: false);
+      await applyRows(rows, responseIsPartialOrCapped: false);
+      return rows;
+    }
     if (!page.canFetchNextPage) {
-      return snapshot.values.toList(growable: false);
+      // Legacy bare-list responses carry no pruning authority, but remain
+      // usable as an explicitly partial additive refresh. Because earlier
+      // pages are not installed, a ceiling/generation failure still writes
+      // nothing from the failed multi-page load.
+      final rows = snapshot.values.toList(growable: false);
+      await applyRows(rows, responseIsPartialOrCapped: true);
+      return rows;
     }
     pageNumber++;
   }

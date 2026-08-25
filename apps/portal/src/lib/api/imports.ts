@@ -5,7 +5,7 @@
  * All endpoints are authenticated via JWT - tenant context is derived from token.
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from './backendApi';
 
 // ============================================================================
@@ -15,6 +15,19 @@ import { backendApi } from './backendApi';
 export interface ImportLockResult {
   success: boolean;
   error?: string;
+}
+
+export interface ImportDetails {
+  file_name: string;
+  entity_type: string;
+  status: string | null;
+  created_at: string | null;
+  completed_at: string | null;
+  total_records: number | null;
+  processed_records: number | null;
+  failed_records: number | null;
+  file_size: number | null;
+  error_details?: Record<string, unknown> | null;
 }
 
 // ============================================================================
@@ -84,7 +97,7 @@ export async function releaseImportLock(
 /**
  * Fetch import details by ID
  */
-export async function fetchImportDetails(_importId: string): Promise<Record<string, unknown> | null> {
+export async function fetchImportDetails(_importId: string): Promise<ImportDetails | null> {
   return null;
 }
 

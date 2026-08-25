@@ -34,6 +34,8 @@ export {
 
 export {
   useCourses,
+  useCoursePage,
+  useCourseCount,
   useCreateCourse,
   useUpdateCourse,
   useDeleteCourse,

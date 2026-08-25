@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   NotFoundException,
   NotImplementedException,
+  ConflictException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -10,6 +11,12 @@ import {
   CreateBankAccountDto,
   UpdateBankAccountDto,
 } from './dto/bank-account.dto';
+import {
+  clearPrimaryBankElection,
+  lockPrimaryBankElection,
+} from './bank-primary-election.helper';
+
+const MAX_BANK_ACCOUNTS_PER_TENANT = 500;
 
 type Row = {
   id: string;
@@ -18,6 +25,7 @@ type Row = {
   account_number: string;
   bank_name: string;
   branch_code: string | null;
+  currency: string | null;
   is_primary: boolean | null;
   created_at: Date | null;
 };
@@ -47,6 +55,7 @@ export class FinanceBankAccountsService {
       account_number: b.account_number,
       bank_name: b.bank_name,
       bank_code: b.branch_code ?? undefined,
+      currency: b.currency ?? 'KES',
       is_primary: b.is_primary ?? false,
       balance: null,
       balance_available: false,
@@ -61,9 +70,15 @@ export class FinanceBankAccountsService {
     if (!t) return [];
     const rows = await this.prisma.bank_accounts.findMany({
       where: { tenant_id: t },
-      take: 500,
+      take: MAX_BANK_ACCOUNTS_PER_TENANT + 1,
       orderBy: { created_at: 'desc' },
     });
+    if (rows.length > MAX_BANK_ACCOUNTS_PER_TENANT) {
+      throw new ConflictException({
+        code: 'BANK_ACCOUNT_INVENTORY_LIMIT_EXCEEDED',
+        message: 'The bank-account inventory exceeds its supported limit',
+      });
+    }
     return rows.map((r) => this.toDto(r as Row));
   }
 
@@ -77,29 +92,28 @@ export class FinanceBankAccountsService {
     return this.toDto(row);
   }
 
-  /**
-   * At most ONE primary account per tenant. `bank_accounts` carries no unique
-   * index on (tenant_id, is_primary) and the migration ledger is behind, so no
-   * such constraint may be assumed live — enforce it in the SAME transaction as
-   * the write. This matters for money: the payer-facing dialog orders
-   * `is_primary DESC, created_at ASC` and takes `[0]`, so a second primary row
-   * leaves parents transferring into whichever primary is older.
-   */
-  private async demoteOtherPrimaries(
-    tx: Prisma.TransactionClient,
-    tenantId: string,
-    keepId: string,
-  ): Promise<void> {
-    await tx.bank_accounts.updateMany({
-      where: { tenant_id: tenantId, id: { not: keepId }, is_primary: true },
-      data: { is_primary: false },
-    });
-  }
-
   async create(userId: string, dto: CreateBankAccountDto) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     const row = await this.prisma.$transaction(async (tx) => {
+      // One cross-process lock makes count + create atomic. The same lock also
+      // serializes the primary election, so 500 is a genuine tenant maximum
+      // rather than a display cap that concurrent writers can cross.
+      await lockPrimaryBankElection(tx, t);
+      const accountCount = await tx.bank_accounts.count({
+        where: { tenant_id: t },
+      });
+      if (accountCount >= MAX_BANK_ACCOUNTS_PER_TENANT) {
+        throw new ConflictException({
+          code: 'BANK_ACCOUNT_LIMIT_REACHED',
+          message: 'A tenant may have at most 500 bank accounts',
+        });
+      }
+      if (dto.is_primary) {
+        // Clear first so the database uniqueness backstop is never transiently
+        // violated. A later create failure rolls this demotion back atomically.
+        await clearPrimaryBankElection(tx, t);
+      }
       const created = await tx.bank_accounts.create({
         data: {
           tenant_id: t,
@@ -112,7 +126,6 @@ export class FinanceBankAccountsService {
           is_primary: dto.is_primary ?? false,
         },
       });
-      if (dto.is_primary) await this.demoteOtherPrimaries(tx, t, created.id);
       return created;
     });
     return this.toDto(row);
@@ -128,6 +141,10 @@ export class FinanceBankAccountsService {
     const t = await this.tenant(userId);
     if (!t) throw new NotFoundException('Bank account not found');
     return this.prisma.$transaction(async (tx) => {
+      if (dto.is_primary === true) {
+        await lockPrimaryBankElection(tx, t);
+        await clearPrimaryBankElection(tx, t, id);
+      }
       const data: Prisma.bank_accountsUncheckedUpdateInput = {
         updated_at: new Date(),
       };
@@ -146,18 +163,6 @@ export class FinanceBankAccountsService {
       });
       if (claimed.count === 0)
         throw new NotFoundException('Bank account not found');
-
-      // Exactly one primary account per tenant. Without this, promoting a
-      // second account leaves TWO rows flagged primary and payers receive
-      // whichever the read happens to order first — stale or ambiguous transfer
-      // instructions, with money landing in the wrong account. Scoped to the
-      // tenant and excluding the row just promoted.
-      if (dto.is_primary === true) {
-        await tx.bank_accounts.updateMany({
-          where: { tenant_id: t, id: { not: id }, is_primary: true },
-          data: { is_primary: false, updated_at: new Date() },
-        });
-      }
 
       const row = await tx.bank_accounts.findFirst({
         where: { id, tenant_id: t },

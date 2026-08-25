@@ -27,6 +27,7 @@ ENTRIES = [
     "apps/flutter/lib/main.dart",
     "backend/src/main.ts",
 ]
+MIN_REACHABLE_FILES = 4500
 
 TS_EXT = [".ts", ".tsx", ".js", ".jsx", ""]
 IMPORT_RE = re.compile(
@@ -98,7 +99,16 @@ def walk(entries):
 
 
 def main():
-    entries = [e for e in ENTRIES if os.path.isfile(os.path.join(ROOT, e))]
+    missing_entries = [
+        entry for entry in ENTRIES
+        if not os.path.isfile(os.path.join(ROOT, entry))
+    ]
+    if missing_entries:
+        raise RuntimeError(
+            "declared production entry point(s) are missing: "
+            + ", ".join(missing_entries)
+        )
+    entries = list(ENTRIES)
     # Every edge function is independently invoked; each index.ts is an entry.
     for d in sorted(os.listdir(os.path.join(ROOT, "supabase/functions"))):
         p = f"supabase/functions/{d}/index.ts"
@@ -113,6 +123,11 @@ def main():
                     os.path.relpath(os.path.join(dirpath, n), ROOT))
 
     reach = walk(entries)
+    if len(reach) < MIN_REACHABLE_FILES:
+        raise RuntimeError(
+            f"reachable source corpus shrank to {len(reach)} files "
+            f"(floor {MIN_REACHABLE_FILES})"
+        )
     print(f"entry points: {len(entries)}")
     print(f"reachable files: {len(reach)}")
     json.dump(sorted(reach), open(

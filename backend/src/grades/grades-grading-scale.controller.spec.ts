@@ -5,7 +5,8 @@ import { GradesGradingScaleService } from './grades-grading-scale.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { ForbiddenException } from '@nestjs/common';
 
 describe('GradesGradingScaleController + Service', () => {
   let controller: GradesGradingScaleController;
@@ -40,7 +41,10 @@ describe('GradesGradingScaleController + Service', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req = { user: { tenant_id: 'tenant-1' } } as unknown as Request;
+  const req = {
+    user: { tenant_id: 'tenant-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  } as unknown as RoleScopedRequest;
 
   describe('getEffectiveScale', () => {
     // getScale() reads the `system_type: 'letter'` row; every letter the server
@@ -143,6 +147,24 @@ describe('GradesGradingScaleController + Service', () => {
   });
 
   describe('upsertBand', () => {
+    it('denies school-scoped authority before persisting a tenant-global band', () => {
+      const scopedReq = {
+        user: { sub: 'u-1', tenant_id: 'tenant-1' },
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      } as unknown as RoleScopedRequest;
+
+      expect(() =>
+        controller.upsertBand(
+          { grade: 'A', min_score: 80, max_score: 100 },
+          scopedReq,
+        ),
+      ).toThrow(ForbiddenException);
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
     it('merges a single band via ONE atomic UPDATE scoped to tenant (no read-modify-write)', async () => {
       // Existing row → the atomic UPDATE reports 1 row affected.
       mockPrisma.$executeRaw.mockResolvedValue(1);

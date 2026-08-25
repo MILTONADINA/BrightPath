@@ -20,13 +20,10 @@ import {
 import { RefundsService } from './refunds.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateRefundDto } from './dto/create-refund.dto';
 import { RefundsQueryDto } from './dto/finance-list-query.dto';
-
-interface AuthenticatedRequest {
-  user: { sub: string; tenant_id?: string };
-}
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -43,12 +40,17 @@ export class FinanceRefundsController {
   @ApiResponse({ status: 404, description: 'Payment not found' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   async createRefund(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() dto: CreateRefundDto,
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
-    return this.refundsService.create(tenantId, req.user.sub, dto);
+    return this.refundsService.create(
+      tenantId,
+      req.user.sub,
+      dto,
+      req.organizationScope,
+    );
   }
 
   @Get('refunds')
@@ -56,18 +58,22 @@ export class FinanceRefundsController {
   @ApiResponse({ status: 200, description: 'List of refunds' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   async findAllRefunds(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query() query: RefundsQueryDto,
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
     const limit = query.limit ?? 25;
     const page = query.page ?? 1;
-    return this.refundsService.findAll(tenantId, {
-      status: query.status,
-      skip: (page - 1) * limit,
-      take: limit,
-    });
+    return this.refundsService.findAll(
+      tenantId,
+      {
+        status: query.status,
+        skip: (page - 1) * limit,
+        take: limit,
+      },
+      req.organizationScope,
+    );
   }
 
   @Get('refunds/:id')
@@ -76,11 +82,11 @@ export class FinanceRefundsController {
   @ApiResponse({ status: 404, description: 'Refund not found' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   async findOneRefund(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
-    return this.refundsService.findOne(id, tenantId);
+    return this.refundsService.findOne(id, tenantId, req.organizationScope);
   }
 }

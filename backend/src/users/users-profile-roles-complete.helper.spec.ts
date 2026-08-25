@@ -17,6 +17,7 @@ type ProfileFixture = {
   email: string;
 };
 type RoleFixture = { user_id: string; tenant_id: string; role: string };
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] } as const;
 
 function makeDouble(profiles: ProfileFixture[], roles: RoleFixture[]) {
   const profilesFindMany = jest.fn(
@@ -81,7 +82,7 @@ describe('getProfilesWithRoles completeness (F1130)', () => {
     const profiles = Array.from({ length: 250 }, (_, i) => profile(i + 1));
     const { service } = makeDouble(profiles, []);
 
-    const result = await service.getProfilesWithRoles('tenant-fx');
+    const result = await service.getProfilesWithRoles('tenant-fx', TENANT_WIDE);
 
     expect(result).toHaveLength(250);
     expect(result.map((r) => r.id)).toContain('profile-fx-0250');
@@ -103,7 +104,7 @@ describe('getProfilesWithRoles completeness (F1130)', () => {
     ];
     const { service } = makeDouble([bulkUser, tailUser], roles);
 
-    const result = await service.getProfilesWithRoles('tenant-fx');
+    const result = await service.getProfilesWithRoles('tenant-fx', TENANT_WIDE);
 
     const tail = result.find((r) => r.id === tailUser.id);
     expect(tail).toBeDefined();
@@ -122,7 +123,7 @@ describe('getProfilesWithRoles completeness (F1130)', () => {
       ],
     );
 
-    const result = await service.getProfilesWithRoles('tenant-fx');
+    const result = await service.getProfilesWithRoles('tenant-fx', TENANT_WIDE);
 
     expect(result).toHaveLength(2);
     // Raw, un-normalized: the legacy endpoint never aliased school_admin.
@@ -136,7 +137,7 @@ describe('getProfilesWithRoles completeness (F1130)', () => {
   it('PRESERVATION: a genuinely empty tenant still returns an empty array', async () => {
     const { service } = makeDouble([profile(1, 'other-fx')], []);
 
-    const result = await service.getProfilesWithRoles('tenant-fx');
+    const result = await service.getProfilesWithRoles('tenant-fx', TENANT_WIDE);
 
     expect(result).toEqual([]);
   });
@@ -152,7 +153,7 @@ describe('getProfilesWithRoles completeness (F1130)', () => {
       ],
     );
 
-    const result = await service.getProfilesWithRoles('tenant-fx');
+    const result = await service.getProfilesWithRoles('tenant-fx', TENANT_WIDE);
 
     expect(result.map((r) => r.tenant_id)).toEqual(['tenant-fx']);
     expect(result[0].roles).toEqual([{ role: 'teacher' }]);
@@ -162,7 +163,7 @@ describe('getProfilesWithRoles completeness (F1130)', () => {
     const profiles = [profile(3), profile(1), profile(2)];
     const { service } = makeDouble(profiles, []);
 
-    const result = await service.getProfilesWithRoles('tenant-fx');
+    const result = await service.getProfilesWithRoles('tenant-fx', TENANT_WIDE);
 
     expect(result.map((r) => r.full_name)).toEqual([
       'Fixture User 0001',
@@ -175,8 +176,8 @@ describe('getProfilesWithRoles completeness (F1130)', () => {
     const profiles = Array.from({ length: 5001 }, (_, i) => profile(i + 1));
     const { service } = makeDouble(profiles, []);
 
-    await expect(service.getProfilesWithRoles('tenant-fx')).rejects.toThrow(
-      PayloadTooLargeException,
-    );
+    await expect(
+      service.getProfilesWithRoles('tenant-fx', TENANT_WIDE),
+    ).rejects.toThrow(PayloadTooLargeException);
   });
 });

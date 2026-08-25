@@ -46,7 +46,6 @@ export function PlatformSystemCards({ onNavigate }: PlatformSystemCardsProps) {
             {[
               { icon: DescriptionIcon, label: "Support Tickets", path: "/platform-admin/support" },
               { icon: BarChartIcon, label: "Audit Logs", path: "/platform-admin/audit-logs" },
-              { icon: ErrorIcon, label: "Error Monitoring", path: "/admin/error-logs" },
             ].map((item) => (
               <Button key={item.label} variant="outline" sx={{ width: '100%', justifyContent: 'flex-start' }}
                 onClick={() => onNavigate(item.path)}>

@@ -88,9 +88,16 @@ describe('Finance API Service', () => {
 
   describe('fetchUnreconciledPayments', () => {
     it('calls GET /finance/payments/unreconciled', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'p1', status: 'pending' }] });
+      mockGet.mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'p1', status: 'pending' }],
+          meta: { hasMore: false, nextCursor: null, total: 1, limit: 100 },
+        },
+      });
       const result = await fetchUnreconciledPayments();
-      expect(mockGet).toHaveBeenCalledWith('/finance/payments/unreconciled');
+      expect(mockGet).toHaveBeenCalledWith('/finance/payments/unreconciled', {
+        params: { limit: 100 },
+      });
       expect(result).toEqual([{ id: 'p1', status: 'pending' }]);
     });
   });
@@ -183,19 +190,46 @@ describe('Finance API Service', () => {
   // ============ Reconciliation Page ============
 
   describe('fetchUnmatchedPayments', () => {
-    it('calls GET /finance/payments/unmatched', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'p1', amount: 5000 }] });
+    it('walks every authoritative unmatched-payment page', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'p1', amount: 5000 }],
+            meta: { hasMore: true, nextCursor: 'p2', total: 2, limit: 100 },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'p2', amount: 2500 }],
+            meta: { hasMore: false, nextCursor: null, total: 2, limit: 100 },
+          },
+        });
       const result = await fetchUnmatchedPayments();
-      expect(mockGet).toHaveBeenCalledWith('/finance/payments/unmatched');
-      expect(result).toEqual([{ id: 'p1', amount: 5000 }]);
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/finance/payments/unmatched', {
+        params: { limit: 100 },
+      });
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/finance/payments/unmatched', {
+        params: { limit: 100, after: 'p2' },
+      });
+      expect(result).toEqual([
+        { id: 'p1', amount: 5000 },
+        { id: 'p2', amount: 2500 },
+      ]);
     });
   });
 
   describe('fetchUnpaidInvoices', () => {
     it('calls GET /finance/invoices/unpaid', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'i1' }] });
+      mockGet.mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'i1' }],
+          meta: { hasMore: false, nextCursor: null, total: 1, limit: 100 },
+        },
+      });
       const result = await fetchUnpaidInvoices();
-      expect(mockGet).toHaveBeenCalledWith('/finance/invoices/unpaid');
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices/unpaid', {
+        params: { limit: 100 },
+      });
       expect(result).toEqual([{ id: 'i1' }]);
     });
   });
@@ -363,9 +397,16 @@ describe('Finance API Service', () => {
 
   describe('fetchUnpaidInvoicesForReconciliation', () => {
     it('calls GET /finance/invoices/unpaid', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 'i1' }] });
+      mockGet.mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'i1' }],
+          meta: { hasMore: false, nextCursor: null, total: 1, limit: 100 },
+        },
+      });
       const result = await fetchUnpaidInvoicesForReconciliation();
-      expect(mockGet).toHaveBeenCalledWith('/finance/invoices/unpaid');
+      expect(mockGet).toHaveBeenCalledWith('/finance/invoices/unpaid', {
+        params: { limit: 100 },
+      });
       expect(result).toEqual([{ id: 'i1' }]);
     });
   });

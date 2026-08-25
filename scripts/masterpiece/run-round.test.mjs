@@ -66,8 +66,11 @@ examined=[]
 for line in os.environ["PROMPT_TEXT"].splitlines():
     if line.startswith("ASSIGNED\\t"):
         examined.append(line.split("\\t",2)[1])
+task=os.environ["RESULT_ANGLE"]
+limit_hit=task in os.environ.get("FAKE_LIMIT_ANGLES", "").split()
+reviewed=len(examined) - (1 if task in os.environ.get("FAKE_PARTIAL_ANGLES", "").split() else 0)
 with open(os.environ["OUTPUT_PATH"],"w") as handle:
-    json.dump({"angle":os.environ["RESULT_ANGLE"],"examined":examined,"findings":[]},handle,separators=(",",":"))
+    json.dump({"angle":task,"examined":examined,"coverage":{"assigned_file_count":len(examined),"reviewed_file_count":reviewed,"limit_hit":limit_hit},"findings":[]},handle,separators=(",",":"))
 PY
 exit 0
 `;
@@ -85,6 +88,14 @@ const MANDATORY_FIXTURE_FILES = {
   'supabase/migrations/001_fixture.sql': 'select 1;\n',
   '.github/workflows/ci.yml': 'name: fixture\n',
   'scripts/check-fixture.sh': '#!/bin/sh\nexit 0\n',
+  'scripts/canonical-backend-verification.mjs': `
+if (process.argv[2] !== 'check') process.exit(7);
+if (process.env.FAKE_CANONICAL_FAIL === '1') {
+  console.error('canonical receipt stale');
+  process.exit(8);
+}
+console.log('CANONICAL_BACKEND_RECEIPT CURRENT head=fake tests=123/123');
+`,
   'packages/shared/index.ts': 'export const fixture = true;\n',
   'apps/flutter/pubspec.yaml': 'name: fixture\n',
   'apps/flutter/pubspec.lock': 'packages: {}\n',
@@ -248,8 +259,64 @@ function enableAnchor(fixture) {
   const promptSha = sha256(prompt);
   const question = { frozen_prompt_sha256: promptSha, matrix_contract: matrixContract, tasks };
   const reachablePaths = tasks.filter((task) => task.kind === 'sweep').flatMap((task) => task.assigned_paths).sort();
+  const anchorPath = path.join(fixture.outer, 'frozen-anchor.json');
+  const evidenceRoot = `${anchorPath}.evidence`;
+  mkdirSync(path.join(evidenceRoot, 'tasks'), { recursive: true });
+  writeFileSync(path.join(evidenceRoot, '_common.txt'), prompt);
+  const sourceManifest = tracked.map((file) => ({
+    path: file,
+    sha256: sha256(readFileSync(path.join(fixture.root, file))),
+  }));
+  const taskArtifacts = [];
+  const dispatchTasks = tasks.map((task) => {
+    const relative = `tasks/${task.id}.json`;
+    const result = {
+      angle: task.id,
+      examined: task.assigned_paths,
+      coverage: {
+        assigned_file_count: task.assigned_paths.length,
+        reviewed_file_count: task.assigned_paths.length,
+        limit_hit: false,
+      },
+      findings: [],
+    };
+    writeFileSync(path.join(evidenceRoot, relative), `${JSON.stringify(result)}\n`);
+    const artifactSha = sha256(readFileSync(path.join(evidenceRoot, relative)));
+    taskArtifacts.push({ task_id: task.id, file: { path: relative, sha256: artifactSha } });
+    return {
+      ...Object.fromEntries(Object.entries(task).filter(([key]) => key !== 'assigned_paths')),
+      assigned_files: task.assigned_paths.map((file) => ({
+        path: file,
+        sha256: sha256(readFileSync(path.join(fixture.root, file))),
+      })),
+      status: 'completed', artifact_valid: true,
+      artifact_path: `${task.id}.json`, artifact_sha256: artifactSha,
+    };
+  });
+  const frozenDispatch = {
+    schema_version: 2, outcome: 'COMPLETE', complete: true, round: 900,
+    mode: 'fresh_sweep', bounded_partition: true, matrix_contract: matrixContract,
+    qualification: {
+      eligible: false, preconditions_met: false, clean_source: true,
+      anchor_eligible: true, anchor_preconditions_met: true, anchor_reasons: [],
+      active_writers_declared: 0, recovery: false, reasons: [],
+      exclusive_lock: {
+        held: true, owner: 'detector:fixture', token: 'detector-token',
+        path: path.join(fixture.rounds, '.run-round.lock'),
+      },
+    },
+    incomplete_tasks: [],
+    source: {
+      pre_tree_fingerprint: '3'.repeat(64),
+      post_tree_fingerprint: '3'.repeat(64),
+      moved: false,
+      manifest: sourceManifest,
+    },
+    tasks: dispatchTasks,
+  };
+  writeFileSync(path.join(evidenceRoot, '_dispatch.json'), `${JSON.stringify(frozenDispatch)}\n`);
   const anchor = {
-    schema_version: 2,
+    schema_version: 3,
     anchor_id: null,
     question_fingerprint: sha256(canonical(question)),
     frozen_prompt: { sha256: promptSha, text: prompt },
@@ -257,7 +324,12 @@ function enableAnchor(fixture) {
     matrix_contract: matrixContract,
     reachable: { paths: reachablePaths, count: reachablePaths.length, paths_sha256: sha256(canonical(reachablePaths)), inventory_sha256: '2'.repeat(64) },
     verification: {
-      central: [{ id: 'central', argv: ['/usr/bin/true'] }],
+      central: [
+        { id: 'docker-info', argv: ['docker', 'info'] },
+        { id: 'canonical-backend-run', argv: ['node', 'scripts/canonical-backend-verification.mjs', 'run'] },
+        { id: 'canonical-backend-check', argv: ['node', 'scripts/canonical-backend-verification.mjs', 'check'] },
+        { id: 'ci-local-gates', argv: ['env', 'CI=1', 'SEMGREP_REQUIRED=1', 'bash', 'scripts/ci-local-gates.sh'] },
+      ],
       power: [{ name: 'runner', mutations: [
         {
           id: 'deleted',
@@ -276,16 +348,22 @@ function enableAnchor(fixture) {
           new: 'MUTANT neutered guard',
         },
       ] }],
-      artifacts: [{ path: 'fixtures/c1.txt' }],
+      artifacts: [
+        { path: '.git/brightpath-verification/backend.json' },
+        { path: '.git/brightpath-verification/backend.log' },
+      ],
     },
     origin: {
       source_fingerprint: '3'.repeat(64),
       audit_input_fingerprint: auditInputFingerprint(fixture.root),
-      dispatch_sha256: '4'.repeat(64),
+      evidence_root: evidenceRoot,
+      dispatch: { path: '_dispatch.json', sha256: sha256(readFileSync(path.join(evidenceRoot, '_dispatch.json'))) },
+      common_prompt: { path: '_common.txt', sha256: promptSha },
+      task_artifacts: taskArtifacts,
+      task_artifacts_sha256: sha256(canonical(taskArtifacts)),
     },
   };
   anchor.anchor_id = sha256(canonical(Object.fromEntries(Object.entries(anchor).filter(([key]) => key !== 'anchor_id'))));
-  const anchorPath = path.join(fixture.outer, 'frozen-anchor.json');
   writeFileSync(anchorPath, `${JSON.stringify(anchor)}\n`);
   writeFileSync(path.join(fixture.root, 'scripts', 'masterpiece', 'state.json'), JSON.stringify({
     round: 900,
@@ -342,6 +420,9 @@ function run(fixture, options = {}) {
       FAKE_CODEX_DELAY: options.delay ?? '',
       FAKE_CODEX_ACTIVE: path.join(fixture.outer, 'active-codex'),
       FAKE_CODEX_COUNTS: path.join(fixture.outer, 'concurrency-counts.txt'),
+      FAKE_CANONICAL_FAIL: options.canonicalFail ? '1' : '0',
+      FAKE_LIMIT_ANGLES: options.limit ?? '',
+      FAKE_PARTIAL_ANGLES: options.partial ?? '',
     },
   });
   return { status: result.status, out: `${result.stdout || ''}${result.stderr || ''}` };
@@ -419,7 +500,52 @@ function createBoundedPlan(fixture, { bulkFiles = 0, ignoredDerived = false } = 
     '--angles-manifest', 'scripts/masterpiece/angles/manifest.json',
     '--self-review-ref', selfReviewRef, '--prompt', prompt, '--output', plan,
   ], fixture.root);
-  return { plan, reachable, declared: JSON.parse(readFileSync(plan, 'utf8')) };
+  return {
+    plan, prompt, reachable, declared: JSON.parse(readFileSync(plan, 'utf8')),
+  };
+}
+
+function createVerificationPlan(fixture) {
+  const target = path.join(fixture.root, 'fixtures', 'c1.txt');
+  const verification = path.join(fixture.outer, 'verification-plan.json');
+  const detectsMutant = [
+    process.execPath, '-e',
+    "const fs=require('fs');process.exit(fs.readFileSync('fixtures/c1.txt','utf8').includes('MUTANT')?1:0)",
+  ];
+  writeFileSync(verification, `${JSON.stringify({
+    central: [
+      { id: 'docker-info', argv: ['docker', 'info'] },
+      { id: 'canonical-backend-run', argv: ['node', 'scripts/canonical-backend-verification.mjs', 'run'] },
+      { id: 'canonical-backend-check', argv: ['node', 'scripts/canonical-backend-verification.mjs', 'check'] },
+      { id: 'ci-local-gates', argv: ['env', 'CI=1', 'SEMGREP_REQUIRED=1', 'bash', 'scripts/ci-local-gates.sh'] },
+    ],
+    power: [{ name: 'runner', mutations: [
+      {
+        id: 'deleted', argv: detectsMutant, target: 'fixtures/c1.txt',
+        target_sha256: sha256(readFileSync(target)), old: 'assigned source 1',
+        new: 'MUTANT deleted guard',
+      },
+      {
+        id: 'neutered', argv: detectsMutant, target: 'fixtures/c1.txt',
+        target_sha256: sha256(readFileSync(target)), old: 'assigned source 1',
+        new: 'MUTANT neutered guard',
+      },
+    ] }],
+    artifacts: [
+      { path: '.git/brightpath-verification/backend.json' },
+      { path: '.git/brightpath-verification/backend.log' },
+    ],
+  })}\n`);
+  return verification;
+}
+
+function freezeRunnerDispatch(fixture, { reachable, prompt }, output) {
+  return spawnSync('python3', [
+    path.join(fixture.root, 'scripts', 'masterpiece', 'control_plane.py'),
+    'freeze-anchor', '--dispatch', path.join(fixture.roundDir, '_dispatch.json'),
+    '--reachable', reachable, '--prompt', prompt,
+    '--verification-plan', createVerificationPlan(fixture), '--output', output,
+  ], { cwd: fixture.root, encoding: 'utf8' });
 }
 
 test('repository carries an authoritative ten-task manifest and every brief', () => {
@@ -435,6 +561,41 @@ test('repository carries an authoritative ten-task manifest and every brief', ()
   assert.match(selfReview.pinned_ref, /^[0-9a-f]{9}$/);
   assert.deepEqual(readdirSync(REPO_ANGLES).filter((name) => /^c\d+\.txt$/.test(name)).sort(),
     ['c1.txt', 'c10.txt', 'c2.txt', 'c3.txt', 'c4.txt', 'c5.txt', 'c6.txt', 'c7.txt', 'c8.txt', 'c9.txt']);
+});
+
+test('the shared brief derives its backend count from a current canonical receipt', () => {
+  const fixture = makeFixture();
+  writeFileSync(path.join(fixture.outer, 'absent-coverage.log'), 'Tests: 999\n');
+
+  const result = run(fixture);
+
+  assert.equal(result.status, 0, result.out);
+  assert.match(readFileSync(fixture.briefLog, 'utf8'), /^Tests: 123 \(canonical receipt current\)/);
+});
+
+test('a stale canonical receipt aborts before any detector is launched', () => {
+  const fixture = makeFixture();
+
+  const result = run(fixture, { canonicalFail: true });
+
+  assert.equal(result.status, 2, result.out);
+  assert.match(result.out, /canonical backend receipt is not current/);
+  assert.deepEqual(calls(fixture), []);
+});
+
+test('the live runner rejects limit-hit and partial-review detector receipts', () => {
+  const source = readFileSync(RUNNER, 'utf8');
+  assert.match(source, /coverage\["limit_hit"\]\s+is\s+not\s+False/);
+  assert.match(source, /coverage\["reviewed_file_count"\]\s*!=\s*len\(assigned\)/);
+});
+
+test('limit-hit and partial-review outputs are nonterminal', () => {
+  for (const options of [{ limit: 'c2' }, { partial: 'c2' }]) {
+    const fixture = makeFixture();
+    const result = run(fixture, options);
+    assert.equal(result.status, 1, result.out);
+    assert.ok(dispatch(fixture).incomplete_tasks.includes('c2'));
+  }
 });
 
 test('qualifying complete run emits the frozen v2 dispatch contract', () => {
@@ -499,10 +660,16 @@ test('pre-anchor partition plan runs exact <=40-file chunks but cannot qualify',
     angleCount: String(declared.tasks.length),
   });
   assert.equal(result.status, 0, result.out);
+  assert.doesNotMatch(result.out, /anchor keys differ|ERROR:/,
+    'probing a bounded partition as a possible anchor must not emit a false error');
   const record = dispatch(fixture);
   assert.equal(record.bounded_partition, true);
   assert.equal(record.qualification.eligible, false);
+  assert.equal(record.qualification.preconditions_met, false);
+  assert.equal(record.qualification.anchor_eligible, false);
+  assert.equal(record.qualification.anchor_preconditions_met, false);
   assert.match(record.qualification.reasons.join(' '), /establishes an anchor/);
+  assert.match(record.qualification.anchor_reasons.join(' '), /mode repeat_sweep/);
   const swept = new Set(record.tasks.filter((task) => task.kind === 'sweep')
     .flatMap((task) => task.assigned_files.map((item) => item.path)));
   for (const reachablePath of JSON.parse(readFileSync(reachable, 'utf8'))) {
@@ -512,6 +679,74 @@ test('pre-anchor partition plan runs exact <=40-file chunks but cannot qualify',
     assert.ok(swept.has(mandatoryPath), `mandatory path omitted: ${mandatoryPath}`);
   }
   assert.ok(record.tasks.every((task) => task.assigned_files.length <= 40));
+});
+
+test('runner-generated fresh bounded zero is anchor-ready but repeat-ineligible and freezes', () => {
+  const fixture = makeFixture({ mode: 'fresh_sweep' });
+  const bounded = createBoundedPlan(fixture);
+  const result = run(fixture, {
+    matrixManifest: bounded.plan,
+    angleCount: String(bounded.declared.tasks.length),
+  });
+  assert.equal(result.status, 0, result.out);
+  const record = dispatch(fixture);
+  assert.equal(record.qualification.eligible, false);
+  assert.equal(record.qualification.preconditions_met, false);
+  assert.equal(record.qualification.anchor_eligible, true);
+  assert.equal(record.qualification.anchor_preconditions_met, true);
+  assert.deepEqual(record.qualification.anchor_reasons, []);
+
+  const anchor = path.join(fixture.outer, 'runner-frozen-anchor.json');
+  const frozen = freezeRunnerDispatch(fixture, bounded, anchor);
+  assert.equal(frozen.status, 0, `${frozen.stdout || ''}${frozen.stderr || ''}`);
+  command('python3', [
+    path.join(fixture.root, 'scripts', 'masterpiece', 'control_plane.py'),
+    'validate-anchor', anchor,
+  ], fixture.root);
+});
+
+test('fresh anchor readiness fails closed for forged fields, active writers, and retirement', () => {
+  {
+    const fixture = makeFixture({ mode: 'fresh_sweep' });
+    const bounded = createBoundedPlan(fixture);
+    assert.equal(run(fixture, {
+      matrixManifest: bounded.plan,
+      angleCount: String(bounded.declared.tasks.length),
+    }).status, 0);
+    const dispatchPath = path.join(fixture.roundDir, '_dispatch.json');
+    const forged = dispatch(fixture);
+    forged.qualification.anchor_preconditions_met = false;
+    writeFileSync(dispatchPath, `${JSON.stringify(forged)}\n`);
+    const rejected = freezeRunnerDispatch(
+      fixture, bounded, path.join(fixture.outer, 'forged-anchor.json'),
+    );
+    assert.equal(rejected.status, 2, rejected.stdout);
+    assert.match(`${rejected.stdout || ''}${rejected.stderr || ''}`, /stale or forged/);
+  }
+
+  for (const scenario of [
+    { name: 'active writers', fixture: { mode: 'fresh_sweep' }, run: { activeWriters: '1' }, reason: /zero active writers/ },
+    { name: 'retirement', fixture: { mode: 'fresh_sweep', retired: ['c1'] }, run: {}, reason: /forbids retired angles/ },
+  ]) {
+    const fixture = makeFixture(scenario.fixture);
+    const bounded = createBoundedPlan(fixture);
+    const result = run(fixture, {
+      ...scenario.run,
+      matrixManifest: bounded.plan,
+      angleCount: String(bounded.declared.tasks.length),
+    });
+    assert.equal(result.status, 0, `${scenario.name}: ${result.out}`);
+    const readiness = dispatch(fixture).qualification;
+    assert.equal(readiness.eligible, false);
+    assert.equal(readiness.anchor_eligible, true);
+    assert.equal(readiness.anchor_preconditions_met, false);
+    assert.match(readiness.anchor_reasons.join(' '), scenario.reason);
+    const rejected = freezeRunnerDispatch(
+      fixture, bounded, path.join(fixture.outer, `${scenario.name.replaceAll(' ', '-')}-anchor.json`),
+    );
+    assert.equal(rejected.status, 2, `${rejected.stdout || ''}${rejected.stderr || ''}`);
+    assert.match(`${rejected.stdout || ''}${rejected.stderr || ''}`, /anchor-ready/);
+  }
 });
 
 test('runner source-binds an explicitly reachable ignored generated input', () => {

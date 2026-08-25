@@ -9,6 +9,7 @@ import '../data/grade_entry_snapshot_cache.dart';
 import '../data/grade_scale_cache.dart';
 import '../data/grade_scale_loader.dart';
 import '../models/grade_entry.dart';
+import '../models/grade_scale.dart';
 import 'grade_base_versions.dart';
 import 'grade_committed_base_refresh.dart';
 import 'grade_entry_snapshot_loader.dart';

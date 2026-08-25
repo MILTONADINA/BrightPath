@@ -61,9 +61,9 @@ const mockInvoice: BillingInvoice & { currency: string } = {
   invoice_number: 'INV-2024-001',
   billing_period_start: '2024-01-01',
   billing_period_end: '2024-01-31',
-  total_amount: 15000,
+  total_amount: '15000.00',
   currency: 'KES',
-  paid_amount: 0,
+  paid_amount: '0.00',
   status: 'pending',
   due_date: '2024-02-15',
   paid_at: null,
@@ -181,5 +181,36 @@ describe('MpesaSubscriptionPaymentDialog', () => {
     expect(payload).not.toHaveProperty('invoiceId');
     expect(payload).not.toHaveProperty('phoneNumber');
     expect(payload).not.toHaveProperty('amount');
+  });
+
+  it('shows the real subscription-invoice amount before authorizing STK Push', () => {
+    const invoice = {
+      id: 'sub-1', invoice_number: 'SUB-1', amount: '250000.00', currency: 'KES',
+      status: 'pending', due_date: '2026-09-01',
+    } as any;
+    const { getByText, queryByText } = wrap(
+      <MpesaSubscriptionPaymentDialog invoice={invoice} open onOpenChange={vi.fn()} />
+    );
+
+    expect(getByText('KSh 250,000')).toBeTruthy();
+    expect(queryByText('Amount unavailable')).toBeNull();
+    expect(getByText('Send STK Push')).toHaveProperty('disabled', false);
+  });
+
+  it('blocks STK Push when no authoritative amount is available', () => {
+    const invoice = {
+      id: 'sub-unknown', invoice_number: 'SUB-X', currency: 'KES',
+      status: 'pending', due_date: '2026-09-01',
+    } as any;
+    const { getByText, getByPlaceholderText } = wrap(
+      <MpesaSubscriptionPaymentDialog invoice={invoice} open onOpenChange={vi.fn()} />
+    );
+
+    expect(getByText('Amount unavailable')).toBeTruthy();
+    const button = getByText('Send STK Push');
+    expect(button).toHaveProperty('disabled', true);
+    fireEvent.change(getByPlaceholderText('254712345678'), { target: { value: '0712345678' } });
+    fireEvent.click(button);
+    expect(mockedInvoke).not.toHaveBeenCalled();
   });
 });

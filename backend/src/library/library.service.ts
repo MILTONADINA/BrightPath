@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { LibraryBooksService } from './library-books.service';
 import { LibraryCirculationService } from './library-circulation.service';
 import { LibraryBorrowingsService } from './library-borrowings.service';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
 
 @Injectable()
 export class LibraryService {
@@ -50,7 +51,7 @@ export class LibraryService {
     borrowerId: string;
     borrowerType: 'student' | 'staff';
     tenantId: string;
-    dueDate: Date;
+    dueDate: Date | string;
     issuedBy: string;
   }) {
     return this.borrowingsService.borrowBook(data);
@@ -76,6 +77,19 @@ export class LibraryService {
       tenantId,
       actorUserId,
       filters,
+    );
+  }
+  findStudentBorrowings(
+    tenantId: string,
+    actorUserId: string,
+    studentId: string,
+    authorizedRoleRows: readonly ActorRoleRow[],
+  ) {
+    return this.borrowingsService.findStudentBorrowings(
+      tenantId,
+      actorUserId,
+      studentId,
+      authorizedRoleRows,
     );
   }
 

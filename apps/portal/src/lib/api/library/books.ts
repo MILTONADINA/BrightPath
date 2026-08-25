@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import type { LibraryStats } from './resources';
 
 export interface LibraryBook {
     id: string; tenant_id: string; organization_id: string; title: string;
@@ -27,7 +28,7 @@ export interface LibraryBorrowing {
     id: string; tenant_id: string; book_id: string; borrower_type: 'student' | 'staff';
     borrower_id: string; borrowed_date: string; due_date: string; returned_date?: string | null;
     status: 'borrowed' | 'returned' | 'overdue' | 'lost'; condition_at_return?: string | null;
-    fine_amount: number; fine_paid: boolean; notes?: string | null; issued_by: string;
+    fine_amount: string; fine_paid: boolean; notes?: string | null; issued_by: string;
     returned_to?: string | null; created_at: string; updated_at: string;
     library_books?: { id?: string; title?: string | null } | null;
 }
@@ -93,7 +94,9 @@ export async function fetchOverdueBooks(): Promise<LibraryBorrowing[]> {
 
 export const getOverdueBooks = fetchOverdueBooks;
 
-export async function getLibraryStats() { const { data } = await backendApi.get('/library/stats'); return data; }
+export async function getLibraryStats(): Promise<LibraryStats> {
+    const { data } = await backendApi.get<LibraryStats>('/library/stats'); return data;
+}
 
 // ============================================================================
 // RESERVATIONS

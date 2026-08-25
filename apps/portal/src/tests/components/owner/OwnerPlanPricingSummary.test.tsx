@@ -54,7 +54,7 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 const defaultProps = {
-  pricing: { monthly: 50000, annual: 510000 },
+  pricing: { monthly: '50000.00', annual: '510000.00' },
   cadence: 'monthly',
   planName: '',
   setPlanName: vi.fn(),
@@ -91,7 +91,7 @@ describe('OwnerPlanPricingSummary', () => {
 
   it('displays monthly pricing value', () => {
     wrap(<OwnerPlanPricingSummary {...defaultProps} />);
-    expect(screen.getByText('50,000')).toBeTruthy();
+    expect(screen.getByText('$ 50,000')).toBeTruthy();
   });
 
   it('shows Plan Template Name label', () => {

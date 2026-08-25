@@ -1,4 +1,5 @@
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { currentPaymentDateForWrite } from '../finance/payment-date-guard';
 import { createPaymentWithReceiptRetry } from './financial-receipt-number.helper';
@@ -15,9 +16,10 @@ export type MpesaInitiationAttempt = {
 type AttemptArgs = {
   tenantId: string;
   studentId: string;
+  organizationId: string | null;
   invoiceId: string;
   userId: string;
-  amount: number; // justified: whole-KES safe integer validated before this provider/persistence boundary.
+  amount: Prisma.Decimal.Value;
   phoneNumber: string;
   accountReference: string;
   transactionDesc: string;
@@ -72,6 +74,7 @@ export async function createMpesaInitiationAttempt(
     {
       tenant_id: args.tenantId,
       student_id: args.studentId,
+      organization_id: args.organizationId,
       invoice_id: args.invoiceId,
       processed_by: args.userId,
       amount: args.amount,

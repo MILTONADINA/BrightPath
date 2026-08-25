@@ -18,6 +18,7 @@ describe('OwnerAggregatedReportService — one denomination (INV-MONEY-003)', ()
     staff: { count: jest.Mock };
     schools: { count: jest.Mock };
     tenants: { findUnique: jest.Mock };
+    user_roles: { findMany: jest.Mock };
     invoices: { aggregate: jest.Mock };
     $queryRaw: jest.Mock;
   };
@@ -29,6 +30,7 @@ describe('OwnerAggregatedReportService — one denomination (INV-MONEY-003)', ()
       staff: { count: jest.fn().mockResolvedValue(0) },
       schools: { count: jest.fn().mockResolvedValue(0) },
       tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
+      user_roles: { findMany: jest.fn() },
       invoices: {
         aggregate: jest.fn().mockResolvedValue({
           _sum: { amount_paid: 300000, total_amount: 400000 },
@@ -53,7 +55,9 @@ describe('OwnerAggregatedReportService — one denomination (INV-MONEY-003)', ()
 
     expect(prisma.invoices.aggregate).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ currency: 'NGN' }),
+        where: expect.objectContaining({
+          currency: { equals: 'NGN', mode: 'insensitive' },
+        }),
       }),
     );
     // Without this key the number is unrenderable — the defect the clause names.
@@ -61,13 +65,15 @@ describe('OwnerAggregatedReportService — one denomination (INV-MONEY-003)', ()
     expect(report.total_revenue).toBe(300000);
   });
 
-  it('narrows the monthly revenue trend to the same denomination', async () => {
+  it('narrows the monthly trend with the same normalized denomination predicate', async () => {
     prisma.tenants.findUnique.mockResolvedValue({ currency: 'NGN' });
 
     await service.getAggregatedReport(tenantId);
 
     const sql = revenueSql();
-    expect(sql.text).toContain('AND currency =');
+    // Legacy rows can contain lower-case or padded codes. The Prisma total is
+    // case-insensitive, so its raw-SQL trend twin must normalize identically.
+    expect(sql.text).toContain('upper(btrim(invoices.currency)) =');
     expect(sql.values).toContain('NGN');
   });
 
@@ -79,11 +85,15 @@ describe('OwnerAggregatedReportService — one denomination (INV-MONEY-003)', ()
     expect(prisma.invoices.aggregate).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          OR: [{ currency: 'KES' }, { currency: null }],
+          OR: [
+            { currency: { equals: 'KES', mode: 'insensitive' } },
+            { currency: null },
+          ],
         }),
       }),
     );
-    expect(revenueSql().text).toContain('currency IS NULL');
+    expect(revenueSql().text).toContain('invoices.currency IS NULL');
+    expect(revenueSql().text).toContain('upper(btrim(invoices.currency)) =');
     expect(report.currency).toBe('KES');
   });
 
@@ -93,5 +103,41 @@ describe('OwnerAggregatedReportService — one denomination (INV-MONEY-003)', ()
     const report = await service.getAggregatedReport(tenantId);
 
     expect(report.currency).toBe('KES');
+  });
+
+  it('limits every ORG_ADMIN aggregate to its same-row organization scope', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'org_admin', organization_id: 'org-a' },
+      { role: 'teacher', organization_id: 'org-b' },
+    ]);
+
+    await service.getAggregatedReport(tenantId, undefined, 'org-admin-1');
+
+    for (const counter of [
+      prisma.students.count,
+      prisma.staff.count,
+      prisma.schools.count,
+    ]) {
+      expect(counter).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: tenantId,
+            organization_id: { in: ['org-a'] },
+          }),
+        }),
+      );
+    }
+    expect(prisma.invoices.aggregate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          organization_id: { in: ['org-a'] },
+        }),
+      }),
+    );
+    const trendSql = prisma.$queryRaw.mock.calls.map(
+      (call) => call[0] as Prisma.Sql,
+    );
+    expect(trendSql.every((sql) => sql.values.includes('org-a'))).toBe(true);
+    expect(trendSql.some((sql) => sql.values.includes('org-b'))).toBe(false);
   });
 });

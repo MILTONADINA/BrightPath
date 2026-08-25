@@ -88,7 +88,9 @@ export function GroupCountStep({
               </SelectContent>
             </Select>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-              Default: {defaultCurrency} (from your signup). You can change this if needed.
+              {defaultCurrency
+                ? `Default: ${defaultCurrency} (from your signup). You can change this if needed.`
+                : "Your saved currency could not be loaded. Select and confirm one to continue."}
             </Box>
             {errors.currency && (
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'error.main' }}>

@@ -1,17 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
 import {
   IsOptional,
   IsUUID,
   IsInt,
   IsIn,
-  IsString,
   IsDateString,
   Min,
   Max,
-  Matches,
 } from 'class-validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
+import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
 
 const PAYMENT_PLAN_FREQUENCIES = ['monthly', 'weekly', 'termly'] as const;
 
@@ -93,12 +91,6 @@ export class CreatePaymentPlanDto {
     description: 'ISO 4217 currency code — 3 letters (e.g. KES, USD, NGN)',
     example: 'KES',
   })
-  @IsString()
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim().toUpperCase() : value,
-  )
-  @Matches(/^[A-Z]{3}$/, {
-    message: 'currency must be a 3-letter ISO 4217 code',
-  })
+  @IsCanonicalCurrencyCode()
   currency!: string;
 }

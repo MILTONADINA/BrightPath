@@ -10,6 +10,7 @@ interface FakeQuotaStatus {
   limit: number | undefined;
   percentUsed: number;
   reason: string | null;
+  period_end?: string;
 }
 
 const DEFAULT_STATUS: FakeQuotaStatus = {
@@ -19,6 +20,7 @@ const DEFAULT_STATUS: FakeQuotaStatus = {
   limit: 100,
   percentUsed: 40,
   reason: null,
+  period_end: undefined,
 };
 
 // Mutable so a test can drive the REAL useQuota -> useQuotaWarning chain to a
@@ -32,6 +34,7 @@ const quotaState = vi.hoisted(() => ({
     limit: 100 as number | undefined,
     percentUsed: 40,
     reason: null as string | null,
+    period_end: undefined as string | undefined,
   },
   usage: 40,
 }));
@@ -91,7 +94,9 @@ beforeEach(() => {
 
 describe('useQuotaWarning', () => {
   it('returns all expected fields', () => {
-    const { result } = renderHook(() => useQuotaWarning('max_students'), { wrapper: makeWrapper() });
+    const { result } = renderHook(() => useQuotaWarning('max_students'), {
+      wrapper: makeWrapper(),
+    });
     expect(result.current).toHaveProperty('status');
     expect(result.current).toHaveProperty('currentUsage');
     expect(result.current).toHaveProperty('limit');
@@ -105,7 +110,9 @@ describe('useQuotaWarning', () => {
   });
 
   it('returns none warningLevel and no warning when status is null', () => {
-    const { result } = renderHook(() => useQuotaWarning('max_students'), { wrapper: makeWrapper() });
+    const { result } = renderHook(() => useQuotaWarning('max_students'), {
+      wrapper: makeWrapper(),
+    });
     // Before queries resolve, status is null → unlimited branch → no warning
     expect(result.current.shouldShowWarning).toBe(false);
     expect(result.current.warningLevel).toBe('none');
@@ -123,18 +130,28 @@ describe('useQuotaWarning', () => {
     expect(result.current.remaining).toBe(60);
   });
 
-  it('returns Infinity remaining when status is null (unlimited branch)', () => {
-    const { result } = renderHook(() => useQuotaWarning('max_students'), { wrapper: makeWrapper() });
-    expect(result.current.remaining).toBe(Infinity);
+  it('keeps remaining unknown when status has not resolved', () => {
+    const { result } = renderHook(() => useQuotaWarning('max_students'), {
+      wrapper: makeWrapper(),
+    });
+    expect(result.current.remaining).toBeNull();
   });
 
   it('accepts optional label parameter', () => {
-    const { result } = renderHook(
-      () => useQuotaWarning('max_students', 'Students'),
-      { wrapper: makeWrapper() }
-    );
+    const { result } = renderHook(() => useQuotaWarning('max_students', 'Students'), {
+      wrapper: makeWrapper(),
+    });
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('warningLevel');
+  });
+
+  it('uses the authoritative service period_end as the reset boundary', async () => {
+    quotaState.status = {
+      ...DEFAULT_STATUS,
+      period_end: '2026-09-01T03:00:00.000Z',
+    };
+    const result = await renderResolved('sms_messages');
+    expect(result.current.resetDate).toBe('2026-09-01T03:00:00.000Z');
   });
 });
 
@@ -227,11 +244,13 @@ describe('useQuotaWarning — warning level thresholds', () => {
 
     expect(result.current.warningLevel).toBe('none');
     expect(result.current.shouldShowWarning).toBe(false);
-    expect(result.current.remaining).toBe(Infinity);
+    expect(result.current.remaining).toBeNull();
   });
 
   it('warningLevel values are constrained to valid set', () => {
-    const { result } = renderHook(() => useQuotaWarning('max_students'), { wrapper: makeWrapper() });
+    const { result } = renderHook(() => useQuotaWarning('max_students'), {
+      wrapper: makeWrapper(),
+    });
     expect(['none', 'info', 'warning', 'error']).toContain(result.current.warningLevel);
   });
 });

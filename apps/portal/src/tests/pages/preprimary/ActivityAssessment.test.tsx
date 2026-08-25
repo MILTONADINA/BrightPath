@@ -46,11 +46,17 @@ vi.mock('@/components/ui/select', () => ({
 
 const createActivityAssessmentMock = vi.fn().mockResolvedValue({ id: 'a1' });
 const fetchActivityAssessmentsMock = vi.fn().mockResolvedValue([]);
+const getActivityAssessmentStatsMock = vi.fn().mockResolvedValue({
+  totalAssessments: 12,
+  recentActivity: 9,
+  todayActivities: 3,
+  highEngagement: 7,
+});
 
 vi.mock('@/lib/api/institution', () => ({
   fetchActivityAssessments: (...args: any[]) => fetchActivityAssessmentsMock(...args),
   createActivityAssessment: (...args: any[]) => createActivityAssessmentMock(...args),
-  getActivityAssessmentStats: vi.fn().mockResolvedValue({ todayActivities: 0, highEngagement: 0 }),
+  getActivityAssessmentStats: (...args: any[]) => getActivityAssessmentStatsMock(...args),
   fetchActiveStudents: vi.fn().mockResolvedValue([])
 }));
 
@@ -87,6 +93,17 @@ describe('ActivityAssessment', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ActivityAssessment />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the authoritative today and high-engagement counts without passing a fake student filter', async () => {
+    getActivityAssessmentStatsMock.mockClear();
+    const { findByText } = wrap(<ActivityAssessment />);
+
+    const todayTitle = await findByText("Today's Activities");
+    const highTitle = await findByText('High Engagement');
+    expect(todayTitle.closest('[data-testid="card"]')).toHaveTextContent('3');
+    expect(highTitle.closest('[data-testid="card"]')).toHaveTextContent('7');
+    expect(getActivityAssessmentStatsMock).toHaveBeenCalledWith();
   });
 
   it('fetches assessments with a single child-id arg (never tenantId, never an object)', async () => {

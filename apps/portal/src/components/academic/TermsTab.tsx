@@ -10,10 +10,11 @@ import { Box } from "@mui/material";
 import { TermFormDialog } from "./TermFormDialog";
 import { TermsTable } from "./TermsTable";
 import { dbDateLabel } from "@/lib/db-calendar-date";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function TermsTab() {
-  const { data: allTerms, isLoading } = useTerms();
-  const { data: academicYears } = useAcademicYears();
+  const { data: allTerms, isLoading, error: termsError, refetch: refetchTerms } = useTerms();
+  const { data: academicYears, error: yearsError, refetch: refetchYears } = useAcademicYears();
   const createMutation = useCreateTerm();
   const updateMutation = useUpdateTerm();
   const deleteMutation = useDeleteTerm();
@@ -113,6 +114,18 @@ export function TermsTab() {
 
   if (isLoading) {
     return <div>Loading...</div>;
+  }
+
+  const readError = termsError ?? yearsError;
+  if (readError || academicYears === undefined) {
+    return (
+      <ErrorState
+        error={readError}
+        title="Terms unavailable"
+        message={readError ? undefined : "School scope is unavailable, so terms cannot be loaded."}
+        retry={() => void Promise.all([refetchTerms(), refetchYears()])}
+      />
+    );
   }
 
   return (

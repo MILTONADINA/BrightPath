@@ -12,6 +12,8 @@ import { DashboardLayout } from "@/components/DashboardLayout";
 import { useSupportTickets, useUpdateSupportTicket } from "@/hooks/usePlatform";
 import type { SupportTicket } from "@/lib/api/platform";
 import Box from "@mui/material/Box";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 import { SupportTicketStatsCards } from "./SupportTicketStatsCards";
 import { SupportTicketTable } from "./SupportTicketTable";
@@ -20,8 +22,17 @@ export default function SupportTicketsDashboard() {
   const { toast } = useToast();
 
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [search, setSearch] = useState("");
 
-  const { data: tickets, isLoading, error } = useSupportTickets();
+  const {
+    data: tickets,
+    aggregates,
+    isLoading,
+    error,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useSupportTickets(statusFilter === "all" ? undefined : statusFilter, search || undefined);
   const updateMutation = useUpdateSupportTicket();
 
   const handleStatusUpdate = (ticketId: string, status: SupportTicket["status"]) => {
@@ -30,13 +41,9 @@ export default function SupportTicketsDashboard() {
     });
   };
 
-  const filteredTickets = statusFilter === "all"
-    ? tickets
-    : tickets?.filter((t) => t.status === statusFilter);
-
-  const openCount = tickets?.filter((t) => t.status === "open").length || 0;
-  const inProgressCount = tickets?.filter((t) => t.status === "in_progress").length || 0;
-  const resolvedCount = tickets?.filter((t) => t.status === "resolved" || t.status === "closed").length || 0;
+  const openCount = aggregates?.open ?? 0;
+  const inProgressCount = aggregates?.inProgress ?? 0;
+  const resolvedCount = aggregates?.resolved ?? 0;
 
   if (isLoading) {
     return (
@@ -69,7 +76,7 @@ export default function SupportTicketsDashboard() {
         </div>
 
         <SupportTicketStatsCards
-          totalCount={tickets?.length || 0}
+          totalCount={aggregates?.total ?? 0}
           openCount={openCount}
           inProgressCount={inProgressCount}
           resolvedCount={resolvedCount}
@@ -77,17 +84,29 @@ export default function SupportTicketsDashboard() {
 
         <Tabs value={statusFilter} onValueChange={setStatusFilter}>
           <TabsList>
-            <TabsTrigger value="all">All ({tickets?.length || 0})</TabsTrigger>
+            <TabsTrigger value="all">All ({aggregates?.total ?? 0})</TabsTrigger>
             <TabsTrigger value="open">Open ({openCount})</TabsTrigger>
             <TabsTrigger value="in_progress">In Progress ({inProgressCount})</TabsTrigger>
             <TabsTrigger value="resolved">Resolved ({resolvedCount})</TabsTrigger>
           </TabsList>
         </Tabs>
 
+        <Input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Search subject, description, or tenant..."
+          sx={{ maxWidth: 480 }}
+        />
+
         <SupportTicketTable
-          tickets={filteredTickets}
+          tickets={tickets}
           onStatusUpdate={handleStatusUpdate}
         />
+        {hasNextPage && (
+          <Button onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
+            {isFetchingNextPage ? "Loading..." : "Load more tickets"}
+          </Button>
+        )}
       </Box>
     </DashboardLayout>
   );

@@ -17,6 +17,8 @@ import { MessagesMarkReadService } from './messages-mark-read.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { NotificationModule } from '../notifications/notification.module';
 import { FilesModule } from '../files/files.module';
+import { CommunicationSettingsService } from '../communication/communication-settings.service';
+import { ConversationSendPolicyService } from './conversation-send-policy.service';
 
 @Module({
   imports: [PrismaModule, NotificationModule, FilesModule],
@@ -38,6 +40,8 @@ import { FilesModule } from '../files/files.module';
     MessagesSendService,
     MessagesReadService,
     MessagesMarkReadService,
+    CommunicationSettingsService,
+    ConversationSendPolicyService,
   ],
   exports: [MessagesService],
 })

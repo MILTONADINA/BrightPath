@@ -21,17 +21,17 @@ describe("W002 bursar-authorized reads", () => {
 
     expect(mocks.get).toHaveBeenCalledWith("/financial/stats");
     expect(result).toEqual(expect.objectContaining({
-      totalExpected: 9100,
-      totalCollected: 3700,
-      outstanding: 5400,
+      totalExpected: "9100.00",
+      totalCollected: "3700.00",
+      outstanding: "5400.00",
       paidInvoices: 11,
       pendingInvoices: 13,
     }));
   });
 
   it("combines every non-empty outstanding status from the bursar-authorized invoice contract", async () => {
-    for (const status of ["pending", "partial", "overdue"] as const) {
-      mocks.get.mockResolvedValueOnce({ data: [{
+    mocks.get.mockResolvedValueOnce({
+      data: (["pending", "partial", "overdue"] as const).map((status) => ({
         id: `W002-${status}`,
         tenant_id: "W002-TENANT",
         student_id: "W002-STUDENT",
@@ -40,17 +40,18 @@ describe("W002 bursar-authorized reads", () => {
         status,
         created_at: "2030-01-01T00:00:00.000Z",
         updated_at: "2030-01-01T00:00:00.000Z",
-      }] });
-    }
+      })),
+    });
 
     const result = await fetchOutstandingAccounts("W002-TENANT", 10);
 
     expect(result).toHaveLength(3);
-    expect(result.map((row) => row.id)).toEqual(["W002-pending", "W002-partial", "W002-overdue"]);
-    expect(result[0]).toEqual(expect.objectContaining({ total_amount: 123.45, paid_amount: 23.45 }));
-    for (const status of ["pending", "partial", "overdue"]) {
-      expect(mocks.get).toHaveBeenCalledWith("/financial/invoices", { params: { status } });
-    }
+    expect(result.map((row) => row.id)).toEqual(["W002-overdue", "W002-partial", "W002-pending"]);
+    expect(result[0]).toEqual(expect.objectContaining({ total_amount: "123.45", paid_amount: "23.45" }));
+    expect(mocks.get).toHaveBeenCalledTimes(1);
+    expect(mocks.get).toHaveBeenCalledWith("/finance/invoices", {
+      params: { status: "pending,partial,overdue", limit: 100 },
+    });
   });
 
 });

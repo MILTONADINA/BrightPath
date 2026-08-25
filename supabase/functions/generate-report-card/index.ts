@@ -3,8 +3,9 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { visibleReportGrades } from "../_shared/report-grade-visibility.ts";
+import { reportGradeVisibility } from "../_shared/report-grade-visibility.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
+import { fetchAllStableKeysetRows } from "../_shared/paginated-read.ts";
 import {
   letterForPercentage,
   parseGradeRanges,
@@ -13,6 +14,7 @@ import { formatGeneratedOn } from "./generated-on.ts";
 import { requireGrades, summarizeGrades } from "./report-data.ts";
 import { isGuardianLinkedToStudent } from "../_shared/guardian-link.ts";
 import {
+  hasReportCardOwnershipRole,
   hasReportCardRouteStaffAccess,
   organizationScope,
 } from "./report-card-authz.ts";
@@ -52,11 +54,18 @@ interface ReportCardData {
   };
   grades: GradeBreakdown[];
   summary: {
-    total_score: number;
-    average: number;
+    total_score: number | null;
+    average: number | null;
     position?: number;
     total_students?: number;
     attendance_percentage?: number;
+  };
+  publication: {
+    state: "empty" | "pending" | "partial" | "published";
+    raw_count: number;
+    visible_count: number;
+    hidden_count: number;
+    totals_final: boolean;
   };
   comments: {
     class_teacher?: string;
@@ -207,8 +216,10 @@ serve(async (req: Request) => {
     // school A does not authorize a student of school B in the same tenant. Only
     // a role row with a NULL organization_id is tenant-wide.
     if (!hasReportCardRouteStaffAccess(callerRoles, studentOrganizationId)) {
-      let allowed = student.profile_id === callerUserId;
-      if (!allowed) {
+      const hasStudentRole = hasReportCardOwnershipRole(callerRoles, "student");
+      const hasParentRole = hasReportCardOwnershipRole(callerRoles, "parent");
+      let allowed = hasStudentRole && student.profile_id === callerUserId;
+      if (!allowed && hasParentRole) {
         // INV-CONTRACT-006 (F1152): this used to read only the LEGACY
         // `parent_student_links` table. Guardian linking writes
         // `student_guardians` (guardians-links.service.ts) and the canonical
@@ -327,10 +338,13 @@ serve(async (req: Request) => {
     }
 
     // Fetch grades for this term - FIXED: use 'subjects' not 'courses', use assessment.term_id
-    const { data: grades, error: gradesError } = await supabase
-      .from("grades")
-      .select(
-        `
+    const grades = await fetchAllStableKeysetRows(
+      (afterId, createdAtCutoff, pageSize) => {
+        let query = supabase
+          .from("grades")
+          .select(
+            `
+        id,
         subject_id,
         marks_obtained,
         max_marks,
@@ -340,13 +354,20 @@ serve(async (req: Request) => {
         subjects(name),
         assessments!inner(term_id, status, weight)
       `,
-      )
-      .eq("student_id", studentId)
-      .eq("tenant_id", tenantId)
-      .is("deleted_at", null)
-      .eq("assessments.term_id", termId);
+          )
+          .eq("student_id", studentId)
+          .eq("tenant_id", tenantId)
+          .is("deleted_at", null)
+          .eq("assessments.term_id", termId)
+          .lte("created_at", createdAtCutoff);
+        if (afterId !== null) query = query.gt("id", afterId);
+        return query.order("id", { ascending: true }).limit(pageSize);
+      },
+      { pageSize: 500, context: "Student term report-card grades" },
+    );
 
-    const gradesList = visibleReportGrades(requireGrades(grades, gradesError));
+    const gradeVisibility = reportGradeVisibility(requireGrades(grades, null));
+    const gradesList = gradeVisibility.visibleRows;
     const { totalScore, averagePercentage, subjects } = summarizeGrades(
       gradesList,
     );
@@ -430,8 +451,17 @@ serve(async (req: Request) => {
         remarks: escapeHtml(subject.remarks),
       })),
       summary: {
-        total_score: totalScore,
-        average: Math.round(averagePercentage * 10) / 10,
+        total_score: gradeVisibility.totalsFinal ? totalScore : null,
+        average: gradeVisibility.totalsFinal
+          ? Math.round(averagePercentage * 10) / 10
+          : null,
+      },
+      publication: {
+        state: gradeVisibility.publicationState,
+        raw_count: gradeVisibility.rawCount,
+        visible_count: gradeVisibility.visibleCount,
+        hidden_count: gradeVisibility.hiddenCount,
+        totals_final: gradeVisibility.totalsFinal,
       },
       comments: {},
       term_info: {
@@ -521,6 +551,22 @@ function generateReportCardHTML(data: ReportCardData): string {
     `,
     )
     .join("");
+  const pendingNotice = data.publication.hidden_count > 0
+    ? `<div style="margin-bottom: 16px; padding: 12px; border-radius: 6px; background: #fef3c7; color: #92400e">${
+      data.publication.state === "pending"
+        ? "Results are pending publication. No final totals are available yet."
+        : "Some results are pending publication. Final totals are withheld until release is complete."
+    }</div>`
+    : "";
+  const emptyGradesMessage = data.publication.hidden_count > 0
+    ? "Results pending publication"
+    : "No grades recorded";
+  const totalScoreText = data.summary.total_score === null
+    ? "Pending"
+    : String(data.summary.total_score);
+  const averageText = data.summary.average === null
+    ? "Pending"
+    : `${data.summary.average}%`;
 
   return `
 <!DOCTYPE html>
@@ -577,6 +623,7 @@ function generateReportCardHTML(data: ReportCardData): string {
     </div>
     
     <!-- Grades Table -->
+    ${pendingNotice}
     <table style="width: 100%; border-collapse: collapse; margin-bottom: 25px">
       <thead>
         <tr style="background-color: #1e40af; color: white">
@@ -589,7 +636,7 @@ function generateReportCardHTML(data: ReportCardData): string {
       <tbody>
         ${
     gradesHTML ||
-    '<tr><td colspan="4" style="padding: 20px; text-align: center; color: #6b7280">No grades recorded</td></tr>'
+    `<tr><td colspan="4" style="padding: 20px; text-align: center; color: #6b7280">${emptyGradesMessage}</td></tr>`
   }
       </tbody>
     </table>
@@ -598,11 +645,11 @@ function generateReportCardHTML(data: ReportCardData): string {
     <div style="display: flex; gap: 20px; margin-bottom: 25px">
       <div style="flex: 1; background: linear-gradient(135deg, #3b82f6, #1d4ed8); color: white; padding: 20px; border-radius: 8px; text-align: center">
         <p style="margin: 0; font-size: 14px; opacity: 0.9">Total Score</p>
-        <p style="margin: 5px 0; font-size: 28px; font-weight: 700">${data.summary.total_score}</p>
+        <p style="margin: 5px 0; font-size: 28px; font-weight: 700">${totalScoreText}</p>
       </div>
       <div style="flex: 1; background: linear-gradient(135deg, #22c55e, #16a34a); color: white; padding: 20px; border-radius: 8px; text-align: center">
         <p style="margin: 0; font-size: 14px; opacity: 0.9">Average</p>
-        <p style="margin: 5px 0; font-size: 28px; font-weight: 700">${data.summary.average}%</p>
+        <p style="margin: 5px 0; font-size: 28px; font-weight: 700">${averageText}</p>
       </div>
     </div>
     

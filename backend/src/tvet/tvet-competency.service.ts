@@ -14,6 +14,15 @@ import {
   tvetPageLimit,
   TvetPageQuery,
 } from './tvet-catalog-pagination.helper';
+import {
+  TvetUnitCaller,
+  assertTvetProgramForActor,
+  competencyUnitScopeWhere,
+} from './tvet-competency-scope.helper';
+import {
+  TVET_UNIT_READ_ROLES,
+  TVET_UNIT_WRITE_ROLES,
+} from './tvet-organization-scope.helper';
 
 @Injectable()
 export class TvetCompetencyService {
@@ -21,14 +30,16 @@ export class TvetCompetencyService {
 
   async createCompetencyUnit(
     data: Prisma.competency_unitsUncheckedCreateInput,
+    caller?: TvetUnitCaller,
   ) {
-    // R19-01: `program_id` is a client-supplied FK. The DB role bypasses RLS,
-    // so the FK only requires the program to exist in SOME tenant — without
-    // this guard a tenant-A caller could plant a tenant-B program_id and then
-    // leak that program's full record via the `include: { programs: true }`
-    // reads below. Validate it belongs to the caller's tenant first (404 on
-    // a missing/foreign id).
     await assertProgramInTenant(this.prisma, data.tenant_id, data.program_id);
+    await assertTvetProgramForActor(
+      this.prisma,
+      data.tenant_id,
+      data.program_id,
+      caller,
+      TVET_UNIT_WRITE_ROLES,
+    );
     return this.prisma.competency_units.create({ data });
   }
 
@@ -39,9 +50,13 @@ export class TvetCompetencyService {
       level?: string;
       search?: string;
     } & TvetPageQuery,
+    caller?: TvetUnitCaller,
   ) {
     const limit = tvetPageLimit(filters);
-    const where: Prisma.competency_unitsWhereInput = { tenant_id: tenantId };
+    const where: Prisma.competency_unitsWhereInput = {
+      tenant_id: tenantId,
+      ...(await competencyUnitScopeWhere(this.prisma, tenantId, caller)),
+    };
     if (filters?.programId) where.program_id = filters.programId;
     if (filters?.level) {
       const lvl = Number.parseInt(filters.level, 10);
@@ -75,9 +90,20 @@ export class TvetCompetencyService {
     }));
   }
 
-  async findCompetencyUnitById(id: string, tenantId: string) {
+  async findCompetencyUnitById(
+    id: string,
+    tenantId: string,
+    caller?: TvetUnitCaller,
+    capabilityRoles: readonly string[] = TVET_UNIT_READ_ROLES,
+  ) {
+    const organizationWhere = await competencyUnitScopeWhere(
+      this.prisma,
+      tenantId,
+      caller,
+      capabilityRoles,
+    );
     const unit = await this.prisma.competency_units.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, ...organizationWhere },
       include: {
         programs: true,
         competency_assessments: {
@@ -94,8 +120,14 @@ export class TvetCompetencyService {
     id: string,
     tenantId: string,
     data: Prisma.competency_unitsUncheckedUpdateInput,
+    caller?: TvetUnitCaller,
   ) {
-    await this.findCompetencyUnitById(id, tenantId);
+    await this.findCompetencyUnitById(
+      id,
+      tenantId,
+      caller,
+      TVET_UNIT_WRITE_ROLES,
+    );
     // R75-01: `program_id` is a client-supplied, mutable FK on this PATCH. The
     // unit's own tenant is validated above, but re-pointing `program_id` is not
     // — and the DB role bypasses RLS, so without this guard a tenant-A caller
@@ -104,6 +136,13 @@ export class TvetCompetencyService {
     // Mirror the create path: validate any provided program_id in-tenant first.
     if (typeof data.program_id === 'string') {
       await assertProgramInTenant(this.prisma, tenantId, data.program_id);
+      await assertTvetProgramForActor(
+        this.prisma,
+        tenantId,
+        data.program_id,
+        caller,
+        TVET_UNIT_WRITE_ROLES,
+      );
     }
     return this.prisma.competency_units.update({
       where: { id },
@@ -111,8 +150,12 @@ export class TvetCompetencyService {
     });
   }
 
-  async deleteCompetencyUnit(id: string, tenantId: string) {
-    await this.findCompetencyUnitById(id, tenantId);
+  async deleteCompetencyUnit(
+    id: string,
+    tenantId: string,
+    caller?: TvetUnitCaller,
+  ) {
+    await this.findCompetencyUnitById(id, tenantId, caller, ['admin']);
     // R28-sib: competency_assessments.unit_id is onDelete: Cascade and
     // competency_assessments has no deleted_at — it carries real student
     // results (theory_result, practical_result, overall_result, assessor).

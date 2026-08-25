@@ -37,8 +37,8 @@ type ParsedCourse = {
   code: string;
   name: string;
   program: string;
-  department?: string;
   credits?: number;
+  description?: string;
 };
 
 describe('CoursePreviewTable', () => {
@@ -88,8 +88,8 @@ describe('CoursePreviewTable', () => {
     expect(screen.getByText('Code')).toBeTruthy();
     expect(screen.getByText('Name')).toBeTruthy();
     expect(screen.getByText('Program')).toBeTruthy();
-    expect(screen.getByText('Department')).toBeTruthy();
     expect(screen.getByText('Credits')).toBeTruthy();
+    expect(screen.getByText('Description')).toBeTruthy();
   });
 
   it('renders course code in table', () => {
@@ -110,10 +110,10 @@ describe('CoursePreviewTable', () => {
     expect(screen.getByText('Humanities')).toBeTruthy();
   });
 
-  it('renders "-" for missing department', () => {
-    const data: ParsedCourse[] = [{ row: 2, code: 'ENG101', name: 'English', program: 'Humanities', department: undefined }];
+  it('renders a supplied description', () => {
+    const data: ParsedCourse[] = [{ row: 2, code: 'ENG101', name: 'English', program: 'Humanities', description: 'Language foundations' }];
     renderComponent(data);
-    expect(screen.getAllByText('-').length).toBeGreaterThan(0);
+    expect(screen.getByText('Language foundations')).toBeTruthy();
   });
 
   it('renders "-" for missing credits', () => {

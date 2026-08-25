@@ -398,10 +398,32 @@ describe('Students API', () => {
 
   describe('fetchStudentFees', () => {
     it('should fetch fees for a student', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'f1', amount: 100 }] } as never);
+      mockGet.mockResolvedValue({ data: [{ id: 'f1', amount: '100.00', currency: 'KES' }] } as never);
       const result = await fetchStudentFees('s1');
-      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/fees');
-      expect(result).toEqual([{ id: 'f1', amount: 100 }]);
+      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/fees', {
+        params: { limit: 100 },
+      });
+      expect(result).toEqual([{ id: 'f1', amount: '100.00', currency: 'KES' }]);
+    });
+
+    it('walks the server cursor until the fee history is complete', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'new', amount: '2.00', currency: 'KES' }],
+            meta: { hasMore: true, nextCursor: 'fee-cursor', total: 2 },
+          },
+        } as never)
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'old', amount: '1.00', currency: 'KES' }],
+            meta: { hasMore: false, nextCursor: null, total: 2 },
+          },
+        } as never);
+      await expect(fetchStudentFees('s1')).resolves.toHaveLength(2);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/finance/students/s1/fees', {
+        params: { limit: 100, after: 'fee-cursor' },
+      });
     });
   });
 
@@ -485,13 +507,27 @@ describe('Students API', () => {
   });
 
   describe('fetchStudentAnnouncements', () => {
-    it('should fetch announcements with classId', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'an1' }] } as never);
+    it('fetches every announcement cursor page with classId', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'an1' }], meta: { hasMore: true, nextCursor: 'announcement-1' } },
+        } as never)
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'an2' }], meta: { hasMore: false, nextCursor: null } },
+        } as never);
       const result = await fetchStudentAnnouncements('t1', 'c1');
-      expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
-        params: { target_audience: 'students', classId: 'c1' },
+      expect(mockGet).toHaveBeenNthCalledWith(1, '/communication/announcements', {
+        params: { target_audience: 'students', classId: 'c1', limit: 100 },
       });
-      expect(result).toEqual([{ id: 'an1' }]);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/communication/announcements', {
+        params: {
+          target_audience: 'students',
+          classId: 'c1',
+          limit: 100,
+          after: 'announcement-1',
+        },
+      });
+      expect(result).toEqual([{ id: 'an1' }, { id: 'an2' }]);
     });
   });
 
@@ -632,9 +668,9 @@ describe('Students API', () => {
       expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/invoices', {
         params: { limit: 100 },
       });
-      // amount_paid → paid_amount, Decimals coerced to Number (portal convention).
+      // amount_paid → paid_amount, with exact Decimal strings preserved.
       expect(result).toEqual([
-        { id: 'inv1', total_amount: 500, paid_amount: 200 },
+        { id: 'inv1', total_amount: '500.00', paid_amount: '200.00' },
       ]);
     });
   });
@@ -705,10 +741,12 @@ describe('Students API', () => {
   });
 
   describe('fetchStudentAssignmentsWithStatus', () => {
-    it('should fetch assignments for class and student', async () => {
+    it('uses the JWT-derived student identity and fetches every class assignment page', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'as1' }] } as never);
       const result = await fetchStudentAssignmentsWithStatus('s1', 'c1');
-      expect(mockGet).toHaveBeenCalledWith('/assignments', { params: { classId: 'c1', studentId: 's1' } });
+      expect(mockGet).toHaveBeenCalledWith('/assignments', {
+        params: { classId: 'c1', limit: 100 },
+      });
       expect(result).toEqual([{ id: 'as1' }]);
     });
   });

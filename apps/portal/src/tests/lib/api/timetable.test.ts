@@ -279,9 +279,17 @@ describe('Timetable API Service', () => {
 
   describe('fetchAvailableSubjects', () => {
     it('calls GET /academic/subjects', async () => {
-      mockGet.mockResolvedValueOnce({ data: [{ id: 's1', name: 'Math' }] });
+      mockGet.mockResolvedValueOnce({
+        data: {
+          data: [{ id: 's1', name: 'Math' }],
+          meta: { total: 1, page: 1, limit: 100, hasMore: false },
+          categoryCounts: [],
+        },
+      });
       const result = await fetchAvailableSubjects('t1');
-      expect(mockGet).toHaveBeenCalledWith('/academic/subjects');
+      expect(mockGet).toHaveBeenCalledWith('/academic/subjects', {
+        params: { page: 1, limit: 100 },
+      });
       expect(result).toEqual([{ id: 's1', name: 'Math' }]);
     });
   });

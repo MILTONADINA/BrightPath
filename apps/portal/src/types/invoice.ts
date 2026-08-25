@@ -3,8 +3,8 @@ export interface Invoice {
   invoice_number: string;
   student_id: string;
   term_id: string;
-  total_amount: number;
-  paid_amount: number;
+  total_amount: string;
+  paid_amount: string;
   currency: string | null;
   status: "pending" | "partial" | "paid" | "overdue" | "draft" | "cancelled";
   due_date: string | null;

@@ -11,6 +11,7 @@ import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { tenantToday } from "@/lib/date/tenant-day";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 // No backend route sends overdue-book reminders yet; the control is disabled
 // (honest "coming soon") instead of toasting a false "Reminder sent" success.
@@ -23,10 +24,10 @@ export function OverdueBooksTab() {
   // zone; pass the resolved tenant day explicitly and partition its cache by it.
   const today = tenantToday(locale?.timezone);
 
-  const { data: overdueBooks, isLoading } = useQuery({
-    queryKey: ["overdue-books", profile?.school_id, today],
+  const { data: overdueBooks, isLoading, error, refetch } = useQuery({
+    queryKey: ["overdue-books", profile?.tenant_id, today],
     queryFn: () => fetchOverdueBooksList(today),
-    enabled: !!profile?.school_id
+    enabled: !!profile?.tenant_id
   });
 
   const getSeverityBadge = (daysOverdue: number) => {
@@ -52,10 +53,21 @@ export function OverdueBooksTab() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {isLoading ? (
+          {!profile?.tenant_id ? (
+            <ErrorState
+              title="School context unavailable"
+              message="Select or restore a school context before reading overdue loans."
+            />
+          ) : isLoading ? (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               Loading overdue books...
             </Box>
+          ) : error ? (
+            <ErrorState
+              error={error}
+              title="Failed to load overdue books"
+              retry={() => void refetch()}
+            />
           ) : !overdueBooks || overdueBooks.length === 0 ? (
             <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
               No overdue books found - Great job!
@@ -66,8 +78,8 @@ export function OverdueBooksTab() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Book Title</TableHead>
-                    <TableHead>Student</TableHead>
-                    <TableHead>Admission No.</TableHead>
+                    <TableHead>Borrower</TableHead>
+                    <TableHead>Identifier</TableHead>
                     <TableHead>Issue Date</TableHead>
                     <TableHead>Due Date</TableHead>
                     <TableHead>Status</TableHead>
@@ -81,8 +93,8 @@ export function OverdueBooksTab() {
                       <TableCell sx={{ fontWeight: 500 }}>
                         {transaction.library_books?.title || 'N/A'}
                       </TableCell>
-                      <TableCell>{transaction.student_name}</TableCell>
-                      <TableCell>{transaction.students?.admission_number || 'N/A'}</TableCell>
+                      <TableCell>{transaction.borrower?.name || 'Identity unavailable'}</TableCell>
+                      <TableCell>{transaction.borrower?.identifier || '—'}</TableCell>
                       <TableCell>
                         {transaction.issue_date
                           ? formatDbDate(transaction.issue_date, "MMM d, yyyy")
@@ -100,8 +112,9 @@ export function OverdueBooksTab() {
                             <Box sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '150px' }}>{transaction.student_email}</Box>
                           )}
                           {transaction.student_phone && (
-                            <div>{transaction.student_phone}</div>
+                            <Box>{transaction.student_phone}</Box>
                           )}
+                          {!transaction.student_email && !transaction.student_phone && '—'}
                         </Box>
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
@@ -125,29 +138,29 @@ export function OverdueBooksTab() {
         </CardContent>
       </Card>
 
-      {overdueBooks && overdueBooks.length > 0 && (
+      {!!profile?.tenant_id && !isLoading && !error && overdueBooks && (
         <Card>
           <CardHeader>
             <CardTitle>Summary</CardTitle>
           </CardHeader>
           <CardContent>
             <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(3, 1fr)' } }}>
-              <div>
+              <Box>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{overdueBooks.length}</Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Total Overdue</Box>
-              </div>
-              <div>
+              </Box>
+              <Box>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
                   {overdueBooks.filter((b: OverdueBookEntry) => b.days_overdue > 14).length}
                 </Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Critical (14+ days)</Box>
-              </div>
-              <div>
+              </Box>
+              <Box>
                 <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>
                   {overdueBooks.filter((b: OverdueBookEntry) => b.days_overdue > 7 && b.days_overdue <= 14).length}
                 </Box>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Urgent (7-14 days)</Box>
-              </div>
+              </Box>
             </Box>
           </CardContent>
         </Card>

@@ -7,6 +7,7 @@ import SchoolIcon from "@mui/icons-material/School";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { backendApi } from "@/lib/backend-api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatCurrency } from '@/lib/utils';
 
 interface DashboardStats {
   totalStudents: number;
@@ -17,6 +18,7 @@ interface DashboardStats {
   collectionRate?: number;
   passRate: number;
   revenue: number;
+  currency?: string;
   pendingInvites?: number;
 }
 
@@ -63,7 +65,7 @@ export default function AnalyticsStats() {
     },
     {
       title: "Revenue",
-      value: `$${(stats?.revenue ?? 0).toLocaleString()}`,
+      value: stats?.currency ? formatCurrency(stats.revenue ?? 0, stats.currency) : 'Revenue unavailable',
       icon: AttachMoneyIcon,
       color: "warning.main",
     },

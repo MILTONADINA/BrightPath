@@ -3,10 +3,10 @@
 Migrations listed here are committed but **not applied**; the repository owner runs
 `supabase db push` after reviewing the target environment.
 
->  **Currently: 46 migrations are pending** (everything after the applied ledger
-> head `20260726140338`). Derived from that confirmed live ledger head and the
-> current repository migration queue, not asserted from migration filenames
-> alone.
+> The pending count and terminal filename are intentionally **not hard-coded**:
+> this queue changes whenever a reviewed migration lands. Derive both from the
+> confirmed applied head with
+> `node -e "const fs=require('fs');const h='20260726140338';const q=fs.readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')&&f.slice(0,14)>h).sort();console.log({count:q.length,first:q[0],last:q.at(-1)})"`.
 > The full list, with what each one does, is in
 > [OWNER_ACTIONS.md](OWNER_ACTIONS.md).
 >
@@ -82,16 +82,15 @@ either write it or use an implicit all-scalar projection:
 Before these paths can ship, the owner must review and add a migration that
 brings those physical columns into line with their canonical Prisma
 `TIMESTAMPTZ(6) DEFAULT CURRENT_TIMESTAMP` contract (or remove the desired
-fields and every shipped dependency). Applying only the existing 46-file queue
+fields and every shipped dependency). Applying only the existing repository queue
 will leave these sixteen P2022 blockers visible in gate `[43]`.
 
 **Owner action:** after reviewing the target environment and the full pending
-plan, run `supabase db push` so the current queue applies in timestamp order
-through `20260822143000_r122_exam_and_reminder_claim_uniqueness.sql`; do **not**
+plan, capture the complete pending filename list with the command above, then
+run `supabase db push` so that exact queue applies in timestamp order; do **not**
 cherry-pick only the contract suppliers above. Then confirm
-`supabase_migrations.schema_migrations` contains every repository migration
-after `20260726140338` through `20260822143000`. The current tree means all 46
-intervening migrations must be present; the rejected/deleted
+`supabase_migrations.schema_migrations` contains every captured repository
+migration after `20260726140338`, including the captured terminal filename. The rejected/deleted
 `20260814230000...` and `20260814230100...` R103 files must remain absent.
 
 Only after that live-ledger confirmation:
@@ -99,9 +98,9 @@ Only after that live-ledger confirmation:
 1. Advance `APPLIED_THROUGH` in `scripts/vendor-applied-ddl.mjs` **and** the
    duplicate cutoff in
    `backend/src/academic/live-cascade-children.helper.spec.ts` to
-  `20260822143000`.
-2. Run `node scripts/vendor-applied-ddl.mjs`; the regenerated header should say
-   `Files: 194`.
+   the highest version confirmed in the live migration ledger.
+2. Run `node scripts/vendor-applied-ddl.mjs`; inspect that the regenerated
+   header's file count and terminal version match the captured queue.
 3. Run `node scripts/check-applied-schema-deps.mjs`. Only if it passes and
    reports only the expected `RESOLVED` entries, run
    `node scripts/check-applied-schema-deps.mjs --update`; inspect the baseline

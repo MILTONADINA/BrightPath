@@ -22,7 +22,7 @@ import type { Payment } from './types';
 // and `students`; fetchRefunds() maps that into this flattened shape.
 export interface RefundListItem {
   id: string;
-  amount: number;
+  amount: string;
   currency: string;
   reason: string | null;
   status: string;
@@ -39,7 +39,7 @@ export interface RefundsPageParams {
 // UI-facing payment-history row consumed by PaymentHistoryView.
 export interface PaymentHistoryRow {
   id: string;
-  amount: number;
+  amount: string;
   currency: string;
   payment_type: string;
   payment_method: string;
@@ -52,14 +52,14 @@ export interface PaymentHistoryRow {
 
 // Aggregate payment statistics (GET /finance/analytics/payments).
 export interface PaymentStats {
-  total_collected: number;
-  total_pending: number;
-  total_overdue: number;
+  total_collected: string;
+  total_pending: string;
+  total_overdue: string;
   collection_rate: number;
   avg_payment_time_days: number;
   payment_method_breakdown: Array<{
     method: string;
-    amount: number;
+    amount: string;
     count: number;
   }>;
 }
@@ -67,7 +67,7 @@ export interface PaymentStats {
 // Raw backend row shapes (subset of fields we read).
 interface RawRefund {
   id: string;
-  amount: number | string;
+  amount: string;
   currency?: string | null;
   reason?: string | null;
   status: string;
@@ -81,7 +81,7 @@ interface RawRefund {
 
 interface RawPaymentRow {
   id: string;
-  amount: number | string;
+  amount: string;
   currency?: string | null;
   payment_method?: string | null;
   status?: string | null;
@@ -111,7 +111,7 @@ export async function fetchRefunds(
     : await backendApi.get('/finance/refunds');
   return asArray<RawRefund>(data).map((r) => ({
     id: r.id,
-    amount: Number(r.amount),
+    amount: toExactMoneyString(r.amount, 'refund amount'),
     currency: r.currency ?? 'KES',
     reason: r.reason ?? null,
     status: r.status,
@@ -231,7 +231,7 @@ export async function fetchPaymentHistory(filters?: {
   );
   return payments.map((p) => ({
     id: p.id,
-    amount: Number(p.amount),
+    amount: toExactMoneyString(p.amount, 'payment amount'),
     currency: p.currency ?? 'KES',
     payment_type: 'payment',
     payment_method: p.payment_method ?? 'unknown',

@@ -1,16 +1,15 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, Length, Matches } from 'class-validator';
+import { IsOptional, IsString, Matches } from 'class-validator';
+import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
 
 /** Query for the most-recent currency rate on/before `date`. */
 export class CurrencyRateQueryDto {
   @ApiProperty({ description: 'Base / from currency (ISO code)' })
-  @IsString()
-  @Length(3, 3)
+  @IsCanonicalCurrencyCode()
   from!: string;
 
   @ApiProperty({ description: 'Quote / to currency (ISO code)' })
-  @IsString()
-  @Length(3, 3)
+  @IsCanonicalCurrencyCode()
   to!: string;
 
   @ApiPropertyOptional({ description: 'YYYY-MM-DD effective date upper bound' })
@@ -23,8 +22,7 @@ export class CurrencyRateQueryDto {
 /** Query for the latest stored rate of every currency INTO one quote currency. */
 export class LatestCurrencyRatesQueryDto {
   @ApiProperty({ description: 'Quote / to currency (ISO code)' })
-  @IsString()
-  @Length(3, 3)
+  @IsCanonicalCurrencyCode()
   to!: string;
 
   @ApiPropertyOptional({ description: 'YYYY-MM-DD effective date upper bound' })
@@ -43,13 +41,11 @@ export class LatestCurrencyRatesQueryDto {
  */
 export class UpsertCurrencyRateDto {
   @ApiProperty({ description: 'Base / from currency (ISO code)' })
-  @IsString()
-  @Length(3, 3)
+  @IsCanonicalCurrencyCode()
   from!: string;
 
   @ApiProperty({ description: 'Quote / to currency (ISO code)' })
-  @IsString()
-  @Length(3, 3)
+  @IsCanonicalCurrencyCode()
   to!: string;
 
   @ApiProperty({

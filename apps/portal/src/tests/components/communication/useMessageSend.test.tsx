@@ -38,6 +38,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 import { useMessageSend } from '@/components/communication/useMessageSend';
+import { checkRateLimit } from '@/lib/rate-limiting/rateLimitService';
 
 describe('useMessageSend - email send', () => {
   beforeEach(() => {
@@ -70,6 +71,26 @@ describe('useMessageSend - email send', () => {
       title: 'Hi',
       data: { status: 'pending' },
     });
+  });
+});
+
+describe('useMessageSend - unavailable WhatsApp', () => {
+  it('stops before quota, recipient lookup, or pending notification writes', async () => {
+    vi.clearAllMocks();
+    const { result } = renderHook(() => useMessageSend());
+
+    const ok = await result.current.sendMessage({
+      subject: 'WhatsApp notice',
+      body: 'Hello',
+      channel: 'whatsapp',
+      recipientType: 'individual',
+      recipients: ['r1'],
+    });
+
+    expect(ok).toBe(false);
+    expect(checkRateLimit).not.toHaveBeenCalled();
+    expect(getMock).not.toHaveBeenCalled();
+    expect(postMock).not.toHaveBeenCalled();
   });
 });
 

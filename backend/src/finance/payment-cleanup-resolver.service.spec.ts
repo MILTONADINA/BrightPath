@@ -15,6 +15,11 @@ describe('PaymentCleanupResolverService', () => {
       update: jest.fn(),
       updateMany: jest.fn(),
     },
+    profiles: { findFirst: jest.fn() },
+    students: { findFirst: jest.fn() },
+    guardians: { findFirst: jest.fn() },
+    student_guardians: { findFirst: jest.fn() },
+    notifications: { create: jest.fn() },
   };
 
   const mockPrismaService = {
@@ -61,6 +66,8 @@ describe('PaymentCleanupResolverService', () => {
       total_amount: 500,
     });
     mockTx.invoices.update.mockResolvedValue({});
+    mockTx.notifications.create.mockResolvedValue({ id: 'receipt-1' });
+    mockTx.profiles.findFirst.mockResolvedValue({ id: 'payer-1' });
   });
 
   afterEach(() => {
@@ -124,6 +131,43 @@ describe('PaymentCleanupResolverService', () => {
         expect.objectContaining({
           data: expect.objectContaining({ new_status: 'completed' }),
         }),
+      );
+    });
+
+    it('commits an MTN receipt with stale-payment settlement, independent of callback retries', async () => {
+      const payment = makePayment({
+        id: '50000000-0000-4000-8000-000000000005',
+        payment_method: 'mtn',
+        student_id: 'student-1',
+        guardian_id: null,
+        processed_by: 'payer-1',
+        amount: new Prisma.Decimal('1842.75'),
+        currency: 'UGX',
+      });
+
+      await service.applyResolutions(
+        [{ payment, metadata: {}, retryCount: 1 }],
+        [],
+        [],
+      );
+
+      expect(mockTx.notifications.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: 't1',
+          recipient_id: 'payer-1',
+          body: 'MTN Mobile Money payment of UGX 1842.75 received successfully.',
+          metadata: {
+            payment_id: payment.id,
+            provider: 'mtn',
+            currency: 'UGX',
+          },
+        }),
+        select: { id: true },
+      });
+      expect(
+        mockTx.notifications.create.mock.invocationCallOrder[0],
+      ).toBeLessThan(
+        mockPrismaService.payment_history.create.mock.invocationCallOrder[0],
       );
     });
 

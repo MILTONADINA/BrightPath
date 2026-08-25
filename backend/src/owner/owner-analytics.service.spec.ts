@@ -14,6 +14,7 @@ describe('OwnerAnalyticsService', () => {
     schools: { findMany: jest.fn() },
     students: { groupBy: jest.fn() },
     staff: { groupBy: jest.fn() },
+    user_roles: { findMany: jest.fn() },
   };
 
   const mockTenantId = 'tenant-uuid-1';
@@ -68,7 +69,10 @@ describe('OwnerAnalyticsService', () => {
         status: { in: ['pending', 'partial', 'overdue', 'paid'] },
         // …and ONE denomination. The default currency also admits the legacy
         // NULL rows written before invoices.currency had a default.
-        OR: [{ currency: 'KES' }, { currency: null }],
+        OR: [
+          { currency: { equals: 'KES', mode: 'insensitive' } },
+          { currency: null },
+        ],
       });
       // Total count scopes entries by the related record's attendance date.
       expect(
@@ -205,6 +209,40 @@ describe('OwnerAnalyticsService', () => {
         expect.objectContaining({ cursor: { id: 'same-org-99' }, skip: 1 }),
       );
     });
+
+    it('keeps ORG_ADMIN analytics within the organization on its own role row', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { role: 'org_admin', organization_id: 'org1' },
+        { role: 'teacher', organization_id: 'org2' },
+      ]);
+      mockPrisma.schools.findMany.mockResolvedValue([]);
+      mockPrisma.students.groupBy.mockResolvedValue([]);
+      mockPrisma.staff.groupBy.mockResolvedValue([]);
+
+      await service.getSchoolComparison(mockTenantId, undefined, 'org-admin-1');
+
+      expect(mockPrisma.schools.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: mockTenantId,
+            organization_id: { in: ['org1'] },
+          }),
+        }),
+      );
+      for (const aggregate of [
+        mockPrisma.students.groupBy,
+        mockPrisma.staff.groupBy,
+      ]) {
+        expect(aggregate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining({
+              tenant_id: mockTenantId,
+              organization_id: { in: ['org1'] },
+            }),
+          }),
+        );
+      }
+    });
   });
 
   /**
@@ -227,7 +265,9 @@ describe('OwnerAnalyticsService', () => {
       // legacy NULL rows (sameCurrencyWhere).
       expect(
         mockPrisma.invoices.aggregate.mock.calls.at(-1)?.[0].where,
-      ).toMatchObject({ currency: 'NGN' });
+      ).toMatchObject({
+        currency: { equals: 'NGN', mode: 'insensitive' },
+      });
     });
 
     it('admits legacy NULL rows for the default currency', async () => {
@@ -241,7 +281,10 @@ describe('OwnerAnalyticsService', () => {
 
       expect(
         mockPrisma.invoices.aggregate.mock.calls.at(-1)?.[0].where.OR,
-      ).toEqual([{ currency: 'KES' }, { currency: null }]);
+      ).toEqual([
+        { currency: { equals: 'KES', mode: 'insensitive' } },
+        { currency: null },
+      ]);
     });
   });
 

@@ -6,7 +6,7 @@ import {
 } from "@/lib/api/classes-import";
 import { useToast } from "@/hooks/useToast";
 import { Analytics } from "@/lib/analytics";
-import { exportAOAToExcel } from "@/lib/excel-utils";
+import { downloadWorkbook } from "@/lib/excel-utils";
 import { downloadBlob } from "@/lib/utils/download";
 import { prodConsole } from "@/lib/production-logger";
 import { validateRow, parseCSV, parseExcel } from "./classesImportParsers";
@@ -66,7 +66,7 @@ export function useClassesImport(correlationId: string, onComplete: () => void) 
         prodConsole.warn("Could not add program dropdown:", error);
       }
 
-      await exportAOAToExcel(data, "classes_template", "Classes");
+      await downloadWorkbook(workbook, "classes_template.xlsx");
     } else {
       const csv = data.map((row) => row.join(",")).join("\n");
       const blob = new Blob([csv], { type: "text/csv" });

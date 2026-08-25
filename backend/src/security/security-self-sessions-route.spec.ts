@@ -77,6 +77,7 @@ describe('GET /security/sessions/me route contract', () => {
       'caller-1',
       'tenant-1',
       'jwt-session-1',
+      { tenantWide: true, organizationIds: [] },
     );
     expect(security.executeFetchUserSessions).not.toHaveBeenCalled();
   });

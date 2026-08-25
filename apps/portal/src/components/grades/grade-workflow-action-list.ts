@@ -12,12 +12,12 @@ import { SvgIconComponent } from "@mui/icons-material";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import SendIcon from "@mui/icons-material/Send";
-import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import type { GradeStatus } from "./GradeWorkflowStatusConfig";
 import { canPerformGradeWorkflowAction } from "./grade-workflow-permissions";
 
 export interface GradeWorkflowActionItem {
   status: GradeStatus;
+  operation: "submit" | "hod_verify" | "exam_release" | "release" | "reject";
   label: string;
   description: string;
   variant: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
@@ -47,6 +47,7 @@ export function buildGradeWorkflowActions({
   if (currentStatus === "draft") {
     actions.push({
       status: "submitted",
+      operation: "submit",
       label: "Submit for Review",
       description: "Submit to HOD for verification",
       variant: "default",
@@ -58,7 +59,8 @@ export function buildGradeWorkflowActions({
 
   if (currentStatus === "submitted" && departmentId) {
     actions.push({
-      status: "hod_verified",
+      status: "verified",
+      operation: "hod_verify",
       label: "HOD Verify",
       description: "Verify as Head of Department",
       variant: "default",
@@ -70,6 +72,7 @@ export function buildGradeWorkflowActions({
     });
     actions.push({
       status: "draft",
+      operation: "reject",
       label: "Reject",
       description: "Reject and return to teacher",
       variant: "destructive",
@@ -78,33 +81,25 @@ export function buildGradeWorkflowActions({
     });
   }
 
-  if (currentStatus === "hod_verified") {
-    actions.push({
-      status: "exam_verified",
-      label: "Exam Verify",
-      description: "Verify as Exam Officer",
-      variant: "default",
-      icon: VerifiedUserIcon,
-      canPerform: may("exam_verify"),
-    });
+  if (currentStatus === "verified") {
     actions.push({
       status: "draft",
+      operation: "reject",
       label: "Reject",
       description: "Reject and return to teacher",
       variant: "destructive",
       icon: CancelIcon,
       canPerform: may("reject"),
     });
-  }
-
-  if (currentStatus === "exam_verified") {
+    const mayRelease = may("release");
     actions.push({
       status: "released",
-      label: "Release Grades",
+      operation: mayRelease ? "release" : "exam_release",
+      label: mayRelease ? "Release Grades" : "Verify and Release Grades",
       description: "Make visible to students",
       variant: "default",
       icon: CheckCircleIcon,
-      canPerform: may("release"),
+      canPerform: mayRelease || may("exam_verify"),
     });
   }
 

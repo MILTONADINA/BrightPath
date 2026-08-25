@@ -18,7 +18,6 @@ import {
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { FinanceFeeRemindersService } from './finance-fee-reminders.service';
 import {
   CreateFeeReminderRuleDto,
@@ -26,8 +25,9 @@ import {
   UpdateFeeReminderRuleDto,
 } from './dto/fee-reminder-rule.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantWideBillingAuthority } from './billing-tenant-wide.guard';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -38,21 +38,25 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 export class FinanceFeeRemindersController {
   constructor(private readonly reminders: FinanceFeeRemindersService) {}
 
-  private sub(req: Request): string {
+  private sub(req: RoleScopedRequest): string {
+    requireTenantWideBillingAuthority(req);
     return req.user?.sub ?? '';
   }
 
   @Get('rules')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'List fee reminder rules' })
-  listRules(@Req() req: Request) {
+  listRules(@Req() req: RoleScopedRequest) {
     return this.reminders.listRules(this.sub(req));
   }
 
   @Post('rules')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Create a fee reminder rule' })
-  createRule(@Req() req: Request, @Body() dto: CreateFeeReminderRuleDto) {
+  createRule(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: CreateFeeReminderRuleDto,
+  ) {
     return this.reminders.createRule(this.sub(req), dto);
   }
 
@@ -61,7 +65,7 @@ export class FinanceFeeRemindersController {
   @ApiOperation({ summary: 'Update a fee reminder rule' })
   @ApiParam({ name: 'id', format: 'uuid' })
   updateRule(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateFeeReminderRuleDto,
   ) {
@@ -73,7 +77,7 @@ export class FinanceFeeRemindersController {
   @ApiOperation({ summary: 'Enable/disable a fee reminder rule' })
   @ApiParam({ name: 'id', format: 'uuid' })
   toggleRule(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ToggleFeeReminderRuleDto,
   ) {
@@ -84,7 +88,10 @@ export class FinanceFeeRemindersController {
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Delete a fee reminder rule' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  removeRule(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
+  removeRule(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.reminders.removeRule(this.sub(req), id);
   }
 
@@ -94,7 +101,7 @@ export class FinanceFeeRemindersController {
   @ApiQuery({ name: 'ruleId', required: false })
   @ApiQuery({ name: 'limit', required: false })
   listLogs(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query('ruleId', new ParseUUIDPipe({ optional: true })) ruleId?: string,
     @Query('limit') limit?: string,
   ) {
@@ -109,7 +116,7 @@ export class FinanceFeeRemindersController {
   @Get('stats')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Fee reminder delivery stats' })
-  stats(@Req() req: Request) {
+  stats(@Req() req: RoleScopedRequest) {
     return this.reminders.stats(this.sub(req));
   }
 }

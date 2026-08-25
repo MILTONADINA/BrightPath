@@ -12,7 +12,7 @@
  * a missing session and callers must fail closed on null rather than requesting
  * a URL with `undefined` in it.
  */
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 
 export async function getAuthenticatedUserId(): Promise<string | null> {
   const { data, error } = await supabase.auth.getSession();

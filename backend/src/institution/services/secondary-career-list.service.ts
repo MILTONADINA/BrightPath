@@ -27,7 +27,12 @@ export class SecondaryCareerListService {
   /** Tenant-scoped list of every career assessment (newest first). */
   async listCareerAssessments(userId: string, limit = 100) {
     const tenantId = await this.resolveTenant(userId);
-    const take = Math.min(Math.max(limit, 1), 200);
+    // The controller rejects malformed query strings. Keep this service-level
+    // boundary honest for internal callers too: NaN/Infinity must never reach
+    // Prisma as `take`.
+    const take = Number.isFinite(limit)
+      ? Math.min(Math.max(Math.trunc(limit), 1), 200)
+      : 100;
     return this.prisma.career_assessments.findMany({
       where: { tenant_id: tenantId },
       orderBy: { assessment_date: 'desc' },

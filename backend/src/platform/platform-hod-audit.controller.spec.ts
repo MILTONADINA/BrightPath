@@ -3,7 +3,7 @@ import { PlatformHodAuditController } from './platform-hod-audit.controller';
 import { PlatformHodAuditService } from './platform-hod-audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { RoleScopedRequest } from '../auth/roles.guard';
 
 describe('PlatformHodAuditController', () => {
   let controller: PlatformHodAuditController;
@@ -13,7 +13,14 @@ describe('PlatformHodAuditController', () => {
     orphanedHods: jest.fn().mockResolvedValue([]),
     assignHod: jest.fn().mockResolvedValue({ success: true }),
   };
-  const req = { user: { sub: 'user-1' } } as unknown as AuthenticatedRequest;
+  const organizationScope = {
+    tenantWide: false,
+    organizationIds: ['school-1'],
+  };
+  const req = {
+    user: { sub: 'user-1' },
+    organizationScope,
+  } as unknown as RoleScopedRequest;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -38,18 +45,28 @@ describe('PlatformHodAuditController', () => {
 
   it('departments delegates with the caller sub', async () => {
     await controller.departments(req);
-    expect(service.departments).toHaveBeenCalledWith('user-1');
+    expect(service.departments).toHaveBeenCalledWith(
+      'user-1',
+      organizationScope,
+    );
   });
 
   it('orphanedHods delegates with the caller sub', async () => {
     await controller.orphanedHods(req);
-    expect(service.orphanedHods).toHaveBeenCalledWith('user-1');
+    expect(service.orphanedHods).toHaveBeenCalledWith(
+      'user-1',
+      organizationScope,
+    );
   });
 
   it('assignHod delegates with the caller sub + dto', async () => {
     const dto = { hodId: 'hod-1', departmentId: 'dept-1' };
     const out = await controller.assignHod(dto, req);
-    expect(service.assignHod).toHaveBeenCalledWith('user-1', dto);
+    expect(service.assignHod).toHaveBeenCalledWith(
+      'user-1',
+      dto,
+      organizationScope,
+    );
     expect(out).toEqual({ success: true });
   });
 });

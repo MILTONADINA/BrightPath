@@ -1,5 +1,6 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { expandRoleImplications, normalizeRole } from '../auth/app-roles';
 
 /**
  * INV-TENANCY-002 — organization scope is not tenant scope.
@@ -38,6 +39,14 @@ export interface ActorOrganizationScope {
   tenantWide: boolean;
   /** School ids the caller holds an explicitly scoped role row for. */
   organizationIds: string[];
+}
+
+/** Require the route-authorizing capability row itself to be tenant-wide. */
+export function assertTenantWideOrganizationScope(
+  scope: ActorOrganizationScope | undefined,
+  message = 'Tenant-wide authority is required',
+): void {
+  if (!scope?.tenantWide) throw new ForbiddenException(message);
 }
 
 /** Structural Prisma surface: satisfied by PrismaService and a transaction client. */
@@ -82,6 +91,67 @@ export function scopeFromRoleRows(
     else organizationIds.add(organizationId);
   }
   return { tenantWide, organizationIds: [...organizationIds] };
+}
+
+/**
+ * Keep only rows whose OWN role authorizes the requested capability.
+ *
+ * Filtering is deliberately row-by-row before organization scope is
+ * collapsed. ADMIN@school-A plus STUDENT@school-B therefore yields only A for
+ * an admin capability; the unrelated student row can never donate school B.
+ */
+export function roleRowsAuthorizingCapabilities(
+  rows: readonly ActorRoleRow[],
+  capabilityRoles: readonly string[],
+): ActorRoleRow[] {
+  const required = new Set(
+    capabilityRoles
+      .map((role) => normalizeRole(role))
+      .filter((role): role is NonNullable<typeof role> => role !== null),
+  );
+  if (required.size === 0) return [];
+  return rows.filter((row) => {
+    const normalized = normalizeRole(row.role);
+    return (
+      normalized !== null &&
+      expandRoleImplications([normalized]).some((role) => required.has(role))
+    );
+  });
+}
+
+/** Collapse only the rows that authorize `capabilityRoles`. */
+export function scopeFromRoleRowsForCapabilities(
+  rows: readonly ActorRoleRow[],
+  capabilityRoles: readonly string[],
+): ActorOrganizationScope {
+  return scopeFromRoleRows(
+    roleRowsAuthorizingCapabilities(rows, capabilityRoles),
+  );
+}
+
+/**
+ * Resolve the school scope for one concrete capability.
+ *
+ * Unlike `resolveActorOrganizationScope` (an aggregate visibility helper),
+ * this is the authorization primitive. It fails closed when no row independently
+ * grants the named capability.
+ */
+export async function resolveActorCapabilityOrganizationScope(
+  prisma: UserRoleScopeReader,
+  tenantId: string,
+  actorUserId: string,
+  capabilityRoles: readonly string[],
+): Promise<ActorOrganizationScope> {
+  const rows = roleRowsAuthorizingCapabilities(
+    await resolveActorRoleRows(prisma, tenantId, actorUserId),
+    capabilityRoles,
+  );
+  if (rows.length === 0) {
+    throw new ForbiddenException(
+      'No role row authorizes this organization-scoped operation',
+    );
+  }
+  return scopeFromRoleRows(rows);
 }
 
 /** Read + collapse in one step. */
@@ -146,12 +216,14 @@ export async function assertActorScopedToOrganization(
   tenantId: string,
   actorUserId: string,
   organizationId: string | null | undefined,
+  capabilityRoles: readonly string[],
   subject?: string,
 ): Promise<void> {
-  const scope = await resolveActorOrganizationScope(
+  const scope = await resolveActorCapabilityOrganizationScope(
     prisma,
     tenantId,
     actorUserId,
+    capabilityRoles,
   );
   assertScopeCoversOrganization(scope, organizationId, subject);
 }

@@ -273,9 +273,9 @@ describe('api/calendar', () => {
   // ---- Attendees ----
 
   it('fetchEventAttendees calls GET /calendar/events/:id/attendees', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'att1', event_id: 'ev1' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'att1', event_id: 'ev1' }], meta: { page: 1, limit: 100, total: 1, hasMore: false }, statistics: { totalInvited: 1, attending: 0, declined: 0, checkedIn: 0 } } });
     const result = await fetchEventAttendees('ev1');
-    expect(mockGet).toHaveBeenCalledWith('/calendar/events/ev1/attendees');
+    expect(mockGet).toHaveBeenCalledWith('/calendar/events/ev1/attendees', { params: { page: 1, limit: 100 } });
     expect(result).toHaveLength(1);
   });
 

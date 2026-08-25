@@ -12,6 +12,7 @@ type RecordRow = {
   marked_by: string;
   marked_at: Date;
   status: string;
+  updated_at: Date;
 };
 type EntryRow = {
   id: string;
@@ -40,6 +41,7 @@ describe('bulk attendance commit atomicity', () => {
         marked_by: 'other-user',
         marked_at: new Date(),
         status: 'completed',
+        updated_at: new Date('2026-08-24T07:00:00.000Z'),
       },
     ];
     const entries: EntryRow[] = [
@@ -63,15 +65,21 @@ describe('bulk attendance commit atomicity', () => {
             candidate.date.getTime() === new Date(key.date).getTime(),
         );
         if (!row) {
-          row = { ...create, id: `record-${records.length}` } as RecordRow;
+          row = {
+            ...create,
+            id: `record-${records.length}`,
+            updated_at: new Date('2026-08-24T07:00:00.000Z'),
+          } as RecordRow;
           records.push(row);
         }
         return { ...row };
       }),
       updateMany: jest.fn(async ({ where, data }: any) => {
+        const ids =
+          typeof where.id === 'string' ? [where.id] : (where.id?.in ?? []);
         const row = records.find(
           (candidate) =>
-            candidate.id === where.id &&
+            ids.includes(candidate.id) &&
             candidate.tenant_id === where.tenant_id,
         );
         if (!row) return { count: 0 };
@@ -84,7 +92,7 @@ describe('bulk attendance commit atomicity', () => {
             (row) =>
               where.id.in.includes(row.id) && row.tenant_id === where.tenant_id,
           )
-          .map(({ id }) => ({ id })),
+          .map(({ id, updated_at }) => ({ id, updated_at })),
       ),
     };
     const entryApi = {
@@ -148,10 +156,16 @@ describe('bulk attendance commit atomicity', () => {
       staff: {
         findFirst: jest.fn().mockResolvedValue({ id: 'staff-writer-tag' }),
       },
-      classes: {
-        findFirst: jest
+      user_roles: {
+        findMany: jest
           .fn()
-          .mockResolvedValue({ class_teacher_id: 'staff-writer-tag' }),
+          .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+      },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          class_teacher_id: 'staff-writer-tag',
+          organization_id: null,
+        }),
       },
       class_subjects: { findFirst: jest.fn() },
       student_enrollments: {

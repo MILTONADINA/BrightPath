@@ -5,6 +5,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadAllCoreSubjectCodes } from './billing-subject-catalog.helper';
+import {
+  assertScopeCoversOrganization,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
 
 /**
  * Auto-enroll a student into every CORE subject in the tenant's subject
@@ -17,7 +21,11 @@ import { loadAllCoreSubjectCodes } from './billing-subject-catalog.helper';
 export class BillingSubjectEnrollmentService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async autoEnrollCore(userId: string, studentId: string) {
+  async autoEnrollCore(
+    userId: string,
+    studentId: string,
+    organizationScope: ActorOrganizationScope,
+  ) {
     const u = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -29,9 +37,14 @@ export class BillingSubjectEnrollmentService {
 
     const student = await this.prisma.students.findFirst({
       where: { id: studentId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
     if (!student) throw new NotFoundException('Student not found');
+    assertScopeCoversOrganization(
+      organizationScope,
+      student.organization_id,
+      'the student school',
+    );
 
     const coreSubjects = await loadAllCoreSubjectCodes(this.prisma, tenantId);
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,20 +13,28 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const fetchStudentPerformanceChartData = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/analytics', () => ({
-  fetchStudentPerformanceChartData: vi.fn()
+  fetchStudentPerformanceChartData: (...args: unknown[]) => fetchStudentPerformanceChartData(...args),
 }));
 
 import StudentPerformanceChart from '@/components/analytics/StudentPerformanceChart';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={makeQc()}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
 describe('StudentPerformanceChart', () => {
   it('renders without crashing', () => {
+    fetchStudentPerformanceChartData.mockResolvedValue([]);
     const { container } = wrap(<StudentPerformanceChart />);
     expect(container).toBeTruthy();
+  });
+
+  it('shows a failure instead of an empty performance chart', async () => {
+    fetchStudentPerformanceChartData.mockRejectedValue(new Error('performance failed'));
+    wrap(<StudentPerformanceChart />);
+    await waitFor(() => expect(screen.getByText('Student performance unavailable')).toBeInTheDocument());
   });
 });

@@ -28,7 +28,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateDormitoryDto, UpdateDormitoryDto } from './dto/boarding.dto';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveActorOrganizationId } from '../common/organization-tenant-guard';
+import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { BOARDING_WELFARE_READ_ROLES } from './boarding-welfare.access';
 
 @ApiTags('Boarding')
@@ -54,10 +54,11 @@ export class BoardingController {
     // explicit school against both the tenant and the actor's role scope.
     const organizationId =
       data.organization_id ??
-      (await resolveActorOrganizationId(
+      (await resolveActorCapabilityOrganizationId(
         this.prisma,
         tenantId,
         req.user?.sub ?? '',
+        ['admin', 'principal'],
       ));
     return this.boardingService.createDormitory(
       { ...data, organization_id: organizationId, tenant_id: tenantId },

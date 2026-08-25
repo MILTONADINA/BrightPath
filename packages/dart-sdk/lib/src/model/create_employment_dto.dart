@@ -18,7 +18,8 @@ part 'create_employment_dto.g.dart';
 /// * [endDate] - Employment end date
 /// * [isCurrent] - Is this current employment
 @BuiltValue()
-abstract class CreateEmploymentDto implements Built<CreateEmploymentDto, CreateEmploymentDtoBuilder> {
+abstract class CreateEmploymentDto
+    implements Built<CreateEmploymentDto, CreateEmploymentDtoBuilder> {
   /// Company name
   @BuiltValueField(wireName: r'company_name')
   String get companyName;
@@ -45,18 +46,24 @@ abstract class CreateEmploymentDto implements Built<CreateEmploymentDto, CreateE
 
   CreateEmploymentDto._();
 
-  factory CreateEmploymentDto([void updates(CreateEmploymentDtoBuilder b)]) = _$CreateEmploymentDto;
+  factory CreateEmploymentDto([void updates(CreateEmploymentDtoBuilder b)]) =
+      _$CreateEmploymentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEmploymentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateEmploymentDto> get serializer => _$CreateEmploymentDtoSerializer();
+  static Serializer<CreateEmploymentDto> get serializer =>
+      _$CreateEmploymentDtoSerializer();
 }
 
-class _$CreateEmploymentDtoSerializer implements PrimitiveSerializer<CreateEmploymentDto> {
+class _$CreateEmploymentDtoSerializer
+    implements PrimitiveSerializer<CreateEmploymentDto> {
   @override
-  final Iterable<Type> types = const [CreateEmploymentDto, _$CreateEmploymentDto];
+  final Iterable<Type> types = const [
+    CreateEmploymentDto,
+    _$CreateEmploymentDto,
+  ];
 
   @override
   final String wireName = r'CreateEmploymentDto';
@@ -114,7 +121,11 @@ class _$CreateEmploymentDtoSerializer implements PrimitiveSerializer<CreateEmplo
     CreateEmploymentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -130,45 +141,57 @@ class _$CreateEmploymentDtoSerializer implements PrimitiveSerializer<CreateEmplo
       final value = serializedList[i + 1];
       switch (key) {
         case r'company_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.companyName = valueDes;
           break;
         case r'job_title':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.jobTitle = valueDes;
           break;
         case r'industry':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.industry = valueDes;
           break;
         case r'start_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startDate = valueDes;
           break;
         case r'end_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endDate = valueDes;
           break;
         case r'is_current':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isCurrent = valueDes;
           break;
         default:
@@ -199,4 +222,3 @@ class _$CreateEmploymentDtoSerializer implements PrimitiveSerializer<CreateEmplo
     return result.build();
   }
 }
-

@@ -5,8 +5,15 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const readState = vi.hoisted(() => ({
-  offerings: { data: [] as any[], error: null as unknown, refetch: vi.fn() },
-  programs: { data: [] as any[], error: null as unknown, refetch: vi.fn() },
+  offerings: {
+    data: {
+      data: [] as any[],
+      meta: { total: 0, page: 1, limit: 25, hasMore: false },
+      summary: { totalOfferings: 0, totalCredits: 0, totalEnrolled: 0, totalCapacity: 0 },
+    },
+    error: null as unknown,
+    refetch: vi.fn(),
+  },
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -19,8 +26,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/queries/useTertiaryTVET', () => ({
-  useCourseOfferings: () => ({ ...readState.offerings, isLoading: false }),
-  usePrograms: () => ({ ...readState.programs, isLoading: false }),
+  useCourseOfferingPage: () => ({ ...readState.offerings, isLoading: false }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -76,7 +82,11 @@ const wrap = (ui: React.ReactElement) => render(
 describe('CourseOfferingsPage', () => {
   beforeEach(() => {
     readState.offerings.error = null;
-    readState.programs.error = null;
+    readState.offerings.data = {
+      data: [],
+      meta: { total: 0, page: 1, limit: 25, hasMore: false },
+      summary: { totalOfferings: 0, totalCredits: 0, totalEnrolled: 0, totalCapacity: 0 },
+    };
   });
 
   it('renders without crashing', () => {
@@ -91,10 +101,26 @@ describe('CourseOfferingsPage', () => {
     expect(queryByText('Total Courses')).toBeNull();
   });
 
-  it('keeps program failures distinct from a genuine zero-program count', () => {
-    readState.programs.error = new Error('programs unavailable');
-    const { getByTestId, queryByText } = wrap(<CourseOfferingsPage />);
-    expect(getByTestId('error-state')).toHaveAttribute('data-retryable', 'true');
-    expect(queryByText('Programs')).toBeNull();
+  it('renders authoritative period totals and exact lecturer/credit fields', () => {
+    readState.offerings.data = {
+      data: [{
+        id: 'off-1',
+        course_code: 'BIO201',
+        course_name: 'Cell Biology',
+        credit_hours: 4,
+        instructor_name: 'Ama Mensah',
+        current_enrollment: 31,
+        max_enrollment: 40,
+        schedule_details: 'Mon 09:00',
+        venue: 'A1',
+      }],
+      meta: { total: 1, page: 1, limit: 25, hasMore: false },
+      summary: { totalOfferings: 101, totalCredits: 404, totalEnrolled: 3100, totalCapacity: 4000 },
+    };
+    const { getByText } = wrap(<CourseOfferingsPage />);
+    expect(getByText('BIO201')).toBeInTheDocument();
+    expect(getByText('Ama Mensah')).toBeInTheDocument();
+    expect(getByText('404')).toBeInTheDocument();
+    expect(getByText('101')).toBeInTheDocument();
   });
 });

@@ -20,6 +20,7 @@ import { useInitiateStripePayment, useStripePaymentStatus } from "@/hooks/useStr
 import { normalizeExactMoney } from "@/lib/exact-money";
 import { StripeProvider } from "@/components/payments/StripeProvider";
 import { StripeCardForm } from "@/components/payments/StripeCardForm";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
 
@@ -38,7 +39,12 @@ export default function StripePaymentsManager() {
   } | null>(null);
 
   const initiatePayment = useInitiateStripePayment();
-  const { data: paymentStatus, isLoading: statusLoading } = useStripePaymentStatus(paymentId);
+  const {
+    data: paymentStatus,
+    isLoading: statusLoading,
+    error: statusError,
+    refetch: refetchStatus,
+  } = useStripePaymentStatus(paymentId);
 
   const handleInitiate = () => {
     if (!invoiceId || !amount) return;
@@ -73,6 +79,18 @@ export default function StripePaymentsManager() {
   };
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", completed: "success", failed: "destructive" };
+
+  if (paymentId && statusError) {
+    return (
+      <ErrorState
+        error={statusError}
+        title="Payment status unavailable"
+        message="The payment may still be processing. Do not start another charge; retry this status check."
+        retry={() => void refetchStatus()}
+        retryLabel="Retry status"
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -129,7 +147,7 @@ export default function StripePaymentsManager() {
               <Input placeholder="e.g. 5000" type="number" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </Box>
           </Box>
-          <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !invoiceId || !amount}>
+          <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !!paymentId || !invoiceId || !amount}>
             {initiatePayment.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : <CreditCardIcon sx={{ height: 16, width: 16, mr: 1 }} />}
             Pay with Stripe
           </Button>

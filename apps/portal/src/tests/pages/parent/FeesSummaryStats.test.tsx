@@ -33,12 +33,12 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('FeesSummaryStats', () => {
   it('renders FeesSummaryStats without crashing', () => {
-    const { container } = wrap(<FeesSummaryStats totalOutstanding={0} totalPaid={0} invoiceCount={0} currencyResolution={{ kind: 'empty' }} />);
+    const { container } = wrap(<FeesSummaryStats totalOutstanding="0.00" totalPaid="0.00" invoiceCount={0} currencyResolution={{ kind: 'empty' }} />);
     expect(container).toBeTruthy();
   });
 
   it('labels mixed-currency aggregates instead of stamping them with one unit', () => {
-    wrap(<FeesSummaryStats totalOutstanding={300} totalPaid={150} invoiceCount={2} currencyResolution={{ kind: 'mixed' }} />);
+    wrap(<FeesSummaryStats totalOutstanding="300.00" totalPaid="150.00" invoiceCount={2} currencyResolution={{ kind: 'mixed' }} />);
     expect(screen.getAllByText('Mixed currencies')).toHaveLength(2);
   });
 });

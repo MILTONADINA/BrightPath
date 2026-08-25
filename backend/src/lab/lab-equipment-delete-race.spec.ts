@@ -18,6 +18,7 @@ import { LabService } from './lab.service';
 describe('LabService.deleteEquipment — cascade race', () => {
   const TENANT = 'tenant-1';
   const EQUIP = 'equip-1';
+  const SCOPE = { tenantWide: true, organizationIds: [] };
 
   const makePrisma = (maintenanceCount: number, locked = [{ id: EQUIP }]) => {
     const prisma: Record<string, unknown> = {
@@ -40,13 +41,17 @@ describe('LabService.deleteEquipment — cascade race', () => {
 
   const service = (prisma: PrismaService) =>
     new LabService(prisma) as unknown as {
-      deleteEquipment: (id: string, tenantId: string) => Promise<unknown>;
+      deleteEquipment: (
+        id: string,
+        tenantId: string,
+        scope: typeof SCOPE,
+      ) => Promise<unknown>;
     };
 
   it('REGRESSION: takes a row lock BEFORE counting maintenance history', async () => {
     const prisma = makePrisma(0);
 
-    await service(prisma).deleteEquipment(EQUIP, TENANT);
+    await service(prisma).deleteEquipment(EQUIP, TENANT, SCOPE);
 
     // FOR UPDATE forces a concurrent maintenance insert to finish before the
     // guard reads, or to wait until after the delete.
@@ -60,7 +65,7 @@ describe('LabService.deleteEquipment — cascade race', () => {
   it('REGRESSION: the guard and the delete run inside ONE transaction', async () => {
     const prisma = makePrisma(0);
 
-    await service(prisma).deleteEquipment(EQUIP, TENANT);
+    await service(prisma).deleteEquipment(EQUIP, TENANT, SCOPE);
 
     expect(prisma.$transaction).toHaveBeenCalled();
     expect(typeof (prisma.$transaction as jest.Mock).mock.calls[0][0]).toBe(
@@ -72,7 +77,7 @@ describe('LabService.deleteEquipment — cascade race', () => {
     const prisma = makePrisma(0, []);
 
     await expect(
-      service(prisma).deleteEquipment(EQUIP, TENANT),
+      service(prisma).deleteEquipment(EQUIP, TENANT, SCOPE),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(prisma.lab_equipment.deleteMany).not.toHaveBeenCalled();
   });
@@ -81,7 +86,7 @@ describe('LabService.deleteEquipment — cascade race', () => {
     const prisma = makePrisma(3);
 
     await expect(
-      service(prisma).deleteEquipment(EQUIP, TENANT),
+      service(prisma).deleteEquipment(EQUIP, TENANT, SCOPE),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(prisma.lab_equipment.deleteMany).not.toHaveBeenCalled();
   });
@@ -90,7 +95,7 @@ describe('LabService.deleteEquipment — cascade race', () => {
     const prisma = makePrisma(0);
 
     await expect(
-      service(prisma).deleteEquipment(EQUIP, TENANT),
+      service(prisma).deleteEquipment(EQUIP, TENANT, SCOPE),
     ).resolves.toEqual({ count: 1 });
     expect(prisma.lab_equipment.deleteMany).toHaveBeenCalledWith({
       where: { id: EQUIP, tenant_id: TENANT },
@@ -100,7 +105,7 @@ describe('LabService.deleteEquipment — cascade race', () => {
   it('PRESERVATION: the history count stays tenant-BLIND on purpose', async () => {
     const prisma = makePrisma(0);
 
-    await service(prisma).deleteEquipment(EQUIP, TENANT);
+    await service(prisma).deleteEquipment(EQUIP, TENANT, SCOPE);
 
     expect(prisma.lab_maintenance.count).toHaveBeenCalledWith({
       where: { equipment_id: EQUIP },

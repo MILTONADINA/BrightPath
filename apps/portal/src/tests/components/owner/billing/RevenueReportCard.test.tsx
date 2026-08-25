@@ -46,7 +46,7 @@ vi.mock('@/components/ui/tabs', () => ({
 }));
 
 vi.mock('recharts', () => ({
-  LineChart: ({ children }: any) => <div data-testid="line-chart">{children}</div>,
+  LineChart: ({ children, data }: any) => <div data-testid="line-chart" data-series={JSON.stringify(data)}>{children}</div>,
   BarChart: ({ children }: any) => <div data-testid="bar-chart">{children}</div>,
   Line: () => <div data-testid="line" />,
   Bar: () => <div data-testid="bar" />,
@@ -171,5 +171,19 @@ describe('RevenueReportCard', () => {
     expect(screen.getByText('66.7%')).toBeTruthy();
     // Collected total appears formatted (10,000), proving `amount` was summed not undefined
     expect(screen.getAllByText(/10,000/).length).toBeGreaterThan(0);
+  });
+
+  it('sorts reverse-arrival subscription invoices before selecting current MRR', () => {
+    const invoices: any[] = [
+      { id: 'mar', amount: 200, currency: 'GHS', status: 'paid', paid_date: '2026-03-10T00:00:00Z' },
+      { id: 'feb', amount: 150, currency: 'GHS', status: 'paid', paid_date: '2026-02-10T00:00:00Z' },
+      { id: 'jan', amount: 100, currency: 'GHS', status: 'paid', paid_date: '2026-01-10T00:00:00Z' },
+    ];
+    render(wrap(<RevenueReportCard invoices={invoices} />));
+
+    const series = JSON.parse(screen.getByTestId('line-chart').getAttribute('data-series') || '[]');
+    expect(series.map((row: { key: string }) => row.key)).toEqual(['2026-01', '2026-02', '2026-03']);
+    expect(screen.getByText('+33.3% from last month')).toBeTruthy();
+    expect(screen.getAllByText(/GH₵ 200/).length).toBeGreaterThan(0);
   });
 });

@@ -65,6 +65,7 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
   @override
   Widget build(BuildContext context) {
     final recipientsAsync = ref.watch(newConversationRecipientsProvider);
+    final mayBeTruncated = ref.watch(recipientDirectoryMayBeTruncatedProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -133,9 +134,12 @@ class _NewConversationScreenState extends ConsumerState<NewConversationScreen> {
                         ),
                         const SizedBox(height: 12),
                         Text(
-                          recipients.isEmpty
-                              ? context.l10n.noOneAvailable
-                              : context.l10n.noMatches,
+                          mayBeTruncated
+                              ? 'The school directory is incomplete. Reconnect '
+                                  'or ask an administrator to narrow the list.'
+                              : recipients.isEmpty
+                                  ? context.l10n.noOneAvailable
+                                  : context.l10n.noMatches,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),

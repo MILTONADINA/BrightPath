@@ -1,8 +1,4 @@
-import {
-  Injectable,
-  NotFoundException,
-  ForbiddenException,
-} from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { toDateOnly } from '../counseling/counseling.helpers';
@@ -16,6 +12,17 @@ import {
 } from './tvet-instructor-scope.helper';
 import { loadCompleteCompetencyProgressUnits } from './tvet-competency-progress.helper';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import { UserRole } from '../auth/roles.decorator';
+import {
+  CompetencyAssessmentFilters,
+  assertCompetencyProgressTarget,
+  findCompetencyAssessmentTargetForCaller,
+  findCompetencyAssessmentsForCaller,
+} from './tvet-assessment-read-helper';
+import {
+  MISSING_TVET_ACTOR,
+  TVET_ASSESSMENT_WRITE_ROLES,
+} from './tvet-organization-scope.helper';
 
 @Injectable()
 export class TvetAssessmentsService {
@@ -24,10 +31,6 @@ export class TvetAssessmentsService {
     data: Prisma.competency_assessmentsUncheckedCreateInput,
     caller?: CompetencyAssessmentCaller,
   ) {
-    // R13-01: student_id, unit_id and enrollment_id are client-supplied FKs.
-    // The DB role bypasses RLS and each FK only requires the row to exist in
-    // SOME tenant, so without these guards a tenant-A assessor could reference
-    // tenant-B's rows (stamped tenant A) and the includes below leak them.
     await assertCompetencyAssessmentTarget(this.prisma, data, caller);
     const overallResult =
       data.theory_result === 'competent' &&
@@ -64,33 +67,15 @@ export class TvetAssessmentsService {
 
   async findCompetencyAssessments(
     tenantId: string,
-    filters?: {
-      studentId?: string;
-      unitId?: string;
-      assessorId?: string;
-      result?: string;
-      fromDate?: Date;
-      toDate?: Date;
-    },
+    filters?: CompetencyAssessmentFilters,
+    caller?: CompetencyAssessmentCaller,
   ) {
-    const where: Prisma.competency_assessmentsWhereInput = {
-      tenant_id: tenantId,
-    };
-    if (filters?.studentId) where.student_id = filters.studentId;
-    if (filters?.unitId) where.unit_id = filters.unitId;
-    if (filters?.assessorId) where.assessor_id = filters.assessorId;
-    if (filters?.result) where.overall_result = filters.result;
-    if (filters?.fromDate || filters?.toDate) {
-      where.assessment_date = {};
-      if (filters?.fromDate) where.assessment_date.gte = filters.fromDate;
-      if (filters?.toDate) where.assessment_date.lte = filters.toDate;
-    }
-    return this.prisma.competency_assessments.findMany({
-      where,
-      include: COMPETENCY_ASSESSMENT_INCLUDE,
-      orderBy: { assessment_date: 'desc' },
-      take: 100,
-    });
+    return findCompetencyAssessmentsForCaller(
+      this.prisma,
+      tenantId,
+      filters,
+      caller,
+    );
   }
 
   async updateCompetencyAssessment(
@@ -100,12 +85,13 @@ export class TvetAssessmentsService {
     caller?: CompetencyAssessmentCaller,
   ) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const existing = await this.prisma.competency_assessments.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing) throw new NotFoundException('Assessment not found');
-    // Object-level auth: a plain teacher may only edit a result they assessed;
-    // privileged roles bypass. Prevents a peer overriding another's grade.
+    const existing = await findCompetencyAssessmentTargetForCaller(
+      this.prisma,
+      id,
+      tenantId,
+      caller,
+      TVET_ASSESSMENT_WRITE_ROLES,
+    );
     assertCallerCanMutateCompetencyAssessment(existing, caller);
     await assertInstructorAssignedToUnit(
       this.prisma,
@@ -128,9 +114,6 @@ export class TvetAssessmentsService {
       where: { id },
       data: {
         ...data,
-        // assessment_date arrives as a YYYY-MM-DD string from the DTO; the
-        // column is @db.Date, so normalise to a UTC-midnight Date (mirror
-        // createCompetencyAssessment) — a raw string would fail the write.
         ...(typeof data.assessment_date === 'string' && {
           assessment_date: toDateOnly(data.assessment_date),
         }),
@@ -140,13 +123,19 @@ export class TvetAssessmentsService {
     });
   }
 
-  async deleteCompetencyAssessment(id: string, tenantId: string) {
+  async deleteCompetencyAssessment(
+    id: string,
+    tenantId: string,
+    caller?: CompetencyAssessmentCaller,
+  ) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const existing = await this.prisma.competency_assessments.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing)
-      throw new NotFoundException('Competency assessment not found');
+    await findCompetencyAssessmentTargetForCaller(
+      this.prisma,
+      id,
+      tenantId,
+      caller,
+      [UserRole.ADMIN],
+    );
     return this.prisma.competency_assessments.deleteMany({
       where: { id, tenant_id: tenantId },
     });
@@ -156,7 +145,15 @@ export class TvetAssessmentsService {
     studentId: string,
     tenantId: string,
     programId?: string,
+    actorUserId = MISSING_TVET_ACTOR,
   ) {
+    await assertCompetencyProgressTarget(
+      this.prisma,
+      tenantId,
+      studentId,
+      programId,
+      actorUserId,
+    );
     const allUnits = await loadCompleteCompetencyProgressUnits(
       this.prisma,
       tenantId,
@@ -177,7 +174,6 @@ export class TvetAssessmentsService {
         attemptCount: _count.competency_assessments,
       };
     });
-    // R33: the summary independently remains a DB-side full-set aggregate.
     const { totalUnits, competentUnits, notYetCompetent, notAssessed } =
       await queryCompetencyProgressCounts(
         this.prisma,

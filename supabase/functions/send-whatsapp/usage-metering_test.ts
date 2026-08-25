@@ -176,7 +176,7 @@ Deno.test("meters over the calendar month containing the send, in the TENANT's z
   assertEquals(formatInZone(start, TENANT_ZONE), "2026-02-01, 00:00");
   assertEquals(
     formatInZone(end, TENANT_ZONE),
-    "2026-02-28, 23:59",
-    "2026-02 has 28 days",
+    "2026-03-01, 00:00",
+    "the period end is the exclusive next-month boundary",
   );
 });

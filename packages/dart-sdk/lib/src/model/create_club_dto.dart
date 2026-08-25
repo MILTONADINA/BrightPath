@@ -20,7 +20,8 @@ part 'create_club_dto.g.dart';
 /// * [maxMembers] - Maximum number of members
 /// * [requirements] - Requirements for joining
 @BuiltValue()
-abstract class CreateClubDto implements Built<CreateClubDto, CreateClubDtoBuilder> {
+abstract class CreateClubDto
+    implements Built<CreateClubDto, CreateClubDtoBuilder> {
   /// Club name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -55,13 +56,15 @@ abstract class CreateClubDto implements Built<CreateClubDto, CreateClubDtoBuilde
 
   CreateClubDto._();
 
-  factory CreateClubDto([void updates(CreateClubDtoBuilder b)]) = _$CreateClubDto;
+  factory CreateClubDto([void updates(CreateClubDtoBuilder b)]) =
+      _$CreateClubDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateClubDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateClubDto> get serializer => _$CreateClubDtoSerializer();
+  static Serializer<CreateClubDto> get serializer =>
+      _$CreateClubDtoSerializer();
 }
 
 class _$CreateClubDtoSerializer implements PrimitiveSerializer<CreateClubDto> {
@@ -138,7 +141,11 @@ class _$CreateClubDtoSerializer implements PrimitiveSerializer<CreateClubDto> {
     CreateClubDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -154,59 +161,72 @@ class _$CreateClubDtoSerializer implements PrimitiveSerializer<CreateClubDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'category':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.category = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'patron_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.patronId = valueDes;
           break;
         case r'meeting_schedule':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.meetingSchedule = valueDes;
           break;
         case r'meeting_location':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.meetingLocation = valueDes;
           break;
         case r'max_members':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.maxMembers = valueDes;
           break;
         case r'requirements':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.requirements = valueDes;
           break;
         default:
@@ -237,4 +257,3 @@ class _$CreateClubDtoSerializer implements PrimitiveSerializer<CreateClubDto> {
     return result.build();
   }
 }
-

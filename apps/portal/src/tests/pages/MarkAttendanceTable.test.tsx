@@ -86,6 +86,18 @@ describe('AttendanceTable', () => {
     );
     expect(container).toBeTruthy();
   });
+
+  it('shows a missing draft value as Not marked instead of Present', () => {
+    const { getAllByText } = wrap(
+      <AttendanceTable
+        enrollments={sampleEnrollments}
+        attendance={{}}
+        onStatusChange={vi.fn()}
+        onRemarksChange={vi.fn()}
+      />
+    );
+    expect(getAllByText('Not marked').length).toBeGreaterThan(0);
+  });
 });
 
 describe('AttendanceStatsCards', () => {

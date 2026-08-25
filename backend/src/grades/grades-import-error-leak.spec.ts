@@ -25,6 +25,15 @@ describe('GradesAssessmentsService.importGrades error text', () => {
         max_marks: 100,
       }),
     },
+    classes: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-a' }),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: 'school-a' }]),
+    },
+    class_subjects: { findFirst: jest.fn() },
   } as unknown as PrismaService;
   const gradesCrud = {
     upsert,

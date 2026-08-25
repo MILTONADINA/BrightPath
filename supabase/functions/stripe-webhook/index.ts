@@ -2,21 +2,35 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
-import { missingSettlementContract } from "../_shared/missing-database-contract.ts";
+import {
+  type CanonicalStripeSettlementClient,
+  createCanonicalStripeSettlementClient,
+} from "../_shared/canonical-stripe-settlement.ts";
 import {
   type MobileMoneySettlementClient,
   settleMobileMoneyFeePayment,
 } from "../_shared/mobile-money-settlement.ts";
-import { stripeAmountToDecimal } from "../_shared/stripe-amount.ts";
+import { createCanonicalMobileMoneySettlementClient } from "../_shared/canonical-mobile-money-settlement.ts";
+import {
+  stripeAmountToDecimal,
+  type StripeMinorUnitAmount,
+} from "../_shared/stripe-amount.ts";
+import {
+  canonicalDecimalMoney,
+  type DecimalMoneyString,
+  providerInteger,
+  signedDecimalMoney,
+} from "../_shared/exact-money.ts";
 import {
   activeStripeChargeRefundSnapshot,
-  applyStripeFinancialRpc,
+  applyStripeFinancialEffect,
   processStripeFinancialLifecycleEvent,
   resolveStripeFinancialTarget,
   type StripeLifecycleGateway,
 } from "./stripe-financial-lifecycle.ts";
 import { resolveStripeWebhookLogTenant } from "./dedup-tenant.ts";
 import {
+  resolveStripeLifecycleAccountSecret,
   StripeWebhookVerificationError,
   verifyStripeWebhookEvent,
 } from "./tenant-signing-secret.ts";
@@ -42,7 +56,7 @@ const getCorsHeaders = (origin: string | null) => ({
 export type FeeRow = {
   id: string;
   tenant_id: string | null;
-  amount: number | string | null;
+  amount: DecimalMoneyString | null;
   invoice_id: string | null;
 };
 
@@ -52,46 +66,43 @@ type FeeSettlementRow = FeeRow & {
 };
 
 // deno-lint-ignore no-explicit-any
-export type SubscriptionRefundDb = { from(table: string): any; rpc: any };
-export type SubscriptionSettlementDb =
-  & SubscriptionRefundDb
-  & MobileMoneySettlementClient;
+export type SubscriptionRefundDb = { from(table: string): any };
+export type SubscriptionSettlementClient = Pick<
+  CanonicalStripeSettlementClient,
+  "reconcileSubscription"
+>;
+
+const DEFAULT_WEBHOOK_DEPENDENCIES = {
+  createClient,
+  createMobileMoneySettlementClient: createCanonicalMobileMoneySettlementClient,
+  createCanonicalStripeSettlementClient,
+  createStripeClient: (secret: string) =>
+    new Stripe(secret, {
+      apiVersion: "2023-10-16",
+      httpClient: Stripe.createFetchHttpClient(),
+    }),
+};
+
+export type StripeWebhookDependencies = typeof DEFAULT_WEBHOOK_DEPENDENCIES;
 
 /**
  * Reconcile payment status and invoice coverage in one PostgreSQL transaction.
- * The RPC locks the tenant invoice shared with reservation/refund paths, claims
- * the source payment once, and derives paid/partial from completed Decimal rows.
+ * The canonical Nest transaction locks the tenant invoice shared with
+ * reservation/refund paths and derives paid/partial from exact Decimal rows.
  */
 export async function reconcileStripeSubscriptionPayment(
-  db: SubscriptionSettlementDb,
+  client: SubscriptionSettlementClient,
+  tenantId: string,
   paymentRef: string,
-  fromStatus: string,
-  status: string,
+  fromStatus: "pending" | "failed",
+  status: "completed" | "failed" | "cancelled",
 ): Promise<boolean> {
-  const { data, error } = await db.rpc(
-    "reconcile_stripe_subscription_payment",
-    {
-      p_payment_reference: paymentRef,
-      p_from_status: fromStatus,
-      p_status: status,
-    },
-  );
-  if (error) {
-    // A settlement RPC this database does not have fails identically for every
-    // delivery and every tenant, so a retry can never clear it. Keep the same
-    // fail-closed 5xx (Stripe must not be told a captured payment was
-    // reconciled), but say WHICH contract is missing (INV-CONTRACT-008).
-    throw missingSettlementContract(
-      error,
-      "reconcile_stripe_subscription_payment",
-      `payment ${paymentRef}`,
-    ) ??
-      new Error(
-        `atomic subscription settlement failed for ${paymentRef}: ${
-          (error as { message?: string }).message ?? String(error)
-        }`,
-      );
-  }
+  const data = await client.reconcileSubscription({
+    tenant_id: tenantId,
+    payment_reference: paymentRef,
+    from_status: fromStatus,
+    status,
+  });
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error(
       `atomic subscription settlement returned no state for ${paymentRef}`,
@@ -100,11 +111,15 @@ export async function reconcileStripeSubscriptionPayment(
   return (data as { applied?: unknown }).applied === true;
 }
 
-function checkedStripeInteger(value: unknown, context: string): number {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+function checkedStripeInteger(
+  value: unknown,
+  context: string,
+): StripeMinorUnitAmount {
+  const integer = providerInteger(value);
+  if (integer === null) {
     throw new Error(`${context} must be a non-negative Stripe integer`);
   }
-  return value;
+  return integer;
 }
 
 /** Apply a cumulative subscription refund through the atomic effect subledger. */
@@ -113,11 +128,16 @@ export async function applySubscriptionRefund(
   intentId: string,
   eventId: string,
   charge: {
-    amount_refunded?: number | null;
-    amount_captured?: number | null;
-    amount?: number | null;
+    amount_refunded?: unknown;
+    amount_captured?: unknown;
+    amount?: unknown;
     currency?: string | null;
   },
+  effectClient: Pick<CanonicalStripeSettlementClient, "applyFinancialEffect"> =
+    db as unknown as Pick<
+      CanonicalStripeSettlementClient,
+      "applyFinancialEffect"
+    >,
 ): Promise<void> {
   const target = await resolveStripeFinancialTarget(db, intentId);
   if (!target || target.domain !== "subscription") return;
@@ -139,7 +159,7 @@ export async function applySubscriptionRefund(
     charge.amount_refunded ?? 0,
     `Stripe subscription refund ${intentId}`,
   );
-  await applyStripeFinancialRpc(db, {
+  await applyStripeFinancialEffect(effectClient, {
     target,
     eventId,
     effectType: "refund",
@@ -156,7 +176,11 @@ export async function applySubscriptionRefund(
 export interface InvoiceRpcClient {
   rpc(
     fn: string,
-    args: { p_invoice_id: string; p_tenant_id: string; p_amount: number },
+    args: {
+      p_invoice_id: string;
+      p_tenant_id: string;
+      p_amount: DecimalMoneyString;
+    },
   ): PromiseLike<unknown>;
 }
 
@@ -181,11 +205,13 @@ export async function creditFeeInvoice(
   client: InvoiceRpcClient,
   row: FeeRow,
   sign: 1 | -1 = 1,
-  overrideAmount?: number,
+  overrideAmount?: DecimalMoneyString,
 ): Promise<boolean> {
   if (!row.invoice_id || !row.tenant_id) return false;
-  const amount = overrideAmount ?? Number(row.amount ?? 0);
-  if (!Number.isFinite(amount) || amount <= 0) return false;
+  const amount = canonicalDecimalMoney(overrideAmount ?? row.amount);
+  if (!amount) return false;
+  const signedAmount = signedDecimalMoney(amount, sign);
+  if (!signedAmount) return false;
   // supabase-js .rpc RESOLVES (does NOT throw) on a DB error — the returned
   // { error } must be inspected. Leaving it unchecked let a transient credit
   // failure pass for success: the payment stayed 'completed' while the invoice
@@ -196,7 +222,7 @@ export async function creditFeeInvoice(
   const result = await client.rpc("credit_invoice_amount_paid", {
     p_invoice_id: row.invoice_id,
     p_tenant_id: row.tenant_id,
-    p_amount: sign * amount,
+    p_amount: signedAmount,
   });
   const rpcError = (result as { error?: unknown } | null | undefined)?.error;
   if (rpcError) {
@@ -210,7 +236,7 @@ export async function creditFeeInvoice(
 }
 
 export type StripeFeeSettlementDb =
-  & SubscriptionSettlementDb
+  & SubscriptionRefundDb
   & InvoiceRpcClient;
 
 /**
@@ -299,6 +325,11 @@ export async function settleStripeSucceededPayment(
   db: StripeFeeSettlementDb,
   paymentRef: string,
   eventId: string,
+  settlementClient: MobileMoneySettlementClient =
+    db as unknown as MobileMoneySettlementClient,
+  stripeSettlementClient: SubscriptionSettlementClient =
+    db as unknown as SubscriptionSettlementClient,
+  subscriptionTenantId: string | null = null,
 ): Promise<StripeSucceededSettlement> {
   const feeRow = await readFeePayment(db, paymentRef);
   if (feeRow && (feeRow.status === "pending" || feeRow.status === "failed")) {
@@ -324,7 +355,7 @@ export async function settleStripeSucceededPayment(
     const priorMetadata = feeRow.metadata && !Array.isArray(feeRow.metadata)
       ? feeRow.metadata
       : {};
-    const settlement = await settleMobileMoneyFeePayment(db, {
+    const settlement = await settleMobileMoneyFeePayment(settlementClient, {
       paymentId: feeRow.id,
       tenantId: feeRow.tenant_id,
       metadata: { ...priorMetadata, stripe_event_id: eventId },
@@ -363,22 +394,49 @@ export async function settleStripeSucceededPayment(
   }
 
   if (feeRow) return "fee-already-settled";
+  if (!subscriptionTenantId) return "payment-not-found";
 
   let settledSubscription = await reconcileStripeSubscriptionPayment(
-    db,
+    stripeSettlementClient,
+    subscriptionTenantId,
     paymentRef,
     "pending",
     "completed",
   );
   if (!settledSubscription) {
     settledSubscription = await reconcileStripeSubscriptionPayment(
-      db,
+      stripeSettlementClient,
+      subscriptionTenantId,
       paymentRef,
       "failed",
       "completed",
     );
   }
   return settledSubscription ? "subscription-settled" : "payment-not-found";
+}
+
+/**
+ * A PaymentIntent `payment_failed` event is retryable unless Stripe later
+ * confirms cancellation. Keep the subscription row pending so the invoice
+ * reservation continues to return this same provider intent and client secret.
+ */
+export async function retainRetryableStripeSubscriptionReservation(
+  db: StripeFeeSettlementDb,
+  paymentReference: string,
+): Promise<boolean> {
+  const { data, error } = await db
+    .from("subscription_payments")
+    .select("id")
+    .eq("payment_reference", paymentReference)
+    .eq("status", "pending")
+    .maybeSingle();
+  if (error) {
+    throw new Error(
+      (error as { message?: string }).message ??
+        "Stripe subscription reservation lookup failed",
+    );
+  }
+  return data !== null;
 }
 
 export type FeeRefundDb = SubscriptionRefundDb & InvoiceRpcClient;
@@ -452,8 +510,8 @@ export async function resolveStripeRefundTarget(
 /**
  * Book Stripe's authoritative active-refund total for a student-fee payment.
  *
- * The PostgreSQL RPC locks the payment, computes the change from its durable
- * effect subledger, and updates the payment plus invoice in one transaction.
+ * The canonical Nest transaction locks the payment, computes the change from
+ * its applied-schema effect ledger, and updates payment plus invoice together.
  * Duplicate deliveries therefore converge to delta zero; isolate loss can
  * commit both ledger rows or neither, never just the first one.
  */
@@ -462,10 +520,15 @@ export async function applyFeeRefund(
   intentId: string,
   eventId: string,
   charge: {
-    amount_refunded?: number | null;
+    amount_refunded?: unknown;
     currency?: string | null;
     authoritative_refunded_amount?: string | null;
   },
+  effectClient: Pick<CanonicalStripeSettlementClient, "applyFinancialEffect"> =
+    db as unknown as Pick<
+      CanonicalStripeSettlementClient,
+      "applyFinancialEffect"
+    >,
 ): Promise<boolean> {
   const target = await resolveStripeFinancialTarget(db, intentId);
   if (!target || target.domain !== "fee") return false;
@@ -476,8 +539,11 @@ export async function applyFeeRefund(
       `Stripe ${currency.toUpperCase()} refund cannot change ${localCurrency.toUpperCase()} fee ledgers`,
     );
   }
-  const amount = Number(charge.amount_refunded ?? 0);
-  await applyStripeFinancialRpc(db, {
+  const amount = checkedStripeInteger(
+    charge.amount_refunded ?? 0,
+    `Stripe fee refund ${intentId}`,
+  );
+  await applyStripeFinancialEffect(effectClient, {
     target,
     eventId,
     effectType: "refund",
@@ -491,7 +557,14 @@ export async function applyFeeRefund(
   return true;
 }
 
-export const handleStripeWebhook = async (req: Request): Promise<Response> => {
+export const handleStripeWebhook = async (
+  req: Request,
+  dependencyOverrides: Partial<StripeWebhookDependencies> = {},
+): Promise<Response> => {
+  const dependencies = {
+    ...DEFAULT_WEBHOOK_DEPENDENCIES,
+    ...dependencyOverrides,
+  };
   const origin = req.headers.get("origin");
   const corsHeaders = getCorsHeaders(origin);
 
@@ -500,37 +573,6 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
   }
 
   try {
-    const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
-    const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-    if (!stripeSecretKey) {
-      return new Response(JSON.stringify({ error: "Stripe not configured" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const stripe = new Stripe(stripeSecretKey, {
-      apiVersion: "2023-10-16",
-      httpClient: Stripe.createFetchHttpClient(),
-    });
-    const lifecycleGateway: StripeLifecycleGateway = {
-      async listChargeRefunds(chargeId, startingAfter) {
-        const page = await stripe.refunds.list({
-          charge: chargeId,
-          limit: 100,
-          ...(startingAfter ? { starting_after: startingAfter } : {}),
-        });
-        return { data: page.data, hasMore: page.has_more };
-      },
-      async retrieveCharge(chargeId) {
-        return await stripe.charges.retrieve(chargeId);
-      },
-    };
-
     const signature = req.headers.get("stripe-signature");
     const body = await req.text();
 
@@ -540,17 +582,51 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    const stripeSecretKey = Deno.env.get("STRIPE_SECRET_KEY");
+    const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = dependencies.createClient(
+      supabaseUrl,
+      supabaseServiceKey,
+    );
+    const mobileMoneySettlement = dependencies
+      .createMobileMoneySettlementClient({
+        backendUrl: Deno.env.get("BACKEND_URL") ?? "",
+        serviceRoleKey: supabaseServiceKey ?? "",
+      });
+    const stripeSettlement = dependencies
+      .createCanonicalStripeSettlementClient({
+        backendUrl: Deno.env.get("BACKEND_URL") ?? "",
+        serviceRoleKey: supabaseServiceKey ?? "",
+      });
+    // Signature construction does not use the API credential, but Stripe's
+    // SDK exposes it on an instance. Build the verifier before invoking the
+    // callback; the former callback referenced the later lifecycle client in
+    // its temporal dead zone and made every valid webhook return 503.
+    const verificationStripe = dependencies.createStripeClient(
+      stripeSecretKey || "sk_test_webhook_verifier",
+    );
+
     let event: Stripe.Event;
+    let source: "platform" | "tenant";
+    let verifiedTenantId: string | null;
     try {
-      ({ event } = await verifyStripeWebhookEvent({
-        db: supabase,
-        body,
-        signature,
-        platformSecret: webhookSecret,
-        encryptionKey: Deno.env.get("ENCRYPTION_KEY"),
-        verify: (payload, header, secret) =>
-          stripe.webhooks.constructEventAsync(payload, header, secret),
-      }));
+      ({ event, source, tenantId: verifiedTenantId } =
+        await verifyStripeWebhookEvent({
+          db: supabase,
+          body,
+          signature,
+          platformSecret: webhookSecret,
+          encryptionKey: Deno.env.get("ENCRYPTION_KEY"),
+          verify: (payload, header, secret) =>
+            verificationStripe.webhooks.constructEventAsync(
+              payload,
+              header,
+              secret,
+            ),
+        }));
     } catch (error) {
       const status = error instanceof StripeWebhookVerificationError
         ? error.status
@@ -571,6 +647,29 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         },
       );
     }
+
+    const lifecycleSecret = await resolveStripeLifecycleAccountSecret({
+      db: supabase,
+      provenance: source === "tenant"
+        ? { source, tenantId: verifiedTenantId! }
+        : { source, tenantId: null },
+      platformSecretKey: stripeSecretKey,
+      encryptionKey: Deno.env.get("ENCRYPTION_KEY") ?? "",
+    });
+    const stripe = dependencies.createStripeClient(lifecycleSecret);
+    const lifecycleGateway: StripeLifecycleGateway = {
+      async listChargeRefunds(chargeId, startingAfter) {
+        const page = await stripe.refunds.list({
+          charge: chargeId,
+          limit: 100,
+          ...(startingAfter ? { starting_after: startingAfter } : {}),
+        });
+        return { data: page.data, hasMore: page.has_more };
+      },
+      async retrieveCharge(chargeId) {
+        return await stripe.charges.retrieve(chargeId);
+      },
+    };
 
     // This endpoint reconciles TWO independent flows that both deliver to the
     // same Stripe account webhook:
@@ -616,6 +715,13 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
     const logTenantId = settleRef
       ? await resolveStripeWebhookLogTenant(supabase, settleRef)
       : null;
+
+    if (
+      source === "tenant" &&
+      (!verifiedTenantId || logTenantId !== verifiedTenantId)
+    ) {
+      throw new Error("Verified Stripe account does not own the local payment");
+    }
 
     if (!logTenantId) {
       console.warn(
@@ -683,7 +789,7 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
     // state so settlement is idempotent + monotonic:
     //   pending   -> completed   (succeeded)
     //   failed    -> completed   (same PaymentIntent succeeds after retry)
-    //   pending   -> failed      (payment_failed)
+    //   pending   -> pending     (payment_failed remains retryable)
     //   completed -> completed   (PARTIAL charge.refunded — row stays completed
     //                             so a later partial refund still matches)
     //   completed -> refunded    (FULL charge.refunded — terminal)
@@ -691,7 +797,7 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
     // re-delivered succeeded after a refund matches 0 rows (no longer pending).
     // The webhook_logs dedup marker is written AFTER this switch settles. Fee
     // refunds/disputes additionally use a durable effect target inside their
-    // atomic RPC, so a retry before the marker converges without double-booking.
+    // canonical transaction, so a retry before the marker converges safely.
     switch (event.type) {
       case "payment_intent.succeeded": {
         const paymentIntent = event.data.object as Stripe.PaymentIntent;
@@ -701,6 +807,9 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
             supabase,
             paymentIntent.id,
             event.id,
+            mobileMoneySettlement,
+            stripeSettlement,
+            logTenantId,
           );
         } catch (error) {
           if (error instanceof StripeFeeInvoiceCreditError) {
@@ -734,13 +843,12 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         );
         if (
           feeRows.length === 0 &&
-          !(await feePaymentExists(supabase, paymentIntent.id))
+          !(await feePaymentExists(supabase, paymentIntent.id)) &&
+          logTenantId
         ) {
-          await reconcileStripeSubscriptionPayment(
+          await retainRetryableStripeSubscriptionReservation(
             supabase,
             paymentIntent.id,
-            "pending",
-            "failed",
           );
         }
         break;
@@ -771,17 +879,20 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
         }
         if (
           feeRows.length === 0 &&
-          !(await feePaymentExists(supabase, paymentIntent.id))
+          !(await feePaymentExists(supabase, paymentIntent.id)) &&
+          logTenantId
         ) {
           const pendingCancelled = await reconcileStripeSubscriptionPayment(
-            supabase,
+            stripeSettlement,
+            logTenantId,
             paymentIntent.id,
             "pending",
             "cancelled",
           );
           if (!pendingCancelled) {
             await reconcileStripeSubscriptionPayment(
-              supabase,
+              stripeSettlement,
+              logTenantId,
               paymentIntent.id,
               "failed",
               "cancelled",
@@ -823,21 +934,33 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
           )
           : null;
         if (refundTarget === "fee") {
-          await applyFeeRefund(supabase, intentId, event.id, {
-            amount_refunded: charge.amount_refunded,
-            currency: charge.currency,
-            authoritative_refunded_amount: activeRefund?.decimalAmount,
-          });
+          await applyFeeRefund(
+            supabase,
+            intentId,
+            event.id,
+            {
+              amount_refunded: charge.amount_refunded,
+              currency: charge.currency,
+              authoritative_refunded_amount: activeRefund?.decimalAmount,
+            },
+            stripeSettlement,
+          );
         } else if (refundTarget === "subscription") {
           // Book EXACTLY the refunded amount (partial refunds reduce the
           // payment's net; only a full refund is terminal).
-          await applySubscriptionRefund(supabase, intentId, event.id, {
-            amount_refunded: activeRefund?.minorAmount ??
-              charge.amount_refunded,
-            amount_captured: charge.amount_captured,
-            amount: charge.amount,
-            currency: charge.currency,
-          });
+          await applySubscriptionRefund(
+            supabase,
+            intentId,
+            event.id,
+            {
+              amount_refunded: activeRefund?.minorAmount ??
+                charge.amount_refunded,
+              amount_captured: charge.amount_captured,
+              amount: charge.amount,
+              currency: charge.currency,
+            },
+            stripeSettlement,
+          );
         }
         break;
       }
@@ -847,6 +970,7 @@ export const handleStripeWebhook = async (req: Request): Promise<Response> => {
           supabase,
           lifecycleGateway,
           event,
+          stripeSettlement,
         );
         if (lifecycleResult === "unrelated") {
           console.warn(`Unhandled event type: ${event.type}`);

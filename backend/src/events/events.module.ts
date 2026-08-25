@@ -1,5 +1,5 @@
 import { Global, Module } from '@nestjs/common';
-import { EventsGateway } from './events.gateway';
+import { EventsGateway } from './events.controller';
 import { EventsService } from './events.service';
 import { PrismaModule } from '../prisma/prisma.module';
 

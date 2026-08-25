@@ -203,6 +203,7 @@ describe('AuthCalendarBillingService', () => {
       billing_cycle: 'monthly',
       started_at: new Date('2026-01-01T00:00:00Z'),
       created_at: new Date('2026-01-01T00:00:00Z'),
+      next_billing_date: new Date('2026-02-01T00:00:00Z'),
       expires_at: new Date('2026-12-31T00:00:00Z'),
     };
 
@@ -230,10 +231,11 @@ describe('AuthCalendarBillingService', () => {
         tenant_id: 't-1',
         status: 'active',
         cadence: 'monthly',
-        monthly_price: 49.99,
-        annual_price: 499,
+        monthly_price: '49.99',
+        annual_price: '499.00',
         start_date: '2026-01-01',
-        end_date: '2026-12-31',
+        end_date: '2026-02-01',
+        expires_at: '2026-12-31T00:00:00.000Z',
         template: { name: 'Pro' },
         currency: 'NGN',
       });
@@ -279,11 +281,12 @@ describe('AuthCalendarBillingService', () => {
         plan_definition_id: null,
         status: null,
         billing_cycle: null,
+        next_billing_date: null,
         expires_at: null,
       });
       const result = await service.getActivePlanInstance('t-1');
       expect(prisma.plan_definitions.findUnique).not.toHaveBeenCalled();
-      expect(result?.monthly_price).toBe(0);
+      expect(result?.monthly_price).toBe('0.00');
       expect(result?.annual_price).toBeUndefined();
       expect(result?.status).toBe('active');
       expect(result?.cadence).toBe('monthly');
@@ -295,7 +298,7 @@ describe('AuthCalendarBillingService', () => {
       prisma.plan_instances.findFirst.mockResolvedValue(instance);
       prisma.plan_definitions.findUnique.mockResolvedValue(null);
       const result = await service.getActivePlanInstance('t-1');
-      expect(result?.monthly_price).toBe(0);
+      expect(result?.monthly_price).toBe('0.00');
       expect(result?.template).toBeUndefined();
     });
 
@@ -330,7 +333,22 @@ describe('AuthCalendarBillingService', () => {
       });
       const result = await service.getActivePlanInstance('t-1');
       expect(result?.template).toBeUndefined();
-      expect(result?.monthly_price).toBe(10);
+      expect(result?.monthly_price).toBe('10.00');
+    });
+
+    it('keeps Decimal-backed prices as exact fixed-scale strings', async () => {
+      prisma.plan_instances.findFirst.mockResolvedValue(instance);
+      prisma.plan_definitions.findUnique.mockResolvedValue({
+        name: 'Precise',
+        monthly_price: '90071992547409.91',
+        yearly_price: '1080863910568918.92',
+      });
+      prisma.tenants.findUnique.mockResolvedValue({ currency: 'ZAR' });
+
+      const result = await service.getActivePlanInstance('t-1');
+
+      expect(result?.monthly_price).toBe('90071992547409.91');
+      expect(result?.annual_price).toBe('1080863910568918.92');
     });
   });
 });

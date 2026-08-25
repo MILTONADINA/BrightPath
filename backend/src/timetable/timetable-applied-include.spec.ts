@@ -27,7 +27,17 @@ describe('TimetableService.findById — applied-schema projection', () => {
     const module = await Test.createTestingModule({
       providers: [
         TimetableService,
-        { provide: PrismaService, useValue: { timetables: { findFirst } } },
+        {
+          provide: PrismaService,
+          useValue: {
+            timetables: { findFirst },
+            user_roles: {
+              findMany: jest
+                .fn()
+                .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+            },
+          },
+        },
         { provide: TimetableEntriesService, useValue: stub },
         { provide: TimetableSchedulesService, useValue: stub },
         { provide: TimetableStatsService, useValue: stub },

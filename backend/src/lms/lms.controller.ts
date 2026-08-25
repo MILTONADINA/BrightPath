@@ -27,7 +27,7 @@ export class LmsController {
    * GET /lms/materials/detailed
    * Returns course materials with detailed information.
    *
-   * Staff (ADMIN/TEACHER/HOD/PRINCIPAL) get the full tenant view.
+   * Staff (ADMIN/TEACHER/HOD/PRINCIPAL) see their authorized schools.
    * Students/parents only receive published material (visibility in
    * 'students_only'|'public', never 'private' drafts) and only for the
    * classes they are actually enrolled in. The optional `classId` query

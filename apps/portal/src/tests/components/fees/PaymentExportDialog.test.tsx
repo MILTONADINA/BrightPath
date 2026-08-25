@@ -15,19 +15,13 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-vi.mock('@/lib/backend-api', () => ({
-  backendApi: {
-    get: vi.fn().mockResolvedValue({ data: [] }),
-  },
-}));
-
 vi.mock('@/lib/exportUtils', () => ({
   exportPayments: vi.fn(),
 }));
 
-const fetchInvoiceRows = vi.hoisted(() => vi.fn());
-vi.mock('@/lib/api/financial/invoice-list-pages', () => ({
-  fetchInvoiceRows: (...args: unknown[]) => fetchInvoiceRows(...args),
+const mockFetchPaymentsForExport = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/api/financial', () => ({
+  fetchPaymentsForExport: (...args: unknown[]) => mockFetchPaymentsForExport(...args),
 }));
 
 vi.mock('@/components/fees/paymentExportSchema', () => ({
@@ -110,10 +104,8 @@ vi.mock('@mui/icons-material/Download', () => ({ default: () => <span data-testi
 vi.stubGlobal('CalendarIcon', () => React.createElement('span', { 'data-testid': 'calendar-icon' }));
 
 import { PaymentExportDialog } from '@/components/fees/PaymentExportDialog';
-import { backendApi } from '@/lib/backend-api';
 import { toast } from 'sonner';
 import { exportPayments } from '@/lib/exportUtils';
-import axios from 'axios';
 
 const makeQc = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
@@ -132,7 +124,8 @@ const wrap = (ui: React.ReactElement) =>
 describe('PaymentExportDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    fetchInvoiceRows.mockResolvedValue([]);
+    mockFetchPaymentsForExport.mockResolvedValue([]);
+    vi.mocked(exportPayments).mockResolvedValue(undefined);
   });
 
   it('renders without crashing when open', () => {
@@ -165,9 +158,9 @@ describe('PaymentExportDialog', () => {
     expect(screen.getByText('Filter payments by date')).toBeInTheDocument();
   });
 
-  it('shows Class/Grade filter', () => {
+  it('does not offer an unsupported class filter', () => {
     wrap(<PaymentExportDialog {...defaultProps} />);
-    expect(screen.getByText('Class/Grade')).toBeInTheDocument();
+    expect(screen.queryByText('Class/Grade')).not.toBeInTheDocument();
   });
 
   it('shows Payment Status filter', () => {
@@ -187,7 +180,7 @@ describe('PaymentExportDialog', () => {
 
   it('shows Include student details checkbox', () => {
     wrap(<PaymentExportDialog {...defaultProps} />);
-    expect(screen.getByText(/Include student details/)).toBeInTheDocument();
+    expect(screen.getByText('Include student name and admission number')).toBeInTheDocument();
   });
 
   it('shows Cancel button', () => {
@@ -212,11 +205,6 @@ describe('PaymentExportDialog', () => {
     expect(screen.getByText('Export')).not.toBeDisabled();
   });
 
-  it('shows All Classes option', () => {
-    wrap(<PaymentExportDialog {...defaultProps} />);
-    expect(screen.getAllByText('All Classes').length).toBeGreaterThanOrEqual(1);
-  });
-
   it('shows payment method options', () => {
     wrap(<PaymentExportDialog {...defaultProps} />);
     expect(screen.getByText('M-Pesa')).toBeInTheDocument();
@@ -230,16 +218,9 @@ describe('PaymentExportDialog', () => {
   });
 
   it('surfaces the backend error message when the export request fails', async () => {
-    const axiosError = Object.assign(new Error('Request failed'), {
-      isAxiosError: true,
-      response: { data: { message: 'start_date must be a valid ISO 8601 date string' } },
-    });
-    vi.mocked(backendApi.get).mockImplementation((url: string) =>
-      url.startsWith('/finance/payments')
-        ? Promise.reject(axiosError)
-        : Promise.resolve({ data: [] } as never),
+    mockFetchPaymentsForExport.mockRejectedValue(
+      new Error('start_date must be a valid ISO 8601 date string'),
     );
-    vi.spyOn(axios, 'isAxiosError').mockReturnValue(true);
 
     wrap(<PaymentExportDialog {...defaultProps} />);
     fireEvent.click(screen.getByText('Export'));
@@ -251,31 +232,42 @@ describe('PaymentExportDialog', () => {
     );
   });
 
-  it('uses decoded invoice rows when filtering payments by class', async () => {
-    vi.mocked(backendApi.get).mockImplementation((url: string) => {
-      if (url === '/exams/completeness/class-sections') {
-        return Promise.resolve({ data: [{ id: 'class-1', name: 'Class A' }] } as never);
-      }
-      if (url.startsWith('/finance/payments')) {
-        return Promise.resolve({ data: [{ id: 'payment-1', invoice_id: 'invoice-1' }] } as never);
-      }
-      if (url === '/student-enrollments') {
-        return Promise.resolve({ data: [{ student_id: 'student-1' }] } as never);
-      }
-      return Promise.resolve({ data: [] } as never);
-    });
-    fetchInvoiceRows.mockResolvedValue([
-      { id: 'invoice-1', student_id: 'student-1' },
-    ]);
+  it('exports the exhaustive endpoint rows with their top-level student relation', async () => {
+    const payment = {
+      id: 'payment-1',
+      students: { id: 'student-1', first_name: 'Ada', last_name: 'Lovelace', admission_number: 'ADM-1' },
+      invoices: { invoice_number: 'INV-1' },
+    };
+    mockFetchPaymentsForExport.mockResolvedValue([payment]);
     wrap(<PaymentExportDialog {...defaultProps} />);
-    await screen.findByText('Class A');
-    const classSelect = screen.getAllByTestId('select')[0].querySelector('select')!;
-    fireEvent.change(classSelect, { target: { value: 'class-1' } });
     fireEvent.click(screen.getByText('Export'));
 
-    await waitFor(() => expect(fetchInvoiceRows).toHaveBeenCalledWith());
-    expect(exportPayments).toHaveBeenCalledWith([
-      expect.objectContaining({ id: 'payment-1', invoice_id: 'invoice-1' }),
-    ]);
+    await waitFor(() => expect(mockFetchPaymentsForExport).toHaveBeenCalledWith({
+      fromDate: undefined,
+      toDate: undefined,
+      status: undefined,
+      method: undefined,
+    }));
+    expect(exportPayments).toHaveBeenCalledWith([payment]);
+  });
+
+  it('honors student-detail redaction against the actual top-level relation', async () => {
+    mockFetchPaymentsForExport.mockResolvedValue([{ id: 'payment-1', students: { id: 'student-1' } }]);
+    wrap(<PaymentExportDialog {...defaultProps} />);
+    fireEvent.click(screen.getByLabelText('Include student name and admission number'));
+    fireEvent.click(screen.getByText('Export'));
+    await waitFor(() => expect(exportPayments).toHaveBeenCalledWith([
+      expect.objectContaining({ id: 'payment-1', students: undefined }),
+    ]));
+  });
+
+  it('awaits exporter failure and keeps the dialog open with a visible error', async () => {
+    const onOpenChange = vi.fn();
+    mockFetchPaymentsForExport.mockResolvedValue([{ id: 'payment-1' }]);
+    vi.mocked(exportPayments).mockRejectedValue(new Error('Workbook write failed'));
+    wrap(<PaymentExportDialog open onOpenChange={onOpenChange} />);
+    fireEvent.click(screen.getByText('Export'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Workbook write failed'));
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
 });

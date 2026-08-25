@@ -7,15 +7,18 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     functions: {
       invoke: vi.fn(),
     },
+    auth: {
+      verifyOtp: vi.fn(),
+    },
   },
 }));
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import {
   isWebAuthnSupported,
   registerPasskey,
@@ -23,13 +26,15 @@ import {
 } from '@/lib/auth/passkey';
 
 const mockInvoke = vi.mocked(supabase.functions.invoke);
+const mockVerifyOtp = vi.mocked(supabase.auth.verifyOtp);
 
 // Helper to make a minimal ArrayBuffer-like
 const makeBuffer = () => new ArrayBuffer(16);
 
 describe('Passkey', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    mockInvoke.mockReset();
+    mockVerifyOtp.mockReset();
   });
 
   // ============================================================================
@@ -163,6 +168,7 @@ describe('Passkey', () => {
           },
           error: null,
         })
+        .mockResolvedValueOnce({ data: null, error: new Error('Verification failed') as any })
         .mockResolvedValueOnce({ data: null, error: new Error('Verification failed') as any });
 
       const mockCredential = {
@@ -181,6 +187,51 @@ describe('Passkey', () => {
 
       const result = await registerPasskey('user-1', 'alice', 'Alice Wanjiku');
       expect(result.success).toBe(false);
+    });
+
+    it('retries the identical registration verification after an ambiguous response', async () => {
+      Object.defineProperty(window, 'PublicKeyCredential', {
+        value: class {},
+        configurable: true,
+        writable: true,
+      });
+      const b64Challenge = btoa('challenge').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+      const b64UserId = btoa('user-1').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+      mockInvoke
+        .mockResolvedValueOnce({
+          data: {
+            options: {
+              publicKey: {
+                challenge: b64Challenge,
+                user: { id: b64UserId, name: 'alice', displayName: 'Alice' },
+                rp: { name: 'Test', id: 'localhost' },
+                pubKeyCredParams: [],
+              },
+            },
+          },
+          error: null,
+        })
+        .mockResolvedValueOnce({ data: null, error: new Error('response lost') as any })
+        .mockResolvedValueOnce({ data: { success: true, recovered: true }, error: null });
+      const mockCredential = {
+        rawId: makeBuffer(),
+        response: {
+          clientDataJSON: makeBuffer(),
+          attestationObject: makeBuffer(),
+        },
+        type: 'public-key',
+      };
+      Object.defineProperty(navigator, 'credentials', {
+        value: { create: vi.fn().mockResolvedValue(mockCredential), get: vi.fn() },
+        configurable: true,
+        writable: true,
+      });
+
+      const result = await registerPasskey('user-1', 'alice', 'Alice Wanjiku');
+      expect(result.success).toBe(true);
+      expect(mockInvoke.mock.calls[1][1]?.body).toEqual(
+        mockInvoke.mock.calls[2][1]?.body,
+      );
     });
 
     it('converts excludeCredentials[].id from base64url to ArrayBuffer before create', async () => {
@@ -271,6 +322,7 @@ describe('Passkey', () => {
       const b64Challenge = btoa('challenge').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
       mockInvoke.mockResolvedValue({
         data: {
+          ceremonyId: 'ceremony-null-credential',
           options: {
             publicKey: {
               challenge: b64Challenge,
@@ -302,10 +354,27 @@ describe('Passkey', () => {
       const b64Challenge = btoa('challenge').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
       mockInvoke
         .mockResolvedValueOnce({
-          data: { options: { publicKey: { challenge: b64Challenge, allowCredentials: [] } } },
+          data: {
+            ceremonyId: 'ceremony-success',
+            options: { publicKey: { challenge: b64Challenge, allowCredentials: [] } },
+          },
           error: null,
         })
-        .mockResolvedValueOnce({ data: { success: true, userId: 'user-verified' }, error: null });
+        .mockResolvedValueOnce({
+          data: {
+            assertionVerified: true,
+            exchangeTokenHash: 'one-use-token-hash',
+            exchangeType: 'magiclink',
+          },
+          error: null,
+        });
+      mockVerifyOtp.mockResolvedValue({
+        data: {
+          user: { id: 'user-verified' } as any,
+          session: { user: { id: 'user-verified' } } as any,
+        },
+        error: null,
+      });
 
       const mockCredential = {
         rawId: makeBuffer(),
@@ -326,6 +395,62 @@ describe('Passkey', () => {
       const result = await authenticateWithPasskey('user-1');
       expect(result.success).toBe(true);
       expect(result.userId).toBe('user-verified');
+      expect(mockInvoke.mock.calls[1][1]?.body).toMatchObject({
+        ceremonyId: 'ceremony-success',
+      });
+      expect(mockVerifyOtp).toHaveBeenCalledWith({
+        token_hash: 'one-use-token-hash',
+        type: 'magiclink',
+      });
+    });
+
+    it('does not report authentication success when exchange redemption fails', async () => {
+      Object.defineProperty(window, 'PublicKeyCredential', {
+        value: class {},
+        configurable: true,
+        writable: true,
+      });
+      Object.defineProperty(navigator, 'credentials', {
+        value: {
+          create: vi.fn(),
+          get: vi.fn().mockResolvedValue({
+            rawId: makeBuffer(),
+            response: {
+              clientDataJSON: makeBuffer(),
+              authenticatorData: makeBuffer(),
+              signature: makeBuffer(),
+              userHandle: null,
+            },
+            type: 'public-key',
+          }),
+        },
+        configurable: true,
+        writable: true,
+      });
+      mockInvoke
+        .mockResolvedValueOnce({
+          data: {
+            ceremonyId: 'ceremony-failed-exchange',
+            options: { publicKey: { challenge: 'Y2hhbGxlbmdl', allowCredentials: [] } },
+          },
+          error: null,
+        })
+        .mockResolvedValueOnce({
+          data: {
+            assertionVerified: true,
+            exchangeTokenHash: 'one-use-token-hash',
+            exchangeType: 'magiclink',
+          },
+          error: null,
+        });
+      mockVerifyOtp.mockResolvedValue({
+        data: { user: null, session: null },
+        error: new Error('exchange rejected') as any,
+      });
+
+      const result = await authenticateWithPasskey('user-1');
+      expect(result.success).toBe(false);
+      expect(result.error).toContain('exchange rejected');
     });
   });
 });

@@ -147,6 +147,45 @@ describe('RolesGuard', () => {
 
       expect(result).toBe(true);
     });
+
+    it('publishes scope from the same rows that authorize the route', async () => {
+      jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
+        if (key === SKIP_ROLES_KEY) return undefined;
+        return [APP_ROLES.ADMIN];
+      });
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        {
+          role: 'admin',
+          tenant_id: 'tenant-1',
+          organization_id: 'school-a',
+        },
+        {
+          role: 'teacher',
+          tenant_id: 'tenant-1',
+          organization_id: 'school-b',
+        },
+      ]);
+      const request: Record<string, unknown> = {
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        headers: {},
+        query: {},
+        body: {},
+      };
+      const context = {
+        switchToHttp: () => ({ getRequest: () => request }),
+        getHandler: () => ({}),
+        getClass: () => ({}),
+      } as unknown as ExecutionContext;
+
+      await expect(guard.canActivate(context)).resolves.toBe(true);
+      expect(request.authorizedRoleRows).toEqual([
+        { role: 'admin', organization_id: 'school-a' },
+      ]);
+      expect(request.organizationScope).toEqual({
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      });
+    });
   });
 
   describe('canActivate - tenant isolation', () => {

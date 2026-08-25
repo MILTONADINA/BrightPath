@@ -42,9 +42,9 @@ describe("fee currency helpers", () => {
    * null — NEVER 0, which would present an unread debt as a settled invoice.
    */
   it("derives outstanding from the ledger and fails closed", () => {
-    expect(deriveStoredFeeBalance("50000.00", "20000.00")).toBe(30000);
+    expect(deriveStoredFeeBalance("50000.00", "20000.00")).toBe("30000.00");
     // A stored NULL amount_paid is a real zero: the column defaults to 0.
-    expect(deriveStoredFeeBalance(50000, null)).toBe(50000);
+    expect(deriveStoredFeeBalance(50000, null)).toBe("50000.00");
     expect(deriveStoredFeeBalance(null, 20000)).toBeNull();
     expect(deriveStoredFeeBalance(50000, undefined)).toBeNull();
     expect(deriveStoredFeeBalance("not-a-number", 0)).toBeNull();

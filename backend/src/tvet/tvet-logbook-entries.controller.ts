@@ -21,7 +21,13 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateLogbookEntriesDto } from './dto/tvet.dto';
 
-type RoleAwareRequest = Request & { authorizedRoles?: string[] };
+type RoleAwareRequest = Request & {
+  authorizedRoles?: string[];
+  authorizedRoleRows?: Array<{
+    role: string;
+    organization_id?: string | null;
+  }>;
+};
 
 /**
  * TvetLogbookEntriesController — flat /tvet/logbook-entries route used by the
@@ -53,6 +59,7 @@ export class TvetLogbookEntriesController {
       ownerContext({
         user: req.user,
         userRoles: req.authorizedRoles ?? req.userRoles,
+        authorizedRoleRows: req.authorizedRoleRows,
       }),
       dto,
     );

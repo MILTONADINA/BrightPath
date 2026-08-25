@@ -19,7 +19,10 @@ vi.mock('date-fns', async () => {
 });
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (amount: number, currency: string) => `${currency} ${amount.toLocaleString()}`,
+  formatCurrency: (value: unknown, currency: string) =>
+    `${currency} ${String(value)
+      .replace(/\.00$/, '')
+      .replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`,
   cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
 }));
 
@@ -106,7 +109,7 @@ describe('ComparisonTab — unmeasured metrics', () => {
         schoolComparison={[
           {
             ...unmeasuredRow,
-            total_revenue: 1250000,
+            total_revenue: '1250000.00',
             currency: 'NGN',
             collection_rate: 88,
             attendance_rate: 94,

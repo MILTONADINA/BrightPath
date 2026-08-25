@@ -3,6 +3,8 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllAcademicPrograms } from '../academic-program-pages';
+import { fetchSecurityAuditEvents } from '../sessions/mfa-and-devices';
 
 // ============================================================================
 // PROGRAMS MANAGEMENT PAGE
@@ -52,10 +54,8 @@ interface ProgramResponse {
 }
 
 export async function fetchProgramsWithDetails(organizationId: string): Promise<ProgramDetail[]> {
-    const { data } = await backendApi.get<ProgramResponse[]>('/academic/programs', {
-      params: { organizationId },
-    });
-    return data.map((p) => ({
+    const rows = await fetchAllAcademicPrograms<ProgramResponse>(organizationId);
+    return rows.map((p) => ({
         id: p.id,
         program_name: p.program_name || '',
         program_code: p.program_code || '',
@@ -121,10 +121,10 @@ export async function saveProgramWithDetails(
 
 export interface ActivityLog {
     id: string;
-    action: string;
-    entity_type: string;
-    entity_id?: string;
-    actor_id?: string;
+    event_type: string;
+    description: string | null;
+    severity: string;
+    user_id?: string | null;
     metadata?: Record<string, unknown>;
     created_at: string;
 }
@@ -133,10 +133,7 @@ export interface ActivityLog {
  * Fetch recent admin activity
  */
 export async function fetchAdminRecentActivity(limit = 5): Promise<ActivityLog[]> {
-    const { data } = await backendApi.get<ActivityLog[]>('/security/audit-logs', {
-        params: { limit }
-    });
-    return data;
+    return fetchSecurityAuditEvents(limit);
 }
 
 // ============================================================================

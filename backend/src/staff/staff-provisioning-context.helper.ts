@@ -6,7 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertScopeCoversOrganization,
-  resolveActorOrganizationScope,
+  resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
 
 interface StaffProvisioningContext {
@@ -90,7 +90,12 @@ export async function resolveStaffProvisioningContext(
   // in a school the caller holds no row for. A tenant-wide creator
   // (organization_id IS NULL) is unaffected.
   assertScopeCoversOrganization(
-    await resolveActorOrganizationScope(prisma, resolvedTenantId, creatorId),
+    await resolveActorCapabilityOrganizationScope(
+      prisma,
+      resolvedTenantId,
+      creatorId,
+      ['admin'],
+    ),
     organization.id,
     'that school',
   );

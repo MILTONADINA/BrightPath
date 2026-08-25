@@ -6,6 +6,7 @@ function sqlText(query: unknown): string {
 }
 
 describe('loadOrphanedHods', () => {
+  const tenantWide = { tenantWide: true, organizationIds: [] };
   it('uses a tenant-scoped anti-join and preserves enriched and missing profiles', async () => {
     const queries: Prisma.Sql[] = [];
     const prisma = {
@@ -32,6 +33,7 @@ describe('loadOrphanedHods', () => {
     const page = await loadOrphanedHods(
       prisma as never,
       '00000000-0000-4000-8000-000000000213',
+      tenantWide,
       { limit: 100 },
     );
 
@@ -52,7 +54,7 @@ describe('loadOrphanedHods', () => {
     ]);
     expect(page).toMatchObject({ total: 2, hasMore: false, nextCursor: null });
     const listSql = sqlText(queries[0]);
-    expect(listSql).toContain('SELECT DISTINCT ur.user_id');
+    expect(listSql).toContain('SELECT DISTINCT ON (ur.user_id)');
     expect(listSql).toContain('WHERE NOT EXISTS');
     expect(listSql).toContain('ha.end_date IS NULL');
     expect(listSql).not.toContain('LIMIT 500');
@@ -77,6 +79,7 @@ describe('loadOrphanedHods', () => {
     const page = await loadOrphanedHods(
       prisma as never,
       '00000000-0000-4000-8000-000000000214',
+      tenantWide,
       { limit: 100 },
     );
 
@@ -107,6 +110,7 @@ describe('loadOrphanedHods', () => {
     const page = await loadOrphanedHods(
       prisma as never,
       '00000000-0000-4000-8000-000000000214',
+      tenantWide,
       { limit: 100 },
     );
 
@@ -137,6 +141,7 @@ describe('loadOrphanedHods', () => {
     const page = await loadOrphanedHods(
       prisma as never,
       '00000000-0000-4000-8000-000000000214',
+      tenantWide,
       { cursor, limit: 100 },
     );
 
@@ -154,12 +159,36 @@ describe('loadOrphanedHods', () => {
       ),
     };
 
-    await expect(loadOrphanedHods(prisma as never, '', {})).resolves.toEqual({
+    await expect(
+      loadOrphanedHods(prisma as never, '', tenantWide, {}),
+    ).resolves.toEqual({
       items: [],
       total: 0,
       hasMore: false,
       nextCursor: null,
     });
     expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('filters both list and total to the route-authorizing schools', async () => {
+    const queries: Prisma.Sql[] = [];
+    const prisma = {
+      $queryRaw: jest.fn(async (query: Prisma.Sql) => {
+        queries.push(query);
+        return sqlText(query).includes('COUNT(DISTINCT') ? [{ total: 0n }] : [];
+      }),
+    };
+
+    await loadOrphanedHods(
+      prisma as never,
+      '00000000-0000-4000-8000-000000000214',
+      { tenantWide: false, organizationIds: ['school-a-W012'] },
+      {},
+    );
+
+    expect(sqlText(queries[0])).toContain('ur.organization_id IN');
+    expect(sqlText(queries[1])).toContain('ur.organization_id IN');
+    expect(queries[0].values).toContain('school-a-W012');
+    expect(queries[1].values).toContain('school-a-W012');
   });
 });

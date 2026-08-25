@@ -14,6 +14,7 @@ import { UpdateGradeDto } from './dto/update-grade.dto';
 import { SetupGradingSystemsDto } from './dto/setup-grading-systems.dto';
 import { type StudentGradesPageQuery } from './grades-student-pagination.helper';
 import { GradesAssessmentsFacade } from './grades-assessments-facade.helper';
+import type { GradeReadCaller } from './grades-read-authorization.helper';
 
 /**
  * GradesService — thin facade that delegates to focused sub-services.
@@ -51,12 +52,16 @@ export class GradesService extends GradesAssessmentsFacade {
   ) {
     return this.grading.setupGradingSystems(dto, tenantId, userId);
   }
-  findAll(tenantId: string, filters?: GradesReadFilters) {
-    return this.reads.findAll(tenantId, filters);
+  findAll(
+    tenantId: string,
+    filters?: GradesReadFilters,
+    caller?: GradeReadCaller,
+  ) {
+    return this.reads.findAll(tenantId, filters, caller);
   }
   // prettier-ignore
-  findByStudent(studentId: string, tenantId: string, termId?: string, learnerOnly = false, pagination?: StudentGradesPageQuery) {
-    return this.reads.findByStudent(studentId, tenantId, termId, learnerOnly, pagination);
+  findByStudent(studentId: string, tenantId: string, termId?: string, learnerOnly = false, pagination?: StudentGradesPageQuery, caller?: GradeReadCaller) {
+    return this.reads.findByStudent(studentId, tenantId, termId, learnerOnly, pagination, caller);
   }
   calculateStudentAverage(
     studentId: string,
@@ -64,6 +69,7 @@ export class GradesService extends GradesAssessmentsFacade {
     termId: string,
     tenantId: string,
     learnerOnly = false,
+    caller?: GradeReadCaller,
   ) {
     return this.grading.calculateStudentAverage(
       studentId,
@@ -71,6 +77,7 @@ export class GradesService extends GradesAssessmentsFacade {
       termId,
       tenantId,
       learnerOnly,
+      caller,
     );
   }
   update(id: string, tenantId: string, dto: UpdateGradeDto, userId?: string) {
@@ -109,15 +116,26 @@ export class GradesService extends GradesAssessmentsFacade {
     classId: string,
     subjectId: string,
     assessmentId: string,
+    caller?: GradeReadCaller,
   ) {
     const r = this.reads;
-    return r.getGradeStatistics(tenantId, classId, subjectId, assessmentId);
+    return r.getGradeStatistics(
+      tenantId,
+      classId,
+      subjectId,
+      assessmentId,
+      caller,
+    );
   }
   // ---- REPORTS ----
   generateReportCard(studentId: string, termId: string, tenantId: string) {
     return this.reports.generateReportCard(studentId, termId, tenantId);
   }
-  generateTranscript(studentId: string, tenantId: string) {
-    return this.transcript.generateTranscript(studentId, tenantId);
+  generateTranscript(
+    studentId: string,
+    tenantId: string,
+    caller?: GradeReadCaller,
+  ) {
+    return this.transcript.generateTranscript(studentId, tenantId, caller);
   }
 }

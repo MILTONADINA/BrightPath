@@ -1,10 +1,15 @@
-export interface TestPaymentRow {
+import type { DecimalMoneyString } from "./exact-money.ts";
+
+export interface TestPaymentRow extends Record<string, unknown> {
   id: string;
   payment_reference: string;
   status: string;
-  amount: number;
+  payment_method: string;
+  amount: DecimalMoneyString;
+  currency: string;
   student_id: string;
   guardian_id: string | null;
+  processed_by: string | null;
   tenant_id: string;
   invoice_id: string;
   metadata: Record<string, unknown>;
@@ -34,7 +39,7 @@ class TestQuery implements PromiseLike<{ data: unknown; error: unknown }> {
   constructor(
     private readonly client: MobileMoneyNotificationTestClient,
     private readonly table: string,
-    private readonly operation: "select" | "insert",
+    private readonly operation: "select" | "insert" | "update",
     private readonly inserted?: Record<string, unknown>,
   ) {}
 
@@ -102,6 +107,9 @@ class TestQuery implements PromiseLike<{ data: unknown; error: unknown }> {
     const rows = this.client.rows(this.table).filter((row) =>
       this.matches(row)
     );
+    if (this.operation === "update") {
+      for (const row of rows) Object.assign(row, this.inserted ?? {});
+    }
     return {
       data: this.rowLimit === undefined ? rows : rows.slice(0, this.rowLimit),
       error: null,
@@ -112,6 +120,7 @@ class TestQuery implements PromiseLike<{ data: unknown; error: unknown }> {
 /** Stateful Supabase double used by both provider handler tests. */
 export class MobileMoneyNotificationTestClient {
   readonly notifications: Record<string, unknown>[] = [];
+  readonly webhookLogs: Record<string, unknown>[] = [];
   readonly rpcCalls: Array<{ name: string; args: Record<string, unknown> }> =
     [];
   notificationInsertAttempts = 0;
@@ -120,7 +129,7 @@ export class MobileMoneyNotificationTestClient {
   constructor(
     readonly payment: TestPaymentRow,
     readonly guardianUserId: string,
-    readonly studentProfileId: string,
+    readonly studentProfileId: string | null,
   ) {}
 
   from(table: string) {
@@ -129,22 +138,37 @@ export class MobileMoneyNotificationTestClient {
         new TestQuery(this, table, "select").select(columns),
       insert: (row: Record<string, unknown>) =>
         new TestQuery(this, table, "insert", row),
+      update: (row: Record<string, unknown>) =>
+        new TestQuery(this, table, "update", row),
     };
   }
 
-  async rpc(name: string, args: Record<string, unknown>) {
-    this.rpcCalls.push({ name, args });
-    if (name === "settle_mobile_money_fee_payment") {
+  async settleMobileMoney(args: Record<string, unknown>) {
+    this.rpcCalls.push({ name: String(args.kind), args });
+    if (args.kind === "fee") {
       this.payment.status = "completed";
       return { data: "settled", error: null };
     }
     return {
       data: null,
-      error: { code: "42883", message: `unexpected RPC ${name}` },
+      error: { code: "INVALID_KIND", message: "unexpected settlement kind" },
     };
   }
 
   rows(table: string): Record<string, unknown>[] {
+    if (table === "idempotency_keys") {
+      return [{
+        key: `provider-correlation:mtn:${this.payment.payment_reference}`,
+        tenant_id: this.payment.tenant_id,
+        response: {
+          __providerCorrelation: true,
+          provider: "mtn",
+          tenantId: this.payment.tenant_id,
+          paymentTable: "payments",
+          paymentId: this.payment.id,
+        },
+      }];
+    }
     if (table === "payments") return [this.payment];
     if (table === "subscription_payments") return [];
     if (table === "students") {
@@ -175,10 +199,15 @@ export class MobileMoneyNotificationTestClient {
       }];
     }
     if (table === "notifications") return this.notifications;
+    if (table === "webhook_logs") return this.webhookLogs;
     throw new Error(`Unexpected table ${table}`);
   }
 
   insert(table: string, row: Record<string, unknown>) {
+    if (table === "webhook_logs") {
+      this.webhookLogs.push(structuredClone(row));
+      return { data: [structuredClone(row)], error: null };
+    }
     if (table !== "notifications") {
       throw new Error(`Unexpected insert into ${table}`);
     }

@@ -1,5 +1,10 @@
 import { PayloadTooLargeException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
+import { roleRowWriteScopeWhere } from '../auth/role-grant-scope.helper';
+import { Prisma } from '@prisma/client';
+import { PROFILE_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 /**
  * Complete (non-truncated) tenant profile+role snapshot for
@@ -29,23 +34,28 @@ export const ROLE_LOOKUP_CHUNK = 500;
 /** Hard ceiling: beyond this the caller must use the paginated endpoint. */
 export const PROFILES_WITH_ROLES_MAX = 5000;
 
-type ProfileRow = Awaited<
-  ReturnType<PrismaService['profiles']['findMany']>
->[number];
+type ProfileRow = Prisma.profilesGetPayload<{
+  select: typeof PROFILE_APPLIED_SELECT;
+}>;
 
 async function sweepTenantProfiles(
   prisma: PrismaService,
   tenantId: string,
+  scope: ActorOrganizationScope | undefined,
 ): Promise<ProfileRow[]> {
   const profiles: ProfileRow[] = [];
   const seen = new Set<string>();
   for (let skip = 0; ; skip += PROFILE_SWEEP_PAGE) {
     const batch = await prisma.profiles.findMany({
-      where: { tenant_id: tenantId },
+      where: {
+        tenant_id: tenantId,
+        ...profileOrganizationAuthorityWhere(scope),
+      },
       // Total order (full_name is not unique) so skip/take pages deterministically.
       orderBy: [{ full_name: 'asc' }, { id: 'asc' }],
       skip,
       take: PROFILE_SWEEP_PAGE,
+      select: PROFILE_APPLIED_SELECT,
     });
     for (const profile of batch) {
       if (seen.has(profile.id)) continue;
@@ -67,13 +77,20 @@ async function loadRolesFor(
   prisma: PrismaService,
   tenantId: string,
   userIds: string[],
+  scope: ActorOrganizationScope | undefined,
 ) {
   const byUser = new Map<string, { role: string }[]>();
   for (let i = 0; i < userIds.length; i += ROLE_LOOKUP_CHUNK) {
     const chunk = userIds.slice(i, i + ROLE_LOOKUP_CHUNK);
     const rows = await prisma.user_roles.findMany({
       // prisma-scan-allow-unbounded: bounded by chunk size x role catalogue.
-      where: { tenant_id: tenantId, user_id: { in: chunk } },
+      where: {
+        tenant_id: tenantId,
+        user_id: { in: chunk },
+        ...roleRowWriteScopeWhere(
+          scope ?? { tenantWide: false, organizationIds: [] },
+        ),
+      },
       select: { user_id: true, role: true },
     });
     for (const row of rows) {
@@ -88,12 +105,14 @@ async function loadRolesFor(
 export async function getAllTenantProfilesWithRoles(
   prisma: PrismaService,
   tenantId: string,
+  scope?: ActorOrganizationScope,
 ) {
-  const profiles = await sweepTenantProfiles(prisma, tenantId);
+  const profiles = await sweepTenantProfiles(prisma, tenantId, scope);
   const byUser = await loadRolesFor(
     prisma,
     tenantId,
     profiles.map((profile) => profile.id),
+    scope,
   );
   return profiles.map((profile) => ({
     ...profile,

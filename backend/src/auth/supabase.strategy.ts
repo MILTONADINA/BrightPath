@@ -9,6 +9,12 @@ import {
   sessionIdFromPayload,
 } from './session-tracking.helper';
 import { resolveLockoutPolicy } from '../security/lockout-policy.helper';
+import type { Request } from 'express';
+import {
+  impersonationTokenFromRequest,
+  resolveEffectiveImpersonation,
+  shouldApplyImpersonation,
+} from './impersonation-context.helper';
 
 /**
  * JWT Authentication Strategy for Supabase
@@ -59,6 +65,7 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       secretOrKey: jwtSecret,
       audience: 'authenticated',
       issuer,
+      passReqToCallback: true,
       // F-075 (defense-in-depth): pin the accepted signing algorithm to HS256.
       // passport-jwt already defaults to HS256 for a string secret, so alg=none
       // and wrong-secret forgeries are rejected today; making the allowlist
@@ -77,7 +84,13 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
    * - app_metadata: Custom app metadata
    * - user_metadata: User profile metadata
    */
-  async validate(payload: Record<string, unknown>) {
+  async validate(
+    requestOrPayload: Request | Record<string, unknown>,
+    maybePayload?: Record<string, unknown>,
+  ) {
+    const request = maybePayload ? (requestOrPayload as Request) : undefined;
+    const payload =
+      maybePayload ?? (requestOrPayload as Record<string, unknown>);
     // Ensure the token has a subject (user ID)
     if (!payload.sub) {
       this.logger.warn('JWT validation failed: token missing sub claim');
@@ -129,20 +142,23 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
             'Account is locked due to too many failed login attempts. Please try again later or contact your administrator.',
           );
         }
-        // Auto-unlock: enough time has passed.
-        // INV-CONTRACT-008: an UNPROJECTED row-returning Prisma call emits
-        // `RETURNING <every model scalar>`, and `profiles.school_id` — declared
-        // at schema.prisma:3785 — was DROPPED from the applied schema
-        // (see the drop in applied-ddl.sql; it is restored only by the
-        // unapplied 20260728084000 migration). Postgres answers 42703, the
-        // catch below rethrows it as a fail-closed 401, and the status is never
-        // flipped, so an account whose auto-unlock window has elapsed can NEVER
-        // unlock. The explicit projection keeps school_id out of RETURNING.
-        await this.prisma.profiles.update({
-          where: { id: userId },
+        // Auto-unlock is a compare-and-set against the exact lock snapshot we
+        // observed. A concurrent failed-login threshold may have installed a
+        // fresh lock after the read; an id-only update would erase it.
+        const unlocked = await this.prisma.profiles.updateMany({
+          where: {
+            id: userId,
+            tenant_id,
+            status: 'locked',
+            updated_at: profile.updated_at,
+          },
           data: { status: 'active' },
-          select: { id: true },
         });
+        if (unlocked.count !== 1) {
+          throw new UnauthorizedException(
+            'Account lock changed while it was being verified. Please try again later.',
+          );
+        }
       }
 
       // R4-06: enforce account de-provisioning server-side. A suspended or
@@ -217,11 +233,37 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       );
     }
 
-    // Return user context for use in controllers via @Request() decorator
+    let effectiveUserId = userId;
+    let effectiveEmail = payload.email as string;
+    let impersonationSessionId: string | undefined;
+    const impersonationToken = impersonationTokenFromRequest(request);
+    if (impersonationToken && shouldApplyImpersonation(request)) {
+      try {
+        const context = await resolveEffectiveImpersonation(
+          this.prisma,
+          userId,
+          impersonationToken,
+          request,
+        );
+        await assertTenantActive(this.prisma, context.tenantId);
+        effectiveUserId = context.effectiveUserId;
+        effectiveEmail = context.email ?? effectiveEmail;
+        tenant_id = context.tenantId;
+        impersonationSessionId = context.sessionId;
+      } catch (error) {
+        if (error instanceof UnauthorizedException) throw error;
+        this.logger.warn(`Impersonation lookup failed for actor ${userId}`);
+        throw new UnauthorizedException(
+          'Unable to verify impersonation session',
+        );
+      }
+    }
+
+    // Return effective identity while retaining the original actor for audit.
     return {
-      sub: userId,
-      userId,
-      email: payload.email as string,
+      sub: effectiveUserId,
+      userId: effectiveUserId,
+      email: effectiveEmail,
       role: payload.role as string,
       tenant_id,
       mustChangePassword,
@@ -233,6 +275,8 @@ export class SupabaseStrategy extends PassportStrategy(Strategy) {
       amr: Array.isArray(payload.amr) ? payload.amr : undefined,
       appMetadata: payload.app_metadata,
       userMetadata: payload.user_metadata,
+      actorSub: impersonationSessionId ? userId : undefined,
+      impersonationSessionId,
     };
   }
 }

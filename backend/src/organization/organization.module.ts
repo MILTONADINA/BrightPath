@@ -33,6 +33,8 @@ import { OrganizationDunningService } from './organization-dunning.service';
 import { OrganizationTaxConfigService } from './organization-tax-config.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { OrganizationTenantRootGuard } from './organization-tenant-root.guard';
+import { OrganizationPlanCheckoutService } from './organization-plan-checkout.service';
 
 @Module({
   imports: [PrismaModule],
@@ -72,6 +74,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     OrganizationBillingWriteService,
     OrganizationSettingsReadService,
     OrganizationTranslationsWriteService,
+    OrganizationTenantRootGuard,
+    OrganizationPlanCheckoutService,
   ],
   exports: [OrganizationService, OrganizationDunningService],
 })

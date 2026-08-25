@@ -1,10 +1,8 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecipientItemDto } from './dto/communications.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { resolveCommunicationRecipientScope } from './communication-recipient-scope.helper';
 
 /**
  * Recipient candidate lists (students/parents/staff) for the audience selector,
@@ -16,44 +14,22 @@ import { RecipientItemDto } from './dto/communications.dto';
 export class CommunicationsRecipientsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async candidates(tenantId: string, type: string, organizationId?: string) {
-    const school = await this.resolveSchoolScope(tenantId, organizationId);
+  async candidates(
+    tenantId: string,
+    type: string,
+    organizationId?: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    const school = await resolveCommunicationRecipientScope(
+      this.prisma,
+      tenantId,
+      organizationId,
+      actorScope,
+    );
     if (type === 'students') return this.students(tenantId, school);
     if (type === 'parents') return this.parents(tenantId, school);
     if (type === 'staff') return this.staff(tenantId, school);
     return [];
-  }
-
-  /**
-   * INV-TENANCY-003: the audience under a "School-wide Broadcast" header must
-   * be a SCHOOL-wide audience. `students.organization_id` and
-   * `staff.organization_id` are NOT NULL, so a tenant that holds two schools
-   * has two disjoint audiences and `tenant_id` alone is not school scope —
-   * selecting all would send the announcement (and paid SMS) to the other
-   * school's families.
-   *
-   * Returns the school to filter by, or `null` when `tenant_id` IS the school
-   * scope (a tenant with at most one organization). Fails closed when the
-   * tenant holds several schools and the request names none: there is no
-   * defensible default, and picking one would be inventing the answer.
-   */
-  private async resolveSchoolScope(
-    tenantId: string,
-    organizationId?: string,
-  ): Promise<string | null> {
-    if (organizationId) return organizationId;
-    const organizations = await this.prisma.organizations.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true },
-      take: 2,
-    });
-    if (organizations.length > 1) {
-      throw new BadRequestException(
-        'This tenant has more than one school; specify the school whose ' +
-          'recipients you want',
-      );
-    }
-    return null;
   }
 
   private async students(tenantId: string, organizationId: string | null) {

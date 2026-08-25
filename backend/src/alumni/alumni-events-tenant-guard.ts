@@ -1,7 +1,15 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ALUMNI_EVENT_REGISTRATION_LIVE_SELECT } from './alumni-registration.helper';
+import {
+  ActorOrganizationScope,
+  assertScopeCoversOrganization,
+} from '../common/organization-scope.helper';
+import {
+  alumniStudentScopeWhere,
+  requireAlumniScope,
+} from './alumni-organization-scope.helper';
 
 /**
  * R9-03-sib tenant guard for the alumni-event create / update paths.
@@ -34,14 +42,39 @@ export async function assertAlumniEventOrganizerInTenant(
   prisma: PrismaService,
   tenantId: string,
   organizer: OrganizerFk,
+  rawScope: ActorOrganizationScope | undefined,
 ): Promise<void> {
+  const scope = requireAlumniScope(rawScope);
   const id = organizerId(organizer);
-  if (!id) return;
-  const found = await prisma.public_users.findFirst({
-    where: { id, tenant_id: tenantId, deleted_at: null },
-    select: { id: true },
-  });
+  if (!id) {
+    if (!scope.tenantWide) {
+      throw new ForbiddenException(
+        'A school-scoped alumni event requires an organizer in that school',
+      );
+    }
+    return;
+  }
+  const found = scope.tenantWide
+    ? await prisma.public_users.findFirst({
+        where: { id, tenant_id: tenantId, deleted_at: null },
+        select: { id: true },
+      })
+    : await prisma.public_users.findFirst({
+        where: { id, tenant_id: tenantId, deleted_at: null },
+        select: { id: true, staff: { select: { organization_id: true } } },
+      });
   if (!found) throw new NotFoundException('Organizer not found');
+  if (!scope.tenantWide) {
+    const staff =
+      'staff' in found
+        ? (found as { staff: { organization_id: string } | null }).staff
+        : null;
+    assertScopeCoversOrganization(
+      scope,
+      staff?.organization_id,
+      'that organizer school',
+    );
+  }
 }
 
 /** Double-submit window for the contribution idempotency backstop. */
@@ -216,3 +249,21 @@ export const EVENT_DETAIL_INCLUDE = {
     take: 500,
   },
 } as const;
+
+export function eventDetailIncludeForScope(
+  scope: ActorOrganizationScope | undefined,
+) {
+  const authorized = requireAlumniScope(scope);
+  return {
+    alumni_event_registrations: {
+      ...EVENT_DETAIL_INCLUDE.alumni_event_registrations,
+      ...(authorized.tenantWide
+        ? {}
+        : {
+            where: {
+              alumni: { is: alumniStudentScopeWhere(authorized) },
+            },
+          }),
+    },
+  } as const;
+}

@@ -47,6 +47,12 @@ describe('CourseMaterialsController', () => {
       tenantId: 't-1',
       userId: 'u-1',
       userRoles: [UserRole.STUDENT],
+      staffCapabilityRoles: [
+        UserRole.ADMIN,
+        UserRole.PRINCIPAL,
+        UserRole.TEACHER,
+        UserRole.HOD,
+      ],
       courseIds: [id1, id2],
     });
   });
@@ -71,6 +77,12 @@ describe('CourseMaterialsController', () => {
         tenantId: 't-1',
         userId: 'u-1',
         userRoles: [UserRole.STUDENT],
+        staffCapabilityRoles: [
+          UserRole.ADMIN,
+          UserRole.PRINCIPAL,
+          UserRole.TEACHER,
+          UserRole.HOD,
+        ],
         classId: id1,
       });
     });

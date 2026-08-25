@@ -101,7 +101,7 @@ export class NotificationService implements OnModuleInit {
   getUserNotifications(
     userId: string,
     tenantId: string,
-    options?: { limit?: number; unreadOnly?: boolean },
+    options?: { limit?: number; unreadOnly?: boolean; after?: string },
   ) {
     return this.records.getUserNotifications(userId, tenantId, options);
   }

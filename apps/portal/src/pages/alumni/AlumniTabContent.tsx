@@ -4,11 +4,12 @@
  */
 
 import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatDbDate } from '@/lib/db-calendar-date';
 import Box from "@mui/material/Box";
 import { sanitizeUrl } from '@/lib/security';
+import { formatStoredFeeMoney } from '@/lib/fee-currency';
 
 // Derived/real columns only. `is_willing_to_mentor` and `bio` were removed:
 // neither is a column on the alumni table, so both were always undefined —
@@ -32,8 +33,8 @@ export interface DonationRecord {
   is_anonymous?: boolean;
   donation_type?: string;
   purpose?: string;
-  currency?: string;
-  amount?: number;
+  currency?: string | null;
+  amount?: string;
   donation_date?: string;
   alumni?: { students?: { first_name?: string; last_name?: string } };
 }
@@ -42,7 +43,6 @@ export interface EventRecord {
   id: string;
   title?: string;
   description?: string;
-  event_type?: string;
   event_date?: string;
   location?: string;
 }
@@ -127,7 +127,7 @@ export function DonationsTable({ donations }: { donations: DonationRecord[] }) {
               </Box>
               <Box sx={{ textAlign: 'right' }}>
                 <Box sx={{ fontWeight: 700, fontSize: '1.125rem' }}>
-                  {donation.currency} {donation.amount?.toLocaleString()}
+                  {donation.amount && formatStoredFeeMoney(donation.amount, donation.currency)}
                 </Box>
                 <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   {donation.donation_date && formatDbDate(donation.donation_date, 'MMM dd, yyyy')}
@@ -147,10 +147,7 @@ export function AlumniEvents({ events }: { events: EventRecord[] }) {
       {events.map((event) => (
         <Card key={event.id}>
           <CardHeader>
-            <CardTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span>{event.title}</span>
-              <Badge>{event.event_type}</Badge>
-            </CardTitle>
+            <CardTitle>{event.title}</CardTitle>
           </CardHeader>
           <CardContent>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mb: 2 }}>{event.description}</Box>

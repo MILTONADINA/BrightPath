@@ -90,7 +90,13 @@ describe('AttendanceController', () => {
     expect(controller).toBeDefined();
   });
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  const req: any = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    organizationScope: {
+      tenantWide: false,
+      organizationIds: ['school-1'],
+    },
+  };
 
   describe('createRecord', () => {
     it('should delegate to service', async () => {
@@ -135,13 +141,21 @@ describe('AttendanceController', () => {
     it('listSessions delegates with the user sub and limit', async () => {
       mockAttendanceService.listSessions = jest.fn().mockResolvedValue([]);
       await controller.listSessions(req, { limit: 50 } as any);
-      expect(mockAttendanceService.listSessions).toHaveBeenCalledWith('u1', 50);
+      expect(mockAttendanceService.listSessions).toHaveBeenCalledWith(
+        'u1',
+        50,
+        [],
+      );
     });
 
     it('listSessions defaults limit to 20', async () => {
       mockAttendanceService.listSessions = jest.fn().mockResolvedValue([]);
       await controller.listSessions(req, {} as any);
-      expect(mockAttendanceService.listSessions).toHaveBeenCalledWith('u1', 20);
+      expect(mockAttendanceService.listSessions).toHaveBeenCalledWith(
+        'u1',
+        20,
+        [],
+      );
     });
 
     it('createSession delegates section id + date from the DTO', async () => {
@@ -168,7 +182,10 @@ describe('AttendanceController', () => {
         .fn()
         .mockResolvedValue({ totalRecords: 0 });
       await controller.getWeeklySummary(req);
-      expect(mockAttendanceService.getWeeklySummary).toHaveBeenCalledWith('u1');
+      expect(mockAttendanceService.getWeeklySummary).toHaveBeenCalledWith(
+        'u1',
+        [],
+      );
     });
   });
 
@@ -200,6 +217,9 @@ describe('AttendanceController', () => {
         's1',
         expect.any(Date),
         expect.any(Date),
+        1,
+        25,
+        [],
       );
     });
 
@@ -213,6 +233,9 @@ describe('AttendanceController', () => {
         's1',
         undefined,
         undefined,
+        1,
+        25,
+        [],
       );
     });
   });
@@ -257,6 +280,8 @@ describe('AttendanceController', () => {
       expect(mockAttendanceService.findOneRecord).toHaveBeenCalledWith(
         'r1',
         't1',
+        'u1',
+        [],
       );
       expect(result).toEqual({ id: 'r1' });
     });
@@ -293,7 +318,11 @@ describe('AttendanceController', () => {
         .fn()
         .mockResolvedValue({ total: 200 });
       await controller.getSchoolStats(req, {} as any);
-      expect(mockAttendanceService.getSchoolStats).toHaveBeenCalled();
+      expect(mockAttendanceService.getSchoolStats).toHaveBeenCalledWith(
+        'u1',
+        undefined,
+        req.organizationScope,
+      );
     });
   });
 
@@ -302,7 +331,11 @@ describe('AttendanceController', () => {
       mockAttendanceService.getTrends = jest.fn().mockResolvedValue([]);
       // days arrives already coerced to a number by the ValidationPipe transform
       await controller.getTrends(req, { days: 14 } as any);
-      expect(mockAttendanceService.getTrends).toHaveBeenCalledWith('u1', 14);
+      expect(mockAttendanceService.getTrends).toHaveBeenCalledWith(
+        'u1',
+        14,
+        req.organizationScope,
+      );
     });
   });
 
@@ -430,7 +463,7 @@ describe('AttendanceController', () => {
     it('should fall back to empty string', async () => {
       getSvc().findOneRecord = jest.fn().mockResolvedValue(null);
       await controller.findOneRecord('r1', noTenantReq());
-      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', '');
+      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', '', 'u1', []);
     });
   });
 
@@ -483,6 +516,7 @@ describe('AttendanceController', () => {
         expect.any(Date),
         2,
         10,
+        [],
       );
     });
 
@@ -501,6 +535,7 @@ describe('AttendanceController', () => {
         undefined,
         1,
         25,
+        [],
       );
     });
   });
@@ -517,6 +552,7 @@ describe('AttendanceController', () => {
         's1',
         expect.any(Date),
         expect.any(Date),
+        [],
       );
     });
 
@@ -532,6 +568,7 @@ describe('AttendanceController', () => {
         's1',
         undefined,
         undefined,
+        [],
       );
     });
   });
@@ -548,6 +585,7 @@ describe('AttendanceController', () => {
         'u1',
         'c1',
         new Date('2024-01-15T00:00:00Z'),
+        [],
       );
     });
   });
@@ -562,6 +600,7 @@ describe('AttendanceController', () => {
       expect(getSvc().getSchoolStats).toHaveBeenCalledWith(
         'u1',
         new Date('2024-01-15T00:00:00Z'),
+        undefined,
       );
     });
 
@@ -571,7 +610,11 @@ describe('AttendanceController', () => {
         { user: { sub: 'u1' } } as any,
         {} as any,
       );
-      expect(getSvc().getSchoolStats).toHaveBeenCalledWith('u1', undefined);
+      expect(getSvc().getSchoolStats).toHaveBeenCalledWith(
+        'u1',
+        undefined,
+        undefined,
+      );
     });
   });
 
@@ -582,13 +625,13 @@ describe('AttendanceController', () => {
         { user: { sub: 'u1' } } as any,
         { days: 30 } as any,
       );
-      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 30);
+      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 30, undefined);
     });
 
     it('should default to 7 when days not provided', async () => {
       getSvc().getTrends = jest.fn().mockResolvedValue([]);
       await controller.getTrends({ user: { sub: 'u1' } } as any, {} as any);
-      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 7);
+      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 7, undefined);
     });
   });
 
@@ -667,6 +710,7 @@ describe('AttendanceController', () => {
         expect.any(Date),
         2,
         10,
+        [],
       );
     });
 
@@ -685,6 +729,7 @@ describe('AttendanceController', () => {
         undefined,
         1,
         25,
+        [],
       );
     });
 
@@ -702,6 +747,7 @@ describe('AttendanceController', () => {
         undefined,
         1,
         25,
+        [],
       );
     });
   });
@@ -710,13 +756,13 @@ describe('AttendanceController', () => {
     it('should fall back to empty string', () => {
       getSvc().findOneRecord = jest.fn().mockResolvedValue({});
       controller.findOneRecord('r1', noTenantReq());
-      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', '');
+      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', '', 'u1', []);
     });
 
     it('should pass tenant_id when present', () => {
       getSvc().findOneRecord = jest.fn().mockResolvedValue({});
       controller.findOneRecord('r1', req);
-      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', 't1');
+      expect(getSvc().findOneRecord).toHaveBeenCalledWith('r1', 't1', 'u1', []);
     });
   });
 
@@ -759,6 +805,7 @@ describe('AttendanceController', () => {
         'stu1',
         expect.any(Date),
         expect.any(Date),
+        [],
       );
     });
 
@@ -774,6 +821,7 @@ describe('AttendanceController', () => {
         'stu1',
         undefined,
         undefined,
+        [],
       );
     });
   });
@@ -788,6 +836,7 @@ describe('AttendanceController', () => {
         'u1',
         'c1',
         new Date('2024-01-01T00:00:00Z'),
+        [],
       );
     });
 
@@ -798,6 +847,7 @@ describe('AttendanceController', () => {
         'u1',
         'c1',
         undefined,
+        [],
       );
     });
   });
@@ -812,13 +862,18 @@ describe('AttendanceController', () => {
       expect(getSvc().getSchoolStats).toHaveBeenCalledWith(
         'u1',
         new Date('2024-01-01T00:00:00Z'),
+        undefined,
       );
     });
 
     it('should pass undefined when date not provided', () => {
       getSvc().getSchoolStats = jest.fn().mockResolvedValue({});
       controller.getSchoolStats({ user: { sub: 'u1' } } as any, {} as any);
-      expect(getSvc().getSchoolStats).toHaveBeenCalledWith('u1', undefined);
+      expect(getSvc().getSchoolStats).toHaveBeenCalledWith(
+        'u1',
+        undefined,
+        undefined,
+      );
     });
   });
 
@@ -831,7 +886,7 @@ describe('AttendanceController', () => {
       );
       // days is bounded (1..365) by the DTO; nullish-coalescing yields the
       // default 7. parseInt/NaN path is gone, so no Invalid Date can reach Prisma.
-      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 7);
+      expect(getSvc().getTrends).toHaveBeenCalledWith('u1', 7, undefined);
     });
   });
 

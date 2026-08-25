@@ -23,7 +23,10 @@ describe('BillingPaymentMethodsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req: any = { user: { sub: 'u1' } };
+  const req: any = {
+    user: { sub: 'u1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  };
 
   it('remove delegates with the caller sub and id', () => {
     svc.remove.mockReturnValue({ success: true });
@@ -39,7 +42,28 @@ describe('BillingPaymentMethodsController', () => {
 
   it('falls back to an empty subject when the JWT user is absent', () => {
     svc.remove.mockReturnValue({});
-    controller.remove({} as any, 'pm1');
+    controller.remove(
+      {
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      } as any,
+      'pm1',
+    );
     expect(svc.remove).toHaveBeenCalledWith('', 'pm1');
+  });
+
+  it('rejects a school-scoped finance role before mutating tenant-global payment methods', () => {
+    expect(() =>
+      controller.setDefault(
+        {
+          user: { sub: 'u1' },
+          organizationScope: {
+            tenantWide: false,
+            organizationIds: ['school-a'],
+          },
+        } as any,
+        'pm1',
+      ),
+    ).toThrow('Tenant-wide authority is required');
+    expect(svc.setDefault).not.toHaveBeenCalled();
   });
 });

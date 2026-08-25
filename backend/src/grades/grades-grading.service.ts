@@ -11,10 +11,9 @@ import { AuditService } from '../audit/audit.service';
 import { logGradePublish } from './grade-audit.helper';
 import { scopeGradesToCaller } from './grades-tenant-guard';
 import { applyGradingSystems } from './grades-grading-systems.helper';
-import { calculateWeightedAverage } from './grades-average.helper';
-import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
 import { assertAssessmentPublishBatch } from './grades-assessment-publish-authz.helper';
-import { exhaustIdCursorPages } from './grades-complete-read.helper';
+import type { GradeReadCaller } from './grades-read-authorization.helper';
+import { calculateStudentGradeAverage } from './grades-student-average.helper';
 
 @Injectable()
 export class GradesGradingService {
@@ -105,55 +104,16 @@ export class GradesGradingService {
     termId: string,
     tenantId: string,
     learnerOnly = false,
+    caller?: GradeReadCaller,
   ) {
-    // INV-TRUTH-004: the weighted average is authoritative for the whole term;
-    // follow every id-keyset page instead of treating the first 100 as complete.
-    const grades = await exhaustIdCursorPages((page) =>
-      this.prisma.grades.findMany({
-        // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
-        where: {
-          deleted_at: null,
-          student_id: studentId,
-          subject_id: subjectId,
-          term_id: termId,
-          tenant_id: tenantId,
-          ...learnerGradeVisibilityWhere(learnerOnly),
-        },
-        ...page,
-      }),
-    );
-    if (grades.length === 0)
-      return { average: 0, totalWeight: 0, letterGrade: 'N/A' };
-    // Load each assessment's configured weight so the average reflects exam vs
-    // quiz weighting instead of treating every grade equally.
-    const assessmentIds = [
-      ...new Set(
-        grades
-          .map((g) => g.assessment_id)
-          .filter((x): x is string => x != null),
-      ),
-    ];
-    const assessments = assessmentIds.length
-      ? ((await this.prisma.assessments.findMany({
-          where: { id: { in: assessmentIds }, tenant_id: tenantId },
-          select: { id: true, weight: true },
-          // INV-TRUTH-004: one unique row can exist per requested id, so the
-          // complete weight map is bounded by the de-duplicated input itself.
-          take: assessmentIds.length,
-        })) ?? [])
-      : [];
-    const weightMap = new Map(assessments.map((a) => [a.id, a.weight ?? 1]));
-    const result = calculateWeightedAverage(grades, weightMap);
-    const gradeRanges = await this.gradesCrud.loadGradeRanges(tenantId);
-    const letterGrade = this.gradesCrud.calculateLetterGrade(
-      result.exactAverage,
-      gradeRanges,
-    );
-    return {
-      average: result.average,
-      totalWeight: result.totalWeight,
-      letterGrade,
-    };
+    return calculateStudentGradeAverage(this.prisma, this.gradesCrud, {
+      studentId,
+      subjectId,
+      termId,
+      tenantId,
+      learnerOnly,
+      caller,
+    });
   }
 
   /** Publish (verify) every grade belonging to the given assessments. */

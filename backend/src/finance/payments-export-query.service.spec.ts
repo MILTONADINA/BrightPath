@@ -10,6 +10,7 @@ describe('PaymentsExportQueryService', () => {
   }));
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    tenants: { findUnique: jest.fn() },
     payments: { findMany: jest.fn(), count: jest.fn() },
   };
   const service = new PaymentsExportQueryService(prisma as never);
@@ -17,6 +18,8 @@ describe('PaymentsExportQueryService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+    prisma.tenants.findUnique.mockResolvedValue({ timezone: 'Africa/Nairobi' });
+    prisma.payments.findMany.mockReset().mockResolvedValue([]);
     prisma.payments.count.mockResolvedValue(101);
   });
 
@@ -39,6 +42,17 @@ describe('PaymentsExportQueryService', () => {
 
     expect(first.data).toHaveLength(100);
     expect(first.meta).toMatchObject({ total: 101, limit: 100, hasMore: true });
+    expect(prisma.payments.findMany).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        where: expect.objectContaining({
+          created_at: {
+            gte: new Date('2025-12-31T21:00:00.000Z'),
+            lt: new Date('2026-12-31T21:00:00.000Z'),
+          },
+        }),
+      }),
+    );
     expect(second.data).toEqual([rows[100]]);
     expect(second.meta.hasMore).toBe(false);
     expect(prisma.payments.findMany).toHaveBeenNthCalledWith(

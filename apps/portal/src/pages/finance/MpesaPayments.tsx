@@ -16,6 +16,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useInitiateMpesaPayment, usePaymentStatus } from "@/hooks/useMpesa";
+import { ErrorState } from '@/components/shared/ErrorState';
+import { resolveMpesaAmount } from '@/components/fees/mpesa-amount';
+import Alert from '@mui/material/Alert';
 
 import Box from "@mui/material/Box";
 
@@ -24,14 +27,23 @@ export default function MpesaPayments() {
   const [invoiceId, setInvoiceId] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [amount, setAmount] = useState("");
+  const [amountError, setAmountError] = useState<string | null>(null);
   const [paymentId, setPaymentId] = useState<string | null>(null);
 
   const initiatePayment = useInitiateMpesaPayment();
-  const { data: paymentStatus, isLoading: statusLoading } = usePaymentStatus(paymentId);
+  const {
+    data: paymentStatus,
+    isLoading: statusLoading,
+    error: statusError,
+    refetch: refetchStatus,
+  } = usePaymentStatus(paymentId);
 
   const handleInitiate = () => {
     if (invoiceId && phoneNumber && amount) {
-      initiatePayment.mutate({ invoiceId, phoneNumber, amount: Number(amount) }, {
+      const providerAmount = resolveMpesaAmount(amount, amount, setAmountError);
+      if (providerAmount === null) return;
+      setAmountError(null);
+      initiatePayment.mutate({ invoiceId, phoneNumber, amount: providerAmount }, {
         onSuccess: (data) => {
           if (data?.paymentId) {
             setPaymentId(data.paymentId);
@@ -41,7 +53,19 @@ export default function MpesaPayments() {
     }
   };
 
-  const typedStatus = paymentStatus as { status?: string; amount?: number; payment_reference?: string } | null;
+  const typedStatus = paymentStatus as { status?: string; amount?: string; payment_reference?: string } | null;
+
+  if (paymentId && statusError) {
+    return (
+      <ErrorState
+        error={statusError}
+        title="Payment status unavailable"
+        message="The payment may still be processing. Do not start another charge; retry this status check."
+        retry={() => void refetchStatus()}
+        retryLabel="Retry status"
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -93,9 +117,10 @@ export default function MpesaPayments() {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label>Amount (KES)</Label>
               <Input type="number" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="1000" />
+              {amountError ? <Alert severity="error">{amountError}</Alert> : null}
             </Box>
           </Box>
-          <Button onClick={handleInitiate} disabled={!invoiceId || !phoneNumber || !amount || initiatePayment.isPending}>
+          <Button onClick={handleInitiate} disabled={!invoiceId || !phoneNumber || !amount || initiatePayment.isPending || !!paymentId}>
             {initiatePayment.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <PaymentIcon sx={{ mr: 1, height: 16, width: 16 }} />}
             Send M-Pesa Request
           </Button>

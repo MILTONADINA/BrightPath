@@ -114,7 +114,19 @@ describe('platform security-audit raw keyset pagination', () => {
       'nullable-boundary',
     ]);
     const sql = (queryRaw.mock.calls[0][0] as Prisma.Sql).sql;
-    expect(sql).toContain('audit_logs.id <= cursor_row.id');
+    expect(sql).toContain('sae.id <= cursor_row.id');
     expect(sql).toContain('<= (cursor_row.created_at, cursor_row.id)');
+  });
+
+  it('queries the canonical security-event ledger and preserves its classifications', async () => {
+    const { prisma, queryRaw } = rawAuditHarness([]);
+
+    await listSecurityAuditPage(prisma, logger, 25);
+
+    const sql = (queryRaw.mock.calls[0][0] as Prisma.Sql).sql;
+    expect(sql).toContain('FROM security_audit_events AS sae');
+    expect(sql).toContain('sae.event_type');
+    expect(sql).toContain('sae.severity');
+    expect(sql).not.toContain('FROM audit_logs');
   });
 });

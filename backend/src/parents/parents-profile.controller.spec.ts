@@ -6,6 +6,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import { ForbiddenException } from '@nestjs/common';
+import { RELATIONSHIP_AUTHORIZED_ORGANIZATION_PARAMS_KEY } from '../auth/relationship-authorized-organization.decorator';
 
 describe('ParentsProfileController', () => {
   let controller: ParentsProfileController;
@@ -61,6 +62,12 @@ describe('ParentsProfileController', () => {
     const res = await controller.getSchoolPrincipal('org-1', req);
     expect(res).toEqual({ id: 'p-1', name: 'Head' });
     expect(profile.getSchoolPrincipal).toHaveBeenCalledWith('t-1', 'org-1');
+    expect(
+      Reflect.getMetadata(
+        RELATIONSHIP_AUTHORIZED_ORGANIZATION_PARAMS_KEY,
+        controller.getSchoolPrincipal,
+      ),
+    ).toEqual(['organizationId']);
   });
 
   it('fails closed when the tenant identity is missing', async () => {

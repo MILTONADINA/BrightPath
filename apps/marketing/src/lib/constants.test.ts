@@ -47,6 +47,16 @@ describe('marketing portal URL contract', () => {
 });
 
 describe('marketing content security policy contract', () => {
+  it('denies every framing ancestor explicitly', () => {
+    const policy = buildContentSecurityPolicy({
+      apiOrigin: 'https://api.example.test',
+      portalOrigin: 'https://portal.example.test',
+      isDevelopment: false,
+    });
+
+    assert.match(policy, /(?:^|;)\s*frame-ancestors\s+'none'(?:;|$)/);
+  });
+
   it('uses the configured API and portal origins for their distinct purposes', () => {
     const policy = buildContentSecurityPolicy({
       apiOrigin: 'https://api.example.test',

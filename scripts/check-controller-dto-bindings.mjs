@@ -5,8 +5,9 @@
  * metatype, so Nest's global ValidationPipe cannot validate or whitelist them.
  */
 import ts from 'typescript';
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 
-const BACKEND_ROOT_FRAGMENT = '/backend/src/';
+const BACKEND_SRC = resolve('backend/src');
 const MIN_CONTROLLERS = 430;
 const MIN_WHOLE_OBJECT_BINDINGS = 700;
 const MAPPED_TYPES = new Set(['PartialType', 'PickType', 'OmitType', 'IntersectionType']);
@@ -28,11 +29,16 @@ function decoratorCall(node) {
 function wholeObjectBinding(parameter) {
   for (const decorator of ts.getDecorators(parameter) ?? []) {
     const call = decoratorCall(decorator);
+    if (!call || (call.name !== 'Body' && call.name !== 'Query')) continue;
+    const propertyKey = call.arguments[0];
     if (
-      call &&
-      (call.name === 'Body' || call.name === 'Query') &&
-      call.arguments.length === 0
-    ) return call.name;
+      propertyKey &&
+      (ts.isStringLiteralLike(propertyKey) ||
+        ts.isNumericLiteral(propertyKey))
+    ) {
+      continue;
+    }
+    return { name: call.name, pipe: propertyKey ?? null };
   }
   return null;
 }
@@ -48,11 +54,11 @@ export function invalidWholeBindingSyntaxIn(source) {
   );
   const lines = [];
   function visit(node) {
-    if (ts.isParameter(node) && wholeObjectBinding(node)) {
+    const binding = ts.isParameter(node) ? wholeObjectBinding(node) : null;
+    if (binding && !binding.pipe) {
       if (
         !node.type ||
         !ts.isTypeReferenceNode(node.type) ||
-        !ts.isIdentifier(node.type.typeName) ||
         node.type.typeArguments?.length
       ) {
         lines.push(file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1);
@@ -62,6 +68,46 @@ export function invalidWholeBindingSyntaxIn(source) {
   }
   visit(file);
   return lines;
+}
+
+export function wholeObjectBindingCountIn(source) {
+  const file = ts.createSourceFile(
+    'controller.ts',
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  let count = 0;
+  function visit(node) {
+    if (ts.isParameter(node) && wholeObjectBinding(node)) count += 1;
+    ts.forEachChild(node, visit);
+  }
+  visit(file);
+  return count;
+}
+
+/** A Nest route owner is identified by @Controller(), never by its filename. */
+export function sourceHasControllerDecorator(source) {
+  const file = ts.createSourceFile(
+    'arbitrary-name.ts',
+    source,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  );
+  let found = false;
+  function visit(node) {
+    if (found) return;
+    if (ts.isClassDeclaration(node)) {
+      found = (ts.getDecorators(node) ?? []).some(
+        (decorator) => decoratorCall(decorator)?.name === 'Controller',
+      );
+    }
+    if (!found) ts.forEachChild(node, visit);
+  }
+  visit(file);
+  return found;
 }
 
 function classValidatorImports(sourceFile) {
@@ -150,12 +196,93 @@ function validatedClass(declaration, checker, seen = new Set()) {
   return false;
 }
 
+function objectProperty(object, name) {
+  return object.properties.find(
+    (property) =>
+      ts.isPropertyAssignment(property) &&
+      ((ts.isIdentifier(property.name) && property.name.text === name) ||
+        (ts.isStringLiteralLike(property.name) && property.name.text === name)),
+  );
+}
+
+function validParseArrayConfig(object, checker) {
+  if (!object || !ts.isObjectLiteralExpression(object)) return false;
+  const items = objectProperty(object, 'items');
+  const whitelist = objectProperty(object, 'whitelist');
+  const forbid = objectProperty(object, 'forbidNonWhitelisted');
+  if (
+    !items ||
+    !whitelist ||
+    !forbid ||
+    items.initializer.kind === ts.SyntaxKind.ObjectKeyword ||
+    whitelist.initializer.kind !== ts.SyntaxKind.TrueKeyword ||
+    forbid.initializer.kind !== ts.SyntaxKind.TrueKeyword
+  ) {
+    return false;
+  }
+  const itemClass = symbolClass(
+    checker.getSymbolAtLocation(items.initializer),
+    checker,
+  );
+  return Boolean(itemClass && validatedClass(itemClass, checker));
+}
+
+/** A pipe-bound whole body is valid only when the pipe proves item validation. */
+function pipeCarriesValidation(expression, checker) {
+  if (ts.isNewExpression(expression)) {
+    const constructorName = expression.expression.getText();
+    if (constructorName.endsWith('ParseArrayPipe')) {
+      return validParseArrayConfig(expression.arguments?.[0], checker);
+    }
+    expression = expression.expression;
+  }
+  const declaration = symbolClass(
+    checker.getSymbolAtLocation(expression),
+    checker,
+  );
+  if (!declaration) return false;
+  const extendsParseArray = (declaration.heritageClauses ?? []).some(
+    (clause) =>
+      clause.token === ts.SyntaxKind.ExtendsKeyword &&
+      clause.types.some((type) => type.expression.getText().endsWith('ParseArrayPipe')),
+  );
+  if (!extendsParseArray) return false;
+  const constructor = declaration.members.find(ts.isConstructorDeclaration);
+  if (!constructor?.body) return false;
+  for (const statement of constructor.body.statements) {
+    if (!ts.isExpressionStatement(statement)) continue;
+    const call = statement.expression;
+    if (
+      ts.isCallExpression(call) &&
+      call.expression.kind === ts.SyntaxKind.SuperKeyword &&
+      validParseArrayConfig(call.arguments[0], checker)
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function isBackendSourcePath(fileName, backendSrc = BACKEND_SRC) {
+  const candidate = relative(backendSrc, resolve(fileName));
+  return (
+    candidate.length > 0 &&
+    !candidate.startsWith(`..${sep}`) &&
+    candidate !== '..' &&
+    !isAbsolute(candidate)
+  );
+}
+
 function programFromBackend() {
   const configPath = ts.findConfigFile('backend', ts.sys.fileExists, 'tsconfig.json');
   if (!configPath) throw new Error('backend/tsconfig.json was not found');
   const raw = ts.readConfigFile(configPath, ts.sys.readFile);
   if (raw.error) throw new Error(ts.flattenDiagnosticMessageText(raw.error.messageText, '\n'));
-  const parsed = ts.parseJsonConfigFileContent(raw.config, ts.sys, 'backend');
+  const parsed = ts.parseJsonConfigFileContent(
+    raw.config,
+    ts.sys,
+    dirname(resolve(configPath)),
+  );
   if (parsed.errors.length) {
     throw new Error(
       parsed.errors.map((error) => ts.flattenDiagnosticMessageText(error.messageText, '\n')).join('; '),
@@ -167,16 +294,51 @@ function programFromBackend() {
 export function selftest() {
   const cases = [
     ['class DTO binding stays open', 'class C { @Post() x(@Body() dto: CreateThingDto) {} }', 0],
+    ['namespace-qualified DTO stays open', 'class C { @Post() x(@Body() dto: Dto.CreateThingDto) {} }', 0],
     ['Record has no runtime DTO', 'class C { @Post() x(@Body() body: Record<string, unknown>) {} }', 1],
     ['any has no runtime DTO', 'class C { @Post() x(@Body() body: any) {} }', 1],
     ['inline object has no runtime DTO', 'class C { @Post() x(@Body() body: { id: string }) {} }', 1],
     ['whole query needs a DTO', 'class C { @Get() x(@Query() query: unknown) {} }', 1],
     ['property-bound scalar is outside this rule', "class C { @Get() x(@Query('page') page: number) {} }", 0],
+    ['pipe-bound body enters semantic validation', 'class C { @Post() x(@Body(SomePipe) body: any) {} }', 0],
+    ['property plus pipe stays scalar-bound', "class C { @Post() x(@Body('id', SomePipe) id: string) {} }", 0],
   ];
-  return cases.flatMap(([name, source, want]) => {
+  const bindingFailures = cases.flatMap(([name, source, want]) => {
     const got = invalidWholeBindingSyntaxIn(source).length;
     return got === want ? [] : [`${name}: expected ${want}, got ${got}`];
   });
+  const controllerCases = [
+    ['decorated nonstandard filename is a controller', '@Controller("x") class X {}', true],
+    ['filename prose cannot manufacture a controller', 'const note = "@Controller()";', false],
+    ['an injectable service is not a controller', '@Injectable() class X {}', false],
+  ];
+  const pathCases = [
+    ['relative backend source is included', 'backend/src/app.controller.ts', true],
+    ['absolute backend source is included', resolve('backend/src/app.controller.ts'), true],
+    ['backend sibling is excluded', resolve('backend/test/app.controller.ts'), false],
+  ];
+  const bindingCountCases = [
+    ['pipe-bound body is counted', 'class C { x(@Body(SomePipe) body: any) {} }', 1],
+    [
+      'property plus pipe remains property-bound',
+      "class C { x(@Body('id', SomePipe) id: string) {} }",
+      0,
+    ],
+  ];
+  return bindingFailures.concat(
+    controllerCases.flatMap(([name, source, want]) => {
+      const got = sourceHasControllerDecorator(source);
+      return got === want ? [] : [`${name}: expected ${want}, got ${got}`];
+    }),
+    pathCases.flatMap(([name, fileName, want]) => {
+      const got = isBackendSourcePath(fileName);
+      return got === want ? [] : [`${name}: expected ${want}, got ${got}`];
+    }),
+    bindingCountCases.flatMap(([name, source, want]) => {
+      const got = wholeObjectBindingCountIn(source);
+      return got === want ? [] : [`${name}: expected ${want}, got ${got}`];
+    }),
+  );
 }
 
 function main() {
@@ -187,7 +349,7 @@ function main() {
     process.exit(1);
   }
   if (process.argv.includes('--selftest')) {
-    console.log('PASS: 6 controller DTO binding mutation shapes classified correctly');
+    console.log('PASS: 17 controller/DTO mutation shapes classified correctly');
     return;
   }
 
@@ -201,9 +363,9 @@ function main() {
   const checker = program.getTypeChecker();
   const controllers = program.getSourceFiles().filter(
     (file) =>
-      file.fileName.replaceAll('\\', '/').includes(BACKEND_ROOT_FRAGMENT) &&
-      file.fileName.endsWith('.controller.ts') &&
-      !file.fileName.endsWith('.spec.controller.ts'),
+      isBackendSourcePath(file.fileName) &&
+      !/\.(?:spec|test|d)\.ts$/.test(file.fileName) &&
+      sourceHasControllerDecorator(file.text),
   );
   if (controllers.length < MIN_CONTROLLERS) {
     console.error(
@@ -217,14 +379,13 @@ function main() {
   for (const sourceFile of controllers) {
     function visit(node) {
       if (ts.isParameter(node)) {
-        const decorator = wholeObjectBinding(node);
-        if (decorator) {
+        const binding = wholeObjectBinding(node);
+        if (binding) {
           bindings += 1;
           let declaration = null;
           if (
             node.type &&
             ts.isTypeReferenceNode(node.type) &&
-            ts.isIdentifier(node.type.typeName) &&
             !node.type.typeArguments?.length
           ) {
             declaration = symbolClass(
@@ -233,13 +394,19 @@ function main() {
             );
           }
           const line = sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
-          const relative = sourceFile.fileName
-            .replaceAll('\\', '/')
-            .split(BACKEND_ROOT_FRAGMENT)[1];
-          const path = `backend/src/${relative}`;
-          if (!declaration) {
+          const path = relative(resolve('.'), resolve(sourceFile.fileName)).replaceAll(
+            '\\',
+            '/',
+          );
+          if (binding.pipe && pipeCarriesValidation(binding.pipe, checker)) {
+            // The pipe, rather than the erased Array metatype, owns validation.
+          } else if (binding.pipe) {
             failures.push(
-              `${path}:${line}: @${decorator}() uses ${node.type?.getText(sourceFile) ?? '<no type>'}, not a concrete DTO class`,
+              `${path}:${line}: @${binding.name}(pipe) does not prove runtime DTO validation`,
+            );
+          } else if (!declaration) {
+            failures.push(
+              `${path}:${line}: @${binding.name}() uses ${node.type?.getText(sourceFile) ?? '<no type>'}, not a concrete DTO class`,
             );
           } else if (!validatedClass(declaration, checker)) {
             failures.push(

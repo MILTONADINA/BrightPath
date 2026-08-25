@@ -7,7 +7,6 @@ import {
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { Request } from 'express';
 import {
   ApiTags,
   ApiOperation,
@@ -19,8 +18,9 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { UpdateSecurityIncidentDto } from './dto/security-extras.dto';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
-const sub = (req: Request) => (req.user as { sub?: string })?.sub ?? '';
+const sub = (req: RoleScopedRequest) => req.user?.sub ?? '';
 
 /**
  * Write side for security incidents. Reads live on SecurityOnpremController
@@ -41,8 +41,8 @@ export class SecurityIncidentsController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateSecurityIncidentDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.update(sub(req), id, dto);
+    return this.service.update(sub(req), id, dto, req.organizationScope);
   }
 }

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { PaymentProviderQueryService } from './payment-provider-query.service';
 import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
@@ -51,14 +52,28 @@ export class PaymentCleanupCoreService {
       const budget = PaymentCleanupCoreService.MAX_PER_RUN - seenIds.length;
       const take = Math.min(PaymentCleanupCoreService.BATCH_SIZE, budget);
 
+      const seenFilter = seenIds.length
+        ? Prisma.sql`AND payment.id::text NOT IN (${Prisma.join(seenIds)})`
+        : Prisma.empty;
+      const staleIds = await this.prisma.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`
+          SELECT payment.id
+          FROM payments AS payment
+          WHERE payment.status = 'pending'
+            AND payment.created_at < ${tenMinutesAgo}
+            AND COALESCE(payment.metadata->>'needs_review', 'false') <> 'true'
+            ${seenFilter}
+          ORDER BY payment.created_at ASC, payment.id ASC
+          LIMIT ${take}
+        `,
+      );
+      if (staleIds.length === 0) break;
+      const ids = staleIds.map((row) => row.id);
       const stalePayments = (await this.prisma.payments.findMany({
         where: {
-          status: 'pending',
-          created_at: { lt: tenMinutesAgo },
-          // R64: skip needs_review payments (permanently 'pending' via metadata)
-          // — else they fill seenIds every run and starve fresh stale payments.
-          NOT: { metadata: { path: ['needs_review'], equals: true } },
-          ...(seenIds.length > 0 ? { id: { notIn: seenIds } } : {}),
+          // prisma-scan-allow-unbounded: ids comes from the ordered SQL query
+          // immediately above and is capped to this batch's `take` (<=50).
+          id: { in: ids },
         },
         select: {
           id: true,
@@ -69,11 +84,16 @@ export class PaymentCleanupCoreService {
           metadata: true,
           invoice_id: true,
           amount: true,
+          currency: true,
+          student_id: true,
+          guardian_id: true,
+          processed_by: true,
         },
-        take,
       })) as StaleFeePayment[];
 
-      if (stalePayments.length === 0) break;
+      if (stalePayments.length !== ids.length) {
+        throw new Error('Stale payment batch changed while it was loading');
+      }
 
       for (const payment of stalePayments) seenIds.push(payment.id);
 

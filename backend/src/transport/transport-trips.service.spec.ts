@@ -14,8 +14,9 @@ describe('TransportTripsService', () => {
     $transaction: jest.fn(),
     $queryRaw: jest.fn(),
     profiles: { findUnique: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
-    transport_vehicles: { findFirst: jest.fn() },
+    transport_vehicles: { findFirst: jest.fn(), findMany: jest.fn() },
     transport_routes: { findFirst: jest.fn() },
     transport_drivers: { findFirst: jest.fn() },
     transport_trips: {
@@ -35,6 +36,22 @@ describe('TransportTripsService', () => {
       ],
     }).compile();
     service = module.get(TransportTripsService);
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'org-1' },
+    ]);
+    prisma.transport_vehicles.findMany.mockResolvedValue([{ id: 'v1' }]);
+    prisma.transport_vehicles.findFirst.mockResolvedValue({
+      id: 'v1',
+      organization_id: 'org-1',
+    });
+    prisma.transport_routes.findFirst.mockResolvedValue({
+      id: 'r1',
+      organization_id: 'org-1',
+    });
+    prisma.transport_drivers.findFirst.mockResolvedValue({
+      id: 'd1',
+      organization_id: 'org-1',
+    });
     prisma.$transaction.mockImplementation(
       async (work: (tx: typeof prisma) => unknown) => work(prisma),
     );
@@ -64,7 +81,10 @@ describe('TransportTripsService', () => {
       prisma.transport_trips.findMany.mockResolvedValue([]);
       await service.list('u1', 9999);
       const arg = prisma.transport_trips.findMany.mock.calls[0][0];
-      expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
+      expect(arg.where).toEqual({
+        tenant_id: 'tenant-1',
+        vehicle_id: { in: ['v1'] },
+      });
       expect(arg.take).toBe(200);
       expect(arg.orderBy).toEqual({ trip_date: 'desc' });
     });
@@ -313,8 +333,14 @@ describe('TransportTripsService', () => {
         id: 't1',
         status: 'scheduled',
       });
-      prisma.transport_routes.findFirst.mockResolvedValue({ id: 'r2' });
-      prisma.transport_drivers.findFirst.mockResolvedValue({ id: 'd2' });
+      prisma.transport_routes.findFirst.mockResolvedValue({
+        id: 'r2',
+        organization_id: 'org-1',
+      });
+      prisma.transport_drivers.findFirst.mockResolvedValue({
+        id: 'd2',
+        organization_id: 'org-1',
+      });
       await service.update('u1', 't1', {
         status: 'completed',
         route_id: 'r2',

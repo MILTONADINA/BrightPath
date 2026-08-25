@@ -8,6 +8,7 @@ Future<List<GradeScaleBand>?> loadGradeScaleOfflineFirst({
   required ApiClient api,
   required GradeScaleCache? cache,
   required bool isOnline,
+  bool Function()? canWriteCache,
 }) async {
   if (isOnline) {
     try {
@@ -24,7 +25,7 @@ Future<List<GradeScaleBand>?> loadGradeScaleOfflineFirst({
       // it under `{success, data}`. Reading the outer map as a List silently
       // discarded a valid tenant scale and blocked grade saves on a fresh app.
       final effective = decodeGradeScaleResponse(response.data);
-      await cache?.write(effective);
+      if (canWriteCache?.call() ?? true) await cache?.write(effective);
       return effective;
     } catch (error, stackTrace) {
       if (!mayUseCachedGradeScale(error)) {

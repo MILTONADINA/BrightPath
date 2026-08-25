@@ -15,16 +15,15 @@ import { Request } from 'express';
 import { LeaveService } from './leave.service';
 import { RejectLeaveRequestDto } from './dto/reject-leave-request.dto';
 import { DenyLeaveRequestDto } from './dto/deny-leave-request.dto';
-import {
-  CreateLeaveRequestDto,
-  LeaveStatus,
-} from './dto/create-leave-request.dto';
+import { CreateLeaveRequestDto } from './dto/create-leave-request.dto';
 import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import type { AppRole } from '../../auth/app-roles';
 import { SkipRoles } from '../../auth/skip-roles.decorator';
 import { LeaveSelfStaffHelper } from './leave-self-staff.helper';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
+import { LeaveRequestQueryDto } from './dto/leave-request-query.dto';
 
 /** Express request carrying the RolesGuard-attached normalized tenant roles. */
 type LeaveAuthReq = Request & { userRoles?: AppRole[] };
@@ -60,9 +59,9 @@ export class LeaveController {
   @Get('requests')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   @ApiOperation({ summary: 'List all leave requests' })
-  findAll(@Query('status') status: string, @Req() req: Request) {
+  findAll(@Query() query: LeaveRequestQueryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.leaveService.findAll(tenantId, status as LeaveStatus);
+    return this.leaveService.findAll(tenantId, query);
   }
 
   @Get('requests/staff/:staffId')
@@ -70,12 +69,13 @@ export class LeaveController {
   @ApiOperation({ summary: 'Get leave requests for a staff member' })
   async findByStaff(
     @Param('staffId', ParseUUIDPipe) staffId: string,
+    @Query() query: PaginationQueryDto,
     @Req() req: Request & { userRoles?: AppRole[] },
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     // Object-level authz: a non-manager (TEACHER) reads only their OWN row.
     await this.selfStaff.assertManagerOrSelf(req, staffId);
-    return this.leaveService.findByStaff(staffId, tenantId);
+    return this.leaveService.findByStaff(staffId, tenantId, query);
   }
 
   @Post('requests/:id/approve')

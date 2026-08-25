@@ -46,7 +46,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 const basePayment = {
   id: 'pay-1',
-  amount: 5000,
+  amount: '5000.00',
   currency: 'KES',
   method: 'mpesa',
   payment_date: '2026-01-15',
@@ -148,7 +148,7 @@ describe('PaymentCard', () => {
   });
 
   it('uses created_at when payment_date not available', () => {
-    const payment = { id: 'pay-2', amount: 1000, method: 'cash', created_at: '2026-02-01' };
+    const payment = { id: 'pay-2', amount: '1000.00', method: 'cash', created_at: '2026-02-01' };
     const { container } = wrap(<PaymentCard payment={payment} />);
     expect(container).toBeTruthy();
   });

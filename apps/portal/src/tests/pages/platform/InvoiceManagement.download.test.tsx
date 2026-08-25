@@ -4,14 +4,14 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const downloadSubscriptionInvoicePdf = vi.fn();
-const resendSubscriptionInvoice = vi.fn();
+const downloadPlatformSubscriptionInvoicePdf = vi.fn();
+const resendPlatformSubscriptionInvoice = vi.fn();
 
 vi.mock('@/lib/api/financial', () => ({
-  downloadSubscriptionInvoicePdf: (...args: unknown[]) =>
-    downloadSubscriptionInvoicePdf(...args),
-  resendSubscriptionInvoice: (...args: unknown[]) =>
-    resendSubscriptionInvoice(...args),
+  downloadPlatformSubscriptionInvoicePdf: (...args: unknown[]) =>
+    downloadPlatformSubscriptionInvoicePdf(...args),
+  resendPlatformSubscriptionInvoice: (...args: unknown[]) =>
+    resendPlatformSubscriptionInvoice(...args),
 }));
 
 const toast = vi.fn();
@@ -27,11 +27,19 @@ vi.mock('@/contexts/AuthContext', () => ({
 
 vi.mock('@/hooks/useSubscriptionBilling', () => ({
   usePlatformInvoices: () => ({
-    data: invoiceState.invoices,
+    data: {
+      data: invoiceState.invoices,
+      meta: { total: invoiceState.invoices.length, page: 1, limit: 100, hasMore: false },
+      totals: {
+        paid: invoiceState.invoices
+          .filter((invoice) => invoice.status === 'paid')
+          .map((invoice) => ({ currency: invoice.currency, amount: invoice.amount })),
+        pending: [],
+        overdue: [],
+      },
+    },
     isLoading: false,
     error: null,
-  }),
-  useSubscriptionBilling: () => ({
     updateInvoice: { mutate: vi.fn(), isPending: false },
   }),
 }));
@@ -58,8 +66,8 @@ const wrap = () =>
 
 describe('InvoiceManagement download button', () => {
   beforeEach(() => {
-    downloadSubscriptionInvoicePdf.mockReset();
-    resendSubscriptionInvoice.mockReset();
+    downloadPlatformSubscriptionInvoicePdf.mockReset();
+    resendPlatformSubscriptionInvoice.mockReset();
     toast.mockReset();
     invoiceState.invoices = [
       {
@@ -102,12 +110,12 @@ describe('InvoiceManagement download button', () => {
 
     const { getByText, queryByText } = wrap();
 
-    expect(getByText('KES 2,000 · USD 1,000')).toBeInTheDocument();
+    expect(getByText('KSh 2,000 · $ 1,000')).toBeInTheDocument();
     expect(queryByText('KES 3K')).not.toBeInTheDocument();
   });
 
   it('calls the subscription-invoice PDF endpoint when Download is clicked', async () => {
-    downloadSubscriptionInvoicePdf.mockResolvedValue('data:application/pdf;base64,AAA');
+    downloadPlatformSubscriptionInvoicePdf.mockResolvedValue('data:application/pdf;base64,AAA');
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => {});
@@ -116,13 +124,13 @@ describe('InvoiceManagement download button', () => {
     fireEvent.click(getByLabelText('Download invoice SUB-0001'));
 
     await waitFor(() => {
-      expect(downloadSubscriptionInvoicePdf).toHaveBeenCalledWith('inv-uuid-1');
+      expect(downloadPlatformSubscriptionInvoicePdf).toHaveBeenCalledWith('inv-uuid-1');
     });
     clickSpy.mockRestore();
   });
 
   it('shows a destructive toast when the download fails', async () => {
-    downloadSubscriptionInvoicePdf.mockRejectedValue(new Error('boom'));
+    downloadPlatformSubscriptionInvoicePdf.mockRejectedValue(new Error('boom'));
 
     const { getByLabelText } = wrap();
     fireEvent.click(getByLabelText('Download invoice SUB-0001'));
@@ -135,13 +143,16 @@ describe('InvoiceManagement download button', () => {
   });
 
   it('calls the resend endpoint and confirms only on a real send', async () => {
-    resendSubscriptionInvoice.mockResolvedValue({ sent: true });
+    resendPlatformSubscriptionInvoice.mockResolvedValue({ sent: true });
 
     const { getByLabelText } = wrap();
     fireEvent.click(getByLabelText('Resend invoice SUB-0001'));
 
     await waitFor(() => {
-      expect(resendSubscriptionInvoice).toHaveBeenCalledWith('inv-uuid-1');
+      expect(resendPlatformSubscriptionInvoice).toHaveBeenCalledWith(
+        'inv-uuid-1',
+        expect.stringMatching(/^[0-9a-f-]{36}$/),
+      );
     });
     await waitFor(() => {
       expect(toast).toHaveBeenCalledWith(
@@ -153,7 +164,7 @@ describe('InvoiceManagement download button', () => {
   });
 
   it('does NOT show a success toast when the backend reports no send', async () => {
-    resendSubscriptionInvoice.mockResolvedValue({
+    resendPlatformSubscriptionInvoice.mockResolvedValue({
       sent: false,
       message: 'Email provider not configured',
     });
@@ -175,7 +186,7 @@ describe('InvoiceManagement download button', () => {
   });
 
   it('shows a destructive toast when the resend request throws', async () => {
-    resendSubscriptionInvoice.mockRejectedValue(new Error('boom'));
+    resendPlatformSubscriptionInvoice.mockRejectedValue(new Error('boom'));
 
     const { getByLabelText } = wrap();
     fireEvent.click(getByLabelText('Resend invoice SUB-0001'));

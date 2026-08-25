@@ -27,7 +27,7 @@ vi.mock('@/hooks/useSecurity', () => ({
   useCheckInVisitor: () => ({ mutate: vi.fn(), isPending: false }),
   useCheckOutVisitor: () => ({ mutate: vi.fn(), isPending: false }),
   useProcessGatePass: () => ({ mutate: vi.fn(), isPending: false }),
-  VISITOR_WRITE_AVAILABLE: false,
+  VISITOR_WRITE_AVAILABLE: true,
 }));
 
 vi.mock('@/pages/support/security/VisitorCheckInDialog', () => ({
@@ -92,13 +92,11 @@ describe('SecurityDashboard', () => {
     expect(getByText('Security Dashboard')).toBeTruthy();
   });
 
-  // R17-08: the backend has no visitor check-in/out write routes, so the control
-  // must be disabled honestly rather than POSTing a request that always 404s.
-  it('disables "Check In Visitor" while the backend write route is absent', () => {
+  it('enables Check In Visitor when the registered write route is available', () => {
     const { getByText } = wrap(<SecurityDashboard />);
     const btn = getByText('Check In Visitor').closest('button');
     expect(btn).toBeTruthy();
-    expect(btn).toBeDisabled();
+    expect(btn).not.toBeDisabled();
   });
 
   // dead-ui: the Reports header button and the three Logs history buttons have no

@@ -13,10 +13,9 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 
@@ -55,12 +54,13 @@ export class LibraryStudentController {
   @ApiParam({ name: 'studentId', format: 'uuid' })
   findStudentBorrowings(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.libraryService.findBorrowings(
+    return this.libraryService.findStudentBorrowings(
       req.user?.tenant_id ?? '',
       req.user?.sub ?? '',
-      { borrowerId: studentId },
+      studentId,
+      req.authorizedRoleRows ?? [],
     );
   }
 }

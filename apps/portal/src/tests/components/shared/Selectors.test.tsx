@@ -22,7 +22,7 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: v
 vi.mock('@/hooks/queries/useStaff', () => ({
   // Real backend staff row shape: `profiles` is a SIBLING of `users`
   // (Prisma include `{ users: true, profiles: true }`), NOT users.profiles.
-  useStaff: () => ({
+  useAllStaff: () => ({
     data: [
       { id: 's1', staff_number: 'EMP-001', users: { email: 'grace@school.test' }, profiles: { full_name: 'Grace Mwangi' } },
       // No profiles → falls back to staff_number (the component's fallback).

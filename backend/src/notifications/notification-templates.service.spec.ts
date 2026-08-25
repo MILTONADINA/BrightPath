@@ -10,9 +10,13 @@ describe('NotificationTemplatesService', () => {
     profiles: { findUnique: jest.Mock };
     message_templates: {
       findFirst: jest.Mock;
+      findMany: jest.Mock;
       create: jest.Mock;
       update: jest.Mock;
+      updateMany: jest.Mock;
     };
+    $queryRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
   let notifications: { sendNotification: jest.Mock };
 
@@ -23,10 +27,17 @@ describe('NotificationTemplatesService', () => {
       },
       message_templates: {
         findFirst: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
         create: jest.fn().mockResolvedValue({ id: 'tpl-1' }),
         update: jest.fn().mockResolvedValue({ id: 'tpl-1' }),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
+      $transaction: jest.fn(),
     };
+    prisma.$transaction.mockImplementation(
+      async (work: (tx: typeof prisma) => unknown) => work(prisma),
+    );
     notifications = {
       sendNotification: jest.fn().mockResolvedValue('sent'),
     };
@@ -58,16 +69,106 @@ describe('NotificationTemplatesService', () => {
     });
 
     it('updates the existing template instead of duplicating', async () => {
-      prisma.message_templates.findFirst.mockResolvedValueOnce({ id: 'tpl-9' });
+      prisma.message_templates.findFirst
+        .mockResolvedValueOnce({ id: 'tpl-9' })
+        .mockResolvedValueOnce({ id: 'tpl-9', category: 'notification' });
       await service.upsertTemplate('u-1', {
         name: 'Welcome',
         channel: 'sms',
         body: 'Body',
       });
-      expect(prisma.message_templates.update).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'tpl-9' } }),
+      expect(prisma.message_templates.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'tpl-9',
+            tenant_id: 't-1',
+            category: 'notification',
+          },
+        }),
       );
       expect(prisma.message_templates.create).not.toHaveBeenCalled();
+    });
+
+    it('never selects or overwrites a finance template with the same name', async () => {
+      const financeTemplate = {
+        id: 'finance-template',
+        tenant_id: 't-1',
+        name: 'Fee reminder',
+        category: 'finance',
+        body: 'Pay invoice {{invoice}}',
+      };
+      prisma.message_templates.findFirst.mockImplementation(
+        async ({ where }: any) =>
+          where.category === 'notification' ? null : financeTemplate,
+      );
+      prisma.message_templates.create.mockResolvedValueOnce({
+        id: 'notification-template',
+        category: 'notification',
+      });
+
+      await expect(
+        service.upsertTemplate('u-1', {
+          name: 'Fee reminder',
+          channel: 'email',
+          body: 'Class reminder',
+        }),
+      ).resolves.toMatchObject({ id: 'notification-template' });
+
+      expect(prisma.message_templates.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ category: 'notification' }),
+        }),
+      );
+      expect(prisma.message_templates.updateMany).not.toHaveBeenCalled();
+      expect(financeTemplate.body).toBe('Pay invoice {{invoice}}');
+    });
+
+    it('database-serializes concurrent saves to one notification row', async () => {
+      let row: any = null;
+      let tail = Promise.resolve();
+      prisma.$transaction.mockImplementation(
+        (work: (tx: typeof prisma) => unknown) => {
+          const run = tail.then(() => work(prisma));
+          tail = run.then(
+            () => undefined,
+            () => undefined,
+          );
+          return run;
+        },
+      );
+      prisma.message_templates.findFirst.mockImplementation(
+        async (args: any) =>
+          args.select ? (row ? { id: row.id } : null) : row,
+      );
+      prisma.message_templates.create.mockImplementation(
+        async ({ data }: any) => {
+          row = { id: 'winner', created_at: new Date(), ...data };
+          return row;
+        },
+      );
+      prisma.message_templates.updateMany.mockImplementation(
+        async ({ data }: any) => {
+          row = { ...row, ...data };
+          return { count: 1 };
+        },
+      );
+
+      const results = await Promise.all([
+        service.upsertTemplate('u-1', {
+          name: 'Welcome',
+          channel: 'email',
+          body: 'One',
+        }),
+        service.upsertTemplate('u-1', {
+          name: 'welcome',
+          channel: 'sms',
+          body: 'Two',
+        }),
+      ]);
+
+      expect(results.map((result) => result.id)).toEqual(['winner', 'winner']);
+      expect(prisma.message_templates.create).toHaveBeenCalledTimes(1);
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
     });
 
     it('throws when the caller has no tenant', async () => {
@@ -115,6 +216,43 @@ describe('NotificationTemplatesService', () => {
       expect(notifications.sendNotification).toHaveBeenCalledWith(
         expect.objectContaining({ channels: ['push'] }),
       );
+    });
+  });
+
+  describe('listTemplates', () => {
+    it('lists only active notification templates in the caller tenant', async () => {
+      prisma.message_templates.findMany.mockResolvedValueOnce([
+        { id: 'tpl-1', name: 'Welcome', channel: ['email'], body: 'Hello' },
+      ]);
+
+      const result = await service.listTemplates('u-1');
+
+      expect(prisma.message_templates.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't-1',
+          category: 'notification',
+          is_active: true,
+        },
+        orderBy: { name: 'asc' },
+        take: 100,
+        select: {
+          id: true,
+          name: true,
+          channel: true,
+          subject: true,
+          body: true,
+        },
+      });
+      expect(result).toHaveLength(1);
+    });
+
+    it('fails closed when the caller has no tenant', async () => {
+      prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
+
+      await expect(service.listTemplates('u-1')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(prisma.message_templates.findMany).not.toHaveBeenCalled();
     });
   });
 });

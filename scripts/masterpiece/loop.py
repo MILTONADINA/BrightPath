@@ -1623,8 +1623,64 @@ def latest_calibration_for_round(state, round_dir, collection=None):
     return None
 
 
+SUPPORTED_ROUND_MODES = {
+    "repeat_sweep",
+    "repeat_sweep_plus_self_review",
+    "fresh_sweep",
+    "regression_hunt",
+}
+
+
+def validate_state_plan(state):
+    """Reject a checked-in plan that the runner cannot execute.
+
+    The state file is a control input, not descriptive prose. R123 recorded
+    ``clause_complete_sweep`` even though run-round.sh has never supported that
+    mode; every later launch therefore failed before dispatch. Keep this
+    validator independent of the shell parser and exercise both in CI.
+    """
+    current = state.get("round")
+    if (isinstance(current, bool) or not isinstance(current, int)
+            or current < 1):
+        raise ValueError("state.round must be a positive integer")
+    plan = state.get("next_round_plan")
+    if not isinstance(plan, dict):
+        raise ValueError("next_round_plan must be an object")
+    planned = plan.get("round")
+    if (isinstance(planned, bool) or not isinstance(planned, int)
+            or planned not in {current, current + 1}):
+        raise ValueError(
+            "next_round_plan.round must equal state.round or its immediate successor")
+    mode = plan.get("mode")
+    if mode not in SUPPORTED_ROUND_MODES:
+        raise ValueError(f"unsupported round mode {mode!r}")
+    if mode in {"repeat_sweep", "repeat_sweep_plus_self_review"}:
+        for key in ("anchor_path", "anchor_id", "question_fingerprint"):
+            value = plan.get(key)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"repeat plan requires next_round_plan.{key}")
+    return plan
+
+
 def status_metrics(state, reachable_path=REACHABLE_FILES,
-                   audited_path=AUDITED_FILES):
+                   audited_path=AUDITED_FILES, state_path=STATE, root=ROOT):
+    validate_state_plan(state)
+    if state.get("masterpiece_control") is not None:
+        # INV-VERIFY-033 — status is a claim about durable receipts, not the
+        # integer cached in state.json. Re-run the control-plane evidence chain
+        # whenever an anchor is active, and require both receipts for COMPLETE.
+        try:
+            from . import control_plane
+        except ImportError:  # direct `python scripts/masterpiece/loop.py`
+            import control_plane
+        on_disk = control_plane.read_json(state_path)
+        if on_disk != state:
+            raise ValueError("status state differs from its atomic on-disk input")
+        control_plane.validate_masterpiece_state(
+            state_path,
+            root,
+            require_complete=(state.get("next_round_plan", {}).get("status") == "COMPLETE"),
+        )
     coverage = coverage_stats(reachable_path, audited_path)
     history = state.get("calibration_history", [])
     latest = history[-1] if history else {}
@@ -1731,7 +1787,7 @@ def learn_round(state, round_dir, state_path=STATE,
         # clean sweep.
         refusal_reasons.append(
             "zero rounds must be finalized with control_plane.py qualify and "
-            "advance-round under the frozen schema-v2 contract")
+            "advance-round under the frozen schema-v3 contract")
     else:
         state["consecutive_zero_rounds"] = 0
 
@@ -2219,7 +2275,7 @@ def run_self_test():
             recorded = read_audit_ledger(valid["audited"])
             check(recorded["audited"] == {},
                   "refused legacy qualification changed the audit ledger")
-            print("PASS legacy zero: diagnosed but refused; schema-v2 finalizer required")
+            print("PASS legacy zero: diagnosed but refused; schema-v3 finalizer required")
 
             finding = {
                 "title": "Concrete defect", "severity": "high",

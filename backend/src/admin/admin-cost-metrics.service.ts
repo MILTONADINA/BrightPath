@@ -56,14 +56,6 @@ const round2 = (n: number): number => Math.round(n * 100) / 100;
 export class AdminCostMetricsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   private empty(): CostMetricsResult {
     return {
       apiRequests: { current: 0, estimated: 0, limit: null },
@@ -75,9 +67,8 @@ export class AdminCostMetricsService {
     };
   }
 
-  /** Cost + usage snapshot for the caller's tenant. */
-  async costMetrics(userId: string): Promise<CostMetricsResult> {
-    const tenantId = await this.tenant(userId);
+  /** Cost + usage snapshot for the tenant pinned by authentication. */
+  async costMetrics(tenantId?: string): Promise<CostMetricsResult> {
     if (!tenantId) return this.empty();
 
     const now = new Date();

@@ -6,6 +6,8 @@ import {
   UseGuards,
   Query,
   Req,
+  Param,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -14,6 +16,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { Request } from 'express';
+import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { AttendanceService } from './attendance.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -45,12 +48,29 @@ export class AttendanceSessionsController {
   })
   @ApiResponse({ status: 200, description: 'Attendance sessions returned' })
   listSessions(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Query() query: AttendanceSessionsQueryDto,
   ) {
     return this.attendanceService.listSessions(
-      req.user!.sub,
+      req.user.sub,
       query.limit ?? 20,
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
+  }
+
+  @Get('sessions/:id')
+  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
+  @ApiOperation({ summary: 'Get one attendance session directly by ID' })
+  @ApiResponse({ status: 200, description: 'Attendance session returned' })
+  @ApiResponse({ status: 404, description: 'Attendance session not found' })
+  getSession(
+    @Req() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.attendanceService.getSession(
+      req.user.sub,
+      id,
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
@@ -79,7 +99,10 @@ export class AttendanceSessionsController {
     summary: 'Weekly attendance summary cards (last 7 days, tenant-wide)',
   })
   @ApiResponse({ status: 200, description: 'Weekly attendance summary' })
-  getWeeklySummary(@Req() req: Request) {
-    return this.attendanceService.getWeeklySummary(req.user!.sub);
+  getWeeklySummary(@Req() req: AuthenticatedRequest) {
+    return this.attendanceService.getWeeklySummary(
+      req.user.sub,
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
   }
 }

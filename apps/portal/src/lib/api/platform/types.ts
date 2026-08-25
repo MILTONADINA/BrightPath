@@ -93,10 +93,16 @@ export interface SupportTicket {
     tenant_name?: string | null;
 }
 
+export interface SupportTicketPage {
+    data: SupportTicket[];
+    meta: { total: number; limit: number; hasMore: boolean; nextCursor: string | null };
+    aggregates: { total: number; open: number; inProgress: number; resolved: number };
+}
+
 export interface SubscriptionPlan {
     id: string;
     name: string;
-    price: number;
+    price: string;
     billing_period: string;
     features?: string[];
     is_active: boolean;
@@ -110,6 +116,21 @@ export interface AuditLogEntry {
     user_id?: string;
     tenant_id?: string;
     metadata?: Record<string, unknown>;
+    created_at: string;
+}
+
+export interface SecurityAuditEvent {
+    id: string;
+    tenant_id: string;
+    user_id?: string | null;
+    user_email?: string | null;
+    event_type: string;
+    severity: string;
+    description: string;
+    ip_address?: string | null;
+    user_agent?: string | null;
+    metadata?: Record<string, unknown> | null;
+    resolved?: boolean | null;
     created_at: string;
 }
 

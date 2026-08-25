@@ -27,6 +27,10 @@ describe('CalendarEventsReadController', () => {
   };
 
   const mockUser = { sub: 'user-1' };
+  const mockRequest = {
+    user: mockUser,
+    organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -221,10 +225,11 @@ describe('CalendarEventsReadController', () => {
     it('should return the event when found', async () => {
       const event = { id: 'evt-1', title: 'Sports Day', tenantId: 'tenant-1' };
       mockCalendarService.getEventById.mockResolvedValue(event);
-      const result = await controller.getEventById(mockUser, 'evt-1');
+      const result = await controller.getEventById(mockRequest as any, 'evt-1');
       expect(mockCalendarService.getEventById).toHaveBeenCalledWith(
         'evt-1',
         'tenant-1',
+        mockRequest.organizationScope,
       );
       expect(result).toBe(event);
     });
@@ -232,7 +237,7 @@ describe('CalendarEventsReadController', () => {
     it('should throw NotFoundException when the event does not exist', async () => {
       mockCalendarService.getEventById.mockResolvedValue(null);
       await expect(
-        controller.getEventById(mockUser, 'missing'),
+        controller.getEventById(mockRequest as any, 'missing'),
       ).rejects.toThrow(NotFoundException);
     });
   });

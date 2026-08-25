@@ -1,13 +1,12 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { assertRoleTargetInTenant } from '../auth/role-mutation-policy';
-import {
-  resolveActorRoleRows,
-  scopeFromRoleRows,
-} from '../common/organization-scope.helper';
+import { scopeFromRoleRows } from '../common/organization-scope.helper';
 import {
   assertActorCanMutateRoleInOrganization,
   resolveGrantOrganizationId,
 } from '../auth/role-grant-scope.helper';
+import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
+import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
 
 const GRANT_SELECT = {
   id: true,
@@ -43,41 +42,55 @@ export async function assignRoleInActorScope(
     targetUserId: string;
     requestedRole: string;
     actorUserId: string;
+    organizationId?: string;
   },
 ) {
-  const { tenantId, targetUserId, requestedRole, actorUserId } = params;
-  await assertRoleTargetInTenant(prisma, tenantId, targetUserId);
-
-  const actorRows = await resolveActorRoleRows(prisma, tenantId, actorUserId);
-  const organizationId = resolveGrantOrganizationId(
-    scopeFromRoleRows(actorRows),
-  );
-  // R20-05: the actor may not grant a role more privileged than their own —
-  // judged on the roles that hold inside the school this grant lands in.
-  const role = assertActorCanMutateRoleInOrganization(
-    actorRows,
-    organizationId,
+  const {
+    tenantId,
+    targetUserId,
     requestedRole,
+    actorUserId,
+    organizationId: requestedOrganizationId,
+  } = params;
+  return withUserRoleMembershipTransaction(
+    prisma,
+    tenantId,
+    targetUserId,
+    async (tx) => {
+      await assertRoleTargetInTenant(tx, tenantId, targetUserId);
+      const actorRows = await resolveUserRoleAdminRows(
+        tx,
+        tenantId,
+        actorUserId,
+      );
+      const organizationId = resolveGrantOrganizationId(
+        scopeFromRoleRows(actorRows),
+        requestedOrganizationId,
+      );
+      const role = assertActorCanMutateRoleInOrganization(
+        actorRows,
+        organizationId,
+        requestedRole,
+      );
+      const existing = await tx.user_roles.findFirst({
+        where: {
+          user_id: targetUserId,
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          role,
+        },
+        select: GRANT_SELECT,
+      });
+      if (existing) return existing;
+      return tx.user_roles.create({
+        data: {
+          user_id: targetUserId,
+          tenant_id: tenantId,
+          organization_id: organizationId,
+          role,
+        },
+        select: GRANT_SELECT,
+      });
+    },
   );
-
-  const existing = await prisma.user_roles.findFirst({
-    where: {
-      user_id: targetUserId,
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      role,
-    },
-    select: GRANT_SELECT,
-  });
-  if (existing) return existing;
-
-  return prisma.user_roles.create({
-    data: {
-      user_id: targetUserId,
-      tenant_id: tenantId,
-      organization_id: organizationId,
-      role,
-    },
-    select: GRANT_SELECT,
-  });
 }

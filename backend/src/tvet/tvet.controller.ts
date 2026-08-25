@@ -27,6 +27,13 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 // prettier-ignore
 import { CreateCompetencyUnitDto, UpdateCompetencyUnitDto, CompetencyUnitsQueryDto } from './dto/tvet.dto';
 
+const unitCaller = (req: Request) => ({
+  actorUserId: req.user?.sub ?? '',
+  roles:
+    (req as Request & { authorizedRoles?: string[] }).authorizedRoles ??
+    req.userRoles,
+});
+
 @ApiTags('TVET')
 @ApiBearerAuth('supabase-jwt')
 @Controller('tvet')
@@ -50,7 +57,7 @@ export class TvetController {
       ...dto,
       tenant_id: tenantId,
     };
-    return this.tvetService.createCompetencyUnit(data);
+    return this.tvetService.createCompetencyUnit(data, unitCaller(req));
   }
 
   @Get('competency-units')
@@ -64,9 +71,11 @@ export class TvetController {
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
     UserRole.TVET_PRINCIPAL,
+    UserRole.TVET_DEPUTY,
     UserRole.TVET_REGISTRAR,
     UserRole.HOD_TVET,
     UserRole.TEACHER,
+    UserRole.INSTRUCTOR,
   )
   @ApiOperation({ summary: 'List competency units' })
   findAllCompetencyUnits(
@@ -76,6 +85,7 @@ export class TvetController {
     return this.tvetService.findAllCompetencyUnits(
       req.user?.tenant_id ?? '',
       query,
+      unitCaller(req),
     );
   }
 
@@ -84,9 +94,11 @@ export class TvetController {
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
     UserRole.TVET_PRINCIPAL,
+    UserRole.TVET_DEPUTY,
     UserRole.TVET_REGISTRAR,
     UserRole.HOD_TVET,
     UserRole.TEACHER,
+    UserRole.INSTRUCTOR,
   )
   @ApiOperation({ summary: 'Get competency unit by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
@@ -97,6 +109,7 @@ export class TvetController {
     return this.tvetService.findCompetencyUnitById(
       id,
       req.user?.tenant_id ?? '',
+      unitCaller(req),
     );
   }
 
@@ -113,6 +126,7 @@ export class TvetController {
       id,
       req.user?.tenant_id ?? '',
       dto,
+      unitCaller(req),
     );
   }
 
@@ -124,6 +138,10 @@ export class TvetController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request,
   ) {
-    return this.tvetService.deleteCompetencyUnit(id, req.user?.tenant_id ?? '');
+    return this.tvetService.deleteCompetencyUnit(
+      id,
+      req.user?.tenant_id ?? '',
+      unitCaller(req),
+    );
   }
 }

@@ -1,23 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { ENROLLED_STATUSES } from './enrollment-status';
-import { STUDENTS_LIST_SELECT } from './students-list-select';
 import { STUDENT_DETAIL_SELECT } from './student-detail-select';
 import { softDeleteStudentCascade } from './student-soft-delete.helper';
 import { transitionStudentStatus } from './student-status-transition.helper';
-import { normalizeAdmissionNumber } from './student-admission-number.helper';
 import { tenantLocalMonthInstantBounds } from '../common/tenant-timezone.util';
+import {
+  listStudentsPage,
+  StudentsListFilters,
+} from './students-list-page.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type { UpdateStudentDto } from './dto/update-student.dto';
+import {
+  NO_STUDENT_ORGANIZATION_SCOPE,
+  updateActiveStudentAtomically,
+} from './student-atomic-update.helper';
 
-interface FindAllOptions {
+interface FindAllOptions extends StudentsListFilters {
   userId: string;
-  search?: string;
-  status?: string;
-  classId?: string;
-  page?: number;
-  limit?: number;
 }
 
 @Injectable()
@@ -34,49 +35,8 @@ export class StudentsCoreService {
         ErrorCode.TENANT_NOT_FOUND,
         'User tenant not found',
       );
-    const { search, status, classId, page = 1, limit = 20 } = options || {};
-    const where: Prisma.studentsWhereInput = {
-      tenant_id: user.tenant_id,
-      deleted_at: null,
-    };
-
-    if (search) {
-      where.OR = [
-        { first_name: { contains: search, mode: 'insensitive' } },
-        { last_name: { contains: search, mode: 'insensitive' } },
-        { admission_number: { contains: search, mode: 'insensitive' } },
-      ];
-    }
-    if (status) where.current_status = status;
-    if (classId) {
-      where.student_enrollments = {
-        some: {
-          class_sections: { class_id: classId },
-          status: { in: ENROLLED_STATUSES },
-          deleted_at: null,
-        },
-      };
-    }
-
-    const [students, total] = await Promise.all([
-      this.prisma.students.findMany({
-        where,
-        // PII clamp (HIGH): project ONLY list columns via STUDENTS_LIST_SELECT —
-        // a bare `students`/`guardians:true` leaked national_id/date_of_birth/
-        // notes/guardian_email|phone to every list reader. Bio-data stays on the
-        // access-controlled findOne path.
-        select: STUDENTS_LIST_SELECT,
-        skip: (page - 1) * limit,
-        take: limit,
-        orderBy: [{ admission_number: 'asc' }, { id: 'asc' }],
-      }),
-      this.prisma.students.count({ where }),
-    ]);
-
-    return {
-      data: students,
-      meta: { total, page, limit, hasMore: page * limit < total },
-    };
+    const { userId: _ignoredUserId, ...filters } = options ?? { userId: '' };
+    return listStudentsPage(this.prisma, user.tenant_id, filters);
   }
 
   async findOne(id: string, userId: string) {
@@ -106,18 +66,19 @@ export class StudentsCoreService {
     return student;
   }
 
-  async update(id: string, data: Prisma.studentsUpdateInput, userId: string) {
-    await this.findOne(id, userId);
-    return this.prisma.students.update({
-      where: { id },
-      data: {
-        ...data,
-        ...(typeof data.admission_number === 'string' && {
-          admission_number: normalizeAdmissionNumber(data.admission_number),
-        }),
-        updated_at: new Date(),
-      },
-    });
+  update(
+    id: string,
+    data: UpdateStudentDto,
+    userId: string,
+    organizationScope: ActorOrganizationScope = NO_STUDENT_ORGANIZATION_SCOPE,
+  ) {
+    return updateActiveStudentAtomically(
+      this.prisma,
+      id,
+      data,
+      userId,
+      organizationScope,
+    );
   }
 
   async updateStatus(id: string, status: string, userId: string) {

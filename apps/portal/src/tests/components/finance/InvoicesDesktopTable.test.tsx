@@ -129,6 +129,30 @@ describe('InvoicesDesktopTable', () => {
     expect(screen.getByText(formatCurrency(6000, 'ZAR'), preserveLocaleSpacing)).toBeTruthy();
   });
 
+  it('derives a cent-exact balance from Decimal wire strings', () => {
+    wrap(
+      <InvoicesDesktopTable
+        invoices={[{
+          ...sampleInvoice,
+          total_amount: '2000.82',
+          paid_amount: '128.00',
+          currency: 'KES',
+        }]}
+        onDelete={vi.fn()}
+        onView={vi.fn()}
+        onDownload={vi.fn()}
+        onMpesaPayment={vi.fn()}
+        onStripePayment={vi.fn()}
+      />
+    );
+
+    const preserveLocaleSpacing = { normalizer: (text: string) => text };
+    expect(
+      screen.getByText(formatCurrency(1872.82, 'KES'), preserveLocaleSpacing),
+    ).toBeTruthy();
+    expect(screen.getByTestId('pay-with-card-button')).toBeTruthy();
+  });
+
   it('calls onView when view button clicked', () => {
     const onView = vi.fn();
     wrap(

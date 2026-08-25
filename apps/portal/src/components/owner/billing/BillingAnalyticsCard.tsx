@@ -7,8 +7,8 @@ import WarningIcon from "@mui/icons-material/Warning";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from "recharts";
 import { getChartColor } from "@/lib/chart-colors";
 import { countByPredicates } from "@/lib/array-utils";
-import { BillingInvoice } from "@/types/common";
 import {
+  type BillingInvoiceLike,
   invoicePaid,
   invoiceOutstanding,
   paidTimestamp,
@@ -17,20 +17,24 @@ import {
 import { Box } from "@mui/material";
 import { formatFeeAggregate } from "@/lib/fee-currency";
 import { resolveSubscriptionAggregateCurrency } from "@/lib/subscription-currency";
+import { exactMoneyDisplayNumber, sumExactMoney } from "@/lib/exact-money";
 
-type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
+type CurrencyBillingInvoice = BillingInvoiceLike & { id: string; currency?: string | null };
 
 export function BillingAnalyticsCard({ invoices }: { invoices: CurrencyBillingInvoice[] }) {
   const aggregateCurrency = resolveSubscriptionAggregateCurrency(invoices);
-  const formatSubscriptionMoney = (amount: number) =>
+  const formatSubscriptionMoney = (amount: unknown) =>
     formatFeeAggregate(amount, aggregateCurrency);
   // R69: read via the shared subscription-invoice helpers — the DTO has no
   // paid_amount/total_amount/billing_period_start, so the old reads rendered
   // Total Revenue KES 0 and Outstanding KES NaN.
-  const totalRevenue = invoices.reduce((sum, inv) => sum + invoicePaid(inv), 0);
-  const totalOutstanding = invoices
-    .filter((inv) => inv.status === "pending" || inv.status === "overdue")
-    .reduce((sum, inv) => sum + invoiceOutstanding(inv), 0);
+  const totalRevenue = sumExactMoney(invoices.map(invoicePaid), "invoice paid amount");
+  const totalOutstanding = sumExactMoney(
+    invoices
+      .filter((inv) => inv.status === "pending" || inv.status === "overdue")
+      .map(invoiceOutstanding),
+    "invoice outstanding amount",
+  );
   const totalInvoices = invoices.length;
 
   const statusCounts = countByPredicates(invoices, {
@@ -54,13 +58,20 @@ export function BillingAnalyticsCard({ invoices }: { invoices: CurrencyBillingIn
       const amt = invoicePaid(inv);
       const existing = acc.find((item) => item.month === month);
       if (existing) {
-        existing.revenue += amt;
+        existing.revenue = sumExactMoney(
+          [existing.revenue, amt],
+          "monthly collected revenue",
+        );
       } else {
         acc.push({ month, revenue: amt });
       }
       return acc;
-    }, [] as { month: string; revenue: number }[])
-    .slice(-6);
+    }, [] as { month: string; revenue: string }[])
+    .slice(-6)
+    .map((item) => ({
+      ...item,
+      chartRevenue: exactMoneyDisplayNumber(item.revenue) ?? 0,
+    }));
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -126,8 +137,8 @@ export function BillingAnalyticsCard({ invoices }: { invoices: CurrencyBillingIn
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="month" />
                 <YAxis />
-                <Tooltip formatter={(value) => formatSubscriptionMoney(Number(value))} />
-                <Bar dataKey="revenue" fill="hsl(var(--primary))" />
+                <Tooltip formatter={(_value, _name, item) => formatSubscriptionMoney(item.payload.revenue)} />
+                <Bar dataKey="chartRevenue" fill="hsl(var(--primary))" />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>

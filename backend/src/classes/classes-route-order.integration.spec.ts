@@ -41,6 +41,11 @@ const sectionRows = Array.from({ length: 101 }, (_, index) => ({
 
 const prisma = {
   profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }) },
+  user_roles: {
+    findMany: jest
+      .fn()
+      .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+  },
   class_sections: {
     findMany: jest
       .fn()

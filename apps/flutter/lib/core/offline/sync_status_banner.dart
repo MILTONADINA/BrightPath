@@ -88,6 +88,7 @@ class SyncStatusBanner extends ConsumerWidget {
             failedCount: syncState.failedCount,
             onRetry: () => _retrySyncOperations(ref),
             onCopy: () => _copyFailedOperations(context, ref),
+            onDiscard: () => _discardFailedOperations(context, ref),
             onDismiss: () {
               ref.read(_bannerDismissedProvider.notifier).dismiss();
             },
@@ -148,5 +149,40 @@ class SyncStatusBanner extends ConsumerWidget {
         const SnackBar(content: Text('Failed change details copied')),
       );
     }
+  }
+
+  Future<void> _discardFailedOperations(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Discard failed changes?'),
+            content: const Text(
+              'Copy the details first if you may need them. Discarding cannot '
+              'be undone.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Discard'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!confirmed) return;
+    final auth = ref.read(authProvider);
+    final userId = auth.user?.id;
+    final tenantId = auth.tenantId;
+    if (userId == null || tenantId == null) return;
+    await ref
+        .read(syncQueueProvider)
+        .discardFailed(userId: userId, tenantId: tenantId);
   }
 }

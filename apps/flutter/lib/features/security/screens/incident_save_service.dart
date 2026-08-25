@@ -1,4 +1,3 @@
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,13 +6,15 @@ import '../../../core/offline/connectivity_monitor.dart';
 import '../../../core/offline/sync_owner_scope.dart';
 import '../../../core/offline/sync_queue.dart';
 import '../../../core/offline/sync_replay_actions.dart';
-import '../../../core/offline/sync_retry_policy.dart';
+import '../../../core/offline/sync_replay_scope.dart';
 import '../../../core/offline/sync_service.dart';
 import '../providers/security_providers.dart';
 import 'incident_payload_validator.dart';
+import 'security_outbox_failure.dart';
 
 typedef IncidentCreate = Future<void> Function(Map<String, dynamic> body);
 typedef IncidentEnqueue = Future<void> Function(SyncOperation operation);
+typedef IncidentComplete = Future<void> Function(String operationId);
 
 class IncidentSaveResult {
   final bool success;
@@ -33,12 +34,16 @@ class IncidentSaveService {
   final bool Function() _isOnline;
   final IncidentEnqueue _enqueue;
   final SyncOwnerScope Function() _owner;
+  final IncidentComplete _complete;
+  final IncidentComplete _commit;
 
   IncidentSaveService(WidgetRef ref)
       : _create = ref.read(securityApiProvider).createIncident,
         _isOnline = (() => ref.read(isOnlineProvider)),
         _enqueue =
             ((operation) => ref.read(syncQueueProvider).enqueue(operation)),
+        _complete = ((id) => ref.read(syncQueueProvider).markCompleted(id)),
+        _commit = ((id) => ref.read(syncQueueProvider).markCommitted(id)),
         _owner = (() {
           final auth = ref.read(authProvider);
           return SyncOwnerScope.require(
@@ -53,10 +58,14 @@ class IncidentSaveService {
     required bool Function() isOnline,
     required IncidentEnqueue enqueue,
     required SyncOwnerScope Function() owner,
+    IncidentComplete? complete,
+    IncidentComplete? commit,
   })  : _create = create,
         _isOnline = isOnline,
         _enqueue = enqueue,
-        _owner = owner;
+        _owner = owner,
+        _complete = complete ?? ((_) async {}),
+        _commit = commit ?? complete ?? ((_) async {});
 
   Future<IncidentSaveResult> save(Map<String, dynamic> body) async {
     final payload = Map<String, dynamic>.from(body);
@@ -72,46 +81,43 @@ class IncidentSaveService {
       return IncidentSaveResult(success: false, errorMessage: error.toString());
     }
 
-    Future<IncidentSaveResult> queueOffline(Object? cause) async {
-      try {
-        await _enqueue(
-          SyncOperation(
-            id: 'security_incident_$incidentId',
-            type: SyncOperationType.create,
-            table: 'messages',
-            entityId: 'security_incident:$incidentId',
-            tenantId: owner.tenantId,
-            userId: owner.userId,
-            data: {
-              ...payload,
-              offlineActionKey: createSecurityIncidentOfflineAction,
-            },
-          ),
-        );
-        return const IncidentSaveResult(success: true, savedOffline: true);
-      } catch (error) {
-        return IncidentSaveResult(
-          success: false,
-          errorMessage:
-              error is StateError ? error.message : (cause ?? error).toString(),
-        );
-      }
+    final operation = SyncOperation(
+      id: 'security_incident_$incidentId',
+      type: SyncOperationType.create,
+      table: 'messages',
+      entityId: 'security_incident:$incidentId',
+      tenantId: owner.tenantId,
+      userId: owner.userId,
+      data: {
+        ...payload,
+        offlineActionKey: createSecurityIncidentOfflineAction,
+      },
+    );
+    try {
+      await _enqueue(operation);
+    } catch (error) {
+      return IncidentSaveResult(
+        success: false,
+        errorMessage: error is StateError ? error.message : error.toString(),
+      );
     }
 
-    if (!_isOnline()) return queueOffline(null);
+    if (!_isOnline()) {
+      return const IncidentSaveResult(success: true, savedOffline: true);
+    }
     try {
-      await _create(payload);
+      await runInSyncReplayScope(operation, () => _create(payload));
+      await _commit(operation.id);
       return const IncidentSaveResult(success: true);
-    } on DioException catch (error) {
-      if (SyncRetryPolicy.isConnectivityError(error)) {
-        return queueOffline(error);
+    } catch (error) {
+      if (retainSecurityOutboxAfter(error)) {
+        return const IncidentSaveResult(success: true, savedOffline: true);
       }
+      await _complete(operation.id);
       return IncidentSaveResult(
         success: false,
         errorMessage: error.toString(),
       );
-    } catch (error) {
-      return IncidentSaveResult(success: false, errorMessage: error.toString());
     }
   }
 }

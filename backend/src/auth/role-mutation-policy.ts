@@ -116,7 +116,7 @@ export async function resolveRoleReplacement(
  * role guard could then turn that row into live tenant access.
  */
 export async function assertRoleTargetInTenant(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'profiles'>,
   tenantId: string,
   targetUserId: string,
 ): Promise<void> {

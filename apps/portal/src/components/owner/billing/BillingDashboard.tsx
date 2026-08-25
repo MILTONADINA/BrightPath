@@ -7,21 +7,36 @@ import { useBillingDashboard } from "@/hooks/useBillingDashboard";
 import { InvoiceStatusTracker } from "./InvoiceStatusTracker";
 import { QuickActionsCard } from "./QuickActionsCard";
 import { BillingNotifications } from "./BillingNotifications";
-import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
+import { useCompleteSubscriptionBilling } from "@/hooks/useCompleteSubscriptionBilling";
 import { BillingNotification } from "@/types/common";
 import { Box } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { formatCurrency } from "@/lib/utils";
 import { formatBillingAmounts } from "@/lib/billing-currency";
 import { dbDateToLocalDate } from "@/lib/db-calendar-date";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function BillingDashboard() {
-  const { stats, isLoading } = useBillingDashboard();
-  const { invoices } = useSubscriptionBilling();
+  const dashboard = useBillingDashboard();
+  const completeLedger = useCompleteSubscriptionBilling();
+  const { stats } = dashboard;
+  const { invoices } = completeLedger;
   const navigate = useNavigate();
 
-  if (isLoading) {
+  if (dashboard.isLoading || completeLedger.isLoading) {
     return <Box sx={{ p: { xs: 4, sm: 3 }, textAlign: 'center', fontSize: { xs: '1.25rem', sm: '1rem' } }}>Loading dashboard...</Box>;
+  }
+
+  const readError = dashboard.error ?? completeLedger.error;
+  if (readError) {
+    return (
+      <ErrorState
+        error={readError}
+        title="Billing dashboard could not be loaded"
+        message="No billing totals or invoice actions are shown until the ledger reloads."
+        retry={() => { dashboard.retry(); void completeLedger.retry(); }}
+      />
+    );
   }
 
   const notifications: BillingNotification[] = [];
@@ -46,7 +61,7 @@ export function BillingDashboard() {
         id: `payment-${inv.id}`,
         type: "payment",
         title: "Payment received",
-        message: `${formatCurrency(Number(inv.amount || 0), inv.currency)} received${inv.tenant_name ? ` from ${inv.tenant_name}` : ""}`,
+        message: `${formatCurrency(inv.amount, inv.currency)} received${inv.tenant_name ? ` from ${inv.tenant_name}` : ""}`,
         timestamp: inv.paid_date
           ? new Date(inv.paid_date)
           : (dbDateToLocalDate(inv.due_date) ?? new Date(0)),
@@ -113,10 +128,7 @@ export function BillingDashboard() {
 
       {/* Main Dashboard Content */}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, 1fr)' }, gap: { xs: 3, sm: 2 } }}>
-        <InvoiceStatusTracker invoices={(invoices || []).map(inv => ({
-          ...inv,
-          paid_amount: inv.paid_amount ?? 0
-        }))} />
+        <InvoiceStatusTracker invoices={invoices || []} />
         <QuickActionsCard />
       </Box>
 

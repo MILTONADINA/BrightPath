@@ -34,6 +34,7 @@ import {
   disableMFA,
   getSecuritySettings,
   updateSecuritySettings,
+  fetchAPIKeyInventory,
   fetchAPIKeys,
   createAPIKey,
   revokeAPIKey,
@@ -61,6 +62,7 @@ import {
   removeIPFromWhitelist,
   checkIPWhitelist,
   fetchSecurityAuditEvents,
+  fetchAllSecurityAuditEvents,
   createSecurityAuditEvent,
   resolveSecurityAuditEvent,
   fetchImpersonationLogs,
@@ -264,11 +266,83 @@ describe('Sessions API', () => {
   // ============================================================================
 
   describe('fetchAPIKeys', () => {
+    const enforcement = {
+      authenticates_requests: false,
+      scopes_enforced: false,
+      rate_limit_enforced: false,
+      expiry_enforced: false,
+      notes: ['Issuance unavailable'],
+    };
+
     it('should get API keys', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'k1' }] });
+      mockGet.mockResolvedValue({
+        data: {
+          items: [{ id: 'k1' }],
+          total: 1,
+          pageInfo: { hasMore: false, nextCursor: null },
+          enforcement,
+        },
+      });
       const res = await fetchAPIKeys();
-      expect(mockGet).toHaveBeenCalledWith('/security/api-keys');
+      expect(mockGet).toHaveBeenCalledWith('/security/api-keys', {
+        params: { limit: 100 },
+      });
       expect(res).toEqual([{ id: 'k1' }]);
+    });
+
+    it('loads every API-key page instead of treating the first 100 as complete', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            items: [{ id: 'k2' }],
+            total: 2,
+            pageInfo: { hasMore: true, nextCursor: 'k2' },
+            enforcement,
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            items: [{ id: 'k1' }],
+            total: 2,
+            pageInfo: { hasMore: false, nextCursor: null },
+            enforcement,
+          },
+        });
+
+      await expect(fetchAPIKeys()).resolves.toEqual([{ id: 'k2' }, { id: 'k1' }]);
+      expect(mockGet).toHaveBeenLastCalledWith('/security/api-keys', {
+        params: { limit: 100, cursor: 'k2' },
+      });
+    });
+
+    it('preserves the server enforcement disclosure with an empty inventory', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          items: [],
+          total: 0,
+          pageInfo: { hasMore: false, nextCursor: null },
+          enforcement,
+        },
+      });
+
+      await expect(fetchAPIKeyInventory()).resolves.toEqual({
+        keys: [],
+        enforcement,
+      });
+    });
+
+    it('rejects a response that omits the authoritative enforcement state', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          items: [],
+          total: 0,
+          pageInfo: { hasMore: false, nextCursor: null },
+        },
+      });
+
+      await expect(fetchAPIKeyInventory()).rejects.toThrow(
+        'API-key enforcement status is missing',
+      );
     });
   });
 
@@ -540,10 +614,65 @@ describe('Sessions API', () => {
 
   describe('fetchSecurityAuditEvents', () => {
     it('should get audit events', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'sae1' }] });
-      const res = await fetchSecurityAuditEvents(50);
-      expect(mockGet).toHaveBeenCalledWith('/security/audit-logs', { params: { limit: 50 } });
+      mockGet.mockResolvedValue({
+        data: {
+          data: [{ id: 'sae1' }],
+          meta: { total: 1, limit: 50, hasMore: false, nextCursor: null },
+        },
+      });
+      const res = await fetchSecurityAuditEvents(50, { resolved: false });
+      expect(mockGet).toHaveBeenCalledWith('/security/audit-logs', {
+        params: { limit: 50, resolved: false },
+      });
       expect(res).toEqual([{ id: 'sae1' }]);
+    });
+
+    it('walks beyond the newest 100 to retain an older unresolved critical event', async () => {
+      const newer = Array.from({ length: 100 }, (_, index) => ({
+        id: `newer-${index}`,
+        severity: 'high',
+        resolved: false,
+      }));
+      const olderCritical = {
+        id: 'older-critical',
+        severity: 'critical',
+        resolved: false,
+      };
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            data: newer,
+            meta: { total: 101, limit: 100, hasMore: true, nextCursor: 'older' },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: [olderCritical],
+            meta: { total: 101, limit: 100, hasMore: false, nextCursor: null },
+          },
+        });
+
+      const events = await fetchAllSecurityAuditEvents({
+        resolved: false,
+      });
+      expect(events).toHaveLength(101);
+      expect(events.at(-1)).toEqual(olderCritical);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/security/audit-logs', {
+        params: { limit: 100, resolved: false, after: 'older' },
+      });
+    });
+
+    it('passes severity to the backend before pagination', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          data: [],
+          meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+        },
+      });
+      await fetchAllSecurityAuditEvents({ resolved: false, severity: 'critical' });
+      expect(mockGet).toHaveBeenCalledWith('/security/audit-logs', {
+        params: { limit: 100, resolved: false, severity: 'critical' },
+      });
     });
   });
 
@@ -578,14 +707,26 @@ describe('Sessions API', () => {
 
   describe('fetchImpersonationLogs', () => {
     it('should get logs with default limit and tenant-from-JWT (no tenant_id sent)', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'il1' }] });
+      mockGet.mockResolvedValue({
+        data: {
+          items: [{ id: 'il1' }],
+          total: 1,
+          pageInfo: { hasMore: false, nextCursor: null },
+        },
+      });
       const res = await fetchImpersonationLogs();
       expect(mockGet).toHaveBeenCalledWith('/auth/impersonation/logs', { params: { limit: 100 } });
       expect(res).toEqual([{ id: 'il1' }]);
     });
 
     it('should forward filters as query params', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({
+        data: {
+          items: [],
+          total: 0,
+          pageInfo: { hasMore: false, nextCursor: null },
+        },
+      });
       await fetchImpersonationLogs({
         limit: 50,
         startDate: '2026-01-01',
@@ -651,10 +792,9 @@ describe('Sessions API', () => {
       expect(res?.id).toBe('as1');
     });
 
-    it('should return null on error', async () => {
+    it('propagates current-session lookup errors', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      const res = await getAuthSession();
-      expect(res).toBeNull();
+      await expect(getAuthSession()).rejects.toThrow('fail');
     });
   });
 

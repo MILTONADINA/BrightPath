@@ -6,6 +6,7 @@ import {
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   fetchAllReportRows,
+  fetchStableReportRows,
   parseFinanceReportFilters,
 } from "./report-query.ts";
 
@@ -81,6 +82,47 @@ Deno.test("paged report reads fail closed on a resolved query error", async () =
   );
 });
 
+Deno.test("report materialization restarts after an inter-page generation change", async () => {
+  const generations = [
+    [{ id: "a", status: "pending" }, { id: "mixed", status: "paid" }],
+    [{ id: "a", status: "paid" }, { id: "b", status: "paid" }],
+    [{ id: "a", status: "paid" }, { id: "b", status: "paid" }],
+  ];
+  let pass = 0;
+  const rows = await fetchStableReportRows(
+    (from) => {
+      const current = generations[Math.min(pass, generations.length - 1)];
+      const data = from === 0 ? current : [];
+      pass++;
+      return Promise.resolve({ data, error: null });
+    },
+    1000,
+    "Concurrent financial report",
+  );
+  assertEquals(rows, generations[2]);
+  assertEquals(pass, 3);
+});
+
+Deno.test("continuously changing report generations fail closed", async () => {
+  let generation = 0;
+  await assertRejects(
+    () =>
+      fetchStableReportRows(
+        () =>
+          Promise.resolve({
+            data: [{ id: "invoice", version: generation++ }],
+            error: null,
+          }),
+        1000,
+        "Churning financial report",
+        50_000,
+        3,
+      ),
+    Error,
+    "changed while it was being materialized",
+  );
+});
+
 Deno.test("attendance report pages the canonical entry/record source", () => {
   const attendanceCase = indexSource.slice(
     indexSource.indexOf('case "attendance"'),
@@ -89,7 +131,7 @@ Deno.test("attendance report pages the canonical entry/record source", () => {
   assert(
     attendanceCase.includes('.from("attendance_entries")') &&
       attendanceCase.includes("attendance_records!inner(date)") &&
-      attendanceCase.includes("fetchAllReportRows("),
+      attendanceCase.includes("fetchStableReportRows("),
     "attendance reports must page current attendance entries joined to records",
   );
   assert(
@@ -105,3 +147,36 @@ Deno.test("attendance report pages the canonical entry/record source", () => {
     "the dead legacy source and silent 500-row truncation must be absent",
   );
 });
+
+for (
+  const [start, end, predicates] of [
+    [
+      'case "fee_collection"',
+      'case "student_list"',
+      ['.eq("student.tenant_id", profile.tenant_id)'],
+    ],
+    [
+      'case "grades"',
+      'case "financial"',
+      [
+        '.eq("student.tenant_id", profile.tenant_id)',
+        '.eq("subject.tenant_id", profile.tenant_id)',
+      ],
+    ],
+    [
+      'case "financial"',
+      "default:",
+      ['.eq("student.tenant_id", profile.tenant_id)'],
+    ],
+  ] as const
+) {
+  Deno.test(`INV-TENANCY-004: ${start} scopes every embedded tenant relation`, () => {
+    const block = indexSource.slice(
+      indexSource.indexOf(start),
+      indexSource.indexOf(end, indexSource.indexOf(start)),
+    );
+    for (const predicate of predicates) {
+      assert(block.includes(predicate), `missing ${predicate}`);
+    }
+  });
+}

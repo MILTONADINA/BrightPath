@@ -14,11 +14,15 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useDashboardStats', () => ({
-  useDashboardStats: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useDashboardStats: () => ({ data: { totalStudents: 10, activeCourses: 4, collectionRate: 87, attendancePercentage: 91 }, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
+const quickStatsProps = vi.hoisted(() => ({ current: null as any }));
 vi.mock('@/components/shared/QuickStats', () => ({
-  QuickStats: ({ children, ...props }: any) => <div data-testid="quickstats" {...props}>{children}</div>
+  QuickStats: (props: any) => {
+    quickStatsProps.current = props;
+    return <div data-testid="quickstats" />;
+  }
 }));
 
 import { StatsOverview } from '@/components/dashboard/StatsOverview';
@@ -32,5 +36,9 @@ describe('StatsOverview', () => {
   it('renders StatsOverview without crashing', () => {
     const { container } = wrap(<StatsOverview />);
     expect(container).toBeTruthy();
+    expect(quickStatsProps.current.stats).toEqual(expect.arrayContaining([
+      expect.objectContaining({ label: 'Collection Rate', value: '87%' }),
+    ]));
+    expect(JSON.stringify(quickStatsProps.current.stats)).not.toContain('KES');
   });
 });

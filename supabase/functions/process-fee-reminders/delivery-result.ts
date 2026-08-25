@@ -54,11 +54,15 @@ export function deliveryOutcomeFromInvoke(
 }
 
 async function errorReportsInDoubt(error: unknown): Promise<boolean> {
-  if (!error || typeof error !== "object" || !("context" in error)) {
-    return false;
+  if (!error) return false;
+  if (typeof error !== "object" || !("context" in error)) {
+    // A transport failure has no authoritative provider response. The request
+    // may have been accepted before the response was lost, so retrying with a
+    // fresh delivery key would risk a duplicate paid send (INV-CONC-002).
+    return true;
   }
   const context = (error as { context?: unknown }).context;
-  if (!(context instanceof Response) || context.status !== 409) return false;
+  if (!(context instanceof Response)) return true;
   try {
     const payload = await context.clone().json();
     return Boolean(
@@ -66,6 +70,8 @@ async function errorReportsInDoubt(error: unknown): Promise<boolean> {
         (payload as { in_doubt?: unknown }).in_doubt === true,
     );
   } catch {
+    // A concrete HTTP response with no declared ambiguity is a definite
+    // rejection even when its diagnostic body is malformed.
     return false;
   }
 }

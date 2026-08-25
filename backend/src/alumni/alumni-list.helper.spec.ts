@@ -2,6 +2,8 @@ import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { listAlumniPage } from './alumni-list.helper';
 
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
+
 describe('listAlumniPage', () => {
   const findMany = jest.fn();
   const prisma = { alumni: { findMany } } as unknown as PrismaService;
@@ -15,7 +17,9 @@ describe('listAlumniPage', () => {
       { id: 'id-x-overflow-tag', graduation_year: 2025 },
     ]);
 
-    const first = await listAlumniPage(prisma, 'tenant-tag', { limit: 2 });
+    const first = await listAlumniPage(prisma, 'tenant-tag', TENANT_WIDE, {
+      limit: 2,
+    });
 
     expect(first.data).not.toHaveLength(0);
     expect(first.data.map((row) => row.id)).toEqual(['id-z-tag', 'id-y-tag']);
@@ -30,7 +34,7 @@ describe('listAlumniPage', () => {
     );
 
     findMany.mockResolvedValueOnce([]);
-    await listAlumniPage(prisma, 'tenant-tag', {
+    await listAlumniPage(prisma, 'tenant-tag', TENANT_WIDE, {
       limit: 2,
       after: first.meta.nextCursor!,
     });
@@ -50,7 +54,9 @@ describe('listAlumniPage', () => {
       { id: 'second-legitimate-tag', graduation_year: 2023 },
     ]);
 
-    const page = await listAlumniPage(prisma, 'tenant-tag', { limit: 2 });
+    const page = await listAlumniPage(prisma, 'tenant-tag', TENANT_WIDE, {
+      limit: 2,
+    });
 
     expect(page.data).not.toHaveLength(0);
     expect(page.data.map((row) => row.id)).toEqual([
@@ -67,8 +73,46 @@ describe('listAlumniPage', () => {
 
   it('rejects malformed cursors rather than repeating the first page', async () => {
     await expect(
-      listAlumniPage(prisma, 'tenant-tag', { after: 'not-a-cursor' }),
+      listAlumniPage(prisma, 'tenant-tag', TENANT_WIDE, {
+        after: 'not-a-cursor',
+      }),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(findMany).not.toHaveBeenCalled();
+  });
+
+  it('searches the displayed student identity, including a full name', async () => {
+    findMany.mockResolvedValue([]);
+
+    await listAlumniPage(prisma, 'tenant-tag', TENANT_WIDE, {
+      search: 'John Doe',
+    });
+
+    const where = findMany.mock.calls[0][0].where;
+    expect(where.tenant_id).toBe('tenant-tag');
+    expect(where.AND).toHaveLength(2);
+    expect(where.AND[0]).toEqual({
+      OR: [
+        { current_email: { contains: 'John', mode: 'insensitive' } },
+        {
+          students: {
+            is: {
+              OR: [
+                { first_name: { contains: 'John', mode: 'insensitive' } },
+                { last_name: { contains: 'John', mode: 'insensitive' } },
+                {
+                  admission_number: {
+                    contains: 'John',
+                    mode: 'insensitive',
+                  },
+                },
+              ],
+            },
+          },
+        },
+      ],
+    });
+    expect(where.AND[1].OR[1].students.is.OR[0].first_name.contains).toBe(
+      'Doe',
+    );
   });
 });

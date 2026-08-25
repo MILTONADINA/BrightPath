@@ -22,14 +22,19 @@ import { FinanceMetricsCards } from "./FinanceMetricsCards";
 import { RecentPaymentsCard } from "./RecentPaymentsCard";
 import { FinanceQuickActions } from "./FinanceQuickActions";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import {
+  exactMoneyRatioPercent,
+  normalizeExactMoney,
+  subtractExactMoney,
+} from "@/lib/exact-money";
 
 interface InvoiceRow {
   id: string;
   invoice_number: string;
   student_name: string;
-  total_amount: number;
-  paid_amount: number;
-  balance: number;
+  total_amount: string;
+  paid_amount: string;
+  balance: string;
   /**
    * The invoice's own unit. The tiles above are narrowed to ONE currency by
    * invoice-stats.helper; this table is not filtered at all.
@@ -54,9 +59,9 @@ export default function FinanceDashboard() {
 
   const safeInvoicesData = Array.isArray(recentInvoicesData) ? recentInvoicesData : [];
   const recentInvoices: InvoiceRow[] = safeInvoicesData.map((inv) => {
-    const totalAmount = inv.total_amount || 0;
+    const totalAmount = normalizeExactMoney(inv.total_amount) ?? "0.00";
     // Backend returns `amount_paid` (not `paid_amount`).
-    const paidAmount = inv.amount_paid || 0;
+    const paidAmount = normalizeExactMoney(inv.amount_paid) ?? "0.00";
     // Backend returns flat student fields (`first_name`/`last_name`), no nested profile.
     const studentName = inv.students
       ? `${inv.students.first_name ?? ""} ${inv.students.last_name ?? ""}`.trim()
@@ -67,7 +72,7 @@ export default function FinanceDashboard() {
       student_name: studentName || "Unknown",
       total_amount: totalAmount,
       paid_amount: paidAmount,
-      balance: totalAmount - paidAmount,
+      balance: subtractExactMoney(totalAmount, paidAmount) ?? "0.00",
       currency: inv.currency,
       due_date: inv.due_date || "",
       status: inv.status,
@@ -95,8 +100,8 @@ export default function FinanceDashboard() {
     );
   }
 
-  const collectionRate = feeStats && feeStats.totalInvoiced > 0
-    ? (feeStats.totalCollected / feeStats.totalInvoiced) * 100
+  const collectionRate = feeStats
+    ? exactMoneyRatioPercent(feeStats.totalCollected, feeStats.totalInvoiced) ?? 0
     : 0;
 
   const invoiceColumns = [
@@ -131,11 +136,11 @@ export default function FinanceDashboard() {
 
       <FinanceMetricsCards
         currency={feeStats?.currency ?? null}
-        totalCollected={feeStats?.totalCollected || 0}
-        totalPending={feeStats?.totalPending || 0}
+        totalCollected={feeStats?.totalCollected ?? "0.00"}
+        totalPending={feeStats?.totalPending ?? "0.00"}
         pendingCount={feeStats?.pendingCount || 0}
         collectionRate={collectionRate}
-        totalInvoiced={feeStats?.totalInvoiced || 0}
+        totalInvoiced={feeStats?.totalInvoiced ?? "0.00"}
       />
 
       {/* Recent Invoices Table */}

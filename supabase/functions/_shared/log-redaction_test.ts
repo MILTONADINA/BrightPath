@@ -81,10 +81,8 @@ Deno.test("bulk-create-users logs no importee's email", async () => {
   // The raw provider/database text is still logged — redacted, not dropped.
   for (
     const detail of [
-      "authError.message",
       "profileInsertError.message",
       "roleError.message",
-      "studentError.message",
     ]
   ) {
     assert(
@@ -94,6 +92,10 @@ Deno.test("bulk-create-users logs no importee's email", async () => {
       `bulk-create-users must log a redacted ${detail}`,
     );
   }
+  assert(
+    /redactPii\(\s*error\s*\)/.test(code),
+    "thrown Auth/canonical failures must be logged through redactPii(error)",
+  );
   // And the failing row is still identifiable to whoever reads the log.
   assert(
     /batchRecordRef\(/.test(code) && /\$\{recordRef\}/.test(code),

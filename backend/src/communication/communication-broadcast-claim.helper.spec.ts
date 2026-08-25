@@ -5,6 +5,8 @@ import { NotificationService } from '../notifications/notification.service';
 import { claimBroadcastLog } from './communication-broadcast-claim.helper';
 
 const T = 'tenant-1';
+const O = 'organization-1';
+const CAPABILITIES = ['admin', 'principal'] as const;
 
 /**
  * INV-CONC-001 — the broadcast dedup decision must be serialised.
@@ -19,6 +21,7 @@ const T = 'tenant-1';
 type Row = {
   id: string;
   tenant_id: string;
+  organization_id: string;
   broadcast_type: string;
   subject: string | null;
   content: string | null;
@@ -47,6 +50,7 @@ function makeFakeDb() {
 
   const matches = (row: Row, where: Record<string, any>) =>
     row.tenant_id === where.tenant_id &&
+    row.organization_id === where.organization_id &&
     row.broadcast_type === where.broadcast_type &&
     row.subject === where.subject &&
     row.content === where.content &&
@@ -63,6 +67,7 @@ function makeFakeDb() {
       const row: Row = {
         id: `b-${++seq}`,
         tenant_id: data.tenant_id,
+        organization_id: data.organization_id,
         broadcast_type: data.broadcast_type,
         subject: data.subject ?? null,
         content: data.content ?? null,
@@ -85,7 +90,15 @@ function makeFakeDb() {
         return [{ id: 'u-1' }, { id: 'u-2' }];
       }),
     },
-    user_roles: { findMany: jest.fn(async () => []) },
+    user_roles: {
+      findMany: jest.fn(async ({ where }) =>
+        where.user_id ? [{ role: 'admin', organization_id: O }] : [],
+      ),
+    },
+    organizations: {
+      findFirst: jest.fn(async () => ({ id: O })),
+      findMany: jest.fn(async () => [{ id: O }]),
+    },
     $executeRaw: jest.fn(async () => 1),
     $transaction: jest.fn(async (cb: (tx: unknown) => unknown) => {
       let release: (() => void) | null = null;
@@ -131,6 +144,7 @@ describe('broadcast dispatch concurrency (INV-CONC-001)', () => {
   const send = () =>
     service.dispatch({
       tenant_id: T,
+      capability_roles: CAPABILITIES,
       sender_id: 's-1',
       message: 'School closes early today.',
       recipient_type: 'all',
@@ -166,6 +180,7 @@ describe('broadcast dispatch concurrency (INV-CONC-001)', () => {
     const [parents, staff] = await Promise.all([
       service.dispatch({
         tenant_id: T,
+        capability_roles: CAPABILITIES,
         sender_id: 's-1',
         message: 'School closes early today.',
         recipient_type: 'role',
@@ -173,6 +188,7 @@ describe('broadcast dispatch concurrency (INV-CONC-001)', () => {
       }),
       service.dispatch({
         tenant_id: T,
+        capability_roles: CAPABILITIES,
         sender_id: 's-1',
         message: 'School closes early today.',
         recipient_type: 'role',
@@ -201,6 +217,7 @@ describe('claimBroadcastLog lock key', () => {
       prisma,
       {
         tenantId: 't1',
+        organizationId: 'o1',
         broadcastType: 'role',
         audience: 'role:parent',
         content: 'hello',
@@ -212,8 +229,9 @@ describe('claimBroadcastLog lock key', () => {
     const sql = executeRaw.mock.calls[0][0];
     expect(sql.strings.join(' ')).toContain('pg_advisory_xact_lock');
     expect(sql.values).toEqual([
-      'communication-broadcast:["t1","role","role:parent","hello","s-1"]',
+      'communication-broadcast:["t1","o1","role","role:parent","hello","s-1"]',
     ]);
+    expect(create.mock.calls[0][0].data.organization_id).toBe('o1');
     expect(claim).toEqual({ duplicate: false, id: 'b-9', recipientCount: 12 });
   });
 });

@@ -23,12 +23,22 @@ vi.mock('@/contexts/AuthContext', () => ({
   }),
 }));
 
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    config: { locale: { timezone: 'Africa/Nairobi' } },
+    availability: 'ready',
+    isLoading: false,
+    error: null,
+  }),
+}));
+
 vi.mock('date-fns', async (importOriginal) => {
   const actual = await importOriginal<typeof import('date-fns')>();
   return { ...actual };
 });
 
 import { useSubscriptionAnalytics, useChurnAnalytics } from '@/hooks/useSubscriptionAnalytics';
+import { calculateSubscriptionAnalytics } from '@/hooks/subscription-analytics-calculator';
 
 const wrapper = ({ children }: { children: React.ReactNode }) => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -36,6 +46,23 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useSubscriptionAnalytics', () => {
+  it('REGRESSION INV-TIME-001: assigns a boundary settlement to the tenant accounting month', () => {
+    const payment = {
+      id: 'nairobi-september', invoice_id: 'invoice-1', tenant_id: 't1', amount: '100.00', currency: 'USD',
+      method: 'card', status: 'completed' as const, processed_at: '2026-08-31T21:30:00.000Z',
+      created_at: '2026-08-31T21:30:00.000Z',
+    };
+    const now = new Date('2026-09-15T12:00:00.000Z');
+
+    const nairobi = calculateSubscriptionAnalytics([], [payment], 'Africa/Nairobi', now);
+    const utc = calculateSubscriptionAnalytics([], [payment], 'UTC', now);
+
+    expect(nairobi.currentMonthCollections).toBe('100.00');
+    expect(nairobi.revenueTrend.at(-1)).toMatchObject({ month: '2026-09', revenue: '100.00' });
+    expect(utc.currentMonthCollections).toBe('0.00');
+    expect(utc.revenueTrend.at(-2)).toMatchObject({ month: '2026-08', revenue: '100.00' });
+  });
+
   it('returns expected analytics fields', () => {
     const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
     expect(result.current).toHaveProperty('revenueTrend');
@@ -46,9 +73,9 @@ describe('useSubscriptionAnalytics', () => {
     expect(result.current).toHaveProperty('paymentMethods');
   });
 
-  it('total collections is defined as a number', () => {
+  it('keeps total collections as an exact decimal string', () => {
     const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
-    expect(typeof result.current.totalCollections).toBe('number');
+    expect(typeof result.current.totalCollections).toBe('string');
   });
 
   it('exposes error and isLoading so the dashboard can render error/loading states', () => {
@@ -71,21 +98,21 @@ describe('useSubscriptionAnalytics', () => {
     vi.mocked(financialApi.fetchMonthlyRevenueTrend).mockClear();
     vi.mocked(financialApi.fetchSubscriptionInvoices).mockResolvedValueOnce([
       {
-        id: 'sub-inv-1', tenant_id: 't1', amount: 100, currency: 'USD',
+        id: 'sub-inv-1', tenant_id: 't1', amount: '100.00', currency: 'USD',
         status: 'paid', due_date: paidThisMonth,
       },
       {
-        id: 'sub-inv-2', tenant_id: 't1', amount: 300, currency: 'USD',
+        id: 'sub-inv-2', tenant_id: 't1', amount: '300.00', currency: 'USD',
         status: 'pending', due_date: paidThisMonth,
       },
     ]);
     vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
       {
-        id: 'sub-pay-1', invoice_id: 'sub-inv-1', tenant_id: 't1', amount: 100,
+        id: 'sub-pay-1', invoice_id: 'sub-inv-1', tenant_id: 't1', amount: '100.00', currency: 'USD',
         method: 'card', status: 'completed', created_at: paidThisMonth,
       },
       {
-        id: 'sub-pay-2', invoice_id: 'sub-inv-2', tenant_id: 't1', amount: 50,
+        id: 'sub-pay-2', invoice_id: 'sub-inv-2', tenant_id: 't1', amount: '50.00', currency: 'USD',
         method: 'card', status: 'completed', created_at: paidThisMonth,
       },
     ]);
@@ -98,13 +125,13 @@ describe('useSubscriptionAnalytics', () => {
     const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.currentMonthCollections).toBe(150);
-    expect(result.current.totalCollections).toBe(150);
-    expect(result.current.avgInvoice).toBe(200);
+    expect(result.current.currentMonthCollections).toBe('150.00');
+    expect(result.current.totalCollections).toBe('150.00');
+    expect(result.current.avgInvoice).toBe('200.00');
     expect(result.current.collectionRate).toBe(37.5);
     expect(result.current.currency).toBe('USD');
     expect(result.current.paymentMethods).toEqual([
-      { method: 'card', amount: 150 },
+      { method: 'card', amount: '150.00' },
     ]);
     expect(financialApi.fetchMRR).not.toHaveBeenCalled();
     expect(financialApi.fetchAvgInvoice).not.toHaveBeenCalled();
@@ -124,12 +151,12 @@ describe('useSubscriptionAnalytics', () => {
     vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
       {
         id: 'current-payment', invoice_id: 'current-invoice', tenant_id: 't1',
-        amount: 100, method: 'card', status: 'completed',
+        amount: '100.00', currency: 'USD', method: 'card', status: 'completed',
         created_at: priorMonth, processed_at: thisMonth,
       },
       {
         id: 'prior-payment', invoice_id: 'prior-invoice', tenant_id: 't1',
-        amount: 200, method: 'card', status: 'completed',
+        amount: '200.00', currency: 'USD', method: 'card', status: 'completed',
         created_at: thisMonth, processed_at: priorMonth,
       },
     ]);
@@ -137,10 +164,10 @@ describe('useSubscriptionAnalytics', () => {
     const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.currentMonthCollections).toBe(100);
-    expect(result.current.totalCollections).toBe(300);
+    expect(result.current.currentMonthCollections).toBe('100.00');
+    expect(result.current.totalCollections).toBe('300.00');
     expect(result.current.revenueTrend?.at(-1)).toMatchObject({
-      revenue: 100,
+      revenue: '100.00',
       paid_count: 1,
     });
   });
@@ -152,7 +179,7 @@ describe('useSubscriptionAnalytics', () => {
     ).toISOString();
     vi.mocked(financialApi.fetchSubscriptionInvoices).mockResolvedValueOnce([
       {
-        id: 'legacy-paid', tenant_id: 't1', amount: 100, currency: 'USD',
+        id: 'legacy-paid', tenant_id: 't1', amount: '100.00', currency: 'USD',
         status: 'paid', due_date: paidThisMonth, paid_date: paidThisMonth,
       },
     ]);
@@ -163,14 +190,14 @@ describe('useSubscriptionAnalytics', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.revenueTrend).toHaveLength(6);
     expect(result.current.revenueTrend?.at(-1)).toMatchObject({
-      revenue: 100,
+      revenue: '100.00',
       paid_count: 1,
     });
-    expect(result.current.currentMonthCollections).toBe(100);
-    expect(result.current.totalCollections).toBe(100);
+    expect(result.current.currentMonthCollections).toBe('100.00');
+    expect(result.current.totalCollections).toBe('100.00');
     expect(result.current.collectionRate).toBe(100);
     expect(result.current.paymentMethods).toEqual([
-      { method: 'unknown', amount: 100 },
+      { method: 'unknown', amount: '100.00' },
     ]);
   });
 
@@ -178,13 +205,13 @@ describe('useSubscriptionAnalytics', () => {
     const now = new Date().toISOString();
     vi.mocked(financialApi.fetchSubscriptionInvoices).mockResolvedValueOnce([
       {
-        id: 'refunded-paid', tenant_id: 't1', amount: 100, currency: 'USD',
+        id: 'refunded-paid', tenant_id: 't1', amount: '100.00', currency: 'USD',
         status: 'paid', due_date: now, paid_date: now,
       },
     ]);
     vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
       {
-        id: 'net-capture', invoice_id: 'refunded-paid', tenant_id: 't1', amount: 80,
+        id: 'net-capture', invoice_id: 'refunded-paid', tenant_id: 't1', amount: '80.00', currency: 'USD',
         method: 'card', status: 'completed', created_at: now,
       },
     ]);
@@ -192,8 +219,8 @@ describe('useSubscriptionAnalytics', () => {
     const { result } = renderHook(() => useSubscriptionAnalytics(), { wrapper });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    expect(result.current.totalCollections).toBe(80);
-    expect(result.current.paymentMethods).toEqual([{ method: 'card', amount: 80 }]);
+    expect(result.current.totalCollections).toBe('80.00');
+    expect(result.current.paymentMethods).toEqual([{ method: 'card', amount: '80.00' }]);
   });
 
   it('surfaces subscription-ledger errors and clears isLoading', async () => {
@@ -211,10 +238,24 @@ describe('useChurnAnalytics', () => {
     expect(result.current).toHaveProperty('subscriptions');
     expect(result.current).toHaveProperty('tenants');
     expect(result.current).toHaveProperty('isLoading');
+    expect(result.current).toHaveProperty('error');
+    expect(result.current).toHaveProperty('retry');
   });
 
   it('isLoading is a boolean', () => {
     const { result } = renderHook(() => useChurnAnalytics(), { wrapper });
     expect(typeof result.current.isLoading).toBe('boolean');
+  });
+
+  it('surfaces either churn query failure instead of rendering truthful zeroes', async () => {
+    vi.mocked(financialApi.fetchAllTenants).mockRejectedValueOnce(
+      new Error('tenant catalog unavailable'),
+    );
+    const { result } = renderHook(() => useChurnAnalytics(), { wrapper });
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect((result.current.error as Error).message).toBe(
+      'tenant catalog unavailable',
+    );
+    expect(result.current.isLoading).toBe(false);
   });
 });

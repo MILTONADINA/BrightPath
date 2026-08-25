@@ -80,6 +80,23 @@ const warningStateHidden = {
   resetDate: undefined,
 };
 
+const retryQuota = vi.fn();
+const warningStateUnavailable = {
+  currentUsage: null,
+  limit: undefined,
+  percentUsed: null,
+  isAtLimit: false,
+  isAtWarning95: false,
+  _isAtWarning80: false,
+  shouldShowWarning: true,
+  _warningLevel: 'error',
+  remaining: null,
+  resetDate: undefined,
+  availability: 'error',
+  error: new Error('Quota service offline'),
+  retry: retryQuota,
+};
+
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
@@ -168,5 +185,20 @@ describe('QuotaWarningBanner - hidden when no warning', () => {
   it('returns null when shouldShowWarning is false', () => {
     const { container } = wrap(<QuotaWarningBanner featureKey="students" />);
     expect(container.firstChild).toBeNull();
+  });
+});
+
+describe('QuotaWarningBanner - unavailable', () => {
+  beforeEach(() => {
+    retryQuota.mockClear();
+    mockUseQuotaWarning.mockReturnValue(warningStateUnavailable);
+  });
+
+  it('renders the failure and a working retry control instead of hiding it', () => {
+    wrap(<QuotaWarningBanner featureKey="students" />);
+    expect(screen.getByText('Quota usage unavailable')).toBeTruthy();
+    expect(screen.getByText('Quota service offline')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry quota check' }));
+    expect(retryQuota).toHaveBeenCalledTimes(1);
   });
 });

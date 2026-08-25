@@ -62,6 +62,11 @@ describe('LibraryBorrowingsService', () => {
 
   describe('borrowBook', () => {
     it('should borrow a book when copies are available', async () => {
+      const createBorrowing = jest.fn().mockResolvedValue({
+        id: 'bor-1',
+        book_id: 'b-1',
+        borrower_id: 'student-1',
+      });
       mockPrismaService.$transaction.mockImplementation(async (cb: any) => {
         const txMock = {
           // The borrower tenant-guard takes a FOR UPDATE row lock inside the
@@ -82,11 +87,7 @@ describe('LibraryBorrowingsService', () => {
           staff: { findFirst: jest.fn() },
           library_borrowings: {
             findFirst: jest.fn().mockResolvedValue(null),
-            create: jest.fn().mockResolvedValue({
-              id: 'bor-1',
-              book_id: 'b-1',
-              borrower_id: 'student-1',
-            }),
+            create: createBorrowing,
           },
         };
         return cb(txMock);
@@ -97,11 +98,18 @@ describe('LibraryBorrowingsService', () => {
         borrowerId: 'student-1',
         borrowerType: 'student',
         tenantId: 'tenant-1',
-        dueDate: new Date('2026-02-01'),
+        // This instant is Jan 31 in UTC but Feb 1 in Nairobi. The @db.Date
+        // boundary must preserve the tenant's calendar label.
+        dueDate: '2026-02-01T00:30:00+03:00',
         issuedBy: 'librarian-1',
       });
 
       expect(result.id).toBe('bor-1');
+      expect(createBorrowing).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          due_date: new Date('2026-02-01T00:00:00.000Z'),
+        }),
+      });
     });
 
     // A book that cannot be hard-deleted (doing so would cascade away its

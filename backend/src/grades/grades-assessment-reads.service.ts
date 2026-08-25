@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { currentStudentGradeWhere } from './grades-learner-visibility.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
+import {
+  gradeReadScopeWhere,
+  type GradeReadCaller,
+} from './grades-read-authorization.helper';
 
 /**
  * Batch grade reads for the teacher analytics + grade-entry surfaces
@@ -26,10 +30,14 @@ export class GradesAssessmentReadsService {
   async gradesByAssessments(
     tenantId: string,
     assessmentIds: string[],
+    caller?: GradeReadCaller,
   ): Promise<
     { score: number | null; percentage: number | null; assessment_id: string }[]
   > {
     if (assessmentIds.length === 0) return [];
+    const callerWhere = caller
+      ? await gradeReadScopeWhere(this.prisma, tenantId, caller)
+      : { tenant_id: tenantId };
     // INV-TRUTH-004: teacher analytics consumes this as the complete score set,
     // so a single capped page cannot be returned as an authoritative total.
     const rows = await exhaustIdCursorPages((page) =>
@@ -37,7 +45,7 @@ export class GradesAssessmentReadsService {
         // prisma-scan-allow-unbounded: page supplies take:500 + id cursor.
         where: {
           deleted_at: null,
-          tenant_id: tenantId,
+          ...callerWhere,
           assessment_id: { in: assessmentIds },
           ...currentStudentGradeWhere(),
         },
@@ -71,12 +79,16 @@ export class GradesAssessmentReadsService {
     tenantId: string,
     classSectionId: string,
     subjectId: string,
+    caller?: GradeReadCaller,
   ): Promise<Record<string, number>> {
+    const callerWhere = caller
+      ? await gradeReadScopeWhere(this.prisma, tenantId, caller)
+      : { tenant_id: tenantId };
     const groups = await this.prisma.grades.groupBy({
       by: ['assessment_id'],
       where: {
         deleted_at: null,
-        tenant_id: tenantId,
+        ...callerWhere,
         class_section_id: classSectionId,
         subject_id: subjectId,
         ...currentStudentGradeWhere(),

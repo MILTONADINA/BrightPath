@@ -816,7 +816,7 @@ describe('SecondaryService', () => {
       );
     });
 
-    it('defaults studentId to userId when not provided', async () => {
+    it('resolves an omitted studentId from the profile to students.id', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue(profileWithTenant);
       mockPrisma.student_subject_combinations.findMany.mockResolvedValue([]);
 
@@ -826,7 +826,7 @@ describe('SecondaryService', () => {
         mockPrisma.student_subject_combinations.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: tenantId, student_id: userId },
+          where: { tenant_id: tenantId, student_id: 'stu-1' },
         }),
       );
     });

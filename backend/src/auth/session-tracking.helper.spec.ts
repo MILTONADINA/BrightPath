@@ -16,6 +16,8 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('session tracking', () => {
   const logger = new Logger('test');
   let prisma: {
+    $executeRaw: jest.Mock;
+    $transaction: jest.Mock;
     user_sessions: {
       upsert: jest.Mock;
       updateMany: jest.Mock;
@@ -28,6 +30,8 @@ describe('session tracking', () => {
 
   beforeEach(() => {
     prisma = {
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn(),
       user_sessions: {
         upsert: jest.fn().mockResolvedValue({}),
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -37,6 +41,9 @@ describe('session tracking', () => {
         update: jest.fn().mockResolvedValue({}),
       },
     };
+    prisma.$transaction.mockImplementation((cb: (tx: unknown) => unknown) =>
+      cb(prisma),
+    );
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
   });
 
@@ -70,14 +77,8 @@ describe('session tracking', () => {
         userAgent: 'Flutter/1.0',
       });
 
-      expect(prisma.user_sessions.upsert).toHaveBeenCalledWith({
-        where: {
-          user_id_session_token: {
-            user_id: 'u-1',
-            session_token: 'sess-1',
-          },
-        },
-        create: expect.objectContaining({
+      expect(prisma.user_sessions.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
           user_id: 'u-1',
           tenant_id: 't-1',
           session_token: 'sess-1',
@@ -85,8 +86,8 @@ describe('session tracking', () => {
           user_agent: 'Flutter/1.0',
           is_active: true,
         }),
-        update: expect.any(Object),
       });
+      expect(prisma.user_sessions.upsert).not.toHaveBeenCalled();
     });
 
     it('derives expires_at from the token exp (column is NOT NULL)', async () => {
@@ -99,7 +100,7 @@ describe('session tracking', () => {
         userAgent: null,
       });
 
-      const data = prisma.user_sessions.upsert.mock.calls[0][0].create;
+      const data = prisma.user_sessions.create.mock.calls[0][0].data;
       expect(data.expires_at).toEqual(new Date(exp * 1000));
     });
 
@@ -115,7 +116,7 @@ describe('session tracking', () => {
       });
 
       const expiresAt =
-        prisma.user_sessions.upsert.mock.calls[0][0].update.expires_at;
+        prisma.user_sessions.create.mock.calls[0][0].data.expires_at;
       expect(expiresAt).toBeInstanceOf(Date);
       expect(expiresAt.getTime()).toBeGreaterThanOrEqual(earliestExpiry);
       expect(expiresAt.getTime()).toBeLessThanOrEqual(Date.now() + 3_601_000);
@@ -124,6 +125,7 @@ describe('session tracking', () => {
     // Refresh rather than stack, or the device list fills with duplicates of
     // the same session on every sign-in.
     it('refreshes an existing row instead of creating a duplicate', async () => {
+      prisma.user_sessions.updateMany.mockResolvedValue({ count: 1 });
       await recordUserSession(prisma as unknown as PrismaService, logger, {
         userId: 'u-1',
         tenantId: 't-1',
@@ -132,19 +134,16 @@ describe('session tracking', () => {
         userAgent: null,
       });
 
-      expect(prisma.user_sessions.upsert).toHaveBeenCalledWith(
+      expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: {
-            user_id_session_token: {
-              user_id: 'u-1',
-              session_token: 'sess-1',
-            },
-          },
+          where: { user_id: 'u-1', session_token: 'sess-1' },
         }),
       );
+      expect(prisma.user_sessions.create).not.toHaveBeenCalled();
     });
 
     it('never reactivates or recreates a revoked session tombstone', async () => {
+      prisma.user_sessions.updateMany.mockResolvedValue({ count: 1 });
       await recordUserSession(prisma as unknown as PrismaService, logger, {
         userId: 'u-1',
         tenantId: 't-1',
@@ -153,7 +152,7 @@ describe('session tracking', () => {
         userAgent: null,
       });
 
-      const data = prisma.user_sessions.upsert.mock.calls[0][0].update;
+      const data = prisma.user_sessions.updateMany.mock.calls[0][0].data;
       expect(data).not.toHaveProperty('is_active');
       expect(data).not.toHaveProperty('ended_at');
     });
@@ -166,12 +165,12 @@ describe('session tracking', () => {
         ip: null,
         userAgent: null,
       });
-      expect(prisma.user_sessions.upsert).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
 
     // Best-effort: a telemetry write must never block a user from signing in.
     it('never throws when the write fails', async () => {
-      prisma.user_sessions.upsert.mockRejectedValue(new Error('db down'));
+      prisma.$transaction.mockRejectedValue(new Error('db down'));
       await expect(
         recordUserSession(prisma as unknown as PrismaService, logger, {
           userId: 'u-1',
@@ -310,25 +309,19 @@ describe('session tracking', () => {
       );
 
       expect(result).toEqual({ count: 0 });
-      expect(prisma.user_sessions.upsert).toHaveBeenCalledWith({
-        where: {
-          user_id_session_token: {
-            user_id: 'u-1',
-            session_token: '__brightpath_revoke_all__:t-1',
-          },
-        },
-        create: expect.objectContaining({
+      expect(prisma.user_sessions.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
           user_id: 'u-1',
           tenant_id: 't-1',
           session_token: '__brightpath_revoke_all__:t-1',
           is_active: false,
           ended_at: new Date('2026-08-10T08:00:00.000Z'),
         }),
-        update: expect.objectContaining({
-          is_active: false,
-          ended_at: new Date('2026-08-10T08:00:00.000Z'),
-        }),
       });
+      expect(prisma.user_sessions.upsert).not.toHaveBeenCalled();
+      expect(
+        String((prisma.$executeRaw.mock.calls[0][0] as { sql: unknown }).sql),
+      ).toContain('pg_advisory_xact_lock');
     });
   });
 });

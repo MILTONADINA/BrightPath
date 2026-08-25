@@ -25,6 +25,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   assertWhatsAppPhoneNumberClaim,
   checkPhoneNumberIdClaim,
+  fetchAllLegacyWhatsAppClaims,
+  LEGACY_WHATSAPP_CLAIM_PAGE_SIZE,
   verifyMetaPhoneNumberOwnership,
 } from "./whatsapp-claim.ts";
 
@@ -250,9 +252,10 @@ Deno.test("PRESERVATION: the SAME tenant may update its own existing claim", asy
     meta,
     { tenantId: VICTIM_TENANT, phoneNumberId: VICTIM_PHONE_ID },
   );
-  assert(res.ok, `a tenant re-saving its own number was blocked: ${
-    JSON.stringify(res)
-  }`);
+  assert(
+    res.ok,
+    `a tenant re-saving its own number was blocked: ${JSON.stringify(res)}`,
+  );
 });
 
 Deno.test("PRESERVATION: another tenant holding a DIFFERENT number is irrelevant", async () => {
@@ -299,7 +302,9 @@ Deno.test("a tenants (legacy claim) lookup outage is 503", async () => {
 });
 
 Deno.test("a Meta outage is a retryable 503 and writes nothing", async () => {
-  for (const meta of [metaStub({ throwNetwork: true }), metaStub({ status: 500 })]) {
+  for (
+    const meta of [metaStub({ throwNetwork: true }), metaStub({ status: 500 })]
+  ) {
     const res = await claim({ whatsappRows: [], tenants: [] }, meta, {
       tenantId: VICTIM_TENANT,
       phoneNumberId: VICTIM_PHONE_ID,
@@ -338,6 +343,32 @@ Deno.test("checkPhoneNumberIdClaim compares legacy JSON on digits only", async (
   } finally {
     restoreFetch();
   }
+});
+
+Deno.test("legacy WhatsApp claims are exhaustively paged past PostgREST max_rows", async () => {
+  const ranges: Array<[number, number]> = [];
+  const first = Array.from(
+    { length: LEGACY_WHATSAPP_CLAIM_PAGE_SIZE },
+    (_, index) => ({ id: `tenant-${index}`, settings: {} }),
+  );
+  const victim = {
+    id: VICTIM_TENANT,
+    settings: { whatsapp: { phone_number_id: VICTIM_PHONE_ID } },
+  };
+
+  const rows = await fetchAllLegacyWhatsAppClaims((from, to) => {
+    ranges.push([from, to]);
+    return { data: from === 0 ? first : [victim], error: null };
+  });
+
+  assertEquals(rows.at(-1), victim);
+  assertEquals(ranges, [
+    [0, LEGACY_WHATSAPP_CLAIM_PAGE_SIZE - 1],
+    [
+      LEGACY_WHATSAPP_CLAIM_PAGE_SIZE,
+      LEGACY_WHATSAPP_CLAIM_PAGE_SIZE * 2 - 1,
+    ],
+  ]);
 });
 
 // ---------------------------------------------------------------------------

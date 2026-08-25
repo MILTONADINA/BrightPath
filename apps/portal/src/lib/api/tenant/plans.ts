@@ -37,8 +37,8 @@ export interface PlanDefinition {
   id: string;
   name: string;
   tier: string;
-  monthly_price: number;
-  yearly_price: number;
+  monthly_price: string;
+  yearly_price: string;
   features: Record<string, unknown>;
   is_active: boolean;
 }
@@ -204,8 +204,8 @@ export interface PricingTier {
   id: string;
   name: string;
   display_name: string;
-  price_monthly: number;
-  price_annual: number | null;
+  price_monthly: string;
+  price_annual: string | null;
   currency: string;
   max_students: number | null;
   features: string[];
@@ -218,7 +218,7 @@ interface BackendPlanShape {
   name?: string;
   tier?: string;
   status?: string;
-  pricing?: { monthly?: number; annual?: number };
+  pricing?: { monthly?: string; annual?: string };
   features?: Record<string, boolean>;
   parameters?: Record<string, number>;
 }
@@ -234,8 +234,8 @@ export async function fetchPricingTiers(): Promise<PricingTier[]> {
     id: p.id,
     name: p.tier ?? p.name ?? '',
     display_name: p.name ?? p.tier ?? 'Plan',
-    price_monthly: Number(p.pricing?.monthly) || 0,
-    price_annual: p.pricing?.annual != null ? Number(p.pricing.annual) : null,
+    price_monthly: p.pricing?.monthly ?? '0.00',
+    price_annual: p.pricing?.annual ?? null,
     currency: 'USD',
     max_students:
       p.parameters?.max_students != null

@@ -27,18 +27,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { AttendanceSummary } from "@/types/attendance";
-import type {
-  ClassSectionBasic,
-  AttendanceRecordWithRelations,
-} from "@/types/database";
-import { ATTENDANCE_STATUS_VALUES } from "@/lib/constants/attendance";
+import type { ClassSectionBasic } from "@/types/database";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
 import { downloadText } from "@/lib/utils/download";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantToday } from "@/lib/date/tenant-day";
-
-type AttendanceReportRow = AttendanceSummary & { attendanceRate: number };
+import { ErrorState } from "@/components/shared/ErrorState";
+import { fetchAttendanceReportRows } from "./attendance-report-data";
 
 /**
  * RFC-4180 CSV cell: neutralize formula-injection first, then quote/escape any
@@ -56,7 +51,7 @@ export function AttendanceReports() {
   const { locale } = useTenantConfig();
   const [selectedClass, setSelectedClass] = useState<string>("all");
 
-  const { data: classes } = useQuery({
+  const { data: classes, error: classesError, refetch: refetchClasses } = useQuery({
     queryKey: ["class-sections-list"],
     queryFn: async () => {
       const response = await backendApi.get('/exams/completeness/class-sections');
@@ -64,59 +59,9 @@ export function AttendanceReports() {
     },
   });
 
-  const { data: reportData, isLoading } = useQuery({
+  const { data: reportData, isLoading, error: reportError, refetch: refetchReport } = useQuery({
     queryKey: ["attendance-report", selectedClass],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (selectedClass !== "all") {
-        params.append('class_id', selectedClass);
-      }
-      const response = await backendApi.get(`/attendance/records?${params.toString()}`);
-      const body = response.data;
-      // GET /attendance/records paginates: the service returns { data, meta }.
-      // The axios interceptor unwraps only the outer envelope, so the inner
-      // array lives at body.data — a bare `?.forEach` would NOT short-circuit
-      // (the object is truthy) and throw. Mirror lib/api/attendance.ts.
-      const records = (Array.isArray(body)
-        ? body
-        : ((body as { data?: AttendanceRecordWithRelations[] })?.data ??
-          [])) as AttendanceRecordWithRelations[];
-
-      // Group by student for summary
-      const studentStats = new Map<string, AttendanceSummary>();
-      records.forEach(
-        (record) => {
-          const studentId = record.student_id;
-          if (!studentStats.has(studentId)) {
-            studentStats.set(studentId, {
-              student_id: studentId,
-              name: record.students?.profiles?.full_name || "Unknown",
-              admission_number: record.students?.admission_number || "N/A",
-              present: 0,
-              absent: 0,
-              late: 0,
-              total: 0,
-            });
-          }
-          const stats = studentStats.get(studentId);
-          if (stats) {
-            stats.total++;
-            if (record.status === ATTENDANCE_STATUS_VALUES.PRESENT)
-              stats.present++;
-            if (record.status === ATTENDANCE_STATUS_VALUES.ABSENT)
-              stats.absent++;
-            if (record.status === ATTENDANCE_STATUS_VALUES.LATE) stats.late++;
-          }
-        }
-      );
-
-      return Array.from(studentStats.values()).map(
-        (stats): AttendanceReportRow => ({
-          ...stats,
-          attendanceRate: Math.round((stats.present / stats.total) * 100),
-        }),
-      );
-    },
+    queryFn: () => fetchAttendanceReportRows(selectedClass),
   });
 
   const handleExport = () => {
@@ -151,6 +96,17 @@ export function AttendanceReports() {
 
   if (isLoading) {
     return <Skeleton sx={{ height: 384, width: '100%' }} />;
+  }
+
+  const readError = classesError ?? reportError;
+  if (readError) {
+    return (
+      <ErrorState
+        error={readError}
+        title="Attendance report unavailable"
+        retry={() => void Promise.all([refetchClasses(), refetchReport()])}
+      />
+    );
   }
 
   return (

@@ -91,15 +91,22 @@ describe('Financial API — Subscription Analytics', () => {
   });
 
   describe('fetchSubscriptionInvoices', () => {
-    it('calls GET /finance/subscription-invoices', async () => {
+    it('calls the authoritative subscription-invoice page', async () => {
       const invoices = [
         { id: 'si1', tenant_id: 't1', amount: 5000, status: 'paid', due_date: '2026-03-01' },
         { id: 'si2', tenant_id: 't2', amount: 7500, status: 'pending', due_date: '2026-04-01' },
       ];
-      mockGet.mockResolvedValue({ data: invoices });
+      mockGet.mockResolvedValue({
+        data: {
+          data: invoices,
+          meta: { total: 2, limit: 100, hasMore: false, nextCursor: null },
+        },
+      });
 
       const result = await fetchSubscriptionInvoices();
-      expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices');
+      expect(mockGet).toHaveBeenCalledWith('/finance/subscription-invoices/page', {
+        params: { limit: 100 },
+      });
       expect(result).toHaveLength(2);
       expect(result[0].status).toBe('paid');
       expect(result[1].status).toBe('pending');
@@ -129,10 +136,17 @@ describe('Financial API — Subscription Analytics', () => {
         { id: 'pi1', tenant_id: 't1', plan_name: 'Pro', status: 'active' },
         { id: 'pi2', tenant_id: 't2', plan_name: 'Starter', status: 'expired' },
       ];
-      mockGet.mockResolvedValue({ data: instances });
+      mockGet.mockResolvedValue({
+        data: {
+          data: instances,
+          meta: { total: 2, page: 1, limit: 100, hasMore: false },
+        },
+      });
 
       const result = await fetchAllPlanInstances();
-      expect(mockGet).toHaveBeenCalledWith('/finance/plan-instances');
+      expect(mockGet).toHaveBeenCalledWith('/finance/platform/plan-instances', {
+        params: { page: 1, limit: 100 },
+      });
       expect(result).toHaveLength(2);
       expect(result[0].plan_name).toBe('Pro');
       expect(result[1].status).toBe('expired');
@@ -145,19 +159,57 @@ describe('Financial API — Subscription Analytics', () => {
         { id: 't1', name: 'School A', status: 'active', created_at: '2025-01-01' },
         { id: 't2', name: 'School B', status: 'suspended', created_at: '2025-06-01' },
       ];
-      mockGet.mockResolvedValue({ data: tenants });
+      mockGet.mockResolvedValue({
+        data: {
+          data: tenants,
+          meta: { total: 2, page: 1, limit: 100, hasMore: false },
+        },
+      });
 
       const result = await fetchAllTenants();
-      expect(mockGet).toHaveBeenCalledWith('/finance/tenants');
+      expect(mockGet).toHaveBeenCalledWith('/finance/tenants', {
+        params: { page: 1, limit: 100 },
+      });
       expect(result).toHaveLength(2);
       expect(result[0].name).toBe('School A');
       expect(result[1].status).toBe('suspended');
     });
 
     it('returns empty array for no tenants', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({
+        data: {
+          data: [],
+          meta: { total: 0, page: 1, limit: 100, hasMore: false },
+        },
+      });
       const result = await fetchAllTenants();
       expect(result).toEqual([]);
+    });
+
+    it('exhausts every authoritative tenant page for churn denominators', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            data: Array.from({ length: 100 }, (_, index) => ({
+              id: `t-${index}`,
+              name: `Tenant ${index}`,
+            })),
+            meta: { total: 150, page: 1, limit: 100, hasMore: true },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: Array.from({ length: 50 }, (_, index) => ({
+              id: `t-${index + 100}`,
+              name: `Tenant ${index + 100}`,
+            })),
+            meta: { total: 150, page: 2, limit: 100, hasMore: false },
+          },
+        });
+      await expect(fetchAllTenants()).resolves.toHaveLength(150);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/finance/tenants', {
+        params: { page: 2, limit: 100 },
+      });
     });
   });
 });

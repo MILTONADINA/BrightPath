@@ -37,14 +37,18 @@ export class PrincipalApprovalsService {
   /** Count assessments awaiting principal sign-off (pending/submitted/draft). */
   async assessmentsCount(
     tenantId: string,
-    organizationId?: string | null,
+    organizationIds?: readonly string[] | null,
   ): Promise<{ count: number }> {
     if (!tenantId) return { count: 0 };
     const count = await this.prisma.assessments.count({
       where: {
         tenant_id: tenantId,
-        ...(organizationId
-          ? { classes: { is: { organization_id: organizationId } } }
+        ...(organizationIds
+          ? {
+              classes: {
+                is: { organization_id: { in: [...organizationIds] } },
+              },
+            }
           : {}),
         is_published: false,
         status: { in: ['pending', 'submitted'] },
@@ -73,15 +77,19 @@ export class PrincipalApprovalsService {
   /** Count pending staff leave requests for the tenant. */
   async leaveRequestsCount(
     tenantId: string,
-    organizationId?: string | null,
+    organizationIds?: readonly string[] | null,
   ): Promise<{ count: number }> {
     if (!tenantId) return { count: 0 };
     const count = await this.prisma.staff_leave_requests.count({
       where: {
         tenant_id: tenantId,
         status: 'pending',
-        ...(organizationId
-          ? { staff: { is: { organization_id: organizationId } } }
+        ...(organizationIds
+          ? {
+              staff: {
+                is: { organization_id: { in: [...organizationIds] } },
+              },
+            }
           : {}),
       },
     });
@@ -91,13 +99,15 @@ export class PrincipalApprovalsService {
   /** Combined counts used by the dashboard's single-call path. */
   async counts(
     tenantId: string,
-    organizationId?: string | null,
+    organizationIds?: readonly string[] | null,
   ): Promise<PendingApprovalsCounts> {
     if (!tenantId) return { assessments: 0, expenses: 0, leaveRequests: 0 };
     const [assessments, expenses, leaveRequests] = await Promise.all([
-      this.assessmentsCount(tenantId, organizationId),
-      this.expensesCount(tenantId),
-      this.leaveRequestsCount(tenantId, organizationId),
+      this.assessmentsCount(tenantId, organizationIds),
+      organizationIds
+        ? Promise.resolve({ count: 0 })
+        : this.expensesCount(tenantId),
+      this.leaveRequestsCount(tenantId, organizationIds),
     ]);
     return {
       assessments: assessments.count,
@@ -114,7 +124,7 @@ export class PrincipalApprovalsService {
     const scope = await this.callerScope(userId);
     return this.counts(
       scope.tenantId,
-      scope.tenantWide ? null : scope.organizationId,
+      scope.tenantWide ? null : scope.organizationIds,
     );
   }
 
@@ -122,7 +132,7 @@ export class PrincipalApprovalsService {
     const scope = await this.callerScope(userId);
     return this.assessmentsCount(
       scope.tenantId,
-      scope.tenantWide ? null : scope.organizationId,
+      scope.tenantWide ? null : scope.organizationIds,
     );
   }
 
@@ -130,7 +140,7 @@ export class PrincipalApprovalsService {
     const scope = await this.callerScope(userId);
     return this.leaveRequestsCount(
       scope.tenantId,
-      scope.tenantWide ? null : scope.organizationId,
+      scope.tenantWide ? null : scope.organizationIds,
     );
   }
 }

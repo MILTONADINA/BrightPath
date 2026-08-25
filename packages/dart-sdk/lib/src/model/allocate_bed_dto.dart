@@ -16,7 +16,8 @@ part 'allocate_bed_dto.g.dart';
 /// * [bedNumber] - Bed number/label
 /// * [startDate] - Start date of allocation
 @BuiltValue()
-abstract class AllocateBedDto implements Built<AllocateBedDto, AllocateBedDtoBuilder> {
+abstract class AllocateBedDto
+    implements Built<AllocateBedDto, AllocateBedDtoBuilder> {
   /// Student ID
   @BuiltValueField(wireName: r'studentId')
   String get studentId;
@@ -35,16 +36,19 @@ abstract class AllocateBedDto implements Built<AllocateBedDto, AllocateBedDtoBui
 
   AllocateBedDto._();
 
-  factory AllocateBedDto([void updates(AllocateBedDtoBuilder b)]) = _$AllocateBedDto;
+  factory AllocateBedDto([void updates(AllocateBedDtoBuilder b)]) =
+      _$AllocateBedDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AllocateBedDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AllocateBedDto> get serializer => _$AllocateBedDtoSerializer();
+  static Serializer<AllocateBedDto> get serializer =>
+      _$AllocateBedDtoSerializer();
 }
 
-class _$AllocateBedDtoSerializer implements PrimitiveSerializer<AllocateBedDto> {
+class _$AllocateBedDtoSerializer
+    implements PrimitiveSerializer<AllocateBedDto> {
   @override
   final Iterable<Type> types = const [AllocateBedDto, _$AllocateBedDto];
 
@@ -84,7 +88,11 @@ class _$AllocateBedDtoSerializer implements PrimitiveSerializer<AllocateBedDto> 
     AllocateBedDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -100,31 +108,39 @@ class _$AllocateBedDtoSerializer implements PrimitiveSerializer<AllocateBedDto> 
       final value = serializedList[i + 1];
       switch (key) {
         case r'studentId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'roomId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.roomId = valueDes;
           break;
         case r'bedNumber':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.bedNumber = valueDes;
           break;
         case r'startDate':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startDate = valueDes;
           break;
         default:
@@ -155,4 +171,3 @@ class _$AllocateBedDtoSerializer implements PrimitiveSerializer<AllocateBedDto> 
     return result.build();
   }
 }
-

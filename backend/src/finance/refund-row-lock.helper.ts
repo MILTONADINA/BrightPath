@@ -1,6 +1,11 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  paymentOrganizationSql,
+  refundOrganizationWhere,
+} from './finance-organization-scope.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -13,12 +18,15 @@ export async function lockRefundRow(
   tx: Tx,
   id: string,
   tenantId: string,
+  actorScope?: ActorOrganizationScope,
 ): Promise<void> {
   const locked = await tx.$queryRaw<{ id: string }[]>`
-    SELECT id FROM refunds
-    WHERE id = ${id}::uuid
-      AND tenant_id = ${tenantId}::uuid
-    FOR UPDATE`;
+    SELECT r.id FROM refunds r
+    JOIN payments p ON p.id = r.payment_id AND p.tenant_id = r.tenant_id
+    WHERE r.id = ${id}::uuid
+      AND r.tenant_id = ${tenantId}::uuid
+      ${paymentOrganizationSql(actorScope)}
+    FOR UPDATE OF r`;
   if (!locked.length) throw new NotFoundException('Refund not found');
 }
 
@@ -27,11 +35,17 @@ export async function softDeleteRefund(
   prisma: PrismaService,
   id: string,
   tenantId: string,
+  actorScope?: ActorOrganizationScope,
 ) {
   return prisma.$transaction(async (tx) => {
-    await lockRefundRow(tx, id, tenantId);
+    await lockRefundRow(tx, id, tenantId, actorScope);
     const refund = await tx.refunds.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...refundOrganizationWhere(actorScope),
+      },
     });
     if (!refund) throw new NotFoundException('Refund not found');
     if (refund.status === 'processed') {
@@ -39,9 +53,21 @@ export async function softDeleteRefund(
         'Cannot delete a processed refund; issue a reversal instead',
       );
     }
-    return tx.refunds.update({
-      where: { id, tenant_id: tenantId },
+    await tx.refunds.updateMany({
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...refundOrganizationWhere(actorScope),
+      },
       data: { deleted_at: new Date(), updated_at: new Date() },
+    });
+    return tx.refunds.findFirst({
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...refundOrganizationWhere(actorScope),
+      },
     });
   });
 }

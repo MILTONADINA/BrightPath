@@ -1,6 +1,10 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { EncryptionService } from '../common/encryption.service';
+import {
+  PENDING_MIGRATION,
+  requireAppliedSchema,
+} from '../common/pending-schema.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
 export const MEDICAL_FIELD_CODECS = {
@@ -191,19 +195,25 @@ export async function migrateMedicalEncryptionEnvelopes(
   encryption: EncryptionService,
 ) {
   if (!prisma.student_medical_records?.findMany) return;
-  for (;;) {
-    const rows = await prisma.student_medical_records.findMany({
-      where: { encryption_version: { lt: 1 } },
-      orderBy: { id: 'asc' },
-      take: 100,
-    });
-    if (rows.length === 0) return;
-    for (const row of rows) {
-      const encrypted = encryptMedicalRecord(row, encryption);
-      await prisma.student_medical_records.update({
-        where: { id: row.id },
-        data: protectedStorage(encrypted),
-      });
-    }
-  }
+  return requireAppliedSchema(
+    'Medical encryption envelope migration',
+    PENDING_MIGRATION.MEDICAL_ENCRYPTION_ENVELOPES,
+    async () => {
+      for (;;) {
+        const rows = await prisma.student_medical_records.findMany({
+          where: { encryption_version: { lt: 1 } },
+          orderBy: { id: 'asc' },
+          take: 100,
+        });
+        if (rows.length === 0) return;
+        for (const row of rows) {
+          const encrypted = encryptMedicalRecord(row, encryption);
+          await prisma.student_medical_records.update({
+            where: { id: row.id },
+            data: protectedStorage(encrypted),
+          });
+        }
+      }
+    },
+  );
 }

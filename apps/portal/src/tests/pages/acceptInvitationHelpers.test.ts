@@ -6,7 +6,7 @@ const authMocks = vi.hoisted(() => ({
   signInWithPassword: vi.fn(),
 }));
 
-vi.mock("@/integrations/supabase/client", () => ({
+vi.mock("@/lib/auth/supabase-client", () => ({
   supabase: {
     auth: authMocks,
   },

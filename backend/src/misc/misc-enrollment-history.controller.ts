@@ -32,7 +32,12 @@ export class MiscEnrollmentHistoryController {
   constructor(private readonly service: MiscEnrollmentHistoryService) {}
 
   @Post('transfer')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.DEPUTY_PRINCIPAL,
+    UserRole.REGISTRAR,
+  )
   @ApiOperation({ summary: 'Transfer a student to a new class' })
   transfer(
     @Body() dto: TransferEnrollmentDto,
@@ -42,7 +47,12 @@ export class MiscEnrollmentHistoryController {
   }
 
   @Post('repeat')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.DEPUTY_PRINCIPAL,
+    UserRole.REGISTRAR,
+  )
   @ApiOperation({ summary: 'Mark a student as repeating their current class' })
   repeat(
     @Body() dto: RepeatEnrollmentDto,
@@ -52,7 +62,12 @@ export class MiscEnrollmentHistoryController {
   }
 
   @Post('exit')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.DEPUTY_PRINCIPAL)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.DEPUTY_PRINCIPAL,
+    UserRole.REGISTRAR,
+  )
   @ApiOperation({ summary: 'Exit / graduate a student from a class' })
   exit(@Body() dto: ExitEnrollmentDto, @CurrentUser() user: { sub: string }) {
     return this.service.exit(user.sub, dto);
@@ -63,6 +78,7 @@ export class MiscEnrollmentHistoryController {
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
     UserRole.DEPUTY_PRINCIPAL,
+    UserRole.REGISTRAR,
     UserRole.TEACHER,
     UserRole.HOD,
   )
@@ -80,6 +96,7 @@ export class MiscEnrollmentHistoryController {
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
     UserRole.DEPUTY_PRINCIPAL,
+    UserRole.REGISTRAR,
     UserRole.TEACHER,
     UserRole.HOD,
   )
@@ -97,6 +114,7 @@ export class MiscEnrollmentHistoryController {
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
     UserRole.DEPUTY_PRINCIPAL,
+    UserRole.REGISTRAR,
     UserRole.TEACHER,
     UserRole.HOD,
   )

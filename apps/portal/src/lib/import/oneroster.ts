@@ -1,6 +1,6 @@
 /**
  * OneRoster CSV mapping support
- * Maps OneRoster fields to SchoolHub native schema
+ * Maps OneRoster fields to the BrightPath native schema
  */
 
 export interface OneRosterUser {
@@ -35,7 +35,7 @@ export interface OneRosterEnrollment {
 }
 
 /**
- * Map OneRoster user role to SchoolHub app_role
+ * Map OneRoster user role to BrightPath app_role
  */
 export function mapOneRosterRole(role: string): string {
   const roleMap: Record<string, string> = {
@@ -51,7 +51,7 @@ export function mapOneRosterRole(role: string): string {
 }
 
 /**
- * Convert OneRoster user to SchoolHub student format
+ * Convert OneRoster user to BrightPath student format
  */
 export function mapOneRosterUserToStudent(user: OneRosterUser, tenantDay: string): unknown{
   if (user.role.toLowerCase() !== "student") {
@@ -71,7 +71,7 @@ export function mapOneRosterUserToStudent(user: OneRosterUser, tenantDay: string
 }
 
 /**
- * Convert OneRoster user to SchoolHub staff format
+ * Convert OneRoster user to BrightPath staff format
  */
 export function mapOneRosterUserToStaff(user: OneRosterUser, tenantDay: string): unknown{
   const role = mapOneRosterRole(user.role);

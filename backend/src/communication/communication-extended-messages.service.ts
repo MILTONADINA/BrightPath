@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { CommunicationBroadcastDispatchService } from './communication-broadcast-dispatch.service';
@@ -11,7 +7,7 @@ import {
   BroadcastMessageDto,
   ParentToSchoolMessageDto,
 } from './dto/comm-extended-messages.dto';
-import { COMM_ADMIN_ROLES } from './comm-admin.access';
+import { COMM_ADMIN_ROLES, COMM_SENDER_ROLES } from './comm-admin.access';
 import { CommunicationPolicyService } from './communication-policy.service';
 import {
   canonicalAudience,
@@ -22,6 +18,7 @@ import {
 // bursar/deputy principal/nurse and "All Teachers" undeliverable to a
 // class_teacher or hod_tvet — silently, since recipientCount still said "sent".
 import { BROADCAST_AUDIENCE_ROLES } from './comm-audience-roles.helper';
+import { claimParentSchoolMessage } from './communication-parent-message-claim.helper';
 
 /** Extended portal messaging: audience broadcasts + the parent→school channel. */
 @Injectable()
@@ -77,6 +74,7 @@ export class CommunicationExtendedMessagesService {
       message: dto.body,
       recipient_type: mapping.recipient_type,
       filter_ids: mapping.roles,
+      capability_roles: COMM_SENDER_ROLES,
     });
     return {
       message: { id: result.id, status: result.status },
@@ -93,7 +91,12 @@ export class CommunicationExtendedMessagesService {
     await this.policy.assertParentCanMessage(tenantId);
     const student = await this.prisma.students.findFirst({
       where: { id: dto.studentId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true, first_name: true, last_name: true },
+      select: {
+        id: true,
+        organization_id: true,
+        first_name: true,
+        last_name: true,
+      },
     });
     if (!student) {
       throw new ForbiddenException('Student not found in your school');
@@ -114,65 +117,20 @@ export class CommunicationExtendedMessagesService {
         500,
       );
 
-    // Idempotency: dedup a double-submit on a recent (30s) tenant+sender+subject+body match.
-    const existing = await this.prisma.messages.findFirst({
-      where: {
-        tenant_id: tenantId,
-        sender_id: parentId,
-        subject,
-        body: dto.body,
-        sent_at: { gte: new Date(Date.now() - 30_000) },
-      },
-      select: { id: true },
+    const claim = await claimParentSchoolMessage(this.prisma, {
+      tenantId,
+      parentId,
+      organizationId: student.organization_id,
+      subject,
+      body: dto.body,
+      staffRoles: SCHOOL_STAFF_ROLES,
     });
-    if (existing) {
-      return { success: true, messageId: existing.id };
+    if (claim.duplicate) {
+      return { success: true, messageId: claim.messageId };
     }
-
-    const admins = await this.prisma.user_roles.findMany({
-      // INV-TRUTH-004: staff fan-out needs the complete distinct recipient set;
-      // a row cap before de-duplication let duplicate school-role rows consume
-      // the cap and silently dropped staff whose row sorted after it.
-      where: { tenant_id: tenantId, role: { in: SCHOOL_STAFF_ROLES } },
-      select: { user_id: true },
-      distinct: ['user_id'],
-      // prisma-scan-allow-unbounded: complete staff fan-out; DISTINCT returns
-      // one row per recipient after the tenant + finite-role predicate.
-    });
-    const adminIds = [...new Set(admins.map((a) => a.user_id))];
-
-    // R77: a zero-recipient message previously persisted + returned success:true
-    // (silently undelivered). Fail honestly so the parent isn't misled.
-    if (adminIds.length === 0) {
-      throw new BadRequestException(
-        'No school staff are available to receive this message; please contact the school directly.',
-      );
-    }
-
-    const message = await this.prisma.messages.create({
-      data: {
-        tenant_id: tenantId,
-        sender_id: parentId,
-        subject,
-        body: dto.body,
-        sent_at: new Date(),
-        ...(adminIds.length
-          ? {
-              message_recipients: {
-                createMany: {
-                  data: adminIds.map((recipient_id) => ({
-                    recipient_id,
-                    tenant_id: tenantId,
-                  })),
-                },
-              },
-            }
-          : {}),
-      },
-    });
 
     await Promise.allSettled(
-      adminIds.map((userId) =>
+      claim.recipientIds.map((userId) =>
         this.notifications.sendNotification({
           tenantId,
           userId,
@@ -180,11 +138,11 @@ export class CommunicationExtendedMessagesService {
           message: subject,
           type: 'info',
           channels: ['push'],
-          data: { type: 'parent_message', messageId: message.id },
+          data: { type: 'parent_message', messageId: claim.messageId },
         }),
       ),
     );
 
-    return { success: true, messageId: message.id };
+    return { success: true, messageId: claim.messageId };
   }
 }

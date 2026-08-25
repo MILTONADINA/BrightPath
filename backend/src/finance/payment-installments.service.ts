@@ -8,6 +8,8 @@ import {
 } from '../common/complete-read.helper';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { paymentPlanOrganizationWhere } from './finance-organization-scope.helper';
 
 /**
  * INV-TRUTH-004: the portal's Payment Plans tab sums `total_amount` into
@@ -78,15 +80,22 @@ export class PaymentInstallmentsService {
   }
 
   /** Plans for the caller's tenant with their student + installment schedule. */
-  async findDetailedPlans(userId: string): Promise<DetailedPlan[]> {
+  async findDetailedPlans(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+  ): Promise<DetailedPlan[]> {
     const tenantId = await this.tenantOf(userId);
     if (!tenantId) return [];
-    await reconcileCompletedPaymentPlans(this.prisma, tenantId);
+    await reconcileCompletedPaymentPlans(this.prisma, tenantId, actorScope);
     const rows = await readCompleteSet(
       'this tenant’s payment plans',
       (take, cursorId) =>
         this.prisma.payment_plans.findMany({
-          where: { tenant_id: tenantId, deleted_at: null },
+          where: {
+            tenant_id: tenantId,
+            deleted_at: null,
+            ...paymentPlanOrganizationWhere(actorScope),
+          },
           take,
           ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
@@ -143,6 +152,7 @@ export class PaymentInstallmentsService {
     userId: string,
     planId: string,
     installmentId: string,
+    actorScope?: ActorOrganizationScope,
   ): Promise<DetailedInstallment> {
     const tenantId = await this.tenantOf(userId);
     if (!tenantId) {
@@ -154,6 +164,7 @@ export class PaymentInstallmentsService {
       planId,
       installmentId,
       userId,
+      actorScope,
     );
 
     return {

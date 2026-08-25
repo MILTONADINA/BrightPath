@@ -19,9 +19,9 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useInitiateMTNPayment, useMTNPaymentStatus } from "@/hooks/useMTNMobileMoney";
 import { useInvoices } from "@/hooks/useFees";
-import type { Invoice } from "@/types/common";
 import { formatStoredFeeMoney, deriveStoredFeeBalance } from "@/lib/fee-currency";
-import { normalizeExactMoney } from "@/lib/exact-money";
+import { compareExactMoney, normalizeExactMoney } from "@/lib/exact-money";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
 
@@ -32,16 +32,25 @@ export default function MTNMobileMoneyPayments() {
   const [paymentId, setPaymentId] = useState<string | null>(null);
 
   const initiatePayment = useInitiateMTNPayment();
-  const { data: paymentStatus, isLoading: statusLoading } = useMTNPaymentStatus(paymentId);
+  const {
+    data: paymentStatus,
+    isLoading: statusLoading,
+    error: statusError,
+    refetch: refetchStatus,
+  } = useMTNPaymentStatus(paymentId);
 
   // Only invoices with an outstanding balance can be paid. The picker supplies a
   // real invoice UUID (satisfies @IsUUID) and its outstanding balance becomes the
   // `amount` the backend DTO requires (@IsExactMoney, >= 1).
   const { data: invoices } = useInvoices();
-  const payableInvoices = useMemo<Invoice[]>(
+  const payableInvoices = useMemo(
     () =>
-      (Array.isArray(invoices) ? (invoices as Invoice[]) : []).filter(
-        (inv) => (inv.total_amount ?? 0) - (inv.paid_amount ?? 0) > 0 && inv.status !== "cancelled",
+      (Array.isArray(invoices) ? invoices : []).filter(
+        (inv) =>
+          compareExactMoney(
+            deriveStoredFeeBalance(inv.total_amount, inv.paid_amount),
+            "0.00",
+          ) === 1 && inv.status !== "cancelled",
       ),
     [invoices],
   );
@@ -67,6 +76,18 @@ export default function MTNMobileMoneyPayments() {
   };
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { pending: "warning", completed: "success", failed: "destructive" };
+
+  if (paymentId && statusError) {
+    return (
+      <ErrorState
+        error={statusError}
+        title="Payment status unavailable"
+        message="The payment may still be processing. Do not start another charge; retry this status check."
+        retry={() => void refetchStatus()}
+        retryLabel="Retry status"
+      />
+    );
+  }
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -120,7 +141,7 @@ export default function MTNMobileMoneyPayments() {
                 <SelectContent>
                   {payableInvoices.map((inv) => (
                     <SelectItem key={inv.id} value={inv.id}>
-                      {inv.invoice_number} — {formatStoredFeeMoney((inv.total_amount ?? 0) - (inv.paid_amount ?? 0), inv.currency)} outstanding
+                      {inv.invoice_number} — {formatStoredFeeMoney(deriveStoredFeeBalance(inv.total_amount, inv.paid_amount), inv.currency)} outstanding
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -135,7 +156,7 @@ export default function MTNMobileMoneyPayments() {
               <Input value={selectedInvoice ? formatStoredFeeMoney(amount, selectedInvoice.currency) : ""} placeholder="Select an invoice" readOnly disabled />
             </Box>
           </Box>
-          <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !invoiceId || !phoneNumber || !exactAmount || exactAmount === "0.00" || !currency}>
+          <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !!paymentId || !invoiceId || !phoneNumber || !exactAmount || exactAmount === "0.00" || !currency}>
             {initiatePayment.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
             Initiate Payment
           </Button>

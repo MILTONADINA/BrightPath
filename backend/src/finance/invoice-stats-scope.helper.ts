@@ -6,6 +6,7 @@ import {
   emptyInvoiceStats,
   type InvoiceStatsScope,
 } from './invoice-stats.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 function assertOrderedCalendarWindow(scope: InvoiceStatsScope): void {
   for (const [name, day] of [
@@ -31,6 +32,7 @@ export async function getActorScopedInvoiceStats(
   prisma: PrismaService,
   userId: string,
   scope: InvoiceStatsScope = {},
+  actorScope?: ActorOrganizationScope,
 ) {
   assertOrderedCalendarWindow(scope);
   const user = await prisma.profiles.findUnique({
@@ -44,7 +46,8 @@ export async function getActorScopedInvoiceStats(
       user.tenant_id,
       scope.organizationId,
       userId,
+      ['admin', 'finance', 'platform_admin'],
     );
   }
-  return computeInvoiceStats(prisma, user.tenant_id, scope);
+  return computeInvoiceStats(prisma, user.tenant_id, scope, actorScope);
 }

@@ -1,3 +1,5 @@
+import { type ProviderInteger, providerInteger } from "./exact-money.ts";
+
 // INV-MONEY-004 — "Provider unit rules apply to the provider amount only".
 //
 // A mobile-money provider's minor-unit rule constrains the amount handed to
@@ -26,8 +28,11 @@
  * 2^53-1 (where a "whole" number is no longer exactly representable); `> 0`
  * rejects zero and negatives, which are never a payable outstanding balance.
  */
-export function isWholeUnitProviderAmount(amount: number): boolean {
-  return Number.isSafeInteger(amount) && amount > 0;
+export function isWholeUnitProviderAmount(
+  value: unknown,
+): value is ProviderInteger {
+  const integer = providerInteger(value);
+  return integer !== null && integer > 0;
 }
 
 export interface WholeUnitAmountRejection {
@@ -44,11 +49,11 @@ export interface WholeUnitAmountRejection {
  * `WHOLE_UGX_REQUIRED`, …) instead of inventing a per-function string.
  */
 export function wholeUnitAmountRejection(
-  amount: number,
+  value: unknown,
   settlementCurrency: string,
   providerLabel: string,
 ): WholeUnitAmountRejection | null {
-  if (isWholeUnitProviderAmount(amount)) return null;
+  if (isWholeUnitProviderAmount(value)) return null;
   const currency = settlementCurrency.trim().toUpperCase();
   return {
     error:

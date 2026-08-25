@@ -3,6 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from '../finance/invoice-status';
 import { sameCurrencyWhere } from '../finance/reconciliation-currency';
 import { resolveTenantCurrency } from './financial-currency.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationWhere } from '../finance/finance-organization-scope.helper';
 
 /**
  * DB-side fee statistics in the tenant's configured currency.
@@ -16,6 +18,7 @@ import { resolveTenantCurrency } from './financial-currency.helper';
 export async function feeStatsForTenant(
   prisma: PrismaService,
   tenantId: string,
+  scope?: ActorOrganizationScope,
 ) {
   const currency = await resolveTenantCurrency(prisma, tenantId);
   const realStatuses: string[] = [...OUTSTANDING_INVOICE_STATUSES, 'paid'];
@@ -24,6 +27,7 @@ export async function feeStatsForTenant(
     status: { in: realStatuses },
     deleted_at: null,
     ...sameCurrencyWhere(currency),
+    ...invoiceOrganizationWhere(scope),
   };
   // Real obligations only (outstanding + paid); draft/refunded/cancelled excluded so a refunded (total_amount kept, amount_paid=0) or draft can't inflate totals. // prettier-ignore
   const totalInvoiced = await prisma.invoices.aggregate({
@@ -41,6 +45,7 @@ export async function feeStatsForTenant(
       tenant_id: tenantId,
       deleted_at: null,
       ...sameCurrencyWhere(currency),
+      ...invoiceOrganizationWhere(scope),
     },
     _count: { id: true },
   });

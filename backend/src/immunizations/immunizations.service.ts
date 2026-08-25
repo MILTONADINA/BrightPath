@@ -2,13 +2,15 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateImmunizationDto } from './dto/create-immunization.dto';
-import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import {
   findStudentImmunizations,
   findUpcomingImmunizations,
   immunizationResponse,
 } from './immunizations-read.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { assertHealthStudentAccess } from '../health/health-organization-scope.helper';
+import { calculateImmunizationCoverage } from './immunizations-coverage.helper';
 
 /**
  * Student immunization records. Tenant-scoped on every query (caller tenant,
@@ -19,8 +21,17 @@ import {
 export class ImmunizationsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(tenantId: string, dto: CreateImmunizationDto) {
-    await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
+  async create(
+    tenantId: string,
+    dto: CreateImmunizationDto,
+    scope?: ActorOrganizationScope,
+  ) {
+    await assertHealthStudentAccess(
+      this.prisma,
+      tenantId,
+      dto.student_id,
+      scope,
+    );
     const administrationDate = new Date(`${dto.administration_date}T00:00:00Z`);
     const doseNumber = dto.dose_number ?? null;
     // R69 idempotency: immunization_records has no @@unique (migration
@@ -87,12 +98,14 @@ export class ImmunizationsService {
     return immunizationResponse(row);
   }
 
-  findByStudent(
+  async findByStudent(
     tenantId: string,
     studentId: string,
     limit?: number,
     after?: string,
+    scope?: ActorOrganizationScope,
   ) {
+    await assertHealthStudentAccess(this.prisma, tenantId, studentId, scope);
     return findStudentImmunizations(
       this.prisma,
       tenantId,
@@ -102,12 +115,18 @@ export class ImmunizationsService {
     );
   }
 
-  async verify(tenantId: string, id: string) {
+  async verify(tenantId: string, id: string, scope?: ActorOrganizationScope) {
     const found = await this.prisma.immunization_records.findFirst({
       where: { id, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, student_id: true },
     });
     if (!found) throw new NotFoundException(`Immunization ${id} not found`);
+    await assertHealthStudentAccess(
+      this.prisma,
+      tenantId,
+      found.student_id,
+      scope,
+    );
     const row = await this.prisma.immunization_records.update({
       where: { id },
       data: { verified: true, updated_at: new Date() },
@@ -121,6 +140,7 @@ export class ImmunizationsService {
     daysAhead = 30,
     limit?: number,
     after?: string,
+    scope?: ActorOrganizationScope,
   ) {
     // next_dose_date is @db.Date: anchor the window at the tenant-local
     // start-of-day, not server-UTC midnight (`setUTCHours`), which for a UTC+
@@ -135,64 +155,21 @@ export class ImmunizationsService {
       end,
       limit,
       after,
+      scope,
     );
   }
 
   /** Per-vaccine coverage: vaccinated distinct students over total students. */
-  async coverage(tenantId: string, vaccineNames?: string[]) {
-    // Numerator and denominator must span the SAME live-student population.
-    // immunization_records has no Prisma relation to students (scalar
-    // student_id only), so we load the live student ids and use them to both
-    // size the denominator and filter the vaccinated set. Without this, a
-    // vaccinated student who is later soft-deleted leaves the denominator but
-    // keeps inflating the numerator, yielding a nonsensical rate > 100%.
-    const liveStudents = await this.prisma.students.findMany({
-      // prisma-scan-allow-unbounded: a coverage rate must count the FULL live
-      // student population (tenant-scoped, id-only projection) — a take cap
-      // would silently skew the denominator and the rate.
-      where: { tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    const liveIds = new Set(liveStudents.map((s) => s.id));
-    const totalStudents = liveIds.size;
-    const where: Prisma.immunization_recordsWhereInput = {
-      tenant_id: tenantId,
-    };
-    const requested = [
-      ...new Set(
-        (vaccineNames ?? []).map((name) => name.trim()).filter(Boolean),
-      ),
-    ];
-    if (requested.length) where.vaccine_name = { in: requested };
-    const rows = await this.prisma.immunization_records.findMany({
-      // prisma-scan-allow-unbounded: tenant-scoped coverage analytics that must
-      // visit every matching record to count distinct vaccinated students.
-      where,
-      select: { vaccine_name: true, student_id: true },
-    });
-    const byVaccine = new Map<string, Set<string>>(
-      requested.map((name) => [name, new Set<string>()]),
+  coverage(
+    tenantId: string,
+    vaccineNames?: string[],
+    scope?: ActorOrganizationScope,
+  ) {
+    return calculateImmunizationCoverage(
+      this.prisma,
+      tenantId,
+      vaccineNames,
+      scope,
     );
-    for (const r of rows) {
-      if (!liveIds.has(r.student_id)) continue;
-      if (!byVaccine.has(r.vaccine_name))
-        byVaccine.set(r.vaccine_name, new Set());
-      byVaccine.get(r.vaccine_name)!.add(r.student_id);
-    }
-    const result: Record<
-      string,
-      { total: number; vaccinated: number; rate: number }
-    > = {};
-    for (const [vaccine, students] of byVaccine) {
-      const vaccinated = students.size;
-      result[vaccine] = {
-        total: totalStudents,
-        vaccinated,
-        rate: totalStudents
-          ? Math.round((vaccinated / totalStudents) * 100)
-          : 0,
-      };
-    }
-    return result;
   }
 }

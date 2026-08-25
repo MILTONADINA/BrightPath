@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -35,32 +35,36 @@ const mockApiKeys = [
   { id: '1', name: 'Production API Key', key_prefix: 'pk_', is_active: true, expires_at: null },
   { id: '2', name: 'Test API Key', key_prefix: 'tk_', is_active: true, expires_at: null },
 ];
+const unavailableProps = {
+  issuanceAvailable: false,
+  enforcementNotes: ['No endpoint accepts API keys'],
+};
 
 describe('IntegrationsApiKeys — ApiKeysCard', () => {
   it('renders without crashing', () => {
     const { container } = wrap(
-      <ApiKeysCard apiKeys={[]} isLoading={false} isRegenerating={null} onRegenerateKey={vi.fn()} />
+      <ApiKeysCard {...unavailableProps} apiKeys={[]} isLoading={false} isRegenerating={null} onRegenerateKey={vi.fn()} />
     );
     expect(container).toBeTruthy();
   });
 
   it('shows loading spinner when loading', () => {
     const { getByTestId } = wrap(
-      <ApiKeysCard apiKeys={undefined} isLoading={true} isRegenerating={null} onRegenerateKey={vi.fn()} />
+      <ApiKeysCard {...unavailableProps} apiKeys={undefined} isLoading={true} isRegenerating={null} onRegenerateKey={vi.fn()} />
     );
     expect(getByTestId('loadingspinner')).toBeTruthy();
   });
 
   it('shows API Keys heading', () => {
     const { getByText } = wrap(
-      <ApiKeysCard apiKeys={mockApiKeys} isLoading={false} isRegenerating={null} onRegenerateKey={vi.fn()} />
+      <ApiKeysCard {...unavailableProps} apiKeys={mockApiKeys} isLoading={false} isRegenerating={null} onRegenerateKey={vi.fn()} />
     );
     expect(getByText('API Keys')).toBeTruthy();
   });
 
   it('shows Production and Test key rows', () => {
     const { getByText } = wrap(
-      <ApiKeysCard apiKeys={mockApiKeys} isLoading={false} isRegenerating={null} onRegenerateKey={vi.fn()} />
+      <ApiKeysCard {...unavailableProps} apiKeys={mockApiKeys} isLoading={false} isRegenerating={null} onRegenerateKey={vi.fn()} />
     );
     expect(getByText('Production API Key')).toBeTruthy();
     expect(getByText('Test API Key')).toBeTruthy();
@@ -68,8 +72,23 @@ describe('IntegrationsApiKeys — ApiKeysCard', () => {
 
   it('shows Regenerating... when isRegenerating matches', () => {
     const { getAllByText } = wrap(
-      <ApiKeysCard apiKeys={mockApiKeys} isLoading={false} isRegenerating="production" onRegenerateKey={vi.fn()} />
+      <ApiKeysCard apiKeys={mockApiKeys} isLoading={false} isRegenerating="production" issuanceAvailable enforcementNotes={[]} onRegenerateKey={vi.fn()} />
     );
     expect(getAllByText('Regenerating...').length).toBeGreaterThan(0);
+  });
+
+  it('discloses non-enforcement and cannot call regeneration while unavailable', () => {
+    const regenerate = vi.fn();
+    wrap(
+      <ApiKeysCard {...unavailableProps} apiKeys={mockApiKeys} isLoading={false} isRegenerating={null} onRegenerateKey={regenerate} />
+    );
+
+    expect(screen.getByText('API-key authentication is not available')).toBeInTheDocument();
+    const unavailable = screen.getAllByRole('button', { name: 'Unavailable' });
+    expect(unavailable).toHaveLength(2);
+    unavailable.forEach((button) => expect(button).toBeDisabled());
+    fireEvent.click(unavailable[0]);
+    expect(regenerate).not.toHaveBeenCalled();
+    expect(screen.queryByText('Active')).not.toBeInTheDocument();
   });
 });

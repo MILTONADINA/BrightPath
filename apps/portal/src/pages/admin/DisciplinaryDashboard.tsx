@@ -68,28 +68,28 @@ export default function DisciplinaryDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Incidents</CardTitle>
             <ReportProblemIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalIncidents || typedIncidents.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{stats?.totalIncidents ?? typedIncidents.length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active Sanctions</CardTitle>
             <WarningIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats?.activeSanctions || typedSanctions.filter(s => s.status === "active").length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'orange.600' }}>{stats?.activeSanctions ?? typedSanctions.filter(s => s.status === "active").length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pending Hearings</CardTitle>
             <GavelIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{stats?.pendingHearings || typedHearings.filter(h => h.decision === "pending").length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{stats?.pendingHearings ?? typedHearings.filter(h => h.decision === "pending").length}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Sanctions</CardTitle>
             <TimelineIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{typedSanctions.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{stats?.totalSanctions ?? typedSanctions.length}</Box></CardContent>
         </Card>
       </Box>
 
@@ -98,7 +98,7 @@ export default function DisciplinaryDashboard() {
 
         <TabsContent value="incidents">
           <Card>
-            <CardHeader><CardTitle>Incidents</CardTitle><CardDescription>{typedIncidents.length} incidents</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Recent incidents preview</CardTitle><CardDescription>Showing {Math.min(typedIncidents.length, 15)} of {typedIncidents.length}; use Disciplinary Management for the full register</CardDescription></CardHeader>
             <CardContent>
               {typedIncidents.length > 0 ? (
                 <Table>
@@ -122,7 +122,7 @@ export default function DisciplinaryDashboard() {
 
         <TabsContent value="hearings">
           <Card>
-            <CardHeader><CardTitle>Hearings</CardTitle><CardDescription>{typedHearings.length} hearings</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Hearings preview</CardTitle><CardDescription>Showing {Math.min(typedHearings.length, 15)} of {typedHearings.length}; use Disciplinary Management for the full register</CardDescription></CardHeader>
             <CardContent>
               {typedHearings.length > 0 ? (
                 <Table>
@@ -144,7 +144,7 @@ export default function DisciplinaryDashboard() {
 
         <TabsContent value="sanctions">
           <Card>
-            <CardHeader><CardTitle>Sanctions</CardTitle><CardDescription>{typedSanctions.length} sanctions</CardDescription></CardHeader>
+            <CardHeader><CardTitle>Sanctions preview</CardTitle><CardDescription>Showing {Math.min(typedSanctions.length, 15)} of {typedSanctions.length}; use Disciplinary Management for the full register</CardDescription></CardHeader>
             <CardContent>
               {typedSanctions.length > 0 ? (
                 <Table>

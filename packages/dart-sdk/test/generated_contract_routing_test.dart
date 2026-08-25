@@ -2,8 +2,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:brightpath_api/brightpath_api.dart';
-import 'package:built_value/json_object.dart';
+import 'package:built_collection/built_collection.dart';
 import 'package:dio/dio.dart';
+import 'package:one_of/one_of.dart';
 import 'package:test/test.dart';
 
 class _RecordingAdapter implements HttpClientAdapter {
@@ -43,23 +44,30 @@ void main() {
 
   test('recordPayment posts its transaction DTO to FinancialController',
       () async {
-    const payload = {
-      'student_id': '11111111-1111-4111-8111-111111111111',
-      'amount': 1250.5,
-      'payment_method': 'mpesa',
-      'payment_date': '2026-08-15',
-      'transaction_reference': 'TXN-CONTRACT-1',
-    };
+    final payload = RecordPaymentDto(
+      (builder) => builder
+        ..studentId = '11111111-1111-4111-8111-111111111111'
+        ..amount = '1250.50'
+        ..paymentMethod = 'mpesa'
+        ..paymentDate = '2026-08-15'
+        ..transactionReference = 'TXN-CONTRACT-1',
+    );
 
     await sdk.getFinancialApi().financialControllerRecordPayment(
-          jsonObject: JsonObject(payload),
+          recordPaymentDto: payload,
         );
 
     final request = adapter.requests.single;
     expect(request.method, 'POST');
     expect(request.uri.path, '/api/v1/financial/payments');
-    expect(request.data, payload);
-    expect(payload, isNot(contains('receipt_number')));
+    expect(request.data, {
+      'student_id': '11111111-1111-4111-8111-111111111111',
+      'amount': '1250.50',
+      'payment_method': 'mpesa',
+      'payment_date': '2026-08-15',
+      'transaction_reference': 'TXN-CONTRACT-1',
+    });
+    expect(request.data, isNot(contains('receipt_number')));
   });
 
   test('other Financial methods retain their own canonical routes', () async {
@@ -93,44 +101,62 @@ void main() {
 
   test('sync push serializes its required per-table record on the wire',
       () async {
-    const payload = {
-      'id': '66666666-6666-4666-8666-666666666666',
-      'class_id': '77777777-7777-4777-8777-777777777777',
-      'date': '2026-08-15',
-      'status': 'submitted',
-    };
+    final attendance = SyncPushAttendanceDto(
+      (builder) => builder
+        ..id = '66666666-6666-4666-8666-666666666666'
+        ..classId = '77777777-7777-4777-8777-777777777777'
+        ..date = '2026-08-15'
+        ..status = SyncPushAttendanceDtoStatusEnum.submitted,
+    );
+    final payload = SyncRecordControllerSyncRecordCreateRequest(
+      (builder) => builder.oneOf = OneOf.fromValue4<
+        SyncPushAttendanceDto,
+        SyncPushGradeDto,
+        SyncPushClinicVisitDto,
+        SyncPushSecurityRoundDto
+      >(value: attendance),
+    );
 
     await sdk.getSyncApi().syncControllerSyncTable(
           table: 'attendance_records',
-          jsonObject: JsonObject(payload),
+          syncRecordControllerSyncRecordCreateRequest: payload,
         );
 
     final request = adapter.requests.single;
     expect(request.method, 'POST');
     expect(request.uri.path, '/api/v1/sync/attendance_records');
     expect(request.contentType, Headers.jsonContentType);
-    expect(request.data, payload);
+    expect(request.data, {
+      'id': '66666666-6666-4666-8666-666666666666',
+      'class_id': '77777777-7777-4777-8777-777777777777',
+      'date': '2026-08-15',
+      'status': 'submitted',
+    });
   });
 
   test('the existing sync offline-pack route still sends its request body',
       () async {
-    const payload = {
-      'tables': ['attendance_records', 'grades'],
-      'lastSync': '2026-08-14T00:00:00.000Z',
-    };
+    final payload = OfflinePackRequestDto(
+      (builder) => builder
+        ..tables = ListBuilder(['attendance_records', 'grades'])
+        ..since = '2026-08-14T00:00:00.000Z',
+    );
 
     await sdk.getSyncApi().syncOfflineControllerGetOfflinePack(
-          jsonObject: JsonObject(payload),
+          offlinePackRequestDto: payload,
         );
 
     final request = adapter.requests.single;
     expect(request.method, 'POST');
     expect(request.uri.path, '/api/v1/sync/offline-pack');
-    expect(request.data, payload);
+    expect(request.data, {
+      'tables': ['attendance_records', 'grades'],
+      'since': '2026-08-14T00:00:00.000Z',
+    });
   });
 
   test('the separate Finance API payment lookup remains unchanged', () async {
-    await sdk.getFinanceApi().financeControllerFindOnePayment(
+    await sdk.getFinanceApi().financePaymentsControllerFindOnePayment(
           id: '44444444-4444-4444-8444-444444444444',
         );
 

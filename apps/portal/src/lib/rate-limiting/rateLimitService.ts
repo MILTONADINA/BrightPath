@@ -3,7 +3,7 @@
  * Provides client-side rate limiting for various operations
  */
 
-import { supabase } from "@/integrations/supabase/client"; // For auth only
+import { supabase } from "@/lib/auth/supabase-client"; // For auth only
 import { backendApi } from "@/lib/api/backendApi";
 
 export interface RateLimitCheck {

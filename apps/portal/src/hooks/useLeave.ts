@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
+import { fetchAllRows } from '@/lib/api/pagination';
 
 interface ApiError {
     response?: { data?: { message?: string } };
@@ -74,9 +75,9 @@ export function useLeaveRequests(status?: LeaveRequest['status']) {
     return useQuery({
         queryKey: ['leave-requests', status],
         queryFn: async () => {
-            const params = status ? `?status=${status}` : '';
-            const { data } = await backendApi.get<LeaveRequest[]>(`/staff/leave/requests${params}`);
-            const rows = Array.isArray(data) ? data : (((data as unknown) as { data?: LeaveRequest[] })?.data ?? []);
+            const rows = await fetchAllRows<LeaveRequest>((after) => backendApi.get('/staff/leave/requests', {
+                params: { status, limit: 100, after },
+            }), { resource: 'Leave request register' });
             return rows.map(mapLeaveRequest);
         },
     });
@@ -86,8 +87,9 @@ export function useLeaveRequestsByStaff(staffId: string) {
     return useQuery({
         queryKey: ['leave-requests', 'staff', staffId],
         queryFn: async () => {
-            const { data } = await backendApi.get<LeaveRequest[]>(`/staff/leave/requests/staff/${staffId}`);
-            const rows = Array.isArray(data) ? data : (((data as unknown) as { data?: LeaveRequest[] })?.data ?? []);
+            const rows = await fetchAllRows<LeaveRequest>((after) => backendApi.get(`/staff/leave/requests/staff/${staffId}`, {
+                params: { limit: 100, after },
+            }), { resource: 'Staff leave request history' });
             return rows.map(mapLeaveRequest);
         },
         enabled: !!staffId,

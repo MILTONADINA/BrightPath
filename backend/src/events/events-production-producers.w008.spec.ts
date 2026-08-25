@@ -146,6 +146,17 @@ describe('W008 production mutations publish to the SSE stream', () => {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-W008' }),
       },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          class_teacher_id: null,
+          organization_id: 'org-W008',
+        }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: 'org-W008' }]),
+      },
       // R113-37: markBulkAttendance rejects a day that is future on the
       // TENANT's calendar, so it resolves the tenant's IANA zone first. The
       // date below is in the past, so the guard passes.

@@ -1,11 +1,15 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
+import { ForbiddenException } from '@nestjs/common';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceFeeRemindersController } from './finance-fee-reminders.controller';
 import { FinanceFeeRemindersService } from './finance-fee-reminders.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const req = {
+  user: { sub: 'u-1', tenant_id: 'tenant-1' },
+  organizationScope: { tenantWide: true, organizationIds: [] },
+} as RoleScopedRequest;
 
 describe('FinanceFeeRemindersController', () => {
   let controller: FinanceFeeRemindersController;
@@ -61,8 +65,16 @@ describe('FinanceFeeRemindersController', () => {
     expect(svc.stats).toHaveBeenCalledWith('u-1');
   });
 
-  it('falls back to empty sub when JWT has none', async () => {
-    await controller.stats({ user: {} } as unknown as Request);
-    expect(svc.stats).toHaveBeenCalledWith('');
+  it('denies a school-scoped caller before reading tenant-global stats', async () => {
+    expect(() =>
+      controller.stats({
+        user: { sub: 'u-1', tenant_id: 'tenant-1' },
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      } as RoleScopedRequest),
+    ).toThrow(ForbiddenException);
+    expect(svc.stats).not.toHaveBeenCalled();
   });
 });

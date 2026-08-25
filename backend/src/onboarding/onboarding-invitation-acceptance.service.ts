@@ -10,6 +10,7 @@ import { ensureInvitationPublicUser } from './onboarding-invitation-public-user.
 import { recordInvitationAcceptanceAudit } from './onboarding-invitation-audit.helper';
 import { provisionInvitedPrincipal } from './onboarding-principal-invitation.helper';
 import { toInvitationAcceptanceFailure } from './onboarding-invitation-acceptance-failure.helper';
+import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 export interface AuthenticatedUser {
   sub: string;
@@ -55,6 +56,7 @@ export class OnboardingInvitationAcceptanceService {
     try {
       const invitation = await this.prisma.user_invitations_v2.findFirst({
         where: { invitation_token: dto.invitationToken, status: 'pending' },
+        omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,
       });
       if (!invitation)
         return {
@@ -122,9 +124,6 @@ export class OnboardingInvitationAcceptanceService {
 
         const profileData = {
           tenant_id: invitation.tenant_id,
-          // Dual-write during the school_id → organization_id transition
-          // (Q-3). Both columns share the same FK target (organizations.id).
-          school_id: organizationId,
           organization_id: organizationId,
           full_name: invitation.display_name,
           email: invitation.email,
@@ -166,11 +165,6 @@ export class OnboardingInvitationAcceptanceService {
           data: {
             user_id: user.sub,
             tenant_id: invitation.tenant_id,
-            // invitation.school_id is itself an organization_id (the
-            // user_invitations_v2.school_id column also FKs to
-            // organizations(id), pending its own rename — see
-            // docs/CTO_QUALITY_STATE.md). Drop the value into the now
-            // correctly-named user_roles.organization_id field.
             organization_id: organizationId,
             role: acceptedRole,
           },

@@ -14,9 +14,10 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SupabaseGuard } from './supabase.guard';
 import { RolesGuard } from './roles.guard';
 import { Roles, UserRole } from './roles.decorator';
-import { AuthenticatedRequest } from './authenticated-request.interface';
+import type { RoleScopedRequest } from './roles.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { CheckRolePermissionDto } from './dto/check-role-permission.dto';
+import { organizationAuthorityWhere } from './roles-permissions-scope.helper';
 
 const ROLE_PERMISSIONS: Record<string, Record<string, string[]>> = {
   platform_admin: { '*': ['*'] },
@@ -57,7 +58,7 @@ export class RolesPermissionsController {
   @ApiOperation({ summary: 'Check if a user has a specific permission' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async checkPermission(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() data: CheckRolePermissionDto,
   ) {
     // R5-15/R5-16: evaluate the body userId ONLY in the caller's tenant. Prisma
@@ -85,6 +86,7 @@ export class RolesPermissionsController {
         user_id: data.userId,
         OR: [{ tenant_id: tenantId }, { tenant_id: null }],
         role: { in: permittedRoles },
+        ...organizationAuthorityWhere(req.organizationScope),
       },
       select: { id: true },
     });
@@ -100,7 +102,7 @@ export class RolesPermissionsController {
   @ApiOperation({ summary: 'Look up user identity by username (own tenant)' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getIdentityByUsername(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('username') username: string,
   ) {
     // R4-16: validate the raw query param (omitted -> 400, not a 500 from
@@ -115,6 +117,7 @@ export class RolesPermissionsController {
     return this.prisma.profiles.findFirst({
       where: {
         tenant_id: tenantId,
+        ...organizationAuthorityWhere(req.organizationScope),
         OR: [{ email: username.toLowerCase() }, { full_name: username }],
       },
       select: { id: true, email: true, full_name: true, tenant_id: true },
@@ -128,7 +131,7 @@ export class RolesPermissionsController {
   @ApiOperation({ summary: 'Get user identity by user ID (own tenant)' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
   async getIdentity(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('userId', ParseUUIDPipe) userId: string,
   ) {
     // R4-16: scope to the caller's tenant so a cross-tenant id 404s (returns
@@ -136,7 +139,11 @@ export class RolesPermissionsController {
     const tenantId = req.tenantId ?? req.user?.tenant_id;
     if (!tenantId) return null;
     return this.prisma.profiles.findFirst({
-      where: { id: userId, tenant_id: tenantId },
+      where: {
+        id: userId,
+        tenant_id: tenantId,
+        ...organizationAuthorityWhere(req.organizationScope),
+      },
       select: { id: true, email: true, full_name: true, tenant_id: true },
     });
   }

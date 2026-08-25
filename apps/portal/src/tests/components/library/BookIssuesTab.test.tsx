@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,8 +15,9 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
+const fetchLibraryTransactions = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/library', () => ({
-  fetchLibraryTransactions: vi.fn()
+  fetchLibraryTransactions: (...args: unknown[]) => fetchLibraryTransactions(...args),
 }));
 
 vi.mock('@/hooks/useTenantConfig', () => ({
@@ -58,8 +59,28 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('BookIssuesTab', () => {
+  beforeEach(() => {
+    qc.clear();
+    vi.clearAllMocks();
+    fetchLibraryTransactions.mockResolvedValue([]);
+  });
+
   it('renders BookIssuesTab without crashing', () => {
     const { container } = wrap(<BookIssuesTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the backend-projected borrower identity instead of a UUID stand-in', async () => {
+    fetchLibraryTransactions.mockResolvedValueOnce([{
+      id: 'loan-1', transaction_type: 'student', issue_date: '2026-08-01',
+      due_date: '2026-08-15', return_date: null, status: 'overdue',
+      library_books: { id: 'book-1', title: 'Algebra', isbn: '111' },
+      borrower: { id: 'student-uuid', type: 'student', name: 'Ada Obi', identifier: 'ADM-1', email: null, phone: null },
+      student_name: 'Ada Obi', students: { id: 'student-uuid', admission_number: 'ADM-1' },
+    }]);
+    wrap(<BookIssuesTab />);
+    expect(await screen.findByText('Ada Obi')).toBeInTheDocument();
+    expect(screen.getByText('ADM-1')).toBeInTheDocument();
+    expect(screen.queryByText('student-uuid')).toBeNull();
   });
 });

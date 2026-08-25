@@ -4,7 +4,7 @@
  * Matches specification: "Send Reminder" button on invoice detail page
  */
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import CircularProgress from '@mui/material/CircularProgress';
 import MailIcon from '@mui/icons-material/Mail';
 import { Button } from '@/components/ui/button';
@@ -28,7 +28,7 @@ interface SendInvoiceReminderProps {
   invoiceId: string;
   studentId: string;
   invoiceNumber: string;
-  balance: number | string;
+  balance: string;
   currency?: string | null;
 }
 
@@ -43,9 +43,14 @@ export function SendInvoiceReminder({
   const [isSending, setIsSending] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const logicalDispatchKeys = useRef(new Map<string, string>());
 
   const handleSend = async () => {
     setIsSending(true);
+    const logicalRequest = `${invoiceId}:${channel}`;
+    const requestId =
+      logicalDispatchKeys.current.get(logicalRequest) ?? crypto.randomUUID();
+    logicalDispatchKeys.current.set(logicalRequest, requestId);
     try {
       const { data: outcome } = await backendApi.post<{
         success: boolean;
@@ -55,7 +60,7 @@ export function SendInvoiceReminder({
         { channel },
         {
           headers: {
-            'x-idempotency-key': `invoice-reminder:${invoiceId}:${channel}:${crypto.randomUUID()}`,
+            'x-idempotency-key': `invoice-reminder:${invoiceId}:${channel}:${requestId}`,
           },
         }
       );
@@ -70,6 +75,7 @@ export function SendInvoiceReminder({
         description: `Invoice reminder delivered via ${channel.toUpperCase()}.`,
       });
 
+      logicalDispatchKeys.current.delete(logicalRequest);
       setOpen(false);
     } catch (error: unknown) {
       const { prodConsole } = await import('@/lib/production-logger');
@@ -91,7 +97,13 @@ export function SendInvoiceReminder({
         Send Reminder
       </Button>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(nextOpen) => {
+          setOpen(nextOpen);
+          if (!nextOpen) logicalDispatchKeys.current.clear();
+        }}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Send Invoice Reminder</DialogTitle>

@@ -52,9 +52,11 @@ Deno.test("the execute path persists both canonical field groups", async () => {
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
   );
-  assertEquals(source.includes("...importedStudentGuardianFields(row)"), true);
+  assertEquals(source.includes("importedStudentGuardianFields(row)"), true);
+  assertEquals(source.includes("guardian_first_name"), true);
+  assertEquals(source.includes("guardian_phone"), true);
   assertEquals(
-    source.includes("department: importedStaffDepartment(row)"),
+    source.includes("department: importedStaffDepartment(row) ?? undefined"),
     true,
   );
 });

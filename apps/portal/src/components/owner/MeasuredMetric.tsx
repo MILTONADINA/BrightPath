@@ -39,7 +39,7 @@ export function MeasuredMoney({
   amount,
   currency,
 }: {
-  amount?: number | null;
+  amount?: string | null;
   currency?: string | null;
 }) {
   if (amount == null || !currency) return <NotMeasured />;

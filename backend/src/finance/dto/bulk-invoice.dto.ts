@@ -6,12 +6,16 @@ import {
   IsUUID,
   IsDateString,
   ArrayMaxSize,
+  ArrayNotEmpty,
+  ArrayUnique,
 } from 'class-validator';
 
 /** Bulk-generate invoices for many students from a set of fee structures. */
 export class BulkInvoiceDto {
   @ApiProperty({ type: [String] })
   @IsArray()
+  @ArrayNotEmpty()
+  @ArrayUnique()
   @ArrayMaxSize(1000)
   @IsUUID('4', { each: true })
   studentIds!: string[];
@@ -28,6 +32,8 @@ export class BulkInvoiceDto {
 
   @ApiProperty({ type: [String] })
   @IsArray()
+  @ArrayNotEmpty()
+  @ArrayUnique()
   @ArrayMaxSize(100)
   @IsUUID('4', { each: true })
   feeStructureIds!: string[];

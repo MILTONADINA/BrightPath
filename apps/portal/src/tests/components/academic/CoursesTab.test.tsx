@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -28,17 +28,32 @@ vi.mock('lucide-react', async (importOriginal) => {
 
 vi.mock('@/types/database', () => ({}));
 
+const academicWire = vi.hoisted(() => ({
+  coursesError: null as Error | null,
+  programsError: null as Error | null,
+}));
+
 vi.mock('@/hooks/useAcademicData', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
   const mocked: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(mod)) {
     if (typeof val === 'function' && key.startsWith('use')) {
-      const data = key === 'useCourses'
-        ? [{ id: 'c1', tenant_id: 't1', course_code: 'MAT101', course_name: 'Mathematics', credit_hours: 5, level: 2, programs: { id: 'p1', name: 'Primary' } }]
+      const data = key === 'useCoursePage'
+        ? {
+            data: [{ id: 'c1', tenant_id: 't1', course_code: 'MAT101', course_name: 'Mathematics', credit_hours: 5, level: 2, programs: { id: 'p1', name: 'Primary' } }],
+            meta: { total: 101, page: 1, limit: 25, hasMore: true },
+          }
         : key === 'usePrograms'
           ? [{ id: 'p1', name: 'Primary', level: 'primary' }]
           : [];
-      mocked[key] = () => ({ data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true, isError: false, status: 'success', total: 0, count: 0, items: [], results: [], records: [], page: 1, pages: 1, hasNextPage: false });
+      mocked[key] = () => ({
+        data,
+        isLoading: false,
+        error: key === 'useCoursePage' ? academicWire.coursesError : key === 'usePrograms' ? academicWire.programsError : null,
+        mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn(), isSuccess: true,
+        isError: false, status: 'success', total: 0, count: 0, items: [], results: [], records: [],
+        page: 1, pages: 1, hasNextPage: false,
+      });
     } else {
       mocked[key] = val;
     }
@@ -91,5 +106,13 @@ describe('CoursesTab', () => {
     // credit_hours = 5 and level = 2 surface in their columns
     expect(getByText('5')).toBeTruthy();
     expect(getByText('2')).toBeTruthy();
+  });
+
+  it('does not present a failed course read as an empty catalogue', () => {
+    academicWire.coursesError = new Error('courses unavailable');
+    wrap(<CoursesTab />);
+    expect(screen.getByText('Courses unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No Courses')).toBeNull();
+    academicWire.coursesError = null;
   });
 });

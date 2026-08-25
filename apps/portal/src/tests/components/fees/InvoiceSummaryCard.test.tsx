@@ -14,7 +14,12 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
+  formatCurrency: (value: unknown, currency: string) =>
+    `${currency} ${String(value).replace(/\.00$/, '')}`,
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ currency: { code: 'NGN' }, availability: 'ready' }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -40,7 +45,11 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('InvoiceSummaryCard', () => {
   it('renders InvoiceSummaryCard without crashing', () => {
-    const { container } = wrap(<InvoiceSummaryCard />);
+    const { container, getByText } = wrap(
+      <InvoiceSummaryCard totalAmount="1200.00" paidAmount="200.00" invoiceCount={2} overdueCount={1} />,
+    );
     expect(container).toBeTruthy();
+    expect(getByText('NGN 1200')).toBeTruthy();
+    expect(getByText('NGN 1000')).toBeTruthy();
   });
 });

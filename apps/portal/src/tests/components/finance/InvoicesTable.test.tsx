@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -33,6 +33,8 @@ vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 let mockInvoicesData: any[] = [];
+let desktopTableProps: any = null;
+let stripeDialogProps: any = null;
 vi.mock('@/hooks/useFees', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
   const mocked: Record<string, unknown> = {};
@@ -85,17 +87,23 @@ vi.mock('@/components/fees/MpesaPaymentDialog', () => ({
 }));
 
 vi.mock('@/components/fees/StripePaymentDialog', () => ({
-  StripePaymentDialog: ({ children, ...props }: any) => <div data-testid="stripepaymentdialog" {...props}>{children}</div>
+  StripePaymentDialog: (props: any) => {
+    stripeDialogProps = props;
+    return <div data-testid="stripepaymentdialog" />;
+  }
 }));
 
 vi.mock('@/components/finance/InvoicesDesktopTable', () => ({
-  InvoicesDesktopTable: (props: any) => (
-    <div data-testid="InvoicesDesktopTable" data-count={props.invoices?.length ?? 0}>
-      {(props.invoices ?? []).map((i: any) => (
-        <div key={i.id} data-testid={'row-' + i.id}>{i.invoice_number}</div>
-      ))}
-    </div>
-  )
+  InvoicesDesktopTable: (props: any) => {
+    desktopTableProps = props;
+    return (
+      <div data-testid="InvoicesDesktopTable" data-count={props.invoices?.length ?? 0}>
+        {(props.invoices ?? []).map((i: any) => (
+          <div key={i.id} data-testid={'row-' + i.id}>{i.invoice_number}</div>
+        ))}
+      </div>
+    );
+  }
 }));
 
 vi.mock('@/components/finance/InvoiceCard', () => ({
@@ -120,6 +128,8 @@ const makeInvoice = (over: Record<string, unknown> = {}) => ({
 describe('InvoicesTable', () => {
   beforeEach(() => {
     mockInvoicesData = [];
+    desktopTableProps = null;
+    stripeDialogProps = null;
   });
 
   it('renders without crashing', () => {
@@ -164,5 +174,19 @@ describe('InvoicesTable', () => {
     expect(getByTestId('InvoicesDesktopTable').getAttribute('data-count')).toBe('1');
     expect(getByTestId('row-older-101')).toHaveTextContent('INV-OLDER-TAGGED');
     expect(queryByTestId('row-newer-1')).toBeNull();
+  });
+
+  it('derives an exact two-decimal Stripe balance from Decimal strings', () => {
+    mockInvoicesData = [makeInvoice({
+      total_amount: '9352.22',
+      paid_amount: '7479.40',
+      status: 'partial',
+    })];
+    wrap(<InvoicesTable searchQuery="" />);
+
+    act(() => desktopTableProps.onStripePayment(mockInvoicesData[0]));
+
+    expect(stripeDialogProps.balance).toBe('1872.82');
+    expect(stripeDialogProps.balance).not.toBe('1872.8199999999997');
   });
 });

@@ -6,15 +6,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { feeCollectionSeries } from "./fee-collection-series";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function FeeCollectionCard() {
-  const { data: collection, isLoading } = useFeeCollection();
+  const { data: collection, isLoading, error, refetch } = useFeeCollection();
   const { formatCurrency: formatTenantMoney } = useTenantConfig();
   // Label what the BACKEND summed. `formatCurrency(x)` defaults its second
   // argument to KES, so this card read "KSh" for every school on the platform.
   // Fall back to the tenant's own formatter — never a hard-coded unit — when
   // the server names none. Same rule as FinancialAnalytics.tsx.
-  const money = (amount: number, code?: string | null) =>
+  const money = (amount: unknown, code?: string | null) =>
     code ? formatMoneyByCode(amount, code) : formatTenantMoney(amount);
 
   if (isLoading) {
@@ -26,6 +27,17 @@ export function FeeCollectionCard() {
         </CardHeader>
         <CardContent>
           <Skeleton sx={{ height: '300px', width: '100%' }} />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardHeader><CardTitle>Fee Collection Analysis</CardTitle></CardHeader>
+        <CardContent>
+          <ErrorState error={error} title="Fee collection unavailable" retry={() => void refetch()} />
         </CardContent>
       </Card>
     );
@@ -69,8 +81,8 @@ export function FeeCollectionCard() {
         <ResponsiveContainer width="100%" height={240}>
           <BarChart data={chartData}>
             <CartesianGrid strokeDasharray="3 3" stroke="#9CA3AF" />
-            <XAxis dataKey="name" sx={{ fontSize: { sm: '0.75rem' } }} />
-            <YAxis sx={{ fontSize: { sm: '0.75rem' } }} />
+            <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+            <YAxis tick={{ fontSize: 12 }} />
             <Tooltip
               contentStyle={{
                 backgroundColor: "hsl(var(--background))",

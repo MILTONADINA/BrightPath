@@ -5,6 +5,9 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const toastSuccess = vi.fn();
+const authState = vi.hoisted(() => ({
+  profile: { id: 'u1', tenant_id: 't1', school_id: 's1', full_name: 'Test User' } as any,
+}));
 vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(...a), error: vi.fn() } }));
 
 vi.mock('react-router-dom', async () => {
@@ -12,15 +15,13 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: authState.profile, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: authState.profile?.tenant_id, getCurrentTenantId: () => authState.profile?.tenant_id }) }));
 
 vi.mock('@/hooks/useTenantConfig', () => ({
   useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', school_id: 's1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 const fetchOverdueBooksList = vi.fn();
 vi.mock('@/lib/api/library', () => ({
@@ -49,7 +50,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => <button data-testid="button" {...props}>{children}</button>
 }));
 
 import { OverdueBooksTab } from '@/components/library/OverdueBooksTab';
@@ -64,7 +65,29 @@ describe('OverdueBooksTab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     qc.clear();
+    authState.profile = { id: 'u1', tenant_id: 't1', school_id: 's1', full_name: 'Test User' };
     fetchOverdueBooksList.mockResolvedValue([]);
+  });
+
+  it('shows a zero summary only after a successful empty read', async () => {
+    wrap(<OverdueBooksTab />);
+    expect(await screen.findByText('No overdue books found - Great job!')).toBeInTheDocument();
+    expect(screen.getByText('Summary')).toBeInTheDocument();
+    expect(screen.getAllByText('0').length).toBeGreaterThan(0);
+  });
+
+  it('renders a retryable failure instead of congratulating during an outage', async () => {
+    fetchOverdueBooksList.mockRejectedValueOnce(new Error('overdue unavailable'));
+    wrap(<OverdueBooksTab />);
+    expect(await screen.findByText('Failed to load overdue books')).toBeInTheDocument();
+    expect(screen.queryByText(/Great job/)).toBeNull();
+  });
+
+  it('loads for a tenant-scoped legacy profile even when school_id is absent', async () => {
+    authState.profile = { id: 'u1', tenant_id: 't1', full_name: 'Test User' };
+    wrap(<OverdueBooksTab />);
+    await waitFor(() => expect(fetchOverdueBooksList).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('School context unavailable')).toBeNull();
   });
 
   it('renders OverdueBooksTab without crashing', () => {
@@ -84,7 +107,9 @@ describe('OverdueBooksTab', () => {
       {
         id: 'br1', due_date: '2026-05-01', issue_date: '2026-04-01',
         library_books: { id: 'bk1', title: 'Algebra', isbn: '111' },
-        students: null, student_name: 'Jane', days_overdue: 10,
+        students: { id: 'student-uuid', admission_number: 'ADM-1' }, student_name: 'Jane',
+        borrower: { id: 'student-uuid', type: 'student', name: 'Jane Doe', identifier: 'ADM-1', email: 'jane@example.test', phone: '+254700000001' },
+        student_email: 'jane@example.test', student_phone: '+254700000001', days_overdue: 10,
       },
     ]);
     wrap(<OverdueBooksTab />);
@@ -94,5 +119,8 @@ describe('OverdueBooksTab', () => {
     expect(btn).toBeTruthy();
     expect(btn).toHaveAttribute('title', 'Reminders coming soon');
     expect(toastSuccess).not.toHaveBeenCalled();
+    expect(screen.getByText('Jane Doe')).toBeInTheDocument();
+    expect(screen.getByText('ADM-1')).toBeInTheDocument();
+    expect(screen.queryByText('student-uuid')).toBeNull();
   });
 });

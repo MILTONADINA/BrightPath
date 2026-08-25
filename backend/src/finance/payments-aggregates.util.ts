@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { netCompletedPaymentsByMethod } from './net-payment-analytics.helper';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 /**
  * Aggregate/utility payment reads extracted verbatim from PaymentsQueryService
@@ -20,6 +21,7 @@ export async function paymentsByMethod(
   userId: string,
   startDate?: string,
   endDate?: string,
+  actorScope?: ActorOrganizationScope,
 ): Promise<PaymentMethodRollup[]> {
   const user = await prisma.profiles.findUnique({
     where: { id: userId },
@@ -39,6 +41,7 @@ export async function paymentsByMethod(
     currency: await resolveTenantCurrency(prisma, user.tenant_id),
     createdAtGte: dateFilter.gte as Date | undefined,
     createdAtLte: dateFilter.lte as Date | undefined,
+    actorScope,
   });
 
   return payments.map((p) => ({

@@ -82,13 +82,19 @@ import { AxiosError, AxiosHeaders } from 'axios';
 
 /** Build an axios error recognised by `axios.isAxiosError` with the given status. */
 function makeAxiosError(status: number): AxiosError {
-  return new AxiosError('request failed', String(status), undefined, undefined, {
-    status,
-    statusText: '',
-    headers: {},
-    config: { headers: new AxiosHeaders() },
-    data: {},
-  });
+  return new AxiosError(
+    'request failed',
+    String(status),
+    undefined,
+    undefined,
+    {
+      status,
+      statusText: '',
+      headers: {},
+      config: { headers: new AxiosHeaders() },
+      data: {},
+    },
+  );
 }
 const make404 = () => makeAxiosError(404);
 const make500 = () => makeAxiosError(500);
@@ -104,7 +110,15 @@ describe('grades API', () => {
 
   describe('enterGrade', () => {
     it('should POST to /grades/upsert', async () => {
-      const input = { student_id: 's1', subject_id: 'sub1', assessment_id: 'a1', class_id: 'c1', term_id: 't1', marks_obtained: 80, max_marks: 100 };
+      const input = {
+        student_id: 's1',
+        subject_id: 'sub1',
+        assessment_id: 'a1',
+        class_id: 'c1',
+        term_id: 't1',
+        marks_obtained: 80,
+        max_marks: 100,
+      };
       const grade = { id: 'g1', ...input };
       mockPost.mockResolvedValue({ data: grade });
 
@@ -116,7 +130,17 @@ describe('grades API', () => {
 
   describe('bulkEnterGrades', () => {
     it('should POST array to /grades/bulk-upsert', async () => {
-      const grades = [{ student_id: 's1', subject_id: 'sub1', assessment_id: 'a1', class_id: 'c1', term_id: 't1', marks_obtained: 80, max_marks: 100 }];
+      const grades = [
+        {
+          student_id: 's1',
+          subject_id: 'sub1',
+          assessment_id: 'a1',
+          class_id: 'c1',
+          term_id: 't1',
+          marks_obtained: 80,
+          max_marks: 100,
+        },
+      ];
       mockPost.mockResolvedValue({ data: grades });
 
       const result = await bulkEnterGrades(grades);
@@ -143,12 +167,12 @@ describe('grades API', () => {
       expect(mockPost).toHaveBeenNthCalledWith(
         1,
         '/grades/bulk-upsert',
-        grades.slice(0, 100)
+        grades.slice(0, 100),
       );
       expect(mockPost).toHaveBeenNthCalledWith(
         2,
         '/grades/bulk-upsert',
-        grades.slice(100)
+        grades.slice(100),
       );
       expect(result).toHaveLength(101);
       expect(result[100]).toMatchObject({ id: 'g-s101', student_id: 's101' });
@@ -161,14 +185,25 @@ describe('grades API', () => {
       mockPatch.mockResolvedValue({ data: updated });
 
       const result = await updateGrade('g1', { marks_obtained: 90 });
-      expect(mockPatch).toHaveBeenCalledWith('/grades/g1', { marks_obtained: 90 });
+      expect(mockPatch).toHaveBeenCalledWith('/grades/g1', {
+        marks_obtained: 90,
+      });
       expect(result).toEqual(updated);
     });
   });
 
   describe('upsertGrade', () => {
     it('should POST to /grades/upsert with tenant_id', async () => {
-      const input = { student_id: 's1', subject_id: 'sub1', assessment_id: 'a1', class_id: 'c1', term_id: 't1', marks_obtained: 80, max_marks: 100, tenant_id: 'ten1' };
+      const input = {
+        student_id: 's1',
+        subject_id: 'sub1',
+        assessment_id: 'a1',
+        class_id: 'c1',
+        term_id: 't1',
+        marks_obtained: 80,
+        max_marks: 100,
+        tenant_id: 'ten1',
+      };
       mockPost.mockResolvedValue({ data: { id: 'g1' } });
 
       await upsertGrade(input);
@@ -178,7 +213,18 @@ describe('grades API', () => {
 
   describe('bulkUpsertGrades', () => {
     it('should POST to /grades/bulk-upsert with tenant_id', async () => {
-      const grades = [{ student_id: 's1', subject_id: 'sub1', assessment_id: 'a1', class_id: 'c1', term_id: 't1', marks_obtained: 80, max_marks: 100, tenant_id: 'ten1' }];
+      const grades = [
+        {
+          student_id: 's1',
+          subject_id: 'sub1',
+          assessment_id: 'a1',
+          class_id: 'c1',
+          term_id: 't1',
+          marks_obtained: 80,
+          max_marks: 100,
+          tenant_id: 'ten1',
+        },
+      ];
       mockPost.mockResolvedValue({ data: grades });
 
       await bulkUpsertGrades(grades);
@@ -206,7 +252,7 @@ describe('grades API', () => {
       expect(mockPost.mock.calls[0][1]).toHaveLength(100);
       expect(mockPost.mock.calls[1][1]).toEqual([grades[100]]);
       expect(result.map(({ id }) => id)).toEqual(
-        grades.map(({ student_id }) => `g-${student_id}`)
+        grades.map(({ student_id }) => `g-${student_id}`),
       );
     });
   });
@@ -237,19 +283,34 @@ describe('grades API', () => {
   describe('fetchStudentGrades', () => {
     it('should GET with params and flatten subject data', async () => {
       const raw = [
-        { id: 'g1', subject_id: 'sub1', subjects: { id: 'sub1', name: 'Math', code: 'MTH', category: 'Science' }, marks_obtained: 80, max_marks: 100 },
+        {
+          id: 'g1',
+          subject_id: 'sub1',
+          subjects: {
+            id: 'sub1',
+            name: 'Math',
+            code: 'MTH',
+            category: 'Science',
+          },
+          marks_obtained: 80,
+          max_marks: 100,
+        },
       ];
       mockGet.mockResolvedValue({ data: raw });
 
       const result = await fetchStudentGrades('s1', 't1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { termId: 't1', limit: 100 } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', {
+        params: { termId: 't1', limit: 100 },
+      });
       expect(result[0].name).toBe('Math');
       expect(result[0].code).toBe('MTH');
       expect(result[0].category).toBe('Science');
     });
 
     it('should handle missing subjects with fallback', async () => {
-      const raw = [{ id: 'g1', subject_id: 'sub1', marks_obtained: 80, max_marks: 100 }];
+      const raw = [
+        { id: 'g1', subject_id: 'sub1', marks_obtained: 80, max_marks: 100 },
+      ];
       mockGet.mockResolvedValue({ data: raw });
 
       const result = await fetchStudentGrades('s1', 't1');
@@ -263,14 +324,25 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchClassGrades('c1', 'sub1', 'a1');
-      expect(mockGet).toHaveBeenCalledWith('/grades', { params: { classId: 'c1', subjectId: 'sub1', assessmentId: 'a1' } });
+      expect(mockGet).toHaveBeenCalledWith('/grades', {
+        params: {
+          classId: 'c1',
+          subjectId: 'sub1',
+          assessmentId: 'a1',
+          page: 1,
+          limit: 100,
+        },
+      });
     });
 
     it('should unwrap a paginated { data, meta } envelope to the inner array', async () => {
       // Backend GET /grades paginates; backendApi unwraps only the outer
       // {success,data}, so response.data is the inner { data, meta } page.
       mockGet.mockResolvedValue({
-        data: { data: [{ id: 'g1' }, { id: 'g2' }], meta: { total: 2, page: 1, limit: 25, hasMore: false } },
+        data: {
+          data: [{ id: 'g1' }, { id: 'g2' }],
+          meta: { total: 2, page: 1, limit: 25, hasMore: false },
+        },
       });
 
       const result = await fetchClassGrades('c1', 'sub1', 'a1');
@@ -285,6 +357,39 @@ describe('grades API', () => {
       const result = await fetchClassGrades('c1', 'sub1', 'a1');
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('g1');
+    });
+
+    it('walks every authoritative page before returning the class grade roster', async () => {
+      const first = Array.from({ length: 100 }, (_, index) => ({
+        id: `g-${index}`,
+      }));
+      mockGet
+        .mockResolvedValueOnce({
+          data: {
+            data: first,
+            meta: { total: 101, page: 1, limit: 100, hasMore: true },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: {
+            data: [{ id: 'g-tail' }],
+            meta: { total: 101, page: 2, limit: 100, hasMore: false },
+          },
+        });
+
+      const result = await fetchClassGrades('c1', 'sub1', 'a1');
+
+      expect(result).toHaveLength(101);
+      expect(result.at(-1)?.id).toBe('g-tail');
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/grades', {
+        params: {
+          classId: 'c1',
+          subjectId: 'sub1',
+          assessmentId: 'a1',
+          page: 2,
+          limit: 100,
+        },
+      });
     });
   });
 
@@ -304,7 +409,9 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: stats });
 
       const result = await getGradeStatistics('c1', 'sub1', 'a1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/statistics', { params: { classId: 'c1', subjectId: 'sub1', assessmentId: 'a1' } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/statistics', {
+        params: { classId: 'c1', subjectId: 'sub1', assessmentId: 'a1' },
+      });
       expect(result).toEqual(stats);
     });
   });
@@ -315,7 +422,13 @@ describe('grades API', () => {
 
   describe('createAssessment', () => {
     it('should POST to /assessments', async () => {
-      const input = { name: 'Midterm', type: 'exam' as const, weight: 30, max_marks: 100, status: 'draft' as const };
+      const input = {
+        name: 'Midterm',
+        type: 'exam' as const,
+        weight: 30,
+        max_marks: 100,
+        status: 'draft' as const,
+      };
       mockPost.mockResolvedValue({ data: { id: 'a1', ...input } });
 
       const result = await createAssessment(input);
@@ -329,14 +442,39 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchAssessments('t1');
-      expect(mockGet).toHaveBeenCalledWith('/assessments', { params: { termId: 't1' } });
+      expect(mockGet).toHaveBeenCalledWith('/assessments', {
+        params: { termId: 't1', limit: 100 },
+      });
     });
 
     it('should GET /assessments without termId', async () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchAssessments();
-      expect(mockGet).toHaveBeenCalledWith('/assessments', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/assessments', {
+        params: { limit: 100 },
+      });
+    });
+
+    it('follows the authoritative cursor so assessment 101 is retained', async () => {
+      const first = Array.from({ length: 100 }, (_, index) => ({
+        id: `a${index}`,
+      }));
+      mockGet
+        .mockResolvedValueOnce({
+          data: { data: first, meta: { hasMore: true, nextCursor: 'a99' } },
+        })
+        .mockResolvedValueOnce({
+          data: { data: [{ id: 'a100' }], meta: { hasMore: false } },
+        });
+
+      const result = await fetchAssessments();
+
+      expect(result).toHaveLength(101);
+      expect(result.at(-1)).toMatchObject({ id: 'a100' });
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/assessments', {
+        params: { limit: 100, after: 'a99' },
+      });
     });
   });
 
@@ -355,7 +493,9 @@ describe('grades API', () => {
       mockPatch.mockResolvedValue({ data: { id: 'a1', name: 'Updated' } });
 
       const result = await updateAssessment('a1', { name: 'Updated' });
-      expect(mockPatch).toHaveBeenCalledWith('/assessments/a1', { name: 'Updated' });
+      expect(mockPatch).toHaveBeenCalledWith('/assessments/a1', {
+        name: 'Updated',
+      });
       expect(result.name).toBe('Updated');
     });
   });
@@ -365,7 +505,9 @@ describe('grades API', () => {
       mockPatch.mockResolvedValue({ data: { id: 'a1', status: 'published' } });
 
       const result = await updateAssessmentStatus('a1', 'published');
-      expect(mockPatch).toHaveBeenCalledWith('/assessments/a1/status', { status: 'published' });
+      expect(mockPatch).toHaveBeenCalledWith('/assessments/a1/status', {
+        status: 'published',
+      });
       expect(result.status).toBe('published');
     });
   });
@@ -400,7 +542,10 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: blob });
 
       const result = await generateReportCard('s1', 't1');
-      expect(mockGet).toHaveBeenCalledWith('/report-cards/student/s1', { params: { termId: 't1' }, responseType: 'blob' });
+      expect(mockGet).toHaveBeenCalledWith('/report-cards/student/s1', {
+        params: { termId: 't1' },
+        responseType: 'blob',
+      });
       expect(result).toBe(blob);
     });
   });
@@ -411,7 +556,9 @@ describe('grades API', () => {
 
   describe('setupGradingSystems', () => {
     it('should POST to /grades/grading-systems', async () => {
-      const input = { grading_systems: [{ system_type: 'percentage' as const }] };
+      const input = {
+        grading_systems: [{ system_type: 'percentage' as const }],
+      };
       mockPost.mockResolvedValue({ data: { success: true } });
 
       await setupGradingSystems(input);
@@ -426,8 +573,26 @@ describe('grades API', () => {
   describe('bulkUpdateGrades', () => {
     it('should POST a bare array to /grades/bulk-upsert and derive counts from the returned array', async () => {
       const updates = [
-        { tenant_id: 'ten1', student_id: 's1', subject_id: 'sub1', assessment_id: 'a1', term_id: 't1', class_id: 'c1', marks_obtained: 90, max_marks: 100 },
-        { tenant_id: 'ten1', student_id: 's2', subject_id: 'sub1', assessment_id: 'a1', term_id: 't1', class_id: 'c1', marks_obtained: 80, max_marks: 100 },
+        {
+          tenant_id: 'ten1',
+          student_id: 's1',
+          subject_id: 'sub1',
+          assessment_id: 'a1',
+          term_id: 't1',
+          class_id: 'c1',
+          marks_obtained: 90,
+          max_marks: 100,
+        },
+        {
+          tenant_id: 'ten1',
+          student_id: 's2',
+          subject_id: 'sub1',
+          assessment_id: 'a1',
+          term_id: 't1',
+          class_id: 'c1',
+          marks_obtained: 80,
+          max_marks: 100,
+        },
       ];
       // bulk-upsert returns the BARE ARRAY of upserted rows (no { updates } wrapper)
       mockPost.mockResolvedValue({ data: [{ id: 'g1' }, { id: 'g2' }] });
@@ -450,7 +615,9 @@ describe('grades API', () => {
       }));
       mockPost
         .mockResolvedValueOnce({
-          data: updates.slice(0, 99).map((update) => ({ id: `g-${update.student_id}` })),
+          data: updates
+            .slice(0, 99)
+            .map((update) => ({ id: `g-${update.student_id}` })),
         })
         .mockResolvedValueOnce({ data: [{ id: 'g-s101' }] });
 
@@ -459,12 +626,12 @@ describe('grades API', () => {
       expect(mockPost).toHaveBeenNthCalledWith(
         1,
         '/grades/bulk-upsert',
-        updates.slice(0, 100)
+        updates.slice(0, 100),
       );
       expect(mockPost).toHaveBeenNthCalledWith(
         2,
         '/grades/bulk-upsert',
-        updates.slice(100)
+        updates.slice(100),
       );
       expect(result).toEqual({ success: 100, failed: 1 });
     });
@@ -500,11 +667,18 @@ describe('grades API', () => {
 
   describe('fetchStudentAcademicPerformance', () => {
     it('should GET /grades/students/:id/performance', async () => {
-      const perf = { average: 85, averageGrade: 'A', totalSubjects: 8, passedSubjects: 8 };
+      const perf = {
+        average: 85,
+        averageGrade: 'A',
+        totalSubjects: 8,
+        passedSubjects: 8,
+      };
       mockGet.mockResolvedValue({ data: perf });
 
       const result = await fetchStudentAcademicPerformance('s1', 't1', 'ten1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/performance', { params: { termId: 't1' } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/performance', {
+        params: { termId: 't1' },
+      });
       expect(result).toEqual(perf);
     });
 
@@ -512,28 +686,35 @@ describe('grades API', () => {
       mockGet.mockRejectedValue(make404());
 
       const result = await fetchStudentAcademicPerformance('s1', 't1', 'ten1');
-      expect(result).toEqual({ average: 0, averageGrade: '-', totalSubjects: 0, passedSubjects: 0 });
+      expect(result).toEqual({
+        average: 0,
+        averageGrade: '-',
+        totalSubjects: 0,
+        passedSubjects: 0,
+      });
     });
 
     it('should re-throw non-404 errors', async () => {
       mockGet.mockRejectedValue(make500());
-      await expect(fetchStudentAcademicPerformance('s1', 't1', 'ten1')).rejects.toBeDefined();
+      await expect(
+        fetchStudentAcademicPerformance('s1', 't1', 'ten1'),
+      ).rejects.toBeDefined();
     });
   });
 
   describe('fetchStudentGPARecords', () => {
-    it('should GET /grades/students/:id/gpa', async () => {
+    it('should GET the authenticated student GPA route', async () => {
       mockGet.mockResolvedValue({ data: [{ id: 'r1', gpa: 3.5 }] });
 
-      const result = await fetchStudentGPARecords('u1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/students/u1/gpa');
+      const result = await fetchStudentGPARecords();
+      expect(mockGet).toHaveBeenCalledWith('/grades/me/gpa');
       expect(result).toHaveLength(1);
     });
 
     it('should return [] when the backend responds 404', async () => {
       mockGet.mockRejectedValue(make404());
 
-      const result = await fetchStudentGPARecords('u1');
+      const result = await fetchStudentGPARecords();
       expect(result).toEqual([]);
     });
   });
@@ -554,17 +735,25 @@ describe('grades API', () => {
 
   describe('fetchAssessmentGradeStats', () => {
     it('should GET with default passingMarks', async () => {
-      mockGet.mockResolvedValue({ data: { total_students: 30, pass_rate: 80 } });
+      mockGet.mockResolvedValue({
+        data: { total_students: 30, pass_rate: 80 },
+      });
 
       await fetchAssessmentGradeStats('a1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/assessments/a1/statistics', { params: { passingMarks: 0 } });
+      expect(mockGet).toHaveBeenCalledWith(
+        '/grades/assessments/a1/statistics',
+        { params: { passingMarks: 0 } },
+      );
     });
 
     it('should GET with custom passingMarks', async () => {
       mockGet.mockResolvedValue({ data: { total_students: 30 } });
 
       await fetchAssessmentGradeStats('a1', 50);
-      expect(mockGet).toHaveBeenCalledWith('/grades/assessments/a1/statistics', { params: { passingMarks: 50 } });
+      expect(mockGet).toHaveBeenCalledWith(
+        '/grades/assessments/a1/statistics',
+        { params: { passingMarks: 50 } },
+      );
     });
   });
 
@@ -577,7 +766,9 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: [{ id: 'e1', status: 'enrolled' }] });
 
       const result = await fetchStudentEnrollments('ten1', 's1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/enrollments', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/enrollments', {
+        params: undefined,
+      });
       expect(result[0].status).toBe('enrolled');
     });
 
@@ -585,7 +776,9 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchStudentEnrollments('ten1', 's1', 't1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/enrollments', { params: { termId: 't1' } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/enrollments', {
+        params: { termId: 't1' },
+      });
     });
 
     it('should return [] when the backend responds 404', async () => {
@@ -601,7 +794,10 @@ describe('grades API', () => {
       mockPost.mockResolvedValue({ data: { id: 'e1' } });
 
       await createCourseEnrollment('s1', 'course1', 't1');
-      expect(mockPost).toHaveBeenCalledWith('/grades/students/s1/enrollments', { courseId: 'course1', termId: 't1' });
+      expect(mockPost).toHaveBeenCalledWith('/grades/students/s1/enrollments', {
+        courseId: 'course1',
+        termId: 't1',
+      });
     });
   });
 
@@ -610,7 +806,10 @@ describe('grades API', () => {
       mockPatch.mockResolvedValue({ data: { id: 'e1', grade: 'A' } });
 
       const result = await updateEnrollmentGrade('e1', 'A', 4.0);
-      expect(mockPatch).toHaveBeenCalledWith('/grades/enrollments/e1', { grade: 'A', gradePoints: 4.0 });
+      expect(mockPatch).toHaveBeenCalledWith('/grades/enrollments/e1', {
+        grade: 'A',
+        gradePoints: 4.0,
+      });
       expect(result.grade).toBe('A');
     });
   });
@@ -621,7 +820,9 @@ describe('grades API', () => {
 
   describe('fetchStudentGPA', () => {
     it('should GET /grades/students/:id/gpa/current using the studentId in the path (not the tenant id)', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'g1', gpa_type: 'cumulative', gpa: 3.5 }] });
+      mockGet.mockResolvedValue({
+        data: [{ id: 'g1', gpa_type: 'cumulative', gpa: 3.5 }],
+      });
 
       const result = await fetchStudentGPA('ten1', 's1');
       expect(mockGet).toHaveBeenCalledWith('/grades/students/s1/gpa/current');
@@ -641,10 +842,13 @@ describe('grades API', () => {
       mockPost.mockResolvedValue({ data: { cumulative_gpa: 3.6 } });
 
       const result = await calculateStudentGPA('s1', 't1');
-      expect(mockPost).toHaveBeenCalledWith('/grades/students/s1/gpa/calculate', {
-        termId: 't1',
-        gpaType: 'cumulative',
-      });
+      expect(mockPost).toHaveBeenCalledWith(
+        '/grades/students/s1/gpa/calculate',
+        {
+          termId: 't1',
+          gpaType: 'cumulative',
+        },
+      );
       expect(result.cumulative_gpa).toBe(3.6);
     });
 
@@ -652,10 +856,13 @@ describe('grades API', () => {
       mockPost.mockResolvedValue({ data: { cumulative_gpa: 3.6 } });
 
       await calculateStudentGPA('s1', 't1', 'term');
-      expect(mockPost).toHaveBeenCalledWith('/grades/students/s1/gpa/calculate', {
-        termId: 't1',
-        gpaType: 'term',
-      });
+      expect(mockPost).toHaveBeenCalledWith(
+        '/grades/students/s1/gpa/calculate',
+        {
+          termId: 't1',
+          gpaType: 'term',
+        },
+      );
     });
   });
 
@@ -668,14 +875,18 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchTranscriptRequests('s1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/transcripts/requests', { params: { studentId: 's1' } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/transcripts/requests', {
+        params: { studentId: 's1' },
+      });
     });
 
     it('should GET without studentId', async () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchTranscriptRequests();
-      expect(mockGet).toHaveBeenCalledWith('/grades/transcripts/requests', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/grades/transcripts/requests', {
+        params: undefined,
+      });
     });
   });
 
@@ -689,7 +900,10 @@ describe('grades API', () => {
         delivery_method: 'email' as const,
       };
       const result = await createTranscriptRequest(request);
-      expect(mockPost).toHaveBeenCalledWith('/grades/transcripts/requests', request);
+      expect(mockPost).toHaveBeenCalledWith(
+        '/grades/transcripts/requests',
+        request,
+      );
       expect(result.status).toBe('pending');
     });
   });
@@ -698,8 +912,14 @@ describe('grades API', () => {
     it('should PATCH /grades/transcripts/requests/:id', async () => {
       mockPatch.mockResolvedValue({ data: { id: 'tr1', status: 'ready' } });
 
-      const result = await updateTranscriptStatus('tr1', { status: 'ready', fee_paid: true });
-      expect(mockPatch).toHaveBeenCalledWith('/grades/transcripts/requests/tr1', { status: 'ready', fee_paid: true });
+      const result = await updateTranscriptStatus('tr1', {
+        status: 'ready',
+        fee_paid: true,
+      });
+      expect(mockPatch).toHaveBeenCalledWith(
+        '/grades/transcripts/requests/tr1',
+        { status: 'ready', fee_paid: true },
+      );
       expect(result.status).toBe('ready');
     });
   });
@@ -713,14 +933,18 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchProgramRequirements('p1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/programs/requirements', { params: { programId: 'p1' } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/programs/requirements', {
+        params: { programId: 'p1' },
+      });
     });
 
     it('should GET without programId', async () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchProgramRequirements();
-      expect(mockGet).toHaveBeenCalledWith('/grades/programs/requirements', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/grades/programs/requirements', {
+        params: undefined,
+      });
     });
   });
 
@@ -758,7 +982,10 @@ describe('grades API', () => {
       mockPost.mockResolvedValue({});
 
       await verifyAssessmentAsHOD('a1', true, 'Looks good');
-      expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/verify-hod', { approved: true, notes: 'Looks good' });
+      expect(mockPost).toHaveBeenCalledWith(
+        '/grades/assessments/a1/verify-hod',
+        { approved: true, notes: 'Looks good' },
+      );
     });
   });
 
@@ -767,7 +994,10 @@ describe('grades API', () => {
       mockPost.mockResolvedValue({});
 
       await verifyAssessmentAsExamOfficer('a1', false, 'Needs review');
-      expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/verify-exam-officer', { approved: false, notes: 'Needs review' });
+      expect(mockPost).toHaveBeenCalledWith(
+        '/grades/assessments/a1/verify-exam-officer',
+        { approved: false, notes: 'Needs review' },
+      );
     });
   });
 
@@ -785,7 +1015,9 @@ describe('grades API', () => {
       mockPost.mockResolvedValue({});
 
       await rejectAssessment('a1', 'Invalid marks');
-      expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/reject', { reason: 'Invalid marks' });
+      expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/reject', {
+        reason: 'Invalid marks',
+      });
     });
   });
 
@@ -798,7 +1030,9 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchMeanScores('c1', 't1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/mean-scores', { params: { classId: 'c1', termId: 't1' } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/mean-scores', {
+        params: { classId: 'c1', termId: 't1' },
+      });
     });
   });
 
@@ -807,7 +1041,10 @@ describe('grades API', () => {
       mockPost.mockResolvedValue({ data: [] });
 
       await computeMeanScoresRPC('c1', 't1');
-      expect(mockPost).toHaveBeenCalledWith('/grades/mean-scores/compute', { classId: 'c1', termId: 't1' });
+      expect(mockPost).toHaveBeenCalledWith('/grades/mean-scores/compute', {
+        classId: 'c1',
+        termId: 't1',
+      });
     });
   });
 
@@ -816,14 +1053,18 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchAssessmentCoverage('c1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/assessment-coverage', { params: { classId: 'c1' } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/assessment-coverage', {
+        params: { classId: 'c1' },
+      });
     });
 
     it('should GET without classId', async () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchAssessmentCoverage();
-      expect(mockGet).toHaveBeenCalledWith('/grades/assessment-coverage', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/grades/assessment-coverage', {
+        params: undefined,
+      });
     });
   });
 
@@ -836,14 +1077,40 @@ describe('grades API', () => {
       mockPost.mockResolvedValue({ data: { success: true } });
 
       const scale = [
-        { grade: 'A', min_score: 80, max_score: 100, points: 4, description: 'Excellent', is_active: true },
-        { grade: 'B', min_score: 65, max_score: 79, points: 3, description: 'Good' },
+        {
+          grade: 'A',
+          min_score: 80,
+          max_score: 100,
+          points: 4,
+          description: 'Excellent',
+          is_active: true,
+        },
+        {
+          grade: 'B',
+          min_score: 65,
+          max_score: 79,
+          points: 3,
+          description: 'Good',
+        },
       ];
       await createGradeScaleSnapshot('term1', scale);
       expect(mockPost).toHaveBeenCalledWith('/grades/scale-settings', {
         settings: [
-          { grade: 'A', min_score: 80, max_score: 100, points: 4, description: 'Excellent', is_active: true },
-          { grade: 'B', min_score: 65, max_score: 79, points: 3, description: 'Good' },
+          {
+            grade: 'A',
+            min_score: 80,
+            max_score: 100,
+            points: 4,
+            description: 'Excellent',
+            is_active: true,
+          },
+          {
+            grade: 'B',
+            min_score: 65,
+            max_score: 79,
+            points: 3,
+            description: 'Good',
+          },
         ],
       });
     });
@@ -852,13 +1119,29 @@ describe('grades API', () => {
   describe('fetchGradeScaleSnapshot', () => {
     it('should GET /grading/scale and map bands', async () => {
       mockGet.mockResolvedValue({
-        data: [{ grade: 'A', min_score: 80, max_score: 100, points: 4, description: 'Excellent', is_active: true }],
+        data: [
+          {
+            grade: 'A',
+            min_score: 80,
+            max_score: 100,
+            points: 4,
+            description: 'Excellent',
+            is_active: true,
+          },
+        ],
       });
 
       const result = await fetchGradeScaleSnapshot();
       expect(mockGet).toHaveBeenCalledWith('/grading/scale');
       expect(result).toEqual([
-        { grade: 'A', min_score: 80, max_score: 100, points: 4, description: 'Excellent', is_active: true },
+        {
+          grade: 'A',
+          min_score: 80,
+          max_score: 100,
+          points: 4,
+          description: 'Excellent',
+          is_active: true,
+        },
       ]);
     });
 
@@ -876,10 +1159,14 @@ describe('grades API', () => {
   describe('importGrades', () => {
     it('should POST to /grades/assessments/:id/import', async () => {
       const grades = [{ student_id: 's1', score: 85 }];
-      mockPost.mockResolvedValue({ data: { success: true, imported_count: 1, error_count: 0 } });
+      mockPost.mockResolvedValue({
+        data: { success: true, imported_count: 1, error_count: 0 },
+      });
 
       const result = await importGrades('a1', grades);
-      expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/import', { grades });
+      expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/import', {
+        grades,
+      });
       expect(result.imported_count).toBe(1);
     });
   });
@@ -950,7 +1237,9 @@ describe('grades API', () => {
 
   describe('fetchAssessmentWorkflowStats', () => {
     it('should GET /grades/assessments/workflow-stats', async () => {
-      mockGet.mockResolvedValue({ data: { total: 10, completed: 5, pending: 3, inReview: 2 } });
+      mockGet.mockResolvedValue({
+        data: { total: 10, completed: 5, pending: 3, inReview: 2 },
+      });
 
       const result = await fetchAssessmentWorkflowStats();
       expect(result.total).toBe(10);
@@ -962,7 +1251,9 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: [] });
 
       await fetchGradesWithRelations('s1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/list', { params: { search: 's1' } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/list', {
+        params: { search: 's1' },
+      });
     });
   });
 
@@ -972,11 +1263,21 @@ describe('grades API', () => {
 
   describe('saveGradeScaleSettings', () => {
     it('should POST to /grades/scale-settings', async () => {
-      const settings = [{ grade: 'A', min_score: 80, max_score: 100, points: 4, description: 'Excellent' }];
+      const settings = [
+        {
+          grade: 'A',
+          min_score: 80,
+          max_score: 100,
+          points: 4,
+          description: 'Excellent',
+        },
+      ];
       mockPost.mockResolvedValue({});
 
       await saveGradeScaleSettings(settings);
-      expect(mockPost).toHaveBeenCalledWith('/grades/scale-settings', { settings });
+      expect(mockPost).toHaveBeenCalledWith('/grades/scale-settings', {
+        settings,
+      });
     });
   });
 
@@ -991,7 +1292,9 @@ describe('grades API', () => {
       // Realigned to the canonical status route (there is no /workflow route);
       // the workflow state is driven through PATCH /grades/assessments/:id/status.
       await updateAssessmentWorkflow('a1', { step: 'review' });
-      expect(mockPatch).toHaveBeenCalledWith('/grades/assessments/a1/status', { step: 'review' });
+      expect(mockPatch).toHaveBeenCalledWith('/grades/assessments/a1/status', {
+        step: 'review',
+      });
     });
   });
 
@@ -1033,7 +1336,9 @@ describe('grades API', () => {
       mockGet.mockResolvedValue({ data: [{ id: 'r1' }] });
 
       const result = await fetchStudentGradeResults('s1');
-      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', { params: { limit: 100 } });
+      expect(mockGet).toHaveBeenCalledWith('/grades/student/s1', {
+        params: { limit: 100 },
+      });
       expect(result).toHaveLength(1);
     });
   });
@@ -1050,7 +1355,9 @@ describe('grades API', () => {
       // performs the rejection with the same { reason } body; the teacher is
       // notified by the rejection workflow itself.
       await rejectAssessmentWithNotification('a1', 'Incorrect entries');
-      expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/reject', { reason: 'Incorrect entries' });
+      expect(mockPost).toHaveBeenCalledWith('/grades/assessments/a1/reject', {
+        reason: 'Incorrect entries',
+      });
     });
   });
 

@@ -16,7 +16,7 @@ import * as financialApi from '@/lib/api/financial';
 
 // ---------- mocks ----------
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user1' } }, error: null }),
@@ -47,7 +47,10 @@ vi.mock('@/lib/api/financial', () => ({
   fetchInvoiceById: vi.fn().mockResolvedValue({ id: 'inv1', total_amount: 1000 }),
   fetchInvoices: vi.fn().mockResolvedValue([{ id: 'inv1' }]),
   cancelInvoice: vi.fn().mockResolvedValue({ id: 'inv1' }),
-  fetchPayments: vi.fn().mockResolvedValue([{ id: 'pay1' }]),
+  fetchPaymentsPage: vi.fn().mockResolvedValue({
+    data: [{ id: 'pay1' }],
+    meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+  }),
   recordPaymentFromHook: vi.fn().mockResolvedValue({ id: 'pay1', amount: 500 }),
   sendReceiptEmail: vi.fn().mockResolvedValue({ success: true }),
   fetchInvoicesForExport: vi.fn().mockResolvedValue([{ id: 'inv1' }]),
@@ -195,18 +198,58 @@ describe('useFees extended hooks', () => {
     const { result } = renderHook(() => usePayments(), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toHaveLength(1);
+    expect(financialApi.fetchPaymentsPage).toHaveBeenCalledWith({
+      method: undefined,
+      limit: 100,
+      after: undefined,
+    });
   });
 
-  it('useFinanceExportInvoices fetches export data', async () => {
-    const { result } = renderHook(() => useFinanceExportInvoices(), { wrapper: createWrapper() });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toHaveLength(1);
+  it('usePayments follows the authoritative cursor when older rows are requested', async () => {
+    vi.mocked(financialApi.fetchPaymentsPage)
+      .mockResolvedValueOnce({
+        data: [{ id: 'pay-new' }] as never[],
+        meta: { total: 2, limit: 100, hasMore: true, nextCursor: 'next-pay' },
+      })
+      .mockResolvedValueOnce({
+        data: [{ id: 'pay-old' }] as never[],
+        meta: { total: 2, limit: 100, hasMore: false, nextCursor: null },
+      });
+    const { result } = renderHook(() => usePayments(), { wrapper: createWrapper() });
+    await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+    await result.current.fetchNextPage();
+    await waitFor(() => expect(result.current.data).toHaveLength(2));
+    expect(financialApi.fetchPaymentsPage).toHaveBeenLastCalledWith({
+      method: undefined,
+      limit: 100,
+      after: 'next-pay',
+    });
   });
 
-  it('useFinanceExportPayments fetches export data', async () => {
-    const { result } = renderHook(() => useFinanceExportPayments(), { wrapper: createWrapper() });
+  it('useFinanceExportInvoices maps the date range without sending school scope on the wire', async () => {
+    const { result } = renderHook(
+      () => useFinanceExportInvoices({ start: '2026-01-01', end: '2026-01-31' }),
+      { wrapper: createWrapper() },
+    );
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data).toHaveLength(1);
+    expect(financialApi.fetchInvoicesForExport).toHaveBeenCalledWith({
+      fromDate: '2026-01-01',
+      toDate: '2026-01-31',
+    });
+  });
+
+  it('useFinanceExportPayments maps the date range without sending school scope on the wire', async () => {
+    const { result } = renderHook(
+      () => useFinanceExportPayments({ start: '2026-02-01', end: '2026-02-28' }),
+      { wrapper: createWrapper() },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toHaveLength(1);
+    expect(financialApi.fetchPaymentsForExport).toHaveBeenCalledWith({
+      fromDate: '2026-02-01',
+      toDate: '2026-02-28',
+    });
   });
 
   it('useStudentStatement fetches statement', async () => {

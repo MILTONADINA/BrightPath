@@ -16,13 +16,13 @@ import {
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { FinanceDashboardService } from './finance-dashboard.service';
 import { InvoicesService } from './invoices.service';
 import { PaymentsService } from './payments.service';
 import { MarkInstallmentPaidDto } from './dto/mark-installment-paid.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
 const READ_ROLES = [
@@ -43,30 +43,37 @@ export class FinanceDashboardController {
     private readonly payments: PaymentsService,
   ) {}
 
-  private sub(req: Request): string {
-    return req.user?.sub ?? '';
-  }
-
   @Get('collection/by-grade')
   @Roles(...READ_ROLES)
   @ApiOperation({ summary: 'Fee collection grouped by grade' })
-  collectionByGrade(@Req() req: Request) {
-    return this.invoices.getCollectionByGrade(this.sub(req));
+  collectionByGrade(@Req() req: RoleScopedRequest) {
+    return this.invoices.getCollectionByGrade(
+      req.user?.sub ?? '',
+      req.organizationScope,
+    );
   }
-
   @Get('overdue-fees')
   @Roles(...READ_ROLES)
   @ApiOperation({ summary: 'Overdue fees count + outstanding total' })
-  overdueFees(@Req() req: Request) {
-    return this.dashboard.getOverdueFees(this.sub(req));
+  overdueFees(@Req() req: RoleScopedRequest) {
+    return this.dashboard.getOverdueFees(
+      req.user?.sub ?? '',
+      req.organizationScope,
+    );
   }
-
   @Get('payment-plans')
   @Roles(...READ_ROLES)
   @ApiOperation({ summary: 'Payment plans (optionally for a student)' })
   @ApiQuery({ name: 'studentId', required: false })
-  paymentPlans(@Req() req: Request, @Query('studentId') studentId?: string) {
-    return this.payments.findPaymentPlans(this.sub(req), studentId);
+  paymentPlans(
+    @Req() req: RoleScopedRequest,
+    @Query('studentId') studentId?: string,
+  ) {
+    return this.payments.findPaymentPlans(
+      req.user?.sub ?? '',
+      studentId,
+      req.organizationScope,
+    );
   }
 
   @Get('payment-plans/detailed')
@@ -74,8 +81,11 @@ export class FinanceDashboardController {
   @ApiOperation({
     summary: 'Payment plans with student + installment schedule',
   })
-  paymentPlansDetailed(@Req() req: Request) {
-    return this.payments.findDetailedPaymentPlans(this.sub(req));
+  paymentPlansDetailed(@Req() req: RoleScopedRequest) {
+    return this.payments.findDetailedPaymentPlans(
+      req.user?.sub ?? '',
+      req.organizationScope,
+    );
   }
 
   @Patch('payment-plans/:planId/installments/:installmentId')
@@ -84,38 +94,17 @@ export class FinanceDashboardController {
   @ApiParam({ name: 'planId', format: 'uuid' })
   @ApiParam({ name: 'installmentId', format: 'uuid' })
   recordInstallmentPayment(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('planId', ParseUUIDPipe) planId: string,
     @Param('installmentId', ParseUUIDPipe) installmentId: string,
     @Body() _dto: MarkInstallmentPaidDto,
   ) {
     return this.payments.markInstallmentPaid(
-      this.sub(req),
+      req.user?.sub ?? '',
       planId,
       installmentId,
+      req.organizationScope,
     );
-  }
-
-  @Get('students/:studentId/fees/detailed')
-  @Roles(...READ_ROLES)
-  @ApiOperation({ summary: 'Detailed per-student fees' })
-  @ApiParam({ name: 'studentId', format: 'uuid' })
-  studentFeesDetailed(
-    @Req() req: Request,
-    @Param('studentId', ParseUUIDPipe) studentId: string,
-  ) {
-    return this.dashboard.getStudentFeesDetailed(this.sub(req), studentId);
-  }
-
-  @Get('students/:studentId/fees')
-  @Roles(...READ_ROLES)
-  @ApiOperation({ summary: 'Per-student fee list' })
-  @ApiParam({ name: 'studentId', format: 'uuid' })
-  studentFees(
-    @Req() req: Request,
-    @Param('studentId', ParseUUIDPipe) studentId: string,
-  ) {
-    return this.dashboard.getStudentFees(this.sub(req), studentId);
   }
 
   @Get('users/:userId/organization')
@@ -123,9 +112,9 @@ export class FinanceDashboardController {
   @ApiOperation({ summary: "A user's organization (school) id" })
   @ApiParam({ name: 'userId', format: 'uuid' })
   userOrganization(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('userId', ParseUUIDPipe) userId: string,
   ) {
-    return this.dashboard.getUserOrganization(this.sub(req), userId);
+    return this.dashboard.getUserOrganization(req.user?.sub ?? '', userId);
   }
 }

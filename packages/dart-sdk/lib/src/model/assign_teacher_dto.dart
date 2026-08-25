@@ -16,7 +16,8 @@ part 'assign_teacher_dto.g.dart';
 /// * [classId] - Class ID
 /// * [timetableId] - Timetable ID (if targeting specific timetable)
 @BuiltValue()
-abstract class AssignTeacherDto implements Built<AssignTeacherDto, AssignTeacherDtoBuilder> {
+abstract class AssignTeacherDto
+    implements Built<AssignTeacherDto, AssignTeacherDtoBuilder> {
   /// Teacher user ID
   @BuiltValueField(wireName: r'userId')
   String get userId;
@@ -35,16 +36,19 @@ abstract class AssignTeacherDto implements Built<AssignTeacherDto, AssignTeacher
 
   AssignTeacherDto._();
 
-  factory AssignTeacherDto([void updates(AssignTeacherDtoBuilder b)]) = _$AssignTeacherDto;
+  factory AssignTeacherDto([void updates(AssignTeacherDtoBuilder b)]) =
+      _$AssignTeacherDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignTeacherDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AssignTeacherDto> get serializer => _$AssignTeacherDtoSerializer();
+  static Serializer<AssignTeacherDto> get serializer =>
+      _$AssignTeacherDtoSerializer();
 }
 
-class _$AssignTeacherDtoSerializer implements PrimitiveSerializer<AssignTeacherDto> {
+class _$AssignTeacherDtoSerializer
+    implements PrimitiveSerializer<AssignTeacherDto> {
   @override
   final Iterable<Type> types = const [AssignTeacherDto, _$AssignTeacherDto];
 
@@ -86,7 +90,11 @@ class _$AssignTeacherDtoSerializer implements PrimitiveSerializer<AssignTeacherD
     AssignTeacherDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -102,31 +110,39 @@ class _$AssignTeacherDtoSerializer implements PrimitiveSerializer<AssignTeacherD
       final value = serializedList[i + 1];
       switch (key) {
         case r'userId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.userId = valueDes;
           break;
         case r'subjectId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.subjectId = valueDes;
           break;
         case r'classId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.classId = valueDes;
           break;
         case r'timetableId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.timetableId = valueDes;
           break;
         default:
@@ -157,4 +173,3 @@ class _$AssignTeacherDtoSerializer implements PrimitiveSerializer<AssignTeacherD
     return result.build();
   }
 }
-

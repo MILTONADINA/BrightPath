@@ -3,7 +3,10 @@ import {
   assertEquals,
   assertStringIncludes,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { createGeneratePdfReportHandler } from "./index.ts";
+import {
+  createGeneratePdfReportHandler,
+  formatTenantReportTimestamp,
+} from "./index.ts";
 
 type QueryResult = { data: unknown; error: unknown };
 
@@ -19,6 +22,7 @@ function query(result: QueryResult) {
       "limit",
       "range",
       "single",
+      "maybeSingle",
     ]
   ) {
     chain[method] = () => chain;
@@ -38,7 +42,9 @@ function clientFor(
       error: null,
     }],
     user_roles: [{ data: [{ role: "admin" }], error: null }],
-    [reportTable]: [reportResult],
+    tenants: [{ data: { timezone: "Africa/Nairobi" }, error: null }],
+    // Authoritative reports require two matching complete materializations.
+    [reportTable]: [reportResult, reportResult, reportResult],
   };
   return {
     auth: {
@@ -71,6 +77,11 @@ function handler(
   const client = clientFor(table, reportResult);
   return createGeneratePdfReportHandler({
     createClient: (() => client) as never,
+    resolveCaller: () =>
+      Promise.resolve({
+        userId: "report-user-tagged",
+        tenantId: "tenant-tagged",
+      }) as never,
     now: () => new Date("2026-08-14T12:34:56.000Z"),
   });
 }
@@ -176,4 +187,31 @@ Deno.test("a fully successful grades report preserves tagged artifact content", 
   assertStringIncludes(body.reportHtml, "Mathematics Tagged");
   assertStringIncludes(body.reportHtml, "A-TAGGED");
   assert(!body.reportHtml.includes("No records"));
+});
+
+Deno.test("INV-CONTRACT-015 rejects pdf instead of returning HTML under a false selector", async () => {
+  const response = await handler("grades", { data: [], error: null })(
+    new Request("https://example.test/generate-pdf-report", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer tagged-token",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ type: "grades", format: "pdf" }),
+    }),
+  );
+  assertEquals(response.status, 400);
+  assertEquals(await response.json(), {
+    error: "Unsupported report format; use html",
+  });
+});
+
+Deno.test("INV-TIME-001 renders the official stamp in the tenant IANA timezone", () => {
+  assertEquals(
+    formatTenantReportTimestamp(
+      new Date("2026-08-22T21:30:00.000Z"),
+      "Africa/Nairobi",
+    ),
+    "23/08/2026, 00:30:00 (Africa/Nairobi)",
+  );
 });

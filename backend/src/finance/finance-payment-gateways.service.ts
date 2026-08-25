@@ -1,12 +1,24 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 
 const GATEWAY_TYPES = ['stripe', 'mpesa', 'paypal', 'manual'] as const;
 type GatewayType = (typeof GATEWAY_TYPES)[number];
 
 const LIVE_ENVIRONMENTS = new Set(['live', 'production']);
 
-type TxnFilter = { status?: string; invoiceId?: string; limit?: number };
+type TxnFilter = {
+  status?: string;
+  invoiceId?: string;
+  limit?: number;
+  after?: string;
+};
 
 /**
  * Read models for the payment-gateway monitoring page: the enablement/config
@@ -62,29 +74,64 @@ export class FinancePaymentGatewaysService {
   }
 
   /** Transaction feed from recorded payments (tenant-scoped, soft-delete aware). */
-  async listTransactions(userId: string, filter: TxnFilter) {
+  async listTransactions(
+    userId: string,
+    filter: TxnFilter,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
-    if (!t) return [];
-    const take = Math.min(Math.max(filter.limit ?? 100, 1), 1000);
-    const rows = await this.prisma.payments.findMany({
-      where: {
-        tenant_id: t,
-        deleted_at: null,
-        ...(filter.status ? { status: filter.status } : {}),
-        ...(filter.invoiceId ? { invoice_id: filter.invoiceId } : {}),
-      },
-      orderBy: { created_at: 'desc' },
-      take,
-    });
-    return rows.map((r) => ({
+    const limit = Math.min(Math.max(filter.limit ?? 100, 1), 100);
+    if (!t)
+      return {
+        data: [],
+        meta: { total: 0, limit, hasMore: false, nextCursor: null },
+        aggregates: [],
+      };
+    const where = {
+      tenant_id: t,
+      deleted_at: null,
+      ...(filter.status ? { status: filter.status } : {}),
+      ...(filter.invoiceId ? { invoice_id: filter.invoiceId } : {}),
+      ...paymentOrganizationWhere(actorScope),
+    };
+    const [rows, total, grouped] = await Promise.all([
+      this.prisma.payments.findMany({
+        where,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        ...createdAtCursorArgs(decodeCreatedAtCursor(filter.after)),
+      }),
+      this.prisma.payments.count({ where }),
+      this.prisma.payments.groupBy({
+        by: ['currency'],
+        where: {
+          tenant_id: t,
+          deleted_at: null,
+          status: 'completed',
+          ...paymentOrganizationWhere(actorScope),
+        },
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+    ]);
+    const mapped = rows.map((r) => ({
       id: r.id,
       tenant_id: r.tenant_id,
-      amount: Number(r.amount ?? 0),
+      amount: r.amount?.toString() ?? '0',
       currency: r.currency ?? 'KES',
       status: r.status ?? 'completed',
       payment_method: r.payment_method ?? undefined,
       external_id: r.payment_reference ?? undefined,
       created_at: r.created_at,
     }));
+    const page = toCursorPage(mapped, limit, total);
+    return {
+      ...page,
+      aggregates: grouped.map((group) => ({
+        currency: group.currency ?? 'KES',
+        amount: group._sum.amount?.toString() ?? '0',
+        count: group._count._all,
+      })),
+    };
   }
 }

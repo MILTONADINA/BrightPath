@@ -110,6 +110,28 @@ jobs:
                   file=sys.stderr,
               )
               raise SystemExit(1)
+          scanned = report.get("paths", {}).get("scanned")
+          if not isinstance(scanned, list):
+              print(
+                  "::error::semgrep report is missing paths.scanned[]; "
+                  "zero findings cannot prove a source corpus was read",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          root_floors = {"backend/src": 3000, "apps/portal/src": 2500}
+          for root, floor in root_floors.items():
+              count = sum(
+                  1
+                  for path in scanned
+                  if path == root or path.startswith(f"{root}/")
+              )
+              if count < floor:
+                  print(
+                      f"::error::registry semgrep scanned {count} files under "
+                      f"{root} (floor {floor})",
+                      file=sys.stderr,
+                  )
+                  raise SystemExit(1)
           print(
               sum(
                   1

@@ -4,6 +4,7 @@ import { ImmunizationsService } from './immunizations.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const TENANT = 'tenant-1';
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
 
 const row = (over: Partial<Record<string, unknown>> = {}) => ({
   id: 'im-1',
@@ -55,7 +56,7 @@ describe('ImmunizationsService', () => {
       },
       students: {
         count: jest.fn(),
-        findFirst: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({ id: 'stu-1' }),
         findMany: jest.fn(),
       },
       tenants: { findUnique: jest.fn() },
@@ -79,11 +80,15 @@ describe('ImmunizationsService', () => {
     it('throws NotFound when the student is not in the tenant', async () => {
       prisma.students.findFirst.mockResolvedValue(null);
       await expect(
-        service.create(TENANT, {
-          student_id: 'stu-foreign',
-          vaccine_name: 'MMR',
-          administration_date: '2026-06-04',
-        }),
+        service.create(
+          TENANT,
+          {
+            student_id: 'stu-foreign',
+            vaccine_name: 'MMR',
+            administration_date: '2026-06-04',
+          },
+          TENANT_WIDE,
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.immunization_records.create).not.toHaveBeenCalled();
     });
@@ -91,13 +96,17 @@ describe('ImmunizationsService', () => {
     it('sets tenant_id, parses dates, defaults verified false', async () => {
       prisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       prisma.immunization_records.create.mockResolvedValue(row());
-      const res = await service.create(TENANT, {
-        student_id: 'stu-1',
-        vaccine_name: 'MMR',
-        administration_date: '2026-06-04',
-        next_dose_date: '2026-07-04',
-        dose_number: 1,
-      });
+      const res = await service.create(
+        TENANT,
+        {
+          student_id: 'stu-1',
+          vaccine_name: 'MMR',
+          administration_date: '2026-06-04',
+          next_dose_date: '2026-07-04',
+          dose_number: 1,
+        },
+        TENANT_WIDE,
+      );
       const data = prisma.immunization_records.create.mock.calls[0][0].data;
       expect(data.tenant_id).toBe(TENANT);
       expect(data.verified).toBe(false);
@@ -115,12 +124,16 @@ describe('ImmunizationsService', () => {
     it('returns the existing record on a duplicate, skipping the insert (idempotency)', async () => {
       prisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       prisma.immunization_records.findFirst.mockResolvedValue(row());
-      const res = await service.create(TENANT, {
-        student_id: 'stu-1',
-        vaccine_name: 'MMR',
-        administration_date: '2026-06-04',
-        dose_number: 1,
-      });
+      const res = await service.create(
+        TENANT,
+        {
+          student_id: 'stu-1',
+          vaccine_name: 'MMR',
+          administration_date: '2026-06-04',
+          dose_number: 1,
+        },
+        TENANT_WIDE,
+      );
       expect(prisma.immunization_records.findFirst).toHaveBeenCalledWith({
         where: {
           tenant_id: TENANT,
@@ -138,11 +151,15 @@ describe('ImmunizationsService', () => {
       prisma.students.findFirst.mockResolvedValue({ id: 'stu-1' });
       prisma.immunization_records.findFirst.mockResolvedValue(null);
       prisma.immunization_records.create.mockResolvedValue(row());
-      await service.create(TENANT, {
-        student_id: 'stu-1',
-        vaccine_name: 'BCG',
-        administration_date: '2026-06-04',
-      });
+      await service.create(
+        TENANT,
+        {
+          student_id: 'stu-1',
+          vaccine_name: 'BCG',
+          administration_date: '2026-06-04',
+        },
+        TENANT_WIDE,
+      );
       expect(
         prisma.immunization_records.findFirst.mock.calls[0][0].where
           .dose_number,
@@ -154,11 +171,15 @@ describe('ImmunizationsService', () => {
       prisma.immunization_records.create.mockResolvedValue(
         row({ next_dose_date: null }),
       );
-      const res = await service.create(TENANT, {
-        student_id: 'stu-1',
-        vaccine_name: 'BCG',
-        administration_date: '2026-06-04',
-      });
+      const res = await service.create(
+        TENANT,
+        {
+          student_id: 'stu-1',
+          vaccine_name: 'BCG',
+          administration_date: '2026-06-04',
+        },
+        TENANT_WIDE,
+      );
       expect(
         prisma.immunization_records.create.mock.calls[0][0].data.next_dose_date,
       ).toBeNull();
@@ -170,11 +191,15 @@ describe('ImmunizationsService', () => {
       prisma.immunization_records.create.mockResolvedValue(
         row({ created_at: null, updated_at: null }),
       );
-      const res = await service.create(TENANT, {
-        student_id: 'stu-1',
-        vaccine_name: 'BCG',
-        administration_date: '2026-06-04',
-      });
+      const res = await service.create(
+        TENANT,
+        {
+          student_id: 'stu-1',
+          vaccine_name: 'BCG',
+          administration_date: '2026-06-04',
+        },
+        TENANT_WIDE,
+      );
       expect(res.created_at).toBeNull();
       expect(res.updated_at).toBeNull();
     });
@@ -186,12 +211,16 @@ describe('ImmunizationsService', () => {
         row({ id: 'dose-2', dose_number: 2 }),
       );
 
-      await service.create(TENANT, {
-        student_id: 'stu-1',
-        vaccine_name: 'MMR-W011',
-        dose_number: 2,
-        administration_date: '2026-06-20',
-      });
+      await service.create(
+        TENANT,
+        {
+          student_id: 'stu-1',
+          vaccine_name: 'MMR-W011',
+          dose_number: 2,
+          administration_date: '2026-06-20',
+        },
+        TENANT_WIDE,
+      );
 
       expect(prisma.immunization_records.updateMany).toHaveBeenCalledWith({
         where: {
@@ -217,7 +246,13 @@ describe('ImmunizationsService', () => {
     it('scopes by tenant + student', async () => {
       prisma.immunization_records.findMany.mockResolvedValue([row()]);
       prisma.immunization_records.count.mockResolvedValue(1);
-      const res = await service.findByStudent(TENANT, 'stu-1');
+      const res = await service.findByStudent(
+        TENANT,
+        'stu-1',
+        undefined,
+        undefined,
+        TENANT_WIDE,
+      );
       expect(
         prisma.immunization_records.findMany.mock.calls[0][0].where,
       ).toEqual({
@@ -234,7 +269,13 @@ describe('ImmunizationsService', () => {
       );
       prisma.immunization_records.count.mockResolvedValue(101);
       prisma.immunization_records.findMany.mockResolvedValue(rows);
-      const page = await service.findByStudent(TENANT, 'stu-1', 100);
+      const page = await service.findByStudent(
+        TENANT,
+        'stu-1',
+        100,
+        undefined,
+        TENANT_WIDE,
+      );
       expect(page.data.length).toBeGreaterThan(0);
       expect(page.data).toHaveLength(100);
       expect(page.data[0].id).toBe('history-tag-1');
@@ -252,18 +293,21 @@ describe('ImmunizationsService', () => {
   describe('verify', () => {
     it('throws NotFound when the record is not in the tenant', async () => {
       prisma.immunization_records.findFirst.mockResolvedValue(null);
-      await expect(service.verify(TENANT, 'im-x')).rejects.toBeInstanceOf(
-        NotFoundException,
-      );
+      await expect(
+        service.verify(TENANT, 'im-x', TENANT_WIDE),
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.immunization_records.update).not.toHaveBeenCalled();
     });
 
     it('sets verified=true when present', async () => {
-      prisma.immunization_records.findFirst.mockResolvedValue({ id: 'im-1' });
+      prisma.immunization_records.findFirst.mockResolvedValue({
+        id: 'im-1',
+        student_id: 'stu-1',
+      });
       prisma.immunization_records.update.mockResolvedValue(
         row({ verified: true }),
       );
-      const res = await service.verify(TENANT, 'im-1');
+      const res = await service.verify(TENANT, 'im-1', TENANT_WIDE);
       expect(
         prisma.immunization_records.update.mock.calls[0][0].data.verified,
       ).toBe(true);
@@ -282,7 +326,13 @@ describe('ImmunizationsService', () => {
           total: 1n,
         },
       ]);
-      const res = await service.upcoming(TENANT, 14);
+      const res = await service.upcoming(
+        TENANT,
+        14,
+        undefined,
+        undefined,
+        TENANT_WIDE,
+      );
       const values = prisma.$queryRaw.mock.calls[0][0].values;
       expect(values[0]).toBe(TENANT);
       expect(values[1]).toBeInstanceOf(Date);
@@ -303,7 +353,7 @@ describe('ImmunizationsService', () => {
 
     it('defaults to a 30-day window', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
-      await service.upcoming(TENANT);
+      await service.upcoming(TENANT, 30, undefined, undefined, TENANT_WIDE);
       const values = prisma.$queryRaw.mock.calls[0][0].values;
       const days =
         ((values[2] as Date).getTime() - (values[1] as Date).getTime()) /
@@ -321,7 +371,7 @@ describe('ImmunizationsService', () => {
       });
       prisma.$queryRaw.mockResolvedValue([]);
 
-      await service.upcoming(TENANT, 7);
+      await service.upcoming(TENANT, 7, undefined, undefined, TENANT_WIDE);
 
       const values = prisma.$queryRaw.mock.calls[0][0].values;
       expect((values[1] as Date).toISOString()).toBe(
@@ -342,7 +392,13 @@ describe('ImmunizationsService', () => {
         total: 101n,
       }));
       prisma.$queryRaw.mockResolvedValue(dueRows);
-      const page = await service.upcoming(TENANT, 30, 100);
+      const page = await service.upcoming(
+        TENANT,
+        30,
+        100,
+        undefined,
+        TENANT_WIDE,
+      );
       expect(page.data.length).toBeGreaterThan(0);
       expect(page.data).toHaveLength(100);
       expect(page.data[0].student_id).toBe('student-tag-1');
@@ -372,7 +428,7 @@ describe('ImmunizationsService', () => {
         { vaccine_name: 'MMR', student_id: 'b' },
         { vaccine_name: 'BCG', student_id: 'c' },
       ]);
-      const res = await service.coverage(TENANT);
+      const res = await service.coverage(TENANT, undefined, TENANT_WIDE);
       expect(res.MMR).toEqual({ total: 10, vaccinated: 2, rate: 20 });
       expect(res.BCG).toEqual({ total: 10, vaccinated: 1, rate: 10 });
     });
@@ -380,7 +436,7 @@ describe('ImmunizationsService', () => {
     it('scopes the live-student denominator to the tenant and excludes soft-deleted', async () => {
       prisma.students.findMany.mockResolvedValue(live('a'));
       prisma.immunization_records.findMany.mockResolvedValue([]);
-      await service.coverage(TENANT);
+      await service.coverage(TENANT, undefined, TENANT_WIDE);
       expect(prisma.students.findMany.mock.calls[0][0].where).toEqual({
         tenant_id: TENANT,
         deleted_at: null,
@@ -390,7 +446,7 @@ describe('ImmunizationsService', () => {
     it('filters by the requested vaccine names', async () => {
       prisma.students.findMany.mockResolvedValue(live('a', 'b', 'c', 'd', 'e'));
       prisma.immunization_records.findMany.mockResolvedValue([]);
-      await service.coverage(TENANT, ['MMR', 'BCG']);
+      await service.coverage(TENANT, ['MMR', 'BCG'], TENANT_WIDE);
       const where = prisma.immunization_records.findMany.mock.calls[0][0].where;
       expect(where.vaccine_name).toEqual({ in: ['MMR', 'BCG'] });
     });
@@ -398,7 +454,11 @@ describe('ImmunizationsService', () => {
     it('emits explicitly requested vaccines with real zero coverage', async () => {
       prisma.students.findMany.mockResolvedValue(live('a', 'b', 'c'));
       prisma.immunization_records.findMany.mockResolvedValue([]);
-      const result = await service.coverage(TENANT, [' MMR-W011 ', 'MMR-W011']);
+      const result = await service.coverage(
+        TENANT,
+        [' MMR-W011 ', 'MMR-W011'],
+        TENANT_WIDE,
+      );
       expect(result).toEqual({
         'MMR-W011': { total: 3, vaccinated: 0, rate: 0 },
       });
@@ -409,7 +469,7 @@ describe('ImmunizationsService', () => {
       prisma.immunization_records.findMany.mockResolvedValue([
         { vaccine_name: 'MMR', student_id: 'a' },
       ]);
-      const res = await service.coverage(TENANT);
+      const res = await service.coverage(TENANT, undefined, TENANT_WIDE);
       // soft-deleted student's record is dropped, so the vaccine has no live
       // vaccinated students and never appears in the result
       expect(res.MMR).toBeUndefined();
@@ -424,7 +484,7 @@ describe('ImmunizationsService', () => {
         { vaccine_name: 'MMR', student_id: 'b' },
         { vaccine_name: 'MMR', student_id: 'gone' }, // soft-deleted student
       ]);
-      const res = await service.coverage(TENANT);
+      const res = await service.coverage(TENANT, undefined, TENANT_WIDE);
       expect(res.MMR).toEqual({ total: 2, vaccinated: 2, rate: 100 });
       expect(res.MMR.rate).toBeLessThanOrEqual(100);
     });

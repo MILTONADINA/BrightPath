@@ -81,8 +81,8 @@ describe('FeesPaymentDialogs', () => {
     const noop = vi.fn();
     wrap(<FeesPaymentDialogs
       selectedInvoice={{
-        id: 'inv-1', invoice_number: 'INV-1', total_amount: 6000,
-        paid_amount: 1000, balance: 5000, currency: 'NGN', status: 'partial',
+        id: 'inv-1', invoice_number: 'INV-1', total_amount: '6000.00',
+        paid_amount: '1000.00', balance: '5000.00', currency: 'NGN', status: 'partial',
         due_date: '2026-08-31', student_id: 'student-1',
       }}
       paymentMethod="bank_transfer"

@@ -1,11 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { DEPARTMENT_DELEGATIONS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { HodGradesService } from './hod-grades.service';
 import {
-  assertHeadsDepartment,
   assertCanRevokeDelegation,
-  createDelegationIdempotent,
   findHeadedDepartment,
   HodCaller,
 } from './hod-headship';
@@ -15,6 +14,8 @@ import {
 } from './hod-capabilities.helper';
 import { DEPARTMENT_STAFF_SELECT } from './department-staff-select';
 import { departmentStaffWhere } from './hod-department-match.helper';
+import { createScopedDepartmentDelegation } from './hod-delegate-membership.helper';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
 import {
   findAppliedDelegation,
   findAppliedDelegations,
@@ -28,12 +29,26 @@ export class HodService {
     private readonly gradesService: HodGradesService,
   ) {}
 
-  async findHodDepartment(userId: string, tenantId: string, roles?: string[]) {
-    return findCallerHodDepartment(this.prisma, userId, tenantId, roles);
+  async findHodDepartment(
+    userId: string,
+    tenantId: string,
+    roles?: string[],
+    roleRows: readonly ActorRoleRow[] = [],
+  ) {
+    return findCallerHodDepartment(
+      this.prisma,
+      userId,
+      tenantId,
+      roles,
+      roleRows,
+    );
   }
-
-  getCapabilities(userId: string, tenantId: string) {
-    return resolveHodCapabilities(this.prisma, userId, tenantId);
+  getCapabilities(
+    userId: string,
+    tenantId: string,
+    roleRows: readonly ActorRoleRow[] = [],
+  ) {
+    return resolveHodCapabilities(this.prisma, userId, tenantId, roleRows);
   }
 
   async findDepartmentById(id: string, tenantId: string, caller?: HodCaller) {
@@ -98,27 +113,7 @@ export class HodService {
     data: Prisma.department_delegationsUncheckedCreateInput,
     caller: HodCaller,
   ) {
-    if (data.department_id) {
-      await assertHeadsDepartment(
-        this.prisma,
-        data.department_id,
-        data.tenant_id,
-        caller.userId,
-        caller.roles,
-      );
-    }
-    if (data.department_id) {
-      await this.findDepartmentById(data.department_id, data.tenant_id);
-    }
-    const delegate = await this.prisma.profiles.findFirst({
-      where: {
-        id: data.delegate_id,
-        tenant_id: data.tenant_id,
-      },
-      select: { id: true },
-    });
-    if (!delegate) throw new NotFoundException('Delegate not found');
-    return createDelegationIdempotent(this.prisma, data);
+    return createScopedDepartmentDelegation(this.prisma, data, caller);
   }
   async revokeDelegation(
     delegationId: string,
@@ -138,10 +133,12 @@ export class HodService {
       tenantId,
       caller.userId,
       caller.roles,
+      caller.roleRows,
     );
     return this.prisma.department_delegations.update({
       where: { id: delegationId },
       data: { is_active: false, end_date: new Date() },
+      omit: DEPARTMENT_DELEGATIONS_UNAPPLIED_OMIT,
     });
   }
 
@@ -167,8 +164,15 @@ export class HodService {
     verifierId: string,
     tid: string,
     roles?: string[],
+    roleRows: readonly ActorRoleRow[] = [],
   ) {
-    return this.gradesService.verifyGrades(ids, verifierId, tid, roles);
+    return this.gradesService.verifyGrades(
+      ids,
+      verifierId,
+      tid,
+      roles,
+      roleRows,
+    );
   }
   findDepartmentAnnouncements(
     departmentId: string,

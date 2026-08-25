@@ -207,6 +207,18 @@ export function hasReportCardRouteStaffAccess(
 }
 
 /**
+ * The ownership half still needs the role half of the canonical route's
+ * @Roles(PARENT, STUDENT) contract. A guardian link or matching profile proves
+ * relationship only; neither grants an academic-record capability by itself.
+ */
+export function hasReportCardOwnershipRole(
+  roles: ReadonlyArray<ReportCardRoleRow> | null | undefined,
+  expected: "parent" | "student",
+): boolean {
+  return !!roles?.some((row) => normalizeRole(row?.role) === expected);
+}
+
+/**
  * INV-TENANCY-002 in one place: capability and organization scope come from the
  * SAME `user_roles` row. Two allowlists share it so a future third caller cannot
  * re-implement the scoping half slightly differently (INV-CONTRACT-006).

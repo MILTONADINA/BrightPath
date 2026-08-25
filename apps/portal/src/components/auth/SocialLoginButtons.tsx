@@ -14,7 +14,7 @@ import Divider from "@mui/material/Divider";
 import { useToast } from "@/hooks/useToast";
 import { FcGoogle } from "react-icons/fc";
 import { FaMicrosoft, FaFacebook, FaXTwitter } from "react-icons/fa6";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import type { User } from "@supabase/supabase-js";
 import {
   getEnabledOAuthProviders,

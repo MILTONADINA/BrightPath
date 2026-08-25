@@ -159,7 +159,7 @@ export function useFeeStats() {
         queryFn: async (): Promise<FeeStats> => {
             if (!profile?.tenant_id) {
                 // No tenant → no ledger → no currency to name (never guess one).
-                return { currency: null, totalInvoiced: 0, totalCollected: 0, totalOutstanding: 0, collectionRate: 0, invoiceCount: 0, paidInvoices: 0, pendingInvoices: 0, overdueInvoices: 0 };
+                return { currency: null, totalInvoiced: '0.00', totalCollected: '0.00', totalOutstanding: '0.00', collectionRate: 0, invoiceCount: 0, paidInvoices: 0, pendingInvoices: 0, overdueInvoices: 0 };
             }
             return financialApi.getFeeStats(profile.tenant_id);
         },

@@ -14,6 +14,25 @@ import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { Prisma } from '@prisma/client';
+import { FinanceGatewaySettingsService } from '../finance/finance-gateway-settings.service';
+
+const gatewayProvider = (enabled: boolean) => ({
+  provide: FinanceGatewaySettingsService,
+  useValue: {
+    getForTenant: jest.fn().mockResolvedValue(
+      enabled
+        ? {
+            is_enabled: true,
+            is_sandbox: true,
+            consumer_key: 'test-key',
+            consumer_secret: 'test-secret',
+            passkey: 'test-passkey',
+            business_shortcode: '174379',
+          }
+        : null,
+    ),
+  },
+});
 
 describe('FinancialService', () => {
   let service: FinancialService;
@@ -76,6 +95,7 @@ describe('FinancialService', () => {
         FinancialPaymentsService,
         FinancialMpesaService,
         FinancialMpesaStatusService,
+        gatewayProvider(false),
         {
           provide: PrismaService,
           useValue: mockPrismaService,
@@ -325,7 +345,10 @@ describe('FinancialService', () => {
     // `amount`, (b) derive academic_year_id server-side from the tenant's
     // current academic year, and (c) validate student_id is in-tenant first.
     beforeEach(() => {
-      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'stu-1',
+        organization_id: 'school-1',
+      });
       mockPrismaService.academic_years.findFirst.mockResolvedValue({
         id: 'ay-current',
       });
@@ -443,7 +466,7 @@ describe('FinancialService', () => {
       expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
         where: { id: 'foreign-stu', tenant_id: 't1', deleted_at: null },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
     });
 
@@ -538,6 +561,27 @@ describe('FinancialService', () => {
           deleted_at: null,
           student_id: 'stu-1',
           status: 'paid',
+        },
+        take: 100,
+        orderBy: { created_at: 'desc' },
+        include: expect.any(Object),
+      });
+    });
+
+    it('expands the Flutter outstanding-status set into one database query', async () => {
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+
+      await service.findAllInvoices('t1', {
+        studentId: 'stu-1',
+        status: 'pending,partial,overdue',
+      });
+
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't1',
+          deleted_at: null,
+          student_id: 'stu-1',
+          status: { in: ['pending', 'partial', 'overdue'] },
         },
         take: 100,
         orderBy: { created_at: 'desc' },
@@ -778,14 +822,17 @@ describe('FinancialService', () => {
       };
       mockPrismaService.invoices.findFirst = jest.fn();
       // R20-01: an invoice-less payment now tenant-validates the DTO student_id.
-      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'stu-1',
+        organization_id: 'school-1',
+      });
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
         cb(mockTx),
       );
 
       const result = await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
-        amount: 10000,
+        amount: '10000.00',
         payment_method: 'cash',
         payment_date: '2026-04-01',
       });
@@ -794,7 +841,7 @@ describe('FinancialService', () => {
       expect(mockTx.payments.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 't1',
-          amount: 10000,
+          amount: new Prisma.Decimal('10000.00'),
           payment_method: 'cash',
           status: 'completed',
           processed_by: 'user-1',
@@ -828,7 +875,7 @@ describe('FinancialService', () => {
 
       await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
-        amount: 50000,
+        amount: '50000.00',
         payment_method: 'mpesa',
         payment_date: '2026-04-01',
         invoice_id: 'inv-1',
@@ -841,9 +888,9 @@ describe('FinancialService', () => {
           id: 'inv-1',
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
-          amount_paid: { lte: 0 },
+          amount_paid: { lte: new Prisma.Decimal('0.00') },
         },
-        data: { amount_paid: { increment: 50000 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('50000.00') } },
       });
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-1', tenant_id: 't1' },
@@ -878,7 +925,7 @@ describe('FinancialService', () => {
 
       await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
-        amount: 10000,
+        amount: '10000.00',
         payment_method: 'cash',
         payment_date: '2026-04-01',
         invoice_id: 'inv-1',
@@ -889,9 +936,9 @@ describe('FinancialService', () => {
           id: 'inv-1',
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
-          amount_paid: { lte: 40000 },
+          amount_paid: { lte: new Prisma.Decimal('40000.00') },
         },
-        data: { amount_paid: { increment: 10000 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('10000.00') } },
       });
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
         where: { id: 'inv-1', tenant_id: 't1' },
@@ -915,7 +962,10 @@ describe('FinancialService', () => {
           updateMany: jest.fn(),
         },
       };
-      mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 'stu-1',
+        organization_id: 'school-1',
+      });
       (mockPrismaService as any).$transaction = jest.fn((cb: Function) =>
         cb(mockTx),
       );
@@ -923,7 +973,7 @@ describe('FinancialService', () => {
       await expect(
         service.recordPayment('t1', 'user-1', {
           student_id: 'stu-1',
-          amount: 10000,
+          amount: '10000.00',
           payment_method: 'cash',
           payment_date: '2026-04-01',
           invoice_id: 'inv-foreign',
@@ -947,7 +997,7 @@ describe('FinancialService', () => {
       await expect(
         service.recordPayment('t1', 'user-1', {
           student_id: 'stu-1',
-          amount: 1000,
+          amount: '1000.00',
           payment_method: 'mpesa',
           payment_date: '2026-04-01',
           // R20-01: the idempotency key is the DTO field transaction_reference
@@ -982,7 +1032,7 @@ describe('FinancialService', () => {
       await expect(
         service.recordPayment('t1', 'user-1', {
           student_id: 'stu-1',
-          amount: 5000, // outstanding is only 1000
+          amount: '5000.00', // outstanding is only 1000
           payment_method: 'cash',
           payment_date: '2026-04-01',
           invoice_id: 'inv-1',
@@ -996,9 +1046,9 @@ describe('FinancialService', () => {
           id: 'inv-1',
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
-          amount_paid: { lte: 5000 },
+          amount_paid: { lte: new Prisma.Decimal('5000.00') },
         },
-        data: { amount_paid: { increment: 5000 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('5000.00') } },
       });
     });
   });
@@ -1283,6 +1333,7 @@ describe('FinancialService', () => {
               amount_paid: 0,
               currency: 'KES',
               status: 'pending',
+              organization_id: 'school-1',
             }),
           },
           fee_structures: {
@@ -1298,7 +1349,17 @@ describe('FinancialService', () => {
               .fn()
               .mockResolvedValue({ timezone: 'Africa/Nairobi' }),
           },
+          $queryRaw: jest.fn().mockResolvedValue([
+            {
+              status: 'pending',
+              total_amount: new Prisma.Decimal('5000.00'),
+              amount_paid: new Prisma.Decimal('0.00'),
+            },
+          ]),
         };
+        livePrisma.$transaction = jest.fn((callback: any) =>
+          callback(livePrisma),
+        );
 
         const module: TestingModule = await Test.createTestingModule({
           providers: [
@@ -1307,6 +1368,7 @@ describe('FinancialService', () => {
             FinancialPaymentsService,
             FinancialMpesaService,
             FinancialMpesaStatusService,
+            gatewayProvider(true),
             { provide: PrismaService, useValue: livePrisma },
             {
               provide: ConfigService,
@@ -1355,7 +1417,7 @@ describe('FinancialService', () => {
 
         const result = await liveService.initiateMpesaPayment('t1', 'user-1', {
           phone_number: '254712345678',
-          amount: 1000,
+          amount: '1000.00',
           invoice_id: 'inv-1',
           account_reference: 'INV-001',
           transaction_desc: 'Tuition Payment',
@@ -1380,6 +1442,7 @@ describe('FinancialService', () => {
               ),
               // student_id is derived from the validated invoice, NOT the client.
               student_id: 'stu-1',
+              organization_id: 'school-1',
               invoice_id: 'inv-1',
               tenant_id: 't1',
               // Prisma receives a Date, not the bare date string it rejects.
@@ -1439,7 +1502,7 @@ describe('FinancialService', () => {
 
         await liveService.initiateMpesaPayment('t1', 'user-1', {
           phone_number: '254712345678',
-          amount: 1000,
+          amount: '1000.00',
           invoice_id: 'inv-1',
         });
 
@@ -1463,7 +1526,7 @@ describe('FinancialService', () => {
 
         const result = await liveService.initiateMpesaPayment('t1', 'user-1', {
           phone_number: '254712345678',
-          amount: 1000,
+          amount: '1000.00',
           invoice_id: 'inv-1',
         });
 
@@ -1486,7 +1549,7 @@ describe('FinancialService', () => {
         await expect(
           liveService.initiateMpesaPayment('t1', 'user-1', {
             phone_number: '254712345678',
-            amount: 1000,
+            amount: '1000.00',
             invoice_id: 'inv-1',
           }),
         ).rejects.toThrow('already in progress');
@@ -1524,7 +1587,7 @@ describe('FinancialService', () => {
 
         const promise = liveService.initiateMpesaPayment('t1', 'user-1', {
           phone_number: '254712345678',
-          amount: 1000,
+          amount: '1000.00',
           invoice_id: 'inv-1',
         });
 
@@ -1561,7 +1624,7 @@ describe('FinancialService', () => {
         await expect(
           liveService.initiateMpesaPayment('t1', 'user-1', {
             phone_number: '254712345678',
-            amount: 1000,
+            amount: '1000.00',
             invoice_id: 'inv-1',
           }),
         ).rejects.toThrow(
@@ -1589,7 +1652,7 @@ describe('FinancialService', () => {
         await expect(
           liveService.initiateMpesaPayment('t1', 'user-1', {
             phone_number: '254712345678',
-            amount: 1000,
+            amount: '1000.00',
             invoice_id: 'inv-1',
           }),
         ).rejects.toMatchObject({
@@ -1631,7 +1694,7 @@ describe('FinancialService', () => {
         await expect(
           liveService.initiateMpesaPayment('t1', 'user-1', {
             phone_number: '254712345678',
-            amount: 1000,
+            amount: '1000.00',
             invoice_id: 'inv-1',
           }),
         ).rejects.toThrow('M-Pesa STK Push rejected: Insufficient funds');
@@ -1657,7 +1720,7 @@ describe('FinancialService', () => {
         await expect(
           liveService.initiateMpesaPayment('t1', 'user-1', {
             phone_number: '254712345678',
-            amount: 1000,
+            amount: '1000.00',
             invoice_id: 'inv-1',
           }),
         ).rejects.toMatchObject({
@@ -1693,7 +1756,7 @@ describe('FinancialService', () => {
         await expect(
           liveService.initiateMpesaPayment('t1', 'user-1', {
             phone_number: '254712345678',
-            amount: 1000.5,
+            amount: '1000.50',
             invoice_id: 'inv-1',
           }),
         ).rejects.toThrow(BadRequestException);
@@ -1730,7 +1793,7 @@ describe('FinancialService', () => {
 
         await liveService.initiateMpesaPayment('t1', 'user-1', {
           phone_number: '254712345678',
-          amount: 1500,
+          amount: '1500.00',
           invoice_id: 'inv-1',
         });
 
@@ -1740,7 +1803,9 @@ describe('FinancialService', () => {
         expect(stkBody.Amount).toBe(1500);
         expect(livePrisma.payments.create).toHaveBeenCalledWith(
           expect.objectContaining({
-            data: expect.objectContaining({ amount: 1500 }),
+            data: expect.objectContaining({
+              amount: new Prisma.Decimal('1500.00'),
+            }),
           }),
         );
 
@@ -1833,6 +1898,7 @@ describe('FinancialService', () => {
             FinancialPaymentsService,
             FinancialMpesaService,
             FinancialMpesaStatusService,
+            gatewayProvider(false),
             { provide: PrismaService, useValue: livePrisma },
             {
               provide: ConfigService,
@@ -2236,6 +2302,7 @@ describe('FinancialService', () => {
           FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
+          gatewayProvider(false),
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -2299,6 +2366,7 @@ describe('FinancialService', () => {
           FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
+          gatewayProvider(true),
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -2344,6 +2412,7 @@ describe('FinancialService', () => {
           FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
+          gatewayProvider(false),
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -2630,7 +2699,7 @@ describe('FinancialService', () => {
       );
       await expect(
         service.recordPayment('t1', 'user1', {
-          amount: 50,
+          amount: '50.00',
           invoice_id: 'inv1',
           payment_method: 'cash',
           student_id: 's1',
@@ -2803,6 +2872,7 @@ describe('FinancialService', () => {
           FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
+          gatewayProvider(true),
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -2856,6 +2926,7 @@ describe('FinancialService', () => {
           FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
+          gatewayProvider(false),
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -2908,6 +2979,7 @@ describe('FinancialService', () => {
           FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
+          gatewayProvider(false),
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -2964,6 +3036,7 @@ describe('FinancialService', () => {
           FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
+          gatewayProvider(false),
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,
@@ -3024,6 +3097,7 @@ describe('FinancialService', () => {
           FinancialPaymentsService,
           FinancialMpesaService,
           FinancialMpesaStatusService,
+          gatewayProvider(false),
           { provide: PrismaService, useValue: mockPrismaService },
           {
             provide: ConfigService,

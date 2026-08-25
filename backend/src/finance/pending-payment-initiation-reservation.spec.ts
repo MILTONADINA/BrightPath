@@ -1,6 +1,9 @@
 import {
+  closeProviderCancelledStripeAttempt,
   releaseInvoicePaymentAttempt,
   reserveInvoicePaymentAttempt,
+  stripeDuplicatePendingPaymentRef,
+  waitForWinningPendingPayment,
 } from './pending-payment-idempotency.helper';
 
 describe('invoice payment-attempt reservation', () => {
@@ -8,11 +11,35 @@ describe('invoice payment-attempt reservation', () => {
     tenantId: 'tenant-1',
     invoiceId: 'invoice-1',
     paymentMethod: 'mpesa',
+    amount: '100.00',
     nowMs: 1_700_000_000_000,
   };
 
+  function wireReservationDb(prisma: any) {
+    prisma.$queryRaw = jest.fn(async () => {
+      const invoice = await prisma.invoices.findFirst();
+      return invoice
+        ? [
+            {
+              status: invoice.status ?? 'pending',
+              total_amount: invoice.total_amount,
+              amount_paid: invoice.amount_paid,
+            },
+          ]
+        : [];
+    });
+    prisma.$transaction = jest.fn((work: (tx: any) => unknown) => work(prisma));
+    return prisma;
+  }
+
   it('uses one atomic invoice key across gateways, so only one provider may start', async () => {
-    const prisma = {
+    const prisma = wireReservationDb({
+      invoices: {
+        findFirst: jest.fn().mockResolvedValue({
+          total_amount: '100.00',
+          amount_paid: '0.00',
+        }),
+      },
       payments: { findFirst: jest.fn().mockResolvedValue(null) },
       idempotency_keys: {
         create: jest
@@ -22,7 +49,7 @@ describe('invoice payment-attempt reservation', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         deleteMany: jest.fn(),
       },
-    } as any;
+    } as any);
 
     const mpesa = await reserveInvoicePaymentAttempt(prisma, args);
     const stripe = await reserveInvoicePaymentAttempt(prisma, {
@@ -39,7 +66,13 @@ describe('invoice payment-attempt reservation', () => {
   });
 
   it('allows exactly one conditional takeover of an expired reservation', async () => {
-    const prisma = {
+    const prisma = wireReservationDb({
+      invoices: {
+        findFirst: jest.fn().mockResolvedValue({
+          total_amount: '100.00',
+          amount_paid: '0.00',
+        }),
+      },
       payments: { findFirst: jest.fn().mockResolvedValue(null) },
       idempotency_keys: {
         create: jest.fn().mockRejectedValue({ code: 'P2002' }),
@@ -49,7 +82,7 @@ describe('invoice payment-attempt reservation', () => {
           .mockResolvedValueOnce({ count: 0 }),
         deleteMany: jest.fn(),
       },
-    } as any;
+    } as any);
 
     const [first, second] = await Promise.all([
       reserveInvoicePaymentAttempt(prisma, args),
@@ -69,7 +102,13 @@ describe('invoice payment-attempt reservation', () => {
   });
 
   it('does not take over an expired reservation while any provider payment is pending', async () => {
-    const prisma = {
+    const prisma = wireReservationDb({
+      invoices: {
+        findFirst: jest.fn().mockResolvedValue({
+          total_amount: '100.00',
+          amount_paid: '0.00',
+        }),
+      },
       payments: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'payment-live',
@@ -82,7 +121,7 @@ describe('invoice payment-attempt reservation', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         deleteMany: jest.fn(),
       },
-    } as any;
+    } as any);
 
     await expect(
       reserveInvoicePaymentAttempt(prisma, {
@@ -94,7 +133,10 @@ describe('invoice payment-attempt reservation', () => {
       where: {
         tenant_id: args.tenantId,
         invoice_id: args.invoiceId,
-        status: 'pending',
+        OR: [
+          { status: 'pending' },
+          { payment_method: 'stripe', status: 'failed' },
+        ],
         deleted_at: null,
       },
       select: { id: true },
@@ -102,15 +144,79 @@ describe('invoice payment-attempt reservation', () => {
     expect(prisma.idempotency_keys.updateMany).not.toHaveBeenCalled();
   });
 
-  it('releases only the reservation token owned by the failed provider call', async () => {
+  it('treats a failed Stripe intent as live arbitration until provider cancellation', async () => {
+    const prisma = wireReservationDb({
+      payments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'payment-failed',
+          payment_reference: 'pi-retryable',
+        }),
+      },
+    } as any);
+    await expect(
+      stripeDuplicatePendingPaymentRef(prisma, {
+        tenantId: args.tenantId,
+        invoiceId: args.invoiceId,
+        amount: args.amount,
+        nowMs: args.nowMs,
+      }),
+    ).resolves.toEqual({
+      reference: 'pi-retryable',
+      paymentId: 'payment-failed',
+    });
+    expect(prisma.payments.findFirst.mock.calls[0][0].where.status).toEqual({
+      in: ['pending', 'failed'],
+    });
+  });
+
+  it('atomically closes the row and reservation after provider-confirmed cancellation', async () => {
+    const tx = {
+      payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      idempotency_keys: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
     const prisma = {
+      $transaction: jest.fn((work: (client: typeof tx) => unknown) => work(tx)),
+    } as any;
+    await closeProviderCancelledStripeAttempt(prisma, {
+      tenantId: args.tenantId,
+      invoiceId: args.invoiceId,
+      paymentId: 'payment-failed',
+      paymentIntentId: 'pi-cancelled',
+    });
+    expect(tx.payments.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'payment-failed',
+          status: { in: ['pending', 'failed'] },
+        }),
+        data: expect.objectContaining({ status: 'cancelled' }),
+      }),
+    );
+    expect(tx.idempotency_keys.deleteMany).toHaveBeenCalledWith({
+      where: {
+        key: 'finance:fee-payment-attempt:tenant-1:invoice-1',
+        tenant_id: 'tenant-1',
+      },
+    });
+  });
+
+  it('releases only the reservation token owned by the failed provider call', async () => {
+    const prisma = wireReservationDb({
+      invoices: {
+        findFirst: jest.fn().mockResolvedValue({
+          total_amount: '100.00',
+          amount_paid: '0.00',
+        }),
+      },
       payments: { findFirst: jest.fn().mockResolvedValue(null) },
       idempotency_keys: {
         create: jest.fn().mockResolvedValue({}),
         updateMany: jest.fn(),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
-    } as any;
+    } as any);
     const reservation = await reserveInvoicePaymentAttempt(prisma, args);
 
     await releaseInvoicePaymentAttempt(prisma, reservation!, 'mpesa');
@@ -121,6 +227,7 @@ describe('invoice payment-attempt reservation', () => {
         tenant_id: args.tenantId,
         response: {
           equals: {
+            __idempotencyIndeterminate: true,
             __feePaymentAttempt: true,
             token: reservation!.token,
             paymentMethod: 'mpesa',
@@ -128,5 +235,59 @@ describe('invoice payment-attempt reservation', () => {
         },
       },
     });
+  });
+
+  it('revalidates after winning the arbiter and refuses a charge settled manually while waiting', async () => {
+    const prisma = wireReservationDb({
+      invoices: {
+        findFirst: jest.fn().mockResolvedValue({
+          total_amount: '100.00',
+          amount_paid: '100.00',
+        }),
+      },
+      payments: { findFirst: jest.fn().mockResolvedValue(null) },
+      idempotency_keys: {
+        create: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn(),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    } as any);
+
+    await expect(
+      reserveInvoicePaymentAttempt(prisma, args),
+    ).resolves.toBeNull();
+    expect(prisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for the reservation winner row to become visible without changing ownership', async () => {
+    const winningPayment = {
+      id: 'payment-winner',
+      payment_reference: 'BANK-winner',
+      currency: 'KES',
+    };
+    const prisma = {
+      payments: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce(winningPayment),
+      },
+    } as any;
+
+    await expect(
+      waitForWinningPendingPayment(
+        prisma,
+        {
+          tenantId: args.tenantId,
+          invoiceId: args.invoiceId,
+          paymentMethod: 'bank_transfer',
+          amount: args.amount,
+          nowMs: args.nowMs,
+        },
+        { attempts: 2, delayMs: 0 },
+      ),
+    ).resolves.toEqual(winningPayment);
+
+    expect(prisma.payments.findFirst).toHaveBeenCalledTimes(2);
   });
 });

@@ -13,6 +13,7 @@ import {
   Max,
 } from 'class-validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
+import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
 
 // ============ ALUMNI ============
 
@@ -203,8 +204,7 @@ export class CreateContributionDto {
     maxLength: 3,
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(3)
+  @IsCanonicalCurrencyCode()
   currency?: string;
 
   @ApiPropertyOptional({

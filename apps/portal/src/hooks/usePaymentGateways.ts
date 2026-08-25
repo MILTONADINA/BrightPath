@@ -13,7 +13,7 @@ export function usePaymentGateways() {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: gateways, isLoading } = useQuery({
+  const gatewaysQuery = useQuery({
     queryKey: ["payment-gateways"],
     queryFn: async () => {
       return financialApi.fetchPaymentGateways();
@@ -99,20 +99,29 @@ export function usePaymentGateways() {
   });
 
   return {
-    gateways,
-    isLoading,
+    gateways: gatewaysQuery.data,
+    isLoading: gatewaysQuery.isLoading,
+    error: gatewaysQuery.error,
+    refetch: gatewaysQuery.refetch,
     configureGateway: configureGateway.mutate,
     toggleGateway: toggleGateway.mutate,
   };
 }
 
 export function usePaymentTransactions(filters?: { status?: string; invoice_id?: string }) {
-  const { data: transactions, isLoading } = useQuery({
+  const query = useQuery({
     queryKey: ["payment-transactions", filters],
     queryFn: async () => {
       return financialApi.fetchPaymentTransactions(filters);
     },
   });
 
-  return { transactions, isLoading };
+  return {
+    transactions: query.data?.transactions,
+    aggregates: query.data?.aggregates,
+    total: query.data?.total,
+    isLoading: query.isLoading,
+    error: query.error,
+    refetch: query.refetch,
+  };
 }

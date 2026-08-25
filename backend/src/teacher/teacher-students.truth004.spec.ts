@@ -28,6 +28,11 @@ describe('TeacherStudentsService INV-TRUTH-004 complete reads', () => {
       prisma as PrismaService,
       {
         getStaffId: jest.fn().mockResolvedValue('staff-1'),
+        getTeacherClasses: jest.fn().mockImplementation(() =>
+          prisma.timetable_entries.findMany({
+            where: { tenant_id: tenantId },
+          }),
+        ),
       } as any as TeacherClassesService,
     );
   });

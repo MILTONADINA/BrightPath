@@ -66,6 +66,10 @@ describe('ExamsService', () => {
     // exam_sessions.organization_id is stamped from the tenant on createSession.
     organizations: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    user_roles: {
+      findMany: jest.fn(),
     },
     staff: {
       findFirst: jest.fn(),
@@ -129,6 +133,9 @@ describe('ExamsService', () => {
     mockPrismaService.organizations.findFirst.mockResolvedValue({
       id: 'org-1',
     });
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'exam_officer', organization_id: 'org-1' },
+    ]);
     mockPrismaService.exam_sessions.findFirst.mockResolvedValue({
       id: 'ok',
       start_date: new Date('2026-03-01'),
@@ -184,7 +191,7 @@ describe('ExamsService', () => {
       expect(result.created_by).toBe('user-1');
       // organization_id is resolved from the tenant (NOT-NULL FK), not the body.
       expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1' },
+        where: { id: 'org-1', tenant_id: 'tenant-1' },
         select: { id: true },
       });
       expect(mockPrismaService.exam_sessions.create).toHaveBeenCalledWith(
@@ -201,6 +208,32 @@ describe('ExamsService', () => {
           }),
         }),
       );
+    });
+
+    it('does not stamp the school from an unrelated role row', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'exam_officer', organization_id: 'school-a' },
+        { role: 'student', organization_id: 'school-b' },
+      ]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'school-a',
+      });
+      mockPrismaService.exam_sessions.create.mockResolvedValue({ id: 's1' });
+
+      await service.createSession(
+        {
+          name: 'Midterm',
+          academic_year_id: 'year-1',
+          start_date: '2026-01-01',
+          end_date: '2026-01-02',
+        } as any,
+        'tenant-1',
+        'user-1',
+      );
+
+      expect(mockPrismaService.exam_sessions.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ organization_id: 'school-a' }),
+      });
     });
 
     // Business-logic guard: a session whose end_date precedes its start_date is

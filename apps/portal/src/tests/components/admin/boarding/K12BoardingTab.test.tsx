@@ -18,10 +18,12 @@ const boardingState = vi.hoisted(() => ({
     _count: { bed_allocations: 7 },
   }],
   dialogDormitory: null as Record<string, unknown> | null,
+  dormitoriesError: null as Error | null,
+  exeatsError: null as Error | null,
 }));
 vi.mock('@/hooks/useBoarding', () => ({
-  useDormitories: () => ({ data: boardingState.dormitories, isLoading: false }),
-  useExeatRequests: () => ({ data: [], isLoading: false }),
+  useDormitories: () => ({ data: boardingState.dormitories, isLoading: false, error: boardingState.dormitoriesError, refetch: vi.fn() }),
+  useExeatRequests: () => ({ data: [], isLoading: false, error: boardingState.exeatsError, refetch: vi.fn() }),
   useApproveExeat: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
   useRejectExeat: () => ({ mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false }),
 }));
@@ -78,7 +80,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('K12BoardingTab', () => {
-  beforeEach(() => { boardingState.dialogDormitory = null; });
+  beforeEach(() => {
+    boardingState.dialogDormitory = null;
+    boardingState.dormitoriesError = null;
+    boardingState.exeatsError = null;
+  });
 
   it('renders K12BoardingTab without crashing', () => {
     const { container } = wrap(<K12BoardingTab />);
@@ -99,5 +105,12 @@ describe('K12BoardingTab', () => {
     fireEvent.click(screen.getByText('Edit'));
     expect(boardingState.dialogDormitory).toBeTruthy();
     expect(boardingState.dialogDormitory?.gender).toBe('female');
+  });
+
+  it('renders a read failure instead of fabricated zero boarding statistics', () => {
+    boardingState.dormitoriesError = new Error('dormitories unavailable');
+    wrap(<K12BoardingTab />);
+    expect(screen.getByText('Boarding records unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('Total Dormitories')).toBeNull();
   });
 });

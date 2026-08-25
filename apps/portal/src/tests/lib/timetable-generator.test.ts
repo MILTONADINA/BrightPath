@@ -15,7 +15,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     functions: {
       invoke: vi.fn().mockResolvedValue({ data: null, error: null }),
@@ -35,7 +35,7 @@ import {
 } from '@/lib/timetable-generator';
 
 import { backendApi } from '@/lib/api/backendApi';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 
 const mockGet = vi.mocked(backendApi.get);
 
@@ -527,6 +527,21 @@ describe('timetable-generator', () => {
 
       expect(result.success).toBe(false);
       expect(result.error).toBeDefined();
+    });
+
+    it('does not create replacement entries when deleting old entries resolves an error', async () => {
+      vi.mocked(supabase.functions.invoke).mockResolvedValueOnce({
+        data: null,
+        error: new Error('Delete failed'),
+      } as any);
+
+      const result = await saveTimetableToDatabase([], 'tt-1', 'tenant-1');
+
+      expect(result).toEqual({ success: false, error: 'Delete failed' });
+      expect(supabase.functions.invoke).toHaveBeenCalledTimes(1);
+      expect(supabase.functions.invoke).toHaveBeenCalledWith('manage-timetable', {
+        body: { action: 'delete_entries', timetableId: 'tt-1' },
+      });
     });
 
     it('should map day numbers to day names', async () => {

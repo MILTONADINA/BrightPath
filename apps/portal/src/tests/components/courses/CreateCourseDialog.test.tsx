@@ -28,6 +28,13 @@ vi.mock('@/lib/backend-api', () => ({
   },
 }));
 
+vi.mock('@/lib/api/backendApi', () => ({
+  backendApi: {
+    get: mockBackendGet,
+    post: vi.fn().mockResolvedValue({ data: { id: 'new-course' } }),
+  },
+}));
+
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
   DialogContent: ({ children, ...props }: any) => <div data-testid="dialog-content" {...props}>{children}</div>,
@@ -78,12 +85,17 @@ describe('CreateCourseDialog', () => {
   beforeEach(() => {
     qc.clear();
     mockBackendGet.mockReset();
-    mockBackendGet.mockResolvedValue({ data: [] });
+    mockBackendGet.mockResolvedValue({
+      data: { data: [], meta: { total: 0, page: 1, limit: 100, hasMore: false } },
+    });
   });
 
   it('renders the backend program_name as the selector label', async () => {
     mockBackendGet.mockResolvedValueOnce({
-      data: [{ id: 'program-1', program_name: 'Bachelor of Education' }],
+      data: {
+        data: [{ id: 'program-1', program_name: 'Bachelor of Education' }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
     });
 
     wrap(<CreateCourseDialog open={true} onOpenChange={vi.fn()} />);

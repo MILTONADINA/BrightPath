@@ -3,7 +3,6 @@ import {
   Get,
   Post,
   Patch,
-  Delete,
   Body,
   Param,
   Query,
@@ -20,11 +19,10 @@ import {
 } from '@nestjs/swagger';
 import { Request } from 'express';
 import { Prisma } from '@prisma/client';
-import { TimetableService } from './timetable.service';
 import { TimetableEntriesService } from './timetable-entries.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { ApiBulkTimetableEntriesBody } from './timetable-entry-bulk-api.decorator';
 import {
   CreateTimetableEntryDto,
@@ -46,10 +44,7 @@ import {
 @Controller('timetables')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class TimetableEntriesCrudController {
-  constructor(
-    private readonly timetableService: TimetableService,
-    private readonly entriesService: TimetableEntriesService,
-  ) {}
+  constructor(private readonly entriesService: TimetableEntriesService) {}
 
   // ========== TIMETABLE ENTRIES ==========
 
@@ -61,9 +56,10 @@ export class TimetableEntriesCrudController {
   @ApiResponse({ status: 201, description: 'Entry created' })
   createEntry(@Body() dto: CreateTimetableEntryDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.createEntry(
+    return this.entriesService.createEntry(
       dto as unknown as Prisma.timetable_entriesUncheckedCreateInput,
       tenantId,
+      req.user?.sub ?? '',
     );
   }
 
@@ -77,9 +73,10 @@ export class TimetableEntriesCrudController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.bulkCreateEntries(
+    return this.entriesService.bulkCreateEntries(
       dtos as unknown as Prisma.timetable_entriesUncheckedCreateInput[],
       tenantId,
+      req.user?.sub ?? '',
     );
   }
 
@@ -87,7 +84,11 @@ export class TimetableEntriesCrudController {
   @Roles(...TIMETABLE_READ_ROLES)
   @ApiOperation({ summary: 'List timetable entries with optional filters' })
   findEntries(@Req() req: Request, @Query() query: TimetableEntriesQueryDto) {
-    return this.timetableService.findEntries(req.user?.tenant_id ?? '', query);
+    return this.entriesService.findEntries(
+      req.user?.tenant_id ?? '',
+      query,
+      req.user?.sub ?? '',
+    );
   }
 
   // MUST precede 'entries/:id' — otherwise NestJS matches 'all' as :id and the
@@ -101,7 +102,11 @@ export class TimetableEntriesCrudController {
     @Req() req: Request,
     @Query() query: TimetableEntriesQueryDto,
   ) {
-    return this.timetableService.findEntries(req.user?.tenant_id ?? '', query);
+    return this.entriesService.findEntries(
+      req.user?.tenant_id ?? '',
+      query,
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('entries/:id')
@@ -109,7 +114,11 @@ export class TimetableEntriesCrudController {
   @ApiOperation({ summary: 'Get a timetable entry by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findEntry(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.timetableService.findEntryById(id, req.user?.tenant_id ?? '');
+    return this.entriesService.findEntryById(
+      id,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+    );
   }
 
   @Patch('entries/:id')
@@ -121,30 +130,11 @@ export class TimetableEntriesCrudController {
     @Body() dto: UpdateTimetableEntryDto,
     @Req() req: Request,
   ) {
-    return this.timetableService.updateEntry(
+    return this.entriesService.updateEntry(
       id,
       req.user?.tenant_id ?? '',
       dto,
+      req.user?.sub ?? '',
     );
-  }
-
-  @Delete('entries/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Delete a timetable entry' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  removeEntry(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.timetableService.deleteEntry(id, req.user?.tenant_id ?? '');
-  }
-
-  @Delete('class/:classId/clear')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Clear all timetable entries for a class section' })
-  @ApiParam({ name: 'classId', format: 'uuid' })
-  @ApiResponse({ status: 200, description: 'Class timetable cleared' })
-  clearClassTimetable(
-    @Param('classId', ParseUUIDPipe) classId: string,
-    @Req() req: Request,
-  ) {
-    return this.entriesService.clearByClass(classId, req.user?.tenant_id ?? '');
   }
 }

@@ -29,6 +29,7 @@ export class BoardingRoomsService {
       data.tenant_id,
       data.organization_id,
       actorUserId,
+      ['admin', 'principal'],
     );
     await assertDormitoryWardensInTenant(this.prisma, data.tenant_id, data);
     return this.prisma.dormitories.create({ data });
@@ -36,7 +37,6 @@ export class BoardingRoomsService {
   async findAllDormitories(tenantId: string, filters?: DormitoryListQuery) {
     return listDormitories(this.prisma, tenantId, filters);
   }
-
   async findDormitoryById(id: string, tenantId: string) {
     const dormitory = await this.prisma.dormitories.findFirst({
       where: { id, tenant_id: tenantId },

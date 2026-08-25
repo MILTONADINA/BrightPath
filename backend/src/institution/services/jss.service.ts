@@ -1,4 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import type {
+  ActorOrganizationScope,
+  ActorRoleRow,
+} from '../../common/organization-scope.helper';
 import { JssAssessmentsService } from './jss-assessments.service';
 import { JssClubsService } from './jss-clubs.service';
 import {
@@ -40,36 +44,82 @@ export class JssService {
   createCareerActivity(userId: string, data: CreateCareerActivityDto) {
     return this.assessmentsSvc.createCareerActivity(userId, data);
   }
-  getCareerInterests(userId: string, studentId?: string) {
-    return this.assessmentsSvc.getCareerInterests(userId, studentId);
+  getCareerInterests(
+    userId: string,
+    studentId?: string,
+    authorizedRoleRows?: ActorRoleRow[],
+  ) {
+    return this.assessmentsSvc.getCareerInterests(
+      userId,
+      studentId,
+      authorizedRoleRows,
+    );
   }
-  recordCareerInterest(userId: string, data: RecordCareerInterestDto) {
-    return this.assessmentsSvc.recordCareerInterest(userId, data);
+  recordCareerInterest(
+    userId: string,
+    data: RecordCareerInterestDto,
+    authorizedRoleRows?: ActorRoleRow[],
+  ) {
+    return this.assessmentsSvc.recordCareerInterest(
+      userId,
+      data,
+      authorizedRoleRows,
+    );
   }
 
   // ===== Clubs =====
-  getClubs(userId: string, category?: string) {
-    return this.clubsSvc.getClubs(userId, category);
+  getClubs(
+    userId: string,
+    category?: string,
+    page?: number,
+    limit?: number,
+    search?: string,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.clubsSvc.getClubs(userId, category, page, limit, search, scope);
   }
-  getClubMemberships(userId: string, clubId?: string, studentId?: string) {
-    return this.clubsSvc.getClubMemberships(userId, clubId, studentId);
+  getClubMemberships(
+    userId: string,
+    clubId?: string,
+    studentId?: string,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.clubsSvc.getClubMemberships(userId, clubId, studentId, scope);
   }
-  joinClub(userId: string, data: JoinClubDto) {
-    return this.clubsSvc.joinClub(userId, data);
+  joinClub(userId: string, data: JoinClubDto, scope?: ActorOrganizationScope) {
+    return this.clubsSvc.joinClub(userId, data, scope);
   }
-  createClub(userId: string, data: CreateClubDto) {
-    return this.clubsSvc.createClub(userId, data);
+  createClub(
+    userId: string,
+    data: CreateClubDto,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.clubsSvc.createClub(userId, data, scope);
   }
-  updateClub(userId: string, clubId: string, data: UpdateClubDto) {
-    return this.clubsSvc.updateClub(userId, clubId, data);
+  updateClub(
+    userId: string,
+    clubId: string,
+    data: UpdateClubDto,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.clubsSvc.updateClub(userId, clubId, data, scope);
   }
-  deleteClub(userId: string, clubId: string) {
-    return this.clubsSvc.deleteClub(userId, clubId);
+  deleteClub(userId: string, clubId: string, scope?: ActorOrganizationScope) {
+    return this.clubsSvc.deleteClub(userId, clubId, scope);
   }
-  leaveClub(userId: string, data: LeaveClubDto) {
-    return this.clubsSvc.leaveClub(userId, data);
+  leaveClub(
+    userId: string,
+    data: LeaveClubDto,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.clubsSvc.leaveClub(userId, data, scope);
   }
-  getSubjectPathways(userId: string) {
-    return this.clubsSvc.getSubjectPathways(userId);
+  getSubjectPathways(
+    userId: string,
+    page?: number,
+    limit?: number,
+    scope?: ActorOrganizationScope,
+  ) {
+    return this.clubsSvc.getSubjectPathways(userId, page, limit, scope);
   }
 }

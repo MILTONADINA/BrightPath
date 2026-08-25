@@ -72,7 +72,7 @@ export default function ExamManagementPage() {
             <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
                 <Card sx={{ p: 3 }}>
                     <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Active Period</Box>
-                    <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 700, mt: 1 }}>{activePeriod?.exam_period_name || 'None'}</Box>
+                    <Box component="p" sx={{ fontSize: '1.125rem', fontWeight: 700, mt: 1 }}>{activePeriod?.name || 'None'}</Box>
                 </Card>
                 <Card sx={{ p: 3 }}>
                     <Box component="h3" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Total Exams</Box>
@@ -95,9 +95,7 @@ export default function ExamManagementPage() {
                     <TableHeader>
                         <TableRow>
                             <TableHead>Period Name</TableHead>
-                            <TableHead>Type</TableHead>
                             <TableHead>Dates</TableHead>
-                            <TableHead>Registration</TableHead>
                             <TableHead>Status</TableHead>
                             <TableHead>Actions</TableHead>
                         </TableRow>
@@ -106,15 +104,9 @@ export default function ExamManagementPage() {
                         {examPeriods && examPeriods.length > 0 ? (
                             examPeriods.map((period) => (
                                 <TableRow key={period.id}>
-                                    <TableCell sx={{ fontWeight: 500 }}>{period.exam_period_name}</TableCell>
-                                    <TableCell>
-                                        <Badge variant="outline">{period.exam_type}</Badge>
-                                    </TableCell>
+                                    <TableCell sx={{ fontWeight: 500 }}>{period.name}</TableCell>
                                     <TableCell sx={{ fontSize: '0.875rem' }}>
                                         {formatDbDate(period.start_date, "PP")} - {formatDbDate(period.end_date, "PP")}
-                                    </TableCell>
-                                    <TableCell sx={{ fontSize: '0.875rem' }}>
-                                        {formatDbDate(period.registration_start, "P")} - {formatDbDate(period.registration_end, "P")}
                                     </TableCell>
                                     <TableCell>
                                         <Badge>{period.status}</Badge>
@@ -129,7 +121,7 @@ export default function ExamManagementPage() {
                             ))
                         ) : (
                             <TableRow>
-                                <TableCell colSpan={6}>
+                                <TableCell colSpan={4}>
                                     <Box sx={{ py: 6, textAlign: 'center' }}>
                                         <EventBusyIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.3 }} />
                                         <Typography color="text.secondary">
@@ -156,7 +148,7 @@ export default function ExamManagementPage() {
                                 <SelectContent>
                                     {examPeriods?.map((period) => (
                                         <SelectItem key={period.id} value={period.id}>
-                                            {period.exam_period_name}
+                                            {period.name}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
@@ -170,15 +162,13 @@ export default function ExamManagementPage() {
                                 <TableHead>Date</TableHead>
                                 <TableHead>Time</TableHead>
                                 <TableHead>Course</TableHead>
-                                <TableHead>Duration</TableHead>
                                 <TableHead>Venue</TableHead>
-                                <TableHead>Invigilators</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {timetableLoading ? (
                                 <TableRow>
-                                    <TableCell colSpan={6}>
+                                    <TableCell colSpan={4}>
                                         <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
                                             <CircularProgress size={24} />
                                         </Box>
@@ -189,15 +179,13 @@ export default function ExamManagementPage() {
                                     <TableRow key={exam.id}>
                                         <TableCell>{formatDbDate(exam.exam_date, "PP")}</TableCell>
                                         <TableCell>{exam.start_time} - {exam.end_time}</TableCell>
-                                        <TableCell sx={{ fontWeight: 500 }}>Course Code</TableCell>
-                                        <TableCell>{exam.duration_minutes} mins</TableCell>
-                                        <TableCell>-</TableCell>
-                                        <TableCell>-</TableCell>
+                                        <TableCell sx={{ fontWeight: 500 }}>{exam.course_offering_id}</TableCell>
+                                        <TableCell>{exam.exam_venue_id || "Not assigned"}</TableCell>
                                     </TableRow>
                                 ))
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={6}>
+                                    <TableCell colSpan={4}>
                                         <Box sx={{ py: 4, textAlign: 'center' }}>
                                             <Typography color="text.secondary">
                                                 No exams scheduled for this period

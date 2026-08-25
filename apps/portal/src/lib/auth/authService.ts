@@ -4,7 +4,7 @@
  * All pages should use this service instead of direct supabase.auth.* calls
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import type { Provider } from '@supabase/supabase-js';
 
 // ========== OAUTH ==========

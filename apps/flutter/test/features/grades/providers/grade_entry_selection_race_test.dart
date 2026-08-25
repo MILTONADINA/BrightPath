@@ -37,6 +37,7 @@ class _GatedApi extends ApiClient {
   _GatedApi() : super(storage: FakeSecureStorage());
 
   final Map<String, Completer<void>> gates = {};
+
   /// Every individual /grades request in arrival order — two in-flight loads
   /// for the SAME assessment need SEPARATE completers, which a single
   /// id-keyed map cannot express.
@@ -97,6 +98,22 @@ class _GatedApi extends ApiClient {
         'meta': {'page': 1, 'limit': 100, 'total': 1, 'hasMore': false},
       });
     }
+    if (path.startsWith('/teacher/assessments/')) {
+      return _ok<T>(path, {
+        'data': {
+          'students': [
+            {
+              'student_id': 'stu-1',
+              'name': 'Ada L',
+              'admission_number': 'ADM-1',
+              'class_section_id': 'cs-1',
+            },
+          ],
+          'hasMore': false,
+          'nextCursor': null,
+        },
+      });
+    }
     if (path == '/students') {
       // The roster MUST be non-empty or `entries` stays empty and every
       // per-entry assertion below passes vacuously — the first version of this
@@ -133,7 +150,12 @@ Future<({ProviderContainer container, _GatedApi api})> _ctx() async {
       appDatabaseProvider.overrideWithValue(db),
       classesDaoProvider.overrideWithValue(db.classesDao),
       isOnlineProvider.overrideWithValue(true),
-      authProvider.overrideWith(() => FakeAuthNotifier(fakeTenantId: 'tenant-1', fakeRoles: const ['teacher'])),
+      authProvider.overrideWith(
+        () => FakeAuthNotifier(
+          fakeTenantId: 'tenant-1',
+          fakeRoles: const ['teacher'],
+        ),
+      ),
     ],
   );
   container.listen(gradeEntryProvider, (_, __) {}, fireImmediately: true);
@@ -192,27 +214,32 @@ void main() {
     final n = ctx.container.read(gradeEntryProvider.notifier);
     await n.loadAssessments('class-1');
 
-    final first = n.selectAssessment('class-1-A');   // load 1 (stale)
+    final first = n.selectAssessment('class-1-A'); // load 1 (stale)
     await Future<void>.delayed(Duration.zero);
-    final second = n.selectAssessment('class-1-B');  // load 2
+    final second = n.selectAssessment('class-1-B'); // load 2
     await Future<void>.delayed(Duration.zero);
     // Re-select A: SAME id as load 1, but a strictly NEWER request.
-    final third = n.selectAssessment('class-1-A');   // load 3 (current)
+    final third = n.selectAssessment('class-1-A'); // load 3 (current)
     await Future<void>.delayed(Duration.zero);
 
     // Three distinct in-flight requests: A(1), B(2), A(3).
-    expect(ctx.api.requests.map((r) => r.id).toList(),
-        ['class-1-A', 'class-1-B', 'class-1-A'],);
+    expect(
+      ctx.api.requests.map((r) => r.id).toList(),
+      ['class-1-A', 'class-1-B', 'class-1-A'],
+    );
 
-    ctx.api.requests[1].gate.complete();             // B resolves
+    ctx.api.requests[1].gate.complete(); // B resolves
     await second;
-    ctx.api.requests[2].gate.complete();             // newest A resolves
+    ctx.api.requests[2].gate.complete(); // newest A resolves
     await third;
     final newest = ctx.container.read(gradeEntryProvider).entries;
     expect(newest, isNotEmpty, reason: 'newest load must have applied');
     // request ordinal 2 => marks 12 (the NEWEST A load)
-    expect(newest.first.marksObtained, 12,
-        reason: 'the newest A load must be the one that applied',);
+    expect(
+      newest.first.marksObtained,
+      12,
+      reason: 'the newest A load must be the one that applied',
+    );
 
     // The ORIGINAL A request finally resolves LAST — it must be discarded.
     ctx.api.requests[0].gate.complete();
@@ -223,8 +250,11 @@ void main() {
     expect(s.entries, isNotEmpty, reason: 'guard against a vacuous pass');
     // Ordinal 0 => marks 10. If the STALE first load re-applied, we would see
     // 10 here instead of the newest load's 12.
-    expect(s.entries.first.marksObtained, 12,
-        reason: 'a stale same-id load must not overwrite the newer one',);
+    expect(
+      s.entries.first.marksObtained,
+      12,
+      reason: 'a stale same-id load must not overwrite the newer one',
+    );
     expect(s.isLoadingStudents, isFalse);
   });
 
@@ -265,8 +295,11 @@ void main() {
     await two;
 
     final s = ctx.container.read(gradeEntryProvider);
-    expect(s.entries, isNotEmpty,
-        reason: 'a legitimate repeat selection must still load',);
+    expect(
+      s.entries,
+      isNotEmpty,
+      reason: 'a legitimate repeat selection must still load',
+    );
   });
 
   test('PRESERVATION: a sequential class load still publishes its assessments',
@@ -278,8 +311,11 @@ void main() {
 
     final s = ctx.container.read(gradeEntryProvider);
     expect(s.selectedClassId, 'class-2');
-    expect(s.assessments, isNotEmpty,
-        reason: 'sequential loads are not superseded and must apply',);
+    expect(
+      s.assessments,
+      isNotEmpty,
+      reason: 'sequential loads are not superseded and must apply',
+    );
   });
 
   test('a superseded class load does not publish the old class assessments',
@@ -305,8 +341,11 @@ void main() {
     expect(s.assessments, isNotEmpty, reason: 'guard against a vacuous pass');
     // Pre-fix, class-1's stale list landed under class-2.
     for (final a in s.assessments) {
-      expect(a.id, startsWith('class-2-'),
-          reason: "class-1's assessments must never appear under class-2",);
+      expect(
+        a.id,
+        startsWith('class-2-'),
+        reason: "class-1's assessments must never appear under class-2",
+      );
     }
   });
 }

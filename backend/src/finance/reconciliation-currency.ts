@@ -1,4 +1,5 @@
 import { DEFAULT_CURRENCY } from './currency-default';
+import { normalizeCurrencyCode } from '../common/iso-currency';
 
 /**
  * Prisma `where` fragment that matches invoices in the SAME currency as a
@@ -12,8 +13,18 @@ import { DEFAULT_CURRENCY } from './currency-default';
  * KES invoice against a USD payment.
  */
 export function sameCurrencyWhere(currency: string | null | undefined) {
-  const cur = currency ?? DEFAULT_CURRENCY;
+  const cur = normalizeCurrencyCode(currency ?? DEFAULT_CURRENCY);
   return cur === DEFAULT_CURRENCY
-    ? { OR: [{ currency: DEFAULT_CURRENCY }, { currency: null }] }
-    : { currency: cur };
+    ? {
+        OR: [
+          {
+            currency: {
+              equals: DEFAULT_CURRENCY,
+              mode: 'insensitive' as const,
+            },
+          },
+          { currency: null },
+        ],
+      }
+    : { currency: { equals: cur, mode: 'insensitive' as const } };
 }

@@ -39,6 +39,9 @@ jobs:
       - name: Run full suite with coverage (thresholds enforced by vitest)
         run: npx vitest run --coverage --reporter=dot
 
+      - name: Assert the complete production coverage denominator
+        run: node ../../scripts/check-portal-coverage-surface.mjs coverage/coverage-final.json
+
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@v4

@@ -1,10 +1,14 @@
+import type { DecimalMoneyString } from "./exact-money.ts";
+
 export type MobileMoneyNotificationProvider = "airtel" | "mtn";
 
 export interface MobileMoneyNotificationPayment {
   id: string;
-  amount: number | string;
+  amount: DecimalMoneyString;
+  currency?: string | null;
   student_id: string;
   guardian_id?: string | null;
+  processed_by?: string | null;
   tenant_id: string;
 }
 
@@ -88,6 +92,8 @@ export function classifyNotificationError(
     code.startsWith("42") ||
     code.startsWith("PGRST") ||
     code === "RECIPIENT_NOT_FOUND" ||
+    code === "PAYMENT_AMOUNT_INVALID" ||
+    code === "PAYMENT_CURRENCY_INVALID" ||
     code === "NOTIFICATION_CONFLICT"
   ) {
     return "terminal-error";
@@ -142,6 +148,19 @@ async function resolveGuardianRecipient(
   payment: MobileMoneyNotificationPayment,
 ): Promise<GuardianRecipientResult> {
   try {
+    if (typeof payment.processed_by === "string" && payment.processed_by) {
+      return { recipientId: payment.processed_by };
+    }
+    const { data: student, error: studentError } = await client
+      .from("students")
+      .select("profile_id")
+      .eq("id", payment.student_id)
+      .eq("tenant_id", payment.tenant_id)
+      .maybeSingle();
+    if (studentError) return { failure: failure(studentError) };
+    if (typeof student?.profile_id === "string" && student.profile_id) {
+      return { recipientId: student.profile_id };
+    }
     if (payment.guardian_id) {
       const { data: guardian, error } = await client
         .from("guardians")
@@ -181,7 +200,7 @@ async function resolveGuardianRecipient(
     failure: failure({
       code: "RECIPIENT_NOT_FOUND",
       message:
-        `Payment ${payment.id} has no guardian linked to a public.users account`,
+        `Payment ${payment.id} has no payer or guardian linked to a public.users account`,
     }),
   };
 }
@@ -202,7 +221,21 @@ function sameNotification(
     (metadata as Record<string, unknown>).payment_id ===
       expected.metadata.payment_id &&
     (metadata as Record<string, unknown>).provider ===
-      expected.metadata.provider;
+      expected.metadata.provider &&
+    (metadata as Record<string, unknown>).currency ===
+      expected.metadata.currency;
+}
+
+export function canonicalReceiptAmount(value: unknown): string | null {
+  const match = /^(0|[1-9]\d*)(?:\.(\d{1,2}))?$/.exec(String(value).trim());
+  if (!match) return null;
+  return `${match[1]}.${(match[2] ?? "").padEnd(2, "0")}`;
+}
+
+function receiptCurrency(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const currency = value.trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(currency) ? currency : null;
 }
 
 async function confirmDuplicate(
@@ -243,10 +276,25 @@ export async function persistMobileMoneyPaymentNotification(
   buildRow: (
     recipientId: string,
     tenantId: string,
-    amount: number | string,
+    amount: string,
+    currency: string,
     paymentId: string,
   ) => Omit<MobileMoneyNotificationRow, "id" | "status">,
 ): Promise<MobileMoneyNotificationResult> {
+  const amount = canonicalReceiptAmount(payment.amount);
+  if (!amount) {
+    return failure({
+      code: "PAYMENT_AMOUNT_INVALID",
+      message: `Payment ${payment.id} has no exact receipt amount`,
+    });
+  }
+  const currency = receiptCurrency(payment.currency);
+  if (!currency) {
+    return failure({
+      code: "PAYMENT_CURRENCY_INVALID",
+      message: `Payment ${payment.id} has no unambiguous ISO currency`,
+    });
+  }
   const recipient = await resolveGuardianRecipient(client, payment);
   if (recipient.failure) return recipient.failure;
 
@@ -255,7 +303,8 @@ export async function persistMobileMoneyPaymentNotification(
     ...buildRow(
       recipient.recipientId!,
       payment.tenant_id,
-      payment.amount,
+      amount,
+      currency,
       payment.id,
     ),
     status: "pending",

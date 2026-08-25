@@ -108,7 +108,7 @@ export class SecondaryUniversityService {
     const resolvedStudentId = data.student_id ?? userId;
     const program = data.program_applied ?? data.course ?? 'General';
     const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId },
+      where: { user_id: userId, tenant_id: tenantId },
     });
 
     return createOrReturnByClientId(

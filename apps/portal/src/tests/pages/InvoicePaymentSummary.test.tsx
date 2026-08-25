@@ -34,14 +34,14 @@ const wrap = (ui: React.ReactElement) => render(
 describe('InvoicePaymentSummary', () => {
   it('renders without crashing', () => {
     const { container } = wrap(
-      <InvoicePaymentSummary invoiceId="inv-1" totalAmount={10000} paidAmount={5000} balance={5000} />
+      <InvoicePaymentSummary invoiceId="inv-1" totalAmount="10000.00" paidAmount="5000.00" balance="5000.00" />
     );
     expect(container).toBeTruthy();
   });
 
   it('renders with zero balance', () => {
     const { container } = wrap(
-      <InvoicePaymentSummary invoiceId="inv-2" totalAmount={5000} paidAmount={5000} balance={0} />
+      <InvoicePaymentSummary invoiceId="inv-2" totalAmount="5000.00" paidAmount="5000.00" balance="0.00" />
     );
     expect(container).toBeTruthy();
   });

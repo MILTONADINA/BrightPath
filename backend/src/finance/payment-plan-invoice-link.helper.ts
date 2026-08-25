@@ -1,5 +1,11 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  invoiceOrganizationSql,
+  invoiceOrganizationWhere,
+} from './finance-organization-scope.helper';
 
 /**
  * Resolve the invoice a payment plan will settle, or null when the plan is a
@@ -23,8 +29,27 @@ export async function resolvePlanInvoiceId(
   studentId: string,
   invoiceId: string | undefined,
   planCurrency: string,
+  planTotal: string,
+  actorScope?: ActorOrganizationScope,
 ): Promise<string | null> {
   if (!invoiceId) return null;
+
+  // Settlement and ordinary payments mutate the same obligation. Lock it
+  // before deriving headroom so a plan cannot be admitted from a stale balance.
+  const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+    SELECT i.id FROM invoices i
+    WHERE i.id = ${invoiceId}::uuid
+      AND i.tenant_id = ${tenantId}::uuid
+      AND i.student_id = ${studentId}::uuid
+      AND i.deleted_at IS NULL
+      ${invoiceOrganizationSql(actorScope)}
+    FOR UPDATE
+  `);
+  if (!locked.length) {
+    throw new NotFoundException(
+      `Invoice ${invoiceId} not found for this student`,
+    );
+  }
 
   const invoice = await tx.invoices.findFirst({
     where: {
@@ -32,8 +57,15 @@ export async function resolvePlanInvoiceId(
       tenant_id: tenantId,
       student_id: studentId,
       deleted_at: null,
+      ...invoiceOrganizationWhere(actorScope),
     },
-    select: { id: true, currency: true },
+    select: {
+      id: true,
+      currency: true,
+      status: true,
+      total_amount: true,
+      amount_paid: true,
+    },
   });
   if (!invoice) {
     throw new NotFoundException(
@@ -53,6 +85,21 @@ export async function resolvePlanInvoiceId(
       `Payment plan currency ${planned} does not match invoice ` +
         `${invoiceId} currency ${invoiceCurrency}; the plan could never be ` +
         `settled against it.`,
+    );
+  }
+
+  const obligation = new Prisma.Decimal(invoice.total_amount ?? 0);
+  const paid = new Prisma.Decimal(invoice.amount_paid ?? 0);
+  const outstanding = obligation.minus(paid);
+  const requested = new Prisma.Decimal(planTotal);
+  if (
+    !OUTSTANDING_INVOICE_STATUSES.includes(invoice.status as never) ||
+    !outstanding.greaterThan(0) ||
+    !requested.greaterThan(0) ||
+    requested.greaterThan(outstanding)
+  ) {
+    throw new BadRequestException(
+      `Payment plan total ${requested.toFixed(2)} must be positive and no greater than invoice ${invoiceId} outstanding balance ${outstanding.toFixed(2)}`,
     );
   }
 

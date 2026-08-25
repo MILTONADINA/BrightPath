@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { UniversityController } from './university.controller';
 import { UniversityFacultyController } from './university-faculty.controller';
+import { UniversityFacultyDirectoryController } from './university-faculty-directory.controller';
 import { UniversityDepartmentsController } from './university-departments.controller';
 import { UniversityDashboardController } from './university-dashboard.controller';
+import { UniversityDVCPendingController } from './university-dvc-pending.controller';
 import { UniversityChairController } from './university-chair.controller';
 import { UniversityChairSectionsController } from './university-chair-sections.controller';
 import { UniversityCoursesReadController } from './university-courses-read.controller';
@@ -29,8 +31,10 @@ import { PrismaModule } from '../prisma/prisma.module';
   controllers: [
     UniversityController,
     UniversityFacultyController,
+    UniversityFacultyDirectoryController,
     UniversityDepartmentsController,
     UniversityDashboardController,
+    UniversityDVCPendingController,
     UniversityChairController,
     UniversityChairSectionsController,
     UniversityCoursesReadController,

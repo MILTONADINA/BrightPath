@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { APP_ROLES } from '../auth/app-roles';
+import { ROLES_KEY } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { JobResultController } from './job-result.controller';
@@ -46,6 +47,17 @@ describe('JobResultController', () => {
       [APP_ROLES.TEACHER],
     );
   });
+
+  it.each([APP_ROLES.DEPUTY_ACADEMICS, APP_ROLES.DIRECTOR_OF_STUDIES])(
+    'admits %s to poll an authorized report-card job',
+    (role) => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        JobResultController.prototype.getResult,
+      );
+      expect(roles).toContain(role);
+    },
+  );
 
   it('propagates retrieval failures instead of fabricating an empty result', async () => {
     getReportResult.mockRejectedValue(new Error('result lookup failed R101'));

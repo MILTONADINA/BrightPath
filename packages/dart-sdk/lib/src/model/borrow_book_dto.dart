@@ -17,7 +17,8 @@ part 'borrow_book_dto.g.dart';
 /// * [borrowerType] - Borrower type
 /// * [dueDate] - Due date for return
 @BuiltValue()
-abstract class BorrowBookDto implements Built<BorrowBookDto, BorrowBookDtoBuilder> {
+abstract class BorrowBookDto
+    implements Built<BorrowBookDto, BorrowBookDtoBuilder> {
   /// Book ID
   @BuiltValueField(wireName: r'bookId')
   String get bookId;
@@ -37,13 +38,15 @@ abstract class BorrowBookDto implements Built<BorrowBookDto, BorrowBookDtoBuilde
 
   BorrowBookDto._();
 
-  factory BorrowBookDto([void updates(BorrowBookDtoBuilder b)]) = _$BorrowBookDto;
+  factory BorrowBookDto([void updates(BorrowBookDtoBuilder b)]) =
+      _$BorrowBookDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(BorrowBookDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<BorrowBookDto> get serializer => _$BorrowBookDtoSerializer();
+  static Serializer<BorrowBookDto> get serializer =>
+      _$BorrowBookDtoSerializer();
 }
 
 class _$BorrowBookDtoSerializer implements PrimitiveSerializer<BorrowBookDto> {
@@ -86,7 +89,11 @@ class _$BorrowBookDtoSerializer implements PrimitiveSerializer<BorrowBookDto> {
     BorrowBookDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -102,31 +109,41 @@ class _$BorrowBookDtoSerializer implements PrimitiveSerializer<BorrowBookDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'bookId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.bookId = valueDes;
           break;
         case r'borrowerId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.borrowerId = valueDes;
           break;
         case r'borrowerType':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BorrowBookDtoBorrowerTypeEnum),
-          ) as BorrowBookDtoBorrowerTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      BorrowBookDtoBorrowerTypeEnum,
+                    ),
+                  )
+                  as BorrowBookDtoBorrowerTypeEnum;
           result.borrowerType = valueDes;
           break;
         case r'dueDate':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.dueDate = valueDes;
           break;
         default:
@@ -159,19 +176,23 @@ class _$BorrowBookDtoSerializer implements PrimitiveSerializer<BorrowBookDto> {
 }
 
 class BorrowBookDtoBorrowerTypeEnum extends EnumClass {
-
   /// Borrower type
   @BuiltValueEnumConst(wireName: r'student')
-  static const BorrowBookDtoBorrowerTypeEnum student = _$borrowBookDtoBorrowerTypeEnum_student;
+  static const BorrowBookDtoBorrowerTypeEnum student =
+      _$borrowBookDtoBorrowerTypeEnum_student;
+
   /// Borrower type
   @BuiltValueEnumConst(wireName: r'staff')
-  static const BorrowBookDtoBorrowerTypeEnum staff = _$borrowBookDtoBorrowerTypeEnum_staff;
+  static const BorrowBookDtoBorrowerTypeEnum staff =
+      _$borrowBookDtoBorrowerTypeEnum_staff;
 
-  static Serializer<BorrowBookDtoBorrowerTypeEnum> get serializer => _$borrowBookDtoBorrowerTypeEnumSerializer;
+  static Serializer<BorrowBookDtoBorrowerTypeEnum> get serializer =>
+      _$borrowBookDtoBorrowerTypeEnumSerializer;
 
-  const BorrowBookDtoBorrowerTypeEnum._(String name): super(name);
+  const BorrowBookDtoBorrowerTypeEnum._(String name) : super(name);
 
-  static BuiltSet<BorrowBookDtoBorrowerTypeEnum> get values => _$borrowBookDtoBorrowerTypeEnumValues;
-  static BorrowBookDtoBorrowerTypeEnum valueOf(String name) => _$borrowBookDtoBorrowerTypeEnumValueOf(name);
+  static BuiltSet<BorrowBookDtoBorrowerTypeEnum> get values =>
+      _$borrowBookDtoBorrowerTypeEnumValues;
+  static BorrowBookDtoBorrowerTypeEnum valueOf(String name) =>
+      _$borrowBookDtoBorrowerTypeEnumValueOf(name);
 }
-

@@ -40,7 +40,13 @@ List<Message> queuedMessagesForConversation({
     return const [];
   }
   final candidates = operations.toList()
-    ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
+    ..sort((a, b) {
+      final left = a.enqueueSequence;
+      final right = b.enqueueSequence;
+      if (left != null && right != null) return left.compareTo(right);
+      final byTime = a.timestamp.compareTo(b.timestamp);
+      return byTime != 0 ? byTime : a.id.compareTo(b.id);
+    });
   final messages = <String, Message>{};
   for (final operation in candidates) {
     final data = operation.data;
@@ -92,9 +98,21 @@ bool isRetryableSendError(Object error) {
   if (isOfflineSendError(error)) return true;
   if (error is! DioException) return false;
   final status = error.response?.statusCode;
-  return status == 408 ||
+  return status == 401 ||
+      _isReplayOwnerMismatch(error) ||
+      status == 408 ||
       status == 429 ||
       (status != null && status >= 500 && status <= 599);
+}
+
+bool _isReplayOwnerMismatch(DioException error) {
+  if (error.response?.statusCode != 403) return false;
+  final data = error.response?.data;
+  if (data is! Map) return false;
+  final nested = data['error'];
+  final code = nested is Map ? nested['code'] : data['code'];
+  return code == 'SYNC.USER_CONTEXT.MISMATCH' ||
+      code == 'SYNC.TENANT_CONTEXT.MISMATCH';
 }
 
 /// Build an enqueue that requires the immutable owner captured at send start.

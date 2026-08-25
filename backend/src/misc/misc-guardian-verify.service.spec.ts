@@ -17,6 +17,7 @@ describe('MiscGuardianVerifyService', () => {
     $queryRaw: jest.fn().mockResolvedValue([{ locked: true }]),
     $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
     profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     students: { findFirst: jest.fn() },
     guardians: { findFirst: jest.fn() },
     parent_verifications: {
@@ -54,7 +55,14 @@ describe('MiscGuardianVerifyService', () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
     prisma.profiles.findFirst.mockResolvedValue({ id: 'profile-parent-1' });
     // R16-01 FK guard default: the linked student is in the caller's tenant.
-    prisma.students.findFirst.mockResolvedValue({ id: 's1' });
+    prisma.students.findFirst.mockResolvedValue({
+      id: 's1',
+      organization_id: 'school-a',
+    });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
     // Symmetric FK guard default: the linked guardian is in the caller's tenant
     // and (for delivery) has both an email and a phone on file.
     prisma.guardians.findFirst.mockResolvedValue({
@@ -95,7 +103,11 @@ describe('MiscGuardianVerifyService', () => {
         status: 'pending',
       }),
     });
-    expect(prisma.$queryRaw).toHaveBeenCalled();
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    const studentLock = prisma.$queryRaw.mock.calls[1][0] as {
+      values: unknown[];
+    };
+    expect(studentLock.values).toEqual(['s1', 't1', 'school-a']);
   });
 
   it('re-opens an existing verification instead of creating a duplicate', async () => {
@@ -136,6 +148,22 @@ describe('MiscGuardianVerifyService', () => {
     });
   });
 
+  it('does not reopen a completed guardian/student verification', async () => {
+    const verified = { id: 'verified', status: 'verified' };
+    prisma.parent_verifications.findFirst.mockResolvedValueOnce(verified);
+
+    await expect(
+      service.createVerification('u1', {
+        parent_id: 'p1',
+        student_id: 's1',
+        verification_method: 'phone',
+      }),
+    ).resolves.toEqual(verified);
+
+    expect(prisma.parent_verifications.update).not.toHaveBeenCalled();
+    expect(prisma.parent_verifications.create).not.toHaveBeenCalled();
+  });
+
   // R16-01 (sweep): the verification links a parent to a client-supplied
   // student_id; a foreign-tenant student must 404 before any link is written.
   it('R16-01: rejects a foreign-tenant student_id and never writes', async () => {
@@ -150,11 +178,82 @@ describe('MiscGuardianVerifyService', () => {
     ).rejects.toThrow('not found');
     expect(prisma.students.findFirst).toHaveBeenCalledWith({
       where: { id: 'foreign-s', tenant_id: 't1', deleted_at: null },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
     expect(prisma.parent_verifications.findFirst).not.toHaveBeenCalled();
     expect(prisma.parent_verifications.create).not.toHaveBeenCalled();
   });
+
+  it('rejects create for a student outside the authorizing role row school', async () => {
+    prisma.students.findFirst.mockResolvedValue({
+      id: 's-school-b',
+      organization_id: 'school-b',
+    });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'school-a' },
+    ]);
+
+    await expect(
+      service.createVerification('u1', {
+        parent_id: 'p1',
+        student_id: 's-school-b',
+        verification_method: 'phone',
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
+    expect(prisma.parent_verifications.create).not.toHaveBeenCalled();
+  });
+
+  it('does not aggregate an unrelated school role into guardian-verification authority', async () => {
+    prisma.students.findFirst.mockResolvedValue({
+      id: 's-school-b',
+      organization_id: 'school-b',
+    });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'school-a' },
+      { role: 'parent', organization_id: 'school-b' },
+    ]);
+
+    await expect(
+      service.createVerification('u1', {
+        parent_id: 'p1',
+        student_id: 's-school-b',
+        verification_method: 'phone',
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.parent_verifications.create).not.toHaveBeenCalled();
+  });
+
+  it.each(['send', 'validate'] as const)(
+    'rejects %s for a student outside the caller school before OTP access',
+    async (operation) => {
+      prisma.students.findFirst.mockResolvedValue({
+        id: 's-school-b',
+        organization_id: 'school-b',
+      });
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', organization_id: 'school-a' },
+      ]);
+
+      const action =
+        operation === 'send'
+          ? service.sendOtp('u1', {
+              parent_id: 'p1',
+              student_id: 's-school-b',
+              method: 'phone',
+            })
+          : service.validateOtp('u1', {
+              parent_id: 'p1',
+              student_id: 's-school-b',
+              code: '123456',
+            });
+
+      await expect(action).rejects.toThrow(ForbiddenException);
+      expect(prisma.guardians.findFirst).not.toHaveBeenCalled();
+      expect(prisma.parent_verifications.findFirst).not.toHaveBeenCalled();
+      expect(prisma.parent_verifications.updateMany).not.toHaveBeenCalled();
+    },
+  );
 
   // Symmetric to R16-01: parent_id is a client-supplied FK to the tenant-scoped
   // guardians table; a foreign-tenant guardian must 404 before any link/write.
@@ -214,9 +313,14 @@ describe('MiscGuardianVerifyService', () => {
       student_id: 's1',
       verification_method: 'phone',
     });
-    await service.sendOtp('u1', { parent_id: 'p1', method: 'phone' });
+    await service.sendOtp('u1', {
+      parent_id: 'p1',
+      student_id: 's1',
+      method: 'phone',
+    });
     await service.validateOtp('u1', {
       parent_id: 'p1',
+      student_id: 's1',
       code: '123456',
     });
 
@@ -234,7 +338,11 @@ describe('MiscGuardianVerifyService', () => {
   it('sendOtp 404s when no pending verification', async () => {
     prisma.parent_verifications.updateMany.mockResolvedValue({ count: 0 });
     await expect(
-      service.sendOtp('u1', { parent_id: 'p1', method: 'phone' }),
+      service.sendOtp('u1', {
+        parent_id: 'p1',
+        student_id: 's1',
+        method: 'phone',
+      }),
     ).rejects.toThrow(NotFoundException);
   });
 
@@ -242,6 +350,7 @@ describe('MiscGuardianVerifyService', () => {
     prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
     const res = await service.sendOtp('u1', {
       parent_id: 'p1',
+      student_id: 's1',
       method: 'phone',
     });
     // The response carries only a non-secret success flag — no code field.
@@ -251,6 +360,19 @@ describe('MiscGuardianVerifyService', () => {
     const persisted = prisma.parent_verifications.updateMany.mock.calls[0][0]
       .data.verification_code as string;
     expect(persisted).toMatch(/^\d{6}$/);
+    expect(
+      prisma.parent_verifications.findFirst.mock.calls[0][0].where,
+    ).toEqual(expect.objectContaining({ student_id: 's1' }));
+    expect(
+      prisma.parent_verifications.updateMany.mock.calls[0][0].where,
+    ).toEqual(
+      expect.objectContaining({
+        tenant_id: 't1',
+        parent_id: 'profile-parent-1',
+        student_id: 's1',
+        status: 'pending',
+      }),
+    );
     // ...and dispatched to the guardian phone on file via SMS (method=phone),
     // carrying that exact persisted code — not echoed to the caller.
     expect(smsService.sendSms).toHaveBeenCalledWith(
@@ -274,7 +396,11 @@ describe('MiscGuardianVerifyService', () => {
     prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
 
     await expect(
-      service.sendOtp('u1', { parent_id: 'p1', method: 'phone' }),
+      service.sendOtp('u1', {
+        parent_id: 'p1',
+        student_id: 's1',
+        method: 'phone',
+      }),
     ).rejects.toMatchObject({ status: 429 });
 
     // No new code minted, and NOTHING dispatched out-of-band.
@@ -289,14 +415,22 @@ describe('MiscGuardianVerifyService', () => {
       updated_at: new Date(Date.now() - 120000),
     });
     prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
-    await service.sendOtp('u1', { parent_id: 'p1', method: 'phone' });
+    await service.sendOtp('u1', {
+      parent_id: 'p1',
+      student_id: 's1',
+      method: 'phone',
+    });
     expect(prisma.parent_verifications.updateMany).toHaveBeenCalled();
     expect(smsService.sendSms).toHaveBeenCalled();
   });
 
   it('sendOtp emails the guardian when method=email', async () => {
     prisma.parent_verifications.updateMany.mockResolvedValue({ count: 1 });
-    await service.sendOtp('u1', { parent_id: 'p1', method: 'email' });
+    await service.sendOtp('u1', {
+      parent_id: 'p1',
+      student_id: 's1',
+      method: 'email',
+    });
     expect(emailService.sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: 'guardian@example.com',
@@ -316,7 +450,11 @@ describe('MiscGuardianVerifyService', () => {
       phone_primary: null,
       preferred_contact_method: 'sms',
     });
-    await service.sendOtp('u1', { parent_id: 'p1', method: 'phone' });
+    await service.sendOtp('u1', {
+      parent_id: 'p1',
+      student_id: 's1',
+      method: 'phone',
+    });
     expect(emailService.sendEmail).toHaveBeenCalled();
     expect(smsService.sendSms).not.toHaveBeenCalled();
   });
@@ -331,7 +469,11 @@ describe('MiscGuardianVerifyService', () => {
       preferred_contact_method: null,
     });
     await expect(
-      service.sendOtp('u1', { parent_id: 'p1', method: 'phone' }),
+      service.sendOtp('u1', {
+        parent_id: 'p1',
+        student_id: 's1',
+        method: 'phone',
+      }),
     ).rejects.toThrow('No contact on file');
     expect(emailService.sendEmail).not.toHaveBeenCalled();
     expect(smsService.sendSms).not.toHaveBeenCalled();
@@ -340,7 +482,11 @@ describe('MiscGuardianVerifyService', () => {
   it('validateOtp 404s when no pending verification exists', async () => {
     prisma.parent_verifications.findFirst.mockResolvedValueOnce(null);
     await expect(
-      service.validateOtp('u1', { parent_id: 'p1', code: '123456' }),
+      service.validateOtp('u1', {
+        parent_id: 'p1',
+        student_id: 's1',
+        code: '123456',
+      }),
     ).rejects.toThrow(NotFoundException);
   });
 
@@ -352,7 +498,11 @@ describe('MiscGuardianVerifyService', () => {
       created_at: new Date(),
     });
     await expect(
-      service.validateOtp('u1', { parent_id: 'p1', code: '123456' }),
+      service.validateOtp('u1', {
+        parent_id: 'p1',
+        student_id: 's1',
+        code: '123456',
+      }),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -371,6 +521,7 @@ describe('MiscGuardianVerifyService', () => {
 
     const res = await service.validateOtp('u1', {
       parent_id: 'p1',
+      student_id: 's1',
       code: '654321',
     });
 
@@ -387,7 +538,11 @@ describe('MiscGuardianVerifyService', () => {
       created_at: new Date(),
     });
     await expect(
-      service.validateOtp('u1', { parent_id: 'p1', code: '000000' }),
+      service.validateOtp('u1', {
+        parent_id: 'p1',
+        student_id: 's1',
+        code: '000000',
+      }),
     ).rejects.toThrow(BadRequestException);
   });
 
@@ -405,7 +560,11 @@ describe('MiscGuardianVerifyService', () => {
       remaining: 0,
     });
     await expect(
-      service.validateOtp('u1', { parent_id: 'p1', code: '000000' }),
+      service.validateOtp('u1', {
+        parent_id: 'p1',
+        student_id: 's1',
+        code: '000000',
+      }),
     ).rejects.toThrow('Too many attempts');
     // The cap keys on the server-resolved record id, not the client parent_id.
     expect(rateLimit.check).toHaveBeenCalledWith(
@@ -431,14 +590,41 @@ describe('MiscGuardianVerifyService', () => {
     });
     const res = await service.validateOtp('u1', {
       parent_id: 'p1',
+      student_id: 's1',
       code: '123456',
     });
     expect(res.used).toBe(true);
-    expect(prisma.parent_verifications.update).toHaveBeenCalledWith(
+    expect(prisma.parent_verifications.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'v1',
+          tenant_id: 't1',
+          parent_id: 'profile-parent-1',
+          student_id: 's1',
+          status: 'pending',
+          verification_code: '123456',
+        }),
         data: expect.objectContaining({ status: 'verified' }),
       }),
     );
+  });
+
+  it('rejects when another request wins the atomic OTP consume', async () => {
+    prisma.parent_verifications.findFirst.mockResolvedValue({
+      id: 'v1',
+      verification_code: '123456',
+      expires_at: new Date(Date.now() + 60000),
+      created_at: new Date(),
+    });
+    prisma.parent_verifications.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      service.validateOtp('u1', {
+        parent_id: 'p1',
+        student_id: 's1',
+        code: '123456',
+      }),
+    ).rejects.toThrow(BadRequestException);
   });
 
   // Locking test (OTP replay): consuming the code must null it out on the row so
@@ -455,8 +641,12 @@ describe('MiscGuardianVerifyService', () => {
       expires_at: null,
       created_at: new Date(),
     });
-    await service.validateOtp('u1', { parent_id: 'p1', code: '123456' });
-    expect(prisma.parent_verifications.update).toHaveBeenCalledWith(
+    await service.validateOtp('u1', {
+      parent_id: 'p1',
+      student_id: 's1',
+      code: '123456',
+    });
+    expect(prisma.parent_verifications.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           status: 'verified',
@@ -476,7 +666,22 @@ describe('MiscGuardianVerifyService', () => {
     });
     prisma.parent_verifications.update.mockResolvedValue({});
     await expect(
-      service.validateOtp('u1', { parent_id: 'p1', code: '123456' }),
+      service.validateOtp('u1', {
+        parent_id: 'p1',
+        student_id: 's1',
+        code: '123456',
+      }),
     ).rejects.toThrow(BadRequestException);
+    expect(prisma.parent_verifications.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'v1',
+          tenant_id: 't1',
+          parent_id: 'profile-parent-1',
+          student_id: 's1',
+          status: 'pending',
+        }),
+      }),
+    );
   });
 });

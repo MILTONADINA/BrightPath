@@ -11,9 +11,10 @@ import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { EntitlementsModule } from '../entitlements/entitlements.module';
 import { MobileMoneyEntitlementGuard } from '../finance/mobile-money-entitlement.guard';
+import { FinanceModule } from '../finance/finance.module';
 
 @Module({
-  imports: [PrismaModule, ConfigModule, EntitlementsModule],
+  imports: [PrismaModule, ConfigModule, EntitlementsModule, FinanceModule],
   providers: [
     FinancialService,
     FinancialFeesService,

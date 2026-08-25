@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { assertQuotaAllowed } from './entitlements-quota-limit.helper';
 
 /**
  * EntitlementsQuotaService — the check_quota_available RPC exists nowhere in
@@ -15,9 +16,8 @@ import { ErrorCode } from '../common/errors/error-codes';
 describe('EntitlementsQuotaService', () => {
   let service: EntitlementsQuotaService;
 
-  const rpc = jest.fn();
   const auditCreate = jest.fn();
-  const mockSupabase = { getClient: jest.fn(() => ({ rpc })) };
+  const mockSupabase = { getClient: jest.fn() };
 
   const prisma = {
     tenants: { findUnique: jest.fn() },
@@ -26,9 +26,6 @@ describe('EntitlementsQuotaService', () => {
     audit_logs: { create: auditCreate },
     $executeRaw: jest.fn(),
   };
-
-  const rpcUnavailable = () =>
-    rpc.mockResolvedValue({ data: null, error: { message: 'rpc missing' } });
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -43,28 +40,28 @@ describe('EntitlementsQuotaService', () => {
     service = module.get(EntitlementsQuotaService);
   });
 
-  describe('checkQuotaAvailable — RPC path', () => {
-    it('returns the RPC result untouched when the RPC answers', async () => {
-      const status = {
-        allowed: true,
-        unlimited: false,
-        limit: 250,
-        current: 10,
-        available: 240,
-        percentUsed: 4,
-      };
-      rpc.mockResolvedValue({ data: status, error: null });
+  describe('checkQuotaAvailable — applied-schema path', () => {
+    it('adds the tenant-period boundary without calling a nonexistent RPC', async () => {
+      prisma.tenants.findUnique.mockResolvedValue({ timezone: 'UTC' });
 
       await expect(
         service.checkQuotaAvailable('t-1', 'sms_messages', 1),
-      ).resolves.toEqual(status);
-      expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
+      ).resolves.toEqual({
+        allowed: true,
+        unlimited: true,
+        current: 0,
+        period_end: expect.stringMatching(/T00:00:00\.000Z$/),
+      });
+      expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
+        where: { id: 't-1' },
+        select: { timezone: true },
+      });
+      expect(mockSupabase.getClient).not.toHaveBeenCalled();
     });
   });
 
   describe('checkQuotaAvailable — fallback resolves the REAL tenant cap', () => {
     it('uses tenants.max_students, not a hardcoded 100 (enterprise tenant above 100 stays allowed)', async () => {
-      rpcUnavailable();
       prisma.tenants.findUnique.mockResolvedValue({ max_students: 500 });
       prisma.students.count.mockResolvedValue(480);
 
@@ -95,7 +92,6 @@ describe('EntitlementsQuotaService', () => {
     });
 
     it('fails CLOSED against a configured cap below 100 (50-student plan denied at 50)', async () => {
-      rpcUnavailable();
       prisma.tenants.findUnique.mockResolvedValue({ max_students: 50 });
       prisma.students.count.mockResolvedValue(50);
 
@@ -112,7 +108,6 @@ describe('EntitlementsQuotaService', () => {
     });
 
     it('fails OPEN (unlimited) when tenants.max_students is NULL — no cap configured', async () => {
-      rpcUnavailable();
       prisma.tenants.findUnique.mockResolvedValue({ max_students: null });
 
       const result = await service.checkQuotaAvailable(
@@ -146,11 +141,10 @@ describe('EntitlementsQuotaService', () => {
       expect(prisma.staff.count).toHaveBeenCalledWith({
         where: { tenant_id: 't-1', deleted_at: null },
       });
-      expect(rpc).not.toHaveBeenCalled();
+      expect(mockSupabase.getClient).not.toHaveBeenCalled();
     });
 
     it('keeps the legacy 100 default when the tenant-limit lookup itself errors (never widens the cap on a blip)', async () => {
-      rpcUnavailable();
       prisma.tenants.findUnique.mockRejectedValue(new Error('db down'));
       prisma.students.count.mockResolvedValue(80);
 
@@ -167,7 +161,6 @@ describe('EntitlementsQuotaService', () => {
     });
 
     it('a configured cap of 0 denies without dividing by zero', async () => {
-      rpcUnavailable();
       prisma.tenants.findUnique.mockResolvedValue({ max_students: 0 });
       prisma.students.count.mockResolvedValue(0);
 
@@ -185,7 +178,6 @@ describe('EntitlementsQuotaService', () => {
 
   describe('enforceQuotaForCreate', () => {
     it('throws the canonical 403 QUOTA.STUDENTS_LIMIT when the real cap would be exceeded', async () => {
-      rpcUnavailable();
       prisma.tenants.findUnique.mockResolvedValue({ max_students: 100 });
       prisma.students.count.mockResolvedValue(100);
 
@@ -216,15 +208,15 @@ describe('EntitlementsQuotaService', () => {
       });
     });
 
-    it('uses QUOTA.EXCEEDED for non-student counters', async () => {
-      rpc.mockResolvedValue({
-        data: { allowed: false, unlimited: false, limit: 10, current: 10 },
-        error: null,
-      });
-
-      await expect(
-        service.enforceQuotaForCreate('t-1', 'sms_count', 1),
-      ).rejects.toMatchObject({ code: ErrorCode.QUOTA_EXCEEDED });
+    it('maps a denied generic counter to QUOTA.EXCEEDED', () => {
+      expect(() =>
+        assertQuotaAllowed('sms_count', {
+          allowed: false,
+          unlimited: false,
+          limit: 10,
+          current: 10,
+        }),
+      ).toThrow(expect.objectContaining({ code: ErrorCode.QUOTA_EXCEEDED }));
     });
 
     it('uses QUOTA.STAFF_LIMIT for a denied staff seat', async () => {
@@ -239,7 +231,6 @@ describe('EntitlementsQuotaService', () => {
     });
 
     it('resolves with the status (and logs nothing) when the quota allows the create', async () => {
-      rpcUnavailable();
       prisma.tenants.findUnique.mockResolvedValue({ max_students: 200 });
       prisma.students.count.mockResolvedValue(10);
 
@@ -253,7 +244,6 @@ describe('EntitlementsQuotaService', () => {
     });
 
     it('never blocks a tenant with no configured cap (fail OPEN end-to-end)', async () => {
-      rpcUnavailable();
       prisma.tenants.findUnique.mockResolvedValue({ max_students: null });
 
       await expect(
@@ -262,7 +252,6 @@ describe('EntitlementsQuotaService', () => {
     });
 
     it('still throws the 403 when the denial-audit path throws outright', async () => {
-      rpcUnavailable();
       prisma.tenants.findUnique.mockResolvedValue({ max_students: 1 });
       prisma.students.count.mockResolvedValue(1);
       auditCreate.mockRejectedValue(new Error('database unavailable'));

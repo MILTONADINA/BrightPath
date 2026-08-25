@@ -24,7 +24,7 @@ import {
 } from './lms-materials-create.service';
 import { CreateCourseMaterialDto } from './dto/create-course-material.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { MULTER_UPLOAD_LIMITS } from '../common/multer-limits';
@@ -48,11 +48,8 @@ export class LmsMaterialsCreateController {
   @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Create a course-material metadata record' })
   @ApiResponse({ status: 201, description: 'Course material created' })
-  create(
-    @Body() dto: CreateCourseMaterialDto,
-    @Req() req: AuthenticatedRequest,
-  ) {
-    return this.service.create(req.user.sub, dto);
+  create(@Body() dto: CreateCourseMaterialDto, @Req() req: RoleScopedRequest) {
+    return this.service.create(req.user.sub, dto, req.authorizedRoleRows ?? []);
   }
 
   @Post('materials/upload')

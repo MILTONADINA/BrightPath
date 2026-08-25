@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpsertSubscriptionPlanDto } from './dto/update-tenant.dto';
 import { upsertPlatformPlanAggregate } from './platform-plan-catalog-write.helper';
+import { listSupportTicketPage } from './platform-support-ticket-page.helper';
 
 @Injectable()
 export class PlatformBillingService {
@@ -76,22 +77,13 @@ export class PlatformBillingService {
   // skipped its own <ErrorState/> branch, i.e. an outage looked like an empty
   // support queue — the single worst thing to fake for the on-call operator.
   // Let it reach the global HttpExceptionFilter as a real 5xx.
-  async getSupportTickets(status?: string) {
-    if (status) {
-      return await this.prisma.$queryRaw`
-        SELECT st.*, t.name as tenant_name
-        FROM support_tickets st
-        LEFT JOIN tenants t ON st.tenant_id = t.id
-        WHERE st.status = ${status}
-        ORDER BY st.created_at DESC
-      `;
-    }
-    return await this.prisma.$queryRaw`
-      SELECT st.*, t.name as tenant_name
-      FROM support_tickets st
-      LEFT JOIN tenants t ON st.tenant_id = t.id
-      ORDER BY st.created_at DESC
-    `;
+  async getSupportTickets(query: {
+    status?: string;
+    search?: string;
+    limit?: number;
+    after?: string;
+  }) {
+    return listSupportTicketPage(this.prisma, query);
   }
 
   async updateSupportTicket(id: string, data: Record<string, unknown>) {

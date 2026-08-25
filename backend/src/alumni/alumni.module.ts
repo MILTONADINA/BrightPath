@@ -8,6 +8,8 @@ import { AlumniStatsService } from './alumni-stats.service';
 import { AlumniRecordsService } from './alumni-records.service';
 import { AlumniEventsService } from './alumni-events.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { AlumniCollectionPagesController } from './alumni-collection-pages.controller';
+import { AlumniCollectionPagesService } from './alumni-collection-pages.service';
 
 @Module({
   imports: [PrismaModule],
@@ -15,6 +17,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     // Static-path controllers MUST register before AlumniController, whose
     // @Get(':id') otherwise shadows /alumni/events, /alumni/contributions/all,
     // etc. (the literal segment hits ParseUUIDPipe → 400 "uuid is expected").
+    AlumniCollectionPagesController,
     AlumniContributionsController,
     AlumniEventsController,
     AlumniEmploymentController,
@@ -25,6 +28,7 @@ import { PrismaModule } from '../prisma/prisma.module';
     AlumniStatsService,
     AlumniRecordsService,
     AlumniEventsService,
+    AlumniCollectionPagesService,
   ],
   exports: [AlumniService],
 })

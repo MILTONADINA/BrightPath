@@ -39,7 +39,7 @@ const MIN_BOUND_DECORATORS = 1400;
 const MIN_PRISMA_MODELS = 280;
 // INV-VERIFY-001/013 ratchet: R121 resolved the previously invisible aliases,
 // conditional destinations, controller-local DTO and int4/BigInt writers.
-const MIN_BINDINGS = 86;
+const MIN_BINDINGS = 89;
 
 const tracedBinding = (
   dto,
@@ -281,6 +281,18 @@ const BINDINGS = [
   // R121-39 / R121-40 — the last over-wide writers of these columns.
   tracedBinding('backend/src/misc/dto/misc-staff-import.dto.ts', 'StaffImportStaffRecordDto', 'department', 'MaxLength', 'staff', 'department'),
   tracedBinding('backend/src/finance/dto/billing-contact.dto.ts', 'BillingContactDto', 'phone', 'MaxLength', 'organizations', 'phone'),
+
+  // R124 U006 — derived section names/codes append fixed suffixes before the
+  // second write. The DTO capacity therefore includes that exact overhead.
+  {
+    ...tracedBinding('backend/src/classes/dto/create-class.dto.ts', 'CreateClassDto', 'name', 'MaxLength', 'class_sections', 'name'),
+    derivedSuffixLength: 11,
+  },
+  {
+    ...tracedBinding('backend/src/classes/dto/create-class.dto.ts', 'CreateClassDto', 'code', 'MaxLength', 'class_sections', 'code'),
+    derivedSuffixLength: 2,
+  },
+  tracedBinding('backend/src/messages/dto/create-message.dto.ts', 'CreateMessageDto', 'clientMessageId', 'MaxLength', 'conversation_messages', 'client_message_id'),
 ];
 
 function escapeRegExp(value) {
@@ -468,6 +480,7 @@ export function auditBindings({ dtoSources, schemaSource, bindings }) {
       binding.decorator,
       binding.model,
       binding.column,
+      binding.derivedSuffixLength ?? 0,
     ].join('\0');
     if (seenBindings.has(identity)) {
       errors.push(`${label}: duplicate binding does not increase coverage`);
@@ -510,8 +523,16 @@ export function auditBindings({ dtoSources, schemaSource, bindings }) {
       const bound = numericArgument(call, 'MaxLength');
       if (!bound || capacity.kind !== 'string') {
         errors.push(`${label}: @MaxLength/string capacity could not be compared`);
-      } else if (BigInt(bound) > BigInt(capacity.length)) {
-        errors.push(`${label}: @MaxLength(${bound}) exceeds VarChar(${capacity.length})`);
+      } else if (
+        BigInt(bound) + BigInt(binding.derivedSuffixLength ?? 0) >
+        BigInt(capacity.length)
+      ) {
+        const suffix = binding.derivedSuffixLength
+          ? ` plus ${binding.derivedSuffixLength} derived suffix characters`
+          : '';
+        errors.push(
+          `${label}: @MaxLength(${bound})${suffix} exceeds VarChar(${capacity.length})`,
+        );
       }
       continue;
     }
@@ -666,6 +687,7 @@ function runSelftest() {
     ['missing Prisma column fails closed', goodDto, [{ ...bindings[0], column: 'missing' }], 1],
     ['missing bound decorator fails closed', goodDto.replace('@MaxLength(5)', '@IsString()'), [bindings[1]], 1],
     ['a duplicate cannot satisfy the binding floor', goodDto, [bindings[0], bindings[0]], 1],
+    ['derived string suffix overflow is rejected', goodDto, [{ ...bindings[1], derivedSuffixLength: 1 }], 1],
   ];
   let failed = 0;
   for (const [name, dto, selectedBindings, expectedErrors] of cases) {

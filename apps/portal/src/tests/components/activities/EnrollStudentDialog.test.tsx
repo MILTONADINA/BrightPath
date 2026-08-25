@@ -19,15 +19,16 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const { mutateAsync, participationRows, participationState, yearState } = vi.hoisted(() => ({
+const { mutateAsync, participationRows, participationState, studentState, yearState } = vi.hoisted(() => ({
   mutateAsync: vi.fn().mockResolvedValue({ id: 'p1' }),
   participationRows: { current: [] as Array<Record<string, unknown>> },
   participationState: { current: { isLoading: false, error: null as Error | null } },
+  studentState: { current: { isLoading: false, error: null as Error | null } },
   yearState: { current: { isLoading: false, error: null as Error | null } },
 }));
 vi.mock('@/hooks/useActivities', () => ({
   useEnrollInActivity: () => ({ mutateAsync, isPending: false }),
-  useActivityParticipation: () => ({ data: participationRows.current, refetch: vi.fn(), ...participationState.current }),
+  useCompleteActivityParticipation: () => ({ data: participationRows.current, refetch: vi.fn(), ...participationState.current }),
 }));
 
 vi.mock('@/hooks/useAcademicData', () => ({
@@ -40,7 +41,8 @@ vi.mock('@/hooks/useStudents', () => ({
       { id: 'st1', first_name: 'Alice', last_name: 'Johnson', admission_number: 'ADM001' },
       { id: 'st2', first_name: 'Bob', last_name: 'Smith', admission_number: 'ADM002' },
     ],
-    isLoading: false,
+    refetch: vi.fn(),
+    ...studentState.current,
   }),
 }));
 
@@ -103,6 +105,7 @@ describe('EnrollStudentDialog', () => {
   beforeEach(() => {
     participationRows.current = [];
     participationState.current = { isLoading: false, error: null };
+    studentState.current = { isLoading: false, error: null };
     yearState.current = { isLoading: false, error: null };
   });
 
@@ -180,6 +183,14 @@ describe('EnrollStudentDialog', () => {
     participationState.current = { isLoading: false, error: new Error('participation unavailable') };
     wrap(<EnrollStudentDialog open onOpenChange={vi.fn()} activityId="a1" activityName="Chess Club" />);
     expect(screen.getByText('Enrollment eligibility unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('Alice Johnson')).toBeNull();
+  });
+
+  it('does not claim every student is enrolled when the roster read fails', () => {
+    studentState.current = { isLoading: false, error: new Error('roster unavailable') };
+    wrap(<EnrollStudentDialog open onOpenChange={vi.fn()} activityId="a1" activityName="Chess Club" />);
+    expect(screen.getByText('Enrollment eligibility unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('All students are already enrolled')).toBeNull();
     expect(screen.queryByText('Alice Johnson')).toBeNull();
   });
 

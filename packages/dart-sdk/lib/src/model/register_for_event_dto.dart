@@ -13,25 +13,32 @@ part 'register_for_event_dto.g.dart';
 /// Properties:
 /// * [alumniId] - Alumni ID to register
 @BuiltValue()
-abstract class RegisterForEventDto implements Built<RegisterForEventDto, RegisterForEventDtoBuilder> {
+abstract class RegisterForEventDto
+    implements Built<RegisterForEventDto, RegisterForEventDtoBuilder> {
   /// Alumni ID to register
   @BuiltValueField(wireName: r'alumniId')
   String get alumniId;
 
   RegisterForEventDto._();
 
-  factory RegisterForEventDto([void updates(RegisterForEventDtoBuilder b)]) = _$RegisterForEventDto;
+  factory RegisterForEventDto([void updates(RegisterForEventDtoBuilder b)]) =
+      _$RegisterForEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RegisterForEventDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RegisterForEventDto> get serializer => _$RegisterForEventDtoSerializer();
+  static Serializer<RegisterForEventDto> get serializer =>
+      _$RegisterForEventDtoSerializer();
 }
 
-class _$RegisterForEventDtoSerializer implements PrimitiveSerializer<RegisterForEventDto> {
+class _$RegisterForEventDtoSerializer
+    implements PrimitiveSerializer<RegisterForEventDto> {
   @override
-  final Iterable<Type> types = const [RegisterForEventDto, _$RegisterForEventDto];
+  final Iterable<Type> types = const [
+    RegisterForEventDto,
+    _$RegisterForEventDto,
+  ];
 
   @override
   final String wireName = r'RegisterForEventDto';
@@ -54,7 +61,11 @@ class _$RegisterForEventDtoSerializer implements PrimitiveSerializer<RegisterFor
     RegisterForEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -70,10 +81,12 @@ class _$RegisterForEventDtoSerializer implements PrimitiveSerializer<RegisterFor
       final value = serializedList[i + 1];
       switch (key) {
         case r'alumniId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.alumniId = valueDes;
           break;
         default:
@@ -104,4 +117,3 @@ class _$RegisterForEventDtoSerializer implements PrimitiveSerializer<RegisterFor
     return result.build();
   }
 }
-

@@ -6,6 +6,8 @@ import { PrismaService } from '../prisma/prisma.service';
 const U = 'user-1';
 const T = 'tenant-1';
 const S = 'student-1';
+const O = 'school-1';
+const scope = { tenantWide: false, organizationIds: [O] };
 
 describe('BillingSubjectEnrollmentService', () => {
   let service: BillingSubjectEnrollmentService;
@@ -22,7 +24,9 @@ describe('BillingSubjectEnrollmentService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
-      students: { findFirst: jest.fn().mockResolvedValue({ id: S }) },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({ id: S, organization_id: O }),
+      },
       subject_catalog: {
         findMany: jest
           .fn()
@@ -48,7 +52,7 @@ describe('BillingSubjectEnrollmentService', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('enrolls only missing core subjects (idempotent), tenant from JWT', async () => {
-    const res = await service.autoEnrollCore(U, S);
+    const res = await service.autoEnrollCore(U, S, scope);
     expect(prisma.students.findFirst.mock.calls[0][0].where).toEqual({
       id: S,
       tenant_id: T,
@@ -71,7 +75,7 @@ describe('BillingSubjectEnrollmentService', () => {
       { subject_code: 'MATH' },
       { subject_code: 'ENG' },
     ]);
-    const res = await service.autoEnrollCore(U, S);
+    const res = await service.autoEnrollCore(U, S, scope);
     expect(
       prisma.student_subject_enrollments.createMany,
     ).not.toHaveBeenCalled();
@@ -93,7 +97,7 @@ describe('BillingSubjectEnrollmentService', () => {
       firstPage.map(({ subject_code }) => ({ subject_code })),
     );
 
-    const result = await service.autoEnrollCore(U, S);
+    const result = await service.autoEnrollCore(U, S, scope);
 
     expect(
       prisma.student_subject_enrollments.createMany.mock.calls[0][0].data,
@@ -103,14 +107,29 @@ describe('BillingSubjectEnrollmentService', () => {
 
   it('404s a student outside the caller tenant', async () => {
     prisma.students.findFirst.mockResolvedValueOnce(null);
-    await expect(service.autoEnrollCore(U, 'other')).rejects.toThrow(
+    await expect(service.autoEnrollCore(U, 'other', scope)).rejects.toThrow(
       NotFoundException,
     );
   });
 
+  it('rejects auto-enrolment for a student in another school in the tenant', async () => {
+    prisma.students.findFirst.mockResolvedValueOnce({
+      id: S,
+      organization_id: 'school-b',
+    });
+
+    await expect(service.autoEnrollCore(U, S, scope)).rejects.toThrow(
+      'Your role is not scoped to the student school',
+    );
+    expect(prisma.subject_catalog.findMany).not.toHaveBeenCalled();
+    expect(
+      prisma.student_subject_enrollments.createMany,
+    ).not.toHaveBeenCalled();
+  });
+
   it('throws Forbidden without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
-    await expect(service.autoEnrollCore(U, S)).rejects.toThrow(
+    await expect(service.autoEnrollCore(U, S, scope)).rejects.toThrow(
       ForbiddenException,
     );
   });

@@ -140,13 +140,21 @@ describe('buildFinanceReportWorkbook', () => {
 });
 
 describe('exportRowCurrency', () => {
-  it('normalises a real code and rejects anything that is not one', () => {
+  it('normalises a real code and fails closed for invalid stored units', () => {
     expect(exportRowCurrency('ugx')).toBe('UGX');
     expect(exportRowCurrency(' kes ')).toBe('KES');
-    // A stored NULL is a legacy KES row; garbage must not become a "currency".
+    // A stored NULL is a documented legacy KES row; garbage must never be
+    // silently relabelled as KES in a financial export.
     expect(exportRowCurrency(null)).toBe('KES');
     expect(exportRowCurrency(undefined)).toBe('KES');
-    expect(exportRowCurrency('SHILLINGS')).toBe('KES');
-    expect(exportRowCurrency(12 as unknown as string)).toBe('KES');
+    expect(() => exportRowCurrency('XYZ')).toThrow(
+      /unsupported stored currency/i,
+    );
+    expect(() => exportRowCurrency('SHILLINGS')).toThrow(
+      /unsupported stored currency/i,
+    );
+    expect(() => exportRowCurrency(12 as unknown as string)).toThrow(
+      /unsupported stored currency/i,
+    );
   });
 });

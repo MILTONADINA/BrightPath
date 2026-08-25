@@ -12,6 +12,7 @@ describe('PaymentCleanupService', () => {
   let service: PaymentCleanupService;
 
   const mockPrismaService = {
+    $queryRaw: jest.fn(),
     payments: {
       findMany: jest.fn(),
       update: jest.fn(),
@@ -71,6 +72,8 @@ describe('PaymentCleanupService', () => {
   };
 
   beforeEach(async () => {
+    mockPrismaService.payments.findMany.mockReset();
+    mockPrismaService.$queryRaw.mockReset();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PaymentCleanupService,
@@ -87,6 +90,12 @@ describe('PaymentCleanupService', () => {
     }).compile();
 
     service = module.get<PaymentCleanupService>(PaymentCleanupService);
+    mockPrismaService.$queryRaw.mockImplementation(async () => {
+      const implementation =
+        mockPrismaService.payments.findMany.getMockImplementation();
+      const rows = implementation ? await implementation({}) : [];
+      return (rows ?? []).map((row: { id: string }) => ({ id: row.id }));
+    });
   });
 
   afterEach(() => {
@@ -103,7 +112,8 @@ describe('PaymentCleanupService', () => {
 
       await service.handleStalePendingPayments();
 
-      expect(mockPrismaService.payments.findMany).toHaveBeenCalled();
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalled();
+      expect(mockPrismaService.payments.findMany).not.toHaveBeenCalled();
     });
 
     it('R64: excludes needs_review payments from the scan (no tail-starvation)', async () => {
@@ -113,10 +123,10 @@ describe('PaymentCleanupService', () => {
 
       // needs_review payments stay 'pending' forever (flagged via metadata only);
       // scanning them each run would fill the seen-set and starve fresh payments.
-      const where = mockPrismaService.payments.findMany.mock.calls[0][0].where;
-      expect(where.NOT).toEqual({
-        metadata: { path: ['needs_review'], equals: true },
-      });
+      const query = mockPrismaService.$queryRaw.mock.calls[0][0];
+      expect(query.strings.join('?')).toContain(
+        "COALESCE(payment.metadata->>'needs_review', 'false') <> 'true'",
+      );
     });
 
     it('should mark payments as needs_review after 5 retries', async () => {
@@ -481,6 +491,9 @@ describe('PaymentCleanupService', () => {
       mockPrismaService.payments.findMany
         .mockResolvedValueOnce(fullBatch)
         .mockResolvedValueOnce(shortBatch);
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce(fullBatch.map(({ id }) => ({ id })))
+        .mockResolvedValueOnce(shortBatch.map(({ id }) => ({ id })));
       mockPrismaService.payments.update.mockResolvedValue({});
 
       await service.handleStalePendingPayments();
@@ -498,21 +511,28 @@ describe('PaymentCleanupService', () => {
       mockPrismaService.payments.findMany
         .mockResolvedValueOnce(fullBatch)
         .mockResolvedValueOnce([]);
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce(fullBatch.map(({ id }) => ({ id })))
+        .mockResolvedValueOnce([]);
       mockPrismaService.payments.update.mockResolvedValue({});
 
       await service.handleStalePendingPayments();
 
       // Second query must scope out the 50 ids already processed.
-      const secondCall = mockPrismaService.payments.findMany.mock.calls[1][0];
-      expect(secondCall.where.id).toEqual({
-        notIn: fullBatch.map((p) => p.id),
-      });
+      const secondQuery = mockPrismaService.$queryRaw.mock.calls[1][0];
+      expect(secondQuery.strings.join('?')).toContain(
+        'payment.id::text NOT IN',
+      );
+      expect(secondQuery.values).toEqual(
+        expect.arrayContaining(fullBatch.map((payment) => payment.id)),
+      );
     });
 
     it('stops after a single short batch without a second query', async () => {
       mockPrismaService.payments.findMany.mockResolvedValueOnce([
         makeNeedsReview('only-1'),
       ]);
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([{ id: 'only-1' }]);
       mockPrismaService.payments.update.mockResolvedValue({});
 
       await service.handleStalePendingPayments();

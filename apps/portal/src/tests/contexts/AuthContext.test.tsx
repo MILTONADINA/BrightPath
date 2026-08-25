@@ -19,7 +19,7 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
-vi.mock('@/integrations/supabase/client', () => {
+vi.mock('@/lib/auth/supabase-client', () => {
   const onAuthStateChangeCb: Array<(event: string, session: unknown) => void> = [];
   return {
     supabase: {
@@ -43,6 +43,7 @@ vi.mock('@/integrations/supabase/client', () => {
 
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
+    defaults: { baseURL: '/api/v1', timeout: 10_000 },
     get: vi.fn().mockResolvedValue({ data: null }),
     post: vi.fn().mockResolvedValue({ data: null }),
   },
@@ -99,7 +100,7 @@ vi.mock('@/lib/offline/offlineStorage', () => ({
 // Import after mocks
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from '@/lib/api/backendApi';
 import { trackEvent } from '@/lib/posthog';
 
@@ -191,6 +192,28 @@ describe('AuthContext', () => {
       expect(trackEvent).toHaveBeenCalledWith('user_login', { method: 'password' });
     });
 
+    it('keeps sign-in successful when the best-effort post-login user lookup resolves an error', async () => {
+      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
+        data: { user: { id: 'u1' }, session: { access_token: 'tok' } },
+        error: null,
+      } as never);
+      vi.mocked(supabase.auth.getUser).mockResolvedValue({
+        data: { user: null },
+        error: { message: 'user lookup unavailable' },
+      } as never);
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      let signInResult: { error: Error | null } | undefined;
+      await act(async () => {
+        signInResult = await result.current.signIn('a@b.com', 'Password1!');
+      });
+
+      expect(signInResult?.error).toBeNull();
+      expect(backendApi.post).toHaveBeenCalledWith('/auth/session/login');
+      expect(trackEvent).toHaveBeenCalledWith('user_login', { method: 'password' });
+    });
+
     it('does NOT fire the user_login event on a failed sign-in', async () => {
       vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
         data: { user: null, session: null },
@@ -207,29 +230,22 @@ describe('AuthContext', () => {
       expect(trackEvent).not.toHaveBeenCalledWith('user_login', expect.anything());
     });
 
-    it('should resolve username to email before sign in', async () => {
-      vi.mocked(backendApi.get).mockResolvedValueOnce({ data: { email: 'resolved@b.com' } } as never);
-      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
-        data: { user: { id: 'u1' }, session: { access_token: 'tok' } },
-        error: null,
-      } as never);
-      vi.mocked(supabase.auth.getUser).mockResolvedValue({
-        data: { user: { id: 'u1' } },
-        error: null,
-      } as never);
-
+    it('rejects a username without calling the public email resolver', async () => {
       const { result } = renderHook(() => useAuth(), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
+      let signInResult: { error: Error | null } | undefined;
       await act(async () => {
-        await result.current.signIn('myuser', 'Password1!');
+        signInResult = await result.current.signIn('myuser', 'Password1!');
       });
 
-      expect(backendApi.get).toHaveBeenCalledWith('/auth/resolve-username/myuser');
-      expect(supabase.auth.signInWithPassword).toHaveBeenCalledWith({
-        email: 'resolved@b.com',
-        password: 'Password1!',
-      });
+      expect(signInResult?.error?.message).toBe(
+        'Please sign in with your email address',
+      );
+      expect(backendApi.get).not.toHaveBeenCalledWith(
+        '/auth/resolve-username/myuser',
+      );
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
 
     it('should return error on failed sign in', async () => {
@@ -374,6 +390,60 @@ describe('AuthContext', () => {
     });
   });
 
+  describe('refreshUserData', () => {
+    it('bypasses the role cache and fetches current roles explicitly', async () => {
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      sessionStorage.setItem(
+        'authContext_roles_u1',
+        JSON.stringify({ roles: [{ role: 'teacher' }], timestamp: Date.now() }),
+      );
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: {
+          session: {
+            user: { id: 'u1', email: 'person@example.test' },
+            access_token: 'fresh-token',
+          },
+        },
+        error: null,
+      } as never);
+      vi.mocked(backendApi.get).mockResolvedValueOnce({
+        data: { id: 'u1', status: 'active', tenant_id: 'tenant-1' },
+      } as never);
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
+        ok: true,
+        json: async () => ({ data: { roles: ['admin'] } }),
+      } as Response);
+
+      await act(async () => {
+        await result.current.refreshUserData();
+      });
+
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/v1/auth/roles',
+        expect.objectContaining({
+          headers: { Authorization: 'Bearer fresh-token' },
+        }),
+      );
+      expect(result.current.roles).toEqual([{ role: 'admin' }]);
+      fetchSpy.mockRestore();
+    });
+
+    it('does not treat a resolved session lookup error as an absent user', async () => {
+      const sessionError = new Error('auth storage unavailable');
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: { session: null },
+        error: sessionError,
+      } as never);
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await expect(result.current.refreshUserData()).rejects.toBe(sessionError);
+      expect(backendApi.get).not.toHaveBeenCalled();
+    });
+  });
+
   describe('signUp', () => {
     it('should sign up and initialize org on success', async () => {
       vi.mocked(supabase.auth.signUp).mockResolvedValue({
@@ -407,6 +477,55 @@ describe('AuthContext', () => {
       // R16-05 regression: the SG-8 user_signup funnel event fires on a
       // successful sign-up (not as a dead, never-invoked helper).
       expect(trackEvent).toHaveBeenCalledWith('user_signup', { method: 'password' });
+    });
+
+    it('does not initialize an organization when the session lookup resolves an error', async () => {
+      vi.mocked(supabase.auth.signUp).mockResolvedValue({
+        data: { user: { id: 'u1' }, session: null },
+        error: null,
+      } as never);
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: { session: null },
+        error: { message: 'session lookup unavailable' },
+      } as never);
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      let signUpResult: { error: Error | null } | undefined;
+      await act(async () => {
+        signUpResult = await result.current.signUp('a@b.com', 'Password1!', 'John Doe', {
+          schoolName: 'Test School', countryCode: 'KE', currency: 'KES', schoolType: 'secondary',
+        });
+      });
+
+      expect(signUpResult?.error?.message).toBe('session lookup unavailable');
+      expect(backendApi.post).not.toHaveBeenCalledWith('/organization/initialize', expect.anything());
+    });
+
+    it('does not initialize when the post-login session retry resolves an error', async () => {
+      vi.mocked(supabase.auth.signUp).mockResolvedValue({
+        data: { user: { id: 'u1' }, session: null }, error: null,
+      } as never);
+      vi.mocked(supabase.auth.signInWithPassword).mockResolvedValue({
+        data: { user: { id: 'u1' }, session: { access_token: 'tok' } }, error: null,
+      } as never);
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      vi.mocked(supabase.auth.getSession)
+        .mockResolvedValueOnce({ data: { session: null }, error: null } as never)
+        .mockResolvedValueOnce({
+          data: { session: null }, error: { message: 'retry lookup unavailable' },
+        } as never);
+
+      let signUpResult: { error: Error | null } | undefined;
+      await act(async () => {
+        signUpResult = await result.current.signUp('a@b.com', 'Password1!', 'John Doe', {
+          schoolName: 'Test School', countryCode: 'KE', currency: 'KES', schoolType: 'secondary',
+        });
+      });
+
+      expect(signUpResult?.error?.message).toBe('retry lookup unavailable');
+      expect(backendApi.post).not.toHaveBeenCalledWith('/organization/initialize', expect.anything());
     });
 
     it('does NOT fire the user_signup event when signup fails', async () => {

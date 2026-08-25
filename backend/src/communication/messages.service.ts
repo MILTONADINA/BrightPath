@@ -34,6 +34,7 @@ export class MessagesService {
 
     const sender = await this.prisma.profiles.findUnique({
       where: { id: senderId },
+      select: { id: true, tenant_id: true },
     });
     if (!sender?.tenant_id)
       throw new ForbiddenException('Sender has no tenant assigned');

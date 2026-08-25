@@ -75,11 +75,6 @@ export function ApprovalQueue() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       {(pendingApprovals as ApprovalWithEvidence[]).map((approval) => {
-        const recipientCount =
-          approval.communication?.recipients?.reduce(
-            (total, recipient) => total + (recipient.count ?? 0),
-            0,
-          ) ?? 0;
         return (
         <Card key={approval.id}>
           <CardHeader>
@@ -115,8 +110,8 @@ export function ApprovalQueue() {
                   {approval.requested_by_profile?.full_name?.trim() || "Unknown requester"}
                 </Box>
                 <Box component="p" sx={{ fontSize: '0.875rem' }}>
-                  <Box component="span" sx={{ fontWeight: 600 }}>Recipients:</Box>{' '}
-                  {recipientCount}
+                  <Box component="span" sx={{ fontWeight: 600 }}>Audience:</Box>{' '}
+                  Resolved at send time
                 </Box>
                 <Box component="p" sx={{ fontSize: '0.875rem' }}>
                   <Box component="span" sx={{ fontWeight: 600 }}>Reason:</Box>{' '}

@@ -1,12 +1,21 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const financialMocks = vi.hoisted(() => ({
   fetchSubscriptionInvoices: vi.fn().mockResolvedValue([]),
   fetchAllSubscriptionInvoices: vi.fn().mockResolvedValue([]),
+  fetchPlatformSubscriptionInvoicePage: vi.fn().mockResolvedValue({
+    data: [],
+    meta: { total: 0, page: 1, limit: 100, hasMore: false },
+    totals: { paid: [], pending: [], overdue: [] },
+  }),
+  updatePlatformSubscriptionInvoice: vi.fn().mockResolvedValue(undefined),
   fetchSubscriptionPayments: vi.fn().mockResolvedValue([]),
+  fetchSubscriptionInvoicePage: vi.fn(),
+  fetchSubscriptionPaymentPage: vi.fn(),
+  fetchSubscriptionBillingSummary: vi.fn(),
   fetchBillingHistory: vi.fn().mockResolvedValue([]),
   generateSubscriptionInvoice: vi.fn().mockResolvedValue({ invoiceId: 'inv1' }),
   recordSubscriptionPayment: vi.fn().mockResolvedValue({ paymentId: 'pay1' }),
@@ -58,6 +67,26 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useSubscriptionBilling', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    financialMocks.fetchSubscriptionInvoicePage.mockResolvedValue({
+      data: [],
+      meta: { total: 0, limit: 20, hasMore: false, nextCursor: null },
+    });
+    financialMocks.fetchSubscriptionPaymentPage.mockResolvedValue({
+      data: [],
+      meta: { total: 0, limit: 20, hasMore: false, nextCursor: null },
+    });
+    financialMocks.fetchSubscriptionBillingSummary.mockResolvedValue({
+      totalInvoices: 0,
+      paidInvoices: 0,
+      pendingInvoices: 0,
+      overdueInvoices: 0,
+      amountsByCurrency: [],
+    });
+    financialMocks.fetchBillingHistory.mockResolvedValue([]);
+  });
+
   it('returns invoices, payments, billingHistory and isLoading', () => {
     const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
     expect(result.current).toHaveProperty('invoices');
@@ -67,8 +96,8 @@ describe('useSubscriptionBilling', () => {
   });
 
   it('exposes invoice, payment, and billing-history query failures', async () => {
-    financialMocks.fetchSubscriptionInvoices.mockRejectedValueOnce(new Error('invoice read failed'));
-    financialMocks.fetchSubscriptionPayments.mockRejectedValueOnce(new Error('payment read failed'));
+    financialMocks.fetchSubscriptionInvoicePage.mockRejectedValueOnce(new Error('invoice read failed'));
+    financialMocks.fetchSubscriptionPaymentPage.mockRejectedValueOnce(new Error('payment read failed'));
     financialMocks.fetchBillingHistory.mockRejectedValueOnce(new Error('history read failed'));
 
     const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
@@ -78,6 +107,61 @@ describe('useSubscriptionBilling', () => {
     expect((result.current.paymentError as Error).message).toBe('payment read failed');
     expect((result.current.billingHistoryError as Error).message).toBe('history read failed');
     expect(result.current.error).toBe(result.current.invoiceError);
+  });
+
+  it('loads older invoice rows only through the advancing server cursor', async () => {
+    financialMocks.fetchSubscriptionInvoicePage
+      .mockResolvedValueOnce({
+        data: [{ id: 'new-invoice' }],
+        meta: { total: 2, limit: 20, hasMore: true, nextCursor: 'invoice-cursor' },
+      })
+      .mockResolvedValueOnce({
+        data: [{ id: 'old-invoice' }],
+        meta: { total: 2, limit: 20, hasMore: false, nextCursor: null },
+      });
+    const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
+
+    await waitFor(() => expect(result.current.invoices).toEqual([{ id: 'new-invoice' }]));
+    expect(result.current.invoiceTotal).toBe(2);
+    expect(result.current.hasMoreInvoices).toBe(true);
+    await act(async () => {
+      await result.current.loadMoreInvoices();
+    });
+    await waitFor(() =>
+      expect(result.current.invoices).toEqual([
+        { id: 'new-invoice' },
+        { id: 'old-invoice' },
+      ]),
+    );
+    expect(financialMocks.fetchSubscriptionInvoicePage).toHaveBeenNthCalledWith(
+      2,
+      'invoice-cursor',
+      20,
+    );
+  });
+
+  it('exposes the authoritative summary and payment total independently of loaded rows', async () => {
+    financialMocks.fetchSubscriptionPaymentPage.mockResolvedValueOnce({
+      data: [{ id: 'visible-payment' }],
+      meta: { total: 650, limit: 20, hasMore: true, nextCursor: 'payment-cursor' },
+    });
+    financialMocks.fetchSubscriptionBillingSummary.mockResolvedValueOnce({
+      totalInvoices: 700,
+      paidInvoices: 500,
+      pendingInvoices: 100,
+      overdueInvoices: 100,
+      amountsByCurrency: [{
+        currency: 'KES',
+        totalRevenue: '12345.67',
+        thisMonthRevenue: '100.00',
+        pendingAmount: '50.00',
+      }],
+    });
+    const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
+
+    await waitFor(() => expect(result.current.paymentTotal).toBe(650));
+    expect(result.current.payments).toEqual([{ id: 'visible-payment' }]);
+    expect(result.current.summary?.totalInvoices).toBe(700);
   });
 
   it('returns mutation objects for generateInvoice, recordPayment, cancelInvoice, updateInvoice', () => {
@@ -115,11 +199,13 @@ describe('useSubscriptionBilling', () => {
       amount: '500.00',
       description: 'June subscription',
       due_date: '2026-07-15',
+      clientRequestId: '11111111-1111-4111-8111-111111111111',
     });
     expect(financialMocks.generateSubscriptionInvoice).toHaveBeenCalledWith('t1', {
       amount: '500.00',
       description: 'June subscription',
       due_date: '2026-07-15',
+      clientRequestId: '11111111-1111-4111-8111-111111111111',
     });
   });
 
@@ -145,6 +231,24 @@ describe('useSubscriptionBilling', () => {
     expect(typeof body.amount).toBe('string');
   });
 
+  it('invalidates both paged and complete ledgers after recording a payment', async () => {
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
+
+    await result.current.recordPayment.mutateAsync({
+      invoiceId: 'inv1',
+      amount: '250.00',
+      method: 'bank_transfer',
+      transactionId: 'TXN-CACHE',
+    });
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['subscription-invoices'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['subscription-payments'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['subscription-invoices-complete'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['subscription-payments-complete'] });
+    invalidate.mockRestore();
+  });
+
   it('recordPayment forwards the typed text canonicalised, never a float', async () => {
     financialMocks.recordSubscriptionPayment.mockClear();
     const { result } = renderHook(() => useSubscriptionBilling(), { wrapper });
@@ -152,11 +256,12 @@ describe('useSubscriptionBilling', () => {
       invoiceId: 'inv1',
       amount: '250.5',
       method: 'cash',
+      transactionId: 'CASH-2',
     });
     expect(financialMocks.recordSubscriptionPayment).toHaveBeenCalledWith('inv1', {
       amount: '250.50',
       method: 'cash',
-      transactionId: undefined,
+      transactionId: 'CASH-2',
     });
   });
 
@@ -205,9 +310,22 @@ describe('useSubscriptionBilling', () => {
 });
 
 describe('usePlatformInvoices', () => {
-  it('returns query result with data and isLoading', () => {
-    const { result } = renderHook(() => usePlatformInvoices(), { wrapper });
+  it('reads the requested platform page and exposes the platform mutation', async () => {
+    const { result } = renderHook(() => usePlatformInvoices(3), { wrapper });
     expect(result.current).toHaveProperty('data');
     expect(result.current).toHaveProperty('isLoading');
+    expect(result.current).toHaveProperty('updateInvoice');
+    await waitFor(() =>
+      expect(financialMocks.fetchPlatformSubscriptionInvoicePage).toHaveBeenCalledWith(3, 100),
+    );
+    await result.current.updateInvoice.mutateAsync({
+      id: 'invoice-1',
+      status: 'cancelled',
+      due_date: '2026-09-10',
+    });
+    expect(financialMocks.updatePlatformSubscriptionInvoice).toHaveBeenCalledWith(
+      'invoice-1',
+      { status: 'cancelled', due_date: '2026-09-10' },
+    );
   });
 });

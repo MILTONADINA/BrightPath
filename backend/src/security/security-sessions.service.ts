@@ -12,6 +12,8 @@ import {
   fetchActiveSessionPage,
   SessionPageQuery,
 } from './security-session-page.helper';
+import { fetchSecurityAuditLogPage } from './security-audit-log-page.helper';
+import { SecurityAuditLogPageQueryDto } from './dto/security-audit-log-query.dto';
 
 @Injectable()
 export class SecuritySessionsService {
@@ -119,27 +121,8 @@ export class SecuritySessionsService {
     return this.prisma.security_audit_events.create({ data });
   }
 
-  async fetchAuditLogs(tenantId: string, limit = 5) {
-    return this.prisma.security_audit_events.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: limit,
-      select: {
-        id: true,
-        tenant_id: true,
-        event_type: true,
-        description: true,
-        severity: true,
-        created_at: true,
-        user_id: true,
-        ip_address: true,
-        user_agent: true,
-        metadata: true,
-        resolved: true,
-        resolved_at: true,
-        resolved_by: true,
-      },
-    });
+  fetchAuditLogs(tenantId: string, query: SecurityAuditLogPageQueryDto = {}) {
+    return fetchSecurityAuditLogPage(this.prisma, tenantId, query);
   }
 
   async fetchLoginAttempts(userId: string, limit = 20) {

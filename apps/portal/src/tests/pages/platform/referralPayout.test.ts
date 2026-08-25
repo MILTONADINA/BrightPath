@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   recordPartnerPayout,
-  roundMoney,
   formatReferralMoney,
   type ReferralPayoutRecord,
 } from '@/pages/platform/referralPayout';
@@ -13,14 +12,14 @@ const basePartner = {
   id: 'partner-tagged-1',
   currency: 'USD',
   name: 'Tagged Partner',
-  total_earned: 90000,
-  pending_payout: 12500,
-  total_paid: 3000,
+  total_earned: '90000.00',
+  pending_payout: '12500.00',
+  total_paid: '3000.00',
   payouts: [] as ReferralPayoutRecord[],
 };
 
 const input = {
-  amount: 12500,
+  amount: '12500.00',
   reference: 'QK72HD8P1L',
   method: 'Bank transfer',
   paidAt: '2026-08-15T09:00:00.000Z',
@@ -33,15 +32,15 @@ describe('recordPartnerPayout — the liability moves, it is never erased', () =
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
-    expect(result.partner.pending_payout).toBe(0);
+    expect(result.partner.pending_payout).toBe('0.00');
     // 3_000 already paid + 12_500 settled now.
-    expect(result.partner.total_paid).toBe(15500);
+    expect(result.partner.total_paid).toBe('15500.00');
     // Earned is untouched — it is not a settlement figure.
-    expect(result.partner.total_earned).toBe(90000);
+    expect(result.partner.total_earned).toBe('90000.00');
 
     expect(result.partner.payouts).toHaveLength(1);
     const settlement = result.partner.payouts![0];
-    expect(settlement.amount).toBe(12500);
+    expect(settlement.amount).toBe('12500.00');
     expect(settlement.currency).toBe('USD');
     expect(settlement.reference).toBe('QK72HD8P1L');
     expect(settlement.method).toBe('Bank transfer');
@@ -52,8 +51,8 @@ describe('recordPartnerPayout — the liability moves, it is never erased', () =
   it('never mutates the partner it was given', () => {
     const result = recordPartnerPayout(basePartner, input);
     expect(result.ok).toBe(true);
-    expect(basePartner.pending_payout).toBe(12500);
-    expect(basePartner.total_paid).toBe(3000);
+    expect(basePartner.pending_payout).toBe('12500.00');
+    expect(basePartner.total_paid).toBe('3000.00');
     expect(basePartner.payouts).toHaveLength(0);
   });
 
@@ -65,15 +64,15 @@ describe('recordPartnerPayout — the liability moves, it is never erased', () =
   });
 
   it('REGRESSION: refuses a second settlement of the same transfer reference (idempotency)', () => {
-    const first = recordPartnerPayout(basePartner, { ...input, amount: 2500 });
+    const first = recordPartnerPayout(basePartner, { ...input, amount: '2500.00' });
     expect(first.ok).toBe(true);
     if (!first.ok) return;
-    expect(first.partner.pending_payout).toBe(10000);
+    expect(first.partner.pending_payout).toBe('10000.00');
 
     // Same reference, lower-cased + padded: still the same transfer.
     const replay = recordPartnerPayout(first.partner, {
       ...input,
-      amount: 2500,
+      amount: '2500.00',
       reference: '  qk72hd8p1l ',
     });
     expect(replay.ok).toBe(false);
@@ -82,14 +81,14 @@ describe('recordPartnerPayout — the liability moves, it is never erased', () =
   });
 
   it('REGRESSION: refuses to settle more than the pending balance', () => {
-    const result = recordPartnerPayout(basePartner, { ...input, amount: 12500.01 });
+    const result = recordPartnerPayout(basePartner, { ...input, amount: '12500.01' });
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.error).toContain('exceeds');
   });
 
-  it('refuses zero, negative and non-finite amounts', () => {
-    for (const amount of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+  it('refuses zero, negative, non-decimal and over-precision amounts', () => {
+    for (const amount of ['0', '-1', 'NaN', 'Infinity', '0.001']) {
       const result = recordPartnerPayout(basePartner, { ...input, amount });
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error).toContain('greater than zero');
@@ -97,39 +96,39 @@ describe('recordPartnerPayout — the liability moves, it is never erased', () =
   });
 
   it('PRESERVATION: a valid partial payout leaves the remainder pending', () => {
-    const result = recordPartnerPayout(basePartner, { ...input, amount: 500, reference: 'PART-1' });
+    const result = recordPartnerPayout(basePartner, { ...input, amount: '500.00', reference: 'PART-1' });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.partner.pending_payout).toBe(12000);
-    expect(result.partner.total_paid).toBe(3500);
+    expect(result.partner.pending_payout).toBe('12000.00');
+    expect(result.partner.total_paid).toBe('3500.00');
     expect(result.partner.payouts).toHaveLength(1);
   });
 
   it('PRESERVATION: a partner with no prior payout history settles cleanly', () => {
-    const fresh = { id: 'partner-fresh', currency: 'GHS', pending_payout: 400 };
-    const result = recordPartnerPayout(fresh, { ...input, amount: 400, reference: 'FRESH-1' });
+    const fresh = { id: 'partner-fresh', currency: 'GHS', pending_payout: '400.00' };
+    const result = recordPartnerPayout(fresh, { ...input, amount: '400.00', reference: 'FRESH-1' });
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.partner.total_paid).toBe(400);
-    expect(result.partner.pending_payout).toBe(0);
+    expect(result.partner.total_paid).toBe('400.00');
+    expect(result.partner.pending_payout).toBe('0.00');
   });
 
   it('keeps two-decimal money exact across repeated settlements', () => {
-    const cents = { id: 'partner-cents', currency: 'USD', pending_payout: 0.3, total_paid: 0 };
-    const first = recordPartnerPayout(cents, { ...input, amount: 0.1, reference: 'C1' });
+    const cents = { id: 'partner-cents', currency: 'USD', pending_payout: '0.30', total_paid: '0.00' };
+    const first = recordPartnerPayout(cents, { ...input, amount: '0.10', reference: 'C1' });
     expect(first.ok).toBe(true);
     if (!first.ok) return;
-    const second = recordPartnerPayout(first.partner, { ...input, amount: 0.2, reference: 'C2' });
+    const second = recordPartnerPayout(first.partner, { ...input, amount: '0.20', reference: 'C2' });
     expect(second.ok).toBe(true);
     if (!second.ok) return;
-    expect(second.partner.pending_payout).toBe(0);
-    expect(second.partner.total_paid).toBe(0.3);
+    expect(second.partner.pending_payout).toBe('0.00');
+    expect(second.partner.total_paid).toBe('0.30');
   });
 
   it('refuses to settle a legacy balance whose denomination was never recorded', () => {
     const result = recordPartnerPayout(
-      { id: 'legacy', pending_payout: 500 },
-      { ...input, amount: 500 },
+      { id: 'legacy', pending_payout: '500.00' },
+      { ...input, amount: '500.00' },
     );
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toContain('currency');
@@ -137,13 +136,8 @@ describe('recordPartnerPayout — the liability moves, it is never erased', () =
 });
 
 describe('money helpers', () => {
-  it('rounds to two decimals', () => {
-    expect(roundMoney(0.1 + 0.2)).toBe(0.3);
-    expect(roundMoney(1.005)).toBe(1.01);
-  });
-
   it('formats the recorded denomination and never invents one', () => {
-    expect(formatReferralMoney(12500, 'usd')).toBe('USD 12,500');
-    expect(formatReferralMoney(12500, null)).toBe('Currency not recorded');
+    expect(formatReferralMoney('12500.00', 'usd')).toBe('USD 12,500');
+    expect(formatReferralMoney('12500.00', null)).toBe('Currency not recorded');
   });
 });

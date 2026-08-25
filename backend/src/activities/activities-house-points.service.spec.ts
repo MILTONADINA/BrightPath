@@ -10,6 +10,7 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
     $transaction: jest.fn((fn: (tx: unknown) => unknown) => fn(mockPrisma)),
     houses: { findFirst: jest.fn() },
     students: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     house_points: {
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -38,6 +39,9 @@ describe('ActivitiesHousePointsService — idempotency guard', () => {
 
     mockPrisma.houses.findFirst.mockResolvedValue({ id: 'h1' });
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's1' });
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
   });
 
   it('collapses two identical awards within the window to ONE row', async () => {

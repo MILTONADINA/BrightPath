@@ -2,6 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import { decryptMedicalRecord } from '../medical-records/medical-records-crypto.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { assertHealthStudentAccess } from './health-organization-scope.helper';
+import { STUDENT_MEDICAL_RECORD_APPLIED_SELECT } from '../medical-records/student-medical-record-applied.select';
 
 const TAKE_CAP = 1000;
 
@@ -44,14 +47,6 @@ export class HealthProfileService {
     private readonly prisma: PrismaService,
     private readonly encryption: EncryptionService,
   ) {}
-
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
 
   private decryptRecord(
     record: Record<string, unknown>,
@@ -108,19 +103,18 @@ export class HealthProfileService {
   ): Promise<Record<string, unknown> | null> {
     const record = await this.prisma.student_medical_records.findFirst({
       where: { tenant_id: tenantId, student_id: studentId },
+      select: STUDENT_MEDICAL_RECORD_APPLIED_SELECT,
     });
     return record ? this.decryptRecord(record) : null;
   }
 
   /** Full tenant-scoped health profile for one student (honest empty on no tenant). */
   async getProfile(
-    userId: string,
+    tenantId: string,
     studentId: string,
+    scope?: ActorOrganizationScope,
   ): Promise<StudentHealthProfile> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) {
-      return { clinicVisits: [], immunizations: [], medicalRecord: null };
-    }
+    await assertHealthStudentAccess(this.prisma, tenantId, studentId, scope);
     const [clinicVisits, immunizations, medicalRecord] = await Promise.all([
       this.clinicVisits(tenantId, studentId),
       this.immunizations(tenantId, studentId),

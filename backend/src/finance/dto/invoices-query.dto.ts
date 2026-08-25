@@ -5,6 +5,7 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  Matches,
 } from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
@@ -31,17 +32,19 @@ export class InvoicesQueryDto extends PaginationQueryDto {
   status?: string;
 
   @ApiPropertyOptional({
-    description: 'Inclusive lower bound on issue_date (ISO 8601 timestamp)',
+    description: 'Inclusive lower bound on issue_date (YYYY-MM-DD)',
   })
   @IsOptional()
-  @IsISO8601()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true, strictSeparator: true })
   start_date?: string;
 
   @ApiPropertyOptional({
-    description: 'Inclusive upper bound on issue_date (ISO 8601 timestamp)',
+    description: 'Inclusive upper bound on issue_date (YYYY-MM-DD)',
   })
   @IsOptional()
-  @IsISO8601()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsISO8601({ strict: true, strictSeparator: true })
   end_date?: string;
 
   @ApiPropertyOptional({ description: 'Filter by term id', format: 'uuid' })

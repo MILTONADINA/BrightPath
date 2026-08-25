@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,6 +8,10 @@ vi.mock('@/contexts/AuthContext', () => ({
     user: { id: 'u1' },
     profile: { id: 'u1', tenant_id: 't1' },
   }),
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' } }),
 }));
 
 vi.mock('@/lib/api/owner', () => ({
@@ -54,6 +58,8 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useNetworkAnalyticsPage', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('returns expected shape', () => {
     const { result } = renderHook(() => useNetworkAnalyticsPage(), { wrapper });
     expect(result.current).toHaveProperty('dateRange');
@@ -66,9 +72,14 @@ describe('useNetworkAnalyticsPage', () => {
   });
 
   it('dateRange has start and end', () => {
+    vi.useFakeTimers();
+    // Still Dec 31 in UTC, but already Jan 1 for the tenant.
+    vi.setSystemTime(new Date('2025-12-31T12:30:00.000Z'));
     const { result } = renderHook(() => useNetworkAnalyticsPage(), { wrapper });
-    expect(result.current.dateRange).toHaveProperty('start');
-    expect(result.current.dateRange).toHaveProperty('end');
+    expect(result.current.dateRange).toEqual({
+      start: '2026-01-01',
+      end: '2026-01-01',
+    });
   });
 
   it('dateRange start is before end', () => {

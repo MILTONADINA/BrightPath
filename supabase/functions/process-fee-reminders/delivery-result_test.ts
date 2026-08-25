@@ -80,12 +80,37 @@ Deno.test("an idempotent raw sender's ambiguous 409 is persisted as uncertain", 
   );
 });
 
-Deno.test("ordinary transport failures remain retryable definite failures", async () => {
+Deno.test("an idempotent raw sender's explicit in-doubt 503 is persisted as uncertain", async () => {
+  const context = new Response(
+    JSON.stringify({ success: false, in_doubt: true }),
+    { status: 503, headers: { "Content-Type": "application/json" } },
+  );
+  assertEquals(
+    await deliveryOutcomeWithUncertainty({
+      data: null,
+      error: { context },
+    }),
+    "uncertain",
+  );
+});
+
+Deno.test("a transport failure without a provider response is uncertain", async () => {
   assertEquals(
     await deliveryOutcomeWithUncertainty({
       data: null,
       error: new Error("network unavailable"),
     }),
+    "uncertain",
+  );
+});
+
+Deno.test("a sender's definite HTTP rejection remains failed", async () => {
+  const context = new Response(
+    JSON.stringify({ success: false, in_doubt: false }),
+    { status: 502, headers: { "Content-Type": "application/json" } },
+  );
+  assertEquals(
+    await deliveryOutcomeWithUncertainty({ data: null, error: { context } }),
     "failed",
   );
 });

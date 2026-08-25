@@ -157,6 +157,10 @@ describe('OnboardingInvitationAcceptanceService', () => {
         invitationToken: 'tok',
       });
       expect(result).toEqual({ success: true });
+      expect(mockPrisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
+        where: { invitation_token: 'tok', status: 'pending' },
+        omit: { school_id: true },
+      });
       expect(mockPrisma.user_invitations_v2.updateMany).toHaveBeenCalledWith({
         where: {
           id: 'inv-1',

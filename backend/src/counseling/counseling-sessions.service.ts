@@ -11,9 +11,14 @@ import {
   toDateOnly,
   composeSession,
   assertSessionExists,
-  assertStudentInTenant,
   assertStaffInTenant,
 } from './counseling.helpers';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  assertCounselingStudentInScope,
+  counselingSessionScopeWhere,
+} from './counseling-organization-scope.helper';
+import { getScopedCounselingStatistics } from './counseling-statistics.helper';
 
 export interface SessionFilters {
   studentId?: string;
@@ -26,30 +31,28 @@ export interface SessionFilters {
   limit?: number;
 }
 
-/**
- * Counseling sessions — tenant-scoped on top of RLS. `reason` is NOT NULL, so
- * create always derives one (summary → reason → notes → default); student
- * identity is joined via a second tenant-scoped query, not a Prisma include.
- * Lifecycle transitions live in CounselingSessionActionsService.
- */
+/** Confidential sessions; lifecycle transitions live in the actions service. */
 @Injectable()
 export class CounselingSessionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Tenant-LOCAL "today" — session_date is @db.Date; server-UTC would store the
-  // wrong calendar day (and skew the "upcoming" filters) near tenant midnight.
-  private todayLocal(tenantId: string): Promise<string> {
-    return resolveTenantLocalDate(this.prisma, tenantId);
-  }
-
-  async create(tenantId: string, dto: CounselingCreateSessionDto) {
-    await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
+  async create(
+    tenantId: string,
+    actorScope: ActorOrganizationScope | undefined,
+    dto: CounselingCreateSessionDto,
+  ) {
+    await assertCounselingStudentInScope(
+      this.prisma,
+      tenantId,
+      dto.student_id,
+      actorScope,
+    );
     if (dto.counselor_id)
       await assertStaffInTenant(this.prisma, tenantId, dto.counselor_id);
     const fallbackDate =
       dto.session_date || dto.date
         ? undefined
-        : await this.todayLocal(tenantId);
+        : await resolveTenantLocalDate(this.prisma, tenantId);
     const schedule = await normalizeCounselingSchedule(
       this.prisma,
       tenantId,
@@ -79,8 +82,12 @@ export class CounselingSessionsService {
     return composeSession(this.prisma, row);
   }
 
-  async findAll(tenantId: string, filters: SessionFilters = {}) {
-    const where: Prisma.counseling_sessionsWhereInput = { tenant_id: tenantId };
+  async findAll(
+    tenantId: string,
+    actorScope: ActorOrganizationScope | undefined,
+    filters: SessionFilters = {},
+  ) {
+    const where = counselingSessionScopeWhere(tenantId, actorScope);
     if (filters.studentId) where.student_id = filters.studentId;
     if (filters.counselorId) where.counselor_id = filters.counselorId;
     if (filters.sessionType) where.session_type = filters.sessionType;
@@ -102,13 +109,17 @@ export class CounselingSessionsService {
 
   async findByStudent(
     tenantId: string,
+    actorScope: ActorOrganizationScope | undefined,
     studentId: string,
     page: CounselingPageQueryDto = new CounselingPageQueryDto(),
   ) {
     return counselingSessionPage(
       this.prisma,
       tenantId,
-      { tenant_id: tenantId, student_id: studentId },
+      {
+        ...counselingSessionScopeWhere(tenantId, actorScope),
+        student_id: studentId,
+      },
       [{ session_date: 'desc' }, { session_time: 'desc' }, { id: 'desc' }],
       page,
     );
@@ -116,6 +127,7 @@ export class CounselingSessionsService {
 
   async upcomingForCounselor(
     tenantId: string,
+    actorScope: ActorOrganizationScope | undefined,
     counselorId: string,
     page: CounselingPageQueryDto = new CounselingPageQueryDto(),
   ) {
@@ -123,10 +135,12 @@ export class CounselingSessionsService {
       this.prisma,
       tenantId,
       {
-        tenant_id: tenantId,
+        ...counselingSessionScopeWhere(tenantId, actorScope),
         counselor_id: counselorId,
         status: 'scheduled',
-        session_date: { gte: toDateOnly(await this.todayLocal(tenantId)) },
+        session_date: {
+          gte: toDateOnly(await resolveTenantLocalDate(this.prisma, tenantId)),
+        },
       },
       [{ session_date: 'asc' }, { session_time: 'asc' }, { id: 'asc' }],
       page,
@@ -169,30 +183,16 @@ export class CounselingSessionsService {
     return composeSession(this.prisma, row);
   }
 
-  async getStatistics(tenantId: string, counselorId?: string) {
-    const where: Prisma.counseling_sessionsWhereInput = { tenant_id: tenantId };
-    if (counselorId) where.counselor_id = counselorId;
-    const rows = await this.prisma.counseling_sessions.findMany({
-      // prisma-scan-allow-unbounded: tenant-scoped analytics aggregate that
-      // must visit every matching session to derive byType/completed/upcoming.
-      where,
-      select: { session_type: true, status: true, session_date: true },
-    });
-    const today = await this.todayLocal(tenantId);
-    const byType: Record<string, number> = {};
-    let completedSessions = 0;
-    let upcoming = 0;
-    for (const r of rows) {
-      const key = r.session_type?.trim() || 'unspecified';
-      byType[key] = (byType[key] ?? 0) + 1;
-      if (r.status === 'completed') completedSessions += 1;
-      if (
-        r.status === 'scheduled' &&
-        r.session_date.toISOString().slice(0, 10) >= today
-      ) {
-        upcoming += 1;
-      }
-    }
-    return { totalSessions: rows.length, completedSessions, byType, upcoming };
+  getStatistics(
+    tenantId: string,
+    actorScope: ActorOrganizationScope | undefined,
+    counselorId?: string,
+  ) {
+    return getScopedCounselingStatistics(
+      this.prisma,
+      tenantId,
+      counselorId,
+      actorScope,
+    );
   }
 }

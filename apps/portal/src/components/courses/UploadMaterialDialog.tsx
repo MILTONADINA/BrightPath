@@ -36,6 +36,7 @@ import { useQuotaCheck, QUOTA_KEYS } from "@/hooks/useQuotaCheck";
 
 import { useAuth } from "@/contexts/AuthContext";
 import { Box } from "@mui/material";
+import { fetchCoursesWithRelations } from "@/lib/api/classes";
 
 const formSchema = z.object({
   title: z.string().min(2, "Title is required"),
@@ -74,16 +75,10 @@ export function UploadMaterialDialog({
     },
   });
 
-  // Fetch courses for dropdown using backendApi
+  // The selector is an exhaustive, bounded catalogue read.
   const { data: courses } = useQuery({
     queryKey: ["courses-for-upload"],
-    queryFn: async () => {
-      const response = await backendApi.get("/academic/courses", {
-        params: { select: "id,name,code" }
-      });
-      const b = response.data;
-      return Array.isArray(b) ? b : ((b as { data?: unknown[] })?.data ?? []);
-    },
+    queryFn: () => fetchCoursesWithRelations(),
     enabled: open,
   });
 

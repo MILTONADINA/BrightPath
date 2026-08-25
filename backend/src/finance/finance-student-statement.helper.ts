@@ -1,6 +1,12 @@
 import { Prisma } from '@prisma/client';
+import { decimalFromUnknown } from './exact-decimal.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  invoiceOrganizationWhere,
+  paymentOrganizationWhere,
+} from './finance-organization-scope.helper';
 
 // Voided and not-yet-obligation invoices do not contribute to the balance.
 const NON_OWING_STATUSES = ['cancelled', 'refunded', 'draft'];
@@ -12,15 +18,16 @@ export async function getStudentStatementSnapshot(
   tenantId: string | null,
   studentId: string,
   limit: number,
+  actorScope?: ActorOrganizationScope,
 ) {
   const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 100);
   const empty = {
     invoices: [] as unknown[],
     payments: [] as unknown[],
     summary: {
-      totalInvoiced: 0,
-      totalPaid: 0,
-      totalOutstanding: 0,
+      totalInvoiced: '0.00',
+      totalPaid: '0.00',
+      totalOutstanding: '0.00',
       currencies: [] as string[],
       byCurrency: [] as StatementCurrencyTotal[],
     },
@@ -41,11 +48,13 @@ export async function getStudentStatementSnapshot(
     tenant_id: tenantId,
     student_id: studentId,
     deleted_at: null,
+    ...invoiceOrganizationWhere(actorScope),
   };
   const paymentWhere: Prisma.paymentsWhereInput = {
     tenant_id: tenantId,
     student_id: studentId,
     deleted_at: null,
+    ...paymentOrganizationWhere(actorScope),
   };
   const owingWhere = {
     ...invoiceWhere,
@@ -89,17 +98,17 @@ export async function getStudentStatementSnapshot(
           }),
         ],
       );
-      const totalInvoiced = Number(ledgerAgg._sum.total_amount ?? 0);
-      const totalPaid = Number(ledgerAgg._sum.amount_paid ?? 0);
+      const totalInvoiced = exactDecimal(ledgerAgg._sum.total_amount);
+      const totalPaid = exactDecimal(ledgerAgg._sum.amount_paid);
       const byCurrency = summariseByCurrency(currencyGroups);
       return {
         data: {
           invoices,
           payments,
           summary: {
-            totalInvoiced,
-            totalPaid,
-            totalOutstanding: totalInvoiced - totalPaid,
+            totalInvoiced: totalInvoiced.toFixed(2),
+            totalPaid: totalPaid.toFixed(2),
+            totalOutstanding: totalInvoiced.minus(totalPaid).toFixed(2),
             currencies: byCurrency.map((c) => c.currency),
             byCurrency,
           },
@@ -124,9 +133,9 @@ export async function getStudentStatementSnapshot(
 
 export interface StatementCurrencyTotal {
   currency: string;
-  totalInvoiced: number;
-  totalPaid: number;
-  totalOutstanding: number;
+  totalInvoiced: string;
+  totalPaid: string;
+  totalOutstanding: string;
 }
 
 /**
@@ -143,22 +152,32 @@ function summariseByCurrency(
     _sum: { total_amount: unknown; amount_paid: unknown };
   }[],
 ): StatementCurrencyTotal[] {
-  const totals = new Map<string, { invoiced: number; paid: number }>();
+  const totals = new Map<
+    string,
+    { invoiced: Prisma.Decimal; paid: Prisma.Decimal }
+  >();
   for (const group of groups) {
     const code = (group.currency ?? 'KES').trim().toUpperCase() || 'KES';
-    const entry = totals.get(code) ?? { invoiced: 0, paid: 0 };
-    entry.invoiced += Number(group._sum.total_amount ?? 0);
-    entry.paid += Number(group._sum.amount_paid ?? 0);
+    const entry = totals.get(code) ?? {
+      invoiced: new Prisma.Decimal(0),
+      paid: new Prisma.Decimal(0),
+    };
+    entry.invoiced = entry.invoiced.plus(exactDecimal(group._sum.total_amount));
+    entry.paid = entry.paid.plus(exactDecimal(group._sum.amount_paid));
     totals.set(code, entry);
   }
   return [...totals]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([currency, v]) => ({
       currency,
-      totalInvoiced: v.invoiced,
-      totalPaid: v.paid,
-      totalOutstanding: v.invoiced - v.paid,
+      totalInvoiced: v.invoiced.toFixed(2),
+      totalPaid: v.paid.toFixed(2),
+      totalOutstanding: v.invoiced.minus(v.paid).toFixed(2),
     }));
+}
+
+function exactDecimal(value: unknown): Prisma.Decimal {
+  return decimalFromUnknown(value);
 }
 
 async function loadAllRows<T extends { id: string }>(

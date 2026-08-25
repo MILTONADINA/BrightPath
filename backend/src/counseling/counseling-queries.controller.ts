@@ -15,7 +15,7 @@ import {
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { CounselingSessionsService } from './counseling-sessions.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -35,7 +35,7 @@ export class CounselingQueriesController {
     private readonly auditService: AuditService,
   ) {}
 
-  private tenantOrThrow(req: Request): string {
+  private tenantOrThrow(req: RoleScopedRequest): string {
     const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new ForbiddenException('Missing tenant context');
     return tenantId;
@@ -45,8 +45,15 @@ export class CounselingQueriesController {
   @Roles(...COUNSELING_ROLES)
   @ApiOperation({ summary: 'Aggregate counseling statistics' })
   @ApiQuery({ name: 'counselorId', required: false })
-  statistics(@Req() req: Request, @Query('counselorId') counselorId?: string) {
-    return this.service.getStatistics(this.tenantOrThrow(req), counselorId);
+  statistics(
+    @Req() req: RoleScopedRequest,
+    @Query('counselorId') counselorId?: string,
+  ) {
+    return this.service.getStatistics(
+      this.tenantOrThrow(req),
+      req.organizationScope,
+      counselorId,
+    );
   }
 
   @Get('students/:studentId/history')
@@ -55,7 +62,7 @@ export class CounselingQueriesController {
   @ApiParam({ name: 'studentId', description: 'Student UUID' })
   history(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query() page: CounselingPageQueryDto = new CounselingPageQueryDto(),
   ) {
     const tenantId = this.tenantOrThrow(req);
@@ -66,7 +73,12 @@ export class CounselingQueriesController {
       'student-history',
       studentId,
     );
-    return this.service.findByStudent(tenantId, studentId, page);
+    return this.service.findByStudent(
+      tenantId,
+      req.organizationScope,
+      studentId,
+      page,
+    );
   }
 
   @Get('counselors/:counselorId/upcoming')
@@ -75,7 +87,7 @@ export class CounselingQueriesController {
   @ApiParam({ name: 'counselorId', description: 'Counselor (staff) UUID' })
   async upcoming(
     @Param('counselorId', ParseUUIDPipe) counselorId: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Query() page: CounselingPageQueryDto = new CounselingPageQueryDto(),
   ) {
     const tenantId = this.tenantOrThrow(req);
@@ -89,6 +101,11 @@ export class CounselingQueriesController {
       resourceId: counselorId,
       changes: { scope: 'counselor-upcoming' },
     });
-    return this.service.upcomingForCounselor(tenantId, counselorId, page);
+    return this.service.upcomingForCounselor(
+      tenantId,
+      req.organizationScope,
+      counselorId,
+      page,
+    );
   }
 }

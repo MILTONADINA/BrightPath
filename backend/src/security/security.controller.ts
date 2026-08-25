@@ -36,8 +36,7 @@ import { SecuritySettingsService } from './security-settings.service';
 @ApiTags('Security')
 @ApiBearerAuth('supabase-jwt')
 @Controller('security')
-// SameTenantUserGuard verifies target profiles; services also clamp
-// user_sessions.tenant_id, blocking cross-tenant forced logout.
+// SameTenantUserGuard verifies profiles; services also clamp session tenants.
 @UseGuards(SupabaseGuard, RolesGuard, SameTenantUserGuard)
 export class SecurityController {
   constructor(
@@ -56,6 +55,7 @@ export class SecurityController {
       userId,
       req.user?.tenant_id ?? '',
       (req.user as { sessionId?: string | null })?.sessionId ?? null,
+      { tenantWide: true, organizationIds: [] },
     );
   }
 

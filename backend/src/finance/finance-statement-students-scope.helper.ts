@@ -8,7 +8,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertOrganizationAccessibleToActor,
-  resolveActorOrganizationId,
+  resolveActorCapabilityOrganizationId,
 } from '../common/organization-tenant-guard';
 
 /**
@@ -41,22 +41,27 @@ export async function resolveStatementStudentScope(
 ): Promise<{ tenantId: string; organizationId: string } | null> {
   const profile = await prisma.profiles.findUnique({
     where: { id: actorUserId },
-    select: { tenant_id: true, organization_id: true, school_id: true },
+    select: { tenant_id: true, organization_id: true },
   });
   if (!profile?.tenant_id) return null;
   const tenantId = profile.tenant_id;
-  const ownSchool = profile.organization_id ?? profile.school_id ?? null;
+  const ownSchool = profile.organization_id ?? null;
 
   const organizationId =
     requestedSchoolId ??
     ownSchool ??
-    (await resolveActorOrganizationId(prisma, tenantId, actorUserId));
+    (await resolveActorCapabilityOrganizationId(prisma, tenantId, actorUserId, [
+      'admin',
+      'finance',
+      'bursar',
+    ]));
   try {
     await assertOrganizationAccessibleToActor(
       prisma,
       tenantId,
       actorUserId,
       organizationId,
+      ['admin', 'finance', 'bursar'],
     );
   } catch (error) {
     // Do not reveal whether a guessed school exists in the tenant.
@@ -105,7 +110,7 @@ export async function listStatementStudentsScoped(
         last_name: true,
         created_at: true,
         profiles: {
-          select: { full_name: true, email: true, school_id: true },
+          select: { full_name: true, email: true },
         },
       },
       orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
@@ -122,7 +127,10 @@ export async function listStatementStudentsScoped(
         full_name:
           row.profiles?.full_name ?? `${row.first_name} ${row.last_name}`,
         email: row.profiles?.email ?? '',
-        school_id: row.profiles?.school_id ?? null,
+        // Keep the compatibility response key without reading the pending
+        // profiles.school_id column: every row is already constrained to this
+        // canonical, non-null students.organization_id scope.
+        school_id: row.profiles ? scope.organizationId : null,
       },
     })),
     meta: page.meta,

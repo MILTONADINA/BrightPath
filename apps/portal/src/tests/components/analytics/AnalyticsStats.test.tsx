@@ -49,10 +49,11 @@ describe('AnalyticsStats', () => {
         collectionRate: 70,
         passRate: 75,
         revenue: 1234567,
+        currency: 'USD',
       },
     });
     const { findByText } = wrap(<AnalyticsStats />);
-    expect(await findByText('$1,234,567')).toBeTruthy();
+    expect(await findByText('$ 1,234,567')).toBeTruthy();
     expect(await findByText('75%')).toBeTruthy();
     expect(await findByText('90%')).toBeTruthy();
   });
@@ -85,7 +86,7 @@ describe('AnalyticsStats', () => {
       data: { totalStudents: 5, attendanceRate: 88, collectionRate: 50 },
     });
     const { findByText } = wrap(<AnalyticsStats />);
-    expect(await findByText('$0')).toBeTruthy();
+    expect(await findByText('Revenue unavailable')).toBeTruthy();
     expect(await findByText('0%')).toBeTruthy();
   });
 });

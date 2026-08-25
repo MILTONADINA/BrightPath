@@ -2,9 +2,11 @@ import { Module } from '@nestjs/common';
 import { TvetController } from './tvet.controller';
 import { TvetAssessmentsController } from './tvet-assessments.controller';
 import { TvetAttachmentsController } from './tvet-attachments.controller';
+import { TvetAttachmentTransitionsController } from './tvet-attachment-transitions.controller';
 import { TvetLogbookController } from './tvet-logbook.controller';
 import { TvetLogbookEntriesController } from './tvet-logbook-entries.controller';
 import { TvetIndustryController } from './tvet-industry.controller';
+import { TvetIndustryReportingController } from './tvet-industry-reporting.controller';
 import { TvetUnitInstructorController } from './tvet-unit-instructor.controller';
 import { TvetEquipmentController } from './tvet-equipment.controller';
 import { TvetService } from './tvet.service';
@@ -20,16 +22,20 @@ import { TvetIndustryService } from './tvet-industry.service';
 import { TvetTradesService } from './tvet-trades.service';
 import { TvetStatsService } from './tvet-stats.service';
 import { PrismaModule } from '../prisma/prisma.module';
+import { TvetStatsController } from './tvet-stats.controller';
 
 @Module({
   imports: [PrismaModule],
   controllers: [
     TvetController,
     TvetAssessmentsController,
+    TvetStatsController,
     TvetAttachmentsController,
+    TvetAttachmentTransitionsController,
     TvetLogbookController,
     TvetLogbookEntriesController,
     TvetIndustryController,
+    TvetIndustryReportingController,
     TvetUnitInstructorController,
     TvetEquipmentController,
   ],

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
 
 vi.mock('@/lib/api/tenant', () => ({
   getTenantCountryPresetId: vi.fn().mockResolvedValue('KE'),
@@ -52,8 +52,24 @@ vi.mock('@/lib/audit/auditLogger', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 import { useCountryPreset } from '@/hooks/useCountryPreset';
+import * as tenantApi from '@/lib/api/tenant';
 
 describe('useCountryPreset', () => {
+  beforeEach(() => {
+    vi.mocked(tenantApi.getTenantCountryPresetId).mockReset().mockResolvedValue('ke');
+    vi.mocked(tenantApi.fetchDetailedCountryPreset).mockReset().mockResolvedValue({
+      id: 'ke',
+      name: 'Kenya',
+      country_name: 'Kenya',
+      currency: 'KES',
+      country_code: 'KE',
+      timezone: 'Africa/Nairobi',
+      language: 'en',
+      grading_system: 'CBC',
+      formats: { date: 'DD/MM/YYYY' },
+    });
+  });
+
   it('returns expected properties', () => {
     const { result } = renderHook(() => useCountryPreset('t1'));
     expect(result.current).toHaveProperty('preset');
@@ -102,5 +118,47 @@ describe('useCountryPreset', () => {
     const { result } = renderHook(() => useCountryPreset());
     const formatted = result.current.formatCurrency(100);
     expect(typeof formatted).toBe('string');
+  });
+
+  it('loads a configured Kenya preset through the authoritative contract', async () => {
+    const { result } = renderHook(() => useCountryPreset('t1'));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toBeNull();
+    expect(result.current.preset).toEqual(expect.objectContaining({
+      id: 'ke',
+      name: 'Kenya',
+      currency: 'KES',
+      formats: { date: 'DD/MM/YYYY' },
+    }));
+  });
+
+  it('reserves null for a successful configured-absence response', async () => {
+    vi.mocked(tenantApi.getTenantCountryPresetId).mockResolvedValue(null);
+    const { result } = renderHook(() => useCountryPreset('t1'));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.preset).toBeNull();
+    expect(result.current.error).toBeNull();
+  });
+
+  it('exposes an unknown configured id as an error', async () => {
+    vi.mocked(tenantApi.fetchDetailedCountryPreset).mockRejectedValue(
+      new Error('Configured country preset zz was not found'),
+    );
+    const { result } = renderHook(() => useCountryPreset('t1'));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toEqual(expect.objectContaining({
+      message: 'Configured country preset zz was not found',
+    }));
+  });
+
+  it('exposes a transport failure instead of rendering an unset preset', async () => {
+    vi.mocked(tenantApi.getTenantCountryPresetId).mockRejectedValue(
+      new Error('country service unavailable'),
+    );
+    const { result } = renderHook(() => useCountryPreset('t1'));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toEqual(expect.objectContaining({
+      message: 'country service unavailable',
+    }));
   });
 });

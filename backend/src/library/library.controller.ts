@@ -27,7 +27,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateBookDto, UpdateBookDto } from './dto/library.dto';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveActorOrganizationId } from '../common/organization-tenant-guard';
+import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
@@ -51,10 +51,11 @@ export class LibraryController {
     // explicit school against both the tenant and the actor's role scope.
     const organizationId =
       data.organization_id ??
-      (await resolveActorOrganizationId(
+      (await resolveActorCapabilityOrganizationId(
         this.prisma,
         tenantId,
         req.user?.sub ?? '',
+        ['admin', 'librarian'],
       ));
     return this.libraryService.createBook(
       { ...data, organization_id: organizationId, tenant_id: tenantId },

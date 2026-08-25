@@ -6,7 +6,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mockInvoke = vi.fn();
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     functions: {
       invoke: (...args: unknown[]) => mockInvoke(...args),
@@ -30,6 +30,7 @@ import {
   createStripePaymentIntent,
   bulkImportValidate,
   bulkImportExecute,
+  bulkImportOrganizations,
   sendVerificationEmail,
   testSMSCredentials,
   testStripeConnection,
@@ -151,11 +152,11 @@ describe('edgeFunctionService', () => {
     it('initiateMpesaPayment sends idempotency key', async () => {
       mockInvoke.mockResolvedValue({ data: { CheckoutRequestID: 'checkout1' }, error: null });
 
-      const data = { invoiceId: 'inv1', phoneNumber: '+254712345678', amount: 1000 };
+      const data = { invoiceId: 'inv1', phoneNumber: '+254712345678' };
       await initiateMpesaPayment(data, 'idem-key-123');
 
       expect(mockInvoke).toHaveBeenCalledWith('initiate-mpesa-payment', {
-        body: data,
+        body: { invoice_id: 'inv1', phone_number: '+254712345678' },
         headers: { 'idempotency-key': 'idem-key-123' },
       });
     });
@@ -163,11 +164,11 @@ describe('edgeFunctionService', () => {
     it('initiateMpesaPayment works without idempotency key', async () => {
       mockInvoke.mockResolvedValue({ data: { CheckoutRequestID: 'checkout1' }, error: null });
 
-      const data = { invoiceId: 'inv1', phoneNumber: '+254712345678', amount: 1000 };
+      const data = { invoiceId: 'inv1', phoneNumber: '+254712345678' };
       await initiateMpesaPayment(data);
 
       expect(mockInvoke).toHaveBeenCalledWith('initiate-mpesa-payment', {
-        body: data,
+        body: { invoice_id: 'inv1', phone_number: '+254712345678' },
         headers: undefined,
       });
     });
@@ -180,7 +181,7 @@ describe('edgeFunctionService', () => {
 
       const data = {
         subscriptionId: 'sub1',
-        amount: 5000,
+        amount: '5000.00',
         currency: 'KES',
         userBankName: 'KCB',
         userAccountName: 'John Doe',
@@ -200,9 +201,19 @@ describe('edgeFunctionService', () => {
         error: null,
       });
 
-      const data = { amount: 2000, currency: 'USD', description: 'Test payment' };
+      const data = { invoiceId: 'inv1', description: 'Test payment' };
       const result = await createStripePaymentIntent(data);
       expect(result.client_secret).toBe('cs_test');
+      expect(mockInvoke).toHaveBeenCalledWith(
+        'create-stripe-payment-intent',
+        expect.objectContaining({
+          body: {
+            invoice_id: 'inv1',
+            customer_email: undefined,
+            metadata: { description: 'Test payment' },
+          },
+        }),
+      );
     });
   });
 
@@ -243,6 +254,23 @@ describe('edgeFunctionService', () => {
       const result = await bulkImportExecute(data);
       expect(result.success).toBe(true);
       expect(result.created).toBe(5);
+    });
+
+    it('loads the caller-authorized organization picker through validation', async () => {
+      mockInvoke.mockResolvedValue({
+        data: {
+          organizations: [{ id: 'org-1', name: 'School One' }],
+          hasMore: false,
+        },
+        error: null,
+      });
+
+      const result = await bulkImportOrganizations();
+      expect(result.organizations).toEqual([{ id: 'org-1', name: 'School One' }]);
+      expect(mockInvoke).toHaveBeenCalledWith('bulk-import-validate', {
+        body: { mode: 'organizations' },
+        headers: undefined,
+      });
     });
   });
 

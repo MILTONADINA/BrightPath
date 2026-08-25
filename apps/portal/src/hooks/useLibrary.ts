@@ -4,6 +4,7 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { compareExactMoney } from "@/lib/exact-money";
 
 // Types
 interface LibraryBook {
@@ -32,7 +33,7 @@ interface LibraryBorrowing {
   borrowed_date: string;
   due_date: string;
   returned_date?: string | null;
-  fine_amount?: number;
+  fine_amount?: string;
   library_books?: LibraryBook;
 }
 
@@ -41,7 +42,7 @@ interface LibraryStats {
   totalBorrowed: number;
   overdueBorrowings: number;
   pendingFinesCount: number;
-  pendingFinesAmount: number;
+  pendingFinesAmount: string;
 }
 
 // ========== BOOKS ==========
@@ -265,7 +266,7 @@ export function useReturnBook() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["library-books"] });
       queryClient.invalidateQueries({ queryKey: ["library-borrowings"] });
-      if (data?.fineAmount > 0) {
+      if (compareExactMoney(data?.fineAmount, "0.00") === 1) {
         toast({
           title: "Book returned with fine",
           description: `Fine amount: ${data.fineAmount}`
@@ -296,5 +297,4 @@ export function useLibraryStats() {
 // Alias for backwards compatibility
 export const useAddBook = useCreateBook;
 export const useLibraryTransactions = useLibraryBorrowings;
-
 

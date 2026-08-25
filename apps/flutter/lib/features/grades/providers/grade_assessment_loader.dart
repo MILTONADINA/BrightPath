@@ -1,4 +1,5 @@
 import '../../../core/api/api_client.dart';
+import '../../../core/api/snapshot_materialization_limit.dart';
 import '../models/grade_entry.dart';
 import 'grade_assessment_decoder.dart';
 
@@ -12,23 +13,50 @@ const _assessmentPageSize = 100;
 /// malformed row returned outside the requested class.
 Future<List<AssessmentInfo>> loadGradeAssessmentsForClass(
   ApiClient api,
-  String parentClassId,
-) async {
+  String parentClassId, {
+  int maxRows = defaultSnapshotMaterializationMaxRows,
+}) async {
+  return _loadGradeAssessments(
+    api,
+    parentClassId: parentClassId,
+    maxRows: maxRows,
+  );
+}
+
+Future<List<AssessmentInfo>> loadAllGradeAssessments(
+  ApiClient api, {
+  int maxRows = defaultSnapshotMaterializationMaxRows,
+}) =>
+    _loadGradeAssessments(api, maxRows: maxRows);
+
+Future<List<AssessmentInfo>> _loadGradeAssessments(
+  ApiClient api, {
+  String? parentClassId,
+  required int maxRows,
+}) async {
   final assessments = <AssessmentInfo>[];
   var page = 1;
   while (true) {
     final response = await api.get<dynamic>(
       '/grades/assessments/list',
       queryParameters: {
-        'class_id': parentClassId,
+        if (parentClassId != null) 'class_id': parentClassId,
         'page': page,
         'limit': _assessmentPageSize,
       },
     );
-    assessments.addAll(decodeGradeAssessmentPage(response.data));
+    final pageRows = decodeGradeAssessmentPage(response.data);
+    assertSnapshotMaterializationWithinLimit(
+      snapshotName: 'Grade assessment catalog',
+      currentRows: assessments.length,
+      incomingRows: pageRows.length,
+      maxRows: maxRows,
+    );
+    assessments.addAll(pageRows);
     if (!_assessmentPageHasMore(response.data)) break;
     page++;
   }
+  if (parentClassId == null) return assessments;
   return assessments
       .where(
         (assessment) =>

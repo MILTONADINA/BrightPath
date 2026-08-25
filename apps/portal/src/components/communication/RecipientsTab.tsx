@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
 import AddIcon from "@mui/icons-material/Add";
-import FilterListIcon from "@mui/icons-material/FilterList";
 import PeopleIcon from "@mui/icons-material/People";
 import SearchIcon from "@mui/icons-material/Search";
 import CircularProgress from "@mui/material/CircularProgress";
@@ -35,12 +34,7 @@ function toRecipient(row: Record<string, unknown>, type: CandidateType): Recipie
     id: `${singular}:${sourceId}`,
     name,
     type: singular,
-    class: candidateText(row.admission_number),
-    student: "linked student",
-    role: candidateText(row.staff_number),
-    phone: "",
-    email: "",
-    status: "active",
+    detail: candidateText(row.admission_number) || candidateText(row.staff_number),
   };
 }
 
@@ -49,22 +43,20 @@ export function RecipientsTab() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedRecipients, setSelectedRecipients] = useState<string[]>([]);
   const [filterType, setFilterType] = useState("all");
-  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
-  const [statusFilter, setStatusFilter] = useState("all");
   const { profile } = useAuth();
+  const organizationId = profile?.organization_id ?? profile?.school_id;
 
   const { data: recipients, isLoading, error, refetch } = useQuery({
-    queryKey: ["recipients", profile?.tenant_id, filterType],
+    queryKey: ["recipients", profile?.tenant_id, organizationId, filterType],
     queryFn: async (): Promise<RecipientListItem[]> => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
       const requestedTypes: CandidateType[] = filterType === "all"
         ? ["students", "parents", "staff"]
         : [`${filterType}s` as CandidateType];
-      const schoolId = profile.school_id || profile.tenant_id;
       const groups = await Promise.all(
         requestedTypes.map(async (type) => ({
           type,
-          rows: await fetchCommunicationRecipients(type, schoolId),
+          rows: await fetchCommunicationRecipients(type, organizationId),
         })),
       );
       return groups.flatMap(({ type, rows }) => rows.map((row) => toRecipient(row, type)));
@@ -74,16 +66,11 @@ export function RecipientsTab() {
 
   const filteredRecipients = (recipients || []).filter((recipient) => {
     const matchesSearch =
-      recipient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      recipient.phone.includes(searchTerm) ||
-      recipient.email.toLowerCase().includes(searchTerm.toLowerCase());
+      recipient.name.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesFilter = filterType === "all" || recipient.type === filterType;
 
-    const matchesStatus =
-      statusFilter === "all" || recipient.status === statusFilter;
-
-    return matchesSearch && matchesFilter && matchesStatus;
+    return matchesSearch && matchesFilter;
   });
 
   const handleSelectRecipient = (id: string) => setSelectedRecipients((prev) =>
@@ -111,8 +98,6 @@ export function RecipientsTab() {
     }
   };
 
-  const getStatusColor = (status: string) => status === "active" ? "default" : "destructive";
-
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Card>
@@ -130,7 +115,7 @@ export function RecipientsTab() {
                 <SearchIcon sx={{ position: 'absolute', left: 12, top: 12, height: 16, width: 16, color: 'text.secondary' }} />
                 <Input
                   id="search"
-                  placeholder="Search by name, phone, or email..."
+                  placeholder="Search by name..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   sx={{ pl: 5 }}
@@ -153,24 +138,6 @@ export function RecipientsTab() {
             </Box>
           </Box>
 
-          {showAdvancedFilters && (
-            <Box sx={{ display: 'flex', gap: 2, p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>
-              <Box sx={{ width: '12rem' }}>
-                <Label htmlFor="status-filter">Status</Label>
-                <Box
-                  component="select"
-                  id="status-filter"
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter((e.target as HTMLSelectElement).value)}
-                  sx={{ width: '100%', p: 1, borderRadius: 1, border: '1px solid', borderColor: 'divider' }}
-                >
-                  <option value="all">All Statuses</option>
-                  <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
-                </Box>
-              </Box>
-            </Box>
-          )}
         </CardContent>
       </Card>
 
@@ -211,8 +178,6 @@ export function RecipientsTab() {
                 <TableHead>Name</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Details</TableHead>
-                <TableHead>Contact</TableHead>
-                <TableHead>Status</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -235,34 +200,9 @@ export function RecipientsTab() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {recipient.type === "student" && (
-                      <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        {recipient.class}
-                      </Box>
-                    )}
-                    {recipient.type === "parent" && (
-                      <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        Parent of {recipient.student}
-                      </Box>
-                    )}
-                    {recipient.type === "staff" && (
-                      <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        {recipient.role}
-                      </Box>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                      <Box component="p" sx={{ fontSize: '0.875rem' }}>{recipient.phone}</Box>
-                      <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
-                        {recipient.email}
-                      </Box>
+                    <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                      {recipient.detail || "—"}
                     </Box>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant={getStatusColor(recipient.status)}>
-                      {recipient.status}
-                    </Badge>
                   </TableCell>
                 </TableRow>
               ))}
@@ -282,10 +222,6 @@ export function RecipientsTab() {
             <Button onClick={() => navigate("/students")}>
               <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
               Add New Recipient
-            </Button>
-            <Button variant="outline" onClick={() => setShowAdvancedFilters((p) => !p)}>
-              <FilterListIcon sx={{ height: 16, width: 16, mr: 1 }} />
-              {showAdvancedFilters ? "Hide Advanced Filters" : "Advanced Filters"}
             </Button>
             <Button variant="outline" onClick={() => navigate("/admin/import")}>
               <PeopleIcon sx={{ height: 16, width: 16, mr: 1 }} />

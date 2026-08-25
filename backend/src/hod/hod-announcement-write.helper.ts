@@ -1,4 +1,4 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertHeadsDepartment, HodCaller } from './hod-headship';
@@ -98,12 +98,18 @@ export async function createDepartmentAnnouncement(
     input.tenantId,
     caller.userId,
     caller.roles,
+    caller.roleRows,
   );
   const department = await prisma.departments.findFirst({
     where: { id: input.departmentId, tenant_id: input.tenantId },
-    select: { id: true, name: true },
+    select: { id: true, name: true, organization_id: true },
   });
   if (!department) throw new NotFoundException('Department not found');
+  if (!department.organization_id) {
+    throw new ForbiddenException(
+      'Department organization ownership cannot be established',
+    );
+  }
 
   return requireAppliedSchema(
     DEPARTMENT_ANNOUNCEMENTS,
@@ -115,6 +121,7 @@ export async function createDepartmentAnnouncement(
           data: {
             tenant_id: input.tenantId,
             department_id: department.id,
+            organization_id: department.organization_id,
             author_id: input.authorId,
             title: input.title,
             content: input.content,
@@ -151,6 +158,7 @@ export async function listDepartmentAnnouncements(
     tenantId,
     caller.userId,
     caller.roles,
+    caller.roleRows,
   );
   return requireAppliedSchema(
     DEPARTMENT_ANNOUNCEMENTS,

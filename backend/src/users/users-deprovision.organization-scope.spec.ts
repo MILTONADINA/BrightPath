@@ -81,6 +81,15 @@ describe('user de-provisioning — organization scope', () => {
         organization_id: { in: ['school-a'] },
       },
     });
+    const lockSql = (prisma as unknown as { $executeRaw: jest.Mock })
+      .$executeRaw.mock.calls[0][0] as {
+      strings: readonly string[];
+      values: unknown[];
+    };
+    expect(lockSql.strings.join('')).toContain(
+      'brightpath-user-role-membership',
+    );
+    expect(lockSql.values).toContain('t1:u-target');
   });
 
   it('does not end another school session when that grant survives', async () => {

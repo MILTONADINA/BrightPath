@@ -22,7 +22,7 @@ export function resolveSubscriptionCurrency(value: unknown): string | null {
 }
 
 export function formatSubscriptionMoney(
-  value: number | string | null | undefined,
+  value: unknown,
   currency: unknown,
 ): string {
   const amount = parseStoredFeeNumber(value);
@@ -52,7 +52,7 @@ export function resolveSubscriptionAggregateCurrency(
 }
 
 export function formatSubscriptionAggregate(
-  value: number | string | null | undefined,
+  value: unknown,
   rows: SubscriptionCurrencyRow[],
 ): string {
   return formatFeeAggregate(value, resolveSubscriptionAggregateCurrency(rows));

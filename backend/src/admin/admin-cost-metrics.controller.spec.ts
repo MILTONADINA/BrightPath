@@ -3,7 +3,7 @@ import { AdminCostMetricsController } from './admin-cost-metrics.controller';
 import { AdminCostMetricsService } from './admin-cost-metrics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { RoleScopedRequest } from '../auth/roles.guard';
 
 describe('AdminCostMetricsController', () => {
   let controller: AdminCostMetricsController;
@@ -30,17 +30,33 @@ describe('AdminCostMetricsController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const mockReq = (sub = 'user-1'): AuthenticatedRequest =>
-    ({ user: { sub } }) as AuthenticatedRequest;
+  const mockReq = (sub = 'user-1'): RoleScopedRequest =>
+    ({
+      user: { sub, tenant_id: 'tenant-authenticated' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    }) as RoleScopedRequest;
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
 
-  it('delegates to the service with the caller sub', async () => {
+  it('delegates with the immutable authenticated tenant snapshot', async () => {
     const result = await controller.costMetrics(mockReq('user-9'));
 
-    expect(mockService.costMetrics).toHaveBeenCalledWith('user-9');
+    expect(mockService.costMetrics).toHaveBeenCalledWith(
+      'tenant-authenticated',
+    );
     expect(result).toEqual({ estimatedMonthlyCost: 25 });
+  });
+
+  it('rejects a school-scoped administrator before any aggregate runs', async () => {
+    const req = mockReq();
+    req.organizationScope = {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    };
+
+    expect(() => controller.costMetrics(req)).toThrow(/tenant-wide authority/i);
+    expect(mockService.costMetrics).not.toHaveBeenCalled();
   });
 });

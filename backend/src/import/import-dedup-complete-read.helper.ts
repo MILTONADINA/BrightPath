@@ -3,7 +3,9 @@ import {
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { importOrganizationRecordWhere } from './import-organization-scope.helper';
 
 const PAGE_SIZE = 1000;
 
@@ -18,6 +20,7 @@ export interface NameDobCandidate {
 export async function loadAllNameDobCandidates(
   prisma: PrismaService,
   tenantId: string,
+  organizationScope: ActorOrganizationScope,
   dateOfBirth: Date,
 ): Promise<NameDobCandidate[]> {
   const candidates: NameDobCandidate[] = [];
@@ -28,6 +31,7 @@ export async function loadAllNameDobCandidates(
       // this Prisma query, so every stable DOB page must be exhausted first.
       where: {
         tenant_id: tenantId,
+        ...importOrganizationRecordWhere(organizationScope),
         date_of_birth: dateOfBirth,
         deleted_at: null,
       },

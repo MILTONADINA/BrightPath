@@ -4,6 +4,7 @@ import { CounselingSessionsService } from './counseling-sessions.service';
 import { CounselingUpdateSessionDto } from './dto/update-counseling-session.dto';
 
 const tenantId = 'tenant-counseling-W008';
+const tenantWide = { tenantWide: true, organizationIds: [] };
 
 function sessionRow(id = 'session-counseling-W008') {
   return {
@@ -75,7 +76,7 @@ describe('CounselingSessionsService W008 regressions', () => {
     async (timezone, instant, expectedDate, expectedTime) => {
       prisma.tenants.findUnique.mockResolvedValueOnce({ timezone });
 
-      await service.create(tenantId, {
+      await service.create(tenantId, tenantWide, {
         student_id: 'student-counseling-W008',
         date: instant,
       });
@@ -138,7 +139,7 @@ describe('CounselingSessionsService W008 regressions', () => {
     prisma.counseling_sessions.count.mockResolvedValueOnce(137);
     prisma.counseling_sessions.findMany.mockResolvedValueOnce(rows);
 
-    const result = await service.findAll(tenantId, { limit: 100 });
+    const result = await service.findAll(tenantId, tenantWide, { limit: 100 });
 
     expect(result.data).not.toHaveLength(0);
     expect(result.data).toHaveLength(100);
@@ -171,6 +172,7 @@ describe('CounselingSessionsService W008 regressions', () => {
 
     const result = await service.findByStudent(
       tenantId,
+      tenantWide,
       'student-counseling-W008',
       { limit: 100, cursor: 'session-page-W008-100' },
     );

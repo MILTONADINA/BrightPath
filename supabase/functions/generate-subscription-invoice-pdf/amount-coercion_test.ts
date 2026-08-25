@@ -103,7 +103,7 @@ Deno.test("currency: a missing or malformed code falls back to the column defaul
 Deno.test("currency: a code carrying markup can never reach the emailed HTML", () => {
   // The invoice HTML is mailed to a request-supplied recipient, so any stored
   // value interpolated into it must be inert. A strict 3-letter code is.
-  assertEquals(normalizeCurrencyCode('<img src=x onerror=alert(1)>'), "USD");
+  assertEquals(normalizeCurrencyCode("<img src=x onerror=alert(1)>"), "USD");
   assertEquals(normalizeCurrencyCode('US"'), "USD");
 });
 
@@ -111,28 +111,30 @@ Deno.test("currency: a code carrying markup can never reach the emailed HTML", (
 // WIRING — every money site in the handler must go through these formatters.
 // ---------------------------------------------------------------------------
 
-const handlerSource = await Deno.readTextFile(
-  new URL("./index.ts", import.meta.url),
+const renderingSource = await Deno.readTextFile(
+  new URL("./invoice-rendering.ts", import.meta.url),
 );
 
-Deno.test("wiring: index.ts renders all money through invoice-amounts.ts", () => {
+Deno.test("wiring: invoice HTML renders all money through invoice-amounts.ts", () => {
   assert(
-    handlerSource.includes('from "./invoice-amounts.ts"'),
-    "index.ts must import the shared money formatters",
+    renderingSource.includes('from "./invoice-amounts.ts"'),
+    "the runtime renderer must import the shared money formatters",
   );
   assert(
-    handlerSource.includes("formatInvoiceMoney(invoice.amount, invoice.currency)"),
+    renderingSource.includes(
+      "formatInvoiceMoney(invoice.amount, breakdown.currency)",
+    ),
     "the line item and subtotal must be formatted with the invoice currency",
   );
   assert(
-    handlerSource.includes(
-      "formatInvoiceTotal(invoice.total_amount, invoice.amount, invoice.currency)",
-    ),
+    renderingSource.includes("formatInvoiceTotal(") &&
+      renderingSource.includes("invoice.total_amount,") &&
+      renderingSource.includes("breakdown.currency,"),
     "the total must be formatted with the invoice currency",
   );
   assert(
-    handlerSource.includes(
-      "formatInvoiceMoney(invoice.tax_amount, invoice.currency)",
+    renderingSource.includes(
+      "formatInvoiceMoney(invoice.tax_amount, breakdown.currency)",
     ),
     "tax must be formatted with the invoice currency",
   );
@@ -140,12 +142,12 @@ Deno.test("wiring: index.ts renders all money through invoice-amounts.ts", () =>
 
 Deno.test("wiring: no raw .toFixed() or hardcoded currency symbol survives in the template", () => {
   assertEquals(
-    handlerSource.includes(".toFixed("),
+    renderingSource.includes(".toFixed("),
     false,
     "raw .toFixed() on a DECIMAL string is the 500 bug — coerce in invoice-amounts.ts",
   );
   assertEquals(
-    /\$\$\{/.test(handlerSource),
+    /\$\$\{/.test(renderingSource),
     false,
     "a hardcoded $ prefix misstates a KES/NGN invoice",
   );

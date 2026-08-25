@@ -12,7 +12,7 @@ export const useTenantFeatureFlags = (tenantId?: string) => {
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: flags, isLoading } = useQuery({
+  const { data: flags, isLoading, error, refetch } = useQuery({
     queryKey: ["tenant-feature-flags", tenantId],
     queryFn: async () => { return tenantApi.fetchTenantFeatureFlags(tenantId); },
   });
@@ -41,5 +41,5 @@ export const useTenantFeatureFlags = (tenantId?: string) => {
     onError: (error: Error) => { toast({ title: "Error", description: `Failed to create flag: ${error.message}`, variant: "destructive" }); },
   });
 
-  return { flags, isLoading, toggleFlag: toggleFlag.mutate, createFlag: createFlag.mutate };
+  return { flags, isLoading, error, refetch, toggleFlag: toggleFlag.mutate, createFlag: createFlag.mutate };
 };

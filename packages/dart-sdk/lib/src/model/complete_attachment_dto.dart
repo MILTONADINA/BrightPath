@@ -13,25 +13,33 @@ part 'complete_attachment_dto.g.dart';
 /// Properties:
 /// * [evaluationScore] - Final evaluation score (0-100)
 @BuiltValue()
-abstract class CompleteAttachmentDto implements Built<CompleteAttachmentDto, CompleteAttachmentDtoBuilder> {
+abstract class CompleteAttachmentDto
+    implements Built<CompleteAttachmentDto, CompleteAttachmentDtoBuilder> {
   /// Final evaluation score (0-100)
   @BuiltValueField(wireName: r'evaluationScore')
   num get evaluationScore;
 
   CompleteAttachmentDto._();
 
-  factory CompleteAttachmentDto([void updates(CompleteAttachmentDtoBuilder b)]) = _$CompleteAttachmentDto;
+  factory CompleteAttachmentDto([
+    void updates(CompleteAttachmentDtoBuilder b),
+  ]) = _$CompleteAttachmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CompleteAttachmentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CompleteAttachmentDto> get serializer => _$CompleteAttachmentDtoSerializer();
+  static Serializer<CompleteAttachmentDto> get serializer =>
+      _$CompleteAttachmentDtoSerializer();
 }
 
-class _$CompleteAttachmentDtoSerializer implements PrimitiveSerializer<CompleteAttachmentDto> {
+class _$CompleteAttachmentDtoSerializer
+    implements PrimitiveSerializer<CompleteAttachmentDto> {
   @override
-  final Iterable<Type> types = const [CompleteAttachmentDto, _$CompleteAttachmentDto];
+  final Iterable<Type> types = const [
+    CompleteAttachmentDto,
+    _$CompleteAttachmentDto,
+  ];
 
   @override
   final String wireName = r'CompleteAttachmentDto';
@@ -54,7 +62,11 @@ class _$CompleteAttachmentDtoSerializer implements PrimitiveSerializer<CompleteA
     CompleteAttachmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -70,10 +82,9 @@ class _$CompleteAttachmentDtoSerializer implements PrimitiveSerializer<CompleteA
       final value = serializedList[i + 1];
       switch (key) {
         case r'evaluationScore':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.evaluationScore = valueDes;
           break;
         default:
@@ -104,4 +115,3 @@ class _$CompleteAttachmentDtoSerializer implements PrimitiveSerializer<CompleteA
     return result.build();
   }
 }
-

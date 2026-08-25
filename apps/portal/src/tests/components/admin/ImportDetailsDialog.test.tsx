@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,7 +15,24 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 
-vi.mock('@/lib/api/imports', () => ({ fetchImportDetails: vi.fn().mockResolvedValue(null) }));
+const fetchImportDetails = vi.hoisted(() => vi.fn());
+const importQueryWire = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+vi.mock('@/lib/api/imports', () => ({
+  fetchImportDetails: (...args: unknown[]) => fetchImportDetails(...args),
+}));
+
+vi.mock('@tanstack/react-query', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@tanstack/react-query')>();
+  return {
+    ...actual,
+    useQuery: () => ({
+      data: null,
+      isLoading: false,
+      error: importQueryWire.error,
+      refetch: importQueryWire.refetch,
+    }),
+  };
+});
 
 vi.mock('@/lib/excel-utils', () => ({ exportToExcel: vi.fn().mockResolvedValue(undefined) }));
 
@@ -49,12 +66,16 @@ vi.mock('date-fns', () => ({ format: vi.fn(() => 'Jan 1, 2024') }));
 
 import { ImportDetailsDialog } from '@/components/admin/ImportDetailsDialog';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
 describe('ImportDetailsDialog', () => {
+  beforeEach(() => {
+    fetchImportDetails.mockReset().mockResolvedValue(null);
+    importQueryWire.error = null;
+  });
+
   it('renders nothing when open is false', () => {
     const { queryByTestId } = wrap(
       <ImportDetailsDialog importId="imp1" open={false} onOpenChange={vi.fn()} />
@@ -76,5 +97,12 @@ describe('ImportDetailsDialog', () => {
     );
     getByText('Close').click();
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  it('renders a retryable failure instead of not-found when the details read fails', async () => {
+    importQueryWire.error = new Error('import read failed');
+    wrap(<ImportDetailsDialog importId="imp1" open={true} onOpenChange={vi.fn()} />);
+    expect(await screen.findByText('Import details unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('Import details not found')).toBeNull();
   });
 });

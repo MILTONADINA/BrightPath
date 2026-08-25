@@ -88,7 +88,7 @@ const mockReceipt = {
   id: 'r1',
   receipt_number: 'RCP-001',
   receipt_type: 'bank_transfer',
-  amount: 5000,
+  amount: '5000.00',
   currency: 'GHS',
   payer_name: 'John Doe',
   payer_phone: '+254700000001',

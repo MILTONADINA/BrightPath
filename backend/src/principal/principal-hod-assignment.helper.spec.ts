@@ -142,12 +142,19 @@ describe('assignPrincipalHod', () => {
       }),
     };
 
-    const assign = (userId: string) =>
+    const assign = (
+      userId: string,
+      actorScope = {
+        tenantWide: false,
+        organizationIds: [department.organization_id],
+      },
+    ) =>
       assignPrincipalHod(prisma as never, {
         tenantId: '00000000-0000-4000-8000-000000000203',
         departmentId: department.id,
         userId,
         actorUserId: '00000000-0000-4000-8000-000000000204',
+        actorScope,
         localDate: '2026-08-17',
         reason: 'succession-W012',
       });
@@ -160,6 +167,7 @@ describe('assignPrincipalHod', () => {
       departments: {
         findFirst: jest.fn(async () => ({
           head_of_department_id: department.head_of_department_id,
+          organization_id: department.organization_id,
         })),
       },
     };
@@ -217,6 +225,12 @@ describe('assignPrincipalHod', () => {
         '00000000-0000-4000-8000-000000000203',
         'user-old-W012',
         ['hod'],
+        [
+          {
+            role: 'hod',
+            organization_id: '00000000-0000-4000-8000-000000000202',
+          },
+        ],
       ),
     ).rejects.toThrow('You do not head this department');
     await expect(
@@ -226,6 +240,12 @@ describe('assignPrincipalHod', () => {
         '00000000-0000-4000-8000-000000000203',
         'user-new-W012',
         ['hod'],
+        [
+          {
+            role: 'hod',
+            organization_id: '00000000-0000-4000-8000-000000000202',
+          },
+        ],
       ),
     ).resolves.toBeUndefined();
   });
@@ -262,6 +282,36 @@ describe('assignPrincipalHod', () => {
       'Active staff member not found',
     );
     expect(db.department.head_of_department_id).toBe('staff-old-W012');
+    expect(db.auditRows).toHaveLength(0);
+    expect(db.notifications).toHaveLength(0);
+  });
+
+  it('rejects a school-scoped actor targeting another school before any write', async () => {
+    const db = harness();
+
+    await expect(
+      db.assign('user-new-W012', {
+        tenantWide: false,
+        organizationIds: ['00000000-0000-4000-8000-000000000299'],
+      }),
+    ).rejects.toThrow('not scoped to the department school');
+    expect(db.openAssignment()).toMatchObject({ user_id: 'user-old-W012' });
+    expect(db.auditRows).toHaveLength(0);
+    expect(db.notifications).toHaveLength(0);
+  });
+
+  it('rejects an orphaned department identity even for tenant-wide authority', async () => {
+    const db = harness();
+    db.department.organization_id = null as never;
+    db.department.school_id = null;
+
+    await expect(
+      db.assign('user-new-W012', {
+        tenantWide: true,
+        organizationIds: [],
+      }),
+    ).rejects.toThrow('Department organization scope is unavailable');
+    expect(db.staffQueries).toHaveLength(0);
     expect(db.auditRows).toHaveLength(0);
     expect(db.notifications).toHaveLength(0);
   });

@@ -13,6 +13,7 @@ export interface TeacherMessageComposerProps {
   classParents: ParentRecipient[] | null | undefined;
   allParents: ParentRecipient[] | null | undefined;
   recipientCount: number; quotaBlocked: boolean; aiLoading: boolean;
+  aiAvailable: boolean; aiCapabilityLoading: boolean; aiCapabilityError: unknown;
   handleAISuggest: () => void; handleTemplateSelect: (id: string) => void; handleSend: () => void;
   quotaStatus?: ComposerQuotaStatus | null;
   // Permits extra props from `<TeacherMessageComposer {...logic} />` spread.

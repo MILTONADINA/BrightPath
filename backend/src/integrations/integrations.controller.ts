@@ -11,10 +11,10 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { IntegrationsService } from './integrations.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { UserRole } from '../auth/roles.decorator';
-import type { AuthenticatedRequest } from '../types/express';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { SaveCredentialsDto } from './dto/save-credentials.dto';
 import { TestConnectionDto } from './dto/test-connection.dto';
 
@@ -25,14 +25,22 @@ import { TestConnectionDto } from './dto/test-connection.dto';
 export class IntegrationsController {
   constructor(private readonly integrationsService: IntegrationsService) {}
 
+  private tenantWide(req: RoleScopedRequest): string {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'A tenant-wide role is required to administer integrations',
+    );
+    return req.user.tenant_id ?? '';
+  }
+
   @Post('credentials')
   @ApiOperation({ summary: 'Save integration credentials' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   async saveCredentials(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Body() dto: SaveCredentialsDto,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = this.tenantWide(req);
     return this.integrationsService.saveCredentials(
       tenantId,
       dto.type,
@@ -47,11 +55,11 @@ export class IntegrationsController {
   @ApiOperation({ summary: 'Test an integration connection' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.PLATFORM_ADMIN)
   async testConnection(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Param('type') type: string,
     @Body() dto: TestConnectionDto,
   ) {
-    const tenantId = req.user.tenant_id || '';
+    const tenantId = this.tenantWide(req);
     return this.integrationsService.testConnection(
       tenantId,
       type,

@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
+import { LMS_ASSIGNMENT_PENDING_OMIT } from '../../assignments/assignment-pending-schema.helper';
 import { CreatePrimaryHomeworkDto } from '../dto/create-primary-homework.dto';
 import { resolveTenantInstant } from '../../common/tenant-timezone.util';
 
@@ -110,6 +111,7 @@ export class InstitutionPrimaryHomeworkService {
       },
       orderBy: { created_at: 'desc' },
       take: 1000,
+      omit: LMS_ASSIGNMENT_PENDING_OMIT,
     });
     const mapped = (rows as LmsRow[]).map((r) =>
       InstitutionPrimaryHomeworkService.toHomework(r, asOf.getTime()),
@@ -150,6 +152,7 @@ export class InstitutionPrimaryHomeworkService {
         max_score: dto.max_points ?? null,
         created_by: userId,
       },
+      omit: LMS_ASSIGNMENT_PENDING_OMIT,
     });
     return InstitutionPrimaryHomeworkService.toHomework(row);
   }

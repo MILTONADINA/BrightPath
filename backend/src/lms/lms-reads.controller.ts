@@ -15,9 +15,8 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { LmsReadsService } from './lms-reads.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { LMS_MATERIAL_READ_ROLES } from './lms-access-roles';
@@ -40,7 +39,7 @@ export class LmsReadsController {
   @ApiQuery({ name: 'subjectId', required: false })
   @ApiQuery({ name: 'classId', required: false })
   listMaterials(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Query('courseId') courseId?: string,
     @Query('subjectId') subjectId?: string,
     @Query('classId') classId?: string,
@@ -60,9 +59,14 @@ export class LmsReadsController {
   @ApiQuery({ name: 'courseId', required: false })
   studentProgress(
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Query('courseId') courseId?: string,
   ) {
-    return this.service.studentProgress(req.user.sub, studentId, courseId);
+    return this.service.studentProgress(
+      req.user.sub,
+      studentId,
+      courseId,
+      req.authorizedRoleRows ?? [],
+    );
   }
 }

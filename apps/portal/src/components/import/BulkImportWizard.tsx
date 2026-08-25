@@ -12,6 +12,13 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { FeatureGate } from "@/components/ui/FeatureGate";
+import {
+  Alert,
+  FormControl,
+  InputLabel,
+  MenuItem,
+  Select,
+} from "@mui/material";
 import { useImportWizard } from "./bulk-import/useImportWizard";
 import { FileUploadStep } from "./bulk-import/FileUploadStep";
 import { FieldMappingStep } from "./bulk-import/FieldMappingStep";
@@ -33,6 +40,10 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
     mapping,
     setMapping,
     validationResult,
+    organizationId,
+    setOrganizationId,
+    organizationOptions,
+    organizationOptionsError,
     isProcessing,
     downloadTemplate,
     handleFileUpload,
@@ -58,6 +69,29 @@ export function BulkImportWizard({ onComplete }: BulkImportWizardProps) {
         </CardHeader>
 
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+          {organizationOptionsError && (
+            <Alert severity="error">{organizationOptionsError}</Alert>
+          )}
+          {organizationOptions.length > 1 && (
+            <FormControl fullWidth required>
+              <InputLabel id="bulk-import-organization-label">
+                Organization
+              </InputLabel>
+              <Select
+                labelId="bulk-import-organization-label"
+                value={organizationId}
+                label="Organization"
+                disabled={isProcessing}
+                onChange={(event) => setOrganizationId(event.target.value)}
+              >
+                {organizationOptions.map((organization) => (
+                  <MenuItem key={organization.id} value={organization.id}>
+                    {organization.name}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          )}
           {step === "upload" && (
             <FileUploadStep
               entityType={entityType}

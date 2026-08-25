@@ -1,9 +1,31 @@
 import { Prisma } from '@prisma/client';
+import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   resolveSubmissionsInclude,
   isAssignmentStaff,
 } from './assignment-submissions-scope.helper';
+import {
+  ASSIGNMENT_READ_CAPABILITY_ROLES,
+  assignmentListScopeWhere,
+  resolveScopedAssignmentTarget,
+  scopedAssignmentIdentityWhere,
+} from './assignment-organization-scope.helper';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import { exhaustAssignmentCursorPages } from './assignment-complete-read.helper';
+import {
+  LMS_ASSIGNMENT_METADATA_SELECT,
+  requireAssignmentMetadataSchema,
+} from './assignment-pending-schema.helper';
+
+export interface AssignmentListPage {
+  limit?: number;
+  after?: string;
+}
 
 /**
  * Read path for LMS assignments — the tenant-scoped list and single-row fetch
@@ -23,29 +45,42 @@ export async function listAssignments(
   termId?: string,
   status?: string,
   roles?: string[],
+  userId?: string,
+  page?: AssignmentListPage,
 ) {
-  const where: Prisma.lms_assignmentsWhereInput = { tenant_id: tenantId };
+  const where: Prisma.lms_assignmentsWhereInput = {
+    tenant_id: tenantId,
+    ...(await assignmentListScopeWhere(
+      prisma,
+      tenantId,
+      userId ?? '',
+      roles ?? [],
+    )),
+  };
 
   if (courseId) where.course_id = courseId;
   if (classId) where.class_id = classId;
-  // termId is not a column on lms_assignments. status maps to is_published.
+  if (termId) where.term_id = termId;
   if (status === 'published') where.is_published = true;
   else if (status === 'draft') where.is_published = false;
-  // Hide drafts from non-staff (students/parents), after the status mapping.
-  if (!isAssignmentStaff(roles)) where.is_published = true;
+  const limit = Math.min(Math.max(page?.limit ?? 100, 1), 100);
+  const assignments = await requireAssignmentMetadataSchema(() =>
+    prisma.lms_assignments.findMany({
+      where,
+      select: {
+        ...LMS_ASSIGNMENT_METADATA_SELECT,
+        courses: true,
+        classes: true,
+        terms: true,
+        users: { select: { id: true, first_name: true, last_name: true } }, // Created by
+      },
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      ...(page ? createdAtCursorArgs(decodeCreatedAtCursor(page.after)) : {}),
+      take: page ? limit + 1 : 100,
+    }),
+  );
 
-  const assignments = await prisma.lms_assignments.findMany({
-    where,
-    include: {
-      courses: true,
-      classes: true,
-      users: { select: { id: true, first_name: true, last_name: true } }, // Created by
-    },
-    orderBy: { created_at: 'desc' },
-    take: 100,
-  });
-
-  return assignments.map((a) => ({
+  const mapped = assignments.map((a) => ({
     ...a,
     status: a.is_published ? 'published' : 'draft', // Map back
     created_by_profile: a.users
@@ -55,6 +90,9 @@ export async function listAssignments(
         }
       : null,
   }));
+  if (!page) return mapped;
+  const total = await prisma.lms_assignments.count({ where });
+  return toCursorPage(mapped, limit, total);
 }
 
 export async function findAssignmentById(
@@ -64,27 +102,65 @@ export async function findAssignmentById(
   userId?: string,
   roles?: string[],
 ) {
+  let target;
+  try {
+    target = await resolveScopedAssignmentTarget(
+      prisma,
+      tenantId,
+      id,
+      userId ?? '',
+      roles ?? [],
+      ASSIGNMENT_READ_CAPABILITY_ROLES,
+    );
+  } catch (error) {
+    if (error instanceof NotFoundException) return null;
+    throw error;
+  }
   // Object-level auth: scope embedded submissions to the caller (student sees own; graders all).
   const subs = await resolveSubmissionsInclude(
     prisma,
     tenantId,
     id,
     userId,
-    roles,
+    target.effectiveRoles,
   );
-  const assignment = await prisma.lms_assignments.findFirst({
-    where: { id, tenant_id: tenantId },
-    include: {
-      courses: true,
-      classes: true,
-      users: { select: { id: true, first_name: true, last_name: true } },
-      assignment_submissions: subs,
-    },
-  });
+  const assignment = await requireAssignmentMetadataSchema(() =>
+    prisma.lms_assignments.findFirst({
+      where: scopedAssignmentIdentityWhere(target, tenantId),
+      select: {
+        ...LMS_ASSIGNMENT_METADATA_SELECT,
+        courses: true,
+        classes: true,
+        terms: true,
+        users: { select: { id: true, first_name: true, last_name: true } },
+        assignment_submissions: subs,
+      },
+    }),
+  );
 
   if (!assignment) return null;
   // Draft-hide (mirrors findAll): non-staff can't read an unpublished one by id.
-  if (!isAssignmentStaff(roles) && !assignment.is_published) return null;
+  if (!isAssignmentStaff(target.effectiveRoles) && !assignment.is_published)
+    return null;
+  const files = await exhaustAssignmentCursorPages(
+    (page) =>
+      prisma.assignment_files.findMany({
+        // prisma-scan-allow-unbounded: `...page` supplies take:1000 plus a
+        // stable id cursor; detail reads must exhaust every attachment or
+        // fail visibly at the shared materialization ceiling.
+        where: { tenant_id: tenantId, assignment_id: assignment.id },
+        orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+        select: {
+          id: true,
+          file_name: true,
+          file_path: true,
+          file_size: true,
+          mime_type: true,
+        },
+        ...page,
+      }),
+    () => 1,
+  );
   return {
     ...assignment,
     status: assignment.is_published ? 'published' : 'draft',
@@ -94,5 +170,12 @@ export async function findAssignmentById(
           full_name: `${assignment.users.first_name} ${assignment.users.last_name}`,
         }
       : null,
+    files: files.map((file) => ({
+      id: file.id,
+      name: file.file_name,
+      url: file.file_path,
+      type: file.mime_type ?? '',
+      size: file.file_size ?? 0,
+    })),
   };
 }

@@ -14,10 +14,13 @@ part 'update_timetable_dto.g.dart';
 /// * [name] - Timetable name
 /// * [academicYearId] - Academic year ID
 /// * [termId] - Term ID
+/// * [type] - Timetable type
+/// * [effectiveFrom] - Effective from (date)
+/// * [effectiveTo] - Effective to (date)
 /// * [isActive] - Active status
-/// * [description] - Description
 @BuiltValue()
-abstract class UpdateTimetableDto implements Built<UpdateTimetableDto, UpdateTimetableDtoBuilder> {
+abstract class UpdateTimetableDto
+    implements Built<UpdateTimetableDto, UpdateTimetableDtoBuilder> {
   /// Timetable name
   @BuiltValueField(wireName: r'name')
   String? get name;
@@ -30,26 +33,37 @@ abstract class UpdateTimetableDto implements Built<UpdateTimetableDto, UpdateTim
   @BuiltValueField(wireName: r'term_id')
   String? get termId;
 
+  /// Timetable type
+  @BuiltValueField(wireName: r'type')
+  String? get type;
+
+  /// Effective from (date)
+  @BuiltValueField(wireName: r'effective_from')
+  String? get effectiveFrom;
+
+  /// Effective to (date)
+  @BuiltValueField(wireName: r'effective_to')
+  String? get effectiveTo;
+
   /// Active status
   @BuiltValueField(wireName: r'is_active')
   bool? get isActive;
 
-  /// Description
-  @BuiltValueField(wireName: r'description')
-  String? get description;
-
   UpdateTimetableDto._();
 
-  factory UpdateTimetableDto([void updates(UpdateTimetableDtoBuilder b)]) = _$UpdateTimetableDto;
+  factory UpdateTimetableDto([void updates(UpdateTimetableDtoBuilder b)]) =
+      _$UpdateTimetableDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateTimetableDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateTimetableDto> get serializer => _$UpdateTimetableDtoSerializer();
+  static Serializer<UpdateTimetableDto> get serializer =>
+      _$UpdateTimetableDtoSerializer();
 }
 
-class _$UpdateTimetableDtoSerializer implements PrimitiveSerializer<UpdateTimetableDto> {
+class _$UpdateTimetableDtoSerializer
+    implements PrimitiveSerializer<UpdateTimetableDto> {
   @override
   final Iterable<Type> types = const [UpdateTimetableDto, _$UpdateTimetableDto];
 
@@ -82,18 +96,32 @@ class _$UpdateTimetableDtoSerializer implements PrimitiveSerializer<UpdateTimeta
         specifiedType: const FullType(String),
       );
     }
+    if (object.type != null) {
+      yield r'type';
+      yield serializers.serialize(
+        object.type,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.effectiveFrom != null) {
+      yield r'effective_from';
+      yield serializers.serialize(
+        object.effectiveFrom,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.effectiveTo != null) {
+      yield r'effective_to';
+      yield serializers.serialize(
+        object.effectiveTo,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.isActive != null) {
       yield r'is_active';
       yield serializers.serialize(
         object.isActive,
         specifiedType: const FullType(bool),
-      );
-    }
-    if (object.description != null) {
-      yield r'description';
-      yield serializers.serialize(
-        object.description,
-        specifiedType: const FullType(String),
       );
     }
   }
@@ -104,7 +132,11 @@ class _$UpdateTimetableDtoSerializer implements PrimitiveSerializer<UpdateTimeta
     UpdateTimetableDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -120,39 +152,67 @@ class _$UpdateTimetableDtoSerializer implements PrimitiveSerializer<UpdateTimeta
       final value = serializedList[i + 1];
       switch (key) {
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'academic_year_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.academicYearId = valueDes;
           break;
         case r'term_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.termId = valueDes;
           break;
-        case r'is_active':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
-          result.isActive = valueDes;
+        case r'type':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.type = valueDes;
           break;
-        case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.description = valueDes;
+        case r'effective_from':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.effectiveFrom = valueDes;
+          break;
+        case r'effective_to':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.effectiveTo = valueDes;
+          break;
+        case r'is_active':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
+          result.isActive = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -182,4 +242,3 @@ class _$UpdateTimetableDtoSerializer implements PrimitiveSerializer<UpdateTimeta
     return result.build();
   }
 }
-

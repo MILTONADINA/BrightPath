@@ -177,10 +177,9 @@ describe('HouseholdManagement', () => {
     expect(screen.getByText('123 Main St, Nairobi')).toBeInTheDocument();
   });
 
-  it('shows Active badge for each household', () => {
+  it('does not invent a household status the backend does not track', () => {
     wrap(<HouseholdManagement />);
-    const badges = screen.getAllByText('Active');
-    expect(badges.length).toBe(mockHouseholds.length);
+    expect(screen.queryByText('Active')).not.toBeInTheDocument();
   });
 
   it('shows View Details button for each household', () => {

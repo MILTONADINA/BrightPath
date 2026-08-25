@@ -23,7 +23,7 @@ export function useFeatureConfigurationPrompt() {
   const navigate = useNavigate();
 
   // Check M-Pesa configuration
-  const { data: mpesaConfig } = useQuery({
+  const { data: mpesaConfig, error: mpesaError } = useQuery({
     queryKey: ["mpesa-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
@@ -34,7 +34,7 @@ export function useFeatureConfigurationPrompt() {
   });
 
   // Check SMS configuration
-  const { data: smsConfig } = useQuery({
+  const { data: smsConfig, error: smsError } = useQuery({
     queryKey: ["sms-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
@@ -45,7 +45,7 @@ export function useFeatureConfigurationPrompt() {
   });
 
   // Check WhatsApp configuration
-  const { data: whatsappConfig } = useQuery({
+  const { data: whatsappConfig, error: whatsappError } = useQuery({
     queryKey: ["whatsapp-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
@@ -56,27 +56,42 @@ export function useFeatureConfigurationPrompt() {
   });
 
   // Check Airtel Money configuration
-  const { data: airtelConfig } = useQuery({
+  const { data: airtelConfig, error: airtelError } = useQuery({
     queryKey: ["airtel-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
-      return communicationApi.checkAirtelConfigured(profile.tenant_id);
+      const configured = await communicationApi.checkAirtelConfigured(profile.tenant_id);
+      return { configured };
     },
     enabled: !!profile?.tenant_id,
   });
 
   // Check MTN Mobile Money configuration
-  const { data: mtnConfig } = useQuery({
+  const { data: mtnConfig, error: mtnError } = useQuery({
     queryKey: ["mtn-config", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return { configured: false };
-      return communicationApi.checkMtnConfigured(profile.tenant_id);
+      const configured = await communicationApi.checkMtnConfigured(profile.tenant_id);
+      return { configured };
     },
     enabled: !!profile?.tenant_id,
   });
 
   const checkAndPrompt = useCallback(
     async (feature: "mpesa" | "sms" | "whatsapp" | "airtel" | "mtn"): Promise<boolean> => {
+      const status = {
+        mpesa: { data: mpesaConfig, error: mpesaError },
+        sms: { data: smsConfig, error: smsError },
+        whatsapp: { data: whatsappConfig, error: whatsappError },
+        airtel: { data: airtelConfig, error: airtelError },
+        mtn: { data: mtnConfig, error: mtnError },
+      }[feature];
+      if (!status.data || status.error) {
+        toast.error(
+          `${feature.toUpperCase()} configuration status is unavailable. Retry before continuing.`,
+        );
+        return false;
+      }
       let config: FeatureConfig | null = null;
 
       switch (feature) {
@@ -92,8 +107,7 @@ export function useFeatureConfigurationPrompt() {
           }
           break;
         case "airtel": {
-          const airtelConfigured = airtelConfig?.configured || (airtelConfig?.fallback && mpesaConfig?.configured);
-          if (!airtelConfigured) {
+          if (!airtelConfig.configured) {
             config = {
               feature: "airtel",
               configured: false,
@@ -105,8 +119,7 @@ export function useFeatureConfigurationPrompt() {
           break;
         }
         case "mtn": {
-          const mtnConfigured = mtnConfig?.configured || (mtnConfig?.fallback && mpesaConfig?.configured);
-          if (!mtnConfigured) {
+          if (!mtnConfig.configured) {
             config = {
               feature: "mtn",
               configured: false,
@@ -162,7 +175,19 @@ export function useFeatureConfigurationPrompt() {
 
       return true;
     },
-    [mpesaConfig, smsConfig, whatsappConfig, airtelConfig, mtnConfig, navigate]
+    [
+      mpesaConfig,
+      mpesaError,
+      smsConfig,
+      smsError,
+      whatsappConfig,
+      whatsappError,
+      airtelConfig,
+      airtelError,
+      mtnConfig,
+      mtnError,
+      navigate,
+    ]
   );
 
   return {

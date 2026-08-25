@@ -17,7 +17,8 @@ part 'assign_invigilator_dto.g.dart';
 /// * [role] - Role (chief, assistant, relief)
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class AssignInvigilatorDto implements Built<AssignInvigilatorDto, AssignInvigilatorDtoBuilder> {
+abstract class AssignInvigilatorDto
+    implements Built<AssignInvigilatorDto, AssignInvigilatorDtoBuilder> {
   /// Exam timetable entry ID
   @BuiltValueField(wireName: r'exam_timetable_entry_id')
   String get examTimetableEntryId;
@@ -40,18 +41,24 @@ abstract class AssignInvigilatorDto implements Built<AssignInvigilatorDto, Assig
 
   AssignInvigilatorDto._();
 
-  factory AssignInvigilatorDto([void updates(AssignInvigilatorDtoBuilder b)]) = _$AssignInvigilatorDto;
+  factory AssignInvigilatorDto([void updates(AssignInvigilatorDtoBuilder b)]) =
+      _$AssignInvigilatorDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignInvigilatorDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AssignInvigilatorDto> get serializer => _$AssignInvigilatorDtoSerializer();
+  static Serializer<AssignInvigilatorDto> get serializer =>
+      _$AssignInvigilatorDtoSerializer();
 }
 
-class _$AssignInvigilatorDtoSerializer implements PrimitiveSerializer<AssignInvigilatorDto> {
+class _$AssignInvigilatorDtoSerializer
+    implements PrimitiveSerializer<AssignInvigilatorDto> {
   @override
-  final Iterable<Type> types = const [AssignInvigilatorDto, _$AssignInvigilatorDto];
+  final Iterable<Type> types = const [
+    AssignInvigilatorDto,
+    _$AssignInvigilatorDto,
+  ];
 
   @override
   final String wireName = r'AssignInvigilatorDto';
@@ -98,7 +105,11 @@ class _$AssignInvigilatorDtoSerializer implements PrimitiveSerializer<AssignInvi
     AssignInvigilatorDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -114,38 +125,48 @@ class _$AssignInvigilatorDtoSerializer implements PrimitiveSerializer<AssignInvi
       final value = serializedList[i + 1];
       switch (key) {
         case r'exam_timetable_entry_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.examTimetableEntryId = valueDes;
           break;
         case r'staff_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.staffId = valueDes;
           break;
         case r'room':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.room = valueDes;
           break;
         case r'role':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.role = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -176,4 +197,3 @@ class _$AssignInvigilatorDtoSerializer implements PrimitiveSerializer<AssignInvi
     return result.build();
   }
 }
-

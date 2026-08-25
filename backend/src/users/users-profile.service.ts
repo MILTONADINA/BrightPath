@@ -5,6 +5,8 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ProfileRolePageQueryDto } from './dto/profile-role-page.dto';
 import { getProfilesWithRolesPage } from './users-profile-role-page.helper';
 import { getAllTenantProfilesWithRoles } from './users-profile-roles-complete.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { PROFILE_APPLIED_SELECT } from '../common/applied-schema-selects';
 
 /**
  * UsersProfileService — profile CRUD methods split from UsersService.
@@ -14,76 +16,35 @@ export class UsersProfileService {
   constructor(private prisma: PrismaService) {}
 
   async getProfile(userId: string) {
-    let profile = await this.prisma.profiles.findUnique({
+    const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
-      select: {
-        id: true,
-        tenant_id: true,
-        school_id: true,
-        organization_id: true,
-        full_name: true,
-        email: true,
-        phone: true,
-        gender: true,
-        avatar_url: true,
-        status: true,
-        onboarding_complete: true,
-        consents: true,
-        created_at: true,
-        updated_at: true,
-      },
+      select: PROFILE_APPLIED_SELECT,
     });
-
-    if (!profile) {
-      const authUser = await this.prisma.auth_users.findUnique({
-        where: { id: userId },
-      });
-
-      if (authUser) {
-        await this.prisma.profiles.create({
-          data: {
-            id: userId,
-            email: authUser.email,
-            full_name:
-              (authUser.raw_user_meta_data as { full_name?: string } | null)
-                ?.full_name || '',
-            status: 'active',
-            onboarding_complete: false,
-          },
-        });
-
-        profile = await this.prisma.profiles.findUnique({
-          where: { id: userId },
-          select: {
-            id: true,
-            tenant_id: true,
-            school_id: true,
-            organization_id: true,
-            full_name: true,
-            email: true,
-            phone: true,
-            gender: true,
-            avatar_url: true,
-            status: true,
-            onboarding_complete: true,
-            consents: true,
-            created_at: true,
-            updated_at: true,
-          },
-        });
-      }
-    }
-
-    if (!profile) {
-      throw new NotFoundException('Profile not found');
-    }
-
-    return profile;
+    if (profile) return profile;
+    const authUser = await this.prisma.auth_users.findUnique({
+      where: { id: userId },
+    });
+    if (!authUser) throw new NotFoundException('Profile not found');
+    return this.prisma.profiles.upsert({
+      where: { id: userId },
+      create: {
+        id: userId,
+        email: authUser.email,
+        full_name:
+          (authUser.raw_user_meta_data as { full_name?: string } | null)
+            ?.full_name || '',
+        status: 'active',
+        onboarding_complete: false,
+      },
+      update: {},
+      select: PROFILE_APPLIED_SELECT,
+    });
   }
 
   async updateProfile(userId: string, data: UpdateProfileDto) {
     const existing = await this.prisma.profiles.findUnique({
       where: { id: userId },
+      select: { id: true },
     });
     if (!existing) throw new NotFoundException('Profile not found');
 
@@ -96,34 +57,21 @@ export class UsersProfileService {
         ...(data.gender !== undefined && { gender: data.gender }),
         updated_at: new Date(),
       },
-      select: {
-        id: true,
-        tenant_id: true,
-        school_id: true,
-        organization_id: true,
-        full_name: true,
-        email: true,
-        phone: true,
-        gender: true,
-        avatar_url: true,
-        status: true,
-        onboarding_complete: true,
-        consents: true,
-        created_at: true,
-        updated_at: true,
-      },
+      select: PROFILE_APPLIED_SELECT,
     });
   }
 
   async updateProfileConsents(userId: string, consents: Prisma.InputJsonValue) {
     const existing = await this.prisma.profiles.findUnique({
       where: { id: userId },
+      select: { id: true },
     });
     if (!existing) throw new NotFoundException('Profile not found');
 
     return this.prisma.profiles.update({
       where: { id: userId },
       data: { consents, updated_at: new Date() },
+      select: PROFILE_APPLIED_SELECT,
     });
   }
 
@@ -131,6 +79,7 @@ export class UsersProfileService {
     return this.prisma.profiles.update({
       where: { id: userId },
       data: { onboarding_complete: true, updated_at: new Date() },
+      select: PROFILE_APPLIED_SELECT,
     });
   }
 
@@ -145,11 +94,15 @@ export class UsersProfileService {
    * user's whole set. The sweep is bounded and fails closed (413) instead of
    * truncating; slices come from GET /users/profiles-with-roles/page.
    */
-  getProfilesWithRoles(tenantId: string) {
-    return getAllTenantProfilesWithRoles(this.prisma, tenantId);
+  getProfilesWithRoles(tenantId: string, scope?: ActorOrganizationScope) {
+    return getAllTenantProfilesWithRoles(this.prisma, tenantId, scope);
   }
 
-  getProfilesWithRolesPage(tenantId: string, query: ProfileRolePageQueryDto) {
-    return getProfilesWithRolesPage(this.prisma, tenantId, query);
+  getProfilesWithRolesPage(
+    tenantId: string,
+    query: ProfileRolePageQueryDto,
+    scope?: ActorOrganizationScope,
+  ) {
+    return getProfilesWithRolesPage(this.prisma, tenantId, query, scope);
   }
 }

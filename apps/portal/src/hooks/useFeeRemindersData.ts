@@ -35,10 +35,14 @@ export type NewRuleData = typeof INITIAL_RULE;
 export type NewTemplateData = typeof INITIAL_TEMPLATE;
 
 export function useFeeRemindersData() {
-  const { data: rules, isLoading: rulesLoading } = useFeeReminderRules();
-  const { data: templates } = useMessageTemplates();
-  const { data: stats } = useFeeReminderStats();
-  const { data: logs } = useFeeReminderLogs({ limit: 50 });
+  const rulesQuery = useFeeReminderRules();
+  const templatesQuery = useMessageTemplates();
+  const statsQuery = useFeeReminderStats();
+  const logsQuery = useFeeReminderLogs({ limit: 50 });
+  const { data: rules, isLoading: rulesLoading } = rulesQuery;
+  const { data: templates } = templatesQuery;
+  const { data: stats } = statsQuery;
+  const { data: logs } = logsQuery;
 
   const createRule = useCreateFeeReminderRule();
   const updateRule = useUpdateFeeReminderRule();
@@ -99,6 +103,24 @@ export function useFeeRemindersData() {
   return {
     rules,
     rulesLoading,
+    isLoading:
+      rulesQuery.isLoading ||
+      templatesQuery.isLoading ||
+      statsQuery.isLoading ||
+      logsQuery.isLoading,
+    error:
+      rulesQuery.error ||
+      templatesQuery.error ||
+      statsQuery.error ||
+      logsQuery.error,
+    refetch: async () => {
+      await Promise.all([
+        rulesQuery.refetch(),
+        templatesQuery.refetch(),
+        statsQuery.refetch(),
+        logsQuery.refetch(),
+      ]);
+    },
     templates,
     stats,
     logs,

@@ -38,10 +38,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 const mockInvoices: BillingInvoice[] = [
-  { id: 'i1', tenant_id: 't1', organization_id: 'o1', plan_instance_id: null, invoice_number: 'INV-001', billing_period_start: '2024-01-01', billing_period_end: '2024-01-31', total_amount: 1000, paid_amount: 1000, status: 'paid', due_date: null, paid_at: '2024-01-20', created_at: '2024-01-05T00:00:00Z', updated_at: '2024-01-20T00:00:00Z' },
-  { id: 'i2', tenant_id: 't1', organization_id: 'o1', plan_instance_id: null, invoice_number: 'INV-002', billing_period_start: '2024-02-01', billing_period_end: '2024-02-29', total_amount: 2000, paid_amount: 0, status: 'pending', due_date: '2024-03-15', paid_at: null, created_at: '2024-02-05T00:00:00Z', updated_at: '2024-02-05T00:00:00Z' },
-  { id: 'i3', tenant_id: 't1', organization_id: 'o1', plan_instance_id: null, invoice_number: 'INV-003', billing_period_start: '2024-03-01', billing_period_end: '2024-03-31', total_amount: 1500, paid_amount: 0, status: 'overdue', due_date: '2024-04-01', paid_at: null, created_at: '2024-03-05T00:00:00Z', updated_at: '2024-03-05T00:00:00Z' },
-  { id: 'i4', tenant_id: 't1', organization_id: 'o1', plan_instance_id: null, invoice_number: 'INV-004', billing_period_start: '2024-04-01', billing_period_end: '2024-04-30', total_amount: 1800, paid_amount: 0, status: 'draft', due_date: null, paid_at: null, created_at: '2024-04-05T00:00:00Z', updated_at: '2024-04-05T00:00:00Z' },
+  { id: 'i1', tenant_id: 't1', organization_id: 'o1', plan_instance_id: null, invoice_number: 'INV-001', billing_period_start: '2024-01-01', billing_period_end: '2024-01-31', total_amount: '1000.00', paid_amount: '1000.00', status: 'paid', due_date: null, paid_at: '2024-01-20', created_at: '2024-01-05T00:00:00Z', updated_at: '2024-01-20T00:00:00Z' },
+  { id: 'i2', tenant_id: 't1', organization_id: 'o1', plan_instance_id: null, invoice_number: 'INV-002', billing_period_start: '2024-02-01', billing_period_end: '2024-02-29', total_amount: '2000.00', paid_amount: '0.00', status: 'pending', due_date: '2024-03-15', paid_at: null, created_at: '2024-02-05T00:00:00Z', updated_at: '2024-02-05T00:00:00Z' },
+  { id: 'i3', tenant_id: 't1', organization_id: 'o1', plan_instance_id: null, invoice_number: 'INV-003', billing_period_start: '2024-03-01', billing_period_end: '2024-03-31', total_amount: '1500.00', paid_amount: '0.00', status: 'overdue', due_date: '2024-04-01', paid_at: null, created_at: '2024-03-05T00:00:00Z', updated_at: '2024-03-05T00:00:00Z' },
+  { id: 'i4', tenant_id: 't1', organization_id: 'o1', plan_instance_id: null, invoice_number: 'INV-004', billing_period_start: '2024-04-01', billing_period_end: '2024-04-30', total_amount: '1800.00', paid_amount: '0.00', status: 'draft', due_date: null, paid_at: null, created_at: '2024-04-05T00:00:00Z', updated_at: '2024-04-05T00:00:00Z' },
 ];
 
 describe('InvoiceStatusTracker', () => {

@@ -371,6 +371,13 @@ export class UpdateKCPEProgressDto {
   is_complete?: boolean;
 }
 
+export class KCPEStatsQueryDto {
+  @ApiPropertyOptional({ description: 'Student identifier', format: 'uuid' })
+  @IsUUID()
+  @IsOptional()
+  student_id?: string;
+}
+
 export class RecordReadingAssessmentDto {
   @ApiProperty({
     description: 'Client-generated replay identifier',

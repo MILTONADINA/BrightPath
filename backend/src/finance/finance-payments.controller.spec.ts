@@ -13,6 +13,10 @@ describe('FinancePaymentsController role scope', () => {
     paymentService as unknown as PaymentsService,
   );
   const invoiceId = '11111111-1111-4111-8111-111111111111';
+  const organizationScope = {
+    tenantWide: false,
+    organizationIds: ['school-a'],
+  };
 
   afterEach(() => jest.clearAllMocks());
 
@@ -22,6 +26,7 @@ describe('FinancePaymentsController role scope', () => {
         user: { sub: 'parent-1' },
         userRoles: ['parent', 'nurse'],
         authorizedRoles: ['parent'],
+        organizationScope,
       },
       invoiceId,
     );
@@ -30,6 +35,7 @@ describe('FinancePaymentsController role scope', () => {
       'parent-1',
       [invoiceId],
       ['parent'],
+      organizationScope,
     );
   });
 
@@ -39,6 +45,7 @@ describe('FinancePaymentsController role scope', () => {
         user: { sub: 'finance-1' },
         userRoles: ['parent', 'finance'],
         authorizedRoles: ['parent', 'finance'],
+        organizationScope,
       },
       invoiceId,
     );
@@ -47,6 +54,7 @@ describe('FinancePaymentsController role scope', () => {
       'finance-1',
       [invoiceId],
       ['parent', 'finance'],
+      organizationScope,
     );
   });
 });
@@ -247,16 +255,21 @@ describe('FinancePaymentsController bursar HTTP permissions', () => {
   });
 
   it.each(['bursar', 'university_bursar'])(
-    'does not grant a %s an unrelated payment route',
+    'allows a %s to read the recent-payment dashboard feed',
     async (role) => {
       const res = await request(app.getHttpServer())
         .get('/finance/payments/recent')
         .set('x-test-role', role)
-        .expect(403);
+        .expect(200);
 
-      expect(res.body).toMatchObject({ statusCode: 403, error: 'Forbidden' });
-      expect(res.body.message).toContain('Insufficient permissions');
-      expect(paymentService.findRecent).not.toHaveBeenCalled();
+      expect(res.body).toEqual({
+        tag: `recent-payments-for-payments-${role}-only-user`,
+      });
+      expect(paymentService.findRecent).toHaveBeenCalledWith(
+        `payments-${role}-only-user`,
+        10,
+        { tenantWide: true, organizationIds: [] },
+      );
     },
   );
 

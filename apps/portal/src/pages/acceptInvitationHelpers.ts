@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import {
   getRedeemableInvitationEmail,
   USERNAME_ONLY_INVITATION_UNAVAILABLE_MESSAGE,

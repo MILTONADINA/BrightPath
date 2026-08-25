@@ -13,27 +13,35 @@ part 'setup_grading_systems_dto.g.dart';
 /// SetupGradingSystemsDto
 ///
 /// Properties:
-/// * [gradingSystems] - Array of grading systems to configure
+/// * [gradingSystems] - Array of grading systems to configure (max 50)
 @BuiltValue()
-abstract class SetupGradingSystemsDto implements Built<SetupGradingSystemsDto, SetupGradingSystemsDtoBuilder> {
-  /// Array of grading systems to configure
+abstract class SetupGradingSystemsDto
+    implements Built<SetupGradingSystemsDto, SetupGradingSystemsDtoBuilder> {
+  /// Array of grading systems to configure (max 50)
   @BuiltValueField(wireName: r'grading_systems')
   BuiltList<GradingSystemDto> get gradingSystems;
 
   SetupGradingSystemsDto._();
 
-  factory SetupGradingSystemsDto([void updates(SetupGradingSystemsDtoBuilder b)]) = _$SetupGradingSystemsDto;
+  factory SetupGradingSystemsDto([
+    void updates(SetupGradingSystemsDtoBuilder b),
+  ]) = _$SetupGradingSystemsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SetupGradingSystemsDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<SetupGradingSystemsDto> get serializer => _$SetupGradingSystemsDtoSerializer();
+  static Serializer<SetupGradingSystemsDto> get serializer =>
+      _$SetupGradingSystemsDtoSerializer();
 }
 
-class _$SetupGradingSystemsDtoSerializer implements PrimitiveSerializer<SetupGradingSystemsDto> {
+class _$SetupGradingSystemsDtoSerializer
+    implements PrimitiveSerializer<SetupGradingSystemsDto> {
   @override
-  final Iterable<Type> types = const [SetupGradingSystemsDto, _$SetupGradingSystemsDto];
+  final Iterable<Type> types = const [
+    SetupGradingSystemsDto,
+    _$SetupGradingSystemsDto,
+  ];
 
   @override
   final String wireName = r'SetupGradingSystemsDto';
@@ -56,7 +64,11 @@ class _$SetupGradingSystemsDtoSerializer implements PrimitiveSerializer<SetupGra
     SetupGradingSystemsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -72,10 +84,14 @@ class _$SetupGradingSystemsDtoSerializer implements PrimitiveSerializer<SetupGra
       final value = serializedList[i + 1];
       switch (key) {
         case r'grading_systems':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(GradingSystemDto)]),
-          ) as BuiltList<GradingSystemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(GradingSystemDto),
+                    ]),
+                  )
+                  as BuiltList<GradingSystemDto>;
           result.gradingSystems.replace(valueDes);
           break;
         default:
@@ -106,4 +122,3 @@ class _$SetupGradingSystemsDtoSerializer implements PrimitiveSerializer<SetupGra
     return result.build();
   }
 }
-

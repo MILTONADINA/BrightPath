@@ -21,7 +21,17 @@ describe('HealthAdminController', () => {
     isAvailable: jest.fn(),
   };
 
-  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  } as any;
+
+  const rlsRows = (failed: string[] = []) =>
+    ['profiles', 'students', 'invoices', 'payments', 'grades'].map((table) => ({
+      table_name: table,
+      rls_enabled: !failed.includes(table),
+      policy_present: !failed.includes(table),
+    }));
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -63,27 +73,24 @@ describe('HealthAdminController', () => {
 
   describe('checkRlsPolicies', () => {
     it('should return passed/failed counts for hardcoded tables', async () => {
-      mockPrisma.$queryRaw.mockResolvedValue([]);
+      mockPrisma.$queryRaw.mockResolvedValue(rlsRows());
       const result = await controller.checkRlsPolicies();
-      expect(result).toHaveProperty('passed');
-      expect(result).toHaveProperty('failed');
+      expect(result).toMatchObject({ passed: 5, failed: 0 });
       expect(result.total).toBe(5);
+      expect(result.checks).toHaveLength(5);
     });
 
-    it('should count failures when queries throw', async () => {
-      mockPrisma.$queryRaw.mockRejectedValue(new Error('RLS denied'));
+    it('marks missing metadata rows as failed instead of false-green', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue([]);
       const result = await controller.checkRlsPolicies();
       expect(result.failed).toBe(5);
       expect(result.passed).toBe(0);
     });
 
-    it('should count mixed pass/fail correctly', async () => {
-      mockPrisma.$queryRaw
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([])
-        .mockRejectedValueOnce(new Error('denied'))
-        .mockResolvedValueOnce([])
-        .mockRejectedValueOnce(new Error('denied'));
+    it('reports disabled RLS or a missing policy as failure', async () => {
+      const rows = rlsRows(['invoices']);
+      rows.find((row) => row.table_name === 'payments')!.policy_present = false;
+      mockPrisma.$queryRaw.mockResolvedValue(rows);
 
       const result = await controller.checkRlsPolicies();
       expect(result.passed).toBe(3);
@@ -102,6 +109,40 @@ describe('HealthAdminController', () => {
       });
       expect(mockPrisma.invoices.count).toHaveBeenCalledWith({
         where: { total_amount: { lt: 0 }, tenant_id: 'tenant-1' },
+      });
+    });
+
+    it('restricts school-scoped anomaly counts to the authorizing schools', async () => {
+      mockPrisma.students.count.mockResolvedValue(0);
+      mockPrisma.invoices.count.mockResolvedValue(0);
+
+      await controller.checkDataIntegrity({
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-A'],
+        },
+      } as never);
+
+      const scope = {
+        AND: [
+          {
+            OR: [
+              { organization_id: { in: ['school-A'] } },
+              { organization_id: null },
+            ],
+          },
+        ],
+      };
+      expect(mockPrisma.students.count).toHaveBeenCalledWith({
+        where: { profile_id: null, tenant_id: 'tenant-1', ...scope },
+      });
+      expect(mockPrisma.invoices.count).toHaveBeenCalledWith({
+        where: {
+          total_amount: { lt: 0 },
+          tenant_id: 'tenant-1',
+          ...scope,
+        },
       });
     });
 
@@ -154,11 +195,19 @@ describe('HealthAdminController', () => {
   });
 
   describe('checkSecurity', () => {
-    it('should return static security checks', () => {
-      const result = controller.checkSecurity();
+    it('derives the RLS check from PostgreSQL control metadata', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue(rlsRows());
+      const result = await controller.checkSecurity();
       expect(result.passed).toBe(2);
       expect(result.total).toBe(2);
       expect(result.checks).toHaveLength(2);
+    });
+
+    it('turns red when a table has RLS disabled', async () => {
+      mockPrisma.$queryRaw.mockResolvedValue(rlsRows(['students']));
+      const result = await controller.checkSecurity();
+      expect(result.passed).toBe(1);
+      expect(result.checks[1]).toMatchObject({ passed: false });
     });
   });
 

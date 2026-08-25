@@ -19,7 +19,8 @@ part 'record_nap_log_dto.g.dart';
 /// * [logDate] - Log date in ISO 8601 format
 /// * [durationMinutes] - Duration in minutes
 @BuiltValue()
-abstract class RecordNapLogDto implements Built<RecordNapLogDto, RecordNapLogDtoBuilder> {
+abstract class RecordNapLogDto
+    implements Built<RecordNapLogDto, RecordNapLogDtoBuilder> {
   /// Student identifier
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
@@ -50,16 +51,19 @@ abstract class RecordNapLogDto implements Built<RecordNapLogDto, RecordNapLogDto
 
   RecordNapLogDto._();
 
-  factory RecordNapLogDto([void updates(RecordNapLogDtoBuilder b)]) = _$RecordNapLogDto;
+  factory RecordNapLogDto([void updates(RecordNapLogDtoBuilder b)]) =
+      _$RecordNapLogDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordNapLogDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RecordNapLogDto> get serializer => _$RecordNapLogDtoSerializer();
+  static Serializer<RecordNapLogDto> get serializer =>
+      _$RecordNapLogDtoSerializer();
 }
 
-class _$RecordNapLogDtoSerializer implements PrimitiveSerializer<RecordNapLogDto> {
+class _$RecordNapLogDtoSerializer
+    implements PrimitiveSerializer<RecordNapLogDto> {
   @override
   final Iterable<Type> types = const [RecordNapLogDto, _$RecordNapLogDto];
 
@@ -122,7 +126,11 @@ class _$RecordNapLogDtoSerializer implements PrimitiveSerializer<RecordNapLogDto
     RecordNapLogDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -138,52 +146,63 @@ class _$RecordNapLogDtoSerializer implements PrimitiveSerializer<RecordNapLogDto
       final value = serializedList[i + 1];
       switch (key) {
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'start_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startTime = valueDes;
           break;
         case r'end_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endTime = valueDes;
           break;
         case r'quality':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.quality = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         case r'log_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.logDate = valueDes;
           break;
         case r'duration_minutes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.durationMinutes = valueDes;
           break;
         default:
@@ -214,4 +233,3 @@ class _$RecordNapLogDtoSerializer implements PrimitiveSerializer<RecordNapLogDto
     return result.build();
   }
 }
-

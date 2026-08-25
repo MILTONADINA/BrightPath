@@ -14,8 +14,18 @@ import {
   releaseInvoicePaymentAttempt,
   reserveInvoicePaymentAttempt,
 } from './pending-payment-idempotency.helper';
-import { raiseMpesaStkPush } from './mpesa-stk-push.helper';
-import { currentPaymentDateForWrite } from './payment-date-guard';
+import {
+  MpesaDefinitiveRejectionError,
+  MpesaRequestNotSentError,
+  raiseMpesaStkPush,
+} from './mpesa-stk-push.helper';
+import {
+  createMpesaInitiationAttempt,
+  discardMpesaInitiationAttempt,
+  finalizeMpesaInitiationAttempt,
+  markMpesaInitiationUnknown,
+  type MpesaInitiationAttempt,
+} from '../financial/financial-mpesa-initiation.helper';
 
 type MpesaResult = {
   paymentId: string;
@@ -63,35 +73,6 @@ export class FinanceGatewayPaymentsService {
     );
   }
 
-  private async pendingPayment(
-    tenantId: string,
-    invoiceId: string,
-    studentId: string,
-    amount: number, // justified: provider amount is validated before this @db.Decimal write.
-    method: string,
-    reference: string,
-  ): Promise<string> {
-    const pay = await this.prisma.payments.create({
-      data: {
-        tenant_id: tenantId,
-        invoice_id: invoiceId,
-        student_id: studentId,
-        amount,
-        payment_method: method,
-        payment_reference: reference,
-        receipt_number: reference,
-        // payment_date is @db.Date (date-only). Writing new Date() (a UTC
-        // timestamp) truncates to the UTC calendar date — off-by-one for an
-        // early-morning create in a UTC+ tenant (and payment_date is indexed +
-        // surfaces on receipts). Store the tenant-LOCAL calendar date.
-        payment_date: await currentPaymentDateForWrite(this.prisma, tenantId),
-        status: 'pending',
-      },
-      select: { id: true },
-    });
-    return pay.id;
-  }
-
   async initiateMpesa(
     userId: string,
     dto: { invoiceId: string; phoneNumber: string; amount: number }, // justified: M-Pesa guard requires a validated whole-shilling value.
@@ -110,7 +91,7 @@ export class FinanceGatewayPaymentsService {
     // fractional amounts rather than mis-credit or round the approved debt.
     // Anchor the amount to the tenant-scoped invoice balance (block cross-tenant invoices, zero/negative + overcharge beyond what is owed).
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
-    if (!isValidMpesaCharge(dto.amount, ctx)) return failed;
+    if (!ctx) return failed;
     // R16-02: block a parent/student paying against / probing another family's invoice (staff pass; non-linked parent -> 403).
     await assertCallerLinkedToInvoiceStudent(
       this.prisma,
@@ -119,6 +100,9 @@ export class FinanceGatewayPaymentsService {
       ctx,
       authorizedRoles,
     );
+    // INV-AUTHZ-007/INV-SEC-004: only an authorized family may observe whether
+    // its requested amount matches this invoice's protected balance/currency.
+    if (!isValidMpesaCharge(dto.amount, ctx)) return failed;
     // R77-02 idempotency: short-circuit a double-click/offline-replay to any
     // recent still-pending M-Pesa row using the validated whole-shilling amount.
     const dupResp = await mpesaDuplicatePendingResponse(this.prisma, {
@@ -132,41 +116,62 @@ export class FinanceGatewayPaymentsService {
       tenantId: t,
       invoiceId: dto.invoiceId,
       paymentMethod: 'mpesa',
+      amount: Math.round(dto.amount),
       nowMs,
     });
     if (!reservation) return failed;
-    // Phase 1: raise the STK prompt. A provider failure moved no money, so `failed` is safe — but log it (the old `catch {}` hid gateway outages).
-    let checkoutRequestId: string;
+    // Persist a provisional payment BEFORE the provider effect. If the HTTP
+    // response is lost after Daraja accepts, this row remains a durable retry
+    // barrier and a reconciliation target instead of permitting a second push.
+    let attempt: MpesaInitiationAttempt;
     try {
-      checkoutRequestId = await raiseMpesaStkPush(cfg, dto, nowMs);
+      attempt = await createMpesaInitiationAttempt(this.prisma, {
+        tenantId: t,
+        studentId: ctx.studentId,
+        organizationId: ctx.organizationId,
+        invoiceId: dto.invoiceId,
+        userId,
+        amount: Math.round(dto.amount),
+        phoneNumber: dto.phoneNumber,
+        accountReference: dto.invoiceId,
+        transactionDesc: 'Fee payment',
+        reservationToken: reservation.token,
+      });
     } catch (err) {
-      this.logger.error(
-        `M-Pesa STK push failed for invoice ${dto.invoiceId} (tenant ${t}): ${(err as Error)?.message ?? err}`,
-      );
       await releaseInvoicePaymentAttempt(this.prisma, reservation, 'mpesa');
-      return failed;
+      throw err;
     }
-    // Phase 2: persist the pending row. CRITICAL — prompt is live; a persist failure must surface (502) + log, not swallow into a silent `failed` orphan.
-    const reference = checkoutRequestId || `mpesa-${nowMs}`;
+
+    let stkResponse;
     try {
-      const paymentId = await this.pendingPayment(
-        t,
-        dto.invoiceId,
-        ctx.studentId,
-        Math.round(dto.amount), // DTO + service guards prove this is already a whole-shilling amount.
-        'mpesa',
-        reference,
-      );
-      return { paymentId, checkoutRequestId, status: 'pending' };
+      stkResponse = await raiseMpesaStkPush(cfg, dto, nowMs);
     } catch (err) {
-      this.logger.error(
-        `M-Pesa STK push raised for invoice ${dto.invoiceId} (tenant ${t}, ref ${reference}) but the pending payments row failed to persist — manual reconciliation required: ${(err as Error)?.message ?? err}`,
+      if (
+        err instanceof MpesaRequestNotSentError ||
+        err instanceof MpesaDefinitiveRejectionError
+      ) {
+        this.logger.error(
+          `M-Pesa STK push failed for invoice ${dto.invoiceId} (tenant ${t}): ${err.message}`,
+        );
+        await discardMpesaInitiationAttempt(this.prisma, t, attempt);
+        await releaseInvoicePaymentAttempt(this.prisma, reservation, 'mpesa');
+        return failed;
+      }
+      await markMpesaInitiationUnknown(
+        this.prisma,
+        this.logger,
+        t,
+        attempt,
+        err,
       );
-      throw new DomainException(
-        ErrorCode.PAYMENT_GATEWAY_ERROR,
-        'Payment was initiated but could not be recorded. Please contact support before retrying.',
-        { checkoutRequestId: reference, invoiceId: dto.invoiceId },
-      );
+      throw err;
     }
+
+    await finalizeMpesaInitiationAttempt(this.prisma, t, attempt, stkResponse);
+    return {
+      paymentId: attempt.id,
+      checkoutRequestId: stkResponse.CheckoutRequestID,
+      status: 'pending',
+    };
   }
 }

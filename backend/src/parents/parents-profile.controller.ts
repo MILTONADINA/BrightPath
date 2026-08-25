@@ -17,6 +17,7 @@ import {
   assertSchoolPrincipalAccess,
   assertStudentClassInfoAccess,
 } from './parents-access-scope.helper';
+import { RelationshipAuthorizedOrganizationParams } from '../auth/relationship-authorized-organization.decorator';
 
 // R62-04: the parent messaging compose needs the child's class teacher + the
 // school principal to resolve a recipient. The resolution logic already existed
@@ -55,6 +56,7 @@ export class ParentsProfileController {
 
   @Get('school/:organizationId/principal')
   @Roles(UserRole.PARENT, UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.TEACHER)
+  @RelationshipAuthorizedOrganizationParams('organizationId')
   @ApiOperation({ summary: 'Get the school principal (parent messaging)' })
   async getSchoolPrincipal(
     @Param('organizationId', ParseUUIDPipe) organizationId: string,

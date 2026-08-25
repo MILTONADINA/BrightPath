@@ -27,7 +27,7 @@ const mockGetUser = vi.fn();
 const mockGetSession = vi.fn();
 const mockRefreshSession = vi.fn();
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       signOut: (...args: unknown[]) => mockSignOut(...args),

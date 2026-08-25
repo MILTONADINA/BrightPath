@@ -12,6 +12,7 @@ import type {
   StudentAtRisk,
   ClassPerformance,
   ClassComparison,
+  StudentEngagement,
 } from '@/types/analytics';
 
 export type { AdvancedDashboardData };
@@ -185,33 +186,12 @@ export function useStudentsAtRisk() {
 export function useStudentEngagement() {
   const { profile } = useAuth();
 
-  return useQuery({
+  return useQuery<StudentEngagement>({
     queryKey: ['student_engagement', profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.tenant_id) {
-        return {
-          attendance: {
-            score: 0,
-            change: 0,
-            trend: 'stable' as const,
-            description: '',
-          },
-          submissions: {
-            score: 0,
-            change: 0,
-            trend: 'stable' as const,
-            description: '',
-          },
-          participation: {
-            score: 0,
-            change: 0,
-            trend: 'stable' as const,
-            description: '',
-          },
-        };
-      }
+      if (!profile?.tenant_id) throw new Error('Tenant context unavailable');
 
-      const response = await backendApi.get(
+      const response = await backendApi.get<StudentEngagement>(
         '/analytics/advanced/student-engagement',
       );
       return response.data;

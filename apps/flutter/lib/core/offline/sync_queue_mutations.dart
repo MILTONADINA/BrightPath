@@ -39,8 +39,11 @@ class SyncQueueMutations {
   }) {
     // A newly queued write inherits only deadlines for backend handlers it can
     // call. Different tables still share generic create/update/delete handlers.
-    final queuedOperation =
+    final inherited =
         SyncRateLimitMutations.inheritMatchingDeadline(q, operation);
+    final queuedOperation = inherited.enqueueSequence == null
+        ? inherited.copyWith(enqueueSequence: _nextSequence(q, inherited))
+        : inherited;
 
     // A terminal predecessor represents an older intent because it was already
     // durable before this enqueue. Keeping it lets "Retry"/"Keep mine" replay
@@ -62,7 +65,7 @@ class SyncQueueMutations {
           op.status == SyncStatus.pending,
     );
 
-    if (existingIndex >= 0) {
+    if (existingIndex >= 0 && !_mustPreserveSuccessor(queuedOperation)) {
       q[existingIndex] = queuedOperation.copyWith(
         data: queuedOperation.data,
         timestamp: queuedOperation.timestamp,
@@ -108,4 +111,21 @@ class SyncQueueMutations {
 
   static bool _sameOwnerScope(SyncOperation a, SyncOperation b) =>
       a.tenantId == b.tenantId && a.userId == b.userId;
+
+  /// A base-less grade create may be an ambiguous response-loss replay. A later
+  /// edit is distinct successor intent: replacing the predecessor destroys the
+  /// only payload whose equality the server can prove.
+  static bool _mustPreserveSuccessor(SyncOperation operation) =>
+      operation.table == 'grades' &&
+      operation.data['_client_intent'] == 'create';
+
+  static int _nextSequence(List<SyncOperation> q, SyncOperation operation) {
+    var greatest = 0;
+    for (final candidate in q) {
+      if (!_sameOwnerScope(candidate, operation)) continue;
+      final value = candidate.enqueueSequence ?? 0;
+      if (value > greatest) greatest = value;
+    }
+    return greatest + 1;
+  }
 }

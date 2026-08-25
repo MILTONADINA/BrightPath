@@ -66,18 +66,29 @@ export function ImportValidationStep({
                 </span>
               </Box>
             ))}
-            {validationResult.errors.length > 20 && (
+            {validationResult.errorsTotal > 20 && (
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 1 }}>
-                ... and {validationResult.errors.length - 20} more errors
+                ... and {validationResult.errorsTotal - 20} more errors
               </Box>
             )}
           </ScrollArea>
+
+          {validationResult.errorsTruncated && (
+            <Alert>
+              <WarningIcon sx={{ height: 16, width: 16 }} />
+              <AlertDescription>
+                Showing a bounded diagnostic sample. Fix and revalidate to
+                reveal remaining rows.
+              </AlertDescription>
+            </Alert>
+          )}
 
           {validationResult.warnings.length > 0 && (
             <Alert>
               <WarningIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
-                {validationResult.warnings.length} warnings (will update existing records)
+                {validationResult.warningsTotal} warnings
+                {validationResult.warningsTruncated ? " (sample shown)" : ""}
               </AlertDescription>
             </Alert>
           )}

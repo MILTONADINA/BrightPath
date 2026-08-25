@@ -44,6 +44,7 @@ class _SnapshotApi extends ApiClient {
   _SnapshotApi() : super(storage: FakeSecureStorage());
 
   bool offline = false;
+  bool denied = false;
   String marks = '37.00';
   String updatedAt = '2026-07-30T10:00:00.000Z';
   final List<Map<String, dynamic>> posts = [];
@@ -57,6 +58,17 @@ class _SnapshotApi extends ApiClient {
       throw DioException(
         requestOptions: RequestOptions(path: path),
         type: DioExceptionType.connectionError,
+      );
+    }
+    if (denied && path == '/grades/assessments/list') {
+      final request = RequestOptions(path: path);
+      throw DioException(
+        requestOptions: request,
+        response: Response<dynamic>(
+          requestOptions: request,
+          statusCode: 403,
+        ),
+        type: DioExceptionType.badResponse,
       );
     }
     final data = switch (path) {
@@ -99,6 +111,20 @@ class _SnapshotApi extends ApiClient {
             ],
           },
         ],
+      '/teacher/assessments/$_assessmentId/roster' => {
+          'data': {
+            'students': [
+              {
+                'student_id': _studentId,
+                'name': 'Ada Lovelace',
+                'admission_number': 'ADM-1',
+                'class_section_id': _sectionId,
+              },
+            ],
+            'hasMore': false,
+            'nextCursor': null,
+          },
+        },
       _ => throw StateError('Unexpected GET $path'),
     };
     return Response<T>(
@@ -214,6 +240,40 @@ void main() {
     final reopenedEntries = reopened.read(gradeEntryProvider).entries;
     expect(reopenedEntries, isNotEmpty);
     expect(reopenedEntries.single.marksObtained, 42);
+  });
+
+  test('an explicit grade authorization denial never falls back to cache',
+      () async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final api = _SnapshotApi();
+    final queue = SyncQueueManager(
+      storage: FakeSecureStorage(),
+      lock: InMemorySyncQueueLock(),
+    );
+    await queue.init();
+    final seed = _container(
+      api: api,
+      database: database,
+      queue: queue,
+      online: true,
+    );
+    await seed.read(gradeEntryProvider.notifier).loadAssessments(_classId);
+    expect(seed.read(gradeEntryProvider).assessments, isNotEmpty);
+    seed.dispose();
+
+    api.denied = true;
+    final denied = _container(
+      api: api,
+      database: database,
+      queue: queue,
+      online: true,
+    );
+    addTearDown(denied.dispose);
+    await denied.read(gradeEntryProvider.notifier).loadAssessments(_classId);
+
+    expect(denied.read(gradeEntryProvider).error, isNotNull);
+    expect(denied.read(gradeEntryProvider).assessments, isEmpty);
   });
 
   test(

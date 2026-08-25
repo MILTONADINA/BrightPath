@@ -80,10 +80,10 @@ export default function PlatformDashboard() {
       cell: ({ row }: { row: { original: TenantRow } }) => {
         const status = row.original.status;
         return (
-          <Badge variant={status === "Active" ? "default" : status === "Suspended" ? "destructive" : "secondary"}>
-            {status === "Active" ? (
+          <Badge variant={status === "active" ? "default" : status === "suspended" ? "destructive" : "secondary"}>
+            {status === "active" ? (
               <><CheckCircleIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Active</>
-            ) : status === "Suspended" ? (
+            ) : status === "suspended" ? (
               <><ErrorIcon sx={{ height: 12, width: 12, mr: 0.5 }} />Suspended</>
             ) : (status)}
           </Badge>
@@ -105,7 +105,7 @@ export default function PlatformDashboard() {
           <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}?action=impersonate`)} aria-label={`Manage ${row.original.name}`}>
             <ManageAccountsIcon sx={{ height: 16, width: 16 }} />
           </Button>
-          {row.original.status === "Active" ? (
+          {row.original.status === "active" ? (
             <Button variant="ghost" size="sm" onClick={() => navigate(`/platform-admin/tenants/${row.original.id}?action=suspend`)}>
               Suspend
             </Button>
@@ -212,7 +212,7 @@ export default function PlatformDashboard() {
               <Box>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Active Subscriptions</Box>
                 <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                  {tenantsList.filter(t => t.status === "Active").length}
+                  {platformMetrics.activeSubscriptions}
                 </Box>
               </Box>
               <Button variant="outline" sx={{ width: '100%' }} onClick={() => navigate("/platform-admin/revenue")}>

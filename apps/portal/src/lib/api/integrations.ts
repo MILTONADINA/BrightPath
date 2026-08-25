@@ -96,7 +96,7 @@ export async function testMpesaConnection(_params: {
 }): Promise<{ success: boolean; error?: string }> {
   // Backend tests the stored gateway config (saved credentials), not ad-hoc params.
   const { data } = await backendApi.post<{ success: boolean; message?: string }>(
-    '/finance/settings/mpesa/test',
+    '/finance/settings/mpesa/test'
   );
   return { success: !!data?.success, error: data?.success ? undefined : data?.message };
 }
@@ -115,7 +115,7 @@ export interface BankAccountSettings {
   branch_name?: string;
   payment_instructions?: string;
   currency: string;
-  country_code: string;
+  country_code?: string;
   is_active: boolean;
   is_default: boolean;
 }
@@ -144,16 +144,13 @@ export async function fetchBankAccountSettings(
     account_number: primary.account_number ?? '',
     swift_code: primary.swift_code ?? undefined,
     branch_name: primary.bank_code ?? undefined,
-    currency: 'KES',
-    country_code: 'KE',
+    currency: primary.currency,
     is_active: true,
     is_default: primary.is_primary ?? true,
   };
 }
 
-export async function saveBankAccountSettings(
-  settings: BankAccountSettings
-): Promise<void> {
+export async function saveBankAccountSettings(settings: BankAccountSettings): Promise<void> {
   // Create/UpdateBankAccountDto whitelist ONLY account_name/account_number/
   // bank_name/bank_code/swift_code/currency/is_primary (forbidNonWhitelisted
   // rejects anything else). tenant_id is derived from the JWT; branch_name maps
@@ -198,7 +195,9 @@ export interface CountryIntegrationConfig {
   }>;
 }
 
-export async function fetchCountryIntegrationConfig(tenantId: string): Promise<CountryIntegrationConfig | null> {
+export async function fetchCountryIntegrationConfig(
+  tenantId: string
+): Promise<CountryIntegrationConfig | null> {
   const { data } = await backendApi.get<CountryIntegrationConfig | null>(
     `/integrations/country-config/${tenantId}`
   );
@@ -235,14 +234,17 @@ export async function fetchGoogleClassroomIntegration(): Promise<ClassroomIntegr
   return data;
 }
 
-export async function syncClassroomCourses(courses: ClassroomCourse[], _tenantId: string): Promise<void> {
+export async function syncClassroomCourses(
+  courses: ClassroomCourse[],
+  _tenantId: string
+): Promise<void> {
   await backendApi.post('/integrations/google-classroom/sync', { courses });
 }
 
 export async function fetchGoogleCourses(accessToken: string): Promise<ClassroomCourse[]> {
   const response = await fetch('https://classroom.googleapis.com/v1/courses', {
     headers: {
-      'Authorization': `Bearer ${accessToken}`,
+      Authorization: `Bearer ${accessToken}`,
     },
   });
 
@@ -256,7 +258,7 @@ export async function fetchGoogleCourses(accessToken: string): Promise<Classroom
 export async function fetchGoogleGrades(accessToken: string): Promise<any[]> {
   const response = await fetch('https://classroom.googleapis.com/v1/courses/-/courseWork', {
     headers: {
-      'Authorization': `Bearer ${accessToken}`,
+      Authorization: `Bearer ${accessToken}`,
     },
   });
 

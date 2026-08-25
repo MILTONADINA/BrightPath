@@ -71,7 +71,9 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
     // on a missing mock: the insert is rejected exactly as Postgres rejects it,
     // and the count therefore never advances.
     resource_usage_logs: { count: jest.Mock; create: jest.Mock };
+    $queryRaw: jest.Mock;
     $executeRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
   let store: AiSettingsStore;
   let warn: jest.SpyInstance;
@@ -98,7 +100,15 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
             ),
           ),
       },
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValue([
+          { entitled: true, limit_value: null, reserved: true },
+        ]),
       $executeRaw: meter.$executeRaw,
+      $transaction: jest.fn((callback: (tx: unknown) => unknown) =>
+        callback(mockPrisma),
+      ),
     };
     store = new AiSettingsStore(mockPrisma as unknown as PrismaService);
   });
@@ -121,10 +131,10 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
     'assertAllowed(%p) throws 403 AI_TENANT_UNRESOLVED and touches no tenant row',
     async (tenant) => {
       await expect(
-        store.assertAllowed(tenant, 'translation_enabled'),
+        store.assertAllowed(tenant, 'translation_enabled', 'ai_translations'),
       ).rejects.toThrow(ForbiddenException);
       await expect(
-        store.assertAllowed(tenant, 'translation_enabled'),
+        store.assertAllowed(tenant, 'translation_enabled', 'ai_translations'),
       ).rejects.toMatchObject({
         response: { code: 'AI_TENANT_UNRESOLVED' },
         status: HttpStatus.FORBIDDEN,
@@ -136,7 +146,7 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
 
   it('logs the denial at warn (observable, not silent)', async () => {
     await expect(
-      store.assertAllowed('', 'homework_generation_enabled'),
+      store.assertAllowed('', 'homework_generation_enabled', 'ai_homework'),
     ).rejects.toThrow(ForbiddenException);
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('unresolved tenant context'),
@@ -154,7 +164,7 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
       updated_at: null,
     });
     await expect(
-      store.assertAllowed(TENANT, 'translation_enabled'),
+      store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations'),
     ).rejects.toMatchObject({ response: { code: 'AI_FEATURE_DISABLED' } });
     expect(meter.$executeRaw).not.toHaveBeenCalled();
   });
@@ -163,18 +173,18 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
   it('REGRESSION: the (daily_limit + 1)-th call of the day is refused with 429', async () => {
     withLimit(2);
     await expect(
-      store.assertAllowed(TENANT, 'translation_enabled'),
+      store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations'),
     ).resolves.toBeUndefined();
     await store.recordInvocation(TENANT, 'translation_enabled');
     await expect(
-      store.assertAllowed(TENANT, 'translation_enabled'),
+      store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations'),
     ).resolves.toBeUndefined();
     await store.recordInvocation(TENANT, 'translation_enabled');
 
     // Third attempt on a daily_limit of 2 — this is the call the old, always
     // -rejected usage insert could never stop.
     await expect(
-      store.assertAllowed(TENANT, 'translation_enabled'),
+      store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations'),
     ).rejects.toMatchObject({
       status: HttpStatus.TOO_MANY_REQUESTS,
       response: { code: 'AI_DAILY_LIMIT_REACHED' },
@@ -185,15 +195,15 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
 
   it('REGRESSION: the 429 names the tenant’s configured limit', async () => {
     withLimit(1);
-    await store.assertAllowed(TENANT, 'translation_enabled');
+    await store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations');
     await expect(
-      store.assertAllowed(TENANT, 'translation_enabled'),
+      store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations'),
     ).rejects.toThrow(/daily AI limit \(1\)/);
   });
 
   it('REGRESSION: reserves the unit BEFORE the provider call, not after it', async () => {
     withLimit(5);
-    await store.assertAllowed(TENANT, 'translation_enabled');
+    await store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations');
     // The gate alone advanced the counter — a caller that never reaches
     // recordInvocation (provider error, crash) cannot retry for free.
     expect(settingsOf(meter.rows[0]).count).toBe(1);
@@ -201,7 +211,7 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
 
   it('the meter row is written to its own tenant_settings category', async () => {
     withLimit(5);
-    await store.assertAllowed(TENANT, 'translation_enabled');
+    await store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations');
     const text = (meter.$executeRaw.mock.calls[0][0] as Prisma.Sql).strings
       .join(' ')
       .replace(/\s+/g, ' ');
@@ -220,10 +230,10 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
       .mockRejectedValue(new Error('relation does not exist'));
     store = new AiSettingsStore(mockPrisma as unknown as PrismaService);
     await expect(
-      store.assertAllowed(TENANT, 'translation_enabled'),
+      store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations'),
     ).rejects.toThrow(ServiceUnavailableException);
     await expect(
-      store.assertAllowed(TENANT, 'translation_enabled'),
+      store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations'),
     ).rejects.toMatchObject({
       response: { code: 'AI_USAGE_METER_UNAVAILABLE' },
     });
@@ -236,7 +246,7 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
   it('PRESERVATION: still ALLOWS a resolvable tenant that is enabled and under budget', async () => {
     withLimit(100);
     await expect(
-      store.assertAllowed(TENANT, 'translation_enabled'),
+      store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations'),
     ).resolves.toBeUndefined();
     expect(settingsOf(meter.rows[0])).toMatchObject({ day: TODAY, count: 1 });
   });
@@ -244,7 +254,7 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
   it('PRESERVATION: daily_limit <= 0 is uncapped — no reservation at all', async () => {
     withLimit(0);
     await expect(
-      store.assertAllowed(TENANT, 'translation_enabled'),
+      store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations'),
     ).resolves.toBeUndefined();
     expect(meter.$executeRaw).not.toHaveBeenCalled();
   });
@@ -252,7 +262,7 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
   it('PRESERVATION: absent settings default to enabled with the 100/day cap', async () => {
     mockPrisma.tenant_settings.findFirst.mockResolvedValue(null);
     await expect(
-      store.assertAllowed(TENANT, 'translation_enabled'),
+      store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations'),
     ).resolves.toBeUndefined();
     expect(settingsOf(meter.rows[0]).count).toBe(1);
   });
@@ -266,7 +276,7 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
 
   it('recordInvocation attributes the call to its feature WITHOUT double-charging', async () => {
     withLimit(100);
-    await store.assertAllowed(TENANT, 'translation_enabled');
+    await store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations');
     await store.recordInvocation(TENANT, 'translation_enabled');
     expect(settingsOf(meter.rows[0]).count).toBe(1);
     expect(settingsOf(meter.rows[0]).features).toEqual({
@@ -307,11 +317,11 @@ describe('AiSettingsStore — the paid-AI gate fails CLOSED', () => {
     });
     store = new AiSettingsStore(mockPrisma as unknown as PrismaService);
 
-    await store.assertAllowed(TENANT, 'translation_enabled');
-    await store.assertAllowed(TENANT, 'translation_enabled');
+    await store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations');
+    await store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations');
     // The (daily_limit + 1)-th call — refused above, ALLOWED here.
     await expect(
-      store.assertAllowed(TENANT, 'translation_enabled'),
+      store.assertAllowed(TENANT, 'translation_enabled', 'ai_translations'),
     ).resolves.toBeUndefined();
     expect(settingsOf(rows[0]).count).toBe(3);
   });

@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllNumberedRows, fetchAllRows } from '../pagination';
 
 // ============================================
 // User Roles
@@ -49,12 +50,25 @@ interface DepartmentApiRow {
   updated_at: string | null;
 }
 
-export async function fetchDepartments(_tenantId?: string, schoolId?: string): Promise<Department[]> {
-  // Backend returns raw Prisma rows: the HOD column is `head_of_department_id`,
-  // not `head_id`. Normalize at the boundary so the Assigned/Vacant indicator
-  // (DepartmentsTab / DepartmentsManager) reads a populated field.
-  const { data } = await backendApi.get<DepartmentApiRow[]>('/departments', { params: { schoolId } });
-  return (data ?? []).map((d) => ({
+export interface DepartmentPage {
+  data: Department[];
+  meta: { total: number; page: number; limit: number; hasMore: boolean };
+  summary: { total: number; withHeads: number; vacant: number };
+}
+
+interface DepartmentPageWire extends Omit<DepartmentPage, 'data'> {
+  data: DepartmentApiRow[];
+}
+
+export interface DepartmentPageParams {
+  schoolId?: string;
+  name?: string;
+  page?: number;
+  limit?: number;
+}
+
+function mapDepartment(d: DepartmentApiRow): Department {
+  return {
     id: d.id,
     name: d.name,
     code: d.code ?? '',
@@ -63,7 +77,22 @@ export async function fetchDepartments(_tenantId?: string, schoolId?: string): P
     head_id: d.head_of_department_id ?? null,
     created_at: d.created_at ?? '',
     updated_at: d.updated_at ?? '',
-  }));
+  };
+}
+
+export async function fetchDepartmentPage(params: DepartmentPageParams = {}): Promise<DepartmentPage> {
+  const { data } = await backendApi.get<DepartmentPageWire>('/departments', { params });
+  return { ...data, data: data.data.map(mapDepartment) };
+}
+
+export async function fetchDepartments(_tenantId?: string, schoolId?: string): Promise<Department[]> {
+  const rows = await fetchAllNumberedRows<DepartmentApiRow>((page) =>
+    backendApi.get<DepartmentPageWire>('/departments', {
+      params: { schoolId, page, limit: 100 },
+    }),
+    { resource: 'Department selector', maxRows: 10_000 },
+  );
+  return rows.map(mapDepartment);
 }
 
 // ============================================
@@ -202,8 +231,9 @@ export async function assignHOD(departmentId: string, hodId: string, reason?: st
 }
 
 export async function fetchHODAssignments(departmentId?: string): Promise<HODAssignment[]> {
-  const { data } = await backendApi.get<HODAssignment[]>('/staff/hod-assignments', { params: departmentId ? { departmentId } : undefined });
-  return data;
+  return fetchAllRows<HODAssignment>((after) => backendApi.get('/staff/hod-assignments', {
+    params: { departmentId, limit: 100, after },
+  }), { resource: 'HOD assignment history' });
 }
 
 // ============================================================================
@@ -220,7 +250,7 @@ export async function fetchDepartmentStatsBulk(
   const entries = await Promise.all(
     departmentIds.map(async (id): Promise<[string, { staffCount: number; coursesCount: number }]> => {
       const { data } = await backendApi.get<DepartmentStats>(`/departments/${id}/stats`);
-      return [id, { staffCount: data.staffCount ?? 0, coursesCount: data.coursesCount ?? 0 }];
+      return [id, { staffCount: data.staffCount, coursesCount: data.coursesCount }];
     }),
   );
   return Object.fromEntries(entries);

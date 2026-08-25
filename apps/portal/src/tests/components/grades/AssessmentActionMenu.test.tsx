@@ -92,9 +92,9 @@ describe('AssessmentActionMenu', () => {
     expect(screen.getByRole('button', { name: /actions/i })).toBeTruthy();
   });
 
-  it('renders View Details menu item', () => {
+  it('renders the grade-entry action', () => {
     wrap(<AssessmentActionMenu {...baseProps} />);
-    expect(screen.getByText('View Details')).toBeTruthy();
+    expect(screen.getByText('Enter Grades')).toBeTruthy();
   });
 
   it('renders Manage Workflow menu item', () => {
@@ -102,11 +102,18 @@ describe('AssessmentActionMenu', () => {
     expect(screen.getByText('Manage Workflow')).toBeTruthy();
   });
 
-  it('calls onViewDetails with assessment id', () => {
+  it('calls onViewDetails with assessment id from the grade-entry action', () => {
     const onViewDetails = vi.fn();
     wrap(<AssessmentActionMenu {...baseProps} onViewDetails={onViewDetails} />);
-    fireEvent.click(screen.getByText('View Details'));
+    fireEvent.click(screen.getByText('Enter Grades'));
     expect(onViewDetails).toHaveBeenCalledWith('assess-1');
+  });
+
+  it('disables grade entry with an explicit reason when its route IDs are absent', () => {
+    wrap(<AssessmentActionMenu {...baseProps} gradeEntryDisabledReason="Class is unavailable" />);
+    const item = screen.getByText('Grade entry unavailable').closest('[role="menuitem"]');
+    expect(item).toHaveAttribute('title', 'Class is unavailable');
+    expect(item).toHaveAttribute('disabled');
   });
 
   it('calls onManageWorkflow with assessment id', () => {

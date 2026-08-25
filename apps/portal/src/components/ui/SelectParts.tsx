@@ -5,7 +5,7 @@
 import * as React from "react";
 import MuiInputLabel from "@mui/material/InputLabel";
 import Divider from "@mui/material/Divider";
-import { SelectContext } from "./SelectContext";
+import { SelectContext, type SelectItemDef } from "./SelectContext";
 
 // ─── SelectGroup ──────────────────────────────────────────────────────────────
 
@@ -81,6 +81,21 @@ interface SelectContentProps {
 
 export const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(
   ({ children }) => {
+    const { replaceItems } = React.useContext(SelectContext);
+    React.useLayoutEffect(() => {
+      const ordered: SelectItemDef[] = [];
+      const visit = (nodes: React.ReactNode) => React.Children.forEach(nodes, (child) => {
+        if (!React.isValidElement(child)) return;
+        if (child.type === SelectItem) {
+          const props = child.props as SelectItemProps;
+          ordered.push({ value: props.value, label: props.children, disabled: props.disabled });
+          return;
+        }
+        visit((child.props as { children?: React.ReactNode }).children);
+      });
+      visit(children);
+      replaceItems(ordered);
+    }, [children, replaceItems]);
     return <>{children}</>;
   },
 );
@@ -113,11 +128,12 @@ interface SelectItemProps {
 
 export const SelectItem = React.forwardRef<HTMLLIElement, SelectItemProps>(
   ({ children, value, disabled }, _ref) => {
-    const { registerItem } = React.useContext(SelectContext);
+    const { registerItem, unregisterItem } = React.useContext(SelectContext);
 
     React.useEffect(() => {
       registerItem({ value, label: children, disabled });
-    }, [value, children, disabled, registerItem]);
+      return () => unregisterItem(value);
+    }, [value, children, disabled, registerItem, unregisterItem]);
 
     return null;
   },

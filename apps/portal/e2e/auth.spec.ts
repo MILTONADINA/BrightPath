@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { test as authenticatedTest } from './auth.fixture';
+import {
+  authRequirements,
+  test as authenticatedTest,
+} from './auth.fixture';
+import { expectAuthenticatedView } from './authenticated-view';
 
 /**
  * Authentication E2E Tests
@@ -81,59 +85,6 @@ test.describe('Authentication', () => {
     await expect(signupElement.first()).toBeVisible({ timeout: 10000 });
   });
 
-  // AUTH-02: Logout — clearing auth state behaves like a logout and redirects from protected routes
-  test('logout (clearing auth state) redirects away from protected route', async ({ page }) => {
-    // Simulate a logged-in user
-    await page.goto('/');
-    await page.evaluate(() => {
-      localStorage.setItem('sb-auth-token', JSON.stringify({
-        access_token: 'mock-token-for-e2e',
-        refresh_token: 'mock-refresh',
-        expires_at: Date.now() + 3600000,
-        user: { id: 'e2e-user', email: 'user@example.com', role: 'admin' },
-      }));
-    });
-
-    // Simulate logout — clear all auth state
-    await page.evaluate(() => {
-      localStorage.clear();
-      sessionStorage.clear();
-    });
-    await page.context().clearCookies();
-
-    // Try to access a protected route after logout
-    await page.goto('/admin/dashboard');
-    await page.waitForTimeout(3000);
-
-    const finalUrl = page.url();
-    expect(
-      finalUrl,
-      `Expected redirect away from /admin/dashboard after logout, got: ${finalUrl}`,
-    ).not.toContain('/admin/dashboard');
-  });
-
-  // AUTH-03: Session persistence across navigation — auth state survives client-side nav on public routes
-  test('auth state persists across public-route navigation', async ({ page }) => {
-    await page.goto('/');
-    const tokenValue = JSON.stringify({
-      access_token: 'mock-session-persistence-token',
-      refresh_token: 'mock-refresh',
-      expires_at: Date.now() + 3600000,
-      user: { id: 'e2e-user', email: 'user@example.com', role: 'admin' },
-    });
-    await page.evaluate((v) => localStorage.setItem('sb-auth-token', v), tokenValue);
-
-    // Navigate across public routes
-    await page.goto('/privacy');
-    await page.waitForLoadState('domcontentloaded');
-
-    const tokenAfterNav = await page.evaluate(() => localStorage.getItem('sb-auth-token'));
-    expect(
-      tokenAfterNav,
-      'sb-auth-token should persist in localStorage across navigation',
-    ).toBe(tokenValue);
-  });
-
   // AUTH-05: Redirect after login — unauthenticated visit to protected route does not leak the page
   test('unauthenticated visit to protected route does not render the protected content', async ({ page }) => {
     await page.goto('/');
@@ -149,28 +100,6 @@ test.describe('Authentication', () => {
     // Must not remain on /finance/dashboard and must not leak an authenticated UI
     const finalUrl = page.url();
     expect(finalUrl).not.toContain('/finance/dashboard');
-  });
-
-  // AUTH-07: Session persistence across page reload
-  test('auth token persists across page reload', async ({ page }) => {
-    await page.goto('/');
-    const tokenValue = JSON.stringify({
-      access_token: 'mock-reload-persistence-token',
-      refresh_token: 'mock-refresh',
-      expires_at: Date.now() + 3600000,
-      user: { id: 'e2e-user', email: 'user@example.com', role: 'admin' },
-    });
-    await page.evaluate((v) => localStorage.setItem('sb-auth-token', v), tokenValue);
-
-    // Reload the page
-    await page.reload();
-    await page.waitForLoadState('domcontentloaded');
-
-    const tokenAfterReload = await page.evaluate(() => localStorage.getItem('sb-auth-token'));
-    expect(
-      tokenAfterReload,
-      'sb-auth-token should persist across page reload',
-    ).toBe(tokenValue);
   });
 
   // AUTH-08: Password reset page renders
@@ -194,10 +123,52 @@ test.describe('Authentication', () => {
   });
 });
 
-authenticatedTest('an authenticated session can reach a protected portal route', async ({ authedPage }) => {
-  await authedPage.goto('/profile');
-  await expect(authedPage).toHaveURL(/\/profile(?:\?|$)/);
-  await expect(
-    authedPage.getByRole('heading', { name: /profile/i }).first(),
-  ).toBeVisible();
+authenticatedTest.describe('Authenticated session journeys', () => {
+  authenticatedTest.skip(
+    !authRequirements.default.available,
+    authRequirements.default.notVerified,
+  );
+
+  authenticatedTest('an authenticated session can reach a protected portal route', async ({ authedPage }) => {
+    await authedPage.goto('/profile', { waitUntil: 'domcontentloaded' });
+    await expectAuthenticatedView(authedPage, '/profile', /my profile/i);
+  });
+
+  authenticatedTest('AUTH-02 uses the product sign-out action and loses protected access', async ({ authedPage }) => {
+    await authedPage.goto('/profile', { waitUntil: 'domcontentloaded' });
+    await expectAuthenticatedView(authedPage, '/profile', /my profile/i);
+
+    const signOut = authedPage.getByRole('button', { name: /logout|sign out/i }).first();
+    await expect(signOut).toBeVisible();
+    await signOut.click();
+    await authedPage.waitForURL(/\/(?:auth|login|signin)(?:\/|\?|$)/, { timeout: 15_000 });
+
+    const persistedSessionKeys = await authedPage.evaluate(() =>
+      Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
+        .filter((key): key is string => key !== null)
+        .filter((key) =>
+          key.startsWith('sb-') || key.includes('supabase') || key.includes('auth-token'),
+        ),
+    );
+    expect(persistedSessionKeys).toEqual([]);
+
+    await authedPage.goto('/profile', { waitUntil: 'domcontentloaded' });
+    await expect(authedPage).toHaveURL(/\/(?:auth|login|signin)(?:\/|\?|$)/);
+  });
+
+  authenticatedTest('AUTH-03 session survives public-route navigation', async ({ authedPage }) => {
+    await authedPage.goto('/privacy', { waitUntil: 'domcontentloaded' });
+    await expect(authedPage.getByRole('heading', { name: /privacy policy/i })).toBeVisible();
+
+    await authedPage.goto('/profile', { waitUntil: 'domcontentloaded' });
+    await expectAuthenticatedView(authedPage, '/profile', /my profile/i);
+  });
+
+  authenticatedTest('AUTH-07 session rehydrates after a page reload', async ({ authedPage }) => {
+    await authedPage.goto('/profile', { waitUntil: 'domcontentloaded' });
+    await expectAuthenticatedView(authedPage, '/profile', /my profile/i);
+
+    await authedPage.reload({ waitUntil: 'domcontentloaded' });
+    await expectAuthenticatedView(authedPage, '/profile', /my profile/i);
+  });
 });

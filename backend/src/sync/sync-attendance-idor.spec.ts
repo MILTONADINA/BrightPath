@@ -68,8 +68,8 @@ describe('offline attendance object identity', () => {
       },
     ];
     const classes = [
-      { id: CLASS_A, tenant_id: TENANT },
-      { id: CLASS_B, tenant_id: TENANT },
+      { id: CLASS_A, tenant_id: TENANT, organization_id: 'organization-1' },
+      { id: CLASS_B, tenant_id: TENANT, organization_id: 'organization-1' },
     ];
 
     const findRecord = (where: Record<string, unknown>) =>
@@ -191,6 +191,12 @@ describe('offline attendance object identity', () => {
     };
     const prisma = {
       ...tx,
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'teacher', organization_id: 'organization-1' },
+          { role: 'admin', organization_id: null },
+        ]),
+      },
       $transaction: jest.fn((callback: (client: typeof tx) => unknown) =>
         callback(tx),
       ),
@@ -212,6 +218,7 @@ describe('offline attendance object identity', () => {
       status: 'submitted',
       notes,
       entries: [{ student_id: STUDENT_A, status: 'absent' }],
+      _base_updated_at: '2026-08-13T08:00:00.000Z',
     }) as SyncPushAttendanceDto;
 
   it("rejects class A's substitution of class B's record id without changing either class", async () => {

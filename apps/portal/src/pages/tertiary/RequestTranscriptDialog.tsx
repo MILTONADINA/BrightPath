@@ -68,9 +68,9 @@ export function RequestTranscriptDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="official">Official (KES 500)</SelectItem>
-                  <SelectItem value="unofficial">Unofficial (KES 200)</SelectItem>
-                  <SelectItem value="sealed">Sealed (KES 500)</SelectItem>
+                  <SelectItem value="official">Official</SelectItem>
+                  <SelectItem value="unofficial">Unofficial</SelectItem>
+                  <SelectItem value="sealed">Sealed</SelectItem>
                 </SelectContent>
               </Select>
             </Box>

@@ -9,6 +9,11 @@ import SchoolIcon from "@mui/icons-material/School";
 import ReceiptIcon from "@mui/icons-material/Receipt";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import CircularProgress from "@mui/material/CircularProgress";
+import FormControl from "@mui/material/FormControl";
+import InputLabel from "@mui/material/InputLabel";
+import MenuItem from "@mui/material/MenuItem";
+import Select from "@mui/material/Select";
+import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -22,7 +27,18 @@ interface Tenant { id: string; name: string; institution_level?: string; plan_in
 
 export default function NetworkAnalyticsDashboard() {
   const { data: orgsData, isLoading: orgsLoading, error: orgsError } = useOrganizations();
-  const orgId = (orgsData as Organization[] | undefined)?.[0]?.organization_id;
+  const organizations = useMemo(
+    () => (orgsData ?? []) as Organization[],
+    [orgsData],
+  );
+  const [orgId, setOrgId] = useState("");
+  useEffect(() => {
+    if (organizations.length === 1) {
+      setOrgId(organizations[0].organization_id);
+    } else if (orgId && !organizations.some((o) => o.organization_id === orgId)) {
+      setOrgId("");
+    }
+  }, [organizations, orgId]);
   const { data: analytics, isLoading: analyticsLoading, error: analyticsError } = useNetworkAnalytics(orgId);
   const { data: tenants, isLoading: tenantsLoading, error: tenantsError } = useOrganizationTenants(orgId);
 
@@ -52,6 +68,38 @@ export default function NetworkAnalyticsDashboard() {
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Network Analytics" description="View organization-wide analytics" />
+
+      {organizations.length > 1 && (
+        <FormControl sx={{ maxWidth: 360 }}>
+          <InputLabel id="network-organization-label">Organization</InputLabel>
+          <Select
+            labelId="network-organization-label"
+            label="Organization"
+            value={orgId}
+            onChange={(event) => setOrgId(event.target.value)}
+          >
+            {organizations.map((organization) => (
+              <MenuItem
+                key={organization.organization_id}
+                value={organization.organization_id}
+              >
+                {organization.organizations?.name || organization.organization_id}
+              </MenuItem>
+            ))}
+          </Select>
+        </FormControl>
+      )}
+
+      {!orgId ? (
+        <Card>
+          <CardContent sx={{ py: 4, color: "text.secondary" }}>
+            {organizations.length > 1
+              ? "Select an organization to view its network analytics."
+              : "No organization is available for this account."}
+          </CardContent>
+        </Card>
+      ) : (
+        <>
 
       <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
         <Card>
@@ -91,7 +139,7 @@ export default function NetworkAnalyticsDashboard() {
             <Table>
               <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Level</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedTenants.slice(0, 20).map((t) => (
+                {typedTenants.map((t) => (
                   <TableRow key={t.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{t.name}</TableCell>
                     <TableCell>{t.institution_level || "-"}</TableCell>
@@ -107,6 +155,8 @@ export default function NetworkAnalyticsDashboard() {
           ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><BusinessIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No institutions</p></Box>)}
         </CardContent>
       </Card>
+        </>
+      )}
     </Box>
   );
 }

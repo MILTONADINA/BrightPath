@@ -44,6 +44,19 @@ Deno.test("role-gate: case-insensitive normalization", () => {
   assertEquals(isAllowed([{ role: "Bursar" }]), true);
 });
 
+Deno.test("INV-CONTRACT-006: canonical finance aliases mirror the Nest role gate", () => {
+  for (
+    const role of [
+      "school_admin",
+      "finance_officer",
+      "accountant",
+      "university_bursar",
+    ]
+  ) {
+    assert(isAllowed([{ role }]), `${role} must normalize to a finance role`);
+  }
+});
+
 Deno.test("role-gate: any one finance role among many grants access", () => {
   assertEquals(isAllowed([{ role: "teacher" }, { role: "finance" }]), true);
   assertEquals(isAllowed([{ role: "parent" }, { role: "student" }]), false);

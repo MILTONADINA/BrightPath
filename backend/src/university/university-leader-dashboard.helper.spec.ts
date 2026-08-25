@@ -355,6 +355,60 @@ describe('university leader ownership scope', () => {
     });
   });
 
+  it('scopes an associate dean through faculty and deputy-chair assignments', async () => {
+    prisma.staff.findFirst.mockResolvedValue({ id: 'associate-staff-tagged' });
+    prisma.faculties.findMany.mockResolvedValue([
+      {
+        id: 'associate-faculty-tagged',
+        created_at: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    ]);
+    prisma.academic_departments.findMany.mockResolvedValue([
+      {
+        id: 'associate-department-tagged',
+        created_at: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    ]);
+
+    const scope = await resolveUniversityLeaderScope(
+      prisma,
+      'tenant-tagged',
+      'associate-user-tagged',
+      ['associate_dean'],
+    );
+
+    expect(scope).toEqual({
+      tenantWide: false,
+      facultyIds: ['associate-faculty-tagged'],
+      departmentIds: ['associate-department-tagged'],
+    });
+    expect(prisma.academic_departments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: 'tenant-tagged',
+          OR: [
+            { faculty_id: { in: ['associate-faculty-tagged'] } },
+            { deputy_chair_id: 'associate-user-tagged' },
+          ],
+        }),
+      }),
+    );
+  });
+
+  it('rejects an associate dean with no faculty or department assignment', async () => {
+    prisma.staff.findFirst.mockResolvedValue(null);
+    prisma.academic_departments.findMany.mockResolvedValue([]);
+
+    await expect(
+      resolveUniversityLeaderScope(
+        prisma,
+        'tenant-tagged',
+        'unassigned-associate-tagged',
+        ['associate_dean'],
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
   it('INV-TRUTH-004: includes a faculty beyond the former 100-row cap', async () => {
     const faculties = Array.from({ length: 101 }, (_, index) => ({
       id: `faculty-${String(index).padStart(3, '0')}`,

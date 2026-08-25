@@ -20,6 +20,7 @@ import { Box } from "@mui/material";
 import { FeeSummaryCards } from "./FeeSummaryCards";
 import { FeeInvoicesTable, FeeRecentPaymentsTable } from "./FeeInvoicesTable";
 import { resolveFeeAggregateCurrency } from "@/lib/fee-currency";
+import { subtractExactMoney, sumExactMoney } from "@/lib/exact-money";
 
 const searchSchema = z.string()
   .trim()
@@ -45,14 +46,14 @@ export function StudentFeeSearch() {
       const studentId = students[0].id;
 
       const invoices = await fetchStudentFeeInvoices(studentId) as Array<{
-        id: string; invoice_number: string; total_amount: number; paid_amount: number;
+        id: string; invoice_number: string; total_amount: string; paid_amount: string;
         currency?: string | null; status: string; due_date: string; created_at: string; terms?: { name: string } | null;
       }>;
 
       const invoiceIds = (invoices || []).map(i => i.id);
       const payments = invoiceIds.length > 0
         ? await fetchPaymentsByInvoiceIds(invoiceIds) as Array<{
-            id: string; amount: number; method: string; status: string;
+            id: string; amount: string; method: string; status: string;
             currency?: string | null; payment_reference: string; paid_at: string; created_at: string;
           }>
         : [];
@@ -60,14 +61,21 @@ export function StudentFeeSearch() {
       // INV-MONEY-001/002: preserve row units and do not manufacture one cross-currency total.
       const currencyResolution = resolveFeeAggregateCurrency(invoices || []);
       const canAggregate = currencyResolution.kind === "single" || currencyResolution.kind === "empty";
-      const totalInvoiced = canAggregate ? invoices?.reduce((sum, inv) => sum + Number(inv.total_amount), 0) || 0 : 0;
-      const totalPaid = canAggregate ? invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0 : 0;
+      const totalInvoiced = canAggregate
+        ? sumExactMoney(invoices.map((invoice) => invoice.total_amount), "student invoice total")
+        : "0.00";
+      const totalPaid = canAggregate
+        ? sumExactMoney(invoices.map((invoice) => invoice.paid_amount || "0.00"), "student paid total")
+        : "0.00";
 
       return {
         invoices: invoices || [],
         payments: payments || [],
         summary: {
-          totalInvoiced, totalPaid, totalBalance: totalInvoiced - totalPaid, currencyResolution,
+          totalInvoiced,
+          totalPaid,
+          totalBalance: subtractExactMoney(totalInvoiced, totalPaid) ?? "0.00",
+          currencyResolution,
           invoiceCount: invoices?.length || 0,
           paidCount: invoices?.filter(i => i.status === "paid").length || 0,
           pendingCount: invoices?.filter(i => i.status === "pending").length || 0,

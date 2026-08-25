@@ -16,6 +16,8 @@ import {
   LOGBOOK_ENTRIES_MAX,
   assertCompleteLogbook,
 } from './tvet-logbook-read.helper';
+import { optionalLogbookOrganizationWhere } from './tvet-organization-scope.helper';
+import { normalizeLogbookOwner } from './tvet-logbook-owner-context.helper';
 
 /**
  * Named-field shapes that map 1:1 to the writable `attachment_logbooks`
@@ -66,6 +68,7 @@ export class TvetLogbookService {
       this.prisma,
       input.tenant_id,
       input.attachment_id,
+      owner.organizationScope,
     );
     // R62: a student caller may only write to their OWN attachment's logbook.
     await assertAttachmentOwnedBySelf(this.prisma, owner, input.attachment_id);
@@ -95,7 +98,12 @@ export class TvetLogbookService {
     });
   }
 
-  async findLogbookEntries(attachmentId: string, tenantId = '') {
+  async findLogbookEntries(
+    attachmentId: string,
+    owner: AttachmentOwnershipContext | string = '',
+  ) {
+    const context = normalizeLogbookOwner(owner);
+    const tenantId = context.tenantId;
     // Fail-closed tenant scope (R4-04): always filter by tenant_id so a caller
     // in tenant A cannot read tenant B's logbook by passing a foreign
     // attachmentId. An empty tenant context matches no rows (no leak) rather
@@ -107,7 +115,11 @@ export class TvetLogbookService {
     // assertCompleteLogbook turns that into a 413 instead of a silently short
     // list (see tvet-logbook-read.helper.ts).
     const entries = await this.prisma.attachment_logbooks.findMany({
-      where: { attachment_id: attachmentId, tenant_id: tenantId },
+      where: {
+        attachment_id: attachmentId,
+        tenant_id: tenantId,
+        ...optionalLogbookOrganizationWhere(context.organizationScope),
+      },
       orderBy: { entry_date: 'desc' },
       take: LOGBOOK_ENTRIES_MAX + 1,
     });
@@ -122,7 +134,11 @@ export class TvetLogbookService {
     const tenantId = owner.tenantId;
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     const existing = await this.prisma.attachment_logbooks.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...optionalLogbookOrganizationWhere(owner.organizationScope),
+      },
     });
     if (!existing) throw new NotFoundException('Logbook entry not found');
     // R62: a student caller may only edit their OWN attachment's logbook.
@@ -167,7 +183,18 @@ export class TvetLogbookService {
    * (INV-CONC-001 compare-and-set). See tvet-logbook-approval.helper.ts for the
    * full rationale and the owner-gated schema follow-up.
    */
-  approveLogbookEntry(id: string, approverId: string, tenantId: string) {
-    return approveLogbookEntryWithCas(this.prisma, id, approverId, tenantId);
+  approveLogbookEntry(
+    id: string,
+    approverId: string,
+    owner: AttachmentOwnershipContext | string,
+  ) {
+    const context = normalizeLogbookOwner(owner);
+    return approveLogbookEntryWithCas(
+      this.prisma,
+      id,
+      approverId,
+      context.tenantId,
+      optionalLogbookOrganizationWhere(context.organizationScope),
+    );
   }
 }

@@ -1,4 +1,7 @@
-import { UnprocessableEntityException } from '@nestjs/common';
+import {
+  ServiceUnavailableException,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import {
   MEDICAL_FIELD_CODECS,
   decryptMedicalRecord,
@@ -197,6 +200,22 @@ describe('medical-records crypto helper', () => {
         take: 100,
       });
       expect(prisma.student_medical_records.update).not.toHaveBeenCalled();
+    });
+
+    it('reports the pending migration instead of leaking an undefined-column error', async () => {
+      const prisma = {
+        student_medical_records: {
+          findMany: jest.fn().mockRejectedValue({ code: 'P2022' }),
+          update: jest.fn(),
+        },
+      };
+
+      await expect(
+        migrateMedicalEncryptionEnvelopes(prisma as never, encryption as never),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+      await expect(
+        migrateMedicalEncryptionEnvelopes(prisma as never, encryption as never),
+      ).rejects.toThrow('20260817032000_w011_medical_encryption_envelopes.sql');
     });
   });
 });

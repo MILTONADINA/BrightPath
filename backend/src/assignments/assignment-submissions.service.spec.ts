@@ -26,6 +26,18 @@ describe('AssignmentSubmissionsService', () => {
     class_subjects: {
       findFirst: jest.fn(),
     },
+    classes: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue(
+          ['admin', 'teacher', 'class_teacher', 'principal', 'hod'].map(
+            (role) => ({ role, organization_id: null }),
+          ),
+        ),
+    },
     students: {
       findFirst: jest.fn(),
     },
@@ -588,7 +600,7 @@ describe('AssignmentSubmissionsService', () => {
         SUB_ID,
         TENANT,
         { score: 50, return_to_student: true },
-        undefined,
+        'admin-user',
         ['admin'],
       );
 
@@ -742,7 +754,7 @@ describe('AssignmentSubmissionsService', () => {
       ]);
       expect(prisma.assignment_submissions.findMany).toHaveBeenCalledWith({
         where: { assignment_id: ASG_ID, tenant_id: TENANT },
-        orderBy: { created_at: 'asc' },
+        orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
         take: 1000,
         include: {
           students: {
@@ -753,6 +765,48 @@ describe('AssignmentSubmissionsService', () => {
             },
           },
         },
+      });
+    });
+
+    it('follows the stable cursor until every authorized submission is materialized', async () => {
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        created_by: 'owner-teacher',
+        class_id: 'class-1',
+        subject_id: 'subj-1',
+        max_score: new Prisma.Decimal('50.00'),
+      });
+      const row = (id: string) => ({
+        id,
+        status: 'submitted',
+        score: null,
+        letter_grade: null,
+        students: {
+          first_name: 'Ada',
+          last_name: id,
+          preferred_name: null,
+        },
+      });
+      prisma.assignment_submissions.findMany
+        .mockResolvedValueOnce(
+          Array.from({ length: 1000 }, (_, index) => row(`sub-${index}`)),
+        )
+        .mockResolvedValueOnce([row('sub-1000')]);
+
+      const result = await service.listForAssignment(
+        ASG_ID,
+        TENANT,
+        'owner-teacher',
+        ['teacher'],
+      );
+
+      expect(result).toHaveLength(1001);
+      expect(prisma.assignment_submissions.findMany).toHaveBeenCalledTimes(2);
+      expect(
+        prisma.assignment_submissions.findMany.mock.calls[1][0],
+      ).toMatchObject({
+        cursor: { id: 'sub-999' },
+        skip: 1,
+        take: 1000,
       });
     });
   });
@@ -783,7 +837,9 @@ describe('AssignmentSubmissionsService', () => {
       );
       prisma.assignment_submissions.update.mockResolvedValue({ id: SUB_ID });
 
-      await service.returnToStudent(SUB_ID, TENANT, {}, undefined, ['admin']);
+      await service.returnToStudent(SUB_ID, TENANT, {}, 'admin-user', [
+        'admin',
+      ]);
       expect(
         prisma.assignment_submissions.updateMany.mock.calls[0][0].data,
       ).not.toHaveProperty('feedback');

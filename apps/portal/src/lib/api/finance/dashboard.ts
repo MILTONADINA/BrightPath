@@ -4,34 +4,35 @@
 
 import { backendApi } from '../backendApi';
 import { toExactMoneyString } from '@/lib/exact-money';
+import { fetchAllRows } from '../pagination';
 
 // ============================================================================
 // TYPES
 // ============================================================================
 
 export interface ReconciliationRecord {
-  id: string; payment_id?: string; invoice_id?: string; amount: number; status: string;
+  id: string; payment_id?: string; invoice_id?: string; amount: string; status: string;
   reconciled_at?: string; created_at?: string;
-  payments?: { reference_number?: string; amount?: number };
-  invoices?: { invoice_number?: string; total_amount?: number };
+  payments?: { reference_number?: string; amount?: string };
+  invoices?: { invoice_number?: string; total_amount?: string };
 }
 
 // Matches the backend GET /finance/summary (invoicesService.getStats) shape.
 export interface FinanceReportData {
   /** ISO-4217 unit the aggregate is scoped to; null when the server named none. */
   currency?: string | null;
-  totalInvoiced: number;
-  totalCollected: number;
-  totalPending: number;
+  totalInvoiced: string;
+  totalCollected: string;
+  totalPending: string;
   totalInvoices: number;
   paidCount: number;
   pendingCount: number;
   overdueCount: number;
 }
 
-export interface PaymentSummary { id: string; amount: number; payment_date: string; payment_method?: string; status: string; student_id?: string; }
+export interface PaymentSummary { id: string; amount: string; payment_date: string; payment_method?: string; status: string; student_id?: string; }
 
-export interface InvoiceSummary { id: string; invoice_number: string; total_amount: number; paid_amount: number; status: string; due_date?: string; }
+export interface InvoiceSummary { id: string; invoice_number: string; total_amount: string; paid_amount: string; status: string; due_date?: string; }
 
 // ============================================================================
 // RECENT INVOICES & PAYMENTS (Dashboard)
@@ -43,14 +44,14 @@ export interface InvoiceSummary { id: string; invoice_number: string; total_amou
 // payments card beneath them are NOT currency-filtered at all, so they must
 // carry each row's own.
 export interface RecentInvoice {
-  id: string; invoice_number: string; total_amount: number; amount_paid?: number | null; status: string;
+  id: string; invoice_number: string; total_amount: string; amount_paid?: string | null; status: string;
   currency?: string | null;
   due_date: string | null; created_at: string;
   students?: { first_name: string; last_name: string } | null;
 }
 
 export interface RecentPayment {
-  id: string; amount: number; payment_date: string; payment_method: string | null;
+  id: string; amount: string; payment_date: string; payment_method: string | null;
   status: string; receipt_number: string | null;
   currency?: string | null;
   students?: { first_name: string; last_name: string } | null;
@@ -70,7 +71,12 @@ export async function fetchRecentPayments(_tenantId?: string, limit = 10): Promi
 // ============================================================================
 
 export async function fetchUnreconciledPayments(_tenantId?: string): Promise<PaymentSummary[]> {
-  const { data } = await backendApi.get<PaymentSummary[]>('/finance/payments/unreconciled'); return data;
+  return fetchAllRows<PaymentSummary>(
+    (after) => backendApi.get<PaymentSummary[]>('/finance/payments/unreconciled', {
+      params: { limit: 100, ...(after ? { after } : {}) },
+    }),
+    { resource: 'Unreconciled payments' },
+  );
 }
 
 export async function fetchUnreconciledInvoices(_tenantId?: string): Promise<InvoiceSummary[]> {
@@ -127,32 +133,42 @@ export async function fetchFeeCollectionByGrade(_tenantId?: string) {
 // dangerous — matching a UGX receipt to a KES invoice looks arithmetically
 // sensible when both read "KSh".
 export interface UnmatchedPayment {
-  id: string; receipt_number: string; amount: number; payment_date: string;
+  id: string; receipt_number: string; amount: string; payment_date: string;
   payment_method: string; payment_reference: string | null; status: string; student_id: string;
   currency?: string | null;
   students?: { first_name: string; last_name: string; admission_number: string } | null;
 }
 
 export interface UnpaidInvoice {
-  id: string; invoice_number: string; total_amount: number; amount_paid: number | null;
-  balance: number | null; due_date: string; status: string; student_id: string;
+  id: string; invoice_number: string; total_amount: string; amount_paid: string | null;
+  balance: string | null; due_date: string; status: string; student_id: string;
   currency?: string | null;
   students?: { first_name: string; last_name: string; admission_number: string } | null;
 }
 
 export interface StudentInvoiceForMatch {
-  id: string; invoice_number: string; total_amount: number;
-  balance: number | null; amount_paid: number | null; due_date: string;
+  id: string; invoice_number: string; total_amount: string;
+  balance: string | null; amount_paid: string | null; due_date: string;
   /** So the match dialog cannot show a UGX receipt against a "KSh" balance. */
   currency?: string | null;
 }
 
 export async function fetchUnmatchedPayments(_tenantId?: string): Promise<UnmatchedPayment[]> {
-  const { data } = await backendApi.get<UnmatchedPayment[]>('/finance/payments/unmatched'); return data;
+  return fetchAllRows<UnmatchedPayment>(
+    (after) => backendApi.get<UnmatchedPayment[]>('/finance/payments/unmatched', {
+      params: { limit: 100, ...(after ? { after } : {}) },
+    }),
+    { resource: 'Unmatched payments' },
+  );
 }
 
 export async function fetchUnpaidInvoices(_tenantId?: string): Promise<UnpaidInvoice[]> {
-  const { data } = await backendApi.get<UnpaidInvoice[]>('/finance/invoices/unpaid'); return data;
+  return fetchAllRows<UnpaidInvoice>(
+    (after) => backendApi.get<UnpaidInvoice[]>('/finance/invoices/unpaid', {
+      params: { limit: 100, ...(after ? { after } : {}) },
+    }),
+    { resource: 'Unpaid invoices' },
+  );
 }
 
 export async function fetchStudentInvoicesForMatch(studentId: string): Promise<StudentInvoiceForMatch[]> {

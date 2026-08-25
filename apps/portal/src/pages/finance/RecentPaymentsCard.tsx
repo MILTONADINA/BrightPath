@@ -12,7 +12,7 @@ import Box from "@mui/material/Box";
 // shape: flat student fields, `payment_method`, and the linked invoice number.
 export interface PaymentRecord {
   id: string;
-  amount?: number;
+  amount?: string;
   /** payments.currency — its own column, not the invoice's. */
   currency?: string | null;
   payment_method?: string | null;
@@ -53,7 +53,7 @@ export function RecentPaymentsCard({ payments, error, onViewAll }: RecentPayment
         ) : payments && payments.length > 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             {payments.slice(0, 5).map((payment: PaymentRecord) => {
-              const paymentAmount = Number(payment.amount) || 0;
+              const paymentAmount = payment.amount ?? '0.00';
               const studentName = payment.students
                 ? `${payment.students.first_name ?? ""} ${payment.students.last_name ?? ""}`.trim() || "Unknown Student"
                 : "Unknown Student";

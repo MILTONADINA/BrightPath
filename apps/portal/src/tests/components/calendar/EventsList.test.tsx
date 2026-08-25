@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -14,6 +14,11 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const deleteMutateAsync = vi.fn().mockResolvedValue(undefined);
+const eventWire = vi.hoisted(() => ({
+  data: [] as unknown[],
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
 
 const sampleEvent = {
   id: 'e1',
@@ -40,7 +45,7 @@ const sampleEvent = {
 };
 
 vi.mock('@/hooks/useCalendarEvents', () => ({
-  useCalendarEvents: () => ({ data: [sampleEvent], isLoading: false, error: null, refetch: vi.fn() }),
+  useCalendarEvents: () => ({ ...eventWire, isLoading: false }),
   useDeleteCalendarEvent: () => ({ mutateAsync: deleteMutateAsync, isPending: false }),
 }));
 
@@ -62,6 +67,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('EventsList', () => {
+  beforeEach(() => {
+    eventWire.data = [sampleEvent];
+    eventWire.error = null;
+    eventWire.refetch.mockClear();
+  });
+
   it('renders the event row', () => {
     wrap(<EventsList selectedDate={undefined as any} />);
     expect(screen.getByText('Staff Meeting')).toBeTruthy();
@@ -88,5 +99,13 @@ describe('EventsList', () => {
     const confirmBtn = screen.getAllByText('Delete').find((el) => el.closest('button'));
     fireEvent.click(confirmBtn!);
     await vi.waitFor(() => expect(deleteMutateAsync).toHaveBeenCalledWith('e1'));
+  });
+
+  it('renders a retryable failure instead of an empty calendar list', () => {
+    eventWire.data = [];
+    eventWire.error = new Error('calendar list failed');
+    wrap(<EventsList selectedDate={undefined as any} />);
+    expect(screen.getByText('Events unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No events found')).toBeNull();
   });
 });

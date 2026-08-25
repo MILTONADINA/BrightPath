@@ -82,6 +82,7 @@ describe('TvetIndustryFacade', () => {
       count: jest.fn(),
       findFirst: jest.fn(),
     },
+    user_roles: { findMany: jest.fn() },
   };
 
   beforeEach(async () => {
@@ -103,6 +104,9 @@ describe('TvetIndustryFacade', () => {
     }).compile();
 
     facade = module.get<TvetIndustryFacade>(TvetIndustryFacade);
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
   });
 
   afterEach(() => {
@@ -182,6 +186,56 @@ describe('TvetIndustryFacade', () => {
       expect(result.partners).toBe(4);
       expect(mockPrismaService.trade_departments.count).toHaveBeenCalledWith({
         where: { tenant_id: 't1' },
+      });
+    });
+
+    it('scopes a school principal dashboard to its authorized organization', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'principal', organization_id: 'school-a' },
+      ]);
+      mockPrismaService.students.count.mockResolvedValue(20);
+      mockPrismaService.staff.count.mockResolvedValue(3);
+      mockPrismaService.competency_units.count.mockResolvedValue(5);
+      mockPrismaService.industry_attachments.count.mockResolvedValue(2);
+
+      const result = await facade.getPrincipalStats('tenant-1', 'principal-a');
+
+      expect(mockPrismaService.students.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          organization_id: { in: ['school-a'] },
+        },
+      });
+      expect(mockPrismaService.staff.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          organization_id: { in: ['school-a'] },
+        },
+      });
+      expect(mockPrismaService.competency_units.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          programs: { organization_id: { in: ['school-a'] } },
+        },
+      });
+      expect(mockPrismaService.industry_attachments.count).toHaveBeenCalledWith(
+        {
+          where: {
+            tenant_id: 'tenant-1',
+            status: 'ongoing',
+            students: { organization_id: { in: ['school-a'] } },
+          },
+        },
+      );
+      expect(result).toEqual({
+        students: 20,
+        instructors: 3,
+        trades: 0,
+        partners: 0,
+        activeAttachments: 2,
+        competencyUnits: 5,
       });
     });
   });
@@ -545,9 +599,12 @@ describe('TvetIndustryFacade', () => {
       // LIMIT/row cap driving the reported figure.
       expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
       const sqlParts = mockPrismaService.$queryRaw.mock.calls[0][0];
+      const fragments = (sqlParts as { strings?: string[] }).strings;
       const sql = (
-        Array.isArray(sqlParts) ? sqlParts.join(' ') : String(sqlParts)
-      ).toLowerCase();
+        fragments ?? (Array.isArray(sqlParts) ? sqlParts : [String(sqlParts)])
+      )
+        .join(' ')
+        .toLowerCase();
       expect(sql).toContain('group by');
       expect(sql).toContain('count(u.id)');
       expect(sql).toContain('inner join competency_units');

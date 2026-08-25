@@ -122,12 +122,16 @@ describe('OrganizationDetailController', () => {
       const rows = [{ id: 'g1' }];
       mockService.getSchoolParents.mockReturnValue(rows);
 
-      const result = controller.getSchoolParents(user, 'school-1');
+      const req = {
+        organizationScope: { tenantWide: false, organizationIds: ['org-1'] },
+      } as never;
+      const result = controller.getSchoolParents(user, 'school-1', req);
 
       expect(mockService.getSchoolParents).toHaveBeenCalledWith(
         'user-1',
         'school-1',
         'tenant-1',
+        req.organizationScope,
       );
       expect(result).toBe(rows);
     });

@@ -5,19 +5,25 @@ import { FinanceBankService } from './finance-bank.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 
 const REFUND_OPERATION = '22222222-2222-4222-8222-222222222222';
+const organizationScope = {
+  tenantWide: false,
+  organizationIds: ['school-a'],
+};
 const req = {
   user: { sub: 'u-1' },
   userRoles: ['admin'],
   authorizedRoles: ['admin'],
+  organizationScope,
   headers: {
     'idempotency-key': REFUND_OPERATION,
     'x-request-id': 'trace-only-1',
   },
-} as unknown as AuthenticatedRequest;
+} as unknown as RoleScopedRequest;
 
 describe('PaymentsGatewayController', () => {
   let controller: PaymentsGatewayController;
@@ -103,6 +109,7 @@ describe('PaymentsGatewayController', () => {
       'u-1',
       dto,
       REFUND_OPERATION,
+      organizationScope,
     );
   });
 
@@ -114,12 +121,13 @@ describe('PaymentsGatewayController', () => {
         'idempotency-key': '33333333-3333-4333-8333-333333333333',
         'x-request-id': 'trace-only-9',
       },
-    } as unknown as AuthenticatedRequest);
+    } as unknown as RoleScopedRequest);
 
     expect(service.stripeRefund).toHaveBeenCalledWith(
       'u-1',
       dto,
       '33333333-3333-4333-8333-333333333333',
+      undefined,
     );
   });
 
@@ -130,7 +138,7 @@ describe('PaymentsGatewayController', () => {
       controller.stripeRefund(dto, {
         user: { sub: 'u-1' },
         headers: { 'x-request-id': 'fresh-trace-per-request' },
-      } as unknown as AuthenticatedRequest),
+      } as unknown as RoleScopedRequest),
     ).toThrow('Idempotency-Key must be a client-generated UUID v4');
     expect(service.stripeRefund).not.toHaveBeenCalled();
   });
@@ -142,7 +150,7 @@ describe('PaymentsGatewayController', () => {
       controller.stripeRefund(dto, {
         user: { sub: 'u-1' },
         headers: { 'idempotency-key': 'not-a-refund-uuid' },
-      } as unknown as AuthenticatedRequest),
+      } as unknown as RoleScopedRequest),
     ).toThrow('Idempotency-Key must be a client-generated UUID v4');
     expect(service.stripeRefund).not.toHaveBeenCalled();
   });

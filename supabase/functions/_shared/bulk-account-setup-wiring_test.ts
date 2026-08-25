@@ -29,11 +29,11 @@ function functionBody(
 Deno.test("bulk-create cannot report success without setup-link delivery and rollback", async () => {
   const source = await read("bulk-create-users");
   assert(
-    source.includes("deliverAccountSetupOrRollback"),
+    source.includes("completeProvisioningWithDelivery"),
     "bulk-create must require recovery-link delivery; an optional email branch strands accounts with discarded passwords",
   );
 
-  const delivery = source.indexOf("await deliverAccountSetupOrRollback");
+  const delivery = source.indexOf("await completeProvisioningWithDelivery");
   const success = source.indexOf("results.success.push", delivery);
   assert(
     delivery >= 0 && success > delivery,
@@ -48,50 +48,61 @@ Deno.test("bulk-create cannot report success without setup-link delivery and rol
   }
 });
 
-Deno.test("staff import cannot increment created without setup delivery and full rollback", async () => {
+Deno.test("staff import delegates setup delivery and compensation to the backend saga", async () => {
   const source = await read("bulk-import-execute");
   const staff = functionBody(
     source,
     "async function importStaff(",
     "async function importParent(",
   );
-  const staffInsert = staff.search(/\.from\(\s*['"]staff['"]\s*\)\.insert/);
-  const delivery = staff.indexOf("deliverAccountSetupOrRollback");
   assert(
-    staffInsert >= 0 && delivery > staffInsert,
-    "staff setup link must be delivered after provisioning and before importStaff can return success",
+    staff.includes('"staff"') && staff.includes("invokeCanonicalProvisioning"),
+    "staff must invoke the canonical backend provisioning saga",
   );
-  const rollback = staff.slice(delivery);
-  for (const resource of ["staff", "publicUser", "role", "profile"]) {
-    assert(
-      new RegExp(`${resource}:\\s*true`).test(rollback),
-      `staff setup failure rollback must include ${resource}`,
-    );
-  }
+  assert(!staff.includes("auth.admin.createUser"));
+  assert(!/\.from\(\s*['"]staff['"]\s*\)\.insert/.test(staff));
 });
 
-Deno.test("parent import cannot increment created without setup delivery and full rollback", async () => {
+Deno.test("parent import delegates setup delivery and compensation to the backend saga", async () => {
   const source = await read("bulk-import-execute");
   const parent = functionBody(
     source,
     "async function importParent(",
     "function generateAdmissionNumber(",
   );
-  const roleInsert = parent.search(
-    /\.from\(\s*['"]user_roles['"]\s*\)\.insert/,
-  );
-  const delivery = parent.indexOf("deliverAccountSetupOrRollback");
   assert(
-    roleInsert >= 0 && delivery > roleInsert,
-    "parent setup link must be delivered after provisioning and before importParent can return success",
+    parent.includes('"guardians/import-link"') &&
+      parent.includes("invokeCanonicalProvisioning"),
+    "parent must invoke the canonical backend provisioning saga",
   );
-  const rollback = parent.slice(delivery);
-  for (const resource of ["guardian", "publicUser", "role", "profile"]) {
-    assert(
-      new RegExp(`${resource}:\\s*true`).test(rollback),
-      `parent setup failure rollback must include ${resource}`,
-    );
-  }
+  assert(!parent.includes("auth.admin.createUser"));
+  assert(
+    !/\.from\(\s*['"](?:guardians|user_roles)['"]\s*\)\.insert/.test(parent),
+  );
+});
+
+Deno.test("the canonical backend keeps ambiguous setup as a durable outbox", async () => {
+  const helper = await Deno.readTextFile(
+    new URL(
+      "../../../backend/src/common/provisioning-saga.helper.ts",
+      import.meta.url,
+    ),
+  );
+  const reconciler = await Deno.readTextFile(
+    new URL(
+      "../../../backend/src/queues/provisioning-attempt-reconciliation.helper.ts",
+      import.meta.url,
+    ),
+  );
+  assert(
+    helper.includes(
+      "await transition(prisma, saga, 'setup_in_doubt', accountPatch)",
+    ),
+  );
+  assert(helper.includes("provisioning_status: 'pending_reconciliation'"));
+  assert(
+    reconciler.includes("`account-setup:${metadata.auth_user_id}`"),
+  );
 });
 
 Deno.test("bulk import keeps Auth Admin calls on the service credential", async () => {
@@ -103,7 +114,7 @@ Deno.test("bulk import keeps Auth Admin calls on the service credential", async 
     "a caller JWT in global headers overrides the service bearer and breaks createUser/generateLink admin calls",
   );
   assert(
-    /auth\.getUser\(authHeader\.replace\(/.test(source),
-    "the caller JWT must be passed only to getUser for verification",
+    source.includes("resolveProvisioningPrincipal(req)"),
+    "the caller JWT must be verified by the shared provisioning-principal resolver before the service client is created",
   );
 });

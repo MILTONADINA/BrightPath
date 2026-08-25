@@ -49,6 +49,12 @@ export function useGenerateTimetable() {
       timetableId,
       classAssignments,
     }: GenerateTimetableParams) => {
+      if (!timetableId.trim()) {
+        throw new Error("A timetable ID is required");
+      }
+      if (classAssignments.length === 0) {
+        throw new Error("No schedulable class assignments are available");
+      }
       if (!profile?.id || !profile?.tenant_id) {
         throw new Error("Not authenticated");
       }
@@ -68,6 +74,9 @@ export function useGenerateTimetable() {
         })),
         availableSlots,
       });
+      if (schedule.length === 0) {
+        throw new Error("The generator produced no timetable entries");
+      }
 
       // Validate generated timetable before saving
       const validation = validateTimetable(schedule);
@@ -93,10 +102,13 @@ export function useGenerateTimetable() {
       }));
 
       // Bulk create using API
-      await timetableApi.bulkCreateTimetableEntries(
+      const persistedEntries = await timetableApi.bulkCreateTimetableEntries(
         entriesToInsert,
         profile.tenant_id
       );
+      if (!Array.isArray(persistedEntries) || persistedEntries.length !== entriesToInsert.length) {
+        throw new Error("The generated timetable was not fully persisted");
+      }
 
       // Audit log
       await logAuditEvent({

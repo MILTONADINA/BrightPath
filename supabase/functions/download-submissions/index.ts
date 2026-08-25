@@ -15,10 +15,18 @@ import {
   hasOrganizationScopedArchiveAccess,
 } from "./archive-authz.ts";
 import {
-  collectSubmissionArchiveInput,
+  collectStableSubmissionArchiveInput,
   type SubmissionArchiveInput,
+  SubmissionSnapshotChangedError,
   submissionStudentLabel,
 } from "./submission-collect.ts";
+import {
+  archiveAttachmentName,
+  ArchiveByteBudget,
+  assertDeclaredArchiveSize,
+  sanitizeArchiveSegment,
+  SubmissionArchiveTooLargeError,
+} from "./archive-layout.ts";
 
 serve(async (req: Request) => {
   // Handle CORS preflight
@@ -163,7 +171,7 @@ serve(async (req: Request) => {
     // never report HTTP 200 for a set truncated at PostgREST's max_rows (F1162).
     let archiveInput: SubmissionArchiveInput;
     try {
-      archiveInput = await collectSubmissionArchiveInput(supabase, {
+      archiveInput = await collectStableSubmissionArchiveInput(supabase, {
         tenantId: caller.tenantId,
         assignmentId: assignment_id,
       });
@@ -196,8 +204,13 @@ serve(async (req: Request) => {
     }
 
     // Create ZIP file
+    const allFiles = [...archiveInput.filesBySubmission.values()].flat();
+    assertDeclaredArchiveSize(allFiles);
+    const byteBudget = new ArchiveByteBudget();
     const zip = new JSZip();
-    const assignmentFolder = zip.folder(sanitizeFileName(assignment.title));
+    const assignmentFolder = zip.folder(
+      sanitizeArchiveSegment(assignment.title),
+    );
 
     for (const submission of submissions) {
       const student = submission.student_id
@@ -205,11 +218,16 @@ serve(async (req: Request) => {
         : undefined;
       const { name: studentName, admissionNumber: admissionNo } =
         submissionStudentLabel(student);
-      const folderName = sanitizeFileName(`${studentName}_${admissionNo}`);
+      const folderName = sanitizeArchiveSegment(
+        `${submission.id}_${studentName}_${admissionNo}`,
+      );
       const studentFolder = assignmentFolder!.folder(folderName);
 
       // Add text content as a file if exists
       if (submission.submission_text) {
+        byteBudget.reserve(
+          new TextEncoder().encode(submission.submission_text).length,
+        );
         studentFolder!.file("submission.txt", submission.submission_text);
       }
 
@@ -219,8 +237,18 @@ serve(async (req: Request) => {
         admission_number: admissionNo,
         status: submission.status,
         submitted_at: submission.submitted_at,
+        // Canonical Nest submissions persist these URLs directly. They are
+        // represented in the archive manifest but never fetched as arbitrary
+        // external resources by this privileged Edge function.
+        file_urls: Array.isArray(submission.file_urls)
+          ? submission.file_urls.filter((url): url is string =>
+            typeof url === "string"
+          )
+          : [],
       };
-      studentFolder!.file("_metadata.json", JSON.stringify(metadata, null, 2));
+      const metadataJson = JSON.stringify(metadata, null, 2);
+      byteBudget.reserve(new TextEncoder().encode(metadataJson).length);
+      studentFolder!.file("_metadata.json", metadataJson);
 
       // Download and add actual files
       const files = archiveInput.filesBySubmission.get(submission.id) ?? [];
@@ -231,8 +259,9 @@ serve(async (req: Request) => {
             .from("uploads")
             .download(file.file_path);
           const fileData = requireSubmissionArchiveFile(download, file.id);
+          byteBudget.reserve(fileData.size);
           const arrayBuffer = await fileData.arrayBuffer();
-          studentFolder!.file(file.file_name, arrayBuffer);
+          studentFolder!.file(archiveAttachmentName(file), arrayBuffer);
         }
       }
     }
@@ -243,7 +272,7 @@ serve(async (req: Request) => {
 
     return new Response(
       JSON.stringify({
-        filename: `${sanitizeFileName(assignment.title)}_submissions.zip`,
+        filename: `${sanitizeArchiveSegment(assignment.title)}_submissions.zip`,
         content: zipBase64,
         content_type: "application/zip",
         encoding: "base64",
@@ -258,15 +287,27 @@ serve(async (req: Request) => {
     );
   } catch (error) {
     console.error("Error in download-submissions:", error);
+    const tooLarge = error instanceof SubmissionArchiveTooLargeError;
     const incompleteArchive = error instanceof SubmissionArchiveDownloadError;
+    const changedArchive = error instanceof SubmissionSnapshotChangedError;
     return new Response(
       JSON.stringify({
-        error: incompleteArchive
+        error: changedArchive
+          ? "Submissions changed during archive generation; please retry"
+          : tooLarge
+          ? "Submission archive is too large; download a smaller assignment"
+          : incompleteArchive
           ? "Failed to build complete submission archive"
           : "Internal server error",
       }),
       {
-        status: incompleteArchive ? 502 : 500,
+        status: changedArchive
+          ? 503
+          : tooLarge
+          ? 413
+          : incompleteArchive
+          ? 502
+          : 500,
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",
@@ -275,10 +316,3 @@ serve(async (req: Request) => {
     );
   }
 });
-
-function sanitizeFileName(name: string): string {
-  return name
-    .replace(/[<>:"/\\|?*]/g, "_")
-    .replace(/\s+/g, "_")
-    .substring(0, 50);
-}

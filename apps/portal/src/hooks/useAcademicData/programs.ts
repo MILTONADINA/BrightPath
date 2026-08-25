@@ -9,6 +9,7 @@ import { backendApi } from "@/lib/api/backend-api-client";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import type { Program, ApiError } from "./types";
+import { fetchAllAcademicPrograms } from "@/lib/api/academic-program-pages";
 
 /**
  * Backend `programs` rows use program_name/program_code/program_type, but this
@@ -75,10 +76,10 @@ export function usePrograms() {
   return useQuery({
     queryKey: ["programs", profile?.school_id],
     queryFn: async () => {
-      const { data } = await backendApi.get("/academic/programs");
-      return Array.isArray(data)
-        ? (data as BackendProgramRow[]).map(toSimpleProgram)
-        : [];
+      const rows = await fetchAllAcademicPrograms<BackendProgramRow>(
+        profile?.school_id ?? undefined,
+      );
+      return rows.map(toSimpleProgram);
     },
     enabled: !!profile?.school_id,
   });

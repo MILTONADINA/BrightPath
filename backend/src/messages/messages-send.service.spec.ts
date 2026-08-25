@@ -6,6 +6,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { FilesStorageService } from '../files/files-storage.service';
+import { ConversationSendPolicyService } from './conversation-send-policy.service';
 
 describe('MessagesSendService', () => {
   let service: MessagesSendService;
@@ -41,6 +42,10 @@ describe('MessagesSendService', () => {
     getSignedDownloadUrl: jest.fn(),
   };
 
+  const mockSendPolicy = {
+    assertCanSend: jest.fn().mockResolvedValue(undefined),
+  };
+
   const dto = {
     conversationId: 'conv-1',
     content: 'Hello!',
@@ -58,6 +63,7 @@ describe('MessagesSendService', () => {
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: NotificationService, useValue: mockNotificationService },
         { provide: FilesStorageService, useValue: mockFilesStorageService },
+        { provide: ConversationSendPolicyService, useValue: mockSendPolicy },
       ],
     }).compile();
 
@@ -78,6 +84,7 @@ describe('MessagesSendService', () => {
     });
     mockPrismaService.file_records.findFirst.mockResolvedValue(null);
     mockFilesStorageService.getSignedDownloadUrl.mockResolvedValue(undefined);
+    mockSendPolicy.assertCanSend.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -221,6 +228,25 @@ describe('MessagesSendService', () => {
       expect(result.content).toBe('Hello!');
       expect(mockPrismaService.conversation_messages.create).toHaveBeenCalled();
       expect(mockPrismaService.conversations.update).toHaveBeenCalled();
+      expect(mockSendPolicy.assertCanSend).toHaveBeenCalledWith(
+        'conv-1',
+        senderId,
+        tenantId,
+      );
+    });
+
+    it('runs the shared send policy before any new message insert', async () => {
+      mockSendPolicy.assertCanSend.mockRejectedValueOnce(
+        new Error('recipient denied'),
+      );
+
+      await expect(
+        service.sendMessage(dto as any, senderId, tenantId),
+      ).rejects.toThrow('recipient denied');
+      expect(
+        mockPrismaService.conversation_messages.create,
+      ).not.toHaveBeenCalled();
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
     });
 
     it('should throw DomainException when sender is not a participant', async () => {
@@ -246,6 +272,7 @@ describe('MessagesSendService', () => {
       const result = await service.sendMessage(dto as any, senderId, tenantId);
 
       expect(result.id).toBe('msg-existing');
+      expect(mockSendPolicy.assertCanSend).not.toHaveBeenCalled();
       expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
       expect(
         mockPrismaService.conversation_messages.create,

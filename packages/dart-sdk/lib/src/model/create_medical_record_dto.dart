@@ -13,7 +13,7 @@ part 'create_medical_record_dto.g.dart';
 /// CreateMedicalRecordDto
 ///
 /// Properties:
-/// * [tenantId] - Tenant UUID
+/// * [tenantId] - Tenant UUID (server-injected; do not send)
 /// * [studentId] - Student UUID
 /// * [bloodGroup] - Blood group
 /// * [genotype] - Genotype
@@ -27,10 +27,11 @@ part 'create_medical_record_dto.g.dart';
 /// * [emergencyMedicalContact] - Emergency medical contact
 /// * [specialDietaryRequirements] - Special dietary requirements
 @BuiltValue()
-abstract class CreateMedicalRecordDto implements Built<CreateMedicalRecordDto, CreateMedicalRecordDtoBuilder> {
-  /// Tenant UUID
+abstract class CreateMedicalRecordDto
+    implements Built<CreateMedicalRecordDto, CreateMedicalRecordDtoBuilder> {
+  /// Tenant UUID (server-injected; do not send)
   @BuiltValueField(wireName: r'tenant_id')
-  String get tenantId;
+  String? get tenantId;
 
   /// Student UUID
   @BuiltValueField(wireName: r'student_id')
@@ -84,18 +85,25 @@ abstract class CreateMedicalRecordDto implements Built<CreateMedicalRecordDto, C
 
   CreateMedicalRecordDto._();
 
-  factory CreateMedicalRecordDto([void updates(CreateMedicalRecordDtoBuilder b)]) = _$CreateMedicalRecordDto;
+  factory CreateMedicalRecordDto([
+    void updates(CreateMedicalRecordDtoBuilder b),
+  ]) = _$CreateMedicalRecordDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateMedicalRecordDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateMedicalRecordDto> get serializer => _$CreateMedicalRecordDtoSerializer();
+  static Serializer<CreateMedicalRecordDto> get serializer =>
+      _$CreateMedicalRecordDtoSerializer();
 }
 
-class _$CreateMedicalRecordDtoSerializer implements PrimitiveSerializer<CreateMedicalRecordDto> {
+class _$CreateMedicalRecordDtoSerializer
+    implements PrimitiveSerializer<CreateMedicalRecordDto> {
   @override
-  final Iterable<Type> types = const [CreateMedicalRecordDto, _$CreateMedicalRecordDto];
+  final Iterable<Type> types = const [
+    CreateMedicalRecordDto,
+    _$CreateMedicalRecordDto,
+  ];
 
   @override
   final String wireName = r'CreateMedicalRecordDto';
@@ -105,11 +113,13 @@ class _$CreateMedicalRecordDtoSerializer implements PrimitiveSerializer<CreateMe
     CreateMedicalRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'tenant_id';
-    yield serializers.serialize(
-      object.tenantId,
-      specifiedType: const FullType(String),
-    );
+    if (object.tenantId != null) {
+      yield r'tenant_id';
+      yield serializers.serialize(
+        object.tenantId,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'student_id';
     yield serializers.serialize(
       object.studentId,
@@ -161,7 +171,9 @@ class _$CreateMedicalRecordDtoSerializer implements PrimitiveSerializer<CreateMe
       yield r'immunization_status';
       yield serializers.serialize(
         object.immunizationStatus,
-        specifiedType: const FullType(BuiltList, [FullType(ImmunizationRecord)]),
+        specifiedType: const FullType(BuiltList, [
+          FullType(ImmunizationRecord),
+        ]),
       );
     }
     if (object.insuranceProvider != null) {
@@ -200,7 +212,11 @@ class _$CreateMedicalRecordDtoSerializer implements PrimitiveSerializer<CreateMe
     CreateMedicalRecordDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -216,94 +232,126 @@ class _$CreateMedicalRecordDtoSerializer implements PrimitiveSerializer<CreateMe
       final value = serializedList[i + 1];
       switch (key) {
         case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.tenantId = valueDes;
           break;
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'blood_group':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CreateMedicalRecordDtoBloodGroupEnum),
-          ) as CreateMedicalRecordDtoBloodGroupEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateMedicalRecordDtoBloodGroupEnum,
+                    ),
+                  )
+                  as CreateMedicalRecordDtoBloodGroupEnum;
           result.bloodGroup = valueDes;
           break;
         case r'genotype':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CreateMedicalRecordDtoGenotypeEnum),
-          ) as CreateMedicalRecordDtoGenotypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateMedicalRecordDtoGenotypeEnum,
+                    ),
+                  )
+                  as CreateMedicalRecordDtoGenotypeEnum;
           result.genotype = valueDes;
           break;
         case r'known_allergies':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.knownAllergies = valueDes;
           break;
         case r'current_medications':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.currentMedications = valueDes;
           break;
         case r'medical_conditions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.medicalConditions = valueDes;
           break;
         case r'disabilities':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.disabilities = valueDes;
           break;
         case r'immunization_status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(ImmunizationRecord)]),
-          ) as BuiltList<ImmunizationRecord>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(ImmunizationRecord),
+                    ]),
+                  )
+                  as BuiltList<ImmunizationRecord>;
           result.immunizationStatus.replace(valueDes);
           break;
         case r'insurance_provider':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.insuranceProvider = valueDes;
           break;
         case r'insurance_policy_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.insurancePolicyNumber = valueDes;
           break;
         case r'emergency_medical_contact':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.emergencyMedicalContact = valueDes;
           break;
         case r'special_dietary_requirements':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.specialDietaryRequirements = valueDes;
           break;
         default:
@@ -336,63 +384,90 @@ class _$CreateMedicalRecordDtoSerializer implements PrimitiveSerializer<CreateMe
 }
 
 class CreateMedicalRecordDtoBloodGroupEnum extends EnumClass {
-
   /// Blood group
   @BuiltValueEnumConst(wireName: r'A+')
-  static const CreateMedicalRecordDtoBloodGroupEnum aPlus = _$createMedicalRecordDtoBloodGroupEnum_aPlus;
+  static const CreateMedicalRecordDtoBloodGroupEnum aPlus =
+      _$createMedicalRecordDtoBloodGroupEnum_aPlus;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'A-')
-  static const CreateMedicalRecordDtoBloodGroupEnum A_ = _$createMedicalRecordDtoBloodGroupEnum_A_;
+  static const CreateMedicalRecordDtoBloodGroupEnum A_ =
+      _$createMedicalRecordDtoBloodGroupEnum_A_;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'B+')
-  static const CreateMedicalRecordDtoBloodGroupEnum bPlus = _$createMedicalRecordDtoBloodGroupEnum_bPlus;
+  static const CreateMedicalRecordDtoBloodGroupEnum bPlus =
+      _$createMedicalRecordDtoBloodGroupEnum_bPlus;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'B-')
-  static const CreateMedicalRecordDtoBloodGroupEnum B_ = _$createMedicalRecordDtoBloodGroupEnum_B_;
+  static const CreateMedicalRecordDtoBloodGroupEnum B_ =
+      _$createMedicalRecordDtoBloodGroupEnum_B_;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'AB+')
-  static const CreateMedicalRecordDtoBloodGroupEnum aBPlus = _$createMedicalRecordDtoBloodGroupEnum_aBPlus;
+  static const CreateMedicalRecordDtoBloodGroupEnum aBPlus =
+      _$createMedicalRecordDtoBloodGroupEnum_aBPlus;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'AB-')
-  static const CreateMedicalRecordDtoBloodGroupEnum AB_ = _$createMedicalRecordDtoBloodGroupEnum_AB_;
+  static const CreateMedicalRecordDtoBloodGroupEnum AB_ =
+      _$createMedicalRecordDtoBloodGroupEnum_AB_;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'O+')
-  static const CreateMedicalRecordDtoBloodGroupEnum oPlus = _$createMedicalRecordDtoBloodGroupEnum_oPlus;
+  static const CreateMedicalRecordDtoBloodGroupEnum oPlus =
+      _$createMedicalRecordDtoBloodGroupEnum_oPlus;
+
   /// Blood group
   @BuiltValueEnumConst(wireName: r'O-')
-  static const CreateMedicalRecordDtoBloodGroupEnum O_ = _$createMedicalRecordDtoBloodGroupEnum_O_;
+  static const CreateMedicalRecordDtoBloodGroupEnum O_ =
+      _$createMedicalRecordDtoBloodGroupEnum_O_;
 
-  static Serializer<CreateMedicalRecordDtoBloodGroupEnum> get serializer => _$createMedicalRecordDtoBloodGroupEnumSerializer;
+  static Serializer<CreateMedicalRecordDtoBloodGroupEnum> get serializer =>
+      _$createMedicalRecordDtoBloodGroupEnumSerializer;
 
-  const CreateMedicalRecordDtoBloodGroupEnum._(String name): super(name);
+  const CreateMedicalRecordDtoBloodGroupEnum._(String name) : super(name);
 
-  static BuiltSet<CreateMedicalRecordDtoBloodGroupEnum> get values => _$createMedicalRecordDtoBloodGroupEnumValues;
-  static CreateMedicalRecordDtoBloodGroupEnum valueOf(String name) => _$createMedicalRecordDtoBloodGroupEnumValueOf(name);
+  static BuiltSet<CreateMedicalRecordDtoBloodGroupEnum> get values =>
+      _$createMedicalRecordDtoBloodGroupEnumValues;
+  static CreateMedicalRecordDtoBloodGroupEnum valueOf(String name) =>
+      _$createMedicalRecordDtoBloodGroupEnumValueOf(name);
 }
 
 class CreateMedicalRecordDtoGenotypeEnum extends EnumClass {
-
   /// Genotype
   @BuiltValueEnumConst(wireName: r'AA')
-  static const CreateMedicalRecordDtoGenotypeEnum AA = _$createMedicalRecordDtoGenotypeEnum_AA;
+  static const CreateMedicalRecordDtoGenotypeEnum AA =
+      _$createMedicalRecordDtoGenotypeEnum_AA;
+
   /// Genotype
   @BuiltValueEnumConst(wireName: r'AS')
-  static const CreateMedicalRecordDtoGenotypeEnum AS = _$createMedicalRecordDtoGenotypeEnum_AS;
+  static const CreateMedicalRecordDtoGenotypeEnum AS =
+      _$createMedicalRecordDtoGenotypeEnum_AS;
+
   /// Genotype
   @BuiltValueEnumConst(wireName: r'AC')
-  static const CreateMedicalRecordDtoGenotypeEnum AC = _$createMedicalRecordDtoGenotypeEnum_AC;
+  static const CreateMedicalRecordDtoGenotypeEnum AC =
+      _$createMedicalRecordDtoGenotypeEnum_AC;
+
   /// Genotype
   @BuiltValueEnumConst(wireName: r'SS')
-  static const CreateMedicalRecordDtoGenotypeEnum SS = _$createMedicalRecordDtoGenotypeEnum_SS;
+  static const CreateMedicalRecordDtoGenotypeEnum SS =
+      _$createMedicalRecordDtoGenotypeEnum_SS;
+
   /// Genotype
   @BuiltValueEnumConst(wireName: r'SC')
-  static const CreateMedicalRecordDtoGenotypeEnum SC = _$createMedicalRecordDtoGenotypeEnum_SC;
+  static const CreateMedicalRecordDtoGenotypeEnum SC =
+      _$createMedicalRecordDtoGenotypeEnum_SC;
 
-  static Serializer<CreateMedicalRecordDtoGenotypeEnum> get serializer => _$createMedicalRecordDtoGenotypeEnumSerializer;
+  static Serializer<CreateMedicalRecordDtoGenotypeEnum> get serializer =>
+      _$createMedicalRecordDtoGenotypeEnumSerializer;
 
-  const CreateMedicalRecordDtoGenotypeEnum._(String name): super(name);
+  const CreateMedicalRecordDtoGenotypeEnum._(String name) : super(name);
 
-  static BuiltSet<CreateMedicalRecordDtoGenotypeEnum> get values => _$createMedicalRecordDtoGenotypeEnumValues;
-  static CreateMedicalRecordDtoGenotypeEnum valueOf(String name) => _$createMedicalRecordDtoGenotypeEnumValueOf(name);
+  static BuiltSet<CreateMedicalRecordDtoGenotypeEnum> get values =>
+      _$createMedicalRecordDtoGenotypeEnumValues;
+  static CreateMedicalRecordDtoGenotypeEnum valueOf(String name) =>
+      _$createMedicalRecordDtoGenotypeEnumValueOf(name);
 }
-

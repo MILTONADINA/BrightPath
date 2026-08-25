@@ -8,7 +8,11 @@ import {
   CreateCourseOfferingDto,
   CreateProgramEnrollmentDto,
 } from './dto/university-write.dto';
-import { assertTenantWideUniversityWriter } from './university-leader-scope.helper';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import {
+  assertScopeCoversOrganization,
+  assertTenantWideOrganizationScope,
+} from '../common/organization-scope.helper';
 
 /**
  * UniversityWriteService — tertiary write paths for the portal: create a
@@ -22,16 +26,8 @@ import { assertTenantWideUniversityWriter } from './university-leader-scope.help
 export class UniversityWriteService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async resolveTenant(userId: string): Promise<string | null> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return profile?.tenant_id ?? null;
-  }
-
   private async assertInTenant(
-    model: 'courses' | 'academic_years' | 'programs',
+    model: 'courses' | 'academic_years',
     tenantId: string,
     id: string,
     label: string,
@@ -66,27 +62,15 @@ export class UniversityWriteService {
     if (!row) throw new NotFoundException(`${label} not found`);
   }
 
-  private async assertLiveStudent(tenantId: string, id: string): Promise<void> {
-    const row = await this.prisma.students.findFirst({
-      where: {
-        id,
-        tenant_id: tenantId,
-        deleted_at: null,
-        current_status: { in: ['active', 'enrolled'] },
-      },
-      select: { id: true },
-    });
-    if (!row) throw new NotFoundException('Student not found');
-  }
-
   async createCourseOffering(
-    userId: string,
+    context: UniversityAuthorizationContext,
     dto: CreateCourseOfferingDto,
-    roles: string[],
   ) {
-    assertTenantWideUniversityWriter(roles);
-    const tenantId = await this.resolveTenant(userId);
-    if (!tenantId) throw new NotFoundException('No tenant for user');
+    assertTenantWideOrganizationScope(
+      context.organizationScope,
+      'Course offerings have no school key and require tenant-wide authority',
+    );
+    const { tenantId } = context;
     await this.assertInTenant('courses', tenantId, dto.course_id, 'Course');
     await this.assertInTenant(
       'academic_years',
@@ -113,15 +97,34 @@ export class UniversityWriteService {
   }
 
   async createEnrollment(
-    userId: string,
+    context: UniversityAuthorizationContext,
     dto: CreateProgramEnrollmentDto,
-    roles: string[],
   ) {
-    assertTenantWideUniversityWriter(roles);
-    const tenantId = await this.resolveTenant(userId);
-    if (!tenantId) throw new NotFoundException('No tenant for user');
-    await this.assertLiveStudent(tenantId, dto.student_id);
-    await this.assertInTenant('programs', tenantId, dto.program_id, 'Program');
+    const { tenantId } = context;
+    const student = await this.prisma.students.findFirst({
+      where: {
+        id: dto.student_id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        current_status: { in: ['active', 'enrolled'] },
+      },
+      select: { id: true, organization_id: true },
+    });
+    if (!student) throw new NotFoundException('Student not found');
+    assertScopeCoversOrganization(
+      context.organizationScope,
+      student.organization_id,
+      'that student organization',
+    );
+    const program = await this.prisma.programs.findFirst({
+      where: {
+        id: dto.program_id,
+        tenant_id: tenantId,
+        organization_id: student.organization_id,
+      },
+      select: { id: true, organization_id: true },
+    });
+    if (!program) throw new NotFoundException('Program not found');
     const registrationNumber = dto.registration_number.trim();
     const existing = await this.prisma.student_program_enrollments.findFirst({
       where: { tenant_id: tenantId, registration_number: registrationNumber },

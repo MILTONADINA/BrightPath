@@ -27,13 +27,15 @@ export class PlatformInsightsService {
 
   /** GET /platform/dashboard/metrics — counts from tenants/profiles/students + MTD revenue. */
   async getDashboardMetrics() {
-    const [totalTenants, revenue] = await Promise.all([
+    const [totalTenants, activeSubscriptions, revenue] = await Promise.all([
       this.prisma.tenants.count(),
+      this.prisma.tenant_subscription.count({ where: { status: 'active' } }),
       this.getMonthToDateRevenue(),
     ]);
     const stats = await this.stats.getPlatformMetrics();
     return {
       totalTenants,
+      activeSubscriptions,
       totalActiveUsers: Number(stats.total_staff ?? 0),
       totalStudentsManaged: Number(stats.total_students ?? 0),
       // Denominated in revenueCurrency. This used to be a bare sum of

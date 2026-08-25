@@ -58,22 +58,19 @@ describe('catering data layer degrades gracefully (R5-03)', () => {
   });
 });
 
-describe('stores data layer degrades gracefully (R5-04)', () => {
-  it('fetchStoresStats returns zeroed stats when the endpoint 404s', async () => {
+describe('stores data layer reports unavailable reads honestly', () => {
+  it('fetchStoresStats propagates a 404 instead of inventing zero stats', async () => {
     mockGet.mockImplementation(notFound);
-    await expect(fetchStoresStats('t1')).resolves.toEqual({
-      totalItems: 0,
-      lowStock: 0,
-      outOfStock: 0,
-      pendingRequests: 0,
+    await expect(fetchStoresStats('t1')).rejects.toMatchObject({
+      response: { status: 404 },
     });
   });
 
-  it('list reads return [] when the endpoint 404s', async () => {
+  it('list reads propagate a 404 instead of inventing empty stores data', async () => {
     mockGet.mockImplementation(notFound);
-    await expect(fetchStoreItems('t1')).resolves.toEqual([]);
-    await expect(fetchStoreTransactions('t1')).resolves.toEqual([]);
-    await expect(fetchStoreRequisitions('t1')).resolves.toEqual([]);
+    await expect(fetchStoreItems('t1')).rejects.toBeDefined();
+    await expect(fetchStoreTransactions('t1')).rejects.toBeDefined();
+    await expect(fetchStoreRequisitions('t1')).rejects.toBeDefined();
   });
 
   it('passes real items through on success', async () => {

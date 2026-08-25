@@ -6,6 +6,8 @@ import {
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { healthOrganizationSql } from '../health/health-organization-scope.helper';
 
 type ImmunizationRow = Prisma.immunization_recordsGetPayload<
   Record<string, never>
@@ -110,9 +112,11 @@ export async function findUpcomingImmunizations(
   end: Date,
   limitValue = 100,
   after?: string,
+  scope?: ActorOrganizationScope,
 ) {
   const limit = boundedLimit(limitValue);
   const cursor = decodeDueCursor(after);
+  const organizationClause = healthOrganizationSql(scope);
   const cursorClause = cursor
     ? Prisma.sql`AND (
         due.next_dose_date > ${new Date(`${cursor.date}T00:00:00Z`)}::date OR
@@ -138,6 +142,7 @@ export async function findUpcomingImmunizations(
        AND s.tenant_id = r.tenant_id
        AND s.deleted_at IS NULL
       WHERE r.tenant_id = ${tenantId}::uuid
+        ${organizationClause}
       ORDER BY r.student_id, lower(trim(r.vaccine_name)),
                r.dose_number DESC NULLS LAST,
                r.administration_date DESC, r.id DESC

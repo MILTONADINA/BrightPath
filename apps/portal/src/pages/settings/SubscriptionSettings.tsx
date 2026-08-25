@@ -20,9 +20,17 @@ import { format } from "date-fns";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Box from "@mui/material/Box";
 import { useNavigate } from "react-router-dom";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export default function SubscriptionSettings() {
-  const { subscription, entitlements, isLoading } = useEntitlements();
+  const {
+    subscription,
+    entitlements,
+    isLoading,
+    error,
+    isKnown,
+    refetch,
+  } = useEntitlements();
   const { currentUsage } = useUsageTracking();
   const { hasRole } = useAuth();
   const navigate = useNavigate();
@@ -66,6 +74,17 @@ export default function SubscriptionSettings() {
 
   if (isLoading) {
     return <LoadingSpinner size="lg" text="Loading subscription..." />;
+  }
+
+  if (error || isKnown === false) {
+    return (
+      <ErrorState
+        error={error ?? new Error("Subscription state is not available")}
+        title="Subscription unavailable"
+        message="BrightPath could not verify this tenant's plan and feature entitlements."
+        retry={() => void refetch()}
+      />
+    );
   }
 
   const getStatusBadge = (status: string) => {

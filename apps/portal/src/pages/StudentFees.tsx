@@ -15,23 +15,21 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatCurrency } from "@/lib/formatters";
+import {
+  formatFeeAggregate,
+  formatStoredFeeMoney,
+  resolveFeeAggregateCurrency,
+} from "@/lib/fee-currency";
 import { MpesaPaymentDialog } from "@/components/fees/MpesaPaymentDialog";
 import Box from "@mui/material/Box";
 import MuiAlert from "@mui/material/Alert";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney, subtractExactMoney, sumExactMoney } from '@/lib/exact-money';
+import type { StudentInvoice } from '@/lib/api/students';
 
 export default function StudentFees() {
   const { profile } = useAuth();
-  const [selectedInvoice, setSelectedInvoice] = useState<{
-    id: string;
-    invoice_number: string;
-    total_amount: number;
-    paid_amount: number;
-    balance: number;
-    status: string;
-    due_date: string;
-  } | null>(null);
+  const [selectedInvoice, setSelectedInvoice] = useState<StudentInvoice | null>(null);
   const [mpesaDialogOpen, setMpesaDialogOpen] = useState(false);
 
   const { data: studentData, isLoading: studentLoading, error: studentError } = useQuery({
@@ -76,15 +74,11 @@ export default function StudentFees() {
     );
   }
 
-  const totalOwed = invoices?.reduce(
-    (sum, inv) => sum + (Number(inv.total_amount) - Number(inv.paid_amount || 0)),
-    0
-  ) || 0;
-
-  const totalPaid = invoices?.reduce(
-    (sum, inv) => sum + Number(inv.paid_amount || 0),
-    0
-  ) || 0;
+  const invoiceBalance = (invoice: StudentInvoice) =>
+    subtractExactMoney(invoice.total_amount, invoice.paid_amount) ?? '0.00';
+  const totalOwed = sumExactMoney((invoices ?? []).map(invoiceBalance), 'invoice balance');
+  const totalPaid = sumExactMoney((invoices ?? []).map((invoice) => invoice.paid_amount), 'paid amount');
+  const summaryCurrency = resolveFeeAggregateCurrency(invoices ?? []);
 
   return (
     <Box sx={{ px: { xs: 3, sm: 2 }, py: { xs: 5, sm: 4 }, display: 'flex', flexDirection: 'column', gap: { xs: 4, sm: 3 }, maxWidth: 'lg', mx: 'auto' }}>
@@ -104,7 +98,7 @@ export default function StudentFees() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: { xs: '2.25rem', sm: '1.5rem' }, fontWeight: 700, color: 'success.main' }}>
-              {formatCurrency(totalPaid, "KES")}
+              {formatFeeAggregate(totalPaid, summaryCurrency)}
             </Box>
           </CardContent>
         </Card>
@@ -115,7 +109,7 @@ export default function StudentFees() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: { xs: '2.25rem', sm: '1.5rem' }, fontWeight: 700, color: 'warning.main' }}>
-              {formatCurrency(totalOwed, "KES")}
+              {formatFeeAggregate(totalOwed, summaryCurrency)}
             </Box>
           </CardContent>
         </Card>
@@ -144,7 +138,7 @@ export default function StudentFees() {
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 3, sm: 2 } }}>
               {invoices.map((invoice) => {
-                const balance = Number(invoice.total_amount) - Number(invoice.paid_amount || 0);
+                const balance = invoiceBalance(invoice);
                 return (
                   <Box
                     key={invoice.id} sx={{ border: 1, borderColor: 'divider', borderRadius: '8px', p: { xs: 3, sm: 2 }, display: 'flex', flexDirection: 'column', gap: { xs: 2.5, sm: 1.5 } }}>
@@ -164,19 +158,19 @@ export default function StudentFees() {
                       <div>
                         <Box component="p" sx={{ color: 'text.secondary' }}>Total Amount</Box>
                         <Box component="p" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600, mt: 0.5 }}>
-                          {formatCurrency(Number(invoice.total_amount), "KES")}
+                          {formatStoredFeeMoney(invoice.total_amount, invoice.currency)}
                         </Box>
                       </div>
                       <div>
                         <Box component="p" sx={{ color: 'text.secondary' }}>Paid</Box>
                         <Box component="p" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600, color: 'success.main', mt: 0.5 }}>
-                          {formatCurrency(Number(invoice.paid_amount || 0), "KES")}
+                          {formatStoredFeeMoney(invoice.paid_amount, invoice.currency)}
                         </Box>
                       </div>
                       <div>
                         <Box component="p" sx={{ color: 'text.secondary' }}>Balance</Box>
                         <Box component="p" sx={{ fontSize: { sm: '1rem' }, fontWeight: 600, color: 'warning.main', mt: 0.5 }}>
-                          {formatCurrency(balance, "KES")}
+                          {formatStoredFeeMoney(balance, invoice.currency)}
                         </Box>
                       </div>
                     </Box>
@@ -187,7 +181,7 @@ export default function StudentFees() {
                       {invoice.invoice_items?.map((item, idx) => (
                         <Box key={idx} sx={{ display: 'flex', justifyContent: 'space-between', fontSize: { xs: '1rem', sm: '0.875rem' } }}>
                           <Box component="span" sx={{ color: 'text.secondary' }}>{item.description}</Box>
-                          <span>{formatCurrency(Number(item.amount), "KES")}</span>
+                          <span>{formatStoredFeeMoney(item.amount, invoice.currency)}</span>
                         </Box>
                       ))}
                     </Box>
@@ -210,7 +204,7 @@ export default function StudentFees() {
                               </Box>
                             </div>
                             <Box component="span" sx={{ fontWeight: 500, color: 'success.main' }}>
-                              {formatCurrency(Number(payment.amount), "KES")}
+                              {formatStoredFeeMoney(payment.amount, payment.currency)}
                             </Box>
                           </Box>
                         ))}
@@ -218,7 +212,7 @@ export default function StudentFees() {
                     )}
 
                     {/* Payment Actions */}
-                    {balance > 0 && (
+                    {compareExactMoney(balance, '0.00') === 1 && (
                       <Box sx={{ borderTop: 1, borderColor: 'divider', pt: { xs: 2.5, sm: 1.5 } }}>
                         <Button
                           sx={{ width: '100%', minHeight: { sm: '44px' } }}
@@ -246,7 +240,7 @@ export default function StudentFees() {
           open={mpesaDialogOpen}
           onOpenChange={setMpesaDialogOpen}
           invoice={selectedInvoice}
-          balance={Number(selectedInvoice.total_amount) - Number(selectedInvoice.paid_amount || 0)}
+          balance={invoiceBalance(selectedInvoice)}
         />
       )}
     </Box>

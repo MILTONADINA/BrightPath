@@ -4,7 +4,6 @@
  */
 
 import AddIcon from "@mui/icons-material/Add";
-import CloseIcon from "@mui/icons-material/Close";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
@@ -31,7 +30,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import Box from "@mui/material/Box";
-import { formatDbDate } from '@/lib/db-calendar-date';
 
 const ACTIVITY_TYPE_LABELS: Record<string, string> = {
     sports: 'Sports',
@@ -162,111 +160,4 @@ export function ActivitiesTable({
     );
 }
 
-interface ParticipantsPanelProps {
-    selectedActivityName: string;
-    // Shape matches the backend findParticipation row: the joined `students`
-    // relation (STUDENT_IDENTITY_SELECT) + `joined_date` — NOT `student`/`enrollment_date`.
-    participation: Array<{
-        id: string;
-        role?: string;
-        joined_date: string;
-        status: string;
-        students?: { first_name?: string; last_name?: string; admission_number?: string } | null;
-    }> | undefined;
-    isLoading: boolean;
-    onClose: () => void;
-    onEnrollStudent: () => void;
-    onRemoveParticipant: (id: string, name: string) => void;
-}
-
-export function ParticipantsPanel({
-    selectedActivityName,
-    participation,
-    isLoading,
-    onClose,
-    onEnrollStudent,
-    onRemoveParticipant,
-}: ParticipantsPanelProps) {
-    return (
-        <Card sx={{ p: 3 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <Box component="h2" sx={{ fontSize: '1.125rem', fontWeight: 600 }}>
-                        Participants: {selectedActivityName}
-                    </Box>
-                    <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
-                        <CloseIcon sx={{ height: 16, width: 16 }} />
-                    </Button>
-                </Box>
-                <Button onClick={onEnrollStudent}>
-                    <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                    Enroll Student
-                </Button>
-            </Box>
-
-            {isLoading ? (
-                <LoadingSpinner />
-            ) : participation?.length === 0 ? (
-                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                    <PeopleIcon sx={{ height: 40, width: 40, mx: 'auto', mb: 1, opacity: 0.5 }} />
-                    <Box component="p" sx={{ mb: 2 }}>No students enrolled yet</Box>
-                    <Button variant="outline" onClick={onEnrollStudent}>
-                        <AddIcon sx={{ height: 16, width: 16, mr: 1 }} />
-                        Enroll Students
-                    </Button>
-                </Box>
-            ) : (
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Student</TableHead>
-                            <TableHead>Admission Number</TableHead>
-                            <TableHead>Role</TableHead>
-                            <TableHead>Enrolled Date</TableHead>
-                            <TableHead>Status</TableHead>
-                            <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {participation?.map((p) => {
-                            const studentName = p.students
-                                ? `${p.students.first_name ?? ''} ${p.students.last_name ?? ''}`.trim() || 'Unknown'
-                                : 'Unknown';
-                            return (
-                                <TableRow key={p.id}>
-                                    <TableCell sx={{ fontWeight: 500 }}>{studentName}</TableCell>
-                                    <TableCell>{p.students?.admission_number || '-'}</TableCell>
-                                    <TableCell>
-                                        {p.role ? (
-                                            <Badge variant="outline">{p.role}</Badge>
-                                        ) : (
-                                            '-'
-                                        )}
-                                    </TableCell>
-                                    <TableCell>
-                                        {formatDbDate(p.joined_date, 'P')}
-                                    </TableCell>
-                                    <TableCell>
-                                        <Badge variant={p.status === 'active' ? 'default' : 'secondary'}>
-                                            {p.status}
-                                        </Badge>
-                                    </TableCell>
-                                    <TableCell sx={{ textAlign: 'right' }}>
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            onClick={() => onRemoveParticipant(p.id, studentName)}
-                                            aria-label={`Remove ${studentName}`}
-                                        >
-                                            <DeleteIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
-                                        </Button>
-                                    </TableCell>
-                                </TableRow>
-                            );
-                        })}
-                    </TableBody>
-                </Table>
-            )}
-        </Card>
-    );
-}
+export { ParticipantsPanel } from './ParticipantsPanel';

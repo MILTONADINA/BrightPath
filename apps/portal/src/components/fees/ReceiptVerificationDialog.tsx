@@ -21,7 +21,7 @@ interface Receipt {
   id: string;
   receipt_number: string;
   receipt_type: string;
-  amount: number;
+  amount: string;
   currency?: string | null;
   payer_name: string;
   payer_phone?: string;
@@ -166,15 +166,15 @@ export function ReceiptVerificationDialog({
             </Button>
             <Button
               variant="destructive"
-              onClick={() => verifyMutation.mutate({ status: 'rejected', notes })}
+              onClick={() => verifyMutation.mutate({ status: 'failed', notes })}
               disabled={verifyMutation.isPending || !notes}
             >
               Reject
             </Button>
             <Button
               variant="outline"
-              onClick={() => verifyMutation.mutate({ status: 'flagged', notes })}
-              disabled={verifyMutation.isPending}
+              onClick={() => verifyMutation.mutate({ status: 'pending', notes })}
+              disabled={verifyMutation.isPending || !notes}
             >
               Flag for Review
             </Button>

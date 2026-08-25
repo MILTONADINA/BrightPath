@@ -7,7 +7,7 @@ const authState = vi.hoisted(() => ({
   unsubscribe: vi.fn(),
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getSession: authState.getSession,
@@ -27,6 +27,7 @@ vi.mock('@/lib/production-logger', () => ({
 }));
 
 import { useSessionManager } from '@/contexts/useSessionManager';
+import { prodConsole } from '@/lib/production-logger';
 
 const sessionFor = (id: string) => ({
   access_token: `token-${id}`,
@@ -55,7 +56,7 @@ describe('useSessionManager identity transitions', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     authState.callback = undefined;
-    authState.getSession.mockResolvedValue({ data: { session: sessionFor('user-a') } });
+    authState.getSession.mockResolvedValue({ data: { session: sessionFor('user-a') }, error: null });
   });
 
   afterEach(() => {
@@ -128,6 +129,17 @@ describe('useSessionManager identity transitions', () => {
 
     expect(setUser).toHaveBeenCalledWith(expect.objectContaining({ id: 'user-b' }));
     expect(setUser).not.toHaveBeenCalledWith(expect.objectContaining({ id: 'user-a' }));
+  });
+
+  it('stops loading without accepting a session when getSession resolves an error', async () => {
+    const sessionError = new Error('session unavailable');
+    authState.getSession.mockResolvedValue({ data: { session: null }, error: sessionError });
+
+    renderHook(() => useSessionManager(callbacks));
+
+    await waitFor(() => expect(setIsLoading).toHaveBeenCalledWith(false));
+    expect(setUser).not.toHaveBeenCalled();
+    expect(prodConsole.error).toHaveBeenCalledWith('Error getting session:', sessionError);
   });
 
   it('cancels a queued prior-user load when a newer identity arrives', async () => {

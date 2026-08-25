@@ -13,23 +13,27 @@ part 'convert_to_alumni_dto.g.dart';
 /// Properties:
 /// * [graduationYear] - Graduation year
 @BuiltValue()
-abstract class ConvertToAlumniDto implements Built<ConvertToAlumniDto, ConvertToAlumniDtoBuilder> {
+abstract class ConvertToAlumniDto
+    implements Built<ConvertToAlumniDto, ConvertToAlumniDtoBuilder> {
   /// Graduation year
   @BuiltValueField(wireName: r'graduationYear')
   num get graduationYear;
 
   ConvertToAlumniDto._();
 
-  factory ConvertToAlumniDto([void updates(ConvertToAlumniDtoBuilder b)]) = _$ConvertToAlumniDto;
+  factory ConvertToAlumniDto([void updates(ConvertToAlumniDtoBuilder b)]) =
+      _$ConvertToAlumniDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ConvertToAlumniDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<ConvertToAlumniDto> get serializer => _$ConvertToAlumniDtoSerializer();
+  static Serializer<ConvertToAlumniDto> get serializer =>
+      _$ConvertToAlumniDtoSerializer();
 }
 
-class _$ConvertToAlumniDtoSerializer implements PrimitiveSerializer<ConvertToAlumniDto> {
+class _$ConvertToAlumniDtoSerializer
+    implements PrimitiveSerializer<ConvertToAlumniDto> {
   @override
   final Iterable<Type> types = const [ConvertToAlumniDto, _$ConvertToAlumniDto];
 
@@ -54,7 +58,11 @@ class _$ConvertToAlumniDtoSerializer implements PrimitiveSerializer<ConvertToAlu
     ConvertToAlumniDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -70,10 +78,9 @@ class _$ConvertToAlumniDtoSerializer implements PrimitiveSerializer<ConvertToAlu
       final value = serializedList[i + 1];
       switch (key) {
         case r'graduationYear':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.graduationYear = valueDes;
           break;
         default:
@@ -104,4 +111,3 @@ class _$ConvertToAlumniDtoSerializer implements PrimitiveSerializer<ConvertToAlu
     return result.build();
   }
 }
-

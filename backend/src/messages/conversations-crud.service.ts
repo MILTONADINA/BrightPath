@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertOwnConversationMessage } from './conversation-message-guard';
@@ -11,22 +11,23 @@ import {
   CreateConversationDto,
   SendConversationMessageDto,
   EditConversationMessageDto,
+  ConversationType,
 } from './dto/conversation-crud.dto';
 import { beforeMessageCursor } from './message-cursor.helper';
 import {
   advanceConversationReadWatermark,
   createConversationWithArbitration,
 } from './conversation-write-concurrency.helper';
+import { ConversationSendPolicyService } from './conversation-send-policy.service';
 
 /** Direct-messaging CRUD for `/conversations/*`. Tenant = caller JWT. */
 @Injectable()
 export class ConversationsCrudService {
-  private readonly logger = new Logger(ConversationsCrudService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly conversations: MessagesConversationsService,
     private readonly sendService: MessagesSendService,
+    private readonly sendPolicy: ConversationSendPolicyService,
   ) {}
 
   async createConversation(
@@ -34,12 +35,28 @@ export class ConversationsCrudService {
     userId: string,
     tenantId: string,
   ): Promise<{ id: string; type: string; title: string | null }> {
-    // IDOR guard: drop participant ids outside the caller's tenant; keep creator.
+    // Resolve the exact requested audience inside the caller tenant.
+    const requestedOthers = [
+      ...new Set(dto.participant_ids.filter((id) => id !== userId)),
+    ];
     const others = await filterParticipantsToTenant(
       this.prisma,
-      dto.participant_ids.filter((id) => id !== userId),
+      requestedOthers,
       tenantId,
     );
+    const type = dto.type ?? ConversationType.DIRECT;
+    if (
+      others.length !== requestedOthers.length ||
+      (type === ConversationType.DIRECT && others.length !== 1)
+    ) {
+      // Do not reveal which identifier disappeared or belongs elsewhere. The
+      // queued intent remains recoverable instead of being acknowledged as a
+      // materially narrowed self-only conversation.
+      throw new ConflictException(
+        'Conversation participants are no longer available',
+      );
+    }
+    await this.sendPolicy.assertCanStartConversation(others, userId, tenantId);
     const memberIds = [...new Set([userId, ...others])];
     const conv = await createConversationWithArbitration(
       this.prisma,
@@ -48,7 +65,6 @@ export class ConversationsCrudService {
       tenantId,
       memberIds,
     );
-    this.logger.log(`Conversation ${conv.id} created by ${userId}`);
     return conv;
   }
 

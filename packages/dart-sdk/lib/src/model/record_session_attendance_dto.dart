@@ -13,27 +13,36 @@ part 'record_session_attendance_dto.g.dart';
 /// RecordSessionAttendanceDto
 ///
 /// Properties:
-/// * [attendees] - Attendance records
+/// * [attendees] - Attendance records (max 500)
 @BuiltValue()
-abstract class RecordSessionAttendanceDto implements Built<RecordSessionAttendanceDto, RecordSessionAttendanceDtoBuilder> {
-  /// Attendance records
+abstract class RecordSessionAttendanceDto
+    implements
+        Built<RecordSessionAttendanceDto, RecordSessionAttendanceDtoBuilder> {
+  /// Attendance records (max 500)
   @BuiltValueField(wireName: r'attendees')
   BuiltList<SessionAttendeeDto> get attendees;
 
   RecordSessionAttendanceDto._();
 
-  factory RecordSessionAttendanceDto([void updates(RecordSessionAttendanceDtoBuilder b)]) = _$RecordSessionAttendanceDto;
+  factory RecordSessionAttendanceDto([
+    void updates(RecordSessionAttendanceDtoBuilder b),
+  ]) = _$RecordSessionAttendanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordSessionAttendanceDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RecordSessionAttendanceDto> get serializer => _$RecordSessionAttendanceDtoSerializer();
+  static Serializer<RecordSessionAttendanceDto> get serializer =>
+      _$RecordSessionAttendanceDtoSerializer();
 }
 
-class _$RecordSessionAttendanceDtoSerializer implements PrimitiveSerializer<RecordSessionAttendanceDto> {
+class _$RecordSessionAttendanceDtoSerializer
+    implements PrimitiveSerializer<RecordSessionAttendanceDto> {
   @override
-  final Iterable<Type> types = const [RecordSessionAttendanceDto, _$RecordSessionAttendanceDto];
+  final Iterable<Type> types = const [
+    RecordSessionAttendanceDto,
+    _$RecordSessionAttendanceDto,
+  ];
 
   @override
   final String wireName = r'RecordSessionAttendanceDto';
@@ -56,7 +65,11 @@ class _$RecordSessionAttendanceDtoSerializer implements PrimitiveSerializer<Reco
     RecordSessionAttendanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -72,10 +85,14 @@ class _$RecordSessionAttendanceDtoSerializer implements PrimitiveSerializer<Reco
       final value = serializedList[i + 1];
       switch (key) {
         case r'attendees':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(SessionAttendeeDto)]),
-          ) as BuiltList<SessionAttendeeDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(SessionAttendeeDto),
+                    ]),
+                  )
+                  as BuiltList<SessionAttendeeDto>;
           result.attendees.replace(valueDes);
           break;
         default:
@@ -106,4 +123,3 @@ class _$RecordSessionAttendanceDtoSerializer implements PrimitiveSerializer<Reco
     return result.build();
   }
 }
-

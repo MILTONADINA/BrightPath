@@ -13,7 +13,7 @@ vi.mock('@/lib/production-logger', () => ({
 // Supabase session mock — replay resolves a fresh token from here (F-037).
 const mockGetSession = vi.fn();
 const mockRefreshSession = vi.fn();
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getSession: (...a: unknown[]) => mockGetSession(...a),

@@ -93,14 +93,27 @@ describe('financial DTO money bounds (BDB-1/BDB-2)', () => {
     ).toBe(true);
   });
 
-  it('bounds the M-Pesa initiation amount the same way', async () => {
+  it.each([['-100'], ['0'], ['10000001'], [1000]])(
+    'rejects invalid M-Pesa initiation amount %p',
+    async (amount) => {
+      const dto = plainToInstance(InitiateMpesaPaymentDto, {
+        invoice_id: base.invoice_id,
+        phone_number: '+254700000000',
+        amount,
+      });
+      const errors = await validate(dto);
+      expect(errors.some((e) => e.property === 'amount')).toBe(true);
+    },
+  );
+
+  it('accepts an exact M-Pesa decimal string at the transport boundary', async () => {
     const dto = plainToInstance(InitiateMpesaPaymentDto, {
       invoice_id: base.invoice_id,
       phone_number: '+254700000000',
-      amount: -100,
+      amount: '1000.00',
     });
     const errors = await validate(dto);
-    expect(errors.some((e) => e.property === 'amount')).toBe(true);
+    expect(errors.filter((e) => e.property === 'amount')).toHaveLength(0);
   });
 
   // String-length bounds: payment_method maps to payments.payment_method

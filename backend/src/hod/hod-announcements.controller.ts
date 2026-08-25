@@ -9,16 +9,16 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import {
   CommSendPermission,
   CommSendPermissionGuard,
 } from '../communication/comm-send-permission.guard';
 import { CreateHodAnnouncementDto } from './dto/create-announcement.dto';
 import { HodService } from './hod.service';
+import type { HodCaller } from './hod-headship';
 
 @ApiTags('HOD')
 @ApiBearerAuth('supabase-jwt')
@@ -30,14 +30,17 @@ export class HodAnnouncementsController {
   @Get('department/:id/announcements')
   @ApiOperation({ summary: 'List department announcements' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  find(@Param('id', ParseUUIDPipe) departmentId: string, @Req() req: Request) {
+  find(
+    @Param('id', ParseUUIDPipe) departmentId: string,
+    @Req() req: RoleScopedRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     const authorId = req.user?.sub ?? '';
     return this.hodService.findDepartmentAnnouncements(
       departmentId,
       authorId,
       tenantId,
-      { userId: authorId, roles: req.userRoles },
+      this.caller(req),
     );
   }
 
@@ -49,7 +52,7 @@ export class HodAnnouncementsController {
   create(
     @Param('id', ParseUUIDPipe) departmentId: string,
     @Body() dto: CreateHodAnnouncementDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     const authorId = req.user?.sub ?? '';
@@ -62,7 +65,18 @@ export class HodAnnouncementsController {
         content: dto.content,
         targetAudience: dto.target_audience,
       },
-      { userId: authorId, roles: req.userRoles },
+      this.caller(req),
     );
+  }
+
+  private caller(req: RoleScopedRequest): HodCaller {
+    const caller: HodCaller = {
+      userId: req.user?.sub ?? '',
+      roles: req.userRoles,
+    };
+    if (req.authorizedRoleRows !== undefined) {
+      caller.roleRows = req.authorizedRoleRows;
+    }
+    return caller;
   }
 }

@@ -1,141 +1,120 @@
-/**
- * Tests for lib/api/bank-transfer.ts
- */
-
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockGet = vi.fn();
 const mockPost = vi.fn();
 const mockPatch = vi.fn();
-const mockDelete = vi.fn();
 
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: {
     get: (...args: unknown[]) => mockGet(...args),
     post: (...args: unknown[]) => mockPost(...args),
     patch: (...args: unknown[]) => mockPatch(...args),
-    delete: (...args: unknown[]) => mockDelete(...args),
   },
 }));
 
 import {
   loadBankTransferRequests,
   verifyBankTransferRequest,
-  logBankTransferPaymentEvent,
+  type BankTransferPage,
+  type BankTransferRequest,
 } from '@/lib/api/bank-transfer';
-import type { BankTransferRequest } from '@/lib/api/bank-transfer';
 
-const mockRequest: BankTransferRequest = {
-  id: 'bt1',
+const request: BankTransferRequest = {
+  id: '11111111-1111-4111-8111-111111111111',
   reference_number: 'REF-001',
-  amount: 5000,
+  amount: '5000.00',
   currency: 'KES',
-  user_bank_name: 'Equity Bank',
-  user_account_name: 'John Doe',
-  user_account_number: '1234567890',
-  recipient_bank_name: 'KCB',
-  recipient_account_name: 'School Ltd',
-  recipient_account_number: '0987654321',
   status: 'pending',
   created_at: '2026-01-01T00:00:00Z',
-  expires_at: '2026-01-07T00:00:00Z',
+  invoice_number: 'INV-001',
+  submitted_notes: 'payer note',
+  destination_account: {
+    bank_name: 'KCB',
+    account_name: 'School Ltd',
+    account_number: '0987654321',
+  },
 };
+
+const page = (overrides: Partial<BankTransferPage> = {}): BankTransferPage => ({
+  data: [request],
+  meta: { has_more: false, next_cursor: null },
+  ...overrides,
+});
 
 describe('api/bank-transfer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGet.mockResolvedValue({ data: [] });
-    mockPost.mockResolvedValue({ data: {} });
-    mockPatch.mockResolvedValue({ data: {} });
+    mockGet.mockResolvedValue({ data: page() });
+    mockPatch.mockResolvedValue({ data: { status: 'completed' } });
   });
 
-  it('loadBankTransferRequests calls GET /finance/bank-transfers without filter', async () => {
-    mockGet.mockResolvedValue({ data: [mockRequest] });
+  it('loads the canonical review page with a bounded default', async () => {
     const result = await loadBankTransferRequests();
-    expect(mockGet).toHaveBeenCalledWith('/finance/bank-transfers', { params: undefined });
-    expect(result).toHaveLength(1);
-    expect(result[0].reference_number).toBe('REF-001');
-  });
-
-  it('loadBankTransferRequests passes status param when filter is not "all"', async () => {
-    mockGet.mockResolvedValue({ data: [] });
-    await loadBankTransferRequests('pending');
     expect(mockGet).toHaveBeenCalledWith('/finance/bank-transfers', {
-      params: { status: 'pending' },
+      params: { limit: 50 },
     });
-  });
-
-  it('loadBankTransferRequests omits status param when filter is "all"', async () => {
-    mockGet.mockResolvedValue({ data: [] });
-    await loadBankTransferRequests('all');
-    expect(mockGet).toHaveBeenCalledWith('/finance/bank-transfers', { params: undefined });
-  });
-
-  it('loadBankTransferRequests returns empty array when data is falsy', async () => {
-    mockGet.mockResolvedValue({ data: null });
-    const result = await loadBankTransferRequests();
-    expect(result).toEqual([]);
-  });
-
-  it('verifyBankTransferRequest calls PATCH and returns "verified" status', async () => {
-    mockPatch.mockResolvedValue({});
-    const status = await verifyBankTransferRequest('bt1', 'verify', 'Looks good');
-    expect(mockPatch).toHaveBeenCalledWith('/finance/bank-transfers/bt1/verify', {
-      notes: 'Looks good',
-    });
-    expect(status).toBe('verified');
-  });
-
-  it('verifyBankTransferRequest returns "rejected" when action is reject', async () => {
-    mockPatch.mockResolvedValue({});
-    const status = await verifyBankTransferRequest('bt1', 'reject', 'Invalid proof');
-    expect(mockPatch).toHaveBeenCalledWith('/finance/bank-transfers/bt1/reject', {
-      notes: 'Invalid proof',
-    });
-    expect(status).toBe('rejected');
-  });
-
-  it('logBankTransferPaymentEvent calls POST /finance/payment-events with completed status', async () => {
-    mockPost.mockResolvedValue({});
-    await logBankTransferPaymentEvent(mockRequest, 'completed');
-    expect(mockPost).toHaveBeenCalledWith(
-      '/finance/payment-events',
+    expect(result.data[0]).toEqual(
       expect.objectContaining({
-        payment_method: 'bank_transfer',
+        reference_number: 'REF-001',
         amount: '5000.00',
-        currency: 'KES',
-        status: 'completed',
-        transaction_id: 'REF-001',
+        invoice_number: 'INV-001',
       })
     );
   });
 
-  // CreatePaymentEventDto.amount is @IsExactMoney: the backend rejects a JSON
-  // number outright, so a number on this wire is a 400 in production.
-  it('logBankTransferPaymentEvent never sends amount as a JSON number', async () => {
-    mockPost.mockResolvedValue({});
-    await logBankTransferPaymentEvent({ ...mockRequest, amount: 1234.5 }, 'completed');
-    const body = mockPost.mock.calls[0][1] as { amount: unknown };
-    expect(typeof body.amount).toBe('string');
-    // Exactly the backend's @IsExactMoney grammar.
-    expect(body.amount).toMatch(/^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/);
-    expect(body.amount).toBe('1234.50');
+  it('forwards status, server search, and the stable next cursor', async () => {
+    await loadBankTransferRequests({
+      status: 'pending',
+      search: '  INV-001 ',
+      cursor: request.id,
+      limit: 1000,
+    });
+    expect(mockGet).toHaveBeenCalledWith('/finance/bank-transfers', {
+      params: {
+        status: 'pending',
+        search: 'INV-001',
+        cursor: request.id,
+        limit: 100,
+      },
+    });
   });
 
-  it('logBankTransferPaymentEvent refuses an amount it cannot represent exactly', async () => {
-    mockPost.mockResolvedValue({});
-    await expect(
-      logBankTransferPaymentEvent({ ...mockRequest, amount: 0.1 + 0.2 }, 'completed')
-    ).rejects.toThrow(/at most 2 decimal places/);
+  it('omits the all-status filter without dropping pagination metadata', async () => {
+    mockGet.mockResolvedValue({
+      data: page({ meta: { has_more: true, next_cursor: request.id } }),
+    });
+    const result = await loadBankTransferRequests({ status: 'all' });
+    expect(mockGet).toHaveBeenCalledWith('/finance/bank-transfers', {
+      params: { limit: 50 },
+    });
+    expect(result.meta).toEqual({ has_more: true, next_cursor: request.id });
+  });
+
+  it('fails closed on a legacy bare array instead of claiming a complete queue', async () => {
+    mockGet.mockResolvedValue({ data: [request] });
+    await expect(loadBankTransferRequests()).rejects.toThrow('invalid page');
+  });
+
+  it('uses one backend command for approval and trusts only its persisted status', async () => {
+    const status = await verifyBankTransferRequest(request.id, 'verify', 'Matched statement');
+    expect(mockPatch).toHaveBeenCalledWith(`/finance/bank-transfers/${request.id}/verify`, {
+      notes: 'Matched statement',
+    });
     expect(mockPost).not.toHaveBeenCalled();
+    expect(status).toBe('completed');
   });
 
-  it('logBankTransferPaymentEvent calls POST with failed status', async () => {
-    mockPost.mockResolvedValue({});
-    await logBankTransferPaymentEvent(mockRequest, 'failed');
-    expect(mockPost).toHaveBeenCalledWith(
-      '/finance/payment-events',
-      expect.objectContaining({ status: 'failed' })
+  it('returns failed for a rejected canonical payment', async () => {
+    mockPatch.mockResolvedValue({ data: { status: 'failed' } });
+    await expect(
+      verifyBankTransferRequest(request.id, 'reject', 'No matching credit')
+    ).resolves.toBe('failed');
+  });
+
+  it('rejects a fabricated or missing review result', async () => {
+    mockPatch.mockResolvedValue({ data: {} });
+    await expect(verifyBankTransferRequest(request.id, 'verify', '')).rejects.toThrow(
+      'invalid status'
     );
   });
 });

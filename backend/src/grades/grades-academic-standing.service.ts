@@ -22,6 +22,10 @@ import {
   exhaustIdCursorPages,
   loadCompleteGpaRows,
 } from './grades-complete-read.helper';
+import {
+  resolveCurrentStudentId,
+  resolveProfileTenantId,
+} from './grades-current-student.helper';
 
 const PASS_MARK = 50;
 
@@ -33,20 +37,12 @@ const PASS_MARK = 50;
 export class GradesAcademicStandingService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   private async programGpas(
     userId: string,
     studentId: string,
     onlyActive: boolean,
   ): Promise<GpaRecordRow[]> {
-    const tenantId = await this.tenant(userId);
+    const tenantId = await resolveProfileTenantId(this.prisma, userId);
     if (!tenantId) return [];
     // INV-TRUTH-004: gpaRecords promises every program record; exhaust pages
     // before mapping standings instead of presenting 1000 as a complete set.
@@ -86,6 +82,14 @@ export class GradesAcademicStandingService {
     return this.programGpas(userId, studentId, false);
   }
 
+  async myGpaRecords(userId: string): Promise<GpaRecordRow[]> {
+    return this.programGpas(
+      userId,
+      await resolveCurrentStudentId(this.prisma, userId),
+      false,
+    );
+  }
+
   /** Only the student's active-program GPA records (current standing). */
   currentGpa(userId: string, studentId: string): Promise<GpaRecordRow[]> {
     return this.programGpas(userId, studentId, true);
@@ -103,7 +107,7 @@ export class GradesAcademicStandingService {
       total_credits: 0,
       total_grade_points: 0,
     };
-    const tenantId = await this.tenant(userId);
+    const tenantId = await resolveProfileTenantId(this.prisma, userId);
     if (!tenantId) return empty;
     // INV-TRUTH-004: loadCompleteGpaRows follows every page before reduction.
     const rows = await loadCompleteGpaRows(this.prisma, tenantId, studentId);
@@ -134,7 +138,7 @@ export class GradesAcademicStandingService {
       totalSubjects: 0,
       passedSubjects: 0,
     };
-    const tenantId = await this.tenant(userId);
+    const tenantId = await resolveProfileTenantId(this.prisma, userId);
     if (!tenantId) return empty;
     const where = {
       deleted_at: null,

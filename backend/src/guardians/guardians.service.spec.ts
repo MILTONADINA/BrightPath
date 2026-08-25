@@ -6,6 +6,8 @@ import { PrismaService } from '../prisma/prisma.service';
 
 describe('GuardiansService', () => {
   let service: GuardiansService;
+  const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
+  const ADMIN_ROWS = [{ role: 'admin', organization_id: null }];
 
   const mockPrismaService = {
     guardians: {
@@ -15,6 +17,7 @@ describe('GuardiansService', () => {
       create: jest.fn(),
       update: jest.fn(),
       deleteMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
     student_guardians: {
       findMany: jest.fn(),
@@ -80,7 +83,7 @@ describe('GuardiansService', () => {
       const mockCreated = { id: 'guard-1', ...dto, tenant_id: 'tenant-1' };
       mockPrismaService.guardians.create.mockResolvedValue(mockCreated);
 
-      const result = await service.create(dto as any, 'tenant-1');
+      const result = await service.create(dto as any, 'tenant-1', TENANT_WIDE);
 
       expect(result.id).toBe('guard-1');
       expect(mockPrismaService.guardians.create).toHaveBeenCalledWith({
@@ -104,10 +107,16 @@ describe('GuardiansService', () => {
         },
       ];
       mockPrismaService.guardians.findMany.mockResolvedValue(mockGuardians);
+      mockPrismaService.guardians.count.mockResolvedValue(1);
 
-      const result = await service.findAll('tenant-1');
+      const result = await service.findAll(
+        'tenant-1',
+        undefined,
+        {},
+        TENANT_WIDE,
+      );
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
       expect(mockPrismaService.guardians.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 'tenant-1' },
@@ -121,11 +130,11 @@ describe('GuardiansService', () => {
     it('should order by created_at desc', async () => {
       mockPrismaService.guardians.findMany.mockResolvedValue([]);
 
-      await service.findAll('tenant-1');
+      await service.findAll('tenant-1', undefined, {}, TENANT_WIDE);
 
       expect(mockPrismaService.guardians.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          orderBy: { created_at: 'desc' },
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         }),
       );
     });
@@ -133,7 +142,7 @@ describe('GuardiansService', () => {
     it('R76 #7: projects only safe fields — never national_id/employer/work_phone', async () => {
       mockPrismaService.guardians.findMany.mockResolvedValue([]);
 
-      await service.findAll('tenant-1');
+      await service.findAll('tenant-1', undefined, {}, TENANT_WIDE);
 
       const callArg = mockPrismaService.guardians.findMany.mock.calls[0][0];
       // No top-level `include` (which would return every column); a clamped
@@ -161,7 +170,7 @@ describe('GuardiansService', () => {
       };
       mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
 
-      const result = await service.findOne('g-1', 'tenant-1');
+      const result = await service.findOne('g-1', 'tenant-1', TENANT_WIDE);
 
       expect(result.id).toBe('g-1');
       expect(result.student_guardians).toHaveLength(1);
@@ -174,7 +183,7 @@ describe('GuardiansService', () => {
         users: null,
       });
 
-      await service.findOne('g-1', 'tenant-1');
+      await service.findOne('g-1', 'tenant-1', TENANT_WIDE);
 
       const callArg = mockPrismaService.guardians.findFirst.mock.calls[0][0];
       expect(callArg.include).toBeUndefined();
@@ -190,17 +199,17 @@ describe('GuardiansService', () => {
     it('should throw NotFoundException when guardian not found', async () => {
       mockPrismaService.guardians.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('nonexistent', 'tenant-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.findOne('nonexistent', 'tenant-1', TENANT_WIDE),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw with descriptive message including guardian ID', async () => {
       mockPrismaService.guardians.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('g-123', 'tenant-1')).rejects.toThrow(
-        'Guardian with ID g-123 not found',
-      );
+      await expect(
+        service.findOne('g-123', 'tenant-1', TENANT_WIDE),
+      ).rejects.toThrow('Guardian with ID g-123 not found');
     });
   });
 
@@ -217,9 +226,14 @@ describe('GuardiansService', () => {
         first_name: 'New',
       });
 
-      const result = await service.update('g-1', 'tenant-1', {
-        first_name: 'New',
-      } as any);
+      const result = await service.update(
+        'g-1',
+        'tenant-1',
+        {
+          first_name: 'New',
+        } as any,
+        TENANT_WIDE,
+      );
 
       expect(result.first_name).toBe('New');
       expect(mockPrismaService.guardians.update).toHaveBeenCalledWith({
@@ -235,7 +249,7 @@ describe('GuardiansService', () => {
       mockPrismaService.guardians.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.update('bad-id', 'tenant-1', {} as any),
+        service.update('bad-id', 'tenant-1', {} as any, TENANT_WIDE),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -244,11 +258,16 @@ describe('GuardiansService', () => {
       mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
       mockPrismaService.guardians.update.mockResolvedValue(mockGuardian);
 
-      await service.update('g-1', 'tenant-1', {
-        first_name: 'New',
-        tenant_id: 'attacker-tenant',
-        user_id: 'attacker-user',
-      } as any);
+      await service.update(
+        'g-1',
+        'tenant-1',
+        {
+          first_name: 'New',
+          tenant_id: 'attacker-tenant',
+          user_id: 'attacker-user',
+        } as any,
+        TENANT_WIDE,
+      );
 
       const callArg = mockPrismaService.guardians.update.mock.calls[0][0];
       expect(callArg.where).toEqual({ id: 'g-1' });
@@ -262,7 +281,12 @@ describe('GuardiansService', () => {
       mockPrismaService.guardians.findFirst.mockResolvedValue(mockGuardian);
       mockPrismaService.guardians.update.mockResolvedValue(mockGuardian);
 
-      await service.update('g-1', 'tenant-1', { city: 'Nairobi' } as any);
+      await service.update(
+        'g-1',
+        'tenant-1',
+        { city: 'Nairobi' } as any,
+        TENANT_WIDE,
+      );
 
       const callArg = mockPrismaService.guardians.update.mock.calls[0][0];
       expect(callArg.data).toEqual({
@@ -288,12 +312,12 @@ describe('GuardiansService', () => {
         .fn()
         .mockResolvedValue({ count: 1 });
 
-      const result = await service.remove('g-1', 'tenant-1');
+      const result = await service.remove('g-1', 'tenant-1', TENANT_WIDE);
 
       expect(
         mockPrismaService.student_guardians.deleteMany,
       ).toHaveBeenCalledWith({
-        where: { guardian_id: 'g-1' },
+        where: { guardian_id: 'g-1', tenant_id: 'tenant-1' },
       });
       expect(
         (mockPrismaService.guardians as any).deleteMany,
@@ -306,9 +330,9 @@ describe('GuardiansService', () => {
     it('should throw NotFoundException when removing nonexistent guardian', async () => {
       mockPrismaService.guardians.findFirst.mockResolvedValue(null);
 
-      await expect(service.remove('bad-id', 'tenant-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.remove('bad-id', 'tenant-1', TENANT_WIDE),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -344,7 +368,7 @@ describe('GuardiansService', () => {
         ...linkDto,
       });
 
-      const result = await service.linkToStudent(linkDto as any);
+      const result = await service.linkToStudent(linkDto as any, TENANT_WIDE);
 
       expect(result.id).toBe('link-1');
       // R73 #15: the student guard must exclude soft-deleted students.
@@ -356,6 +380,7 @@ describe('GuardiansService', () => {
           tenant_id: 'tenant-1',
           deleted_at: null,
         }),
+        select: { id: true },
       });
       expect(mockPrismaService.student_guardians.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -379,13 +404,14 @@ describe('GuardiansService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       };
 
-      await expect(service.linkToStudent(linkDto as any)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.linkToStudent(linkDto as any, TENANT_WIDE),
+      ).rejects.toThrow(NotFoundException);
       expect(
         (mockPrismaService as any).students.findFirst,
       ).toHaveBeenCalledWith({
         where: expect.objectContaining({ deleted_at: null }),
+        select: { id: true },
       });
       expect(mockPrismaService.student_guardians.create).not.toHaveBeenCalled();
     });
@@ -393,9 +419,12 @@ describe('GuardiansService', () => {
     it('should throw NotFoundException when guardian does not exist', async () => {
       mockPrismaService.guardians.findFirst.mockResolvedValue(null);
 
-      await expect(service.linkToStudent(linkDto as any)).rejects.toThrow(
-        NotFoundException,
-      );
+      (mockPrismaService as any).students = {
+        findFirst: jest.fn().mockResolvedValue({ id: 's-1' }),
+      };
+      await expect(
+        service.linkToStudent(linkDto as any, TENANT_WIDE),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw NotFoundException when student does not exist', async () => {
@@ -410,9 +439,9 @@ describe('GuardiansService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
       };
 
-      await expect(service.linkToStudent(linkDto as any)).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.linkToStudent(linkDto as any, TENANT_WIDE),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException when link already exists', async () => {
@@ -433,9 +462,9 @@ describe('GuardiansService', () => {
         .mockResolvedValue({ id: 'existing-link' });
 
       const { BadRequestException } = require('@nestjs/common');
-      await expect(service.linkToStudent(linkDto as any)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(
+        service.linkToStudent(linkDto as any, TENANT_WIDE),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should unset other primary contacts when is_primary_contact is true', async () => {
@@ -463,13 +492,14 @@ describe('GuardiansService', () => {
         ...primaryDto,
       });
 
-      await service.linkToStudent(primaryDto as any);
+      await service.linkToStudent(primaryDto as any, TENANT_WIDE);
 
       expect(
         (mockPrismaService.student_guardians as any).updateMany,
       ).toHaveBeenCalledWith({
         where: {
           student_id: 's-1',
+          tenant_id: 'tenant-1',
           is_primary_contact: true,
         },
         data: { is_primary_contact: false },
@@ -499,9 +529,9 @@ describe('GuardiansService', () => {
         .fn()
         .mockRejectedValue(new Error('FK violation'));
 
-      await expect(service.linkToStudent(primaryDto as any)).rejects.toThrow(
-        'FK violation',
-      );
+      await expect(
+        service.linkToStudent(primaryDto as any, TENANT_WIDE),
+      ).rejects.toThrow('FK violation');
 
       // Both writes ran inside the single $transaction callback so the demote
       // is rolled back rather than committed standalone.
@@ -530,7 +560,12 @@ describe('GuardiansService', () => {
         .fn()
         .mockResolvedValue({ count: 1 });
 
-      const result = await service.unlinkFromStudent('s-1', 'g-1', 'tenant-1');
+      const result = await service.unlinkFromStudent(
+        's-1',
+        'g-1',
+        'tenant-1',
+        TENANT_WIDE,
+      );
 
       expect(result.count).toBe(1);
       expect(
@@ -546,7 +581,7 @@ describe('GuardiansService', () => {
         .mockResolvedValue(null);
 
       await expect(
-        service.unlinkFromStudent('s-1', 'g-bad', 'tenant-1'),
+        service.unlinkFromStudent('s-1', 'g-bad', 'tenant-1', TENANT_WIDE),
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -556,7 +591,7 @@ describe('GuardiansService', () => {
         .mockResolvedValue(null);
 
       await expect(
-        service.unlinkFromStudent('s-1', 'g-bad', 'tenant-1'),
+        service.unlinkFromStudent('s-1', 'g-bad', 'tenant-1', TENANT_WIDE),
       ).rejects.toThrow('Link between student and guardian not found');
     });
   });
@@ -571,7 +606,11 @@ describe('GuardiansService', () => {
         id: 'g-1',
         phone_primary: '+254711',
       });
-      const result = await service.findByPhone('+254711', 'tenant-1');
+      const result = await service.findByPhone(
+        '+254711',
+        'tenant-1',
+        TENANT_WIDE,
+      );
       expect(mockPrismaService.guardians.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { phone_primary: '+254711', tenant_id: 'tenant-1' },
@@ -582,13 +621,17 @@ describe('GuardiansService', () => {
 
     it('should return null when no guardian matches', async () => {
       mockPrismaService.guardians.findFirst.mockResolvedValue(null);
-      const result = await service.findByPhone('+000000', 'tenant-1');
+      const result = await service.findByPhone(
+        '+000000',
+        'tenant-1',
+        TENANT_WIDE,
+      );
       expect(result).toBeNull();
     });
 
     it('R76 #7: projects only safe fields — excludes national_id/occupation/employer/work_phone', async () => {
       mockPrismaService.guardians.findFirst.mockResolvedValue(null);
-      await service.findByPhone('+254711', 'tenant-1');
+      await service.findByPhone('+254711', 'tenant-1', TENANT_WIDE);
 
       const callArg = mockPrismaService.guardians.findFirst.mock.calls[0][0];
       expect(callArg.select).toBeDefined();
@@ -602,14 +645,25 @@ describe('GuardiansService', () => {
 
   describe('findByStudentId', () => {
     it('should return guardians for a student', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        organization_id: 'org-1',
+      });
       mockPrismaService.guardians.findMany.mockResolvedValue([{ id: 'g-1' }]);
-      const result = await service.findByStudentId('s-1', 'tenant-1');
+      const result = await service.findByStudentId(
+        's-1',
+        'tenant-1',
+        'admin-1',
+        ADMIN_ROWS,
+      );
       expect(result).toHaveLength(1);
     });
 
     it('R76 #7: projects only safe fields — excludes national_id/occupation/employer/work_phone', async () => {
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        organization_id: 'org-1',
+      });
       mockPrismaService.guardians.findMany.mockResolvedValue([]);
-      await service.findByStudentId('s-1', 'tenant-1');
+      await service.findByStudentId('s-1', 'tenant-1', 'admin-1', ADMIN_ROWS);
 
       const callArg = mockPrismaService.guardians.findMany.mock.calls[0][0];
       expect(callArg.include).toBeUndefined();
@@ -621,6 +675,7 @@ describe('GuardiansService', () => {
       // The student-link filter is preserved inside the nested select.
       expect(callArg.select.student_guardians.where).toEqual({
         student_id: 's-1',
+        tenant_id: 'tenant-1',
       });
     });
   });
@@ -637,9 +692,14 @@ describe('GuardiansService', () => {
         .fn()
         .mockResolvedValue({ id: 'link-1' });
 
-      await service.updateStudentGuardianLink('link-1', 'tenant-1', {
-        relationship: 'Father',
-      } as any);
+      await service.updateStudentGuardianLink(
+        'link-1',
+        'tenant-1',
+        {
+          relationship: 'Father',
+        } as any,
+        TENANT_WIDE,
+      );
       expect(mockPrismaService.student_guardians.update).toHaveBeenCalledWith(
         expect.objectContaining({ where: { id: 'link-1' } }),
       );
@@ -650,7 +710,12 @@ describe('GuardiansService', () => {
         .fn()
         .mockResolvedValue(null);
       await expect(
-        service.updateStudentGuardianLink('bad-link', 'tenant-1', {}),
+        service.updateStudentGuardianLink(
+          'bad-link',
+          'tenant-1',
+          {},
+          TENANT_WIDE,
+        ),
       ).rejects.toThrow('Guardian-student link not found');
     });
 
@@ -668,9 +733,14 @@ describe('GuardiansService', () => {
         .fn()
         .mockResolvedValue({ id: 'link-1' });
 
-      await service.updateStudentGuardianLink('link-1', 'tenant-1', {
-        is_primary_contact: true,
-      } as any);
+      await service.updateStudentGuardianLink(
+        'link-1',
+        'tenant-1',
+        {
+          is_primary_contact: true,
+        } as any,
+        TENANT_WIDE,
+      );
 
       // R9-14: demote + update run inside one $transaction.
       expect(mockPrismaService.$transaction).toHaveBeenCalled();
@@ -691,12 +761,15 @@ describe('GuardiansService', () => {
     it('should throw', async () => {
       jest.spyOn(service, 'findOne').mockResolvedValue(null);
       await expect(
-        service.linkToStudent({
-          guardian_id: 'g1',
-          student_id: 's1',
-          tenant_id: 't1',
-          relationship: 'parent',
-        }),
+        service.linkToStudent(
+          {
+            guardian_id: 'g1',
+            student_id: 's1',
+            tenant_id: 't1',
+            relationship: 'parent',
+          },
+          TENANT_WIDE,
+        ),
       ).rejects.toThrow();
     });
   });
@@ -706,14 +779,18 @@ describe('GuardiansService', () => {
       const rows = [{ id: 'sg-1', students: { id: 's-1' } }];
       mockPrismaService.student_guardians.findMany.mockResolvedValue(rows);
 
-      const result = await service.findStudentsByGuardian('g-1', 't-1');
+      const result = await service.findStudentsByGuardian(
+        'g-1',
+        't-1',
+        TENANT_WIDE,
+      );
 
       expect(mockPrismaService.student_guardians.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
             guardian_id: 'g-1',
             tenant_id: 't-1',
-            students: { deleted_at: null },
+            students: { tenant_id: 't-1', deleted_at: null },
           },
         }),
       );
@@ -738,7 +815,7 @@ describe('GuardiansService', () => {
         count: 1,
       });
 
-      const result = await service.deleteLinkById('link-1', 't-1');
+      const result = await service.deleteLinkById('link-1', 't-1', TENANT_WIDE);
 
       expect(
         mockPrismaService.student_guardians.deleteMany,
@@ -748,9 +825,9 @@ describe('GuardiansService', () => {
 
     it('throws NotFound when the link is absent or cross-tenant', async () => {
       mockPrismaService.student_guardians.findFirst.mockResolvedValue(null);
-      await expect(service.deleteLinkById('link-1', 't-1')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.deleteLinkById('link-1', 't-1', TENANT_WIDE),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 });

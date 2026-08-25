@@ -10,10 +10,10 @@ import {
   Req,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
-import { Request } from 'express';
 import { HodService } from './hod.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
+import type { HodCaller } from './hod-headship';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateDelegationDto } from './dto/create-delegation.dto';
 import { VerifyGradesDto } from './dto/verify-grades.dto';
@@ -28,12 +28,12 @@ export class HodDelegationsController {
   @Get('department/:id/delegations')
   @ApiOperation({ summary: 'List all delegations' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
-  findDelegations(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  findDelegations(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: RoleScopedRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.hodService.findDelegations(id, tenantId, {
-      userId: req.user?.sub ?? '',
-      roles: req.userRoles,
-    });
+    return this.hodService.findDelegations(id, tenantId, this.caller(req));
   }
 
   @Get('department/:id/delegations/active')
@@ -41,13 +41,14 @@ export class HodDelegationsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   findActiveDelegations(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.hodService.findActiveDelegations(id, tenantId, {
-      userId: req.user?.sub ?? '',
-      roles: req.userRoles,
-    });
+    return this.hodService.findActiveDelegations(
+      id,
+      tenantId,
+      this.caller(req),
+    );
   }
 
   @Post('department/:id/delegations')
@@ -56,7 +57,7 @@ export class HodDelegationsController {
   createDelegation(
     @Param('id', ParseUUIDPipe) departmentId: string,
     @Body() dto: CreateDelegationDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     const delegatorId = req.user?.sub ?? '';
@@ -73,7 +74,7 @@ export class HodDelegationsController {
         reason: dto.reason,
         is_active: true,
       },
-      { userId: delegatorId, roles: req.userRoles },
+      this.caller(req),
     );
   }
 
@@ -82,13 +83,10 @@ export class HodDelegationsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
   revokeDelegation(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.hodService.revokeDelegation(id, tenantId, {
-      userId: req.user?.sub ?? '',
-      roles: req.userRoles,
-    });
+    return this.hodService.revokeDelegation(id, tenantId, this.caller(req));
   }
 
   @Get('department/:id/grades/pending')
@@ -96,26 +94,42 @@ export class HodDelegationsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
   findPendingGrades(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.hodService.findPendingGrades(id, tenantId, {
-      userId: req.user?.sub ?? '',
-      roles: req.userRoles,
-    });
+    return this.hodService.findPendingGrades(id, tenantId, this.caller(req));
   }
 
   @Post('grades/verify')
   @ApiOperation({ summary: 'Verify grades' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD, UserRole.TEACHER)
-  verifyGrades(@Body() dto: VerifyGradesDto, @Req() req: Request) {
+  verifyGrades(@Body() dto: VerifyGradesDto, @Req() req: RoleScopedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
     const verifierId = req.user?.sub ?? '';
-    return this.hodService.verifyGrades(
-      dto.gradeIds,
-      verifierId,
-      tenantId,
-      req.userRoles,
-    );
+    return req.authorizedRoleRows === undefined
+      ? this.hodService.verifyGrades(
+          dto.gradeIds,
+          verifierId,
+          tenantId,
+          req.userRoles,
+        )
+      : this.hodService.verifyGrades(
+          dto.gradeIds,
+          verifierId,
+          tenantId,
+          req.userRoles,
+          req.authorizedRoleRows,
+        );
+  }
+
+  private caller(req: RoleScopedRequest): HodCaller {
+    const caller: HodCaller = {
+      userId: req.user?.sub ?? '',
+      roles: req.userRoles,
+    };
+    if (req.authorizedRoleRows !== undefined) {
+      caller.roleRows = req.authorizedRoleRows;
+    }
+    return caller;
   }
 }

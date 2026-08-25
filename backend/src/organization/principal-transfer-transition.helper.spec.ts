@@ -90,7 +90,12 @@ describe('principal-transfer-transition.helper', () => {
       // The compare-and-set is scoped to the caller's tenant AND the source
       // state, so a cross-tenant id can never flip somebody else's request.
       expect(tx.principal_transfer_requests.updateMany).toHaveBeenCalledWith({
-        where: { id: 'transfer-1', tenant_id: tenantId, status: 'pending' },
+        where: {
+          id: 'transfer-1',
+          tenant_id: tenantId,
+          from_principal_id: 'from-user',
+          status: 'pending',
+        },
         data: expect.objectContaining({
           status: 'rejected',
           approved_by: 'reviewer-1',

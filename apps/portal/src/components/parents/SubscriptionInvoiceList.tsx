@@ -11,6 +11,7 @@ import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { formatSubscriptionMoney } from "@/lib/subscription-currency";
+import { compareExactMoney } from "@/lib/exact-money";
 
 type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
 
@@ -81,7 +82,7 @@ export function SubscriptionInvoiceList({ invoices }: { invoices: CurrencyBillin
                     <TableCell>
                       <div>
                         <Box sx={{ fontWeight: 500 }}>{formatSubscriptionMoney(invoice.total_amount, invoice.currency)}</Box>
-                        {invoice.paid_amount > 0 && (
+                        {compareExactMoney(invoice.paid_amount, "0.00") === 1 && (
                           <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                             Paid: {formatSubscriptionMoney(invoice.paid_amount, invoice.currency)}
                           </Box>

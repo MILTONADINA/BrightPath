@@ -56,7 +56,7 @@ export class MaintenanceRequestsController {
   )
   @ApiOperation({ summary: 'List maintenance requests (most recent first)' })
   list(@Req() req: AuthenticatedRequest, @Query() query: ListRequestsQueryDto) {
-    return this.service.list(req.user.sub, query.limit ?? 30);
+    return this.service.list(req.user.sub, query);
   }
 
   @Get('requests/:id')

@@ -26,6 +26,7 @@ interface Transaction {
   student?: { profile?: { full_name?: string }; admission_number?: string };
   book?: { title?: string };
   library_books?: { title?: string };
+  borrower?: { name: string; identifier: string } | null;
 }
 
 function getStatusColor(status: string) {
@@ -108,10 +109,10 @@ export function RecentBookIssuesTable({
                 <TableCell>
                   <div>
                     <Box component="p" sx={{ fontWeight: 500 }}>
-                      {transaction.student?.profile?.full_name || 'Unknown'}
+                      {transaction.borrower?.name || transaction.student?.profile?.full_name || 'Identity unavailable'}
                     </Box>
                     <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                      {transaction.student?.admission_number || '-'}
+                      {transaction.borrower?.identifier || transaction.student?.admission_number || '—'}
                     </Box>
                   </div>
                 </TableCell>

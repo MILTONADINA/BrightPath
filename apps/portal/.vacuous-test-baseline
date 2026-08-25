@@ -9,4 +9,4 @@
 # ratchet walking DOWN with no change in what the suite proves.
 # 1532 is the honest count. Drive it down by giving those bodies an assertion
 # that can fail (a queried element, a rendered string), never by re-baselining.
-1510
+1493

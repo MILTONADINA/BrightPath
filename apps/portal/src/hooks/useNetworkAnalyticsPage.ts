@@ -11,7 +11,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
-import { format } from "date-fns";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 import { toast } from "sonner";
 import { prodConsole } from "@/lib/production-logger";
 import {
@@ -29,9 +30,11 @@ export type { SchoolComparisonData, AggregatedReportData, SharedResourceData };
 
 export function useNetworkAnalyticsPage() {
   const { user } = useAuth();
+  const { locale } = useTenantConfig();
+  const today = tenantToday(locale.timezone);
   const [dateRange, setDateRange] = useState({
-    start: format(new Date(new Date().getFullYear(), 0, 1), "yyyy-MM-dd"),
-    end: format(new Date(), "yyyy-MM-dd"),
+    start: `${today.slice(0, 4)}-01-01`,
+    end: today,
   });
 
   // Get organization context

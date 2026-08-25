@@ -8,8 +8,8 @@ export interface StudentInvoice {
   invoice_number: string;
   /** ISO-4217 unit of this row (`invoices.currency`). */
   currency?: string | null;
-  total_amount: number;
-  paid_amount: number;
+  total_amount: string;
+  paid_amount: string;
   status: string;
   due_date: string;
   created_at: string;

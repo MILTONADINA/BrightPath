@@ -11,10 +11,13 @@ import {
   findRecentBroadcast,
   type BroadcastClaimKey,
 } from './communication-broadcast-claim.helper';
+import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 
 interface BroadcastInput {
   tenant_id: string;
   sender_id: string;
+  /** Route capabilities used to derive the sender's authorizing role row. */
+  capability_roles: readonly string[];
   message: string;
   recipient_type: string;
   filter_ids?: string[];
@@ -44,6 +47,18 @@ export class CommunicationBroadcastDispatchService {
   async dispatch(data: BroadcastInput) {
     const tenantId = data.tenant_id;
     if (!tenantId) return { id: null, status: 'failed', recipientCount: 0 };
+    const organizationId = data.capability_roles?.length
+      ? await resolveActorCapabilityOrganizationId(
+          this.prisma,
+          tenantId,
+          data.sender_id,
+          data.capability_roles,
+        )
+      : null;
+    // An omitted/ambiguous school must never fall back to tenant-wide fan-out.
+    if (!organizationId) {
+      return { id: null, status: 'failed', recipientCount: 0 };
+    }
 
     // Idempotency: a double-click would otherwise re-fan-out to the whole tenant
     // audience and write a 2nd log row. Dedup BEFORE resolving the
@@ -55,6 +70,7 @@ export class CommunicationBroadcastDispatchService {
     // suppress a staff broadcast sent right after an identical-text parent one.
     const key: BroadcastClaimKey = {
       tenantId,
+      organizationId,
       broadcastType: data.recipient_type || 'all',
       audience: audienceKey(
         data.recipient_type || 'all',
@@ -75,6 +91,7 @@ export class CommunicationBroadcastDispatchService {
     const recipientIds = await resolveBroadcastRecipients(
       this.prisma,
       tenantId,
+      organizationId,
       data.recipient_type,
       data.filter_ids ?? [],
     );

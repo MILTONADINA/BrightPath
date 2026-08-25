@@ -117,6 +117,19 @@ describe('useCommunicationDialog — parent recipients', () => {
     expect(options.onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  it('reuses one draft idempotency key across repeated submissions of the open dialog', async () => {
+    const { result } = renderHook(() => useCommunicationDialog(options));
+    act(() => result.current.handleSelectAll('parents'));
+    await act(async () => {
+      await result.current.handleSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+      await result.current.handleSubmit({ preventDefault: vi.fn() } as unknown as React.FormEvent);
+    });
+    const firstKey = createMutateAsync.mock.calls[0][0].idempotencyKey;
+    const secondKey = createMutateAsync.mock.calls[1][0].idempotencyKey;
+    expect(firstKey).toEqual(expect.any(String));
+    expect(secondKey).toBe(firstKey);
+  });
+
   it('does not send or close if recipient attachment fails', async () => {
     addMutateAsync.mockRejectedValueOnce(new Error('recipient write failed'));
     const { result } = renderHook(() => useCommunicationDialog(options));

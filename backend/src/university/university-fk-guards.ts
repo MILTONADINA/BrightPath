@@ -17,12 +17,14 @@ export async function assertDeanInTenant(
   prisma: PrismaService,
   tenantId: string,
   deanId?: string | null,
+  organizationId?: string,
 ): Promise<void> {
   if (!deanId) return;
   const dean = await prisma.staff.findFirst({
     where: {
       id: deanId,
       tenant_id: tenantId,
+      ...(organizationId ? { organization_id: organizationId } : {}),
       deleted_at: null,
       employment_status: { in: ['active', 'probation', 'on_leave'] },
     },
@@ -44,9 +46,10 @@ export async function assertDeanInTenant(
  * Used by UniversityChairSectionsService (updateSection) — the sole
  * instructor_id write path — so the guard lives next to assertDeanInTenant.
  */
-export async function assertInstructorInTenant(
+export async function assertInstructorInOrganization(
   prisma: PrismaService,
   tenantId: string,
+  organizationId: string,
   instructorId?: string | null,
 ): Promise<void> {
   if (!instructorId) return;
@@ -54,6 +57,7 @@ export async function assertInstructorInTenant(
     where: {
       user_id: instructorId,
       tenant_id: tenantId,
+      organization_id: organizationId,
       deleted_at: null,
       employment_status: { in: ['active', 'probation', 'on_leave'] },
     },
@@ -64,6 +68,7 @@ export async function assertInstructorInTenant(
     where: {
       user_id: instructorId,
       tenant_id: tenantId,
+      OR: [{ organization_id: organizationId }, { organization_id: null }],
       role: {
         in: [
           'teacher',

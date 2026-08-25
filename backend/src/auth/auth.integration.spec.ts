@@ -77,6 +77,31 @@ function signTestToken(
   );
 }
 
+function rawSqlText(call: unknown[]): string {
+  const first = call[0] as
+    { strings?: readonly string[] } | readonly string[] | undefined;
+  if (first && 'strings' in first && Array.isArray(first.strings)) {
+    return first.strings.join(' ');
+  }
+  return Array.isArray(first) ? first.join(' ') : String(first ?? '');
+}
+
+function rawSqlValues(call: unknown[]): unknown[] {
+  const first = call[0] as { values?: readonly unknown[] } | undefined;
+  return first && Array.isArray(first.values)
+    ? [...first.values]
+    : call.slice(1);
+}
+
+function reauthPersistenceCalls(executeRaw: jest.Mock): unknown[][] {
+  return executeRaw.mock.calls.filter((call: unknown[]) => {
+    const sql = rawSqlText(call);
+    return (
+      sql.includes('session_reauth_proofs') || sql.includes('last_reauth_at')
+    );
+  });
+}
+
 // ── Factory to build an app instance with configurable throttle limits ─────
 
 async function buildApp(
@@ -356,7 +381,10 @@ describe('Auth flow integration (contract tests)', () => {
           message: 'Fresh password re-authentication proof required',
         },
       });
-      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+      // SupabaseStrategy records the authenticated device under a per-session
+      // advisory lock before the controller runs. That serialization call is
+      // not a re-auth proof write.
+      expect(reauthPersistenceCalls(mockPrisma.$executeRaw)).toEqual([]);
     });
 
     it('accepts a recent provider-signed password AMR and records its timestamp [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
@@ -377,14 +405,15 @@ describe('Auth flow integration (contract tests)', () => {
         success: true,
         message: 'Re-authentication recorded',
       });
-      expect(mockPrisma.$executeRaw.mock.calls[0]).toContain(
-        'reauth-signed-valid-user',
+      const claim = mockPrisma.$executeRaw.mock.calls.find((call: unknown[]) =>
+        rawSqlText(call).includes('session_reauth_proofs'),
       );
-      expect(mockPrisma.$executeRaw.mock.calls[0]).toContain('tenant-001');
-      expect(mockPrisma.$executeRaw.mock.calls[0]).not.toContain(
-        'ignored-signed-path-user',
-      );
-      expect(mockPrisma.$executeRaw.mock.calls[0]).toContainEqual(
+      expect(claim).toBeDefined();
+      if (!claim) throw new Error('re-auth claim SQL was not executed');
+      expect(rawSqlValues(claim)).toContain('reauth-signed-valid-user');
+      expect(rawSqlValues(claim)).toContain('tenant-001');
+      expect(rawSqlValues(claim)).not.toContain('ignored-signed-path-user');
+      expect(rawSqlValues(claim)).toContainEqual(
         new Date(authenticatedAt * 1000),
       );
     });
@@ -407,7 +436,7 @@ describe('Auth flow integration (contract tests)', () => {
         success: false,
         error: { message: 'Re-authentication proof is stale' },
       });
-      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+      expect(reauthPersistenceCalls(mockPrisma.$executeRaw)).toEqual([]);
     });
 
     it('rejects replay of the same signed password event [PENDING MIGRATION — NOT DEPLOYED: session_reauth_proofs]', async () => {
@@ -425,9 +454,7 @@ describe('Auth flow integration (contract tests)', () => {
       // catch. Drive the mock off the statement instead of call order.
       let proofClaimed = false;
       mockPrisma.$executeRaw.mockImplementation((...args: unknown[]) => {
-        const sql = Array.isArray(args[0])
-          ? (args[0] as string[]).join('')
-          : String(args[0]);
+        const sql = rawSqlText(args);
         if (!sql.includes('session_reauth_proofs')) return Promise.resolve(1);
         if (proofClaimed) return Promise.resolve(0); // nonce already spent
         proofClaimed = true;
@@ -453,9 +480,19 @@ describe('Auth flow integration (contract tests)', () => {
         success: false,
         error: { message: 'Re-authentication proof already used' },
       });
-      // 2 for the accepted step-up (claim + audit), 1 for the refused replay
-      // (the helper returns before the audit write).
-      expect(mockPrisma.$executeRaw).toHaveBeenCalledTimes(3);
+      // The two requests also acquire their device-session locks. Count only
+      // the re-auth persistence contract: two claims and one accepted audit.
+      const proofCalls = reauthPersistenceCalls(mockPrisma.$executeRaw);
+      expect(
+        proofCalls.filter((call) =>
+          rawSqlText(call).includes('session_reauth_proofs'),
+        ),
+      ).toHaveLength(2);
+      expect(
+        proofCalls.filter((call) =>
+          rawSqlText(call).includes('last_reauth_at'),
+        ),
+      ).toHaveLength(1);
     });
   });
 

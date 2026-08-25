@@ -12,8 +12,11 @@ describe('CommunicationExtendedMessagesService', () => {
     students: { findFirst: jest.Mock };
     guardians: { findFirst: jest.Mock };
     user_roles: { findMany: jest.Mock };
+    profiles: { findMany: jest.Mock };
     messages: { create: jest.Mock; findFirst: jest.Mock };
     message_recipients: { updateMany: jest.Mock };
+    $executeRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
   let notifications: { sendNotification: jest.Mock };
   let dispatch: { dispatch: jest.Mock };
@@ -32,6 +35,7 @@ describe('CommunicationExtendedMessagesService', () => {
           if (args?.where?.profile_id) return Promise.resolve(null);
           return Promise.resolve({
             id: 's-1',
+            organization_id: 'school-a',
             first_name: 'Ada',
             last_name: 'Lovelace',
           });
@@ -44,6 +48,15 @@ describe('CommunicationExtendedMessagesService', () => {
       user_roles: {
         findMany: jest.fn().mockResolvedValue([{ user_id: 'admin-1' }]),
       },
+      profiles: {
+        findMany: jest
+          .fn()
+          .mockImplementation((args) =>
+            Promise.resolve(
+              (args.where.id.in as string[]).map((id) => ({ id })),
+            ),
+          ),
+      },
       messages: {
         create: jest.fn().mockResolvedValue({ id: 'msg-1' }),
         findFirst: jest.fn().mockResolvedValue(null),
@@ -51,7 +64,12 @@ describe('CommunicationExtendedMessagesService', () => {
       message_recipients: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      $executeRaw: jest.fn().mockResolvedValue(1),
+      $transaction: jest.fn(),
     };
+    prisma.$transaction.mockImplementation(
+      (run: (tx: typeof prisma) => Promise<unknown>) => run(prisma),
+    );
     notifications = {
       sendNotification: jest.fn().mockResolvedValue(undefined),
     };
@@ -111,7 +129,11 @@ describe('CommunicationExtendedMessagesService', () => {
         ['principal'],
       );
       expect(dispatch.dispatch).toHaveBeenCalledWith(
-        expect.objectContaining({ recipient_type: 'all', tenant_id: 't-1' }),
+        expect.objectContaining({
+          recipient_type: 'all',
+          tenant_id: 't-1',
+          capability_roles: expect.arrayContaining(['admin', 'teacher']),
+        }),
       );
     });
 
@@ -345,8 +367,34 @@ describe('CommunicationExtendedMessagesService', () => {
       const createArg = prisma.messages.create.mock.calls[0][0];
       expect(createArg.data.tenant_id).toBe('t-1');
       expect(createArg.data.sender_id).toBe('parent-1');
+      expect(prisma.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 't-1',
+            OR: [{ organization_id: 'school-a' }, { organization_id: null }],
+          }),
+        }),
+      );
+      expect(prisma.profiles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 't-1',
+            organization_id: 'school-a',
+          }),
+        }),
+      );
       expect(notifications.sendNotification).toHaveBeenCalledTimes(1);
       expect(res).toEqual({ success: true, messageId: 'msg-1' });
+      expect(prisma.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+        expect.objectContaining({ isolationLevel: 'Serializable' }),
+      );
+      expect(prisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.messages.findFirst.mock.invocationCallOrder[0],
+      );
+      expect(
+        prisma.messages.findFirst.mock.invocationCallOrder[0],
+      ).toBeLessThan(prisma.messages.create.mock.invocationCallOrder[0]);
     });
 
     it('idempotency: a recent duplicate returns the existing message (no create or push)', async () => {

@@ -2,7 +2,7 @@
  * Tests for pricing constants
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, expectTypeOf } from 'vitest';
 import {
   STANDALONE_BASE_PRICES,
   GROUP_BASE_PRICES,
@@ -315,24 +315,20 @@ describe('PRICING_VALIDATION', () => {
 
 describe('PlanType type', () => {
   it('standalone is a valid PlanType', () => {
-    const planType: PlanType = 'standalone';
-    expect(planType).toBe('standalone');
+    expectTypeOf('standalone' as const).toMatchTypeOf<PlanType>();
   });
 
   it('group is a valid PlanType', () => {
-    const planType: PlanType = 'group';
-    expect(planType).toBe('group');
+    expectTypeOf('group' as const).toMatchTypeOf<PlanType>();
   });
 });
 
 describe('PlanTier type', () => {
   it('basic is a valid PlanTier', () => {
-    const tier: PlanTier = 'basic';
-    expect(tier).toBe('basic');
+    expectTypeOf('basic' as const).toMatchTypeOf<PlanTier>();
   });
 
   it('enterprise is a valid PlanTier', () => {
-    const tier: PlanTier = 'enterprise';
-    expect(tier).toBe('enterprise');
+    expectTypeOf('enterprise' as const).toMatchTypeOf<PlanTier>();
   });
 });

@@ -1,9 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STAFF_IDENTITY_SELECT } from './staff-identity-select';
 import { timetableTimeToDate } from './timetable-time-coerce';
 import { SUBJECT_APPLIED_SELECT } from '../common/applied-schema-selects';
+import { MISSING_TIMETABLE_ACTOR } from './timetable-organization-scope.helper';
+import {
+  assignTimetableTeacher,
+  TimetableTeacherAssignmentInput,
+} from './timetable-teacher-assignment.helper';
 const STANDARD_SLOTS = [
   { periodNumber: 1, start: '08:00', end: '08:40', name: 'Period 1' },
   { periodNumber: 2, start: '08:40', end: '09:20', name: 'Period 2' },
@@ -150,49 +155,10 @@ export class TimetableSchedulesService {
 
   async assignTeacher(
     tenantId: string,
-    data: {
-      userId: string;
-      subjectId: string;
-      classId: string;
-      timetableId?: string;
-    },
+    data: TimetableTeacherAssignmentInput,
     _activeTimetableId: string | null,
+    actorUserId = MISSING_TIMETABLE_ACTOR,
   ) {
-    // Verify teacher/class-section/subject belong to the caller's tenant — the
-    // upsert key is a GLOBAL @@unique + Prisma bypasses RLS (cross-tenant guard).
-    const [staff, classSection, subject] = await Promise.all([
-      this.prisma.staff.findFirst({
-        where: { user_id: data.userId, tenant_id: tenantId },
-        select: { id: true },
-      }),
-      this.prisma.class_sections.findFirst({
-        where: { id: data.classId, tenant_id: tenantId },
-        select: { id: true },
-      }),
-      this.prisma.subjects.findFirst({
-        where: { id: data.subjectId, tenant_id: tenantId },
-        select: { id: true },
-      }),
-    ]);
-    if (!staff) throw new NotFoundException('Staff profile not found');
-    if (!classSection) throw new NotFoundException('Class section not found');
-    if (!subject) throw new NotFoundException('Subject not found');
-
-    // Persist in class_subjects (upsert on unique class+subject), not a junk row.
-    return this.prisma.class_subjects.upsert({
-      where: {
-        class_section_id_subject_id: {
-          class_section_id: data.classId,
-          subject_id: data.subjectId,
-        },
-      },
-      update: { teacher_id: data.userId },
-      create: {
-        tenant_id: tenantId,
-        class_section_id: data.classId,
-        subject_id: data.subjectId,
-        teacher_id: data.userId,
-      },
-    });
+    return assignTimetableTeacher(this.prisma, tenantId, data, actorUserId);
   }
 }

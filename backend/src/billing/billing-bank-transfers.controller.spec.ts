@@ -32,16 +32,16 @@ describe('BillingBankTransfersController', () => {
 
   it('list delegates with the caller sub and status filter', () => {
     svc.list.mockReturnValue([{ id: 'r1' }]);
-    expect(controller.list(req, { status: 'instructions_sent' })).toEqual([
-      { id: 'r1' },
-    ]);
-    expect(svc.list).toHaveBeenCalledWith('u1', 'instructions_sent');
+    const query = { status: 'pending', limit: 25 };
+    expect(controller.list(req, query)).toEqual([{ id: 'r1' }]);
+    expect(svc.list).toHaveBeenCalledWith('u1', query);
   });
 
   it('list passes undefined status when omitted', () => {
     svc.list.mockReturnValue([]);
-    controller.list(req, {});
-    expect(svc.list).toHaveBeenCalledWith('u1', undefined);
+    const query = {} as any;
+    controller.list(req, query);
+    expect(svc.list).toHaveBeenCalledWith('u1', query);
   });
 
   it('review delegates a valid verify action', () => {

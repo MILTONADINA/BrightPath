@@ -65,6 +65,45 @@ describe('statement students — school scope', () => {
         organization_id: 'school-a',
       },
     });
+    expect(
+      prisma.students.findMany.mock.calls[0][0].select.profiles.select,
+    ).toEqual({ full_name: true, email: true });
+  });
+
+  it('INV-CONTRACT-008 emits the selected school without reading profiles.school_id', async () => {
+    const prisma = makePrisma({
+      tenant_id: 't1',
+      organization_id: 'school-a',
+    });
+    prisma.students.findMany.mockResolvedValue([
+      {
+        id: 'student-a',
+        admission_number: 'A-1',
+        first_name: 'Ada',
+        last_name: 'Mensah',
+        created_at: new Date('2026-01-01T00:00:00Z'),
+        profiles: { full_name: 'Ada Mensah', email: 'ada@example.test' },
+      },
+    ]);
+    prisma.students.count.mockResolvedValue(1);
+
+    const result = await listStatementStudentsScoped(
+      prisma as never,
+      'bursar-a',
+      { requestedSchoolId: 'school-a' },
+    );
+
+    expect(result.data[0].profiles).toEqual({
+      full_name: 'Ada Mensah',
+      email: 'ada@example.test',
+      school_id: 'school-a',
+    });
+    expect(
+      prisma.students.findMany.mock.calls[0][0].select.profiles.select,
+    ).not.toHaveProperty('school_id');
+    expect(
+      prisma.profiles.findUnique.mock.calls[0][0].select,
+    ).not.toHaveProperty('school_id');
   });
 
   it('refuses a school the caller holds no authority in', async () => {

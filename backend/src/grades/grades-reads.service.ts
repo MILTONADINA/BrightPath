@@ -10,6 +10,11 @@ import {
   StudentGradesPageQuery,
 } from './grades-student-pagination.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
+import {
+  assertStudentGradeAccess,
+  gradeReadScopeWhere,
+  type GradeReadCaller,
+} from './grades-read-authorization.helper';
 
 export interface GradesReadFilters {
   studentId?: string;
@@ -31,11 +36,25 @@ export interface GradesReadFilters {
 export class GradesReadsService {
   constructor(private prisma: PrismaService) {}
 
-  async findAll(tenantId: string, filters?: GradesReadFilters) {
+  async findAll(
+    tenantId: string,
+    filters?: GradesReadFilters,
+    caller?: GradeReadCaller,
+  ) {
     const page = filters?.page ?? 1;
     const limit = filters?.limit ?? 25;
+    if (caller && filters?.studentId) {
+      await assertStudentGradeAccess(
+        this.prisma,
+        tenantId,
+        filters.studentId,
+        caller,
+      );
+    }
     const where: Prisma.gradesWhereInput = {
-      tenant_id: tenantId,
+      ...(caller
+        ? await gradeReadScopeWhere(this.prisma, tenantId, caller)
+        : { tenant_id: tenantId }),
       deleted_at: null,
       // R64: exclude grades whose STUDENT was soft-deleted. Student soft-delete
       // cascades to enrollments, NOT grades, so a withdrawn student's grade rows
@@ -87,7 +106,11 @@ export class GradesReadsService {
     termId?: string,
     learnerOnly = false,
     pagination: StudentGradesPageQuery = {},
+    caller?: GradeReadCaller,
   ) {
+    if (caller) {
+      await assertStudentGradeAccess(this.prisma, tenantId, studentId, caller);
+    }
     const where: Prisma.gradesWhereInput = {
       student_id: studentId,
       tenant_id: tenantId,
@@ -105,7 +128,11 @@ export class GradesReadsService {
     classId: string,
     subjectId: string,
     assessmentId: string,
+    caller?: GradeReadCaller,
   ) {
+    const callerWhere = caller
+      ? await gradeReadScopeWhere(this.prisma, tenantId, caller)
+      : { tenant_id: tenantId };
     // INV-TRUTH-004: these statistics claim cohort-wide count/extrema/pass rate,
     // so exhaust every keyset page instead of reducing a capped 500-row sample.
     const grades = await exhaustIdCursorPages((page) =>
@@ -113,7 +140,7 @@ export class GradesReadsService {
         // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
         where: {
           deleted_at: null,
-          tenant_id: tenantId,
+          ...callerWhere,
           class_section_id: classId,
           subject_id: subjectId,
           assessment_id: assessmentId,

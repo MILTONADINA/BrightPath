@@ -8,9 +8,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../time/tenant_clock.dart';
 import 'auth_compliance_requirement.dart';
+import 'auth_identity.dart';
 import 'auth_identity_contract.dart';
 import 'auth_identity_fallback.dart';
 import 'offline_identity_lease.dart';
+
+export 'auth_identity.dart';
 
 /// One-shot backend identity read.
 typedef IdentityGet = Future<dynamic> Function(String path);
@@ -18,61 +21,6 @@ typedef IdentityGet = Future<dynamic> Function(String path);
 typedef UtcNow = DateTime Function();
 
 DateTime _utcNow() => DateTime.now().toUtc();
-
-class AuthIdentity {
-  final List<String> roles;
-  final String? tenantId;
-  final String? tenantTimezone;
-  final bool isAvailable;
-  final AuthComplianceRequirement complianceRequirement;
-
-  const AuthIdentity({
-    required this.roles,
-    this.tenantId,
-    this.tenantTimezone,
-    this.isAvailable = true,
-    this.complianceRequirement = AuthComplianceRequirement.none,
-  });
-
-  static const empty = AuthIdentity(roles: <String>[]);
-  static const unavailable = AuthIdentity(
-    roles: <String>[],
-    isAvailable: false,
-  );
-}
-
-/// Unwrap the backend's standard envelope. The global interceptor wraps payloads
-/// key, so `/auth/roles` and `/users/me/profile` arrive enveloped. Tolerates a
-/// bare (un-enveloped) object for back-compat. Mirrors update_checker.dart.
-Map<String, dynamic> _unwrap(dynamic data) {
-  if (data is Map && data['data'] is Map) {
-    return Map<String, dynamic>.from(data['data'] as Map);
-  }
-  if (data is Map) return Map<String, dynamic>.from(data);
-  return const <String, dynamic>{};
-}
-
-/// Pure: extract the roles list from the `/auth/roles` response shape.
-List<String> parseRoles(dynamic data) {
-  final inner = _unwrap(data);
-  if (inner['roles'] is List) {
-    return (inner['roles'] as List).map((r) => r.toString()).toList();
-  }
-  return const <String>[];
-}
-
-/// Pure: extract the tenant id from the `/users/me/profile` response.
-String? parseTenantId(dynamic data) {
-  final raw = _unwrap(data)['tenant_id'];
-  return raw?.toString();
-}
-
-/// Extract the canonical IANA timezone from `/organization/config`.
-String? parseTenantTimezone(dynamic data) {
-  final raw = _unwrap(data)['timezone'];
-  final value = raw?.toString().trim();
-  return value == null || value.isEmpty ? null : value;
-}
 
 class AuthIdentityFetcher {
   final IdentityGet _get;
@@ -98,11 +46,12 @@ class AuthIdentityFetcher {
       liveAuthorityObserved = true;
       final profileData = await _get('/users/me/profile');
       final configData = await _get('/organization/config');
-      if (_unwrap(rolesData)['roles'] is! List ||
+      if (unwrapAuthIdentityPayload(rolesData)['roles'] is! List ||
           !hasIdentityObjectPayload(profileData)) {
         throw const FormatException('Invalid account identity response');
       }
       final tenantId = parseTenantId(profileData);
+      final organizationId = parseOrganizationId(profileData);
       final tenantTimezone = parseTenantTimezone(configData);
       if (tenantId != null && tenantTimezone == null) {
         throw const FormatException('Tenant timezone is unavailable');
@@ -112,6 +61,7 @@ class AuthIdentityFetcher {
         roles: parseRoles(rolesData),
         tenantId: tenantId,
         tenantTimezone: tenantTimezone,
+        organizationId: organizationId,
       );
       await _persist(identity);
       return identity;
@@ -158,6 +108,7 @@ class AuthIdentityFetcher {
             roles: identity.roles,
             tenantId: identity.tenantId,
             tenantTimezone: identity.tenantTimezone,
+            organizationId: identity.organizationId,
             now: _now(),
           ),
         ),
@@ -191,6 +142,7 @@ class AuthIdentityFetcher {
         roles: decision.roles,
         tenantId: decision.tenantId,
         tenantTimezone: decision.tenantTimezone,
+        organizationId: decision.organizationId,
       );
     } catch (error) {
       debugPrint('[Auth] Failed to read offline identity: $error');

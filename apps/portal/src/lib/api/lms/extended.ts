@@ -14,7 +14,7 @@ export interface CourseMaterialWithDetails extends CourseMaterial {
   courses?: { name: string; code: string } | null;
   classes?: { name: string } | null;
   profiles?: { full_name: string } | null;
-  category?: 'notes' | 'assignment' | 'past_paper' | 'reference' | 'other';
+  category?: CourseMaterial['material_type'];
   download_count?: number;
 }
 

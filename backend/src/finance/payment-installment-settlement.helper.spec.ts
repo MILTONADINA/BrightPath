@@ -33,7 +33,7 @@ describe('settlePaymentInstallment currency width', () => {
     },
     payments: { create: jest.fn() },
     invoices: { findFirst: jest.fn() },
-    payment_plans: { update: jest.fn() },
+    payment_plans: { updateMany: jest.fn() },
   };
 
   const prisma = {
@@ -71,7 +71,7 @@ describe('settlePaymentInstallment currency width', () => {
       status: 'paid',
     });
     tx.payment_installments.count.mockResolvedValue(0);
-    tx.payment_plans.update.mockResolvedValue({});
+    tx.payment_plans.updateMany.mockResolvedValue({ count: 1 });
     // Stand in for the VARCHAR(3) column: Postgres raises 22001 rather than
     // silently truncating, which is exactly what stranded the plan.
     tx.payments.create.mockImplementation(({ data }) => {
@@ -97,7 +97,7 @@ describe('settlePaymentInstallment currency width', () => {
     // installment and plan status are left inconsistent.
     expect(tx.payments.create).not.toHaveBeenCalled();
     expect(tx.payment_installments.update).not.toHaveBeenCalled();
-    expect(tx.payment_plans.update).not.toHaveBeenCalled();
+    expect(tx.payment_plans.updateMany).not.toHaveBeenCalled();
   });
 
   it('normalizes a padded, lower-case plan currency so the settlement still goes through', async () => {
@@ -158,6 +158,6 @@ describe('settlePaymentInstallment currency width', () => {
     );
 
     expect(tx.payments.create).not.toHaveBeenCalled();
-    expect(tx.payment_plans.update).toHaveBeenCalledTimes(1);
+    expect(tx.payment_plans.updateMany).toHaveBeenCalledTimes(1);
   });
 });

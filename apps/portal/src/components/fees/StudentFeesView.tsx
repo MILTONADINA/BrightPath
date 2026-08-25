@@ -17,6 +17,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { formatFeeAggregate, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney, subtractExactMoney, sumExactMoney } from '@/lib/exact-money';
 
 export function StudentFeesView() {
   const { profile } = useAuth();
@@ -62,8 +63,17 @@ export function StudentFeesView() {
   // INV-MONEY-001/002: invoice totals may only be added when every row names the same unit.
   const invoiceCurrency = resolveFeeAggregateCurrency(invoices ?? []);
   const canAggregate = invoiceCurrency.kind === "single" || invoiceCurrency.kind === "empty";
-  const totalDue = canAggregate ? invoices?.reduce((sum, inv) => sum + (inv.total_amount - (inv.paid_amount || 0)), 0) || 0 : 0;
-  const totalPaid = canAggregate ? invoices?.reduce((sum, inv) => sum + (inv.paid_amount || 0), 0) || 0 : 0;
+  const totalDue = canAggregate
+    ? sumExactMoney(
+        (invoices ?? []).map(
+          (invoice) => subtractExactMoney(invoice.total_amount, invoice.paid_amount ?? '0') ?? '0',
+        ),
+        'student invoice balance',
+      )
+    : '0.00';
+  const totalPaid = canAggregate
+    ? sumExactMoney((invoices ?? []).map((invoice) => invoice.paid_amount ?? '0'), 'paid total')
+    : '0.00';
   const pendingInvoices = invoices?.filter(inv => inv.status === 'pending').length || 0;
 
   return (
@@ -119,7 +129,7 @@ export function StudentFeesView() {
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: { xs: 2.5, sm: 2 } }}>
               {invoices.map((invoice) => {
-                const balance = invoice.total_amount - (invoice.paid_amount || 0);
+                const balance = subtractExactMoney(invoice.total_amount, invoice.paid_amount ?? '0');
                 return (
                   <Box key={invoice.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 2, '&:hover': { bgcolor: 'action.hover' }, transition: 'all 0.2s' }}>
                     <Box sx={{ flex: 1 }}>
@@ -135,7 +145,7 @@ export function StudentFeesView() {
                     <Box sx={{ textAlign: 'right' }}>
                       <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Total</Box>
                       <Box sx={{ fontSize: '1.125rem', fontWeight: 700 }}>{formatStoredFeeMoney(invoice.total_amount, invoice.currency)}</Box>
-                      {balance > 0 && (
+                      {compareExactMoney(balance, '0') === 1 && (
                         <Box sx={{ mt: 1 }}>
                           <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Balance</Box>
                           <Box sx={{ fontSize: '1.125rem', fontWeight: 700, color: 'error.main' }}>{formatStoredFeeMoney(balance, invoice.currency)}</Box>

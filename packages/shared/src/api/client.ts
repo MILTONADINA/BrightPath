@@ -96,6 +96,7 @@ export function createAuthenticatedApiClient(
       }
     } catch (error) {
       options.events?.accessTokenError?.(error, config);
+      return Promise.reject(error);
     }
 
     return config;
@@ -132,6 +133,7 @@ export function createAuthenticatedApiClient(
           }
         } catch (refreshError) {
           options.events?.refreshError?.(refreshError);
+          return Promise.reject(refreshError);
         }
       }
 

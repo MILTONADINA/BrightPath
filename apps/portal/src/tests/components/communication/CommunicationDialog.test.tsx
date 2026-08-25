@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -24,12 +24,20 @@ vi.mock('@/hooks/useCommunication', () => ({
   useSendCommunication: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+const dialogHookState = vi.hoisted(() => ({
+  step: 1,
+  totalRecipients: 0,
+  createMutation: { isPending: false, error: null as Error | null },
+  addRecipientsMutation: { isPending: false, error: null as Error | null },
+  sendMutation: { isPending: false, error: null as Error | null },
+}));
+
 vi.mock('@/components/communication/hooks/useCommunicationDialog', () => ({
   getCommunicationIcon: (type: string) => `icon-${type}`,
   useCommunicationDialog: () => ({
     formData: { type: 'email', subject: '', body: '', recipients: { students: [], parents: [], staff: [] } },
     setFormData: vi.fn(),
-    step: 1,
+    step: dialogHookState.step,
     setStep: vi.fn(),
     recipientTab: 'groups',
     setRecipientTab: vi.fn(),
@@ -41,7 +49,7 @@ vi.mock('@/components/communication/hooks/useCommunicationDialog', () => ({
     setSelectedDepartment: vi.fn(),
     classes: [],
     departments: [],
-    getTotalRecipients: () => 0,
+    getTotalRecipients: () => dialogHookState.totalRecipients,
     getFilteredStudents: () => [],
     getFilteredParents: () => [],
     getFilteredStaff: () => [],
@@ -51,8 +59,9 @@ vi.mock('@/components/communication/hooks/useCommunicationDialog', () => ({
     handleSelectByDepartment: vi.fn(),
     getRecipientDetails: () => [],
     handleSubmit: vi.fn(),
-    createMutation: { isPending: false },
-    addRecipientsMutation: { isPending: false },
+    createMutation: dialogHookState.createMutation,
+    addRecipientsMutation: dialogHookState.addRecipientsMutation,
+    sendMutation: dialogHookState.sendMutation,
   }),
 }));
 
@@ -93,6 +102,17 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('CreateCommunicationDialog', () => {
+  beforeEach(() => {
+    dialogHookState.step = 1;
+    dialogHookState.totalRecipients = 0;
+    dialogHookState.createMutation.isPending = false;
+    dialogHookState.createMutation.error = null;
+    dialogHookState.addRecipientsMutation.isPending = false;
+    dialogHookState.addRecipientsMutation.error = null;
+    dialogHookState.sendMutation.isPending = false;
+    dialogHookState.sendMutation.error = null;
+  });
+
   it('renders nothing when open is false', () => {
     const { container } = wrap(<CreateCommunicationDialog open={false} onOpenChange={vi.fn()} />);
     expect(container.querySelector('[data-testid="dialog"]')).toBeNull();
@@ -133,5 +153,19 @@ describe('CreateCommunicationDialog', () => {
     wrap(<CreateCommunicationDialog open={true} onOpenChange={vi.fn()} />);
     const cancelBtn = screen.getAllByTestId('button').find(b => b.textContent === 'Cancel');
     expect(cancelBtn).toBeTruthy();
+  });
+
+  it('shows a failed communication mutation inline', () => {
+    dialogHookState.createMutation.error = new Error('Message creation failed');
+    wrap(<CreateCommunicationDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByText('Message creation failed')).toBeInTheDocument();
+  });
+
+  it('keeps Send disabled while the final send mutation is pending', () => {
+    dialogHookState.step = 3;
+    dialogHookState.totalRecipients = 1;
+    dialogHookState.sendMutation.isPending = true;
+    wrap(<CreateCommunicationDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByText('Send Communication').closest('button')).toBeDisabled();
   });
 });

@@ -7,6 +7,7 @@ import {
 
 const TENANT = 'tenant-read-helper';
 const STUDENT = 'student-read-helper';
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
 
 /** Cursors are opaque base64url JSON — build them the way the helper emits them. */
 const encodeCursor = (payload: unknown) =>
@@ -151,6 +152,8 @@ describe('immunizations-read.helper', () => {
         start,
         end,
         50,
+        undefined,
+        TENANT_WIDE,
       );
 
       const query = prisma.$queryRaw.mock.calls[0][0];
@@ -176,7 +179,15 @@ describe('immunizations-read.helper', () => {
 
     it('rejects an out-of-range limit with 400 before running the raw query', async () => {
       await expect(
-        findUpcomingImmunizations(prisma, TENANT, start, end, 0),
+        findUpcomingImmunizations(
+          prisma,
+          TENANT,
+          start,
+          end,
+          0,
+          undefined,
+          TENANT_WIDE,
+        ),
       ).rejects.toThrow('limit must be an integer from 1 to 100');
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
@@ -190,6 +201,8 @@ describe('immunizations-read.helper', () => {
         start,
         end,
         10,
+        undefined,
+        TENANT_WIDE,
       );
 
       expect(res.data).toEqual([]);
@@ -224,6 +237,8 @@ describe('immunizations-read.helper', () => {
         start,
         end,
         2,
+        undefined,
+        TENANT_WIDE,
       );
 
       expect(res.data.map((r) => r.next_dose_date)).toEqual([
@@ -247,7 +262,15 @@ describe('immunizations-read.helper', () => {
         id: '00000000-0000-0000-0000-000000000003',
       });
 
-      await findUpcomingImmunizations(prisma, TENANT, start, end, 10, after);
+      await findUpcomingImmunizations(
+        prisma,
+        TENANT,
+        start,
+        end,
+        10,
+        after,
+        TENANT_WIDE,
+      );
 
       const query = prisma.$queryRaw.mock.calls[0][0];
       const sql = query.strings.join('');
@@ -267,7 +290,15 @@ describe('immunizations-read.helper', () => {
     it('omits the keyset predicate entirely on the first page', async () => {
       prisma.$queryRaw.mockResolvedValue([]);
 
-      await findUpcomingImmunizations(prisma, TENANT, start, end, 10);
+      await findUpcomingImmunizations(
+        prisma,
+        TENANT,
+        start,
+        end,
+        10,
+        undefined,
+        TENANT_WIDE,
+      );
 
       const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('');
       expect(sql).not.toContain('due.id >=');
@@ -299,10 +330,26 @@ describe('immunizations-read.helper', () => {
       ['an oversized cursor', 'a'.repeat(2049)],
     ])('rejects %s with 400 and runs no query', async (_label, after) => {
       await expect(
-        findUpcomingImmunizations(prisma, TENANT, start, end, 10, after),
+        findUpcomingImmunizations(
+          prisma,
+          TENANT,
+          start,
+          end,
+          10,
+          after,
+          TENANT_WIDE,
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
       await expect(
-        findUpcomingImmunizations(prisma, TENANT, start, end, 10, after),
+        findUpcomingImmunizations(
+          prisma,
+          TENANT,
+          start,
+          end,
+          10,
+          after,
+          TENANT_WIDE,
+        ),
       ).rejects.toThrow('Invalid pagination cursor');
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });

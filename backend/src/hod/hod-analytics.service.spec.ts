@@ -6,6 +6,7 @@ const U = 'user-1';
 const T = 'tenant-1';
 const DEPT = '11111111-1111-1111-1111-111111111111';
 const ADMIN = ['admin'];
+const ADMIN_ROWS = [{ role: 'admin', organization_id: null }];
 
 describe('HodAnalyticsService', () => {
   let service: HodAnalyticsService;
@@ -21,7 +22,11 @@ describe('HodAnalyticsService', () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       departments: {
-        findFirst: jest.fn().mockResolvedValue({ name: 'Science' }),
+        findFirst: jest.fn().mockResolvedValue({
+          name: 'Science',
+          organization_id: null,
+          head_of_department_id: null,
+        }),
       },
       subjects: { findMany: jest.fn().mockResolvedValue([]) },
       assessments: { groupBy: jest.fn().mockResolvedValue([]) },
@@ -41,13 +46,17 @@ describe('HodAnalyticsService', () => {
   // ---- tenant / headship resolution ------------------------------------
   it('coursesDetailed returns [] when the caller has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
-    expect(await service.coursesDetailed(U, DEPT, ADMIN)).toEqual([]);
+    expect(await service.coursesDetailed(U, DEPT, ADMIN, ADMIN_ROWS)).toEqual(
+      [],
+    );
     expect(prisma.subjects.findMany).not.toHaveBeenCalled();
   });
 
   it('coursesDetailed returns [] when the department does not exist', async () => {
     prisma.departments.findFirst.mockResolvedValueOnce(null);
-    expect(await service.coursesDetailed(U, DEPT, ADMIN)).toEqual([]);
+    expect(await service.coursesDetailed(U, DEPT, ADMIN, ADMIN_ROWS)).toEqual(
+      [],
+    );
     expect(prisma.subjects.findMany).not.toHaveBeenCalled();
   });
 
@@ -69,7 +78,7 @@ describe('HodAnalyticsService', () => {
         is_active: false,
       },
     ]);
-    const res = await service.coursesDetailed(U, DEPT, ADMIN);
+    const res = await service.coursesDetailed(U, DEPT, ADMIN, ADMIN_ROWS);
     expect(prisma.subjects.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { tenant_id: T, department_id: DEPT },
@@ -98,26 +107,26 @@ describe('HodAnalyticsService', () => {
     prisma.subjects.findMany.mockResolvedValueOnce([
       { id: 's1', name: 'Physics', code: 'PHY' },
     ]);
-    expect(await service.coursesList(U, DEPT, ADMIN)).toEqual([
+    expect(await service.coursesList(U, DEPT, ADMIN, ADMIN_ROWS)).toEqual([
       { id: 's1', name: 'Physics', code: 'PHY' },
     ]);
   });
 
   it('coursesList returns [] when the caller has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
-    expect(await service.coursesList(U, DEPT, ADMIN)).toEqual([]);
+    expect(await service.coursesList(U, DEPT, ADMIN, ADMIN_ROWS)).toEqual([]);
   });
 
   // ---- coverage ---------------------------------------------------------
   it('coverage returns [] when the caller has no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
-    expect(await service.coverage(U, DEPT, ADMIN)).toEqual([]);
+    expect(await service.coverage(U, DEPT, ADMIN, ADMIN_ROWS)).toEqual([]);
     expect(prisma.subjects.findMany).not.toHaveBeenCalled();
   });
 
   it('coverage returns [] when the department has no subjects', async () => {
     prisma.subjects.findMany.mockResolvedValueOnce([]);
-    expect(await service.coverage(U, DEPT, ADMIN)).toEqual([]);
+    expect(await service.coverage(U, DEPT, ADMIN, ADMIN_ROWS)).toEqual([]);
     expect(prisma.assessments.groupBy).not.toHaveBeenCalled();
   });
 
@@ -133,7 +142,7 @@ describe('HodAnalyticsService', () => {
       ])
       .mockResolvedValueOnce([{ subject_id: 's1', _count: { _all: 3 } }]);
     prisma.terms.findFirst.mockResolvedValueOnce({ name: 'Term 2' });
-    const res = await service.coverage(U, DEPT, ADMIN);
+    const res = await service.coverage(U, DEPT, ADMIN, ADMIN_ROWS);
     expect(res).toEqual([
       {
         subject_code: 'PHY',
@@ -171,7 +180,7 @@ describe('HodAnalyticsService', () => {
         { subject_id: 'planned-after-cap', _count: { _all: 1 } },
       ]);
 
-    const result = await service.coverage(U, DEPT, ADMIN);
+    const result = await service.coverage(U, DEPT, ADMIN, ADMIN_ROWS);
 
     expect(result).toEqual([
       expect.objectContaining({
@@ -187,7 +196,7 @@ describe('HodAnalyticsService', () => {
     prisma.assessments.groupBy
       .mockResolvedValueOnce([{ subject_id: 's1', _count: { _all: 2 } }])
       .mockResolvedValueOnce([{ subject_id: 's1', _count: { _all: 1 } }]);
-    const res = await service.coverage(U, DEPT, ADMIN);
+    const res = await service.coverage(U, DEPT, ADMIN, ADMIN_ROWS);
     expect(res[0]).toEqual({
       subject_code: 'PHY',
       planned_assessments: 2,

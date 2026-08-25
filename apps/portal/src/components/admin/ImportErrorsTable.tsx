@@ -100,17 +100,17 @@ export function ImportErrorsTable({
               </Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Processed:</span>
-                <strong sx={{ color: 'success.main' }}>
+                <Box component="strong" sx={{ color: 'success.main' }}>
                   {processedRecords} (
                   {totalRecords > 0 ? Math.round((processedRecords / totalRecords) * 100) : 0}%)
-                </strong>
+                </Box>
               </Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span>Failed:</span>
-                <strong sx={{ color: 'error.main' }}>
+                <Box component="strong" sx={{ color: 'error.main' }}>
                   {failedRecords} (
                   {totalRecords > 0 ? Math.round((failedRecords / totalRecords) * 100) : 0}%)
-                </strong>
+                </Box>
               </Box>
             </Box>
           </Box>

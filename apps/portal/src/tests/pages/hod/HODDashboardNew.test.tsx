@@ -114,4 +114,33 @@ describe('HODDashboardNew', () => {
     fireEvent.click(screen.getByText('Retry'));
     expect(refetchStats).toHaveBeenCalledTimes(1);
   });
+
+  it('renders the department-linked metrics returned by the backend', () => {
+    hodDepartmentResult = {
+      data: { id: 'd1', name: 'Science', code: 'SCI' },
+      isLoading: false,
+      error: null,
+      refetch: refetchDepartment,
+    };
+    statsResult = {
+      data: {
+        staffCount: 5,
+        coursesCount: 4,
+        activeAssessments: 3,
+        pendingGrades: 2,
+        passRate: 75,
+      },
+      isLoading: false,
+      error: null,
+      refetch: refetchStats,
+    };
+
+    wrap(<HODDashboardNew />);
+
+    expect(screen.getByText('Active Courses')).toBeInTheDocument();
+    expect(screen.getByText('75%')).toBeInTheDocument();
+    expect(
+      screen.getByText('2 grade records awaiting HOD verification'),
+    ).toBeInTheDocument();
+  });
 });

@@ -14,6 +14,8 @@ import {
   isHodDeptBound,
   assertHodOwnsSubject,
 } from '../grades/hod-department-guard';
+import { ATTENDANCE_WRITE_ROLES } from '../attendance/attendance-access';
+import { GRADE_WRITE_ROLES } from '../grades/grades-access';
 
 /**
  * Object-level authorization for the offline-sync DELETE path
@@ -29,7 +31,7 @@ import {
  * have rejected.
  *
  * Per-table rules (mirrored from the online controllers):
- *  - attendance_records → ADMIN | TEACHER          (attendance.controller @Delete)
+ *  - attendance_records → canonical online attendance writers
  *  - grades             → admin|school_admin|principal|hod|owner|exam_officer,
  *                         or a plain teacher ONLY for grades they entered
  *                         (grades-ownership.service)
@@ -59,9 +61,9 @@ const PRIVILEGED_GRADE_ROLES = [
 
 // Per-table role allowlists mirroring each online REST DELETE handler. A table
 // whose entry includes a role here is the SAME set @Roles guards that endpoint.
-const DELETE_ROLE_MAP: Record<SyncableTable, string[]> = {
-  attendance_records: ['admin', 'teacher'],
-  grades: ['teacher', 'admin', 'school_admin', 'principal', 'hod'],
+const DELETE_ROLE_MAP: Record<SyncableTable, readonly string[]> = {
+  attendance_records: ATTENDANCE_WRITE_ROLES,
+  grades: GRADE_WRITE_ROLES,
   students: ['admin'],
   classes: ['admin'],
   clinic_visits: ['admin', 'principal'],
@@ -72,7 +74,10 @@ const DELETE_ROLE_MAP: Record<SyncableTable, string[]> = {
 export class SyncDeleteAuthzService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private hasAnyRole(roles: string[] | undefined, allowed: string[]): boolean {
+  private hasAnyRole(
+    roles: string[] | undefined,
+    allowed: readonly string[],
+  ): boolean {
     // Same expansion as the upsert gate and the route gate: request.userRoles
     // is the ASSIGNED set, while the online DELETE's @Roles is evaluated after
     // ROLE_IMPLICATIONS are applied.

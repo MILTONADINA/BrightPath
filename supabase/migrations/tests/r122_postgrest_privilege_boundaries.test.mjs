@@ -342,8 +342,6 @@ test('the replacement pair encodes every owner precondition before cutover', asy
 test('server edge paths do not depend on authenticated business-table grants', async () => {
   const functionRoot = resolve(migrations, '..', 'functions');
   const paths = [
-    'gdpr-delete-data/index.ts',
-    'gdpr-export-data/index.ts',
     'generate-pdf-report/index.ts',
     'webauthn-register/index.ts',
     'webauthn-verify/index.ts',
@@ -353,8 +351,8 @@ test('server edge paths do not depend on authenticated business-table grants', a
     const source = await readFile(join(functionRoot, relativePath), 'utf8');
     assert.match(
       source,
-      /(?:const\s+authClient\s*=|const\s+authClient\s*=\s*dependencies\.)[\s\S]*?global:\s*\{\s*headers:\s*\{\s*Authorization:\s*authHeader/i,
-      `${relativePath} must authenticate with the caller-bound client`,
+      /import\s*\{\s*resolveCallerTenant\s*\}\s*from\s*["']\.\.\/_shared\/supabase-client\.ts["']/,
+      `${relativePath} must use the canonical caller-bound resolver`,
     );
     assert.match(
       source,
@@ -363,8 +361,8 @@ test('server edge paths do not depend on authenticated business-table grants', a
     );
     assert.match(
       source,
-      /authClient\.auth\s*\.getUser\(\)/,
-      `${relativePath} must derive identity from the caller JWT`,
+      /(?:dependencies\.)?resolveCaller(?:Tenant)?\(req\)/,
+      `${relativePath} must derive identity and tenant from the request JWT`,
     );
     assert.match(
       source,
@@ -377,6 +375,22 @@ test('server edge paths do not depend on authenticated business-table grants', a
       `${relativePath} reintroduced caller-bound PostgREST data access`,
     );
   }
+
+  const retiredErase = await readFile(
+    join(functionRoot, 'gdpr-delete-data/index.ts'),
+    'utf8',
+  );
+  assert.match(retiredErase, /CANONICAL_GDPR_ERASURE_ROUTE/);
+  assert.match(retiredErase, /status:\s*410/);
+  assert.doesNotMatch(retiredErase, /createClient|\.from\s*\(/);
+
+  const retiredExport = await readFile(
+    join(functionRoot, 'gdpr-export-data/index.ts'),
+    'utf8',
+  );
+  assert.match(retiredExport, /CANONICAL_GDPR_EXPORT_ROUTE/);
+  assert.match(retiredExport, /status:\s*410/);
+  assert.doesNotMatch(retiredExport, /createClient|\.from\s*\(/);
 });
 
 test('to_regclass preflight aborts before the historical ACL can be partially revoked', async () => {

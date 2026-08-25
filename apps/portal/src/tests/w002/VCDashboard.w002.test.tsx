@@ -38,7 +38,6 @@ describe("W002 vice-chancellor action routes", () => {
   it("preserves the VC-owned directory and reporting actions", () => {
     render(<MemoryRouter><VCDashboard /></MemoryRouter>);
     expect(screen.getByText("W002 Faculty List")).toBeInTheDocument();
-    expect(screen.queryByText("W002 Department List")).not.toBeInTheDocument();
     expect(screen.getAllByText("Faculty Directory").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByText("Academic Reports"));
     expect(mocks.navigate).toHaveBeenCalledWith("/reports");

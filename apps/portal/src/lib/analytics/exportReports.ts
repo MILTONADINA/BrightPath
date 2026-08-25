@@ -9,7 +9,7 @@
 import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
 import { downloadText } from '@/lib/utils/download';
 import * as analyticsApi from '@/lib/api/analytics';
-import type { OnboardingFunnelData, EngagementMetrics } from '@/lib/api/analytics';
+import type { OnboardingFunnelData, EngagementSummary } from '@/lib/api/analytics';
 import { fetchPaymentAnalytics } from '@/lib/api/financial';
 import type { PaymentAnalytics } from '@/lib/api/financial';
 
@@ -45,10 +45,10 @@ export function buildFunnelCsv(data: OnboardingFunnelData): string {
   );
 }
 
-export function buildEngagementCsv(rows: EngagementMetrics[]): string {
+export function buildEngagementCsv(summary: EngagementSummary): string {
   return toCsv(
-    ['Date', 'Active Users', 'Engaged Users', 'Total Events', 'Avg Session Duration (s)'],
-    rows.map((r) => [r.date, r.active_users, r.engaged_users, r.total_events, r.avg_session_duration]),
+    ['Period', 'Login Events', 'Assignment Submissions', 'Tracked Events'],
+    [[summary.period, summary.logins, summary.assignmentSubmissions, summary.logins + summary.assignmentSubmissions]],
   );
 }
 
@@ -73,7 +73,6 @@ export async function exportFunnelReport(
 
 export async function exportEngagementReport(days: number): Promise<void> {
   const data = await analyticsApi.fetchEngagementMetrics(days);
-  if (!data.length) throw new Error('No engagement data available to export');
   downloadText(buildEngagementCsv(data), `user-engagement-${stamp()}.csv`, 'text/csv');
 }
 

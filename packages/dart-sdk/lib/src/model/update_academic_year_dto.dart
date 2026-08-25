@@ -17,7 +17,8 @@ part 'update_academic_year_dto.g.dart';
 /// * [isCurrent] - Whether this is the current academic year
 /// * [status] - Status of the academic year
 @BuiltValue()
-abstract class UpdateAcademicYearDto implements Built<UpdateAcademicYearDto, UpdateAcademicYearDtoBuilder> {
+abstract class UpdateAcademicYearDto
+    implements Built<UpdateAcademicYearDto, UpdateAcademicYearDtoBuilder> {
   /// Academic year name
   @BuiltValueField(wireName: r'name')
   String? get name;
@@ -40,18 +41,25 @@ abstract class UpdateAcademicYearDto implements Built<UpdateAcademicYearDto, Upd
 
   UpdateAcademicYearDto._();
 
-  factory UpdateAcademicYearDto([void updates(UpdateAcademicYearDtoBuilder b)]) = _$UpdateAcademicYearDto;
+  factory UpdateAcademicYearDto([
+    void updates(UpdateAcademicYearDtoBuilder b),
+  ]) = _$UpdateAcademicYearDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateAcademicYearDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateAcademicYearDto> get serializer => _$UpdateAcademicYearDtoSerializer();
+  static Serializer<UpdateAcademicYearDto> get serializer =>
+      _$UpdateAcademicYearDtoSerializer();
 }
 
-class _$UpdateAcademicYearDtoSerializer implements PrimitiveSerializer<UpdateAcademicYearDto> {
+class _$UpdateAcademicYearDtoSerializer
+    implements PrimitiveSerializer<UpdateAcademicYearDto> {
   @override
-  final Iterable<Type> types = const [UpdateAcademicYearDto, _$UpdateAcademicYearDto];
+  final Iterable<Type> types = const [
+    UpdateAcademicYearDto,
+    _$UpdateAcademicYearDto,
+  ];
 
   @override
   final String wireName = r'UpdateAcademicYearDto';
@@ -104,7 +112,11 @@ class _$UpdateAcademicYearDtoSerializer implements PrimitiveSerializer<UpdateAca
     UpdateAcademicYearDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -120,38 +132,48 @@ class _$UpdateAcademicYearDtoSerializer implements PrimitiveSerializer<UpdateAca
       final value = serializedList[i + 1];
       switch (key) {
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'start_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startDate = valueDes;
           break;
         case r'end_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endDate = valueDes;
           break;
         case r'is_current':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isCurrent = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
           break;
         default:
@@ -182,4 +204,3 @@ class _$UpdateAcademicYearDtoSerializer implements PrimitiveSerializer<UpdateAca
     return result.build();
   }
 }
-

@@ -235,4 +235,16 @@ describe('RecordPaymentDialog', () => {
     const body = recordPaymentMutate.mock.calls[0][0] as { amount: unknown };
     expect(body.amount).toBe('12499.75');
   });
+
+  it('reads the real subscription-invoice amount field when legacy total_amount is absent', () => {
+    const subscriptionInvoice = {
+      id: 'sub-inv', invoice_number: 'SUB-1', amount: '250000.00',
+      currency: 'KES', status: 'pending', due_date: '2026-09-01',
+    } as any;
+    render(wrap(<RecordPaymentDialog invoice={subscriptionInvoice} open onOpenChange={vi.fn()} />));
+
+    expect(screen.getByText('KSh 250,000')).toBeTruthy();
+    expect(screen.getByTestId('input-amount')).toHaveProperty('value', '250000.00');
+    expect(screen.queryByText('Amount unavailable')).toBeNull();
+  });
 });

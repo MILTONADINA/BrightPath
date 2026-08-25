@@ -53,6 +53,9 @@ function definitionUpdateData(plan: UpsertSubscriptionPlanDto) {
     ...(plan.yearly_price !== undefined
       ? { yearly_price: plan.yearly_price }
       : {}),
+    ...(plan.features !== undefined
+      ? { features: plan.features as Prisma.InputJsonValue }
+      : {}),
   };
 }
 
@@ -67,6 +70,7 @@ export async function upsertPlatformPlanAggregate(
           name: plan.tier,
           display_name: plan.name,
           monthly_price_cents: toCents(plan.monthly_price ?? '0'),
+          features: plan.features ?? {},
         },
         select: { id: true },
       });
@@ -92,6 +96,7 @@ export async function upsertPlatformPlanAggregate(
         ...(plan.monthly_price !== undefined
           ? { monthly_price_cents: toCents(plan.monthly_price) }
           : {}),
+        ...(plan.features !== undefined ? { features: plan.features } : {}),
       },
     });
 

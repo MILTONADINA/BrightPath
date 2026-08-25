@@ -45,6 +45,30 @@ def complete_collection():
 
 
 class LoopLearningTests(unittest.TestCase):
+    def test_checked_in_plan_must_be_executable_by_the_runner(self):
+        valid = {
+            "round": 124,
+            "next_round_plan": {"round": 125, "mode": "fresh_sweep"},
+        }
+        self.assertEqual(loop.validate_state_plan(valid)["mode"], "fresh_sweep")
+        invalid = {
+            "round": 124,
+            "next_round_plan": {
+                "round": 125,
+                "mode": "clause_complete_sweep",
+            },
+        }
+        with self.assertRaisesRegex(ValueError, "unsupported round mode"):
+            loop.validate_state_plan(invalid)
+
+    def test_repeat_plan_requires_frozen_anchor_identity(self):
+        invalid = {
+            "round": 125,
+            "next_round_plan": {"round": 125, "mode": "repeat_sweep"},
+        }
+        with self.assertRaisesRegex(ValueError, "anchor_path"):
+            loop.validate_state_plan(invalid)
+
     def test_root_is_derived_from_the_audited_checkout_not_one_host_path(self):
         with tempfile.TemporaryDirectory() as directory:
             checkout = Path(directory) / "different-checkout"

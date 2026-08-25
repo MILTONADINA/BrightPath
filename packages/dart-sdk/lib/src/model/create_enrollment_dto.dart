@@ -17,7 +17,8 @@ part 'create_enrollment_dto.g.dart';
 /// * [academicYearId] - Academic year identifier
 /// * [enrollmentDate] - Enrollment date in ISO 8601 format
 @BuiltValue()
-abstract class CreateEnrollmentDto implements Built<CreateEnrollmentDto, CreateEnrollmentDtoBuilder> {
+abstract class CreateEnrollmentDto
+    implements Built<CreateEnrollmentDto, CreateEnrollmentDtoBuilder> {
   /// Student identifier
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
@@ -40,18 +41,24 @@ abstract class CreateEnrollmentDto implements Built<CreateEnrollmentDto, CreateE
 
   CreateEnrollmentDto._();
 
-  factory CreateEnrollmentDto([void updates(CreateEnrollmentDtoBuilder b)]) = _$CreateEnrollmentDto;
+  factory CreateEnrollmentDto([void updates(CreateEnrollmentDtoBuilder b)]) =
+      _$CreateEnrollmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateEnrollmentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateEnrollmentDto> get serializer => _$CreateEnrollmentDtoSerializer();
+  static Serializer<CreateEnrollmentDto> get serializer =>
+      _$CreateEnrollmentDtoSerializer();
 }
 
-class _$CreateEnrollmentDtoSerializer implements PrimitiveSerializer<CreateEnrollmentDto> {
+class _$CreateEnrollmentDtoSerializer
+    implements PrimitiveSerializer<CreateEnrollmentDto> {
   @override
-  final Iterable<Type> types = const [CreateEnrollmentDto, _$CreateEnrollmentDto];
+  final Iterable<Type> types = const [
+    CreateEnrollmentDto,
+    _$CreateEnrollmentDto,
+  ];
 
   @override
   final String wireName = r'CreateEnrollmentDto';
@@ -96,7 +103,11 @@ class _$CreateEnrollmentDtoSerializer implements PrimitiveSerializer<CreateEnrol
     CreateEnrollmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -112,38 +123,48 @@ class _$CreateEnrollmentDtoSerializer implements PrimitiveSerializer<CreateEnrol
       final value = serializedList[i + 1];
       switch (key) {
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'class_section_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.classSectionId = valueDes;
           break;
         case r'grade_level_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.gradeLevelId = valueDes;
           break;
         case r'academic_year_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.academicYearId = valueDes;
           break;
         case r'enrollment_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.enrollmentDate = valueDes;
           break;
         default:
@@ -174,4 +195,3 @@ class _$CreateEnrollmentDtoSerializer implements PrimitiveSerializer<CreateEnrol
     return result.build();
   }
 }
-

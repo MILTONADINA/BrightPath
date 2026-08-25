@@ -5,8 +5,10 @@ import '../../../core/auth/auth_service.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/offline/sync_service.dart';
 import '../../../core/offline/sync_owner_scope.dart';
+import '../../../core/offline/sync_ordering.dart';
 import '../data/message_offline_queue.dart';
 import '../data/message_history_cache.dart';
+import '../data/message_outbox_handoff.dart';
 import '../models/message_models.dart';
 import '../repositories/messages_repository.dart';
 import 'conversation_messages_controller.dart';
@@ -16,13 +18,9 @@ import 'conversation_messages_controller.dart';
 export 'conversation_messages_controller.dart'
     show ConversationMessagesController, ConversationMessagesState;
 
-// ── Repository Provider ────────────────────────────────────────────────
-
 final messagesRepositoryProvider = Provider<MessagesRepository>((ref) {
   return MessagesRepository(ref.read(apiClientProvider));
 });
-
-// ── Conversations List Provider ────────────────────────────────────────
 
 final conversationsProvider =
     AsyncNotifierProvider<ConversationsNotifier, List<Conversation>>(
@@ -46,7 +44,12 @@ class ConversationsNotifier extends AsyncNotifier<List<Conversation>> {
   Future<List<Conversation>> build() async {
     final scope = ref.watch(
       authProvider.select(
-        (auth) => (auth.status, auth.user?.id, auth.tenantId),
+        (auth) => (
+          auth.status,
+          auth.user?.id,
+          auth.tenantId,
+          auth.organizationId,
+        ),
       ),
     );
     if (scope.$1 != AuthStatus.authenticated ||
@@ -88,6 +91,7 @@ final availableRecipientsProvider =
 final conversationMessagesProvider =
     Provider.autoDispose.family<ConversationMessagesController, String>(
   (ref, conversationId) {
+    ref.watch(syncStateProvider);
     final repo = ref.read(messagesRepositoryProvider);
     ref.watch(
       authProvider.select(
@@ -97,6 +101,9 @@ final conversationMessagesProvider =
     final authState = ref.read(authProvider);
     final tenantId = authState.tenantId;
     final userId = authState.user?.id;
+    final cacheUserId = userId == null
+        ? null
+        : '$userId@${authState.organizationId ?? 'no-organization'}';
     final historyCache = tenantId != null && userId != null
         ? MessageHistoryCache(ref.read(appDatabaseProvider).messagesDao)
         : null;
@@ -109,6 +116,13 @@ final conversationMessagesProvider =
       // being silently dropped on a connectivity DioException.
       offlineEnqueue: ref.read(messageOfflineEnqueueProvider),
       offlineAcknowledge: ref.read(messageOfflineAcknowledgeProvider),
+      maySendNow: (clientMessageId) {
+        final queue = ref.read(syncQueueProvider);
+        final matches = queue.all
+            .where((operation) => operation.id == 'message_$clientMessageId');
+        if (matches.isEmpty) return false;
+        return !blockedByEarlierMessage(matches.single, queue.all);
+      },
       offlineOwnerScope: () {
         final owner = ref.read(authProvider);
         return SyncOwnerScope.require(
@@ -120,19 +134,23 @@ final conversationMessagesProvider =
           ? null
           : () => historyCache.read(
                 tenantId: tenantId!,
-                userId: userId!,
+                userId: cacheUserId!,
                 conversationId: conversationId,
               ),
       historyStore: historyCache == null
           ? null
           : (messages, {required replace, metadata}) => historyCache.store(
                 tenantId: tenantId!,
-                userId: userId!,
+                userId: cacheUserId!,
                 conversationId: conversationId,
                 messages: messages,
                 replace: replace,
                 metadata: metadata,
               ),
+      committedAcknowledge: (messages) => acknowledgeMessageHandoffs(
+        ref.read(syncQueueProvider),
+        messages,
+      ),
       queuedMessages: queuedMessagesForConversation(
         operations: ref.read(syncQueueProvider).all,
         tenantId: authState.tenantId ?? '',

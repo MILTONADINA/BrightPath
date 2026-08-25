@@ -80,6 +80,9 @@ Deno.test("role-gate: billing roles are allowed (mirrors BILLING_ROLES)", () => 
   assertEquals(hasBillingRole([{ role: "bursar" }]), true);
   assertEquals(hasBillingRole([{ role: "principal" }]), true);
   assertEquals(hasBillingRole([{ role: "school_admin" }]), true);
+  assertEquals(hasBillingRole([{ role: "university_bursar" }]), true);
+  assertEquals(hasBillingRole([{ role: "finance_officer" }]), true);
+  assertEquals(hasBillingRole([{ role: "accountant" }]), true);
 });
 
 Deno.test("role-gate: the allow-list is exactly the billing tier", () => {
@@ -92,7 +95,6 @@ Deno.test("role-gate: the allow-list is exactly the billing tier", () => {
     "owner",
     "platform_admin",
     "principal",
-    "school_admin",
   ]);
 });
 
@@ -100,6 +102,7 @@ Deno.test("role-gate: case-insensitive normalization", () => {
   assertEquals(hasBillingRole([{ role: "ADMIN" }]), true);
   assertEquals(hasBillingRole([{ role: "Finance" }]), true);
   assertEquals(hasBillingRole([{ role: "Platform_Admin" }]), true);
+  assertEquals(hasBillingRole([{ role: "University_Bursar" }]), true);
 });
 
 Deno.test("role-gate: any billing role among several grants access", () => {

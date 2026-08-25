@@ -92,7 +92,6 @@ vi.mock('@/components/ui/select', () => ({
         <option value="excel">excel</option>
         <option value="csv">csv</option>
         <option value="json">json</option>
-        <option value="pdf">pdf</option>
       </select>
       {children}
     </div>
@@ -125,6 +124,12 @@ const populatedData = {
   attendance: [],
   financial: [],
   students: [],
+};
+
+const selectOnlyOverview = (getByTestId: (id: string) => HTMLElement) => {
+  fireEvent.click(getByTestId('checkbox-attendance'));
+  fireEvent.click(getByTestId('checkbox-financial'));
+  fireEvent.click(getByTestId('checkbox-students'));
 };
 
 describe('AnalyticsExportDialog', () => {
@@ -188,15 +193,15 @@ describe('AnalyticsExportDialog', () => {
     expect(getByText('Select Sections')).toBeTruthy();
   });
 
-  it('renders all 5 section checkboxes', () => {
-    const { getByTestId } = wrap(
+  it('only offers sections backed by the export contract', () => {
+    const { getByTestId, queryByTestId } = wrap(
       <AnalyticsExportDialog open={true} onOpenChange={vi.fn()} analyticsData={emptyData} />
     );
     expect(getByTestId('checkbox-overview')).toBeTruthy();
-    expect(getByTestId('checkbox-academic')).toBeTruthy();
     expect(getByTestId('checkbox-attendance')).toBeTruthy();
     expect(getByTestId('checkbox-financial')).toBeTruthy();
     expect(getByTestId('checkbox-students')).toBeTruthy();
+    expect(queryByTestId('checkbox-academic')).toBeNull();
   });
 
   it('renders Export Report button', () => {
@@ -249,6 +254,7 @@ describe('AnalyticsExportDialog', () => {
     const { getByTestId, getByText } = wrap(
       <AnalyticsExportDialog open={true} onOpenChange={onOpenChange} analyticsData={populatedData} />
     );
+    selectOnlyOverview(getByTestId);
     fireEvent.change(getByTestId('format-select'), { target: { value: 'json' } });
     fireEvent.click(getByText('Export Report'));
     await waitFor(() => {
@@ -263,10 +269,11 @@ describe('AnalyticsExportDialog', () => {
 
   it('preserves a populated Excel export with its tagged data row', async () => {
     const onOpenChange = vi.fn();
-    const { getByText } = wrap(
+    const { getByTestId, getByText } = wrap(
       <AnalyticsExportDialog open={true} onOpenChange={onOpenChange} analyticsData={populatedData} />
     );
 
+    selectOnlyOverview(getByTestId);
     fireEvent.click(getByText('Export Report'));
 
     await waitFor(() => expect(mockCreateObjectURL).toHaveBeenCalledTimes(1));
@@ -278,21 +285,12 @@ describe('AnalyticsExportDialog', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('PDF format opens the print dialog (not a dead no-op)', async () => {
-    const printSpy = vi.spyOn(window, 'print').mockImplementation(() => {});
+  it('does not offer the unsupported PDF format', () => {
     const onOpenChange = vi.fn();
-    const { getByTestId, getByText } = wrap(
+    const { getByTestId } = wrap(
       <AnalyticsExportDialog open={true} onOpenChange={onOpenChange} analyticsData={populatedData} />
     );
-    fireEvent.change(getByTestId('format-select'), { target: { value: 'pdf' } });
-    fireEvent.click(getByText('Export Report'));
-    await waitFor(() => {
-      expect(printSpy).toHaveBeenCalledTimes(1);
-    });
-    expect(mockExportToCSV).not.toHaveBeenCalled();
-    expect(mockExportToJSON).not.toHaveBeenCalled();
-    expect(onOpenChange).toHaveBeenCalledWith(false);
-    printSpy.mockRestore();
+    expect(getByTestId('format-select').querySelector('option[value="pdf"]')).toBeNull();
   });
 
   it('CSV format exports CSV only, without JSON or print side-effects', async () => {
@@ -300,6 +298,7 @@ describe('AnalyticsExportDialog', () => {
     const { getByTestId, getByText } = wrap(
       <AnalyticsExportDialog open={true} onOpenChange={vi.fn()} analyticsData={populatedData} />
     );
+    selectOnlyOverview(getByTestId);
     fireEvent.change(getByTestId('format-select'), { target: { value: 'csv' } });
     fireEvent.click(getByText('Export Report'));
     await waitFor(() => {
@@ -308,5 +307,34 @@ describe('AnalyticsExportDialog', () => {
     expect(mockExportToJSON).not.toHaveBeenCalled();
     expect(printSpy).not.toHaveBeenCalled();
     printSpy.mockRestore();
+  });
+
+  it('blocks a multi-section CSV instead of silently dropping sections', async () => {
+    const completeData = {
+      ...populatedData,
+      attendance: [{ present: 110 }],
+      financial: [{ collected: 1000 }],
+      students: [{ active: 120 }],
+    };
+    const { getByTestId, getByText } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={vi.fn()} analyticsData={completeData} />
+    );
+    fireEvent.change(getByTestId('format-select'), { target: { value: 'csv' } });
+    fireEvent.click(getByText('Export Report'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
+      'CSV supports one section at a time. Select one section or use Excel/JSON.',
+    ));
+    expect(mockExportToCSV).not.toHaveBeenCalled();
+  });
+
+  it('blocks an incomplete selected report instead of omitting empty sections', async () => {
+    const { getByText } = wrap(
+      <AnalyticsExportDialog open={true} onOpenChange={vi.fn()} analyticsData={populatedData} />
+    );
+    fireEvent.click(getByText('Export Report'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(
+      'Cannot export an incomplete report. No verified data for: attendance, financial, students',
+    ));
+    expect(mockWriteBuffer).not.toHaveBeenCalled();
   });
 });

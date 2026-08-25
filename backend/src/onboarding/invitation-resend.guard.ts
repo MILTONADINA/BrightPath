@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { USER_INVITATIONS_V2_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import {
   assertCanGrantRole,
   resolveInviterRoles,
@@ -41,6 +42,7 @@ export async function extendPendingInvitationForResend(
   }
   const invitation = await prisma.user_invitations_v2.findFirst({
     where: { id, tenant_id: tenantId },
+    omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,
   });
   if (!invitation) throw new NotFoundException('Invitation not found');
   if (invitation.status !== 'pending') {
@@ -108,6 +110,7 @@ export async function cancelPendingInvitation(
   }
   const invitation = await prisma.user_invitations_v2.findFirst({
     where: { id, tenant_id: tenantId },
+    omit: USER_INVITATIONS_V2_UNAPPLIED_OMIT,
   });
   if (!invitation) throw new NotFoundException('Invitation not found');
   if (invitation.status !== 'pending') {

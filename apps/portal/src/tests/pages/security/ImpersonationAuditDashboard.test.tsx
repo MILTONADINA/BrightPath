@@ -14,7 +14,7 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const auditState = vi.hoisted(() => ({
-  logs: [{ id: 'i1', impersonator_name: 'Admin', target_user_name: 'User', reason: 'Support', started_at: '2026-01-01T00:00:00.000Z', ended_at: undefined }],
+  logs: [{ id: 'i1', impersonator_name: 'Admin', target_user_name: 'User', reason: 'Support', started_at: '2026-01-01T00:00:00.000Z', ended_at: undefined }] as Array<{ id: string; impersonator_name: string; target_user_name: string; reason: string; started_at: string; ended_at?: string }>,
   stats: undefined as Record<string, number> | undefined,
   limit: undefined as number | undefined,
   canAudit: true,
@@ -70,6 +70,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 beforeEach(() => {
   auditState.canAudit = true;
+  auditState.logs = [{ id: 'i1', impersonator_name: 'Admin', target_user_name: 'User', reason: 'Support', started_at: '2026-01-01T00:00:00.000Z', ended_at: undefined }];
 });
 
 describe('ImpersonationAuditDashboard', () => {
@@ -84,8 +85,24 @@ describe('ImpersonationAuditDashboard', () => {
     expect(activeCard).not.toBeNull();
     expect(within(activeCard!).getByText('—')).toBeInTheDocument();
     expect(within(activeCard!).queryByText('1')).toBeNull();
-    expect(screen.getByText('1 session loaded (50 maximum, newest first)')).toBeInTheDocument();
+    expect(screen.getByText('Complete history: 1 session, newest first')).toBeInTheDocument();
     expect(auditState.limit).toBe(50);
+  });
+
+  it('renders every session returned by exhaustive cursor traversal', () => {
+    auditState.logs = Array.from({ length: 21 }, (_, index) => ({
+      id: `i${index + 1}`,
+      impersonator_name: `Admin ${index + 1}`,
+      target_user_name: 'User',
+      reason: 'Support',
+      started_at: '2026-01-01T00:00:00.000Z',
+      ended_at: '2026-01-01T00:10:00.000Z',
+    }));
+
+    wrap(<ImpersonationAuditDashboard />);
+
+    expect(screen.getByText('Admin 21')).toBeInTheDocument();
+    expect(screen.getByText('Complete history: 21 sessions, newest first')).toBeInTheDocument();
   });
 
   it('renders a distinct authorization state instead of an empty audit trail when the query is role-disabled', () => {

@@ -28,7 +28,8 @@ vi.mock('@/components/ui/table', () => ({
 }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (amount: number, currency: string) => `${currency}:${amount}`,
+  formatCurrency: (value: unknown, currency: string) =>
+    `${currency}:${String(value).replace(/\.00$/, '')}`,
 }));
 
 import { UnmatchedPaymentsPanel } from '@/pages/finance/UnmatchedPaymentsPanel';
@@ -52,7 +53,7 @@ describe('UnmatchedPaymentsPanel', () => {
           {
             id: 'pay-1',
             status: 'pending',
-            amount: 5000,
+            amount: '5000.00',
             students: { first_name: 'Amina', last_name: 'Okoro', admission_number: 'ADM-42' },
             invoices: { invoice_number: 'INV-9' },
           },
@@ -65,7 +66,7 @@ describe('UnmatchedPaymentsPanel', () => {
 
   it('falls back to N/A when no student name fields are present', () => {
     const { getAllByText } = render(
-      <UnmatchedPaymentsPanel {...baseProps} payments={[{ id: 'pay-2', status: 'pending', amount: 100 }]} />,
+      <UnmatchedPaymentsPanel {...baseProps} payments={[{ id: 'pay-2', status: 'pending', amount: '100.00' }]} />,
     );
     expect(getAllByText('N/A').length).toBeGreaterThan(0);
   });
@@ -75,8 +76,8 @@ describe('UnmatchedPaymentsPanel', () => {
       <UnmatchedPaymentsPanel
         {...baseProps}
         payments={[
-          { id: 'pay-usd', status: 'pending', amount: 5000, currency: 'USD' },
-          { id: 'pay-unknown', status: 'pending', amount: 7000, currency: null },
+          { id: 'pay-usd', status: 'pending', amount: '5000.00', currency: 'USD' },
+          { id: 'pay-unknown', status: 'pending', amount: '7000.00', currency: null },
         ]}
       />,
     );
@@ -92,7 +93,7 @@ describe('UnmatchedPaymentsPanel', () => {
       <UnmatchedPaymentsPanel
         {...baseProps}
         receiptNumbers={{ 'pay-pending': 'RCT-PENDING-1' }}
-        payments={[{ id: 'pay-pending', status: 'pending', amount: 500 }]}
+        payments={[{ id: 'pay-pending', status: 'pending', amount: '500.00' }]}
       />,
     );
     expect(getByText('Reconcile')).toBeTruthy();
@@ -110,7 +111,7 @@ describe('UnmatchedPaymentsPanel', () => {
       <UnmatchedPaymentsPanel
         {...baseProps}
         receiptNumbers={{ 'pay-processing': 'RCT-PROCESSING-1' }}
-        payments={[{ id: 'pay-processing', status: 'processing', amount: 700 }]}
+        payments={[{ id: 'pay-processing', status: 'processing', amount: '700.00' }]}
       />,
     );
     // The row is still visible (visibility is not the defect)...
@@ -124,7 +125,7 @@ describe('UnmatchedPaymentsPanel', () => {
   // REGRESSION (F0174): fail closed when the server sent no status at all.
   it('fails closed and offers no Reconcile control when status is missing', () => {
     const { queryByText, getByText } = render(
-      <UnmatchedPaymentsPanel {...baseProps} payments={[{ id: 'pay-nostatus', amount: 900 }]} />,
+      <UnmatchedPaymentsPanel {...baseProps} payments={[{ id: 'pay-nostatus', amount: '900.00' }]} />,
     );
     expect(queryByText('Reconcile')).toBeNull();
     expect(getByText('Not yet reconcilable')).toBeTruthy();

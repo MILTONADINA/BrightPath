@@ -64,7 +64,9 @@ describe('api/alumni', () => {
   it('fetchAlumni calls GET /alumni with params', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'al1' }] });
     const result = await fetchAlumni({ graduationYear: 2020, limit: 10 });
-    expect(mockGet).toHaveBeenCalledWith('/alumni', { params: { graduationYear: 2020, limit: 10 } });
+    expect(mockGet).toHaveBeenCalledWith('/alumni', {
+      params: { graduationYear: 2020, search: undefined, limit: 100 },
+    });
     expect(result).toHaveLength(1);
   });
 
@@ -96,7 +98,33 @@ describe('api/alumni', () => {
   it('fetchAlumni works with no params', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchAlumni();
-    expect(mockGet).toHaveBeenCalledWith('/alumni', { params: {} });
+    expect(mockGet).toHaveBeenCalledWith('/alumni', {
+      params: { graduationYear: undefined, search: undefined, limit: 100 },
+    });
+  });
+
+  it('fetchAlumni follows the authoritative cursor and keeps page-two alumni', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: [{ id: 'al1' }],
+        meta: { hasMore: true, nextCursor: 'alumni-page-2' },
+      })
+      .mockResolvedValueOnce({
+        data: [{ id: 'al101' }],
+        meta: { hasMore: false, nextCursor: null },
+      });
+
+    const result = await fetchAlumni({ search: 'Ada' });
+
+    expect(result.map((row) => row.id)).toEqual(['al1', 'al101']);
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/alumni', {
+      params: {
+        graduationYear: undefined,
+        search: 'Ada',
+        limit: 100,
+        after: 'alumni-page-2',
+      },
+    });
   });
 
   it('fetchAlumniById calls GET /alumni/:id and maps the row', async () => {
@@ -304,7 +332,7 @@ describe('api/alumni', () => {
     expect(mockPost).toHaveBeenCalledWith('/alumni/donations/don1/thank-you');
   });
 
-  it('fetchAlumniDonations GETs /alumni/donations and maps the contribution_* columns', async () => {
+  it('fetchAlumniDonations pages the canonical collection and maps contribution columns', async () => {
     // R54-01: backend columns are contribution_type/contribution_date/anonymous.
     mockGet.mockResolvedValue({
       data: [
@@ -317,7 +345,9 @@ describe('api/alumni', () => {
       ],
     });
     const result = await fetchAlumniDonations({ alumniId: 'al1' });
-    expect(mockGet).toHaveBeenCalledWith('/alumni/donations', { params: { alumniId: 'al1' } });
+    expect(mockGet).toHaveBeenCalledWith('/alumni/collection-pages/donations', {
+      params: { alumniId: 'al1', year: undefined, limit: 100 },
+    });
     expect(result[0].donation_type).toBe('monetary');
     expect(result[0].donation_date).toBe('2026-01-01');
     expect(result[0].is_anonymous).toBe(true);
@@ -325,7 +355,11 @@ describe('api/alumni', () => {
 
   it('getAlumniDonationStats calls GET /alumni/donations/stats', async () => {
     mockGet.mockResolvedValue({
-      data: { totalDonations: 10, totalAmount: 50000, byType: { monetary: 8, inKind: 2, scholarship: 0, infrastructure: 0 } },
+      data: {
+        totalDonations: 10,
+        totalAmount: 50000,
+        byType: { monetary: 8, inKind: 2, scholarship: 0, infrastructure: 0 },
+      },
     });
     const result = await getAlumniDonationStats(2026);
     expect(mockGet).toHaveBeenCalledWith('/alumni/donations/stats', { params: { year: 2026 } });
@@ -337,19 +371,15 @@ describe('api/alumni', () => {
 
   it('createAlumniEvent maps input to CreateEventDto (event_name, no forbidden keys)', async () => {
     // R54-02: backend column/DTO field is event_name (not title); the route
-    // uses whitelist + forbidNonWhitelisted, so title/event_type/tenant_id/
-    // is_published/created_by must be stripped or it 400s. tenant_id is
+    // uses whitelist + forbidNonWhitelisted, so title/tenant_id and other
+    // server-derived keys must be stripped or it 400s. tenant_id is
     // server-derived from the JWT.
     mockPost.mockResolvedValue({ data: { id: 'ev1', title: 'Reunion 2026' } });
     const result = await createAlumniEvent({
-      tenant_id: 't1',
       title: 'Reunion 2026',
       event_date: '2026-12-01',
       location: 'Main Hall',
       description: 'Class of 2016',
-      event_type: 'reunion',
-      is_published: true,
-      created_by: 'user1',
     });
     expect(mockPost).toHaveBeenCalledWith('/alumni/events', {
       event_name: 'Reunion 2026',
@@ -360,27 +390,34 @@ describe('api/alumni', () => {
     // No forbidden keys leak into the request body.
     const sentBody = mockPost.mock.calls[0][1] as Record<string, unknown>;
     expect(sentBody).not.toHaveProperty('title');
-    expect(sentBody).not.toHaveProperty('event_type');
     expect(sentBody).not.toHaveProperty('tenant_id');
     expect(sentBody).not.toHaveProperty('is_published');
     expect(sentBody).not.toHaveProperty('created_by');
     expect(result.title).toBe('Reunion 2026');
   });
 
-  it('fetchAlumniEvents GETs /alumni/events and maps event_name -> title', async () => {
+  it('fetchAlumniEvents pages the canonical collection and maps event_name -> title', async () => {
     // R54-02: backend column is event_name (no title/event_type column).
     mockGet.mockResolvedValue({ data: [{ id: 'ev1', event_name: 'Networking' }] });
     const result = await fetchAlumniEvents({ upcoming: true, isPublished: true, limit: 5 });
-    expect(mockGet).toHaveBeenCalledWith('/alumni/events', { params: { upcoming: true } });
+    expect(mockGet).toHaveBeenCalledWith('/alumni/collection-pages/events', {
+      params: { upcoming: true, limit: 100 },
+    });
     expect(result[0].title).toBe('Networking');
-    expect(result[0].event_type).toBe('other');
+    expect(result[0]).not.toHaveProperty('event_type');
   });
 
   // ---- Statistics ----
 
   it('getAlumniStatistics calls GET /alumni/statistics', async () => {
     mockGet.mockResolvedValue({
-      data: { total: 500, recentGraduates: 50, mentors: 30, publicProfiles: 200, byDecade: { '2010s': 100 } },
+      data: {
+        total: 500,
+        recentGraduates: 50,
+        mentors: 30,
+        publicProfiles: 200,
+        byDecade: { '2010s': 100 },
+      },
     });
     const result = await getAlumniStatistics();
     expect(mockGet).toHaveBeenCalledWith('/alumni/statistics');

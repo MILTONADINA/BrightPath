@@ -181,6 +181,7 @@ serve(async (req: Request) => {
       tenant_id,
       [...new Set([formattedPhone, phone_number])],
       "sms",
+      callingCodeFor(tenant.country_code),
     );
     if (!consent.ok) {
       return new Response(

@@ -1,11 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
 import { FinanceAnalyticsController } from './finance-analytics.controller';
 import { FinanceAnalyticsService } from './finance-analytics.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const organizationScope = { tenantWide: false, organizationIds: ['school-a'] };
+const req = {
+  user: { sub: 'u-1' },
+  organizationScope,
+} as unknown as RoleScopedRequest;
 
 describe('FinanceAnalyticsController', () => {
   let controller: FinanceAnalyticsController;
@@ -42,12 +47,25 @@ describe('FinanceAnalyticsController', () => {
     await controller.collectionRate(req);
     await controller.paymentMethods(req);
     await controller.paymentAnalytics(req, {});
-    expect(analytics.monthlyRevenue).toHaveBeenCalledWith('u-1');
-    expect(analytics.mrr).toHaveBeenCalledWith('u-1');
-    expect(analytics.avgInvoice).toHaveBeenCalledWith('u-1');
-    expect(analytics.collectionRate).toHaveBeenCalledWith('u-1');
-    expect(analytics.paymentMethods).toHaveBeenCalledWith('u-1');
-    expect(analytics.paymentAnalytics).toHaveBeenCalledWith('u-1', {});
+    expect(analytics.monthlyRevenue).toHaveBeenCalledWith(
+      'u-1',
+      organizationScope,
+    );
+    expect(analytics.mrr).toHaveBeenCalledWith('u-1', organizationScope);
+    expect(analytics.avgInvoice).toHaveBeenCalledWith('u-1', organizationScope);
+    expect(analytics.collectionRate).toHaveBeenCalledWith(
+      'u-1',
+      organizationScope,
+    );
+    expect(analytics.paymentMethods).toHaveBeenCalledWith(
+      'u-1',
+      organizationScope,
+    );
+    expect(analytics.paymentAnalytics).toHaveBeenCalledWith(
+      'u-1',
+      {},
+      organizationScope,
+    );
   });
 
   it('REGRESSION: forwards the reporting window instead of discarding it', async () => {
@@ -58,14 +76,35 @@ describe('FinanceAnalyticsController', () => {
       from: '2026-03-01',
       to: '2026-03-31',
     });
-    expect(analytics.paymentAnalytics).toHaveBeenCalledWith('u-1', {
-      from: '2026-03-01',
-      to: '2026-03-31',
-    });
+    expect(analytics.paymentAnalytics).toHaveBeenCalledWith(
+      'u-1',
+      { from: '2026-03-01', to: '2026-03-31' },
+      organizationScope,
+    );
   });
 
+  it.each([
+    'monthlyRevenue',
+    'mrr',
+    'avgInvoice',
+    'collectionRate',
+    'paymentMethods',
+    'paymentAnalytics',
+  ] as const)(
+    'admits the complete principal and bursar workflow on %s',
+    (handler) => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        FinanceAnalyticsController.prototype[handler],
+      );
+      expect(roles).toEqual(
+        expect.arrayContaining([UserRole.PRINCIPAL, UserRole.BURSAR]),
+      );
+    },
+  );
+
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.mrr({ user: {} } as unknown as Request);
-    expect(analytics.mrr).toHaveBeenCalledWith('');
+    await controller.mrr({ user: {} } as unknown as RoleScopedRequest);
+    expect(analytics.mrr).toHaveBeenCalledWith('', undefined);
   });
 });

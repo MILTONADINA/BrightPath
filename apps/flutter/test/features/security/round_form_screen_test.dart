@@ -93,10 +93,16 @@ Future<void> _pumpTallForm(
   SyncQueueManager? queue,
   bool isOnline = false,
 }) async {
+  final activeQueue = queue ??
+      SyncQueueManager(
+        storage: FakeSecureStorage(),
+        lock: InMemorySyncQueueLock(),
+      );
+  if (queue == null) await activeQueue.init();
   await tester.binding.setSurfaceSize(const Size(800, 1600));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
-    _buildForm(api: api, queue: queue, isOnline: isOnline),
+    _buildForm(api: api, queue: activeQueue, isOnline: isOnline),
   );
   await tester.pumpAndSettle();
 }

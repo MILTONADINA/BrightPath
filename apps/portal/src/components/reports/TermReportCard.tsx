@@ -81,6 +81,8 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
     );
   }
 
+  const attendanceRate = Number(report.attendance.rate);
+
   return (
 
     <Card>
@@ -138,16 +140,16 @@ export function TermReportCard({ studentId, termId }: TermReportCardProps) {
           </Box>
           <Badge
             variant={
-              parseFloat(String(report.attendance.rate)) >= 90
+              attendanceRate >= 90
                 ? "default"
-                : parseFloat(String(report.attendance.rate)) >= 75
+                : attendanceRate >= 75
                 ? "secondary"
                 : "destructive"
             }
           >
-            {parseFloat(String(report.attendance.rate)) >= 90
+            {attendanceRate >= 90
               ? "Excellent"
-              : parseFloat(String(report.attendance.rate)) >= 75
+              : attendanceRate >= 75
               ? "Good"
               : "Needs Improvement"}
           </Badge>

@@ -2,6 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import { ParentConsentDecisionDto } from './dto/parent-consent-batch.dto';
+import { ParentConsentPageQueryDto } from './dto/parent-consent-page-query.dto';
+import { applyParentConsentBatch } from './parents-consent-batch.helper';
+import { loadParentConsentPage } from './parents-consent-page.helper';
 
 @Injectable()
 export class ParentsConsentsService {
@@ -145,6 +149,36 @@ export class ParentsConsentsService {
       'parental-consent',
       [tenantId, parentId, studentId, consentType],
       decide,
+    );
+  }
+
+  grantConsentBatch(
+    tenantId: string,
+    parentId: string,
+    decisions: ParentConsentDecisionDto[],
+    organizationIds?: string[],
+  ) {
+    return applyParentConsentBatch(
+      this.prisma,
+      tenantId,
+      parentId,
+      decisions,
+      organizationIds,
+    );
+  }
+
+  getConsentRecordPage(
+    tenantId: string,
+    parentId: string,
+    query: ParentConsentPageQueryDto,
+    organizationIds?: string[],
+  ) {
+    return loadParentConsentPage(
+      this.prisma,
+      tenantId,
+      parentId,
+      query,
+      organizationIds,
     );
   }
 }

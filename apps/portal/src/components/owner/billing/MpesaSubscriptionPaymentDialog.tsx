@@ -9,12 +9,16 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useState } from "react";
 import { toast } from "sonner";
 import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
-import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { formatSubscriptionMoney } from "@/lib/subscription-currency";
+import { type BillingInvoiceLike, invoiceOutstandingOrNull } from "./billing-invoice-fields";
 
-type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
+type CurrencyBillingInvoice = BillingInvoiceLike & {
+  id: string;
+  amount?: string;
+  currency?: string | null;
+};
 
 interface MpesaSubscriptionPaymentDialogProps {
   invoice: CurrencyBillingInvoice;
@@ -29,9 +33,11 @@ export function MpesaSubscriptionPaymentDialog({
 }: MpesaSubscriptionPaymentDialogProps) {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const balance = invoiceOutstandingOrNull(invoice);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (balance === null) return;
     setIsLoading(true);
     
     try {
@@ -70,7 +76,6 @@ export function MpesaSubscriptionPaymentDialog({
 
   if (!invoice) return null;
 
-  const balance = invoice.total_amount - (invoice.paid_amount || 0);
   const formattedBalance = formatSubscriptionMoney(balance, invoice.currency);
 
   return (
@@ -141,7 +146,7 @@ export function MpesaSubscriptionPaymentDialog({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button type="submit" disabled={isLoading || balance === null} title={balance === null ? "Invoice amount is unavailable" : undefined}>
               {isLoading ? (
                 <>
                   <CircularProgress size={16} sx={{ mr: 1 }} />

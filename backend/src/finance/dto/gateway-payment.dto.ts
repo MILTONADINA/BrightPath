@@ -57,11 +57,15 @@ export class MobileMoneyInitiateDto {
   @IsExactMoney({ min: '1', max: '100000000' })
   amount!: string;
 
-  @ApiProperty()
-  @IsNotEmpty()
+  @ApiPropertyOptional({
+    deprecated: true,
+    description:
+      'Ignored legacy client reference; the server creates the provider reference.',
+  })
+  @IsOptional()
   @IsString()
   @MaxLength(100)
-  reference!: string;
+  reference?: string;
 }
 
 /**
@@ -71,6 +75,13 @@ export class MobileMoneyInitiateDto {
  * student_id is DERIVED server-side from the invoice (never the client), so this
  * DTO carries only the invoice, the amount, and optional supporting references.
  */
+export class PayableBankAccountsQueryDto {
+  @ApiProperty({ description: 'Invoice whose currency selects destinations' })
+  @IsNotEmpty()
+  @IsUUID()
+  invoice_id!: string;
+}
+
 export class BankTransferDto {
   @ApiProperty()
   @IsNotEmpty()
@@ -81,14 +92,14 @@ export class BankTransferDto {
   @IsExactMoney({ min: '1', max: '100000000' })
   amount!: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description: 'Bank transaction reference the payer enters from their bank',
     example: 'FT26ABC1234',
   })
-  @IsOptional()
+  @IsNotEmpty()
   @IsString()
   @MaxLength(255)
-  payment_reference?: string;
+  payment_reference!: string;
 
   @ApiPropertyOptional({ description: 'Free-text notes from the payer' })
   @IsOptional()
@@ -96,10 +107,9 @@ export class BankTransferDto {
   @MaxLength(2000)
   notes?: string;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description: 'Which configured school bank account the transfer targeted',
   })
-  @IsOptional()
   @IsUUID()
-  bank_account_id?: string;
+  bank_account_id!: string;
 }

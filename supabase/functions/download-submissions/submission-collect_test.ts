@@ -26,6 +26,7 @@ import {
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
+  collectStableSubmissionArchiveInput,
   collectSubmissionArchiveInput,
   SUBMISSION_ID_BATCH,
   SUBMISSION_PAGE_SIZE,
@@ -148,6 +149,7 @@ function submission(overrides: Row): Row {
     assignment_id: ASSIGNMENT_A,
     status: "submitted",
     submission_text: null,
+    file_urls: [],
     submitted_at: "2026-08-01T09:00:00Z",
     ...overrides,
   };
@@ -160,6 +162,7 @@ function ordinaryTables(): Record<string, Row[]> {
         id: "sub-A-1",
         student_id: "stu-A-1",
         submission_text: "ALPHA_ONE_TEXT",
+        file_urls: ["https://files.example.test/canonical-one.pdf"],
       }),
       submission({ id: "sub-A-2", student_id: "stu-A-2", status: "graded" }),
       submission({ id: "sub-A-3", student_id: "stu-A-3", status: "late" }),
@@ -177,13 +180,15 @@ function ordinaryTables(): Record<string, Row[]> {
         id: "stu-A-1",
         tenant_id: TENANT_A,
         admission_number: "ADM-A-0001",
-        profile: { full_name: "Alpha Legit One" },
+        first_name: "Alpha Legit",
+        last_name: "One",
       },
       {
         id: "stu-A-2",
         tenant_id: TENANT_A,
         admission_number: "ADM-A-0002",
-        profile: [{ full_name: "Alpha Legit Two" }],
+        first_name: "Alpha Legit",
+        last_name: "Two",
       },
       {
         id: "stu-A-3",
@@ -191,7 +196,8 @@ function ordinaryTables(): Record<string, Row[]> {
         admission_number: "ADM-A-0003",
         // Withdrawn student: academic history is retained by design.
         deleted_at: "2026-05-01T00:00:00Z",
-        profile: { full_name: "Alpha Withdrawn Three" },
+        first_name: "Alpha Withdrawn",
+        last_name: "Three",
       },
     ],
     submission_files: [
@@ -201,6 +207,7 @@ function ordinaryTables(): Record<string, Row[]> {
         submission_id: "sub-A-1",
         file_name: "alpha_one_essay.pdf",
         file_path: "uploads/a/one.pdf",
+        file_size: 100,
       },
       {
         id: "file-A-2",
@@ -208,6 +215,7 @@ function ordinaryTables(): Record<string, Row[]> {
         submission_id: "sub-A-1",
         file_name: "alpha_one_appendix.pdf",
         file_path: "uploads/a/appendix.pdf",
+        file_size: 200,
       },
       {
         id: "file-A-3",
@@ -215,6 +223,7 @@ function ordinaryTables(): Record<string, Row[]> {
         submission_id: "sub-A-3",
         file_name: "alpha_three_scan.jpg",
         file_path: "uploads/a/three.jpg",
+        file_size: 300,
       },
     ],
   };
@@ -236,13 +245,15 @@ Deno.test("PRESERVATION: an ordinary assignment archives every submitted row, it
     "sub-A-3",
   ]);
   assertEquals(input.submissions[0].submission_text, "ALPHA_ONE_TEXT");
+  assertEquals(input.submissions[0].file_urls, [
+    "https://files.example.test/canonical-one.pdf",
+  ]);
 
   assertEquals(input.students.size, 3);
   assertEquals(
     submissionStudentLabel(input.students.get("stu-A-1")),
     { name: "Alpha Legit One", admissionNumber: "ADM-A-0001" },
   );
-  // PostgREST may shape a to-one embed as an array — both must resolve.
   assertEquals(
     submissionStudentLabel(input.students.get("stu-A-2")),
     { name: "Alpha Legit Two", admissionNumber: "ADM-A-0002" },
@@ -260,6 +271,45 @@ Deno.test("PRESERVATION: an ordinary assignment archives every submitted row, it
     ["uploads/a/three.jpg"],
   );
   assertEquals(input.filesBySubmission.get("sub-A-2"), undefined);
+});
+
+Deno.test("archive materialization restarts when submissions change between passes", async () => {
+  const tables = ordinaryTables();
+  const db = fakeDb(tables, {
+    failAt: (call, index) => {
+      if (call.table === "assignment_submissions" && index === 1) {
+        tables.assignment_submissions[0].submission_text = "UPDATED_TEXT";
+      }
+      return null;
+    },
+  });
+  const input = await collectStableSubmissionArchiveInput(db, {
+    tenantId: TENANT_A,
+    assignmentId: ASSIGNMENT_A,
+  });
+  assertEquals(input.submissions[0].submission_text, "UPDATED_TEXT");
+  assertEquals(db.callsFor("assignment_submissions").length, 3);
+});
+
+Deno.test("continuously changing archive generations fail closed", async () => {
+  const tables = ordinaryTables();
+  const db = fakeDb(tables, {
+    failAt: (call, index) => {
+      if (call.table === "assignment_submissions") {
+        tables.assignment_submissions[0].submission_text = `version-${index}`;
+      }
+      return null;
+    },
+  });
+  await assertRejects(
+    () =>
+      collectStableSubmissionArchiveInput(db, {
+        tenantId: TENANT_A,
+        assignmentId: ASSIGNMENT_A,
+      }),
+    Error,
+    "changed while it was being materialized",
+  );
 });
 
 Deno.test("PRESERVATION: a withdrawn (soft-deleted) student keeps their real name in the archive", async () => {
@@ -336,7 +386,8 @@ Deno.test("F1161: a planted cross-tenant submission never reaches the archive", 
     id: "stu-B-FOREIGN",
     tenant_id: TENANT_B,
     admission_number: "ADM-B-9999",
-    profile: { full_name: FOREIGN_NAME },
+    first_name: FOREIGN_NAME,
+    last_name: "",
   });
   tables.submission_files.push(
     // Foreign file hung off the PLANTED submission …
@@ -346,6 +397,7 @@ Deno.test("F1161: a planted cross-tenant submission never reaches the archive", 
       submission_id: "sub-B-PLANTED",
       file_name: FOREIGN_FILE,
       file_path: "uploads/b/leak.pdf",
+      file_size: 1,
     },
     // … and one hung off a LEGITIMATE tenant-A submission (mismatched FK).
     {
@@ -354,6 +406,7 @@ Deno.test("F1161: a planted cross-tenant submission never reaches the archive", 
       submission_id: "sub-A-1",
       file_name: FOREIGN_FILE,
       file_path: "uploads/b/injected.pdf",
+      file_size: 1,
     },
   );
 
@@ -408,7 +461,8 @@ Deno.test("F1162: an assignment above PostgREST max_rows is archived completely"
       id: `stu-A-${key}`,
       tenant_id: TENANT_A,
       admission_number: `ADM-A-${key}`,
-      profile: { full_name: `Alpha Legit ${key}` },
+      first_name: "Alpha Legit",
+      last_name: key,
     });
     files.push({
       id: `file-A-${key}`,
@@ -416,6 +470,7 @@ Deno.test("F1162: an assignment above PostgREST max_rows is archived completely"
       submission_id: `sub-A-${key}`,
       file_name: `alpha_${key}.pdf`,
       file_path: `uploads/a/${key}.pdf`,
+      file_size: 1,
     });
   }
 
@@ -519,7 +574,8 @@ Deno.test("a student row absent from the caller's tenant falls back to Unknown/N
       id: "stu-A-9",
       tenant_id: TENANT_A,
       admission_number: null,
-      profile: null,
+      first_name: null,
+      last_name: null,
     }),
     { name: "Unknown", admissionNumber: "N/A" },
   );

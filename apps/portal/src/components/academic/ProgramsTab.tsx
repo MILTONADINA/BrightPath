@@ -37,10 +37,11 @@ import { useCountryPreset } from "@/hooks/useCountryPreset";
 import { useAuth } from "@/contexts/AuthContext";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function ProgramsTab() {
   const { profile } = useAuth();
-  const { data: programs, isLoading } = usePrograms();
+  const { data: programs, isLoading, error, refetch } = usePrograms();
   const { getEducationLevels } = useCountryPreset(profile?.tenant_id || "");
   const createMutation = useCreateProgram();
   const updateMutation = useUpdateProgram();
@@ -104,6 +105,17 @@ export function ProgramsTab() {
 
   if (isLoading) {
     return <div>Loading...</div>;
+  }
+
+  if (error || programs === undefined) {
+    return (
+      <ErrorState
+        error={error}
+        title="Programs unavailable"
+        message={error ? undefined : "School scope is unavailable, so programs cannot be loaded."}
+        retry={() => void refetch()}
+      />
+    );
   }
 
   return (

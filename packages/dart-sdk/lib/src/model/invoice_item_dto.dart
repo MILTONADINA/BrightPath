@@ -12,19 +12,20 @@ part 'invoice_item_dto.g.dart';
 ///
 /// Properties:
 /// * [description] - Line item description
-/// * [amount] - Line item amount
+/// * [amount] - Exact decimal line item amount
 /// * [feeProfileId] - Fee profile UUID for this line item
 /// * [quantity] - Quantity
-/// * [unitPrice] - Unit price
+/// * [unitPrice] - Exact decimal unit price
 @BuiltValue()
-abstract class InvoiceItemDto implements Built<InvoiceItemDto, InvoiceItemDtoBuilder> {
+abstract class InvoiceItemDto
+    implements Built<InvoiceItemDto, InvoiceItemDtoBuilder> {
   /// Line item description
   @BuiltValueField(wireName: r'description')
   String get description;
 
-  /// Line item amount
+  /// Exact decimal line item amount
   @BuiltValueField(wireName: r'amount')
-  num get amount;
+  String get amount;
 
   /// Fee profile UUID for this line item
   @BuiltValueField(wireName: r'fee_profile_id')
@@ -34,22 +35,25 @@ abstract class InvoiceItemDto implements Built<InvoiceItemDto, InvoiceItemDtoBui
   @BuiltValueField(wireName: r'quantity')
   num? get quantity;
 
-  /// Unit price
+  /// Exact decimal unit price
   @BuiltValueField(wireName: r'unit_price')
-  num? get unitPrice;
+  String? get unitPrice;
 
   InvoiceItemDto._();
 
-  factory InvoiceItemDto([void updates(InvoiceItemDtoBuilder b)]) = _$InvoiceItemDto;
+  factory InvoiceItemDto([void updates(InvoiceItemDtoBuilder b)]) =
+      _$InvoiceItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(InvoiceItemDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<InvoiceItemDto> get serializer => _$InvoiceItemDtoSerializer();
+  static Serializer<InvoiceItemDto> get serializer =>
+      _$InvoiceItemDtoSerializer();
 }
 
-class _$InvoiceItemDtoSerializer implements PrimitiveSerializer<InvoiceItemDto> {
+class _$InvoiceItemDtoSerializer
+    implements PrimitiveSerializer<InvoiceItemDto> {
   @override
   final Iterable<Type> types = const [InvoiceItemDto, _$InvoiceItemDto];
 
@@ -69,7 +73,7 @@ class _$InvoiceItemDtoSerializer implements PrimitiveSerializer<InvoiceItemDto> 
     yield r'amount';
     yield serializers.serialize(
       object.amount,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(String),
     );
     if (object.feeProfileId != null) {
       yield r'fee_profile_id';
@@ -89,7 +93,7 @@ class _$InvoiceItemDtoSerializer implements PrimitiveSerializer<InvoiceItemDto> 
       yield r'unit_price';
       yield serializers.serialize(
         object.unitPrice,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
   }
@@ -100,7 +104,11 @@ class _$InvoiceItemDtoSerializer implements PrimitiveSerializer<InvoiceItemDto> 
     InvoiceItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -116,38 +124,45 @@ class _$InvoiceItemDtoSerializer implements PrimitiveSerializer<InvoiceItemDto> 
       final value = serializedList[i + 1];
       switch (key) {
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'amount':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.amount = valueDes;
           break;
         case r'fee_profile_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.feeProfileId = valueDes;
           break;
         case r'quantity':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.quantity = valueDes;
           break;
         case r'unit_price':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.unitPrice = valueDes;
           break;
         default:
@@ -178,4 +193,3 @@ class _$InvoiceItemDtoSerializer implements PrimitiveSerializer<InvoiceItemDto> 
     return result.build();
   }
 }
-

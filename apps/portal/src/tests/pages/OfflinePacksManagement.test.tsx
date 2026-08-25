@@ -27,7 +27,7 @@ vi.mock('@/hooks/useOfflinePacks', () => ({
   useCoursesForPacks: () => ({ data: mockCourses, error: readFailures.courses, refetch: vi.fn() }),
   useDepartmentsForPacks: () => ({ data: mockDepartments, error: readFailures.departments, refetch: vi.fn() }),
   useCreatePackForPage: () => ({ mutate: vi.fn(), isPending: false }),
-  useOfflinePacks: () => ({ downloadPack: mockDownload, isDownloading: false }),
+  useOfflinePacks: () => ({ downloadPack: mockDownload, canDownload: false, isDownloading: false }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -94,13 +94,13 @@ describe('OfflinePacksManagement', () => {
     expect(container).toBeTruthy();
   });
 
-  it('wires the per-pack Download button to downloadPack (R9-29)', () => {
+  it('does not advertise an analytics-only call as a content download', () => {
     mockPacks = [{ id: 'pack-1', name: 'Math T1', description: 'd', size_bytes: 1024 }];
     wrap(<OfflinePacksManagement />);
-    const downloadBtn = screen.getByText('Download').closest('button')!;
+    const downloadBtn = screen.getByText('Content download unavailable').closest('button')!;
     fireEvent.click(downloadBtn);
-    expect(mockDownload).toHaveBeenCalledTimes(1);
-    expect(mockDownload.mock.calls[0][0]).toMatchObject({ packId: 'pack-1' });
+    expect(downloadBtn).toBeDisabled();
+    expect(mockDownload).not.toHaveBeenCalled();
   });
 
   it('renders course and department dropdown options from the reference hooks (R10-16)', () => {

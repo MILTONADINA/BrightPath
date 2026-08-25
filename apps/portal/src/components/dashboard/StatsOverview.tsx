@@ -22,8 +22,8 @@ export function StatsOverview() {
       trend: { value: 3, isPositive: true },
     },
     {
-      label: "Pending Fees",
-      value: `KES ${(dashboardStats?.pendingFees || 0).toLocaleString()}`,
+      label: "Collection Rate",
+      value: `${dashboardStats?.collectionRate ?? 0}%`,
       icon: AttachMoneyIcon,
       trend: { value: 8, isPositive: false },
     },

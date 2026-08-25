@@ -498,7 +498,7 @@ describe('Communication API', () => {
   describe('sendWhatsAppMessage', () => {
     it('throws without making a network call', async () => {
       const params = { tenant_id: 't1', to: '+254700000000', message: 'Hello' };
-      await expect(sendWhatsAppMessage(params)).rejects.toThrow('not available');
+      await expect(sendWhatsAppMessage(params)).rejects.toThrow('unavailable');
       expect(mockPost).not.toHaveBeenCalled();
     });
   });
@@ -567,16 +567,14 @@ describe('Communication API', () => {
       expect(res).toBe(false);
     });
 
-    it('should return false on error', async () => {
+    it('propagates an unavailable status', async () => {
       mockGet.mockRejectedValue(new Error('Network'));
-      const res = await checkMpesaConfigured();
-      expect(res).toBe(false);
+      await expect(checkMpesaConfigured()).rejects.toThrow('Network');
     });
 
-    it('should return false when data is null', async () => {
+    it('rejects malformed status data', async () => {
       mockGet.mockResolvedValue({ data: null });
-      const res = await checkMpesaConfigured();
-      expect(res).toBe(false);
+      await expect(checkMpesaConfigured()).rejects.toBeInstanceOf(TypeError);
     });
   });
 
@@ -586,9 +584,9 @@ describe('Communication API', () => {
       expect(await checkSmsConfigured()).toBe(true);
     });
 
-    it('should return false on error', async () => {
+    it('propagates status errors', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      expect(await checkSmsConfigured()).toBe(false);
+      await expect(checkSmsConfigured()).rejects.toThrow('fail');
     });
   });
 
@@ -598,9 +596,9 @@ describe('Communication API', () => {
       expect(await checkWhatsappConfigured()).toBe(true);
     });
 
-    it('should return false on error', async () => {
+    it('propagates status errors', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      expect(await checkWhatsappConfigured()).toBe(false);
+      await expect(checkWhatsappConfigured()).rejects.toThrow('fail');
     });
   });
 
@@ -610,9 +608,9 @@ describe('Communication API', () => {
       expect(await checkAirtelConfigured()).toBe(true);
     });
 
-    it('should return false on error', async () => {
+    it('propagates status errors', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      expect(await checkAirtelConfigured()).toBe(false);
+      await expect(checkAirtelConfigured()).rejects.toThrow('fail');
     });
   });
 
@@ -622,9 +620,9 @@ describe('Communication API', () => {
       expect(await checkMtnConfigured()).toBe(true);
     });
 
-    it('should return false on error', async () => {
+    it('propagates status errors', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      expect(await checkMtnConfigured()).toBe(false);
+      await expect(checkMtnConfigured()).rejects.toThrow('fail');
     });
   });
 
@@ -705,11 +703,12 @@ describe('Communication API', () => {
 
   describe('fetchTenantCommunications', () => {
     it('should get tenant communications', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'c1' }] });
-      const res = await fetchTenantCommunications('t1', 10);
-      expect(mockGet).toHaveBeenCalledWith('/communications', {
-        params: { tenantId: 't1', limit: 10 },
+      mockGet.mockResolvedValue({
+        data: [{ id: 'c1' }],
+        meta: { hasMore: false, nextCursor: null, total: 1, limit: 10 },
       });
+      const res = await fetchTenantCommunications('t1', 10);
+      expect(mockGet).toHaveBeenCalledWith('/communications/pages', { params: { limit: 10 } });
       expect(res).toEqual([{ id: 'c1' }]);
     });
   });
@@ -718,8 +717,10 @@ describe('Communication API', () => {
     it('should post draft', async () => {
       const payload = { type: 'sms', body: 'Hello' };
       mockPost.mockResolvedValue({ data: { id: 'd1' } });
-      const res = await createCommunicationDraft(payload);
-      expect(mockPost).toHaveBeenCalledWith('/communications', payload);
+      const res = await createCommunicationDraft(payload, 'draft-key-1');
+      expect(mockPost).toHaveBeenCalledWith('/communications', payload, {
+        headers: { 'x-idempotency-key': 'draft-key-1' },
+      });
       expect(res).toEqual({ id: 'd1' });
     });
   });
@@ -729,9 +730,17 @@ describe('Communication API', () => {
       mockGet.mockResolvedValue({ data: [{ id: 'r1' }] });
       const res = await fetchCommunicationRecipients('students', 's1');
       expect(mockGet).toHaveBeenCalledWith('/communications/recipients/students', {
-        params: { schoolId: 's1' },
+        params: { organizationId: 's1' },
       });
       expect(res).toEqual([{ id: 'r1' }]);
+    });
+
+    it('lets the backend resolve a single-school tenant when no organization is available', async () => {
+      mockGet.mockResolvedValue({ data: [] });
+      await fetchCommunicationRecipients('staff');
+      expect(mockGet).toHaveBeenCalledWith('/communications/recipients/staff', {
+        params: undefined,
+      });
     });
   });
 

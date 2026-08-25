@@ -54,19 +54,26 @@ describe('BillingController', () => {
   // =========================================================================
   // Helper: build mock AuthenticatedRequest
   // =========================================================================
-  const mockReq = (overrides?: Partial<{ tenant_id: string }>) =>
-    ({ user: { tenant_id: 'tenant-1', ...overrides } }) as any;
+  const mockReq = (
+    overrides?: Partial<{ tenant_id: string }>,
+    tenantWide = true,
+  ) =>
+    ({
+      user: { sub: 'user-1', tenant_id: 'tenant-1', ...overrides },
+      organizationScope: {
+        tenantWide,
+        organizationIds: tenantWide ? [] : ['school-a'],
+      },
+    }) as any;
 
   // =========================================================================
   // getCurrentUsage
   // =========================================================================
   describe('getCurrentUsage', () => {
-    it('should return 0 when tenantId is missing', async () => {
-      const result = await controller.getCurrentUsage(
-        mockReq({ tenant_id: '' }),
-        'some_key',
-      );
-      expect(result).toEqual({ current_value: 0 });
+    it('fails closed when tenantId is missing', async () => {
+      await expect(
+        controller.getCurrentUsage(mockReq({ tenant_id: '' }), 'some_key'),
+      ).rejects.toMatchObject({ status: 403 });
     });
 
     it('should return 0 when featureKey is missing', async () => {
@@ -77,7 +84,7 @@ describe('BillingController', () => {
     it('should return current_value from raw query', async () => {
       prismaRef.$queryRaw = jest
         .fn()
-        .mockResolvedValue([{ current_value: 42 }]);
+        .mockResolvedValue([{ current_value: 42n }]);
       const result = await controller.getCurrentUsage(mockReq(), 'students');
       expect(result).toEqual({ current_value: 42 });
     });
@@ -117,12 +124,13 @@ describe('BillingController', () => {
   // incrementUsage
   // =========================================================================
   describe('incrementUsage', () => {
-    it('should return error when no tenant ID', async () => {
-      const result = await controller.incrementUsage(
-        mockReq({ tenant_id: '' }),
-        { featureKey: 'students', increment: 1 } as any,
-      );
-      expect(result).toEqual({ success: false, error: 'No tenant ID' });
+    it('fails closed when no tenant ID is present', async () => {
+      await expect(
+        controller.incrementUsage(mockReq({ tenant_id: '' }), {
+          featureKey: 'students',
+          increment: 1,
+        } as any),
+      ).rejects.toMatchObject({ status: 403 });
     });
 
     // R6-05 regression: a client-supplied tenantId MUST be ignored. The write
@@ -182,7 +190,7 @@ describe('BillingController', () => {
         expect(result).toEqual({ success: true });
         expect(sqlText).not.toContain('INTERVAL');
         expect(sqlValues).toContain('2026-08-31T21:00:00.000Z');
-        expect(sqlValues).toContain('2026-09-30T20:59:59.999Z');
+        expect(sqlValues).toContain('2026-09-30T21:00:00.000Z');
       } finally {
         jest.useRealTimers();
       }
@@ -208,21 +216,23 @@ describe('BillingController', () => {
   // getUsageSummary
   // =========================================================================
   describe('getUsageSummary', () => {
-    it('should return empty array when no tenant', async () => {
-      const result = await controller.getUsageSummary(
-        mockReq({ tenant_id: '' }),
-      );
-      expect(result).toEqual([]);
+    it('fails closed when no tenant is present', async () => {
+      await expect(
+        controller.getUsageSummary(mockReq({ tenant_id: '' })),
+      ).rejects.toMatchObject({ status: 403 });
     });
 
     it('should return counters from raw query', async () => {
       const counters = [
-        { counter_key: 'students', current_value: 10 },
-        { counter_key: 'exports', current_value: 3 },
+        { counter_key: 'students', current_value: 10n },
+        { counter_key: 'exports', current_value: 3n },
       ];
       prismaRef.$queryRaw = jest.fn().mockResolvedValue(counters);
       const result = await controller.getUsageSummary(mockReq());
-      expect(result).toEqual(counters);
+      expect(result).toEqual([
+        { counter_key: 'students', current_value: 10 },
+        { counter_key: 'exports', current_value: 3 },
+      ]);
     });
 
     it('keeps a summary outage distinct from a genuine empty summary', async () => {
@@ -239,18 +249,19 @@ describe('BillingController', () => {
   // checkRateLimit
   // =========================================================================
   describe('checkRateLimit', () => {
-    it('should return allowed: true when no tenant', async () => {
-      const result = await controller.checkRateLimit(
-        mockReq({ tenant_id: '' }),
-        { operation: 'bulk_import', count: 1 } as any,
-      );
-      expect(result).toEqual({ allowed: true });
+    it('fails closed when no tenant is present', async () => {
+      await expect(
+        controller.checkRateLimit(mockReq({ tenant_id: '' }), {
+          operation: 'bulk_import',
+          count: 1,
+        } as any),
+      ).rejects.toMatchObject({ status: 403 });
     });
 
     it('should return allowed: true when under limit', async () => {
       prismaRef.$queryRaw = jest
         .fn()
-        .mockResolvedValue([{ current_value: 10 }]);
+        .mockResolvedValue([{ current_value: 10n }]);
       const result = await controller.checkRateLimit(mockReq(), {
         operation: 'bulk_import',
         count: 5,
@@ -263,7 +274,7 @@ describe('BillingController', () => {
     it('should return allowed: false when over limit', async () => {
       prismaRef.$queryRaw = jest
         .fn()
-        .mockResolvedValue([{ current_value: 98 }]);
+        .mockResolvedValue([{ current_value: 98n }]);
       const result = await controller.checkRateLimit(mockReq(), {
         operation: 'invite_send',
         count: 5,
@@ -281,14 +292,14 @@ describe('BillingController', () => {
       expect(result.limit).toBe(100);
     });
 
-    it('should return allowed: true when raw query throws', async () => {
+    it('fails closed when the quota read throws', async () => {
       prismaRef.$queryRaw = jest.fn().mockRejectedValue(new Error('db down'));
-      const result = await controller.checkRateLimit(mockReq(), {
-        operation: 'export',
-        count: 1,
-      } as any);
-      expect(result.allowed).toBe(true);
-      expect(result.limit).toBe(50);
+      await expect(
+        controller.checkRateLimit(mockReq(), {
+          operation: 'export',
+          count: 1,
+        } as any),
+      ).rejects.toMatchObject({ status: 503 });
     });
 
     it('should handle empty query result (no usage yet)', async () => {
@@ -320,23 +331,16 @@ describe('BillingController', () => {
   // getUsageStats
   // =========================================================================
   describe('getUsageStats', () => {
-    it('should return unlimited stats when no tenant', async () => {
-      const result = await controller.getUsageStats(
-        mockReq({ tenant_id: '' }),
-        'bulk_import',
-      );
-      expect(result).toEqual({
-        current: 0,
-        limit: null,
-        percent_used: 0,
-        unlimited: true,
-      });
+    it('fails closed when no tenant is present', async () => {
+      await expect(
+        controller.getUsageStats(mockReq({ tenant_id: '' }), 'bulk_import'),
+      ).rejects.toMatchObject({ status: 403 });
     });
 
     it('should return stats for a known operation', async () => {
       prismaRef.$queryRaw = jest
         .fn()
-        .mockResolvedValue([{ current_value: 250 }]);
+        .mockResolvedValue([{ current_value: 250n }]);
       const result = await controller.getUsageStats(mockReq(), 'message_send');
       expect(result.current).toBe(250);
       expect(result.limit).toBe(500);
@@ -457,5 +461,32 @@ describe('BillingController', () => {
         await controller.getUsageStats(mockReq());
       } catch (_) {}
     });
+  });
+
+  it('denies a school-scoped role row from every tenant-global counter route', async () => {
+    const scoped = mockReq(undefined, false);
+    await expect(
+      controller.getCurrentUsage(scoped, 'exports'),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      controller.incrementUsage(scoped, {
+        featureKey: 'exports',
+        increment: 1,
+      } as any),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(controller.getUsageSummary(scoped)).rejects.toMatchObject({
+      status: 403,
+    });
+    await expect(
+      controller.checkRateLimit(scoped, { operation: 'export', count: 1 }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      controller.recordUsage(scoped, { operation: 'export', count: 1 }),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      controller.getUsageStats(scoped, 'export'),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(prismaRef.$queryRaw).toBeUndefined();
+    expect(prismaRef.$executeRaw).toBeUndefined();
   });
 });

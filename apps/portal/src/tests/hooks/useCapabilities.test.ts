@@ -57,9 +57,15 @@ describe('useCapabilities Hook', () => {
       const { result } = renderCapabilities();
 
       expect(result.current.canAccessRoute('/platform-admin')).toBe(true);
-      expect(result.current.canAccessRoute('/platform-admin/dashboard')).toBe(true);
-      expect(result.current.canAccessRoute('/platform-admin/tenants')).toBe(true);
-      expect(result.current.canAccessRoute('/platform-admin/tenants/tenant-1')).toBe(true);
+      expect(result.current.canAccessRoute('/platform-admin/dashboard')).toBe(
+        true,
+      );
+      expect(result.current.canAccessRoute('/platform-admin/tenants')).toBe(
+        true,
+      );
+      expect(
+        result.current.canAccessRoute('/platform-admin/tenants/tenant-1'),
+      ).toBe(true);
     });
 
     // R45: a tenant-scoped `admin` must NOT reach the platform-superadmin console
@@ -116,28 +122,31 @@ describe('useCapabilities Hook', () => {
     it.each([
       ['deputy_principal', '/admin/disciplinary'],
       ['senior_master', '/admin/activities'],
-    ])('keeps %s out of the communication hub while preserving its own work', (role, retainedRoute) => {
-      vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
-        user: { id: 'user1' },
-        profile: { tenant_id: 'tenant1' },
-        roles: [{ role }],
-        isLoading: false,
-        hasRole: vi.fn((candidate) => candidate === role),
-        hasAnyRole: vi.fn(),
-        hasPermission: vi.fn(),
-        getRoleHierarchy: vi.fn(() => 6),
-        signUp: vi.fn(),
-        signIn: vi.fn(),
-        signOut: vi.fn(),
-        session: null,
-      } as never);
+    ])(
+      'keeps %s out of the communication hub while preserving its own work',
+      (role, retainedRoute) => {
+        vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
+          user: { id: 'user1' },
+          profile: { tenant_id: 'tenant1' },
+          roles: [{ role }],
+          isLoading: false,
+          hasRole: vi.fn((candidate) => candidate === role),
+          hasAnyRole: vi.fn(),
+          hasPermission: vi.fn(),
+          getRoleHierarchy: vi.fn(() => 6),
+          signUp: vi.fn(),
+          signIn: vi.fn(),
+          signOut: vi.fn(),
+          session: null,
+        } as never);
 
-      const { result } = renderCapabilities();
+        const { result } = renderCapabilities();
 
-      expect(result.current.canAccessRoute(retainedRoute)).toBe(true);
-      expect(result.current.canAccessRoute('/communication')).toBe(false);
-      expect(result.current.canAccessRoute('/communication/hub')).toBe(false);
-    });
+        expect(result.current.canAccessRoute(retainedRoute)).toBe(true);
+        expect(result.current.canAccessRoute('/communication')).toBe(false);
+        expect(result.current.canAccessRoute('/communication/hub')).toBe(false);
+      },
+    );
 
     it('should allow teacher to access teaching routes', () => {
       vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
@@ -203,7 +212,9 @@ describe('useCapabilities Hook', () => {
       await waitFor(() => {
         expect(result.current.isCapabilityLoading).toBe(false);
       });
-      expect(result.current.canAccessRoute('/hod/department-grades')).toBe(true);
+      expect(result.current.canAccessRoute('/hod/department-grades')).toBe(
+        true,
+      );
       expect(result.current.canPerformAction('verify_department_grades')).toBe(
         true,
       );
@@ -231,7 +242,9 @@ describe('useCapabilities Hook', () => {
       expect(result.current.canAccessRoute('/dashboard')).toBe(true);
       expect(result.current.canAccessRoute('/parent/home')).toBe(true);
       expect(result.current.canAccessRoute('/parent/child-grades')).toBe(true);
-      expect(result.current.canAccessRoute('/parent/child-attendance')).toBe(true);
+      expect(result.current.canAccessRoute('/parent/child-attendance')).toBe(
+        true,
+      );
 
       // Should not access teaching or admin routes
       expect(result.current.canAccessRoute('/teacher/attendance')).toBe(false);
@@ -249,6 +262,7 @@ describe('useCapabilities Hook', () => {
       const { result } = renderCapabilities();
 
       expect(result.current.getHomeRoute()).toBe('/org/dashboard');
+      expect(result.current.canAccessRoute('/admin/users-roles')).toBe(true);
     });
 
     it('should return platform-admin dashboard for platform_admin', () => {
@@ -383,7 +397,9 @@ describe('useCapabilities Hook', () => {
       expect(result.current.canAccessRoute('/teacher/attendance')).toBe(true);
 
       // Should also have HOD capabilities
-      expect(result.current.canAccessRoute('/hod/department-grades')).toBe(true);
+      expect(result.current.canAccessRoute('/hod/department-grades')).toBe(
+        true,
+      );
     });
 
     it('should allow standalone principal (admin + principal roles) full access', () => {
@@ -410,7 +426,9 @@ describe('useCapabilities Hook', () => {
 
       // Principal capabilities
       expect(result.current.canAccessRoute('/principal/approvals')).toBe(true);
-      expect(result.current.canAccessRoute('/principal/grade-release')).toBe(true);
+      expect(result.current.canAccessRoute('/principal/grade-release')).toBe(
+        true,
+      );
     });
   });
 

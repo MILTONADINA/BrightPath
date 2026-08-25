@@ -39,6 +39,10 @@ describe('ReconciliationService', () => {
     payment_allocations: {
       create: jest.fn(),
     },
+    idempotency_keys: {
+      create: jest.fn().mockResolvedValue({}),
+      deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
   };
 
   beforeEach(async () => {
@@ -76,7 +80,13 @@ describe('ReconciliationService', () => {
         .spyOn(service, 'applyPaymentToInvoice')
         .mockResolvedValue(undefined);
       await service.matchPaymentToInvoice('user-1', 'pay-1', 'inv-1');
-      expect(spy).toHaveBeenCalledWith('pay-1', 'inv-1', 5000, 'tenant-1');
+      expect(spy).toHaveBeenCalledWith(
+        'pay-1',
+        'inv-1',
+        5000,
+        'tenant-1',
+        undefined,
+      );
     });
 
     it('throws Forbidden without a tenant', async () => {
@@ -178,6 +188,7 @@ describe('ReconciliationService', () => {
       expect(reconcile).toHaveBeenCalledWith(
         'pay-completed-unlinked',
         'tenant-1',
+        undefined,
       );
       reconcile.mockRestore();
     });

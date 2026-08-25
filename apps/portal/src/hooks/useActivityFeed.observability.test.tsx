@@ -9,7 +9,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'user-r101', tenant_id: 'tenant-r101' } }),
 }));
 
-import { useActivities, useRecentTeacherActivity } from './useActivityFeed';
+import { useActivities, useActivityPage, useRecentTeacherActivity } from './useActivityFeed';
 
 function makeWrapper() {
   const client = new QueryClient({
@@ -51,5 +51,40 @@ describe('activity feed outage observability', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.isError).toBe(false);
     expect(result.current.data).toEqual([]);
+  });
+
+  it('sends the canonical category before pagination and preserves authoritative metadata', async () => {
+    apiGet.mockResolvedValue({
+      data: {
+        data: [{
+          id: 'payment-101',
+          tenant_id: 'tenant-r101',
+          user_id: 'user-r101',
+          action: 'payment.recorded',
+          entity_type: 'payment',
+          entity_id: 'payment-101',
+          created_at: '2026-08-24T00:00:00.000Z',
+        }],
+        meta: {
+          total: 101,
+          limit: 50,
+          offset: 100,
+          hasMore: false,
+          categories: [{ value: 'payments', label: 'Payments and invoices' }],
+        },
+      },
+    });
+    const { result } = renderHook(
+      () => useActivityPage({ limit: 50, offset: 100, category: 'payments' }),
+      { wrapper: makeWrapper() },
+    );
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(apiGet).toHaveBeenCalledWith('/analytics/activity-feed', {
+      params: { limit: 50, offset: 100, category: 'payments' },
+    });
+    expect(result.current.data?.data[0].id).toBe('payment-101');
+    expect(result.current.data?.meta.total).toBe(101);
+    expect(result.current.data?.meta.categories[0].value).toBe('payments');
   });
 });

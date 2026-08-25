@@ -1,4 +1,10 @@
 import { backendApi } from '../backendApi';
+import {
+  fetchSecurityAuditEventPage,
+  type SecurityAuditEventFilters,
+} from './security-audit-pages';
+
+export { fetchAllSecurityAuditEvents } from './security-audit-pages';
 
 // ============================================
 // MFA Settings
@@ -237,12 +243,11 @@ export interface SecurityAuditEvent {
 // GET /security/audit-logs (tenant derived from the JWT — no userId param); the
 // legacy GET /security/audit-events route never existed and always 404'd.
 export async function fetchSecurityAuditEvents(
-  limit = 100
+  limit = 100,
+  filters: SecurityAuditEventFilters = {},
 ): Promise<SecurityAuditEvent[]> {
-  const { data } = await backendApi.get<SecurityAuditEvent[]>('/security/audit-logs', {
-    params: { limit },
-  });
-  return data;
+  const page = await fetchSecurityAuditEventPage(limit, filters);
+  return page.data;
 }
 
 // Create maps to POST /security/events (LogSecurityEventDto). tenant_id/user_id

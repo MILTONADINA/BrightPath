@@ -11,7 +11,9 @@ import {
   type ActorRoleRow,
   organizationRecordScopeWhere,
   resolveActorRoleRows,
+  roleRowsAuthorizingCapabilities,
   rolesEffectiveInOrganization,
+  scopeCoversRecordOrganization,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
 
@@ -56,6 +58,12 @@ export const RESOURCE_LIBRARY_MANAGER_ROLES: readonly AppRole[] = [
   APP_ROLES.ORG_ADMIN,
   APP_ROLES.PRINCIPAL,
   APP_ROLES.ADMIN,
+];
+
+const RESOURCE_AUTHOR_ROLES: readonly AppRole[] = [
+  ...RESOURCE_LIBRARY_MANAGER_ROLES,
+  APP_ROLES.HOD,
+  APP_ROLES.TEACHER,
 ];
 
 /** `resource_permissions.resource_type` discriminator for shared resources. */
@@ -221,32 +229,40 @@ export async function buildResourceListWhere(
     params.tenantId,
     params.userId,
   );
-  const scope: ActorOrganizationScope = scopeFromRoleRows(rows);
+  const scope: ActorOrganizationScope = scopeFromRoleRows(
+    roleRowsAuthorizingCapabilities(rows, RESOURCE_AUTHOR_ROLES),
+  );
   const manager = libraryManagerScope(rows);
 
   // A tenant-wide manager keeps the plain tenant filter — that grant IS
   // tenant-wide. Everyone else is confined to their own schools first.
   if (manager.tenantWide) return base;
 
-  const conditions: Record<string, unknown>[] = [];
-  const organizationScope = organizationRecordScopeWhere(scope) as {
-    AND?: Record<string, unknown>[];
-  };
-  if (organizationScope.AND) conditions.push(...organizationScope.AND);
-
   const granted = await grantedResourceIds(prisma, params);
-  conditions.push({
+  return {
+    ...base,
     OR: [
-      // Drafts are visible only inside a school this caller actually manages.
-      ...(manager.organizationIds.length > 0
-        ? [{ organization_id: { in: manager.organizationIds } }]
-        : []),
+      // Published content and an explicit live grant are tenant-wide product
+      // contracts. They must not inherit the caller's school predicate.
       { is_published: true },
-      { created_by: params.userId },
       ...(granted.length > 0 ? [{ id: { in: granted } }] : []),
+      // Draft-only branches retain their own organization boundary.
+      {
+        created_by: params.userId,
+        ...organizationRecordScopeWhere(scope),
+      },
+      ...(manager.organizationIds.length > 0
+        ? [
+            {
+              OR: [
+                { organization_id: { in: manager.organizationIds } },
+                { organization_id: null },
+              ],
+            },
+          ]
+        : []),
     ],
-  });
-  return { ...base, AND: conditions };
+  };
 }
 
 /**
@@ -258,9 +274,6 @@ export async function assertResourceReadable(
   prisma: PrismaService,
   params: ResourceReadContext & { resourceId: string },
 ): Promise<{ id: string }> {
-  // INV-TENANCY-002: a school-scoped caller cannot even ADDRESS a row filed
-  // under another school — it 404s exactly as an out-of-tenant id does, so the
-  // id space cannot be probed. A tenant-wide caller adds no predicate.
   const rows = await resolveActorRoleRows(
     prisma,
     params.tenantId,
@@ -271,33 +284,35 @@ export async function assertResourceReadable(
       id: params.resourceId,
       tenant_id: params.tenantId,
       deleted_at: null,
-      ...organizationRecordScopeWhere(scopeFromRoleRows(rows)),
     },
-    select: { id: true, is_published: true, created_by: true },
+    select: {
+      id: true,
+      organization_id: true,
+      is_published: true,
+      created_by: true,
+    },
   });
   if (!resource) {
     throw new NotFoundException('Shared resource not found');
   }
-  const isAuthor =
-    resource.created_by !== null && resource.created_by === params.userId;
-  if (resource.is_published || isAuthor) {
-    return { id: resource.id };
-  }
+  if (resource.is_published) return { id: resource.id };
+  if (await hasLiveResourceGrant(prisma, params)) return { id: resource.id };
+
+  const scope = scopeFromRoleRows(
+    roleRowsAuthorizingCapabilities(rows, RESOURCE_AUTHOR_ROLES),
+  );
+  const isScopedAuthor =
+    resource.created_by !== null &&
+    resource.created_by === params.userId &&
+    scopeCoversRecordOrganization(scope, resource.organization_id);
+  if (isScopedAuthor) return { id: resource.id };
+
   const manager = libraryManagerScope(rows);
-  if (manager.tenantWide) {
-    return { id: resource.id };
-  }
   if (
-    await resourceIsInManagedSchool(
-      prisma,
-      params.tenantId,
-      params.resourceId,
-      manager.organizationIds,
-    )
+    manager.tenantWide ||
+    resource.organization_id === null ||
+    manager.organizationIds.includes(resource.organization_id)
   ) {
-    return { id: resource.id };
-  }
-  if (await hasLiveResourceGrant(prisma, params)) {
     return { id: resource.id };
   }
   throw new NotFoundException('Shared resource not found');
@@ -334,7 +349,11 @@ export async function assertResourceManageable(
       deleted_at: null,
       // INV-TENANCY-002: publishing or granting on another school's draft is
       // the escalation this guard exists to stop.
-      ...organizationRecordScopeWhere(scopeFromRoleRows(rows)),
+      ...organizationRecordScopeWhere(
+        scopeFromRoleRows(
+          roleRowsAuthorizingCapabilities(rows, RESOURCE_AUTHOR_ROLES),
+        ),
+      ),
     },
     select: { id: true, created_by: true },
   });

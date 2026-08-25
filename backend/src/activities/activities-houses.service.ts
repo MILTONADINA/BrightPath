@@ -5,9 +5,16 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
+import { ACTIVITIES_HOUSE_WRITE_ROLES } from './activities-house-policy.roles';
+import {
+  assertHouseScope,
+  assertHouseStudentScope,
+} from './activities-house-scope.helper';
 
 export interface HouseCreateInput {
   tenant_id: string;
+  actor_user_id: string;
   name: string;
   color?: string;
   motto?: string;
@@ -72,16 +79,18 @@ export class ActivitiesHousesService {
   // the missing organization_id and the phantom patron_id column, so every
   // createHouse 500'd. Mirrors the round-51 createActivity fix.
   async createHouse(data: HouseCreateInput) {
-    const org = await this.prisma.organizations.findFirst({
-      where: { tenant_id: data.tenant_id },
-      select: { id: true },
-    });
-    if (!org) throw new NotFoundException('Organization not found for tenant');
+    const organizationId = await resolveActorCapabilityOrganizationId(
+      this.prisma,
+      data.tenant_id,
+      data.actor_user_id,
+      ACTIVITIES_HOUSE_WRITE_ROLES,
+    );
     if (data.house_master_id) {
       const staff = await this.prisma.staff.findFirst({
         where: {
           id: data.house_master_id,
           tenant_id: data.tenant_id,
+          organization_id: organizationId,
           deleted_at: null,
         },
         select: { id: true },
@@ -91,7 +100,7 @@ export class ActivitiesHousesService {
     return this.prisma.houses.create({
       data: {
         tenant_id: data.tenant_id,
-        organization_id: org.id,
+        organization_id: organizationId,
         name: data.name,
         color: data.color ?? null,
         motto: data.motto ?? null,
@@ -104,11 +113,15 @@ export class ActivitiesHousesService {
     id: string,
     tenantId: string,
     data: Prisma.housesUncheckedUpdateInput,
+    actorUserId: string,
   ) {
-    const house = await this.prisma.houses.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!house) throw new NotFoundException('House not found');
+    const house = await assertHouseScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      id,
+      ACTIVITIES_HOUSE_WRITE_ROLES,
+    );
     // Prisma bypasses RLS — if the update reassigns the house master, confirm
     // that staff belongs to the caller's tenant (mirrors createHouse) so a
     // cross-tenant staff id can't be linked.
@@ -117,6 +130,7 @@ export class ActivitiesHousesService {
         where: {
           id: data.house_master_id as string,
           tenant_id: tenantId,
+          organization_id: house.organization_id,
           deleted_at: null,
         },
         select: { id: true },
@@ -134,6 +148,7 @@ export class ActivitiesHousesService {
     houseId: string;
     academicYearId: string;
     tenantId: string;
+    actorUserId: string;
   }) {
     // Tenant guard: the upsert match key (student_id, academic_year_id) is a
     // GLOBAL unique constraint (schema.prisma @@unique), and Prisma bypasses
@@ -142,26 +157,20 @@ export class ActivitiesHousesService {
     // academicYearId and hit B's row, overwriting its house via the update
     // branch. Confirm every referenced id is in the caller's tenant (404 on
     // miss) before the write, mirroring grades-tenant-guard scopeGradesToCaller.
-    const [student, house, academicYear] = await Promise.all([
-      this.prisma.students.findFirst({
-        where: {
-          id: data.studentId,
-          tenant_id: data.tenantId,
-          deleted_at: null,
-        },
-        select: { id: true },
-      }),
-      this.prisma.houses.findFirst({
-        where: { id: data.houseId, tenant_id: data.tenantId },
-        select: { id: true },
-      }),
+    const [, academicYear] = await Promise.all([
+      assertHouseStudentScope(
+        this.prisma,
+        data.tenantId,
+        data.actorUserId,
+        data.houseId,
+        data.studentId,
+        ACTIVITIES_HOUSE_WRITE_ROLES,
+      ),
       this.prisma.academic_years.findFirst({
         where: { id: data.academicYearId, tenant_id: data.tenantId },
         select: { id: true },
       }),
     ]);
-    if (!student) throw new NotFoundException('Student not found');
-    if (!house) throw new NotFoundException('House not found');
     if (!academicYear) throw new NotFoundException('Academic year not found');
 
     return this.prisma.student_house_assignments.upsert({

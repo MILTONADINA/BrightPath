@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
   NotFoundException,
   ParseUUIDPipe,
+  Req,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -17,8 +18,8 @@ import {
 } from '@nestjs/swagger';
 import { CalendarService, CalendarEvent } from './calendar.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -26,6 +27,7 @@ import {
   UpcomingEventsQueryDto,
 } from './dto/calendar.dto';
 import { resolveCalendarEventWindow } from './calendar-event-window.helper';
+import { CALENDAR_EVENT_READ_ROLES } from './calendar-event-policy.roles';
 
 @ApiTags('Calendar')
 @ApiBearerAuth('supabase-jwt')
@@ -51,17 +53,7 @@ export class CalendarEventsReadController {
   // ============ EVENTS ============
 
   @Get('events')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.HOD,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-    UserRole.FINANCE,
-    UserRole.EXAM_OFFICER,
-    UserRole.OWNER,
-  )
+  @Roles(...CALENDAR_EVENT_READ_ROLES)
   @ApiOperation({
     summary: 'List calendar events with optional date range and type filter',
   })
@@ -89,17 +81,7 @@ export class CalendarEventsReadController {
   }
 
   @Get('events/upcoming')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.HOD,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-    UserRole.FINANCE,
-    UserRole.EXAM_OFFICER,
-    UserRole.OWNER,
-  )
+  @Roles(...CALENDAR_EVENT_READ_ROLES)
   @ApiOperation({ summary: 'Get upcoming events' })
   @ApiResponse({ status: 200, description: 'List of upcoming events' })
   async getUpcomingEvents(
@@ -115,27 +97,21 @@ export class CalendarEventsReadController {
   }
 
   @Get('events/:id')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.HOD,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-    UserRole.FINANCE,
-    UserRole.EXAM_OFFICER,
-    UserRole.OWNER,
-  )
+  @Roles(...CALENDAR_EVENT_READ_ROLES)
   @ApiOperation({ summary: 'Get a single calendar event by id' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'The event' })
   @ApiResponse({ status: 404, description: 'Event not found' })
   async getEventById(
-    @CurrentUser() user: { sub: string },
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    const tenantId = await this.getTenantId(user.sub);
-    const event = await this.calendarService.getEventById(id, tenantId);
+    const tenantId = await this.getTenantId(req.user.sub);
+    const event = await this.calendarService.getEventById(
+      id,
+      tenantId,
+      req.organizationScope ?? { tenantWide: false, organizationIds: [] },
+    );
     if (!event) {
       throw new NotFoundException('Event not found');
     }

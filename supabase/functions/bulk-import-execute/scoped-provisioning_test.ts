@@ -49,10 +49,10 @@ const importStaffCode = importStaffSrc
 
 // ── The exact attack the finding describes, at the decision level ────────────
 
-Deno.test("INV-TENANCY-002: the two legacy checks WERE independently satisfiable", () => {
-  // This is the precondition of the exploit, asserted so the regression tests
-  // below cannot be dismissed as defending an unreachable path: the SCOPE half
-  // still accepts school B, because the teacher row names it.
+Deno.test("INV-TENANCY-002: organization resolution also preserves same-row capability", () => {
+  // The organization resolver used to be capability-blind and accepted school
+  // B merely because a teacher row named it. It now derives scope only from
+  // account-provisioning rows, so the exploit is closed before row processing.
   const resolution = decideImportOrganization({
     requestedOrganizationId: SCHOOL_B,
     requestedOrganization: { id: SCHOOL_B, is_active: true },
@@ -62,7 +62,11 @@ Deno.test("INV-TENANCY-002: the two legacy checks WERE independently satisfiable
       { role: "teacher", organization_id: SCHOOL_B },
     ],
   });
-  assertEquals(resolution, { ok: true, organizationId: SCHOOL_B });
+  assertEquals(resolution, {
+    ok: false,
+    status: 403,
+    error: "Not permitted to import into this organization",
+  });
 });
 
 Deno.test("INV-TENANCY-002: a borrowed membership cannot mint an admin in school B", () => {
@@ -167,14 +171,14 @@ Deno.test("WIRING: the resolved organization is re-proved against the caller's c
   );
 });
 
-Deno.test("WIRING: the refused import releases its idempotency reservation", () => {
+Deno.test("WIRING: deterministic scope refusal precedes idempotency reservation", () => {
   const scopedAt = src.indexOf(
     "const scopedBaseline = canProvisionRoleInOrganization(",
   );
   const loopAt = src.indexOf("for (let i = 0; i < data.length; i++)");
-  const guard = src.slice(scopedAt, loopAt);
+  const reservation = src.indexOf("await reserveIdempotency(");
   assert(
-    /if \(releaseReservation\) \{\s*await releaseReservation\(\);/.test(guard),
-    "a handled 403 must not strand the reserved key for the 24h TTL",
+    scopedAt >= 0 && scopedAt < reservation && reservation < loopAt,
+    "the scoped 403 must happen before any durable key is reserved",
   );
 });

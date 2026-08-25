@@ -42,6 +42,15 @@ class SyncFieldPayloads {
     String? status,
     String? baseUpdatedAt,
   }) {
+    if (temperature != null &&
+        (temperature.toDouble() * 10).roundToDouble() !=
+            temperature.toDouble() * 10) {
+      throw ArgumentError.value(
+        temperature,
+        'temperature',
+        'must use at most one decimal place',
+      );
+    }
     return SyncOperation(
       id: _uuid.v4(),
       type: SyncOperationType.create,

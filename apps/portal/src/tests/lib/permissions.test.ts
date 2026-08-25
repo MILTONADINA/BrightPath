@@ -2,7 +2,7 @@
  * Tests for permissions utility module
  */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, expectTypeOf } from 'vitest';
 import {
   hasPermission,
   hasAnyPermission,
@@ -216,24 +216,20 @@ describe('getCombinedPermissions', () => {
 
 describe('Permission type', () => {
   it('view_students is a valid Permission', () => {
-    const perm: Permission = 'view_students';
-    expect(perm).toBe('view_students');
+    expectTypeOf('view_students' as const).toMatchTypeOf<Permission>();
   });
 
   it('manage_fees is a valid Permission', () => {
-    const perm: Permission = 'manage_fees';
-    expect(perm).toBe('manage_fees');
+    expectTypeOf('manage_fees' as const).toMatchTypeOf<Permission>();
   });
 });
 
 describe('AppRole type', () => {
   it('teacher is a valid AppRole', () => {
-    const role: AppRole = 'teacher';
-    expect(role).toBe('teacher');
+    expectTypeOf('teacher' as const).toMatchTypeOf<AppRole>();
   });
 
   it('platform_admin is a valid AppRole', () => {
-    const role: AppRole = 'platform_admin';
-    expect(role).toBe('platform_admin');
+    expectTypeOf('platform_admin' as const).toMatchTypeOf<AppRole>();
   });
 });

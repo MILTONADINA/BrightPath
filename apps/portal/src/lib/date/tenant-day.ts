@@ -78,6 +78,17 @@ export function isPastDueDay(due: unknown, today: string): boolean {
 
 const MILLIS_PER_DAY = 86_400_000;
 
+/** Shift a YYYY-MM-DD calendar label without consulting the browser timezone. */
+export function shiftCalendarDay(day: string, deltaDays: number): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match || !Number.isInteger(deltaDays)) throw new Error('Invalid calendar day');
+  const millis = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  if (new Date(millis).toISOString().slice(0, 10) !== day) {
+    throw new Error('Invalid calendar day');
+  }
+  return new Date(millis + deltaDays * MILLIS_PER_DAY).toISOString().slice(0, 10);
+}
+
 /**
  * Whole calendar days from `fromDay` to `toDay`, independent of DST and the
  * browser's clock/zone. R121-35 / INV-TIME-001: `@db.Date` values describe

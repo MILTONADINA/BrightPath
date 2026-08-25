@@ -4,9 +4,11 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const { useFeedingLogsMock, useNapLogsMock, tenantTodayMock, mealsState } = vi.hoisted(() => ({
+const { useFeedingLogsMock, useNapLogsMock, useLogMealMock, useLogNapMock, tenantTodayMock, mealsState } = vi.hoisted(() => ({
   useFeedingLogsMock: vi.fn(() => ({ data: [], error: null, refetch: vi.fn() })),
   useNapLogsMock: vi.fn(() => ({ data: [], error: null, refetch: vi.fn() })),
+  useLogMealMock: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
+  useLogNapMock: vi.fn(() => ({ mutate: vi.fn(), isPending: false })),
   tenantTodayMock: vi.fn(() => '2026-08-21'),
   mealsState: { error: null as Error | null },
 }));
@@ -28,8 +30,8 @@ vi.mock('@/hooks/useMealsNaps', () => ({
   useEcdChildren: () => ({ data: [{ id: 'c1', first_name: 'Kwame', last_name: 'Osei' }], error: mealsState.error, refetch: vi.fn() }),
   useFeedingLogs: (...args: unknown[]) => useFeedingLogsMock(...args),
   useNapLogs: (...args: unknown[]) => useNapLogsMock(...args),
-  useLogMeal: () => ({ mutate: vi.fn(), isPending: false }),
-  useLogNap: () => ({ mutate: vi.fn(), isPending: false }),
+  useLogMeal: (...args: unknown[]) => useLogMealMock(...args),
+  useLogNap: (...args: unknown[]) => useLogNapMock(...args),
 }));
 
 vi.mock('@/pages/preprimary/NapLogSection', () => ({
@@ -125,14 +127,22 @@ describe('MealsNaps', () => {
     expect(getByText('Please select a child to log meals and naps')).toBeTruthy();
   });
 
-  it('INV-TIME-001: queries meal and nap DATE columns with the tenant day', () => {
+  it('INV-TIME-003: pins one tenant day for displayed reads and both writes', () => {
     useFeedingLogsMock.mockClear();
     useNapLogsMock.mockClear();
+    useLogMealMock.mockClear();
+    useLogNapMock.mockClear();
     tenantTodayMock.mockClear();
     wrap(<MealsNaps />);
 
     expect(useFeedingLogsMock).toHaveBeenCalledWith(undefined, '2026-08-21');
     expect(useNapLogsMock).toHaveBeenCalledWith(undefined, '2026-08-21');
+    expect(useLogMealMock).toHaveBeenCalledWith(
+      '', '2026-08-21', expect.any(Function),
+    );
+    expect(useLogNapMock).toHaveBeenCalledWith(
+      '', '2026-08-21', expect.any(Function),
+    );
     expect(tenantTodayMock).toHaveBeenCalledWith('Pacific/Kiritimati');
   });
 });

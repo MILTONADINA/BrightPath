@@ -12,6 +12,16 @@ import { IsExactMoney } from '../../common/exact-money.decorator';
 // Swagger previously collapsed this documented billing payload into the
 // financial controller's undecorated schema, publishing an empty request body.
 export class FinanceCreateFeeStructureDto {
+  @ApiPropertyOptional({
+    type: String,
+    description:
+      'Organization UUID. Required for ambiguous multi-school ADMIN scope; omit only for a tenant-wide fee.',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string | null;
+
   @ApiProperty({
     description: 'Fee structure name',
     example: 'Tuition Fee - Term 1',

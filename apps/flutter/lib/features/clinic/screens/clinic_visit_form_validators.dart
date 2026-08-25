@@ -36,5 +36,8 @@ String? validateClinicTemperature(
   if (parsed < kMinClinicTemperatureC || parsed > kMaxClinicTemperatureC) {
     return rangeMessage;
   }
+  if ((parsed * 10).roundToDouble() != parsed * 10) {
+    return 'Use at most one decimal place';
+  }
   return null;
 }

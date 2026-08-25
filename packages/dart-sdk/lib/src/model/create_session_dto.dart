@@ -13,45 +13,54 @@ part 'create_session_dto.g.dart';
 ///
 /// Properties:
 /// * [sessionDate] - Session date
-/// * [startTime] - Start time
-/// * [endTime] - End time
-/// * [notes] - Session notes
-/// * [status] - Status
+/// * [startTime] - Start time (HH:mm) → session_time column
+/// * [endTime] - End time (HH:mm) → folded into duration_minutes
+/// * [location] - Location/venue
+/// * [notes] - Session notes → description column
+/// * [status] - Status → outcome column
 @BuiltValue()
-abstract class CreateSessionDto implements Built<CreateSessionDto, CreateSessionDtoBuilder> {
+abstract class CreateSessionDto
+    implements Built<CreateSessionDto, CreateSessionDtoBuilder> {
   /// Session date
   @BuiltValueField(wireName: r'session_date')
   String get sessionDate;
 
-  /// Start time
+  /// Start time (HH:mm) → session_time column
   @BuiltValueField(wireName: r'start_time')
   String? get startTime;
 
-  /// End time
+  /// End time (HH:mm) → folded into duration_minutes
   @BuiltValueField(wireName: r'end_time')
   String? get endTime;
 
-  /// Session notes
+  /// Location/venue
+  @BuiltValueField(wireName: r'location')
+  String? get location;
+
+  /// Session notes → description column
   @BuiltValueField(wireName: r'notes')
   String? get notes;
 
-  /// Status
+  /// Status → outcome column
   @BuiltValueField(wireName: r'status')
   CreateSessionDtoStatusEnum? get status;
   // enum statusEnum {  scheduled,  completed,  cancelled,  };
 
   CreateSessionDto._();
 
-  factory CreateSessionDto([void updates(CreateSessionDtoBuilder b)]) = _$CreateSessionDto;
+  factory CreateSessionDto([void updates(CreateSessionDtoBuilder b)]) =
+      _$CreateSessionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateSessionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateSessionDto> get serializer => _$CreateSessionDtoSerializer();
+  static Serializer<CreateSessionDto> get serializer =>
+      _$CreateSessionDtoSerializer();
 }
 
-class _$CreateSessionDtoSerializer implements PrimitiveSerializer<CreateSessionDto> {
+class _$CreateSessionDtoSerializer
+    implements PrimitiveSerializer<CreateSessionDto> {
   @override
   final Iterable<Type> types = const [CreateSessionDto, _$CreateSessionDto];
 
@@ -82,6 +91,13 @@ class _$CreateSessionDtoSerializer implements PrimitiveSerializer<CreateSessionD
         specifiedType: const FullType(String),
       );
     }
+    if (object.location != null) {
+      yield r'location';
+      yield serializers.serialize(
+        object.location,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.notes != null) {
       yield r'notes';
       yield serializers.serialize(
@@ -104,7 +120,11 @@ class _$CreateSessionDtoSerializer implements PrimitiveSerializer<CreateSessionD
     CreateSessionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -120,38 +140,57 @@ class _$CreateSessionDtoSerializer implements PrimitiveSerializer<CreateSessionD
       final value = serializedList[i + 1];
       switch (key) {
         case r'session_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.sessionDate = valueDes;
           break;
         case r'start_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startTime = valueDes;
           break;
         case r'end_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endTime = valueDes;
           break;
+        case r'location':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.location = valueDes;
+          break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CreateSessionDtoStatusEnum),
-          ) as CreateSessionDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(CreateSessionDtoStatusEnum),
+                  )
+                  as CreateSessionDtoStatusEnum;
           result.status = valueDes;
           break;
         default:
@@ -184,22 +223,28 @@ class _$CreateSessionDtoSerializer implements PrimitiveSerializer<CreateSessionD
 }
 
 class CreateSessionDtoStatusEnum extends EnumClass {
-
-  /// Status
+  /// Status → outcome column
   @BuiltValueEnumConst(wireName: r'scheduled')
-  static const CreateSessionDtoStatusEnum scheduled = _$createSessionDtoStatusEnum_scheduled;
-  /// Status
+  static const CreateSessionDtoStatusEnum scheduled =
+      _$createSessionDtoStatusEnum_scheduled;
+
+  /// Status → outcome column
   @BuiltValueEnumConst(wireName: r'completed')
-  static const CreateSessionDtoStatusEnum completed = _$createSessionDtoStatusEnum_completed;
-  /// Status
+  static const CreateSessionDtoStatusEnum completed =
+      _$createSessionDtoStatusEnum_completed;
+
+  /// Status → outcome column
   @BuiltValueEnumConst(wireName: r'cancelled')
-  static const CreateSessionDtoStatusEnum cancelled = _$createSessionDtoStatusEnum_cancelled;
+  static const CreateSessionDtoStatusEnum cancelled =
+      _$createSessionDtoStatusEnum_cancelled;
 
-  static Serializer<CreateSessionDtoStatusEnum> get serializer => _$createSessionDtoStatusEnumSerializer;
+  static Serializer<CreateSessionDtoStatusEnum> get serializer =>
+      _$createSessionDtoStatusEnumSerializer;
 
-  const CreateSessionDtoStatusEnum._(String name): super(name);
+  const CreateSessionDtoStatusEnum._(String name) : super(name);
 
-  static BuiltSet<CreateSessionDtoStatusEnum> get values => _$createSessionDtoStatusEnumValues;
-  static CreateSessionDtoStatusEnum valueOf(String name) => _$createSessionDtoStatusEnumValueOf(name);
+  static BuiltSet<CreateSessionDtoStatusEnum> get values =>
+      _$createSessionDtoStatusEnumValues;
+  static CreateSessionDtoStatusEnum valueOf(String name) =>
+      _$createSessionDtoStatusEnumValueOf(name);
 }
-

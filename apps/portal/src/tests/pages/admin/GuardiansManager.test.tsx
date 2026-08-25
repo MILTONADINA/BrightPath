@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const guardianRows = vi.hoisted(() => ({ current: [] as any[] }));
 vi.mock('@/hooks/useGuardians', () => ({
-  useGuardians: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useGuardians: () => ({ data: guardianRows.current, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -54,8 +55,24 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('GuardiansManager', () => {
+  beforeEach(() => { guardianRows.current = []; });
+
   it('renders without crashing', () => {
     const { container } = wrap(<GuardiansManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('lets an administrator reach guardians beyond the first 25 rows', () => {
+    guardianRows.current = Array.from({ length: 26 }, (_, index) => ({
+      id: `g-${index + 1}`,
+      first_name: `Guardian${index + 1}`,
+      last_name: 'Person',
+      phone_primary: `+254700000${index}`,
+    }));
+    const { getByRole, getByText, queryByText } = wrap(<GuardiansManager />);
+
+    expect(queryByText('Guardian26 Person')).toBeNull();
+    fireEvent.click(getByRole('button', { name: /next page/i }));
+    expect(getByText('Guardian26 Person')).toBeTruthy();
   });
 });

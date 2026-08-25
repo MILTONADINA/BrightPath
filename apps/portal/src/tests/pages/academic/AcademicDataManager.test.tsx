@@ -4,6 +4,10 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const academicState = { error: null as Error | null };
+const coursePageState = {
+  data: [{ id: 'course-101', course_name: 'Advanced Physics', course_code: 'PHY901', credit_hours: 4 }],
+  meta: { total: 101, page: 6, limit: 20, hasMore: false },
+};
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -22,7 +26,8 @@ vi.mock('@/hooks/useAcademicData', () => ({
     isLoading: false,
     error: null,
   }),
-  useCourses: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useCoursePage: () => ({ data: coursePageState, isLoading: false, error: null, refetch: vi.fn() }),
+  useCourseCount: () => ({ data: 101, isLoading: false, error: null, refetch: vi.fn() }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -79,5 +84,12 @@ describe('AcademicDataManager', () => {
     wrap(<AcademicDataManager />);
 
     expect(screen.getByText('4 years')).toBeTruthy();
+  });
+
+  it('keeps row 101 visible while the overall course KPI remains authoritative', () => {
+    wrap(<AcademicDataManager />);
+    expect(screen.getByText('Advanced Physics')).toBeTruthy();
+    expect(screen.getByText('Page 6 of 6')).toBeTruthy();
+    expect(screen.getByText('101')).toBeTruthy();
   });
 });

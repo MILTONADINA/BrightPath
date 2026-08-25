@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { Prisma } from '@prisma/client';
 
 export type MomoRequestToPayArgs = {
   collectionUrl: string;
@@ -62,6 +63,32 @@ export function invalidMomoCurrencyResult() {
     status: 'failed' as const,
     error_message:
       'Gateway settlement currency is missing or does not match invoice currency',
+  };
+}
+
+/** Provider rails that settle only whole currency units must never be rounded. */
+export function isValidMomoSettlementAmount(
+  gateway: 'mtn' | 'airtel',
+  currency: string,
+  amount: string,
+): boolean {
+  const wholeUnitRail =
+    (gateway === 'airtel' && currency === 'KES') ||
+    (gateway === 'mtn' && currency === 'UGX');
+  if (!wholeUnitRail) return true;
+  try {
+    return new Prisma.Decimal(amount).isInteger();
+  } catch {
+    return false;
+  }
+}
+
+export function invalidMomoSettlementAmountResult() {
+  return {
+    success: false as const,
+    status: 'failed' as const,
+    error_message:
+      'This mobile-money rail accepts whole currency units only; choose a whole amount or another payment method',
   };
 }
 

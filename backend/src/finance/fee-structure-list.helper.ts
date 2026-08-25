@@ -1,0 +1,53 @@
+import { Prisma } from '@prisma/client';
+import {
+  createdAtCursorArgs,
+  decodeCreatedAtCursor,
+  toCursorPage,
+} from '../common/keyset-pagination.helper';
+import { PrismaService } from '../prisma/prisma.service';
+
+export interface FeeStructurePageRequest {
+  limit?: number;
+  after?: string;
+}
+
+export function emptyFeeStructurePage(request: FeeStructurePageRequest) {
+  const limit = normalizeLimit(request.limit);
+  return {
+    data: [],
+    meta: { total: 0, limit, hasMore: false, nextCursor: null },
+  };
+}
+
+/** Stable, tenant-filtered fee catalog page with authoritative continuation. */
+export function listFeeStructurePage(
+  prisma: PrismaService,
+  where: Prisma.fee_structuresWhereInput,
+  request: FeeStructurePageRequest,
+) {
+  const limit = normalizeLimit(request.limit);
+  const cursor = decodeCreatedAtCursor(request.after);
+  return prisma.$transaction(
+    async (tx) => {
+      const [rows, total] = await Promise.all([
+        tx.fee_structures.findMany({
+          where,
+          take: limit + 1,
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          ...createdAtCursorArgs(cursor),
+          include: { grade_levels: true },
+        }),
+        tx.fee_structures.count({ where }),
+      ]);
+      return toCursorPage(rows, limit, total);
+    },
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      timeout: 10_000,
+    },
+  );
+}
+
+function normalizeLimit(value?: number): number {
+  return Math.min(Math.max(1, Number(value) || 25), 100);
+}

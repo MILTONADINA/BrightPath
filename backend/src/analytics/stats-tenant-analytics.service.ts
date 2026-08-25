@@ -1,7 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { netCompletedPaymentsByMethod } from '../finance/net-payment-analytics.helper';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
+import {
+  AnalyticsAccessContext,
+  analyticsOrganizationSql,
+} from './analytics-access-scope.helper';
+import { NET_PAYMENT_AMOUNT_SQL } from '../finance/net-payment-amount-sql.helper';
+import { sameCurrencySql } from '../finance/finance-analytics-scope.helper';
 
 // Tenant-scoped analytics extracted from StatsMetricsService for Q-10.
 // These three methods all take a tenant id and run raw-SQL aggregates
@@ -15,12 +22,21 @@ export class StatsTenantAnalyticsService {
 
   constructor(private prisma: PrismaService) {}
 
-  async getAttendanceByClass(tenantId: string) {
+  async getAttendanceByClass(
+    tenantId: string,
+    context?: AnalyticsAccessContext,
+  ) {
     try {
       // attendance_records.class_id FKs `classes` (there is no class_section_id
       // column on attendance_records) — joining class_sections.id threw
       // "column ar.class_section_id does not exist", was swallowed by the catch,
       // and the widget was permanently empty. Aggregate over classes instead.
+      const organizationFilter = context
+        ? analyticsOrganizationSql(
+            context.organizationScope,
+            'c.organization_id',
+          )
+        : Prisma.empty;
       const records = await this.prisma.$queryRaw<
         Array<{
           class_id: string;
@@ -36,6 +52,7 @@ export class StatsTenantAnalyticsService {
         LEFT JOIN attendance_records ar ON ar.class_id = c.id
         LEFT JOIN attendance_entries ae ON ae.attendance_record_id = ar.id
         WHERE c.tenant_id = ${tenantId}::uuid
+          ${organizationFilter}
         GROUP BY c.id, c.name ORDER BY c.name LIMIT 50
       `;
       return records.map((r) => ({
@@ -57,20 +74,44 @@ export class StatsTenantAnalyticsService {
     }
   }
 
-  async getRevenueByPaymentMethod(tenantId: string) {
+  async getRevenueByPaymentMethod(
+    tenantId: string,
+    context?: AnalyticsAccessContext,
+  ) {
     try {
       // Narrowed to the tenant's own unit: payments.currency defaults to KES,
       // so a tenant that switched denominations holds both, and adding them
       // together produces a per-method total in no currency at all.
-      const results = await netCompletedPaymentsByMethod(this.prisma, {
-        tenantId,
-        currency: await resolveTenantCurrency(this.prisma, tenantId),
-      });
+      const currency = await resolveTenantCurrency(this.prisma, tenantId);
+      const results = context
+        ? await this.prisma.$queryRaw<
+            Array<{ method: string | null; amount: unknown; count: number }>
+          >(Prisma.sql`
+            SELECT p.payment_method AS method,
+                   COALESCE(SUM(${NET_PAYMENT_AMOUNT_SQL}), 0) AS amount,
+                   COUNT(*)::int AS count
+            FROM payments p
+            JOIN students s
+              ON s.id = p.student_id AND s.tenant_id = p.tenant_id
+            WHERE p.tenant_id = ${tenantId}::uuid
+              AND p.status = 'completed'
+              AND p.deleted_at IS NULL
+              ${sameCurrencySql('p', currency)}
+              ${analyticsOrganizationSql(
+                context.organizationScope,
+                's.organization_id',
+              )}
+            GROUP BY p.payment_method
+          `)
+        : await netCompletedPaymentsByMethod(this.prisma, {
+            tenantId,
+            currency,
+          });
       const methods: Record<string, number> = {};
       [...results]
-        .sort((a, b) => b.amount - a.amount)
+        .sort((a, b) => Number(b.amount) - Number(a.amount))
         .forEach((r) => {
-          methods[r.method ?? 'unknown'] = r.amount;
+          methods[r.method ?? 'unknown'] = Number(r.amount);
         });
       return methods;
     } catch (error) {
@@ -82,14 +123,23 @@ export class StatsTenantAnalyticsService {
     }
   }
 
-  async getTopPerformers(tenantId: string) {
+  async getTopPerformers(tenantId: string, context?: AnalyticsAccessContext) {
     try {
+      const organizationFilter = context
+        ? analyticsOrganizationSql(
+            context.organizationScope,
+            's.organization_id',
+          )
+        : Prisma.empty;
       const results = await this.prisma.$queryRaw<
         Array<{ student_id: string; full_name: string; avg_pct: number }>
       >`
         SELECT g.student_id, p.full_name, ROUND(AVG(g.percentage), 2) as avg_pct
         FROM grades g JOIN students s ON g.student_id = s.id JOIN profiles p ON s.profile_id = p.id
-        WHERE g.tenant_id = ${tenantId}::uuid AND g.deleted_at IS NULL AND s.deleted_at IS NULL GROUP BY g.student_id, p.full_name ORDER BY avg_pct DESC LIMIT 10
+        WHERE g.tenant_id = ${tenantId}::uuid
+          AND g.deleted_at IS NULL AND s.deleted_at IS NULL
+          ${organizationFilter}
+        GROUP BY g.student_id, p.full_name ORDER BY avg_pct DESC LIMIT 10
       `;
       return results.map((r) => ({
         studentId: r.student_id,

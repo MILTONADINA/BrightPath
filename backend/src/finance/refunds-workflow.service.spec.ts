@@ -95,6 +95,26 @@ describe('RefundsWorkflowService', () => {
   // ====================================================================
 
   describe('approve', () => {
+    it('treats a refund outside the authorizing school scope as not found', async () => {
+      mockPrisma.refunds.findFirst.mockResolvedValue(null);
+      const actorScope = {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      };
+
+      await expect(
+        service.approve('school-b-refund', tenantId, approverId, actorScope),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.refunds.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          id: 'school-b-refund',
+          tenant_id: tenantId,
+          payments: expect.objectContaining({ is: expect.any(Object) }),
+        }),
+      });
+      expect(mockPrisma.refunds.updateMany).not.toHaveBeenCalled();
+    });
+
     it('should approve a pending refund (compare-and-set) and audit log', async () => {
       mockPrisma.refunds.findFirst
         .mockResolvedValueOnce({ id: 'ref-1', status: 'pending' }) // load
@@ -251,6 +271,24 @@ describe('RefundsWorkflowService', () => {
   // ====================================================================
 
   describe('process', () => {
+    it('rejects a legacy provider-backed row before any ledger mutation', async () => {
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-stripe',
+        status: 'approved',
+        amount: '40.00',
+        payment_id: 'pay-stripe',
+        refund_method: 'stripe',
+        payments: { status: 'completed' },
+      });
+
+      await expect(
+        service.process('ref-stripe', tenantId, userId),
+      ).rejects.toThrow(/cannot be marked processed/i);
+      expect(mockTx.payments.findFirst).not.toHaveBeenCalled();
+      expect(mockTx.refunds.updateMany).not.toHaveBeenCalled();
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
     beforeEach(() => {
       // Default: the atomic approved→processed claim succeeds (1 row).
       mockTx.refunds.updateMany.mockResolvedValue({ count: 1 });

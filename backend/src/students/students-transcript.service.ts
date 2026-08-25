@@ -5,6 +5,10 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from './enrollment-status';
+import {
+  type ActorOrganizationScope,
+  organizationRecordScopeWhere,
+} from '../common/organization-scope.helper';
 
 /**
  * Students Transcript Service
@@ -29,10 +33,19 @@ export class StudentsTranscriptService {
     return profile.tenant_id;
   }
 
-  async getInfo(studentId: string, userId: string) {
+  async getInfo(
+    studentId: string,
+    userId: string,
+    organizationScope: ActorOrganizationScope,
+  ) {
     const tenantId = await this.resolveTenant(userId);
     const student = await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id: studentId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...organizationRecordScopeWhere(organizationScope),
+      },
       select: {
         first_name: true,
         middle_name: true,
@@ -65,10 +78,19 @@ export class StudentsTranscriptService {
     };
   }
 
-  async getHistory(studentId: string, userId: string) {
+  async getHistory(
+    studentId: string,
+    userId: string,
+    organizationScope: ActorOrganizationScope,
+  ) {
     const tenantId = await this.resolveTenant(userId);
     const student = await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id: studentId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...organizationRecordScopeWhere(organizationScope),
+      },
       select: { id: true },
     });
     if (!student) {

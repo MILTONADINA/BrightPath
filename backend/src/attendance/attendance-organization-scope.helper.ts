@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 /**
  * INV-TENANCY-003 — a school-scoped LABEL must be a school-scoped FIGURE.
@@ -30,6 +31,7 @@ export async function resolveAttendanceScope(
   prisma: PrismaService,
   userId: string,
   missingTenantMessage: string,
+  roleScope?: ActorOrganizationScope,
 ): Promise<AttendanceOrganizationScope> {
   const user = await prisma.profiles.findUnique({
     where: { id: userId },
@@ -38,6 +40,26 @@ export async function resolveAttendanceScope(
   if (!user || !user.tenant_id)
     throw new ForbiddenException(missingTenantMessage);
   const profileOrganizationId = user.organization_id ?? user.school_id;
+  if (roleScope && !roleScope.tenantWide) {
+    if (
+      profileOrganizationId &&
+      roleScope.organizationIds.includes(profileOrganizationId)
+    ) {
+      return {
+        tenantId: user.tenant_id,
+        organizationId: profileOrganizationId,
+      };
+    }
+    if (roleScope.organizationIds.length === 1) {
+      return {
+        tenantId: user.tenant_id,
+        organizationId: roleScope.organizationIds[0],
+      };
+    }
+    throw new ForbiddenException(
+      'An authorized school context is required for school-wide attendance figures',
+    );
+  }
   if (profileOrganizationId) {
     return { tenantId: user.tenant_id, organizationId: profileOrganizationId };
   }

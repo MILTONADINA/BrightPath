@@ -29,9 +29,10 @@
 //      read the valid code straight off the 404-vs-200 answer (a ~900k-try
 //      oracle that bypasses verify-email-otp's ten-attempt guard), or replay one
 //      genuine code forever to spam the recipient and burn Resend quota. The
-//      budget now counts issuances AND this endpoint's attempts, and
-//      count+reserve run under an identifier lock so parallel requests cannot
-//      share one stale count. See resend-limit.ts.
+//      budget now counts issuances AND this endpoint's attempts. An already-
+//      applied atomic database counter is charged before the attempt insert, so
+//      parallel or delayed workers cannot share one stale count. See
+//      resend-limit.ts.
 // Both checks require the service-role key (never the anon key), so the controls
 // cannot be bypassed by a caller who only holds the public anon key. If the
 // service-role key is absent we refuse (503) rather than fall back to an
@@ -48,12 +49,12 @@ import {
   IdentifierRateLimitError,
 } from "../_shared/identifier-rate-limit.ts";
 import {
-  RESEND_ATTEMPT_REASON,
   requireExactCount,
   requireOtpLookup,
   requireReservedAttempt,
-  reserveVerificationResendSlot,
+  RESEND_ATTEMPT_REASON,
   resendWindowStartIso,
+  reserveVerificationResendSlot,
   VerificationResendIntegrityError,
 } from "./resend-limit.ts";
 
@@ -142,8 +143,8 @@ serve(async (req: Request) => {
     // the recipient's window budget BEFORE the code is compared, so a wrong
     // guess costs a slot too and the 404-vs-200 answer stops being an unlimited
     // oracle. The budget counts issuances (email_otps, each of which emailed the
-    // recipient) plus this endpoint's own attempt rows; count and reservation run
-    // under one identifier lock, so parallel guesses cannot share a stale count.
+    // recipient) plus this endpoint's own attempt rows. The shared helper charges
+    // one atomic database-counter ticket before this attempt insert.
     const windowStart = resendWindowStartIso();
     const clientIp =
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||

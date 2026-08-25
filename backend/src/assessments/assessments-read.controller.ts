@@ -27,6 +27,7 @@ const ASSESSMENT_READ_ROLES = [
   UserRole.ADMIN,
   UserRole.HOD,
   UserRole.PRINCIPAL,
+  UserRole.DEPUTY_PRINCIPAL,
   UserRole.EXAM_OFFICER,
 ];
 
@@ -138,6 +139,9 @@ export class AssessmentsReadController {
   }
 
   private caller(req: AuthenticatedRequest) {
-    return { userId: req.user.sub, roles: req.userRoles ?? [] };
+    return {
+      userId: req.user.sub,
+      roles: req.authorizedRoles ?? req.userRoles ?? [],
+    };
   }
 }

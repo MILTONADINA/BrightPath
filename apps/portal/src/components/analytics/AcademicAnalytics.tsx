@@ -16,16 +16,29 @@ import {
 } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 
 export function AcademicAnalytics() {
   const { data: analyticsData, isLoading, error } = useAdvancedAnalytics();
-  const { data: studentsAtRisk } = useStudentsAtRisk();
+  const {
+    data: studentsAtRisk,
+    isError: studentsAtRiskFailed,
+    refetch: refetchStudentsAtRisk,
+  } = useStudentsAtRisk();
   // With no selected academic-year filter, the endpoint derives the caller's
   // organization from the JWT and compares every active class in that scope.
   // A school/organization id must never be sent as academicYearId.
-  const { data: classPerformance } = useClassPerformanceComparison();
-  const { data: coursePerformance, isLoading: coursePerfLoading } =
-    useCoursePerformance();
+  const {
+    data: classPerformance,
+    isError: classPerformanceFailed,
+    refetch: refetchClassPerformance,
+  } = useClassPerformanceComparison();
+  const {
+    data: coursePerformance,
+    isLoading: coursePerfLoading,
+    isError: coursePerformanceFailed,
+    refetch: refetchCoursePerformance,
+  } = useCoursePerformance();
 
   if (isLoading) return <LoadingSpinner text="Analyzing academic data..." />;
   if (error) {
@@ -39,8 +52,12 @@ export function AcademicAnalytics() {
     );
   }
 
-  const topPerformers = analyticsData?.overview?.topPerformers || 0;
-  const atRiskCount = Array.isArray(studentsAtRisk) ? studentsAtRisk.length : 0;
+  const topPerformers = analyticsData?.overview?.topPerformers ?? 0;
+  const atRiskCount = studentsAtRiskFailed
+    ? "—"
+    : Array.isArray(studentsAtRisk)
+      ? studentsAtRisk.length
+      : 0;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -94,7 +111,7 @@ export function AcademicAnalytics() {
               {topPerformers}
             </Box>
             <Box component="p" sx={{ fontSize: { xs: '0.875rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>
-              Students with A- average
+              Students averaging 80% or above
             </Box>
           </CardContent>
         </Card>
@@ -119,15 +136,24 @@ export function AcademicAnalytics() {
       {/* Charts */}
       <Box sx={{ display: 'grid', gap: { xs: 3, sm: 2.5 }, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, 1fr)' } }}>
         <GradeDistributionChart />
-        <TrendChart
-          title="Class Performance Trend"
-          data={
-            classPerformance?.map((c) => ({
+        {classPerformanceFailed ? (
+          <Alert variant="destructive">
+            <AlertDescription>
+              Class performance is unavailable.{" "}
+              <Button variant="outline" size="sm" onClick={() => void refetchClassPerformance()} sx={{ ml: 1 }}>
+                Retry
+              </Button>
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <TrendChart
+            title="Class Performance Trend"
+            data={classPerformance?.map((c) => ({
               name: c.className,
               value: c.averagePerformance,
-            })) || []
-          }
-        />
+            })) || []}
+          />
+        )}
       </Box>
 
       {/* Detailed Analytics */}
@@ -136,8 +162,20 @@ export function AcademicAnalytics() {
         <CoursePerformanceCard
           courses={coursePerformance ?? []}
           isLoading={coursePerfLoading}
+          isError={coursePerformanceFailed}
+          retry={() => void refetchCoursePerformance()}
         />
       </Box>
+      {studentsAtRiskFailed && (
+        <Alert variant="destructive">
+          <AlertDescription>
+            At-risk students could not be measured.{" "}
+            <Button variant="outline" size="sm" onClick={() => void refetchStudentsAtRisk()} sx={{ ml: 1 }}>
+              Retry
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
     </Box>
   );
 }

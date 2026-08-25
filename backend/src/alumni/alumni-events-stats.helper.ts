@@ -1,5 +1,12 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  alumniStudentScopeWhere,
+  contributionAlumniScopeWhere,
+  eventOrganizerScopeWhere,
+} from './alumni-organization-scope.helper';
 
 /**
  * Alumni dashboard aggregates for a tenant. Extracted from AlumniEventsService
@@ -9,22 +16,37 @@ import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
  * compare against the START of the tenant-local day so an event dated TODAY is
  * still counted — comparing to `new Date()` (the current instant) drops it.
  */
-export async function getAlumniStats(prisma: PrismaService, tenantId: string) {
+export async function getAlumniStats(
+  prisma: PrismaService,
+  tenantId: string,
+  scope: ActorOrganizationScope | undefined,
+) {
   const startOfToday = await startOfTenantLocalDay(prisma, tenantId);
+  const alumniWhere = {
+    tenant_id: tenantId,
+    ...alumniStudentScopeWhere(scope),
+  };
   const [totalAlumni, activeAlumni, totalContributions, upcomingEvents] =
     await Promise.all([
-      prisma.alumni.count({ where: { tenant_id: tenantId } }),
+      prisma.alumni.count({ where: alumniWhere }),
       prisma.alumni.count({
-        where: { tenant_id: tenantId, is_contactable: true },
+        where: { ...alumniWhere, is_contactable: true },
       }),
       prisma.alumni_contributions.groupBy({
         by: ['currency'],
-        where: { tenant_id: tenantId },
+        where: {
+          tenant_id: tenantId,
+          ...contributionAlumniScopeWhere(scope),
+        },
         _sum: { amount: true },
         _count: { _all: true },
       }),
       prisma.alumni_events.count({
-        where: { tenant_id: tenantId, event_date: { gte: startOfToday } },
+        where: {
+          tenant_id: tenantId,
+          event_date: { gte: startOfToday },
+          ...eventOrganizerScopeWhere(scope),
+        },
       }),
     ]);
 
@@ -32,7 +54,7 @@ export async function getAlumniStats(prisma: PrismaService, tenantId: string) {
   const graduationYears = await prisma.alumni.groupBy({
     by: ['graduation_year'],
     where: {
-      tenant_id: tenantId,
+      ...alumniWhere,
       graduation_year: { gte: currentYear - 10 },
     },
     _count: true,
@@ -42,7 +64,7 @@ export async function getAlumniStats(prisma: PrismaService, tenantId: string) {
     .filter((group) => group._count._all > 0)
     .map((group) => ({
       currency: group.currency?.trim().toUpperCase() || null,
-      amount: Number(group._sum.amount ?? 0),
+      amount: new Prisma.Decimal(group._sum.amount ?? 0).toFixed(2),
       count: group._count._all,
     }))
     .sort((a, b) => (a.currency ?? '').localeCompare(b.currency ?? ''));
@@ -61,7 +83,7 @@ export async function getAlumniStats(prisma: PrismaService, tenantId: string) {
     // Compatibility scalar is safe only when exactly one denomination exists.
     totalContributionAmount:
       contributionAmountsByCurrency.length === 0
-        ? 0
+        ? '0.00'
         : (oneCurrency?.amount ?? null),
     contributionCurrency: oneCurrency?.currency ?? null,
     mixedCurrency: contributionAmountsByCurrency.length > 1,

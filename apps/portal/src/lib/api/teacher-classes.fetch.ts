@@ -26,20 +26,15 @@ export async function fetchMappedTeacherClasses(): Promise<MappedTeacherClass[]>
     ),
   ];
 
-  // The count is authoritative and IDOR-gated server-side. A failure here must
-  // not lose the class list, so the counts degrade to 0 rather than taking the
-  // page down with them.
   let counts: Record<string, number> = {};
   if (classIds.length > 0) {
-    try {
-      const { data: countData } = await backendApi.post<Record<string, number>>(
-        '/teacher/classes/student-count',
-        { classIds },
-      );
-      counts = countData ?? {};
-    } catch {
-      counts = {};
-    }
+    // The count is authoritative and IDOR-gated. If it is unavailable, reject
+    // the combined query: a missing measurement is not zero enrolment.
+    const { data: countData } = await backendApi.post<Record<string, number>>(
+      '/teacher/classes/student-count',
+      { classIds },
+    );
+    counts = countData;
   }
   return mapTeacherTimetableRows(rows, counts);
 }

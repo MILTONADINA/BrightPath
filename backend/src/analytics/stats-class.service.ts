@@ -6,18 +6,32 @@ import {
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import { AnalyticsAccessContext } from './analytics-access-scope.helper';
 
 @Injectable()
 export class StatsClassService {
   constructor(private prisma: PrismaService) {}
 
-  async getClassComparisons(userId: string) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    const tenantId = profile?.tenant_id;
+  async getClassComparisons(userId: string, context?: AnalyticsAccessContext) {
+    const profile = context
+      ? null
+      : await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        });
+    const tenantId = context?.tenantId ?? profile?.tenant_id;
     if (!tenantId) return [];
+    const organizationIds = context?.organizationScope.organizationIds ?? [];
+    const organizationWhere = context
+      ? context.organizationScope.tenantWide
+        ? {}
+        : {
+            OR: [
+              { classes: { organization_id: { in: organizationIds } } },
+              { programs: { organization_id: { in: organizationIds } } },
+            ],
+          }
+      : {};
 
     const sections: Array<{ id: string; name: string }> = [];
     let sectionCursor: CreatedAtCursor | null = null;
@@ -26,7 +40,11 @@ export class StatsClassService {
         await this.prisma.class_sections.findMany({
           // INV-TRUTH-004: average score is computed after this read; exhaust the
           // stable candidate set so a later page can still lead the ranking.
-          where: { tenant_id: tenantId, is_active: true },
+          where: {
+            tenant_id: tenantId,
+            is_active: true,
+            ...organizationWhere,
+          },
           select: { id: true, name: true },
           orderBy: { id: 'asc' },
           take: 100,

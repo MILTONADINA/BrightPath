@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  fetchAllPages,
   fetchAllNumberedRows,
   fetchAllRows,
   RowMaterializationLimitError,
@@ -80,7 +81,15 @@ describe("fetchAllRows", () => {
     expect(fetchPage).toHaveBeenCalledTimes(1);
   });
 
-  it("stops on an empty page even when stale metadata says more pages exist", async () => {
+  it("fails explicitly when a row endpoint returns a malformed body", async () => {
+    const fetchPage = vi.fn().mockResolvedValue({ data: null });
+
+    await expect(
+      fetchAllRows(fetchPage, { resource: "IT support tickets" })
+    ).rejects.toThrow("IT support tickets pagination omitted its row array");
+  });
+
+  it("fails loudly on an empty page that claims more rows exist", async () => {
     const fetchPage = vi
       .fn()
       .mockResolvedValueOnce({
@@ -90,7 +99,9 @@ describe("fetchAllRows", () => {
         data: { data: [], meta: { hasMore: true } },
       });
 
-    await expect(fetchAllRows(fetchPage)).resolves.toEqual([1]);
+    await expect(fetchAllRows(fetchPage)).rejects.toThrow(
+      "claimed more rows but returned an empty page",
+    );
     expect(fetchPage).toHaveBeenCalledTimes(2);
   });
 
@@ -158,5 +169,29 @@ describe("fetchAllRows", () => {
     await expect(
       fetchAllNumberedRows(fetchPage, { maxRows: 2, resource: "Enrollment list" }),
     ).rejects.toThrow("Enrollment list has more than 2 matching rows");
+  });
+
+  it("rejects a malformed numbered row page with the resource context", async () => {
+    const fetchPage = vi.fn().mockResolvedValue({ data: null });
+
+    await expect(
+      fetchAllNumberedRows(fetchPage, { resource: "Academic programs" }),
+    ).rejects.toThrow("Academic programs pagination omitted its row array");
+  });
+
+  it("applies the throwing ceiling to callers that retain whole pages", async () => {
+    const fetchPage = vi.fn().mockResolvedValue({
+      data: {
+        data: [1, 2, 3],
+        meta: { hasMore: false },
+      },
+    });
+
+    await expect(
+      fetchAllPages(fetchPage, (page) => page.length === 0, {
+        maxRows: 2,
+        resource: "Statement page materialization",
+      }),
+    ).rejects.toThrow("Statement page materialization has more than 2 matching rows");
   });
 });

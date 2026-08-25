@@ -47,16 +47,20 @@ describe('TransportStudentAssignmentsController', () => {
     it('should call service with data and tenantId', () => {
       const data = { studentId: 's1', routeId: 'r1', stopId: 'rs1' } as any;
       controller.assignStudent(data, mockReq());
-      expect(mockTransportService.assignStudentToRoute).toHaveBeenCalledWith({
-        ...data,
-        tenantId: 'tenant-1',
-      });
+      expect(mockTransportService.assignStudentToRoute).toHaveBeenCalledWith(
+        {
+          ...data,
+          tenantId: 'tenant-1',
+        },
+        'user-1',
+      );
     });
 
     it('should use empty tenantId when user missing', () => {
       controller.assignStudent({ routeId: 'r1' } as any, {} as any);
       expect(mockTransportService.assignStudentToRoute).toHaveBeenCalledWith(
         expect.objectContaining({ tenantId: '' }),
+        '',
       );
     });
   });
@@ -67,6 +71,7 @@ describe('TransportStudentAssignmentsController', () => {
       expect(mockTransportService.removeStudentFromRoute).toHaveBeenCalledWith(
         'sa1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -77,6 +82,7 @@ describe('TransportStudentAssignmentsController', () => {
       expect(mockTransportService.findStudentAssignments).toHaveBeenCalledWith(
         'tenant-1',
         { routeId: 'r1', studentId: 's1', active: true },
+        'user-1',
       );
     });
 
@@ -85,6 +91,7 @@ describe('TransportStudentAssignmentsController', () => {
       expect(mockTransportService.findStudentAssignments).toHaveBeenCalledWith(
         'tenant-1',
         { routeId: undefined, studentId: undefined, active: false },
+        'user-1',
       );
     });
 
@@ -93,6 +100,7 @@ describe('TransportStudentAssignmentsController', () => {
       expect(mockTransportService.findStudentAssignments).toHaveBeenCalledWith(
         'tenant-1',
         { routeId: undefined, studentId: undefined, active: undefined },
+        'user-1',
       );
     });
   });
@@ -105,12 +113,16 @@ describe('TransportStudentAssignmentsController', () => {
       controller.getStats(mockReq());
       expect(mockTransportService.getTransportStats).toHaveBeenCalledWith(
         'tenant-1',
+        'user-1',
       );
     });
 
     it('should use empty tenantId when user missing', () => {
       controller.getStats({} as any);
-      expect(mockTransportService.getTransportStats).toHaveBeenCalledWith('');
+      expect(mockTransportService.getTransportStats).toHaveBeenCalledWith(
+        '',
+        '',
+      );
     });
   });
 });

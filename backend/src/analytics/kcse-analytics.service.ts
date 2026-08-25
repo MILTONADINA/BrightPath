@@ -8,15 +8,8 @@ import {
   isUniversityQualified,
   pointsToGrade,
 } from './kcse-analytics.helpers';
-
-type KcseRow = {
-  student_id: string | null;
-  subject_id: string | null;
-  mean_score: { toNumber(): number } | null;
-  grade: string | null;
-  points: number | null;
-  stream: string | null;
-};
+import { AnalyticsAccessContext } from './analytics-access-scope.helper';
+import { type KcseRow, scopedKcseRows } from './kcse-analytics-scope.helper';
 
 /**
  * KcseAnalyticsService — aggregates kcse_results for a year into the shape
@@ -38,26 +31,21 @@ export class KcseAnalyticsService {
     return profile.tenant_id;
   }
 
-  private rows(tenantId: string, year: number) {
-    return this.prisma.kcse_results.findMany({
-      // prisma-scan-allow-unbounded: full-cohort KCSE aggregation — means, grade
-      // distribution and stream stats are only correct over ALL candidates for
-      // the tenant+year; a take cap would silently skew every analytic below.
-      where: { tenant_id: tenantId, year },
-      select: {
-        student_id: true,
-        subject_id: true,
-        mean_score: true,
-        grade: true,
-        points: true,
-        stream: true,
-      },
-    });
+  private async rows(
+    tenantId: string,
+    year: number,
+    context?: AnalyticsAccessContext,
+  ) {
+    return scopedKcseRows(this.prisma, tenantId, year, context);
   }
 
-  async getYear(userId: string, year: number) {
-    const tenantId = await this.resolveTenant(userId);
-    const rows = (await this.rows(tenantId, year)) as KcseRow[];
+  async getYear(
+    userId: string,
+    year: number,
+    context?: AnalyticsAccessContext,
+  ) {
+    const tenantId = context?.tenantId ?? (await this.resolveTenant(userId));
+    const rows = await this.rows(tenantId, year, context);
     if (rows.length === 0) return null; // portal renders empty/demo state
 
     const points = (r: KcseRow) => r.points ?? gradeToPoints(r.grade);
@@ -73,7 +61,7 @@ export class KcseAnalyticsService {
     const college = rows.filter((r) => isCollegeQualified(points(r))).length;
     const top = rows.reduce((m, r) => Math.max(m, points(r)), 0);
 
-    const prior = (await this.rows(tenantId, year - 1)) as KcseRow[];
+    const prior = await this.rows(tenantId, year - 1, context);
     const priorMean = prior.length
       ? prior.reduce((s, r) => s + (r.mean_score?.toNumber() ?? 0), 0) /
         prior.length
@@ -90,7 +78,7 @@ export class KcseAnalyticsService {
       subjectAnalysis: await this.subjectAnalysis(tenantId, rows),
       gradeDistribution: this.gradeDistribution(rows),
       streamPerformance: this.streamPerformance(rows),
-      yearlyTrend: await this.yearlyTrend(tenantId, year),
+      yearlyTrend: await this.yearlyTrend(tenantId, year, context),
     };
   }
 
@@ -168,10 +156,14 @@ export class KcseAnalyticsService {
     });
   }
 
-  private async yearlyTrend(tenantId: string, year: number) {
+  private async yearlyTrend(
+    tenantId: string,
+    year: number,
+    context?: AnalyticsAccessContext,
+  ) {
     const out: { year: string; mean: number }[] = [];
     for (let y = year - 4; y <= year; y++) {
-      const list = (await this.rows(tenantId, y)) as KcseRow[];
+      const list = await this.rows(tenantId, y, context);
       if (list.length === 0) continue;
       const mean =
         list.reduce((s, r) => s + (r.mean_score?.toNumber() ?? 0), 0) /

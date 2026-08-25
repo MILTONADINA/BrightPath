@@ -3023,17 +3023,18 @@ CREATE POLICY tenant_subscription_modify ON public.tenant_subscription FOR ALL U
 );
 
 -- ============================================================================
--- 3. ADD ROLES FOR TEST USER TO BE PLATFORM ADMIN
+-- 3. RETIRED TEST-ACCOUNT ROLE SEED
 -- ============================================================================
 
--- Ensure the test user has platform_admin role (using WHERE NOT EXISTS to avoid conflict)
-INSERT INTO public.user_roles (user_id, role)
-SELECT '498f71d5-4b67-4791-84f3-8b353eb882ac', 'platform_admin'
-WHERE NOT EXISTS (
-    SELECT 1 FROM public.user_roles 
-    WHERE user_id = '498f71d5-4b67-4791-84f3-8b353eb882ac' 
-    AND role = 'platform_admin'
-);
+-- NEUTRALISED 2026-08-25 — SECURITY INCIDENT.
+-- This section used to grant a hard-coded test identity an unscoped
+-- platform_admin role during production migration replay. That identity was
+-- part of the 2026-02-07 test-account incident documented in
+-- 20260207000003_assign_role_to_test_user.sql. Role fixtures belong in
+-- scripts/dev-seed/, never in production migrations. The exact historical
+-- grant is revoked by 20260825143000_revoke_retired_test_platform_admin_grant.sql.
+-- Do not restore a user_roles write here; gate [16] enforces INV-SEC-001.
+SELECT 1 WHERE false;
 
 -- ============================================================================
 -- 4. FIX PLAN_CATALOG RLS FOR PLATFORM DASHBOARD QUERIES
@@ -3212,23 +3213,26 @@ COMMENT ON POLICY feature_flags_modify ON public.feature_flags IS
     'Platform admins can create, update, delete feature flags';
 
 -- ─── 20260207000010_seed_test_users_with_roles.sql ───
--- E2E Testing: Seed Test Users with Roles
--- Industry standard: Assign roles to existing users for dashboard access
--- Simple version that just inserts roles for users missing them
+-- NEUTRALISED 2026-08-25 — SECURITY INCIDENT. This migration is now a NO-OP.
+--
+-- WHAT IT USED TO DO
+-- It created or reactivated a hard-coded Demo tenant, then granted role=admin
+-- to every profile that happened to have no user_roles row. A NULL-tenant
+-- profile was silently attached to the Demo tenant. This was a production-wide
+-- authorization mutation disguised as an E2E fixture.
+--
+-- WHY IT IS NOT REVERSED IN BULK
+-- The original rows carry no provenance that can distinguish this seed from a
+-- later legitimate admin grant. Guessing would revoke real administrators.
+-- The unsafe replay source is therefore neutralised here; the separately
+-- identifiable unscoped platform-admin grant from the same incident is revoked
+-- by 20260825143000_revoke_retired_test_platform_admin_grant.sql.
+--
+-- Test tenants and roles already live in scripts/dev-seed/test-users.local.sql,
+-- outside the migration queue. Do not restore role seeding here; gate [16]
+-- enforces INV-SEC-001.
 
--- Ensure Demo Tenant Exists
-INSERT INTO public.tenants (id, slug, name, type, status, subscription_status, country_code)
-VALUES ('11111111-1111-1111-1111-111111111111', 'demo', 'Demo School', 'standalone', 'active', 'active', 'KE')
-ON CONFLICT (id) DO UPDATE SET status = 'active';
-
--- Assign admin role to any profile user who doesn't have a role yet
--- Using a subquery to check for existing roles first
-INSERT INTO public.user_roles (user_id, role, tenant_id)
-SELECT p.id, 'admin', COALESCE(p.tenant_id, '11111111-1111-1111-1111-111111111111')
-FROM public.profiles p
-WHERE NOT EXISTS (
-  SELECT 1 FROM public.user_roles ur WHERE ur.user_id = p.id
-);
+SELECT 1 WHERE false;
 
 -- ─── 20260208000001_add_plan_instances_rls.sql ───
 -- Migration: Add RLS policies for plan_instances table

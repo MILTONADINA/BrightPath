@@ -54,6 +54,7 @@ export async function loadAllOwnerSchools(
   tenantId: string,
   search?: string,
   organizationId?: string,
+  authorizedOrganizationIds?: string[],
 ): Promise<OwnerSchoolRow[]> {
   // INV-TRUTH-004: the organization reduction is authoritative only after a
   // short page proves the tenant school scan is complete.
@@ -63,7 +64,11 @@ export async function loadAllOwnerSchools(
       // stable cursor; INV-TRUTH-004 requires following every page here.
       where: {
         tenant_id: tenantId,
-        ...(organizationId ? { organization_id: organizationId } : {}),
+        ...(organizationId
+          ? { organization_id: organizationId }
+          : authorizedOrganizationIds
+            ? { organization_id: { in: authorizedOrganizationIds } }
+            : {}),
         ...(search
           ? { name: { contains: search, mode: 'insensitive' as const } }
           : {}),

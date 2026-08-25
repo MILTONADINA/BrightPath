@@ -21,8 +21,10 @@ import {
   assertStringIncludes,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
+  buildIdempotencyFingerprint,
   buildIdempotencyKey,
   type DeleteResult,
+  idempotencyEffectPath,
   IN_FLIGHT_LEASE_MS,
   type InsertResult,
   releaseIdempotency,
@@ -38,6 +40,8 @@ const row = {
   tenant_id: "tenant-1",
   expires_at: new Date(Date.now() + 3600_000).toISOString(),
 };
+
+const storedPath = row.path;
 
 function fakeInsert(result: InsertResult) {
   return () => Promise.resolve(result);
@@ -117,18 +121,15 @@ Deno.test("release checks a resolved Supabase DELETE error", async () => {
   );
 });
 
-Deno.test("buildIdempotencyKey namespaces by tenant so tenants never collide", () => {
-  // The key gained entityType + mapping segments (see the collision tests at
-  // the bottom of this file). Absent values collapse to "-", so the shape is
-  // stable and greppable in idempotency_keys.
-  assertEquals(
-    buildIdempotencyKey("tenant-1", "req-abc"),
-    "bulk-import:tenant-1:-:-:req-abc",
+Deno.test("buildIdempotencyKey namespaces by tenant so tenants never collide", async () => {
+  assertStringIncludes(
+    await buildIdempotencyKey("tenant-1", "req-abc"),
+    "bulk-import:tenant-1:",
   );
   // Same raw key, different tenants → distinct PKs.
   assert(
-    buildIdempotencyKey("tenant-1", "k") !==
-      buildIdempotencyKey("tenant-2", "k"),
+    await buildIdempotencyKey("tenant-1", "k") !==
+      await buildIdempotencyKey("tenant-2", "k"),
   );
 });
 
@@ -164,6 +165,7 @@ Deno.test("a completed key (PK conflict + stored response) replays it verbatim",
       insert: fakeInsert({ error: { code: UNIQUE_VIOLATION } }),
       select: fakeSelect({
         data: {
+          path: storedPath,
           response: firstResult,
           status_code: 200,
           created_at: new Date().toISOString(),
@@ -188,6 +190,7 @@ Deno.test("a concurrent in-flight key (conflict, response still null) yields in_
       insert: fakeInsert({ error: { code: UNIQUE_VIOLATION } }),
       select: fakeSelect({
         data: {
+          path: storedPath,
           response: null,
           status_code: null,
           created_at: new Date().toISOString(),
@@ -200,6 +203,26 @@ Deno.test("a concurrent in-flight key (conflict, response still null) yields in_
   );
   // Caller turns this into a 409 so the client backs off instead of double-creating.
   assertEquals(outcome.status, "in_flight");
+});
+
+Deno.test("a reused operation key with a changed effect is a conflict", async () => {
+  const outcome = await reserveIdempotency(
+    {
+      insert: fakeInsert({ error: { code: UNIQUE_VIOLATION } }),
+      select: fakeSelect({
+        data: {
+          path: `${storedPath}#effect=old`,
+          response: { success: true },
+          status_code: 200,
+          created_at: new Date().toISOString(),
+        },
+        error: null,
+      }),
+      deleteInFlight: noDelete,
+    },
+    { ...row, path: `${storedPath}#effect=new` },
+  );
+  assertEquals(outcome.status, "conflict");
 });
 
 Deno.test("a non-conflict insert error throws (fail closed, do NOT double-process)", async () => {
@@ -257,6 +280,7 @@ Deno.test("a stale response-null reservation is in doubt and is never rerun", as
       },
       select: fakeSelect({
         data: {
+          path: storedPath,
           response: null,
           status_code: null,
           created_at: staleCreatedAt,
@@ -293,6 +317,7 @@ Deno.test("a fresh unfinished reservation remains in_flight", async () => {
       },
       select: fakeSelect({
         data: {
+          path: storedPath,
           response: null,
           status_code: null,
           created_at: new Date(nowMs - IN_FLIGHT_LEASE_MS + 1).toISOString(),
@@ -331,6 +356,11 @@ Deno.test("index.ts reserves the idempotency key BEFORE the processing loop", ()
 Deno.test("index.ts short-circuits a cached key and a 409 on an in-flight key", () => {
   assertStringIncludes(src, '"cached"');
   assertStringIncludes(src, "status: 409");
+  assertStringIncludes(src, '"IDEMPOTENCY_KEY_REUSED"');
+  assertStringIncludes(
+    src,
+    'select("path, response, status_code, created_at")',
+  );
   assertStringIncludes(src, "idempotency_keys");
 });
 
@@ -381,17 +411,13 @@ Deno.test("index.ts never releases a reservation after row effects can begin", (
   );
 });
 
-Deno.test("index.ts releases before its handled missing-organization failure", () => {
-  // Deno formats a multi-clause `if (` across lines. Anchor on the semantic
-  // guard rather than requiring a formatter-specific parenthesis layout.
+Deno.test("index.ts refuses a missing organization before reserving", () => {
   const failureAt = src.indexOf("organizationId === null");
   assert(failureAt >= 0, "missing-organization failure path must exist");
-  const failureBlock = src.slice(failureAt, failureAt + 1_000);
-  const releaseAt = failureBlock.indexOf("await releaseReservation()");
-  const responseAt = failureBlock.indexOf("return new Response(");
+  const reservationAt = src.indexOf("await reserveIdempotency(");
   assert(
-    releaseAt >= 0 && responseAt > releaseAt,
-    "handled 400 failure must release the reservation before responding",
+    reservationAt > failureAt,
+    "the deterministic organization refusal must happen before any reservation exists",
   );
 });
 
@@ -421,45 +447,88 @@ Deno.test("open claims outlive cache cleanup and successful completion restores 
  * entityType and the column mapping, derived server-side so no caller can
  * reintroduce the collision.
  */
-Deno.test("idempotency key: same file, different entityType => different key", () => {
-  const a = buildIdempotencyKey("t1", "filehash", "students", undefined);
-  const b = buildIdempotencyKey("t1", "filehash", "staff", undefined);
+Deno.test("idempotency key: same file, different entityType => different key", async () => {
+  const a = await buildIdempotencyKey("t1", "filehash", "students", undefined);
+  const b = await buildIdempotencyKey("t1", "filehash", "staff", undefined);
   assertNotEquals(a, b);
 });
 
-Deno.test("idempotency key: same file, CORRECTED mapping => different key", () => {
+Deno.test("idempotency key: same file, CORRECTED mapping => different key", async () => {
   // The fix-and-retry flow: import, see failures caused by a wrong column
   // mapping, correct it, re-import the same file. Sharing a key here meant the
   // correction was never applied and the stale response was replayed as success.
-  const wrong = buildIdempotencyKey("t1", "filehash", "students", {
+  const wrong = await buildIdempotencyKey("t1", "filehash", "students", {
     admission_number: "Column A",
   });
-  const fixed = buildIdempotencyKey("t1", "filehash", "students", {
+  const fixed = await buildIdempotencyKey("t1", "filehash", "students", {
     admission_number: "Column B",
   });
   assertNotEquals(wrong, fixed);
 });
 
-Deno.test("idempotency key: mapping digest ignores key ORDER", () => {
+Deno.test("idempotency key: mapping digest ignores key ORDER", async () => {
   // Object key order is insertion order, so an order-sensitive digest would
   // turn a legitimate replay into a re-run depending on how the UI built the
   // object — non-deterministic double-processing.
-  const one = buildIdempotencyKey("t1", "f", "students", { a: "1", b: "2" });
-  const two = buildIdempotencyKey("t1", "f", "students", { b: "2", a: "1" });
+  const one = await buildIdempotencyKey("t1", "f", "students", {
+    a: "1",
+    b: "2",
+  });
+  const two = await buildIdempotencyKey("t1", "f", "students", {
+    b: "2",
+    a: "1",
+  });
   assertEquals(one, two);
 });
 
-Deno.test("idempotency key: identical import still replays (idempotency intact)", () => {
+Deno.test("idempotency key: identical import still replays (idempotency intact)", async () => {
   const m = { admission_number: "Column A" };
   assertEquals(
-    buildIdempotencyKey("t1", "f", "students", m),
-    buildIdempotencyKey("t1", "f", "students", { ...m }),
+    await buildIdempotencyKey("t1", "f", "students", m),
+    await buildIdempotencyKey("t1", "f", "students", { ...m }),
   );
 });
 
-Deno.test("idempotency key: still tenant-scoped", () => {
+Deno.test("idempotency key: still tenant-scoped", async () => {
   assertNotEquals(
-    buildIdempotencyKey("t1", "f", "students", undefined),
-    buildIdempotencyKey("t2", "f", "students", undefined),
+    await buildIdempotencyKey("t1", "f", "students", undefined),
+    await buildIdempotencyKey("t2", "f", "students", undefined),
+  );
+});
+
+Deno.test("idempotency identity binds destination without separator collisions", async () => {
+  const base = ["t1", "f", "students", { "a,b": "c=d" }] as const;
+  const organizationA = await buildIdempotencyKey(...base, "org-a");
+  const organizationB = await buildIdempotencyKey(...base, "org-b");
+  assertNotEquals(organizationA, organizationB);
+
+  const mappingOne = await buildIdempotencyKey("t1", "f", "students", {
+    a: "b,c=d",
+  });
+  const mappingTwo = await buildIdempotencyKey("t1", "f", "students", {
+    "a=b": "c,d",
+  });
+  assertNotEquals(mappingOne, mappingTwo);
+});
+
+Deno.test("idempotency fingerprint binds rows and effectful import options", async () => {
+  const base = ["students", {}, "org"] as const;
+  const skip = await buildIdempotencyFingerprint(...base, {
+    rows: [{ admission_number: "A1" }],
+    options: { skip_duplicates: true, update_existing: false },
+  });
+  const update = await buildIdempotencyFingerprint(...base, {
+    rows: [{ admission_number: "A1" }],
+    options: { skip_duplicates: false, update_existing: true },
+  });
+  const changedRow = await buildIdempotencyFingerprint(...base, {
+    rows: [{ admission_number: "A2" }],
+    options: { skip_duplicates: true, update_existing: false },
+  });
+  assertNotEquals(skip, update);
+  assertNotEquals(skip, changedRow);
+  assertEquals(
+    idempotencyEffectPath("/functions/v1/bulk-import-execute", skip),
+    `/functions/v1/bulk-import-execute#effect=${skip}`,
   );
 });

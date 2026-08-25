@@ -609,6 +609,7 @@ describe('MiscStaffImportWriteService', () => {
       expect(prisma.departments.update).toHaveBeenCalledWith({
         where: { id: 'dep9' },
         data: { head_of_department_id: 'staff9' },
+        omit: { school_id: true },
       });
       expect(prisma.hod_assignments.updateMany).toHaveBeenCalledWith({
         where: {

@@ -346,7 +346,12 @@ test.describe('Marketing Site — E2E', () => {
   test('security headers present', async ({ page }) => {
     const response = await page.goto('/');
     const headers = response?.headers() ?? {};
-    expect(headers['x-frame-options'] || headers['content-security-policy']).toBeTruthy();
+    const xFrameOptions = headers['x-frame-options']?.trim().toUpperCase();
+    const contentSecurityPolicy = headers['content-security-policy'] ?? '';
+    expect(
+      xFrameOptions === 'DENY' ||
+        /(?:^|;)\s*frame-ancestors\s+'none'(?:;|$)/i.test(contentSecurityPolicy),
+    ).toBe(true);
     expect(headers['x-content-type-options']).toBe('nosniff');
   });
 

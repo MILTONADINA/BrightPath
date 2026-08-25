@@ -22,11 +22,12 @@ import {
   tenantToday,
 } from "@/lib/date/tenant-day";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { compareExactMoney } from "@/lib/exact-money";
 
 interface BorrowedStats {
   total: number;
   overdue: number;
-  totalFines: number;
+  totalFines: string;
 }
 
 interface BorrowedBooksTabProps {
@@ -35,7 +36,7 @@ interface BorrowedBooksTabProps {
 }
 
 export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooksTabProps) {
-  const { locale } = useTenantConfig();
+  const { locale, formatCurrency } = useTenantConfig();
   const today = tenantToday(locale.timezone);
   const getDueStatus = (dueDate: string) => {
     const diff = calendarDayDistance(today, dueDate);
@@ -95,7 +96,7 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
             </CardContent>
           </Card>
           <Card
-            sx={borrowedStats.totalFines > 0 ? { borderColor: 'warning.main' } : {}}
+            sx={compareExactMoney(borrowedStats.totalFines, "0.00") === 1 ? { borderColor: 'warning.main' } : {}}
           >
             <CardHeader sx={{ pb: 1 }}>
               <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -104,8 +105,8 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: borrowedStats.totalFines > 0 ? 'warning.dark' : 'inherit' }}>
-                ${borrowedStats.totalFines.toFixed(2)}
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: compareExactMoney(borrowedStats.totalFines, "0.00") === 1 ? 'warning.dark' : 'inherit' }}>
+                {formatCurrency(borrowedStats.totalFines)}
               </Box>
             </CardContent>
           </Card>
@@ -164,11 +165,11 @@ export function BorrowedBooksTab({ borrowedBooks, borrowedStats }: BorrowedBooks
                         </Box>
                       </Box>
                       {transaction.fine_amount &&
-                        transaction.fine_amount > 0 && (
+                        compareExactMoney(transaction.fine_amount, "0.00") === 1 && (
                           <Box sx={{ mt: 1, display: 'flex', alignItems: 'center', gap: 0.5, color: 'error.main', fontSize: '0.875rem' }}>
                             <ErrorIcon sx={{ height: 16, width: 16 }} />
                             <span>
-                              Fine: ${transaction.fine_amount.toFixed(2)}
+                              Fine: {formatCurrency(transaction.fine_amount)}
                             </span>
                           </Box>
                         )}

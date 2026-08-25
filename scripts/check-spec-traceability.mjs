@@ -11,20 +11,22 @@
  *                  that exists in scripts/ci-local-gates.sh, a runner-wired
  *                  check/test, a separately tracked PROCESS control, or the
  *                  literal UNENFORCED.
- *   code -> spec   every gate in scripts/ci-local-gates.sh is cited by at
- *                  least one clause. A gate with no clause cannot be reviewed:
- *                  nothing says which guarantee it exists to protect, so a
- *                  weakened gate is indistinguishable from a narrowed one.
+ *   code -> spec   every gate in scripts/ci-local-gates.sh and every
+ *                  workflow-only enforcement script is cited by at least one
+ *                  clause. A gate with no clause cannot be reviewed: nothing
+ *                  says which guarantee it exists to protect, so a weakened
+ *                  gate is indistinguishable from a narrowed one.
  *
  * And it ratchets the honesty of the spec itself. `UNENFORCED` is an allowed,
  * visible admission of debt — but the ratchet records the enforcement STATE OF
  * EACH CLAUSE, not a count. A count conflates two opposite things: downgrading
  * an enforced clause (a regression, and the cheap way to satisfy this gate) and
  * adding a new clause for a shape that genuinely is not mechanically checkable
- * yet (the SPECIFY step working as intended). So:
+ * yet. The latter must ship with a wired PROCESS control rather than replenishing
+ * frozen enforcement debt. So:
  *   - a clause that WAS enforced may never become UNENFORCED;
  *   - a clause that existed may never disappear (retire it with SUPERSEDED BY);
- *   - a NEW clause may arrive in either state, and is reported either way.
+ *   - a NEW clause must be mechanically enforced or PROCESS-controlled.
  *
  * Usage:
  *   node scripts/check-spec-traceability.mjs
@@ -38,7 +40,14 @@ import {
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { dirname, isAbsolute, join, normalize, relative, resolve } from 'node:path';
+import {
+  dirname,
+  isAbsolute,
+  join,
+  normalize,
+  relative,
+  resolve,
+} from 'node:path';
 import ts from 'typescript';
 
 const SPEC_FILE = 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md';
@@ -55,6 +64,7 @@ const MIN_CLAUSES = 45;
 const MIN_GATES = 40;
 const MIN_WORKFLOW_FILES = 20;
 const MIN_WORKFLOW_RUN_BLOCKS = 100;
+const MIN_WORKFLOW_SCRIPT_REFS = 25;
 const MIN_HUSKY_HOOKS = 1;
 const MIN_HOOK_COMMANDS = 6;
 const MIN_PROCESS_AGENTS = 10;
@@ -85,7 +95,11 @@ export function statesFalsification(body) {
  * with "a clause was added" (normal), and the cheapest way to satisfy a count
  * is to delete the honest admission.
  */
-export function falsifiabilityProblems(baseline, falsifiableIds, unfalsifiedIds) {
+export function falsifiabilityProblems(
+  baseline,
+  falsifiableIds,
+  unfalsifiedIds,
+) {
   if (
     !baseline ||
     !Array.isArray(baseline.falsifiable) ||
@@ -143,7 +157,9 @@ export function enforcedBy(body) {
   // Deliberately NOT multiline-anchored: with /m, `$` matches an end of LINE,
   // so the lazy group stopped at the first newline and a two-line reference
   // lost its second gate. Run to the next bold field or the end of the body.
-  const m = body.match(/\*\*Enforced by:\*\*\s*([\s\S]*?)(?=\n\*\*[A-Z]|\n\n|$)/);
+  const m = body.match(
+    /\*\*Enforced by:\*\*\s*([\s\S]*?)(?=\n\*\*[A-Z]|\n\n|$)/,
+  );
   return m ? m[1].trim() : null;
 }
 
@@ -158,7 +174,11 @@ export function gateRefs(text) {
 
 /** Repo-relative mechanical paths. Markdown is never a mechanical check. */
 export function pathRefs(text) {
-  return [...text.matchAll(/`([A-Za-z0-9_@./-]+\.(?:mjs|cjs|js|sh|py|ts|tsx|dart|yml|yaml))`/g)]
+  return [
+    ...text.matchAll(
+      /`([A-Za-z0-9_@./-]+\.(?:mjs|cjs|js|sh|py|ts|tsx|dart|yml|yaml))`/g,
+    ),
+  ]
     .map((m) => m[1])
     .filter((p) => p.includes('/'));
 }
@@ -173,6 +193,34 @@ export function processPathRefs(text) {
 /** A clause is not fully enforced when it says so, whatever else it mentions. */
 export function isUnenforced(text) {
   return /\bUNENFORCED\b|\bPARTIALLY\s+ENFORCED\b/.test(text);
+}
+
+/** New clauses may not replenish debt retired from the frozen baseline. */
+export function newUnenforcedClauseProblems(
+  baseline,
+  unenforcedIds,
+  allClauseIds,
+) {
+  if (
+    !baseline ||
+    !Array.isArray(baseline.enforced) ||
+    !Array.isArray(baseline.process) ||
+    !Array.isArray(baseline.unenforced)
+  ) {
+    return [`${BASELINE_FILE} is missing or malformed.`];
+  }
+  const known = new Set([
+    ...baseline.enforced,
+    ...baseline.process,
+    ...baseline.unenforced,
+  ]);
+  return [...unenforcedIds]
+    .filter((id) => allClauseIds.has(id) && !known.has(id))
+    .sort()
+    .map(
+      (id) =>
+        `${id} is a new UNENFORCED clause. The frozen debt set may shrink, never accept a new member; implement a gate or wired PROCESS control in the same change.`,
+    );
 }
 
 /**
@@ -199,19 +247,12 @@ export function parseGateIds(sh) {
 }
 
 /**
- * Whether a clause citation covers a gate id.
- *
- * A lettered SUB-gate is part of the numbered gate whose section declares it:
- * gate `[14]` runs no check of its own — its work IS `[14a]` and `[14b]` — so a
- * clause citing `[14]` cites both. Sibling letters are NOT interchangeable:
- * `[15a]` (backend lint) and `[15b]` (portal lint) are different guarantees
- * that happen to share a number, and a clause naming only `[15a]` leaves
- * `[15b]` uncited on purpose.
+ * Whether a clause cites this exact gate id. Lettered gates own independently
+ * failing branches and therefore require their own normative citations; a
+ * parent token must never make a future child gate automatically "covered".
  */
 export function gateIsCited(gateId, citedGates) {
-  if (citedGates.has(gateId)) return true;
-  const parent = gateId.match(/^(\d+)[a-z]$/);
-  return Boolean(parent) && citedGates.has(parent[1]);
+  return citedGates.has(gateId);
 }
 
 function walkFiles(dir, predicate = () => true, out = []) {
@@ -243,7 +284,8 @@ function normalizedRepoPath(path) {
   if (
     repoRelative === '..' ||
     repoRelative.startsWith(`..${process.platform === 'win32' ? '\\' : '/'}`)
-  ) return null;
+  )
+    return null;
   return repoRelative;
 }
 
@@ -283,7 +325,8 @@ function shellCommandText(shell) {
     .join('\n');
 }
 
-const FILE_TOKEN = /(^|[^A-Za-z0-9_@./-])([A-Za-z0-9_@./-]+\.(?:mjs|cjs|js|sh|py|ts|tsx|dart|yml|yaml))(?=$|[^A-Za-z0-9_@./-])/g;
+const FILE_TOKEN =
+  /(^|[^A-Za-z0-9_@./-])([A-Za-z0-9_@./-]+\.(?:mjs|cjs|js|sh|py|ts|tsx|dart|yml|yaml))(?=$|[^A-Za-z0-9_@./-])/g;
 
 function fileTokens(text) {
   return [...text.matchAll(FILE_TOKEN)].map((match) => match[2]);
@@ -297,6 +340,31 @@ function resolveFileToken(token, fromFile = null) {
       : normalize(stripped);
   const repoPath = normalizedRepoPath(candidate);
   return repoPath && isRegularFile(repoPath) ? repoPath : null;
+}
+
+/** Executable repo scripts named directly by runner command text. */
+function directScriptRefs(commands) {
+  const refs = new Set();
+  for (const command of commands) {
+    for (const token of fileTokens(command)) {
+      const resolved = resolveFileToken(token);
+      if (resolved && /^scripts[\\/].+\.(?:mjs|cjs|js|sh|py)$/.test(resolved)) {
+        refs.add(resolved);
+      }
+    }
+  }
+  return refs;
+}
+
+/** Workflow-only checks are gates too: every one needs a normative clause. */
+export function uncitedWorkflowGateProblems(workflowOnlyScripts, citedPaths) {
+  return [...workflowOnlyScripts]
+    .filter((path) => !citedPaths.has(path))
+    .sort()
+    .map(
+      (path) =>
+        `${path} is executed directly by a workflow but cited by no clause — add it to the **Enforced by:** field of the guarantee it protects.`,
+    );
 }
 
 function astFor(path, source) {
@@ -317,7 +385,8 @@ function sourceExecutionRefs(path, source) {
 
   function resolvedLiteral(value) {
     if (!value) return null;
-    if (ts.isStringLiteralLike(value)) return resolveFileToken(value.text, path);
+    if (ts.isStringLiteralLike(value))
+      return resolveFileToken(value.text, path);
     if (ts.isIdentifier(value)) return variables.get(value.text) ?? null;
     if (
       ts.isCallExpression(value) &&
@@ -355,7 +424,10 @@ function sourceExecutionRefs(path, source) {
   }
 
   function visit(node) {
-    if (ts.isImportDeclaration(node) && ts.isStringLiteralLike(node.moduleSpecifier)) {
+    if (
+      ts.isImportDeclaration(node) &&
+      ts.isStringLiteralLike(node.moduleSpecifier)
+    ) {
       const resolved = resolveFileToken(node.moduleSpecifier.text, path);
       if (resolved) refs.add(resolved);
     }
@@ -394,9 +466,8 @@ function hookCommands(settings) {
 
 export function discoverMechanicalPaths() {
   const paths = new Set([GATES_FILE]);
-  const workflowFiles = walkFiles(
-    '.github/workflows',
-    (path) => /\.ya?ml$/.test(path),
+  const workflowFiles = walkFiles('.github/workflows', (path) =>
+    /\.ya?ml$/.test(path),
   );
   // INV-VERIFY-002 / R121-25: preserve each walked tree only after its own
   // floor is recorded below. Flattening collector callbacks is an aggregate
@@ -409,8 +480,16 @@ export function discoverMechanicalPaths() {
   }
   workflowFiles.forEach((path) => paths.add(path));
 
-  const commands = [shellCommandText(readFileSync(GATES_FILE, 'utf8'))];
+  const localGateCommand = shellCommandText(readFileSync(GATES_FILE, 'utf8'));
+  const commands = [localGateCommand];
   commands.push(...workflowBlocks);
+  const localScriptRefs = directScriptRefs([localGateCommand]);
+  const workflowScriptRefs = directScriptRefs(workflowBlocks);
+  const workflowOnlyScripts = new Set(
+    [...workflowScriptRefs].filter(
+      (path) => path !== GATES_FILE && !localScriptRefs.has(path),
+    ),
+  );
   const huskyHooks = walkFiles(
     '.husky',
     (path) => !path.includes(`${join('.husky', '_')}`),
@@ -449,9 +528,11 @@ export function discoverMechanicalPaths() {
   return {
     paths,
     runnerText,
+    workflowOnlyScripts,
     metrics: {
       workflowFiles: workflowFiles.length,
       workflowRunBlocks: workflowBlocks.length,
+      workflowScriptRefs: workflowScriptRefs.size,
       huskyHooks: huskyHooks.length,
       registeredHookCommands: registeredHookCommands.length,
     },
@@ -462,8 +543,17 @@ export function discoveryFloorProblems(metrics) {
   const floors = [
     ['workflow files', metrics.workflowFiles, MIN_WORKFLOW_FILES],
     ['workflow run blocks', metrics.workflowRunBlocks, MIN_WORKFLOW_RUN_BLOCKS],
+    [
+      'workflow script references',
+      metrics.workflowScriptRefs,
+      MIN_WORKFLOW_SCRIPT_REFS,
+    ],
     ['executable Husky hooks', metrics.huskyHooks, MIN_HUSKY_HOOKS],
-    ['registered hook commands', metrics.registeredHookCommands, MIN_HOOK_COMMANDS],
+    [
+      'registered hook commands',
+      metrics.registeredHookCommands,
+      MIN_HOOK_COMMANDS,
+    ],
     ['process agent files', metrics.processAgents, MIN_PROCESS_AGENTS],
     ['process skill files', metrics.processSkills, MIN_PROCESS_SKILLS],
     ['wired process controls', metrics.processControls, MIN_PROCESS_CONTROLS],
@@ -478,15 +568,18 @@ export function discoveryFloorProblems(metrics) {
 
 export function discoverProcessPaths() {
   const agents = walkFiles('.claude/agents', (path) => path.endsWith('.md'));
-  const skills = walkFiles(
-    '.claude/skills',
-    (path) => path.endsWith(`${join('', 'SKILL.md')}`),
+  const skills = walkFiles('.claude/skills', (path) =>
+    path.endsWith(`${join('', 'SKILL.md')}`),
   );
   const skillText = skills.map((path) => readFileSync(path, 'utf8')).join('\n');
   const paths = new Set();
   for (const agent of agents) {
     const name = agent.split(/[\\/]/).pop().replace(/\.md$/, '');
-    if (new RegExp(`\\b${name.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')}\\b`).test(skillText)) {
+    if (
+      new RegExp(`\\b${name.replace(/[.*+?^${}()|[\\]\\]/g, '\\$&')}\\b`).test(
+        skillText,
+      )
+    ) {
       paths.add(agent);
     }
   }
@@ -500,14 +593,95 @@ export function discoverProcessPaths() {
   };
 }
 
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Resolve the backend package-script indirection before treating Jest specs as
+ * collected. Seeing `npm run test:cov` is not enough: that script could be
+ * replaced with `true` while every workflow continues to look wired.
+ */
+export function packageScriptReachesJest({
+  runnerText,
+  scriptName,
+  scripts,
+  packageRoot = 'backend',
+  readLocalFile = (path) => readFileSync(path, 'utf8'),
+}) {
+  const invocation = new RegExp(
+    `\\bnpm\\s+(?:run\\s+)?${escapeRegExp(scriptName)}(?:\\s|$)`,
+    'm',
+  );
+  if (
+    !invocation.test(runnerText) ||
+    typeof scripts?.[scriptName] !== 'string'
+  ) {
+    return false;
+  }
+
+  const pending = [scriptName];
+  const visited = new Set();
+  const commandBodies = [];
+  const loadedSources = [];
+  while (pending.length > 0) {
+    const current = pending.pop();
+    if (visited.has(current) || typeof scripts[current] !== 'string') continue;
+    visited.add(current);
+    for (const lifecycle of [`pre${current}`, `post${current}`]) {
+      if (typeof scripts[lifecycle] === 'string') pending.push(lifecycle);
+    }
+    const body = scripts[current];
+    commandBodies.push(body);
+    for (const match of body.matchAll(
+      /\bnpm\s+(?:run\s+)?([A-Za-z0-9:_-]+)/g,
+    )) {
+      pending.push(match[1]);
+    }
+    for (const match of body.matchAll(
+      /(?:^|&&|\|\||;|\|)\s*node\s+([A-Za-z0-9_./-]+\.(?:c|m)?js)\b/gm,
+    )) {
+      const localPath = normalize(join(packageRoot, match[1]));
+      try {
+        loadedSources.push(readLocalFile(localPath));
+      } catch {
+        return false;
+      }
+    }
+  }
+
+  const commands = commandBodies.join('\n');
+  if (/(?:^|&&|\|\||;|\|)\s*(?:npx\s+)?jest(?:\s|$)/m.test(commands)) {
+    return true;
+  }
+  return loadedSources.some(
+    (source) =>
+      /\bspawnSync\s*\(/.test(source) &&
+      /['"]node_modules['"][\s\S]{0,120}['"]jest['"][\s\S]{0,120}['"]bin['"][\s\S]{0,120}['"]jest\.js['"]/.test(
+        source,
+      ),
+  );
+}
+
 function collectedTest(path, runnerText) {
   if (/^backend\/src\/.+\.spec\.ts$/.test(path)) {
-    return !path.endsWith('.integration.spec.ts') && /\bjest\b/.test(runnerText);
+    const backendPackage = JSON.parse(
+      readFileSync(join('backend', 'package.json'), 'utf8'),
+    );
+    const scriptName = path.endsWith('.integration.spec.ts')
+      ? 'test:integration'
+      : 'test:cov';
+    return packageScriptReachesJest({
+      runnerText,
+      scriptName,
+      scripts: backendPackage.scripts,
+    });
   }
   if (
     /^apps\/portal\/src\/.+\.test\.tsx?$/.test(path) &&
     !path.startsWith('apps/portal/src/tests/e2e/')
-  ) return /\bvitest\s+run\b/.test(runnerText);
+  )
+    return /\bvitest\s+run\b/.test(runnerText);
   if (/^supabase\/functions\/.+_test\.ts$/.test(path)) {
     return /deno\s+test[^\n]*supabase\/functions\//.test(runnerText);
   }
@@ -542,7 +716,9 @@ export function classifyEnforcement(
   const validGates = gates.filter((gate) => gateIds.includes(gate));
   for (const gate of gates) {
     if (!gateIds.includes(gate)) {
-      problems.push(`cites gate [${gate}], which ${GATES_FILE} does not define`);
+      problems.push(
+        `cites gate [${gate}], which ${GATES_FILE} does not define`,
+      );
     }
   }
 
@@ -585,7 +761,11 @@ export function classifyEnforcement(
   if (hasProcessPath && mechanicalRefs.length === 0) {
     return { state: 'process', problems };
   }
-  if (gates.length === 0 && mechanicalRefs.length === 0 && processRefs.length === 0) {
+  if (
+    gates.length === 0 &&
+    mechanicalRefs.length === 0 &&
+    processRefs.length === 0
+  ) {
     problems.push(
       `declares enforcement but names neither a gate, executable check/test, nor PROCESS control`,
     );
@@ -600,28 +780,33 @@ const SELFTEST = [
   {
     name: 'a clause heading is parsed with its id and title',
     run: () => {
-      const c = parseClauses('### INV-MONEY-001 — Money MUST carry a currency\nbody\n');
-      return c.length === 1 && c[0].id === 'INV-MONEY-001' && c[0].body.includes('body');
+      const c = parseClauses(
+        '### INV-MONEY-001 — Money MUST carry a currency\nbody\n',
+      );
+      return (
+        c.length === 1 &&
+        c[0].id === 'INV-MONEY-001' &&
+        c[0].body.includes('body')
+      );
     },
   },
   {
     name: 'a malformed clause id is not parsed as a clause',
-    run: () => parseClauses('### INV-money-1 — lowercase and short\n').length === 0,
+    run: () =>
+      parseClauses('### INV-money-1 — lowercase and short\n').length === 0,
   },
   {
     name: 'a following heading ends the clause body',
     run: () => {
-      const c = parseClauses(
-        '### INV-A-001 — one\nmine\n## Other\nnot mine\n',
-      );
+      const c = parseClauses('### INV-A-001 — one\nmine\n## Other\nnot mine\n');
       return c.length === 1 && !c[0].body.includes('not mine');
     },
   },
   {
     name: 'Enforced by is read, and its absence is detected',
     run: () =>
-      enforcedBy('**Normative:** x\n**Enforced by:** gate `[9]`') === 'gate `[9]`' &&
-      enforcedBy('**Normative:** x') === null,
+      enforcedBy('**Normative:** x\n**Enforced by:** gate `[9]`') ===
+        'gate `[9]`' && enforcedBy('**Normative:** x') === null,
   },
   {
     // The bug this case exists for: with /m the lazy group stopped at the
@@ -678,7 +863,10 @@ const SELFTEST = [
           fileExists: () => true,
         },
       );
-      return result.state === null && result.problems.some((p) => p.includes('not a mechanical check'));
+      return (
+        result.state === null &&
+        result.problems.some((p) => p.includes('not a mechanical check'))
+      );
     },
   },
   {
@@ -690,7 +878,10 @@ const SELFTEST = [
         processPaths: new Set(),
         fileExists: () => true,
       });
-      return result.state === null && result.problems.some((p) => p.includes('no gate/workflow/hook'));
+      return (
+        result.state === null &&
+        result.problems.some((p) => p.includes('no gate/workflow/hook'))
+      );
     },
   },
   {
@@ -719,6 +910,38 @@ const SELFTEST = [
       });
       return result.state === 'enforced' && result.problems.length === 0;
     },
+  },
+  {
+    name: 'a backend package script is collected only when its invoked command reaches Jest',
+    run: () => {
+      const scripts = { 'test:integration': 'jest --config test/jest.json' };
+      return packageScriptReachesJest({
+        runnerText: 'npm run test:integration -- --forceExit',
+        scriptName: 'test:integration',
+        scripts,
+      });
+    },
+  },
+  {
+    name: 'a Node wrapper that spawns the installed Jest binary is collected',
+    run: () =>
+      packageScriptReachesJest({
+        runnerText: 'npm run test:cov',
+        scriptName: 'test:cov',
+        scripts: { 'test:cov': 'node scripts/coverage.js' },
+        readLocalFile: () =>
+          "const jestBin = join('node_modules', 'jest', 'bin', 'jest.js'); spawnSync(process.execPath, [jestBin]);",
+      }),
+  },
+  {
+    name: 'a named npm test script that no longer executes Jest is not collected',
+    run: () =>
+      !packageScriptReachesJest({
+        runnerText: 'npm run test:cov',
+        scriptName: 'test:cov',
+        scripts: { 'test:cov': 'node scripts/coverage.js' },
+        readLocalFile: () => "console.log('Jest would have run here');",
+      }),
   },
   {
     name: 'a skill-wired agent document is tracked as PROCESS, not mechanical',
@@ -770,12 +993,13 @@ const SELFTEST = [
     },
   },
   {
-    name: 'a lettered sub-gate is cited by its parent gate, never by a sibling',
+    name: 'every independently failing gate requires its exact citation',
     run: () => {
       const cited = new Set(['14', '15a']);
       return (
-        gateIsCited('14a', cited) === true &&
-        gateIsCited('14b', cited) === true &&
+        gateIsCited('14', cited) === true &&
+        gateIsCited('14a', cited) === false &&
+        gateIsCited('14b', cited) === false &&
         gateIsCited('15a', cited) === true &&
         gateIsCited('15b', cited) === false &&
         gateIsCited('16', cited) === false
@@ -783,15 +1007,45 @@ const SELFTEST = [
     },
   },
   {
+    name: 'a workflow-only enforcement script requires an exact clause citation',
+    run: () => {
+      const failures = uncitedWorkflowGateProblems(
+        new Set(['scripts/a.mjs', 'scripts/b.py']),
+        new Set(['scripts/a.mjs']),
+      );
+      return failures.length === 1 && failures[0].includes('scripts/b.py');
+    },
+  },
+  {
+    name: 'new UNENFORCED debt fails while frozen historical debt remains visible',
+    run: () => {
+      const baseline = {
+        enforced: ['INV-A-001'],
+        process: [],
+        unenforced: ['INV-B-002'],
+      };
+      const failures = newUnenforcedClauseProblems(
+        baseline,
+        new Set(['INV-B-002', 'INV-C-003']),
+        new Set(['INV-A-001', 'INV-B-002', 'INV-C-003']),
+      );
+      return failures.length === 1 && failures[0].includes('INV-C-003');
+    },
+  },
+  {
     name: 'a missing falsifiability baseline is a failure, not an allowance',
     run: () =>
       falsifiabilityProblems(null, new Set(), new Set()).length === 1 &&
-      falsifiabilityProblems({ falsifiable: [] }, new Set(), new Set()).length === 1,
+      falsifiabilityProblems({ falsifiable: [] }, new Set(), new Set())
+        .length === 1,
   },
   {
     name: 'a clause may gain a falsification line but never lose one',
     run: () => {
-      const baseline = { falsifiable: ['INV-A-001'], unfalsified: ['INV-B-002'] };
+      const baseline = {
+        falsifiable: ['INV-A-001'],
+        unfalsified: ['INV-B-002'],
+      };
       const lost = falsifiabilityProblems(
         baseline,
         new Set(),
@@ -803,14 +1057,19 @@ const SELFTEST = [
         new Set(),
       );
       return (
-        lost.length === 1 && lost[0].includes('INV-A-001') && gained.length === 0
+        lost.length === 1 &&
+        lost[0].includes('INV-A-001') &&
+        gained.length === 0
       );
     },
   },
   {
     name: 'a NEW clause with no falsification line fails; a grandfathered one does not',
     run: () => {
-      const baseline = { falsifiable: ['INV-A-001'], unfalsified: ['INV-B-002'] };
+      const baseline = {
+        falsifiable: ['INV-A-001'],
+        unfalsified: ['INV-B-002'],
+      };
       const brandNew = falsifiabilityProblems(
         baseline,
         new Set(['INV-A-001']),
@@ -831,10 +1090,16 @@ const SELFTEST = [
   {
     name: 'a clause states its falsification only when it says so',
     run: () =>
-      statesFalsification('**Normative:** x MUST y.\n**Falsified by:** a run of Z printing W.\n') &&
-      !statesFalsification('**Normative:** x MUST y.\n**Enforced by:** gate `[1]`\n') &&
+      statesFalsification(
+        '**Normative:** x MUST y.\n**Falsified by:** a run of Z printing W.\n',
+      ) &&
+      !statesFalsification(
+        '**Normative:** x MUST y.\n**Enforced by:** gate `[1]`\n',
+      ) &&
       // A mention inside prose is not the field.
-      !statesFalsification('**Normative:** falsified by nothing in particular.\n'),
+      !statesFalsification(
+        '**Normative:** falsified by nothing in particular.\n',
+      ),
   },
   {
     // INV-VERIFY-002 / R121-25: a large workflow/agent corpus must not hide a
@@ -844,18 +1109,27 @@ const SELFTEST = [
       const failures = discoveryFloorProblems({
         workflowFiles: MIN_WORKFLOW_FILES + 100,
         workflowRunBlocks: MIN_WORKFLOW_RUN_BLOCKS + 100,
+        workflowScriptRefs: MIN_WORKFLOW_SCRIPT_REFS + 100,
         huskyHooks: 0,
         registeredHookCommands: MIN_HOOK_COMMANDS + 100,
         processAgents: MIN_PROCESS_AGENTS + 100,
         processSkills: MIN_PROCESS_SKILLS + 100,
         processControls: MIN_PROCESS_CONTROLS + 100,
       });
-      return failures.length === 1 && failures[0].includes('executable Husky hooks');
+      return (
+        failures.length === 1 && failures[0].includes('executable Husky hooks')
+      );
     },
   },
 ];
 
 function selftest() {
+  if (SELFTEST.length < 27) {
+    console.error(
+      `SELFTEST FAILED: only ${SELFTEST.length} cases remain (floor 27)`,
+    );
+    process.exit(1);
+  }
   let bad = 0;
   for (const t of SELFTEST) {
     let ok = false;
@@ -878,7 +1152,9 @@ function main() {
   if (process.argv.includes('--selftest')) return selftest();
 
   if (!existsSync(SPEC_FILE)) {
-    console.error(`FAIL: ${SPEC_FILE} is missing — the spec IS the gate's subject.`);
+    console.error(
+      `FAIL: ${SPEC_FILE} is missing — the spec IS the gate's subject.`,
+    );
     process.exit(1);
   }
   const md = readFileSync(SPEC_FILE, 'utf8');
@@ -917,17 +1193,22 @@ function main() {
   const enforcedIds = new Set();
   const processIds = new Set();
   const unenforcedIds = new Set();
+  const citedEnforcementPaths = new Set();
 
   for (const clause of clauses) {
     if (seen.has(clause.id)) {
-      problems.push(`${clause.id} is defined twice — clause ids are stable and unique.`);
+      problems.push(
+        `${clause.id} is defined twice — clause ids are stable and unique.`,
+      );
     }
     seen.set(clause.id, clause);
 
     if (SUPERSEDED.test(clause.body)) continue;
 
     if (!/^\*\*Normative:\*\*/m.test(clause.body)) {
-      problems.push(`${clause.id} has no **Normative:** statement — a clause must say MUST or MUST NOT.`);
+      problems.push(
+        `${clause.id} has no **Normative:** statement — a clause must say MUST or MUST NOT.`,
+      );
     }
 
     if (statesFalsification(clause.body)) falsifiableIds.add(clause.id);
@@ -940,6 +1221,10 @@ function main() {
     }
 
     for (const g of gateRefs(enforcement)) citedGates.add(g);
+    for (const path of pathRefs(enforcement)) {
+      const normalized = normalizedRepoPath(path);
+      if (normalized) citedEnforcementPaths.add(normalized);
+    }
     const classification = classifyEnforcement(enforcement, {
       gateIds,
       mechanicalPaths: mechanical.paths,
@@ -962,6 +1247,12 @@ function main() {
       );
     }
   }
+  problems.push(
+    ...uncitedWorkflowGateProblems(
+      mechanical.workflowOnlyScripts,
+      citedEnforcementPaths,
+    ),
+  );
 
   // --- The enforcement-state ratchet ---------------------------------------
   const state = {
@@ -995,7 +1286,9 @@ function main() {
     ];
     const known = new Set(baselineEntries);
     if (known.size !== baselineEntries.length) {
-      problems.push(`${BASELINE_FILE} assigns at least one clause to multiple states.`);
+      problems.push(
+        `${BASELINE_FILE} assigns at least one clause to multiple states.`,
+      );
     }
     for (const id of baseline.enforced) {
       if (!enforcedIds.has(id)) {
@@ -1021,7 +1314,9 @@ function main() {
     const newlyEnforced = [...enforcedIds].filter(
       (id) => baseline.unenforced.includes(id) || baseline.process.includes(id),
     );
-    const newlyProcess = [...processIds].filter((id) => baseline.unenforced.includes(id));
+    const newlyProcess = [...processIds].filter((id) =>
+      baseline.unenforced.includes(id),
+    );
     const brandNew = [...seen.keys()].filter((id) => !known.has(id));
     if (newlyEnforced.length) {
       console.log(`  newly enforced: ${newlyEnforced.join(', ')}`);
@@ -1032,6 +1327,13 @@ function main() {
     if (brandNew.length) {
       console.log(`  new clauses this round: ${brandNew.join(', ')}`);
     }
+    problems.push(
+      ...newUnenforcedClauseProblems(
+        baseline,
+        unenforcedIds,
+        new Set(seen.keys()),
+      ),
+    );
   }
 
   // --- The falsifiability ratchet -------------------------------------------
@@ -1045,12 +1347,18 @@ function main() {
   // invented observations or quietly forgiven.
   let falsifiabilityBaseline = null;
   try {
-    falsifiabilityBaseline = JSON.parse(readFileSync(FALSIFIABILITY_BASELINE_FILE, 'utf8'));
+    falsifiabilityBaseline = JSON.parse(
+      readFileSync(FALSIFIABILITY_BASELINE_FILE, 'utf8'),
+    );
   } catch {
     falsifiabilityBaseline = null;
   }
   problems.push(
-    ...falsifiabilityProblems(falsifiabilityBaseline, falsifiableIds, unfalsifiedIds),
+    ...falsifiabilityProblems(
+      falsifiabilityBaseline,
+      falsifiableIds,
+      unfalsifiedIds,
+    ),
   );
   const falsifiabilityState = {
     _provenance:

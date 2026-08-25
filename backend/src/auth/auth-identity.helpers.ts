@@ -1,4 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 import { isMissingRelationError } from './applied-schema-fallback.helper';
 import { recordSessionReauthOnUserSession } from './session-reauth-session-store.helper';
 
@@ -75,6 +76,15 @@ export async function setIdentityUsername(
 ): Promise<void> {
   const canonicalUsername = username.toLowerCase();
   await prisma.$transaction(async (tx) => {
+    // The applied schema has no UNIQUE(tenant_id,user_id). Serialize first
+    // creation on a database advisory key so two different usernames cannot
+    // both observe the logical identity as absent and insert duplicate rows.
+    await tx.$executeRaw(Prisma.sql`
+      SELECT pg_advisory_xact_lock(
+        hashtext('brightpath-user-identity'),
+        hashtext(${`${tenantId}:${userId}`})
+      )
+    `);
     const updated = await tx.$executeRaw`
       UPDATE user_identity SET username = ${username},
         canonical_username = ${canonicalUsername}, updated_at = NOW()

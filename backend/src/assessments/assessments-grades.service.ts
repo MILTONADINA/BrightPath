@@ -18,7 +18,7 @@ import {
   findReadableGrades,
   getReadableStatistics,
 } from './assessment-read.helper';
-import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
+import { resolveAssessmentUpdateDates } from './assessment-update-dates.helper';
 
 /** AssessmentsGradesService — update/delete/status/grade methods split from AssessmentsService. */
 @Injectable()
@@ -40,30 +40,14 @@ export class AssessmentsGradesService {
     limit?: number,
     after?: string,
   ) {
-    if (caller) {
-      return findReadableGrades(
-        this.prisma,
-        assessmentId,
-        tenantId,
-        caller,
-        limit,
-        after,
-      );
-    }
-    return this.prisma.grades.findMany({
-      where: {
-        deleted_at: null,
-        assessment_id: assessmentId,
-        tenant_id: tenantId,
-      },
-      include: {
-        students: {
-          select: { admission_number: true, first_name: true, last_name: true },
-        },
-      },
-      orderBy: { created_at: 'asc' },
-      take: 100,
-    });
+    return findReadableGrades(
+      this.prisma,
+      assessmentId,
+      tenantId,
+      caller,
+      limit,
+      after,
+    );
   }
 
   async update(
@@ -100,16 +84,15 @@ export class AssessmentsGradesService {
         subject_id: updateDto.subject_id,
         class_section_id: updateDto.class_section_id,
         term_id: updateDto.term_id,
+        course_id: updateDto.course_id,
       },
       caller,
     );
-    const dueDate = updateDto.due_date
-      ? await resolveTenantCalendarDateInput(
-          this.prisma,
-          tenantId,
-          updateDto.due_date,
-        )
-      : undefined;
+    const { dueDate, assessmentDate } = await resolveAssessmentUpdateDates(
+      this.prisma,
+      tenantId,
+      updateDto,
+    );
 
     // Status is a role-gated approval-chain field — route any change through the state machine (rejects draft->verified/released) so a teacher can't self-release a draft via this path.
     if (updateDto.status && updateDto.status !== assessment.status)
@@ -133,11 +116,14 @@ export class AssessmentsGradesService {
         description: updateDto.description,
         type: updateDto.type,
         subject_id: updateDto.subject_id,
+        course_id: updateDto.course_id,
         class_section_id: classSectionId,
         term_id: updateDto.term_id, // was omitted → term edit silently dropped
         max_marks: updateDto.total_marks,
+        passing_marks: updateDto.passing_marks,
         weight: updateDto.weight,
         due_date: dueDate,
+        date: assessmentDate,
         updated_at: new Date(),
       },
       // Pin the write to the pair authorization actually inspected.

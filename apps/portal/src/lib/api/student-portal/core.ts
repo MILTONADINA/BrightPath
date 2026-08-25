@@ -9,6 +9,7 @@ import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/stude
 import { prodConsole } from "@/lib/production-logger";
 import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
 import type { StudentInvoice } from './student-rows';
+import { toExactMoneyString } from '@/lib/exact-money';
 export type { StudentInvoice } from './student-rows';
 
 // ============= INTERFACES =============
@@ -102,7 +103,7 @@ export interface LibraryTransaction {
   due_date: string;
   return_date?: string | null;
   status: string;
-  fine_amount?: number | null;
+  fine_amount?: string | null;
   book?: unknown;
 }
 
@@ -160,10 +161,14 @@ export const studentPortalService = {
    * Get student invoices
    */
   async getStudentInvoices(studentId: string, _tenantId: string): Promise<StudentInvoice[]> {
-    // Raw backend column is `amount_paid` (Decimal→string); map to `paid_amount` + coerce.
-    type RawRow = Omit<StudentInvoice, 'paid_amount' | 'total_amount'> & { amount_paid?: number | string | null; total_amount?: number | string | null };
+    // Raw backend column is `amount_paid` (Decimal→string); preserve it exactly.
+    type RawRow = Omit<StudentInvoice, 'paid_amount' | 'total_amount'> & { amount_paid?: string | null; total_amount?: string | null };
     const rows = await fetchAllStudentInvoiceRows<RawRow>(studentId);
-    return rows.map(({ amount_paid, ...row }) => ({ ...row, total_amount: Number(row.total_amount ?? 0), paid_amount: Number(amount_paid ?? 0) }));
+    return rows.map(({ amount_paid, ...row }) => ({
+      ...row,
+      total_amount: toExactMoneyString(row.total_amount ?? '0', 'invoice total'),
+      paid_amount: toExactMoneyString(amount_paid ?? '0', 'invoice paid amount'),
+    }));
   },
 
   /**
@@ -242,11 +247,15 @@ export const studentPortalService = {
     // Raw rows are library_borrowings: borrowed_date/returned_date/borrower_id + Decimal
     // fine_amount (string); map to issue_date/return_date/student_id + coerce (mirrors invoices).
     type RawRow = Omit<LibraryTransaction, 'issue_date' | 'return_date' | 'student_id' | 'fine_amount'> & {
-      borrowed_date: string; returned_date?: string | null; borrower_id: string; fine_amount?: number | string | null;
+      borrowed_date: string; returned_date?: string | null; borrower_id: string; fine_amount?: string | null;
     };
     const { data } = await backendApi.get<RawRow[]>(`/library/borrowings/student/${studentId}`);
     return (data ?? []).map(({ borrowed_date, returned_date, borrower_id, fine_amount, ...row }) => ({
-      ...row, issue_date: borrowed_date, return_date: returned_date ?? null, student_id: borrower_id, fine_amount: Number(fine_amount ?? 0),
+      ...row,
+      issue_date: borrowed_date,
+      return_date: returned_date ?? null,
+      student_id: borrower_id,
+      fine_amount: toExactMoneyString(fine_amount ?? '0', 'library fine amount'),
     }));
   },
 

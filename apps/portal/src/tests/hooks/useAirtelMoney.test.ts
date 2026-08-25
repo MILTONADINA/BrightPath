@@ -26,6 +26,7 @@ vi.mock('@/lib/authorization/checkPermissions', () => ({
 vi.mock('@/lib/audit/auditLogger', () => ({
   logAuditEvent: vi.fn().mockResolvedValue(undefined),
 }));
+import { logAuditEvent } from '@/lib/audit/auditLogger';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 import { toast } from 'sonner';
@@ -77,6 +78,9 @@ describe('useInitiateAirtelPayment', () => {
     expect(call[2]).toBe('4200.00'); // amount = invoice balance, exact decimal string
     expect(typeof call[3]).toBe('string'); // reference (idempotency key)
     expect(call[3]).toContain('airtel-inv-2-');
+    expect(logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+      details: expect.not.objectContaining({ currency: expect.anything() }),
+    }));
   });
 });
 

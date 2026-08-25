@@ -10,7 +10,14 @@ describe('FinanceStudentFinanceController pagination', () => {
     findUnpaidByStudent: jest.fn(),
   };
   const students = { getStatement: jest.fn() };
-  const request = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const organizationScope = {
+    tenantWide: false,
+    organizationIds: ['school-1'],
+  };
+  const request = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope,
+  } as any;
   let controller: FinanceStudentFinanceController;
 
   beforeEach(() => {
@@ -33,6 +40,7 @@ describe('FinanceStudentFinanceController pagination', () => {
       undefined,
       undefined,
       { after: 'invoice-cursor', limit: 37 },
+      organizationScope,
     );
   });
 

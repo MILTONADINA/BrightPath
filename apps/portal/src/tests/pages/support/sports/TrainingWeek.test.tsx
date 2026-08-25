@@ -10,7 +10,7 @@
  *   - a failed read renders a distinct alert, NOT "nothing scheduled".
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { addDays, addHours, startOfWeek } from 'date-fns';
@@ -24,19 +24,57 @@ const state = vi.hoisted(() => ({
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return {
+    ...actual,
+    useNavigate: () => vi.fn(),
+    useParams: () => ({}),
+    useSearchParams: () => [new URLSearchParams(), vi.fn()],
+    useLocation: () => ({
+      pathname: '/',
+      search: '',
+      hash: '',
+      state: null,
+      key: 'default',
+    }),
+  };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Coach' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1', full_name: 'Coach' },
+    roles: [{ role: 'admin' }],
+    hasRole: () => true,
+    isLoading: false,
+    user: { id: 'u1' },
+    tenantId: 't1',
+    getCurrentTenantId: () => 't1',
+  }),
+}));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: {
+    log: vi.fn(),
+    error: vi.fn(),
+    warn: vi.fn(),
+    debug: vi.fn(),
+    info: vi.fn(),
+  },
+}));
 
 vi.mock('@/hooks/useSports', () => ({
-  useSportsStats: () => ({ data: { teams: 0, athletes: 0, upcomingEvents: 0, recentWins: 0 }, isLoading: false }),
+  useSportsStats: () => ({
+    data: { teams: 0, athletes: 0, upcomingEvents: 0, recentWins: 0 },
+    isLoading: false,
+  }),
   useSportsTeams: () => ({ data: [], isLoading: false }),
   useSportsEvents: (upcoming = true) =>
     upcoming
-      ? { data: state.isError ? undefined : state.events, isLoading: state.isLoading, isError: state.isError, refetch: state.refetch }
+      ? {
+          data: state.isError ? undefined : state.events,
+          isLoading: state.isLoading,
+          isError: state.isError,
+          refetch: state.refetch,
+        }
       : { data: [], isLoading: false, isError: false, refetch: vi.fn() },
   useCreateSportsEvent: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -64,7 +102,9 @@ vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, ...p }: any) => <span {...p}>{children}</span>,
 }));
 
-vi.mock('@/components/ui/input', () => ({ Input: (p: any) => <input {...p} /> }));
+vi.mock('@/components/ui/input', () => ({
+  Input: (p: any) => <input {...p} />,
+}));
 
 vi.mock('@/components/ui/dialog', () => ({
   Dialog: ({ children, open }: any) => (open ? <div>{children}</div> : null),
@@ -78,9 +118,15 @@ vi.mock('@/components/ui/dialog', () => ({
 vi.mock('@/components/ui/select', () => ({
   Select: ({ children, ...p }: any) => <div {...p}>{children}</div>,
   SelectContent: ({ children, ...p }: any) => <div {...p}>{children}</div>,
-  SelectItem: ({ children, value, ...p }: any) => <div data-value={value} {...p}>{children}</div>,
+  SelectItem: ({ children, value, ...p }: any) => (
+    <div data-value={value} {...p}>
+      {children}
+    </div>
+  ),
   SelectTrigger: ({ children, ...p }: any) => <div {...p}>{children}</div>,
-  SelectValue: ({ placeholder, ...p }: any) => <span {...p}>{placeholder}</span>,
+  SelectValue: ({ placeholder, ...p }: any) => (
+    <span {...p}>{placeholder}</span>
+  ),
 }));
 
 import SportsCoachDashboard from '@/pages/support/sports/Dashboard';
@@ -90,16 +136,27 @@ import type { SportsEvent } from '@/lib/api/sports';
 const wrap = () => {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={qc}><MemoryRouter><SportsCoachDashboard /></MemoryRouter></QueryClientProvider>,
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>
+        <SportsCoachDashboard />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 };
 
 /** Tuesday of the current week at 16:00 local time. */
-const thisWeekTuesday = addHours(addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), 1), 16);
+const thisWeekTuesday = addHours(
+  addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), 1),
+  16,
+);
 
-const FABRICATED = ['Endurance Training', 'Technical Drills', 'Match Simulation'];
+const FABRICATED = [
+  'Endurance Training',
+  'Technical Drills',
+  'Match Simulation',
+];
 
-describe('Sports dashboard — This Week\'s Training', () => {
+describe("Sports dashboard — This Week's Training", () => {
   beforeEach(() => {
     state.events = [];
     state.isLoading = false;
@@ -115,21 +172,39 @@ describe('Sports dashboard — This Week\'s Training', () => {
   it('says nothing is scheduled when the school has no training sessions this week', () => {
     wrap();
     expect(screen.getByTestId('training-week-empty')).toBeTruthy();
-    expect(screen.getByText('No training sessions scheduled this week.')).toBeTruthy();
+    expect(
+      screen.getByText('No training sessions scheduled this week.'),
+    ).toBeTruthy();
     expect(screen.queryByTestId('training-week-list')).toBeNull();
   });
 
-  it('renders the tenant\'s own practice sessions for the current week', () => {
+  it("renders the tenant's own practice sessions for the current week", () => {
     state.events = [
-      { id: 'e1', tenant_id: 't1', team_id: 'tm1', event_type: 'practice', sport: 'practice', name: 'Sprint intervals', event_date: thisWeekTuesday.toISOString() },
-      { id: 'e2', tenant_id: 't1', team_id: 'tm1', event_type: 'match', sport: 'football', name: 'Derby', event_date: thisWeekTuesday.toISOString() },
+      {
+        id: 'e1',
+        tenant_id: 't1',
+        team_id: 'tm1',
+        event_type: 'practice',
+        sport: 'practice',
+        name: 'Sprint intervals',
+        event_date: thisWeekTuesday.toISOString(),
+      },
+      {
+        id: 'e2',
+        tenant_id: 't1',
+        team_id: 'tm1',
+        event_type: 'match',
+        sport: 'football',
+        name: 'Derby',
+        event_date: thisWeekTuesday.toISOString(),
+      },
     ];
     wrap();
-    expect(screen.getByTestId('training-week-list')).toBeTruthy();
-    expect(screen.getByText('Sprint intervals')).toBeTruthy();
-    expect(screen.getByText('Tuesday')).toBeTruthy();
+    const training = screen.getByTestId('training-week-list');
+    expect(within(training).getByText('Sprint intervals')).toBeTruthy();
+    expect(within(training).getByText('Tuesday')).toBeTruthy();
     // A match is not a training session — it must not be relabelled as one.
-    expect(screen.queryByText('Derby')).toBeNull();
+    expect(within(training).queryByText('Derby')).toBeNull();
     expect(screen.queryByTestId('training-week-empty')).toBeNull();
   });
 
@@ -147,9 +222,15 @@ describe('Sports dashboard — This Week\'s Training', () => {
 });
 
 describe('selectWeekTrainingSessions', () => {
-  const ev = (over: Partial<SportsEvent>): SportsEvent => ({
-    id: 'x', tenant_id: 't1', team_id: 'tm1', event_type: 'practice', event_date: thisWeekTuesday.toISOString(), ...over,
-  } as SportsEvent);
+  const ev = (over: Partial<SportsEvent>): SportsEvent =>
+    ({
+      id: 'x',
+      tenant_id: 't1',
+      team_id: 'tm1',
+      event_type: 'practice',
+      event_date: thisWeekTuesday.toISOString(),
+      ...over,
+    }) as SportsEvent;
 
   it('returns an empty list for undefined input', () => {
     expect(selectWeekTrainingSessions(undefined)).toEqual([]);
@@ -157,11 +238,18 @@ describe('selectWeekTrainingSessions', () => {
 
   it('drops events outside the current week', () => {
     const next = addDays(thisWeekTuesday, 8).toISOString();
-    expect(selectWeekTrainingSessions([ev({ id: 'a', event_date: next })])).toEqual([]);
+    expect(
+      selectWeekTrainingSessions([ev({ id: 'a', event_date: next })]),
+    ).toEqual([]);
   });
 
   it('drops events with no or invalid date', () => {
-    expect(selectWeekTrainingSessions([ev({ id: 'a', event_date: '' }), ev({ id: 'b', event_date: 'not-a-date' })])).toEqual([]);
+    expect(
+      selectWeekTrainingSessions([
+        ev({ id: 'a', event_date: '' }),
+        ev({ id: 'b', event_date: 'not-a-date' }),
+      ]),
+    ).toEqual([]);
   });
 
   it('orders sessions by start time and labels them from real fields', () => {
@@ -176,7 +264,9 @@ describe('selectWeekTrainingSessions', () => {
   });
 
   it('falls back to the stored event type when the event has no name', () => {
-    const rows = selectWeekTrainingSessions([ev({ id: 'a', event_type: 'training', name: null })]);
+    const rows = selectWeekTrainingSessions([
+      ev({ id: 'a', event_type: 'training', name: null }),
+    ]);
     expect(rows[0].focus).toBe('training');
   });
 });

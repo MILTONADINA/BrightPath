@@ -11,7 +11,7 @@ import { lightTheme } from '@/theme/muiTheme';
 const mockSignInWithOAuth = vi.fn().mockResolvedValue({ error: null });
 const mockSignOut = vi.fn().mockResolvedValue({});
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       signInWithOAuth: (...args: unknown[]) => mockSignInWithOAuth(...args),

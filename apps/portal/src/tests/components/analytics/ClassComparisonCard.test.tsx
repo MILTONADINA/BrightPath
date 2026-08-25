@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -20,10 +20,12 @@ const wire = vi.hoisted(() => ({
   comparisons: null as unknown,
   loading: true,
   sections: null as unknown,
+  error: null as Error | null,
+  refetch: vi.fn(),
 }));
 
 vi.mock('@/hooks/useAdvancedAnalytics', () => ({
-  useClassComparison: () => ({ data: wire.comparisons, isLoading: wire.loading, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useClassComparison: () => ({ data: wire.comparisons, isLoading: wire.loading, error: wire.error, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: wire.refetch })
 }));
 
 vi.mock('@/hooks/useAcademicData', () => ({
@@ -98,6 +100,8 @@ describe('ClassComparisonCard', () => {
     wire.comparisons = null;
     wire.loading = true;
     wire.sections = null;
+    wire.error = null;
+    wire.refetch.mockClear();
   });
 
   it('renders ClassComparisonCard without crashing', () => {
@@ -141,5 +145,14 @@ describe('ClassComparisonCard', () => {
     wire.comparisons = [];
     const { container } = wrap(<ClassComparisonCard />);
     expect(container.textContent).toContain('No data available for comparison');
+  });
+
+  it('renders a retryable failure instead of the honest empty state', () => {
+    wire.loading = false;
+    wire.comparisons = undefined;
+    wire.error = new Error('comparison read failed');
+    wrap(<ClassComparisonCard />);
+    expect(screen.getByText('Class comparison unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No data available for comparison')).toBeNull();
   });
 });

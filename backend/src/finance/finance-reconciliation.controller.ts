@@ -10,14 +10,16 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { ReconciliationService } from './reconciliation.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ReconcilePaymentDto } from './dto/reconcile-payment.dto';
 import { MatchPaymentDto } from './dto/match-payment.dto';
 
-interface AuthenticatedRequest {
-  user: { sub: string; tenant_id?: string };
-}
+const RECONCILIATION_ROLES = [
+  UserRole.ADMIN,
+  UserRole.FINANCE,
+  UserRole.BURSAR,
+] as const;
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -28,22 +30,23 @@ export class FinanceReconciliationController {
 
   @Get('reconciliation/history')
   @ApiOperation({ summary: 'Get reconciliation history' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(...RECONCILIATION_ROLES)
   getReconciliationHistory(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('limit') limit?: number,
   ) {
     return this.reconciliationService.getHistory(
       req.user.tenant_id ?? '',
       Number(limit) || 50,
+      req.organizationScope,
     );
   }
 
   @Post('reconciliation')
   @ApiOperation({ summary: 'Manually reconcile a payment to an invoice' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(...RECONCILIATION_ROLES)
   reconcilePaymentManual(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() dto: ReconcilePaymentDto,
   ) {
     return this.reconciliationService.applyPaymentToInvoice(
@@ -51,27 +54,32 @@ export class FinanceReconciliationController {
       dto.invoiceId,
       dto.amount,
       req.user.tenant_id ?? '',
+      req.organizationScope,
     );
   }
 
   @Post('reconciliation/auto-match')
   @ApiOperation({ summary: 'Auto-match unreconciled payments' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
-  autoMatchPayments(@Request() req: AuthenticatedRequest) {
-    return this.reconciliationService.autoMatchAll(req.user.tenant_id ?? '');
+  @Roles(...RECONCILIATION_ROLES)
+  autoMatchPayments(@Request() req: RoleScopedRequest) {
+    return this.reconciliationService.autoMatchAll(
+      req.user.tenant_id ?? '',
+      req.organizationScope,
+    );
   }
 
   @Post('reconciliation/match')
   @ApiOperation({ summary: 'Match a payment to an invoice (full amount)' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(...RECONCILIATION_ROLES)
   matchPayment(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() dto: MatchPaymentDto,
   ) {
     return this.reconciliationService.matchPaymentToInvoice(
       req.user.sub,
       dto.paymentId,
       dto.invoiceId,
+      req.organizationScope,
     );
   }
 }

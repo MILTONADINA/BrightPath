@@ -244,7 +244,7 @@ describe('StripeGateway', () => {
 
       expect(result.success).toBe(true);
       expect(result.refundId).toBe('ref_001');
-      expect(result.amount).toBe(5000);
+      expect(result.amount).toBe('5000.00');
       expect(result.status).toBe('completed');
     });
 
@@ -265,7 +265,7 @@ describe('StripeGateway', () => {
 
       const result = await gateway.refund('p2', 2500);
 
-      expect(result.amount).toBe(2500);
+      expect(result.amount).toBe('2500.00');
       expect(mockPost).toHaveBeenCalledWith(
         '/payments/stripe/refund',
         // INV-MONEY-002: StripeRefundDto.amount is an exact decimal string.
@@ -303,7 +303,7 @@ describe('StripeGateway', () => {
       expect(result).toEqual({
         success: true,
         refundId: 're_pending_731',
-        amount: 731.25,
+        amount: '731.25',
         status: 'pending',
       });
       expect(mockPatch).not.toHaveBeenCalled();
@@ -333,7 +333,7 @@ describe('StripeGateway', () => {
       expect(result).toEqual({
         success: false,
         refundId: 're_failed_419',
-        amount: 419.87,
+        amount: '419.87',
         status: 'failed',
       });
       expect(mockPatch).not.toHaveBeenCalled();
@@ -386,7 +386,7 @@ describe('StripeGateway', () => {
 
       expect(result.success).toBe(false);
       expect(result.status).toBe('failed');
-      expect(result.amount).toBe(0);
+      expect(result.amount).toBe('0.00');
       expect(mockPatch).not.toHaveBeenCalled();
     });
 
@@ -424,15 +424,15 @@ describe('StripeGateway', () => {
       const keys = mockPost.mock.calls.map(
         (call) => call[2].headers['Idempotency-Key'],
       );
-      expect(ambiguous).toMatchObject({ amount: 61.37, status: 'pending' });
+      expect(ambiguous).toMatchObject({ amount: '61.37', status: 'pending' });
       expect(retry).toMatchObject({
         refundId: 're_original_6137',
-        amount: 61.37,
+        amount: '61.37',
         status: 'completed',
       });
       expect(distinct).toMatchObject({
         refundId: 're_distinct_6137',
-        amount: 61.37,
+        amount: '61.37',
         status: 'completed',
       });
       expect(keys[0]).toBe(keys[1]);

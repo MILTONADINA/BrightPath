@@ -30,6 +30,10 @@ jobs:
         working-directory: apps/flutter
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
@@ -40,11 +44,17 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: bash scripts/mobile-dart-sdk.sh --check
 
+      - name: Verify complete legacy OpenAPI contract is fresh
+        working-directory: ${{ github.workspace }}
+        run: |
+          node --test packages/dart-sdk/tool/contract_surface.test.mjs
+          bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check
+
       - name: Install dependencies
         run: flutter pub get
 
       - name: Generate code (Drift, Freezed, Riverpod)
-        run: dart run build_runner build --delete-conflicting-outputs || echo 'build_runner had warnings (non-fatal)'
+        run: dart run build_runner build
 
       - name: Analyze
         # Was wrapped in `|| echo 'non-fatal'` because of an active analyzer
@@ -113,10 +123,10 @@ jobs:
 
       - name: Enforce coverage floor (no-regression guard)
         # Measures coverage of TESTABLE code. Excluded: (1) generated files —
-        # drift/riverpod/json *.g.dart, *.freezed.dart, gen-l10n localizations;
+        # drift/riverpod/json *.g.dart and gen-l10n localizations;
         # (2) a small set genuinely unreachable in `flutter test`: app bootstrap
         # /runApp (main, app_bootstrap, app_root), native platform channels
-        # (tray_service/window manager, push_notification_service/Firebase,
+        # (push_notification_service/Firebase,
         # certificate_pinner/native SSL), Sentry init (sentry_service), the drift
         # schema DSL (tables.dart) and the Supabase-singleton AuthNotifier
         # (auth_service). See docs — reaching these needs Supabase.initialize /
@@ -130,8 +140,8 @@ jobs:
         run: |
           awk '
             /^SF:/ {
-              gen = ($0 ~ /\.g\.dart$/ || $0 ~ /\.freezed\.dart$/ || $0 ~ /l10n/ || $0 ~ /\.config\.dart$/ || $0 ~ /\.gr\.dart$/);
-              unreach = ($0 ~ /[\/\\](main|app_bootstrap|app_root|tray_service|push_notification_service|certificate_pinner|sentry_service|tables|auth_service)\.dart$/);
+              gen = ($0 ~ /\.g\.dart$/ || $0 ~ /[\/\\]l10n[\/\\]app_localizations[^\/\\]*\.dart$/);
+              unreach = ($0 ~ /[\/\\](main|app_bootstrap|app_root|push_notification_service|certificate_pinner|sentry_service|tables|auth_service)\.dart$/);
               skip = (gen || unreach); next
             }
             /^LF:/ { if (!skip) { split($0,a,":"); found += a[2] }; next }
@@ -162,7 +172,6 @@ jobs:
           set -euo pipefail
           sized=$(find lib -name "*.dart" \
             -not -name "*.g.dart" \
-            -not -name "*.freezed.dart" \
             -not -path "lib/l10n/app_localizations*" | wc -l | tr -d ' ')
           echo "File-size gate walked $sized Dart files under lib/"
           if [ "$sized" -lt 200 ]; then
@@ -173,7 +182,6 @@ jobs:
           fi
           over=$(find lib -name "*.dart" \
             -not -name "*.g.dart" \
-            -not -name "*.freezed.dart" \
             -not -path "lib/l10n/app_localizations*" \
             -exec wc -l {} \; | awk '$1 > 200 {print}')
           if [ -n "$over" ]; then

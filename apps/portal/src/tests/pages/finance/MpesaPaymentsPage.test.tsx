@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,8 +13,10 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+const paymentsState = vi.hoisted(() => ({ data: [] as unknown[] }));
+
 vi.mock('@/hooks/useMpesa', () => ({
-  useInvoicePayments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useInvoicePayments: () => ({ data: paymentsState.data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -47,6 +49,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 import MpesaPaymentsPage from '@/pages/finance/MpesaPaymentsPage';
+import { sumPaymentAmounts } from '@/pages/finance/mpesa-payment-totals';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -54,8 +57,25 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MpesaPaymentsPage', () => {
+  beforeEach(() => {
+    paymentsState.data = [];
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<MpesaPaymentsPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('sums Decimal payment strings in exact minor units', () => {
+    paymentsState.data = [
+      { id: 'p1', amount: '1500.00', currency: 'KES', status: 'completed', created_at: '2026-08-24T10:00:00Z' },
+      { id: 'p2', amount: '2000.00', currency: 'KES', status: 'paid', created_at: '2026-08-24T11:00:00Z' },
+    ];
+
+    wrap(<MpesaPaymentsPage />);
+
+    expect(sumPaymentAmounts(paymentsState.data as any)).toBe('3500.00');
+    expect(screen.getByText(/3,500/)).toBeTruthy();
+    expect(screen.queryByText(/01500\.002000\.00/)).toBeNull();
   });
 });

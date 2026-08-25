@@ -6,7 +6,6 @@ import { validateBulkUserBatch } from "./user-validation.ts";
 
 const VALID_STUDENT = {
   email: " learner@example.test ",
-  username: " learner-1 ",
   full_name: " Ada Njeri ",
   role: "student",
   admission_number: " ADM-1 ",
@@ -32,13 +31,11 @@ Deno.test("batch validation is total over malformed JSON records", () => {
     42,
     {
       email: "person@example.test",
-      username: [],
       full_name: "Person One",
       role: "teacher",
     },
     {
       email: "person2@example.test",
-      username: "p2",
       full_name: "Person Two",
       role: "owner",
     },
@@ -58,7 +55,6 @@ Deno.test("valid records are normalized without changing optional student behavi
     VALID_STUDENT,
     {
       email: "future@example.test",
-      username: "future",
       full_name: "Future Student",
       role: "student",
     },
@@ -67,7 +63,6 @@ Deno.test("valid records are normalized without changing optional student behavi
   assertEquals(result.errors, []);
   assertEquals(result.valid[0], {
     email: "learner@example.test",
-    username: "learner-1",
     full_name: "Ada Njeri",
     role: "student",
     admission_number: "ADM-1",
@@ -81,7 +76,7 @@ Deno.test("the complete batch is normalized before auth and unexpected failures 
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
   );
-  const validationAt = source.indexOf("validateBulkUserBatch(users)");
+  const validationAt = source.indexOf("validateBulkUserBatch(");
   const authAt = source.indexOf(".createUser({");
   assert(validationAt >= 0 && validationAt < authAt);
   // The loop may carry the record's batch position (INV-SEC-005: the log line
@@ -92,13 +87,53 @@ Deno.test("the complete batch is normalized before auth and unexpected failures 
       .test(source),
     "the provisioning loop must iterate the validated batch",
   );
-  assert(source.includes("if (provisioned)"));
+  assert(source.includes("if (provisioned && attempt)"));
   // F1142: the catch-all still compensates the whole `provisioned` set, now
   // through the wrapper that removes the FK-blocking students row before the
   // shared helper's auth gate (see student-rollback.ts).
   assert(
-    source.includes(
-      "await rollbackProvisionedUserWithStudent(supabase, provisioned)",
-    ),
+    source.includes("await compensateProvisioningAttempt(") &&
+      source.includes("rollbackProvisionedUserWithStudent(supabase, {") &&
+      source.includes("...provisioned!"),
   );
+});
+
+Deno.test("teacher, staff, and dead metadata usernames are rejected before provisioning", () => {
+  for (const role of ["teacher", "staff"]) {
+    const result = validateBulkUserBatch([{
+      email: `${role}@example.test`,
+      full_name: "Role User",
+      role,
+    }]);
+    assertEquals(result.valid, []);
+    assertEquals(result.errors[0].error, "role is not supported");
+  }
+
+  const username = validateBulkUserBatch([{
+    email: "student@example.test",
+    username: "dead-metadata-login",
+    full_name: "Student User",
+    role: "student",
+  }]);
+  assertEquals(username.valid, []);
+  assertEquals(
+    username.errors[0].error,
+    "username is not supported here; use the canonical username setup flow",
+  );
+});
+
+Deno.test("admitted students reject future DOB and missing organization before Auth", () => {
+  const future = validateBulkUserBatch(
+    [{ ...VALID_STUDENT, date_of_birth: "2027-01-01" }],
+    "2026-08-24",
+    "org-1",
+  );
+  assertEquals(future.errors[0].error, "date_of_birth cannot be in the future");
+
+  const noOrganization = validateBulkUserBatch(
+    [VALID_STUDENT],
+    "2026-08-24",
+    null,
+  );
+  assertEquals(noOrganization.errors[0].error, "No organization for tenant");
 });

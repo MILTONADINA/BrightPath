@@ -14,7 +14,7 @@ describe('CreatePaymentPlanDto.installmentsCount bounds (F-019)', () => {
   async function planErrors(installmentsCount: unknown) {
     const dto = plainToInstance(CreatePaymentPlanDto, {
       studentId: UUID,
-      totalAmount: 12000,
+      totalAmount: '12000.00',
       installmentsCount,
       frequency: 'monthly',
       startDate: '2026-03-01',
@@ -57,7 +57,7 @@ describe('CreatePaymentPlanDto.frequency @IsIn', () => {
   async function freqErrors(frequency: unknown) {
     const dto = plainToInstance(CreatePaymentPlanDto, {
       studentId: UUID,
-      totalAmount: 12000,
+      totalAmount: '12000.00',
       installmentsCount: 12,
       frequency,
       startDate: '2026-03-01',
@@ -99,7 +99,7 @@ describe('CreatePaymentPlanDto.currency ISO 4217 shape', () => {
   async function currencyDto(currency: unknown) {
     const dto = plainToInstance(CreatePaymentPlanDto, {
       studentId: UUID,
-      totalAmount: 12000,
+      totalAmount: '12000.00',
       installmentsCount: 12,
       frequency: 'monthly',
       startDate: '2026-03-01',

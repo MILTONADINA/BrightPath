@@ -1,5 +1,7 @@
 import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
 
+const CAPTURED_DAY = new Date('2026-02-10T00:00:00.000Z');
+
 describe('upsertSyncedAttendanceEntries INV-TRUTH-004 completeness', () => {
   function makeTx() {
     return {
@@ -49,6 +51,7 @@ describe('upsertSyncedAttendanceEntries INV-TRUTH-004 completeness', () => {
         'record-1',
         'tenant-1',
         'class-1',
+        CAPTURED_DAY,
       ),
     ).resolves.toBeUndefined();
     expect(tx.class_sections.findMany).not.toHaveBeenCalled();
@@ -81,6 +84,7 @@ describe('upsertSyncedAttendanceEntries INV-TRUTH-004 completeness', () => {
       'record-1',
       'tenant-1',
       'class-1',
+      CAPTURED_DAY,
     );
 
     expect(tx.attendance_entries.update).toHaveBeenCalledWith(
@@ -128,10 +132,43 @@ describe('upsertSyncedAttendanceEntries INV-TRUTH-004 completeness', () => {
         'record-1',
         'tenant-1',
         'class-1',
+        CAPTURED_DAY,
       ),
     ).resolves.toBeUndefined();
     expect(tx.student_enrollments.findMany.mock.calls[0][0]).not.toHaveProperty(
       'take',
     );
+  });
+
+  it('authorizes the captured school day instead of current enrollment status', async () => {
+    const tx = makeTx();
+
+    await upsertSyncedAttendanceEntries(
+      tx,
+      [{ student_id: 'student-transferred-later', status: 'present' }],
+      'record-1',
+      'tenant-1',
+      'class-1',
+      CAPTURED_DAY,
+    );
+
+    expect(tx.student_enrollments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          enrollment_date: { lte: CAPTURED_DAY },
+          OR: [
+            { completion_date: null },
+            { completion_date: { gte: CAPTURED_DAY } },
+          ],
+          AND: [
+            {
+              OR: [{ deleted_at: null }, { deleted_at: { gte: CAPTURED_DAY } }],
+            },
+          ],
+        }),
+      }),
+    );
+    const where = tx.student_enrollments.findMany.mock.calls[0][0].where;
+    expect(where).not.toHaveProperty('status');
   });
 });

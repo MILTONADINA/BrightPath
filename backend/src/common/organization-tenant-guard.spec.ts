@@ -17,21 +17,25 @@ describe('assertOrganizationInTenant (R42-02)', () => {
 
   it('returns early (no query) when organizationId is undefined', async () => {
     await expect(
-      assertOrganizationInTenant(prisma, 'tenant-1', undefined, 'actor-1'),
+      assertOrganizationInTenant(prisma, 'tenant-1', undefined, 'actor-1', [
+        'owner',
+      ]),
     ).resolves.toBeUndefined();
     expect(findFirst).not.toHaveBeenCalled();
   });
 
   it('returns early (no query) when organizationId is null', async () => {
     await expect(
-      assertOrganizationInTenant(prisma, 'tenant-1', null, 'actor-1'),
+      assertOrganizationInTenant(prisma, 'tenant-1', null, 'actor-1', [
+        'owner',
+      ]),
     ).resolves.toBeUndefined();
     expect(findFirst).not.toHaveBeenCalled();
   });
 
   it('returns early (no query) when organizationId is empty string', async () => {
     await expect(
-      assertOrganizationInTenant(prisma, 'tenant-1', '', 'actor-1'),
+      assertOrganizationInTenant(prisma, 'tenant-1', '', 'actor-1', ['owner']),
     ).resolves.toBeUndefined();
     expect(findFirst).not.toHaveBeenCalled();
   });
@@ -47,6 +51,7 @@ describe('assertOrganizationInTenant (R42-02)', () => {
         'tenant-1',
         '11111111-1111-4111-8111-111111111111',
         'actor-1',
+        ['owner'],
       ),
     ).resolves.toBeUndefined();
 
@@ -68,6 +73,7 @@ describe('assertOrganizationInTenant (R42-02)', () => {
         'tenant-1',
         '22222222-2222-4222-8222-222222222222',
         'actor-1',
+        ['owner'],
       ),
     ).rejects.toThrow(NotFoundException);
   });

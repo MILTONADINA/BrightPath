@@ -6,16 +6,18 @@
  */
 
 import { backendApi } from './backendApi';
+import { mapConversationResponse, type BackendConversationResponse } from './conversationMappers';
+import type { ParentTeacherConversation, PTConversationMessage } from './conversationTypes';
 import {
-  mapConversationResponse,
-  mapMessageResponse,
-  type BackendConversationResponse,
-  type BackendMessageResponse,
-} from './conversationMappers';
-import type {
-  ParentTeacherConversation,
-  PTConversationMessage,
-} from './conversationTypes';
+  fetchBackendConversationPage,
+  fetchConversationMessagePage,
+  fetchParentTeacherConversationPage,
+} from './conversation-pages';
+
+export {
+  fetchConversationMessagePage,
+  fetchParentTeacherConversationPage,
+} from './conversation-pages';
 
 export type {
   Conversation,
@@ -30,8 +32,7 @@ export type {
 // ============================================
 
 export async function fetchConversations(_userId?: string) {
-  const { data } = await backendApi.get('/messages/conversations');
-  return data;
+  return (await fetchBackendConversationPage()).data;
 }
 
 export async function fetchConversation(id: string) {
@@ -41,10 +42,7 @@ export async function fetchConversation(id: string) {
 }
 
 export async function fetchMessages(conversationId: string, limit = 50, before?: string) {
-  const { data } = await backendApi.get(`/conversations/${conversationId}/messages`, {
-    params: { limit, before },
-  });
-  return data;
+  return (await fetchConversationMessagePage(conversationId, before, limit)).data;
 }
 
 // ============================================
@@ -74,13 +72,10 @@ export async function sendMessage(
   },
   _senderId?: string
 ) {
-  const { data } = await backendApi.post(
-    `/conversations/${input.conversation_id}/messages`,
-    {
-      ...input,
-      clientMessageId: input.clientMessageId ?? crypto.randomUUID(),
-    }
-  );
+  const { data } = await backendApi.post(`/conversations/${input.conversation_id}/messages`, {
+    ...input,
+    clientMessageId: input.clientMessageId ?? crypto.randomUUID(),
+  });
   return data;
 }
 
@@ -99,23 +94,17 @@ export async function editMessage(messageId: string, content: string) {
   return data;
 }
 
-export async function addParticipants(
-  conversationId: string,
-  userIds: string[]
-): Promise<void> {
+export async function addParticipants(conversationId: string, userIds: string[]): Promise<void> {
   await backendApi.post(`/conversations/${conversationId}/participants`, { userIds });
 }
 
-export async function removeParticipant(
-  conversationId: string,
-  userId: string
-): Promise<void> {
+export async function removeParticipant(conversationId: string, userId: string): Promise<void> {
   await backendApi.delete(`/conversations/${conversationId}/participants/${userId}`);
 }
 
 export async function getUnreadCount(_userId?: string): Promise<number> {
-  const { data } = await backendApi.get<{ count: number }>('/conversations/parent-teacher/unread-count');
-  return data.count;
+  const { data } = await backendApi.get<{ count: number }>('/messages/conversations/unread-count');
+  return Number(data.count) || 0;
 }
 
 // ============================================
@@ -130,27 +119,19 @@ export async function fetchParentTeacherConversations(
   // Creation persists generic conversations, so reload from the matching
   // tenant- and participant-scoped list instead of the legacy PT endpoint,
   // whose service intentionally returns an empty array.
-  const { data } = await backendApi.get<
-    BackendConversationResponse[] | { data?: BackendConversationResponse[] }
-  >('/messages/conversations');
-  const rows = Array.isArray(data)
-    ? data
-    : ((data as { data?: BackendConversationResponse[] } | null)?.data ?? []);
-  const conversations = rows.map(mapConversationResponse);
-  return status
-    ? conversations.filter((conversation) => conversation.status === status)
-    : conversations;
+  return (await fetchParentTeacherConversationPage(_userId, status)).data;
 }
 
 export async function fetchPTConversation(
-  conversationId: string
+  conversationId: string,
+  currentUserId?: string
 ): Promise<ParentTeacherConversation> {
   // Canonical single-conversation route (parent-teacher/:id was never routed →
   // 404). Adapt the generic camelCase DTO to the shape the detail UI reads.
   const { data } = await backendApi.get<BackendConversationResponse>(
     `/messages/conversations/${conversationId}`
   );
-  return mapConversationResponse(data);
+  return mapConversationResponse(data, currentUserId);
 }
 
 export async function fetchPTConversationMessages(
@@ -159,10 +140,8 @@ export async function fetchPTConversationMessages(
   // Generic conversation-messages route (parent-teacher variant was never
   // routed → 404). Adapt each MessageResponseDto to the PTConversationMessage
   // shape the thread reads (sender_id / message / created_at).
-  const { data } = await backendApi.get<BackendMessageResponse[]>(
-    `/conversations/${conversationId}/messages`
-  );
-  return (Array.isArray(data) ? data : []).map(mapMessageResponse);
+  const page = await fetchConversationMessagePage(conversationId);
+  return [...page.data].reverse();
 }
 
 export async function createPTConversation(
@@ -180,14 +159,11 @@ export async function createPTConversation(
   void parentId;
   void studentId;
   void subjectId;
-  const { data } = await backendApi.post<ParentTeacherConversation>(
-    '/conversations',
-    {
-      type: 'direct',
-      name: subjectLine,
-      participant_ids: [teacherId],
-    }
-  );
+  const { data } = await backendApi.post<ParentTeacherConversation>('/conversations', {
+    type: 'direct',
+    name: subjectLine,
+    participant_ids: [teacherId],
+  });
   return data;
 }
 
@@ -197,7 +173,7 @@ export async function sendPTMessage(
   _senderId: string,
   message: string,
   attachments: { name: string; url: string; type: string }[] = [],
-  clientMessageId: string = crypto.randomUUID(),
+  clientMessageId: string = crypto.randomUUID()
 ): Promise<PTConversationMessage> {
   // Generic POST /conversations/:id/messages (SendConversationMessageDto) — the
   // parent-teacher message route was never routed. The DTO carries a single
@@ -214,11 +190,37 @@ export async function sendPTMessage(
   return data;
 }
 
-export async function markPTMessagesRead(
-  conversationId: string,
-  _userId?: string
-): Promise<void> {
-  await backendApi.post(`/conversations/parent-teacher/${conversationId}/read`);
+export async function startPTConversation(
+  tenantId: string,
+  senderId: string,
+  teacherId: string,
+  initialMessage: string,
+  clientMessageId: string,
+  studentId?: string,
+  subjectId?: string,
+  subjectLine?: string,
+): Promise<ParentTeacherConversation> {
+  const conversation = await createPTConversation(
+    tenantId,
+    senderId,
+    teacherId,
+    studentId,
+    subjectId,
+    subjectLine,
+  );
+  await sendPTMessage(
+    tenantId,
+    conversation.id,
+    senderId,
+    initialMessage,
+    [],
+    clientMessageId,
+  );
+  return conversation;
+}
+
+export async function markPTMessagesRead(conversationId: string, _userId?: string): Promise<void> {
+  await backendApi.post(`/conversations/${conversationId}/read`);
 }
 
 export async function closePTConversation(conversationId: string): Promise<void> {
@@ -236,8 +238,6 @@ export async function fetchPTUnreadMessageCount(
 ): Promise<number> {
   // INV-CONTRACT-004: the endpoint derives the caller from the JWT and accepts
   // no role query parameter; forwarding a locally inferred role was dead data.
-  const { data } = await backendApi.get<{ count: number }>(
-    '/conversations/parent-teacher/unread-count'
-  );
-  return Number(data?.count) || 0;
+  const { data } = await backendApi.get<{ count: number }>('/messages/conversations/unread-count');
+  return Number(data.count) || 0;
 }

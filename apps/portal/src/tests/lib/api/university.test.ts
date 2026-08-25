@@ -42,6 +42,7 @@ import {
   fetchDVCStats,
   fetchResearchProjects,
   fetchThesisSubmissions,
+  fetchDVCPending,
   fetchDeptChairStats,
   fetchDeptCourses,
   fetchDeptStaff,
@@ -391,6 +392,16 @@ describe('University API', () => {
       const result = await fetchThesisSubmissions('tenant-1');
       expect(mockGet).toHaveBeenCalledWith('/university/dvc/thesis');
       expect(result[0].status).toBe('submitted');
+    });
+  });
+
+  describe('fetchDVCPending', () => {
+    it('preserves the page envelope for approvals beyond page one', async () => {
+      mockGet.mockResolvedValue({ data: { items: [{ id: 'r51', title: 'Page three', status: 'pending' }], meta: { page: 3, limit: 25, total: 51, hasMore: false } } });
+      const result = await fetchDVCPending('research', 3);
+      expect(mockGet).toHaveBeenCalledWith('/university/dvc/pending/research', { params: { page: 3, limit: 25 } });
+      expect(result.items[0].id).toBe('r51');
+      expect(result.meta.total).toBe(51);
     });
   });
 

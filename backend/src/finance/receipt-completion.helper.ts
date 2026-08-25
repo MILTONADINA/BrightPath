@@ -1,6 +1,11 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { creditRequired } from './required-invoice-credit.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  paymentOrganizationSql,
+  paymentOrganizationWhere,
+} from './finance-organization-scope.helper';
 
 const COMPLETABLE_RECEIPT_STATES = ['pending', 'verified'] as const;
 
@@ -9,14 +14,31 @@ export async function completeReceipt(
   tx: Prisma.TransactionClient,
   tenantId: string,
   receiptId: string,
-  receipt: {
-    status: string | null;
-    invoice_id: string | null;
-    amount: Prisma.Decimal | number | string | null;
-  },
   notesPatch: { notes?: string },
-): Promise<boolean> {
-  if (receipt.status === 'completed') return false;
+  actorScope?: ActorOrganizationScope,
+): Promise<{ changed: boolean; previousStatus: string | null }> {
+  const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
+    SELECT p.id FROM payments p
+    WHERE p.id = ${receiptId}::uuid
+      AND p.tenant_id = ${tenantId}::uuid
+      AND p.deleted_at IS NULL
+      ${paymentOrganizationSql(actorScope)}
+    FOR UPDATE
+  `);
+  if (!locked.length) throw new NotFoundException('Receipt not found');
+  const receipt = await tx.payments.findFirst({
+    where: {
+      id: receiptId,
+      tenant_id: tenantId,
+      deleted_at: null,
+      ...paymentOrganizationWhere(actorScope),
+    },
+    select: { status: true, invoice_id: true, amount: true },
+  });
+  if (!receipt) throw new NotFoundException('Receipt not found');
+  if (receipt.status === 'completed') {
+    return { changed: false, previousStatus: receipt.status };
+  }
   if (
     !COMPLETABLE_RECEIPT_STATES.includes(
       receipt.status as (typeof COMPLETABLE_RECEIPT_STATES)[number],
@@ -41,7 +63,9 @@ export async function completeReceipt(
       where: { id: receiptId, tenant_id: tenantId, deleted_at: null },
       select: { status: true },
     });
-    if (current?.status === 'completed') return false;
+    if (current?.status === 'completed') {
+      return { changed: false, previousStatus: receipt.status };
+    }
     throw new ConflictException(
       `Receipt changed to ${current?.status ?? 'unavailable'} while completing`,
     );
@@ -49,5 +73,5 @@ export async function completeReceipt(
   if (receipt.invoice_id) {
     await creditRequired(tx, tenantId, receipt.invoice_id, receipt.amount);
   }
-  return true;
+  return { changed: true, previousStatus: receipt.status };
 }

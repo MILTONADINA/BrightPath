@@ -21,7 +21,7 @@ interface MTNMobileMoneyPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   invoice: Invoice;
-  balance: number;
+  balance: string;
 }
 
 export function MTNMobileMoneyPaymentDialog({ open, onOpenChange, invoice, balance }: MTNMobileMoneyPaymentDialogProps) {

@@ -32,12 +32,24 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {
+  canonicalDecimalMoney,
+  decimalMinorUnits,
+  type DecimalMoneyString,
+} from "../_shared/exact-money.ts";
+import {
   buildInvoiceReservationKey,
   buildInvoiceReservationRow,
   completeInvoiceGeneration,
+  INVOICE_RESERVATION_PENDING,
   releaseInvoiceGeneration,
   reserveInvoiceGeneration,
 } from "./invoice-reservation.ts";
+import {
+  type InvoiceTaxConfig,
+  loadTenantInvoiceTaxConfig,
+  normalizeInvoiceTaxConfig,
+  priceSubscriptionInvoice,
+} from "./invoice-tax.ts";
 
 interface SubscriptionInvoiceRequest {
   planInstanceId?: string;
@@ -51,6 +63,48 @@ interface SubscriptionInvoiceRequest {
 // deno-lint-ignore no-explicit-any
 export type InvoiceDb = { from(table: string): any };
 
+export class SubscriptionInvoicePricingConflict extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "SubscriptionInvoicePricingConflict";
+  }
+}
+
+export function subscriptionInvoicePricingConflictResponse(
+  error: SubscriptionInvoicePricingConflict,
+  origin: string | null,
+): Response {
+  return new Response(
+    JSON.stringify({
+      error: error.message,
+      code: "INVOICE_PRICING_CONFLICT",
+    }),
+    {
+      status: 409,
+      headers: {
+        ...corsHeaders(origin),
+        "Content-Type": "application/json",
+      },
+    },
+  );
+}
+
+type PlanPriceColumn = "monthly_price" | "yearly_price";
+
+/** Mirrors the canonical owner invoice cycle contract and refuses unknown data. */
+export function planPriceColumnForBillingCycle(
+  billingCycle: string | null | undefined,
+): PlanPriceColumn {
+  const cycle = billingCycle?.toLowerCase();
+  if (cycle === "monthly" || cycle === "month") return "monthly_price";
+  if (cycle === "annual" || cycle === "yearly" || cycle === "year") {
+    return "yearly_price";
+  }
+  throw new SubscriptionInvoicePricingConflict(
+    `Unsupported billing cycle: ${cycle ?? "null"}`,
+  );
+}
+
 // Resolve the billed amount for a plan instance from the table its FK actually
 // points at. plan_instances.plan_definition_id REFERENCES
 // public.plan_definitions(id) (baseline migration:
@@ -58,17 +112,23 @@ export type InvoiceDb = { from(table: string): any };
 // monthly_price / yearly_price. The previous code looked the id up in
 // subscription_plans (price_monthly / price_annually) — a DIFFERENT catalog
 // table the id can never exist in — so every invoice was minted at 0.
-// Prices are NUMERIC(10,2) and may arrive as strings — Number() before use.
+// Prices are NUMERIC(10,2) and arrive as exact PostgREST strings.
 export async function resolvePlanInstanceAmount(
   db: InvoiceDb,
   planDefinitionId: string | null | undefined,
   billingCycle: string | null | undefined,
-): Promise<number> {
-  if (!planDefinitionId) return 0;
+): Promise<DecimalMoneyString> {
+  if (!planDefinitionId) {
+    throw new SubscriptionInvoicePricingConflict(
+      "Active plan definition is required",
+    );
+  }
+  const priceColumn = planPriceColumnForBillingCycle(billingCycle);
   const { data: plan, error } = await db
     .from("plan_definitions")
-    .select("monthly_price, yearly_price")
+    .select("monthly_price, yearly_price, status")
     .eq("id", planDefinitionId)
+    .eq("status", "active")
     .maybeSingle();
   // Fail closed: a failed price read must not silently mint a 0-amount invoice.
   if (error) {
@@ -78,33 +138,68 @@ export async function resolvePlanInstanceAmount(
       }`,
     );
   }
-  if (!plan) return 0;
-  const isAnnual = ["annually", "annual", "yearly"].includes(
-    (billingCycle ?? "").toLowerCase(),
-  );
-  const amount = Number(
-    (isAnnual ? plan.yearly_price : plan.monthly_price) ?? 0,
-  );
-  return Number.isFinite(amount) && amount > 0 ? amount : 0;
+  if (!plan) {
+    throw new SubscriptionInvoicePricingConflict(
+      "Active plan definition is required",
+    );
+  }
+  const amount = canonicalDecimalMoney(plan[priceColumn]);
+  if (amount === null || decimalMinorUnits(amount) === null) {
+    throw new SubscriptionInvoicePricingConflict(
+      `Invalid ${priceColumn} for active plan definition`,
+    );
+  }
+  return amount;
 }
 
-// line_items carries the plan-instance discriminator (subscription_invoices has
-// no plan_instance_id column — line_items JSONB NOT NULL DEFAULT '[]' is the
-// only per-invoice structured slot), so the idempotency pre-check below can
-// tell two plan instances of the SAME tenant + billing window apart.
+// The applied subscription_invoices schema has no plan_instance_id column.
+// Keep the discriminator in line_items so the status-agnostic legacy read can
+// recover the durable tenant/plan/period identity without depending on pending
+// DDL. The idempotency_keys reservation serializes new writes before this row
+// is inserted.
 export function buildInvoiceLineItems(
   planInstanceId: string,
-  amount: number,
+  amount: DecimalMoneyString,
   periodStart: string,
   periodEnd: string,
 ): Record<string, unknown>[] {
-  return [
-    {
-      plan_instance_id: planInstanceId,
-      description: `Subscription ${periodStart} to ${periodEnd}`,
-      amount,
-    },
-  ];
+  return priceSubscriptionInvoice({
+    planInstanceId,
+    listedAmount: amount,
+    periodStart,
+    periodEnd,
+    taxConfig: normalizeInvoiceTaxConfig(null),
+  }).lineItems;
+}
+
+export function buildSubscriptionInvoiceInsert(input: {
+  tenantId: string;
+  planInstanceId: string;
+  invoiceNumber: string;
+  amount: DecimalMoneyString;
+  taxConfig: InvoiceTaxConfig;
+  periodStart: string;
+  periodEnd: string;
+}): Record<string, unknown> {
+  const pricing = priceSubscriptionInvoice({
+    planInstanceId: input.planInstanceId,
+    listedAmount: input.amount,
+    periodStart: input.periodStart,
+    periodEnd: input.periodEnd,
+    taxConfig: input.taxConfig,
+  });
+  return {
+    tenant_id: input.tenantId,
+    invoice_number: input.invoiceNumber,
+    amount: pricing.amount,
+    tax_amount: pricing.taxAmount,
+    total_amount: pricing.totalAmount,
+    billing_period_start: input.periodStart,
+    billing_period_end: input.periodEnd,
+    due_date: input.periodEnd,
+    status: "pending",
+    line_items: pricing.lineItems,
+  };
 }
 
 // IDEMPOTENCY (R-16) + plan-instance discrimination: a retried PaymentStep
@@ -153,12 +248,9 @@ export async function findExistingOpenInvoice(
   // (owner-invoice.helper.ts:253, :328), so a tenant with many plan instances
   // can carry more than the cap in one billing window; past the cap a truncated
   // read's `null` is indistinguishable from a genuine absence and the caller
-  // mints a DUPLICATE BILLABLE INVOICE. The `@@unique([tenant_id,
-  // plan_instance_id, billing_period_start, billing_period_end])` does not
-  // backstop it: this INSERT never populates `plan_instance_id` (the
-  // discriminator lives only inside `line_items` JSON), and Postgres treats
-  // NULLs as distinct — and every duplicate makes the next read likelier to
-  // truncate.
+  // mints a DUPLICATE BILLABLE INVOICE. The applied table has no
+  // plan_instance_id column, so this status-agnostic scan remains the durable
+  // recovery path after the reservation response expires.
   //
   // So read ONE row past the cap purely to detect truncation. A hit inside the
   // rows we did get is definitive (return it — that is the idempotent answer).
@@ -171,7 +263,6 @@ export async function findExistingOpenInvoice(
     .eq("tenant_id", tenantId)
     .eq("billing_period_start", periodStart)
     .eq("billing_period_end", periodEnd)
-    .in("status", ["draft", "pending"])
     .order("created_at", { ascending: true })
     .limit(OPEN_INVOICE_DEDUP_SCAN_LIMIT);
   if (error) {
@@ -396,6 +487,26 @@ export const handleGenerateSubscriptionInvoice = async (
     const periodStart = billingPeriodStart.slice(0, 10);
     const periodEnd = billingPeriodEnd.slice(0, 10);
 
+    let taxConfig: InvoiceTaxConfig;
+    try {
+      taxConfig = await loadTenantInvoiceTaxConfig(
+        supabase,
+        planInstance.tenant_id,
+      );
+    } catch (error) {
+      console.error("Tenant tax settings lookup failed", error);
+      return new Response(
+        JSON.stringify({ error: "Unable to load tenant tax settings" }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
     // Atomically claim this tenant/plan-instance/period before the existing-row
     // read. The idempotency_keys primary key closes the read-then-insert race;
     // concurrent callers receive the first cached response or a 409 while it
@@ -416,9 +527,32 @@ export const handleGenerateSubscriptionInvoice = async (
       select: async (key: string) => {
         const { data, error } = await supabase
           .from("idempotency_keys")
-          .select("response, status_code")
+          .select("response, status_code, expires_at")
           .eq("key", key)
           .maybeSingle();
+        return { data, error };
+      },
+      takeoverExpired: async (
+        key: string,
+        cutoffIso: string,
+        nextExpiryIso: string,
+        legacyNullMarker: boolean,
+      ) => {
+        let update = supabase
+          .from("idempotency_keys")
+          .update({
+            response: INVOICE_RESERVATION_PENDING,
+            status_code: 102,
+            expires_at: nextExpiryIso,
+          })
+          .eq("key", key)
+          .lte("expires_at", cutoffIso);
+        update = legacyNullMarker
+          ? update.is("response", null).is("status_code", null)
+          : update
+            .contains("response", INVOICE_RESERVATION_PENDING)
+            .eq("status_code", 102);
+        const { data, error } = await update.select("key");
         return { data, error };
       },
       complete: async (key: string, response: unknown, statusCode: number) => {
@@ -426,7 +560,8 @@ export const handleGenerateSubscriptionInvoice = async (
           .from("idempotency_keys")
           .update({ response, status_code: statusCode })
           .eq("key", key)
-          .is("response", null)
+          .contains("response", INVOICE_RESERVATION_PENDING)
+          .eq("status_code", 102)
           .select("key");
         return { data, error };
       },
@@ -435,7 +570,8 @@ export const handleGenerateSubscriptionInvoice = async (
           .from("idempotency_keys")
           .delete()
           .eq("key", key)
-          .is("response", null)
+          .contains("response", INVOICE_RESERVATION_PENDING)
+          .eq("status_code", 102)
           .select("key");
         return { data, error };
       },
@@ -501,23 +637,15 @@ export const handleGenerateSubscriptionInvoice = async (
     const invoiceNumber = `INV-${Date.now().toString(36).toUpperCase()}`;
     const { data: invoice, error } = await supabase
       .from("subscription_invoices")
-      .insert({
-        tenant_id: planInstance.tenant_id,
-        invoice_number: invoiceNumber,
+      .insert(buildSubscriptionInvoiceInsert({
+        tenantId: planInstance.tenant_id,
+        planInstanceId,
+        invoiceNumber,
         amount,
-        total_amount: amount,
-        billing_period_start: periodStart,
-        billing_period_end: periodEnd,
-        due_date: periodEnd,
-        status: "pending",
-        // Carries the plan-instance discriminator the dedup pre-check keys on.
-        line_items: buildInvoiceLineItems(
-          planInstanceId,
-          amount,
-          periodStart,
-          periodEnd,
-        ),
-      })
+        taxConfig,
+        periodStart,
+        periodEnd,
+      }))
       .select()
       .single();
 
@@ -539,17 +667,28 @@ export const handleGenerateSubscriptionInvoice = async (
       },
     });
   } catch (error) {
+    let reservationReleaseFailed = false;
     if (releaseReservation) {
       try {
         await releaseReservation();
       } catch (releaseError) {
+        reservationReleaseFailed = true;
         console.error("Invoice reservation release error:", releaseError);
       }
     }
     console.error("Invoice generation error:", error);
+    if (error instanceof SubscriptionInvoicePricingConflict) {
+      return subscriptionInvoicePricingConflictResponse(
+        error,
+        req.headers.get("origin"),
+      );
+    }
     return new Response(
       JSON.stringify({
         error: "Failed to generate invoice",
+        ...(reservationReleaseFailed
+          ? { code: "RESERVATION_RELEASE_FAILED" }
+          : {}),
       }),
       {
         status: 500,

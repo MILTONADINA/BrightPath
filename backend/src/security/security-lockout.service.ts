@@ -72,10 +72,17 @@ export class SecurityLockoutService {
           lockedAt.getTime() + AUTO_UNLOCK_MINUTES * 60 * 1000,
         );
         if (new Date() >= unlockAt) {
-          await this.prisma.profiles.update({
-            where: { id: userId },
+          const claim = await this.prisma.profiles.updateMany({
+            where: {
+              id: userId,
+              status: 'locked',
+              updated_at: profile.updated_at,
+            },
             data: { status: 'active', updated_at: new Date() },
           });
+          // A fresh lock may have landed after our read. Never let this stale
+          // auto-unlock overwrite the newer security decision.
+          if (claim.count !== 1) return { locked: true };
           this.logger.log(
             `Account auto-unlocked after ${AUTO_UNLOCK_MINUTES}min: userId=${userId}`,
           );

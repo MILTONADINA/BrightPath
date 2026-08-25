@@ -12,6 +12,7 @@ import {
   type BackendNotificationPreferences,
   type NotificationPreferences,
 } from './notifications-preferences';
+import { fetchAllRows } from './pagination';
 
 export type { NotificationPreferences } from './notifications-preferences';
 
@@ -108,13 +109,20 @@ export interface SystemNotification {
 
 export async function fetchNotifications(
   _userId?: string,
-  limit = 20
+  _limit = 20
 ): Promise<Notification[]> {
-  const { data } = await backendApi.get<BackendNotificationRow[]>(
+  const rows = await fetchAllRows<BackendNotificationRow>((after) => backendApi.get(
     '/notifications',
-    { params: { limit } }
-  );
-  return (data ?? []).map(mapNotification);
+    { params: { limit: 100, after } },
+  ), { resource: 'Notification history' });
+  return rows.map(mapNotification);
+}
+
+export async function fetchNotificationPreview(limit = 20): Promise<Notification[]> {
+  const { data } = await backendApi.get<{ data: BackendNotificationRow[] }>('/notifications', {
+    params: { limit: Math.min(Math.max(limit, 1), 100) },
+  });
+  return (data.data ?? []).map(mapNotification);
 }
 
 export async function fetchUnreadCount(_userId?: string): Promise<number> {
@@ -231,6 +239,19 @@ export async function fetchSentNotifications(senderId: string): Promise<Notifica
 // ============================================
 // Notification Templates
 // ============================================
+
+export interface NotificationTemplateRecord {
+  id: string;
+  name: string;
+  channel: string[];
+  subject?: string | null;
+  body: string;
+}
+
+export async function fetchNotificationTemplates(): Promise<NotificationTemplateRecord[]> {
+  const { data } = await backendApi.get<NotificationTemplateRecord[]>('/notifications/templates');
+  return data;
+}
 
 export async function upsertNotificationTemplate(template: {
   name: string;

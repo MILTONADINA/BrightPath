@@ -11,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 
 // Mock dependencies
 vi.mock('@/contexts/AuthContext');
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),

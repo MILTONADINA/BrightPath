@@ -15,7 +15,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 // Mock supabase client used by imports.ts for auth
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getUser: vi.fn().mockResolvedValue({ data: { user: { id: 'user1' } }, error: null }),

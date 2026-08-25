@@ -1,8 +1,9 @@
-export type BulkUserRole = "student" | "teacher" | "parent" | "staff";
+import { isStrictIsoDate } from "../_shared/import-date.ts";
+
+export type BulkUserRole = "student" | "parent";
 
 export interface UserRecord {
   email: string;
-  username: string;
   full_name: string;
   role: BulkUserRole;
   phone?: string;
@@ -19,9 +20,7 @@ export interface BulkUserValidation {
 
 const ALLOWED_ROLES = new Set<BulkUserRole>([
   "student",
-  "teacher",
   "parent",
-  "staff",
 ]);
 
 function requiredString(
@@ -54,11 +53,20 @@ function recordEmail(value: unknown): string {
   return typeof email === "string" && email.trim() ? email.trim() : "unknown";
 }
 
-function normalizeUserRecord(value: unknown): UserRecord {
+function normalizeUserRecord(
+  value: unknown,
+  tenantCalendarDay: string,
+  organizationId: string | null,
+): UserRecord {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new Error("User record must be an object");
   }
   const record = value as Record<string, unknown>;
+  if ("username" in record) {
+    throw new Error(
+      "username is not supported here; use the canonical username setup flow",
+    );
+  }
   const role = requiredString(record, "role");
   if (!ALLOWED_ROLES.has(role as BulkUserRole)) {
     throw new Error("role is not supported");
@@ -66,7 +74,6 @@ function normalizeUserRecord(value: unknown): UserRecord {
 
   const normalized: UserRecord = {
     email: requiredString(record, "email"),
-    username: requiredString(record, "username"),
     full_name: requiredString(record, "full_name"),
     role: role as BulkUserRole,
   };
@@ -94,11 +101,25 @@ function normalizeUserRecord(value: unknown): UserRecord {
   }
 
   if (normalized.role === "student" && normalized.admission_number) {
+    if (!organizationId) {
+      throw new Error("No organization for tenant");
+    }
+    if (normalized.full_name.split(/\s+/).filter(Boolean).length < 2) {
+      throw new Error("Student full_name must include first and last name");
+    }
     if (!normalized.date_of_birth) {
       throw new Error("date_of_birth is required for an admitted student");
     }
     if (!normalized.gender) {
       throw new Error("gender is required for an admitted student");
+    }
+    if (!isStrictIsoDate(normalized.date_of_birth)) {
+      throw new Error(
+        "date_of_birth must be a valid date in YYYY-MM-DD format",
+      );
+    }
+    if (normalized.date_of_birth > tenantCalendarDay) {
+      throw new Error("date_of_birth cannot be in the future");
     }
   }
 
@@ -106,11 +127,17 @@ function normalizeUserRecord(value: unknown): UserRecord {
 }
 
 /** Validate and normalize every record before the caller starts any writes. */
-export function validateBulkUserBatch(users: unknown[]): BulkUserValidation {
+export function validateBulkUserBatch(
+  users: unknown[],
+  tenantCalendarDay = "9999-12-31",
+  organizationId: string | null = "test-organization",
+): BulkUserValidation {
   const result: BulkUserValidation = { valid: [], errors: [] };
   for (const value of users) {
     try {
-      result.valid.push(normalizeUserRecord(value));
+      result.valid.push(
+        normalizeUserRecord(value, tenantCalendarDay, organizationId),
+      );
     } catch (error) {
       result.errors.push({
         email: recordEmail(value),

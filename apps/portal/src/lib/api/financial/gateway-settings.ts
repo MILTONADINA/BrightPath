@@ -119,7 +119,7 @@ export interface BankAccount {
   bank_name: string;
   bank_code?: string;
   is_primary: boolean;
-  balance?: number;
+  balance?: string;
   last_synced_at?: string;
   created_at: string;
 }
@@ -128,10 +128,14 @@ export interface BankTransaction {
   id: string;
   account_id: string;
   type: 'credit' | 'debit';
-  amount: number;
+  amount: string;
   description: string;
   reference?: string;
-  balance_after: number;
+  reference_number?: string;
+  category?: string;
+  is_reconciled?: boolean;
+  bank_accounts?: { name: string; bank_name: string };
+  balance_after: string;
   transaction_date: string;
   created_at: string;
 }
@@ -188,7 +192,7 @@ export interface PaymentTransaction {
   id: string;
   gateway_id: string;
   tenant_id: string;
-  amount: number;
+  amount: string;
   currency: string;
   status: 'pending' | 'completed' | 'failed' | 'refunded';
   external_id?: string;
@@ -219,13 +223,20 @@ export async function togglePaymentGateway(
 }
 
 export async function fetchPaymentTransactions(
-  gatewayId?: string,
-  limit = 100
-): Promise<PaymentTransaction[]> {
-  const { data } = await backendApi.get<PaymentTransaction[]>('/finance/payment-transactions', {
-    params: { gatewayId, limit },
-  });
-  return data;
+  filters?: { status?: string; invoice_id?: string },
+): Promise<{ transactions: PaymentTransaction[]; aggregates: Array<{ currency: string; amount: string; count: number }>; total: number }> {
+  const { fetchAllRows } = await import('../pagination');
+  let aggregates: Array<{ currency: string; amount: string; count: number }> = [];
+  let total = 0;
+  const transactions = await fetchAllRows<PaymentTransaction>(async (after) => {
+    const response = await backendApi.get<{ data: PaymentTransaction[]; meta: { total: number; hasMore: boolean; nextCursor: string | null }; aggregates: typeof aggregates }>('/finance/payment-transactions', {
+      params: { ...filters, limit: 100, after },
+    });
+    aggregates = response.data.aggregates;
+    total = response.data.meta.total;
+    return response;
+  }, { resource: 'Gateway transaction feed' });
+  return { transactions, aggregates, total };
 }
 
 // ============================================================================
@@ -244,8 +255,10 @@ export interface Household {
 }
 
 export async function fetchHouseholds(): Promise<Household[]> {
-  const { data } = await backendApi.get<Household[]>('/finance/households');
-  return data;
+  const { fetchAllRows } = await import('../pagination');
+  return fetchAllRows<Household>((after) => backendApi.get('/finance/households', {
+    params: { limit: 100, after },
+  }), { resource: 'Household register' });
 }
 
 export async function createHousehold(

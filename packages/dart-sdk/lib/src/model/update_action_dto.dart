@@ -15,7 +15,8 @@ part 'update_action_dto.g.dart';
 /// * [description] - Action description
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class UpdateActionDto implements Built<UpdateActionDto, UpdateActionDtoBuilder> {
+abstract class UpdateActionDto
+    implements Built<UpdateActionDto, UpdateActionDtoBuilder> {
   /// Type of action
   @BuiltValueField(wireName: r'action_type')
   String? get actionType;
@@ -30,16 +31,19 @@ abstract class UpdateActionDto implements Built<UpdateActionDto, UpdateActionDto
 
   UpdateActionDto._();
 
-  factory UpdateActionDto([void updates(UpdateActionDtoBuilder b)]) = _$UpdateActionDto;
+  factory UpdateActionDto([void updates(UpdateActionDtoBuilder b)]) =
+      _$UpdateActionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateActionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateActionDto> get serializer => _$UpdateActionDtoSerializer();
+  static Serializer<UpdateActionDto> get serializer =>
+      _$UpdateActionDtoSerializer();
 }
 
-class _$UpdateActionDtoSerializer implements PrimitiveSerializer<UpdateActionDto> {
+class _$UpdateActionDtoSerializer
+    implements PrimitiveSerializer<UpdateActionDto> {
   @override
   final Iterable<Type> types = const [UpdateActionDto, _$UpdateActionDto];
 
@@ -80,7 +84,11 @@ class _$UpdateActionDtoSerializer implements PrimitiveSerializer<UpdateActionDto
     UpdateActionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -96,24 +104,30 @@ class _$UpdateActionDtoSerializer implements PrimitiveSerializer<UpdateActionDto
       final value = serializedList[i + 1];
       switch (key) {
         case r'action_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.actionType = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -144,4 +158,3 @@ class _$UpdateActionDtoSerializer implements PrimitiveSerializer<UpdateActionDto
     return result.build();
   }
 }
-

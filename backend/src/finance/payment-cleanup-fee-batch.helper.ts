@@ -14,6 +14,10 @@ export type StaleFeePayment = {
   metadata: Prisma.JsonValue;
   invoice_id: string | null;
   amount: Prisma.Decimal | number | null;
+  currency: string | null;
+  student_id: string;
+  guardian_id: string | null;
+  processed_by: string | null;
 };
 
 function gatewayName(method: string | null): string | null {

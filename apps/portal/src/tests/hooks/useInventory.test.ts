@@ -4,7 +4,7 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/inventory', () => ({
-  fetchInventoryItems: vi.fn().mockResolvedValue([]),
+  fetchInventoryItems: vi.fn().mockResolvedValue({ data: [], meta: { page: 1, limit: 50, total: 0, hasMore: false } }),
   createInventoryItem: vi.fn().mockResolvedValue({ id: 'inv1', name: 'Projector' }),
   updateInventoryItem: vi.fn().mockResolvedValue({ id: 'inv1', name: 'Projector Updated' }),
   deleteInventoryItem: vi.fn().mockResolvedValue({ success: true }),

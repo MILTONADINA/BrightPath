@@ -78,7 +78,7 @@ const PAYLOAD_ARGS = {
 Deno.test("R58: the runtime insert builder exposes NO `.catch`", () => {
   const stub = new LogClientStub();
   const builder = stub.from(FEE_REMINDER_LOGS_TABLE).insert(
-    buildReminderLogPayload({ ...PAYLOAD_ARGS, delivered: true }),
+    buildReminderLogPayload({ ...PAYLOAD_ARGS, outcome: "delivered" }),
   ) as unknown as Record<string, unknown>;
 
   assertEquals(typeof builder["then"], "function");
@@ -87,7 +87,10 @@ Deno.test("R58: the runtime insert builder exposes NO `.catch`", () => {
 
 Deno.test("R58: a successful write is awaited, executes, and reports no error", async () => {
   const stub = new LogClientStub({ error: null });
-  const payload = buildReminderLogPayload({ ...PAYLOAD_ARGS, delivered: true });
+  const payload = buildReminderLogPayload({
+    ...PAYLOAD_ARGS,
+    outcome: "delivered",
+  });
 
   const err = await writeReminderLog(stub.asClient, payload);
 
@@ -101,7 +104,7 @@ Deno.test("R58: an insert error is surfaced, not swallowed and not thrown", asyn
 
   const err = await writeReminderLog(
     stub.asClient,
-    buildReminderLogPayload({ ...PAYLOAD_ARGS, delivered: true }),
+    buildReminderLogPayload({ ...PAYLOAD_ARGS, outcome: "delivered" }),
   );
 
   assertEquals(stub.inserted.length, 1, "insert must actually execute");
@@ -139,10 +142,10 @@ const FEE_REMINDER_LOGS_COLUMNS = new Set([
 ]);
 
 Deno.test("log payload contains ONLY real fee_reminder_logs columns (no phantom `message`)", () => {
-  for (const delivered of [true, false]) {
+  for (const outcome of ["delivered", "failed", "uncertain"] as const) {
     const payload = buildReminderLogPayload({
       ...PAYLOAD_ARGS,
-      delivered,
+      outcome,
     }) as unknown as Record<string, unknown>;
 
     assertEquals(
@@ -165,7 +168,7 @@ Deno.test("log payload carries the tenant, invoice, student and channel it was s
     invoiceId: "invoice-9",
     studentId: "student-9",
     channel: "whatsapp",
-    delivered: true,
+    outcome: "delivered",
   });
 
   assertEquals(payload.tenant_id, "tenant-9");
@@ -179,7 +182,7 @@ Deno.test("log payload records sent_at only when delivered", () => {
 
   const sent = buildReminderLogPayload({
     ...PAYLOAD_ARGS,
-    delivered: true,
+    outcome: "delivered",
     nowIso,
   });
   assertEquals(sent.status, "sent");
@@ -188,12 +191,20 @@ Deno.test("log payload records sent_at only when delivered", () => {
 
   const failed = buildReminderLogPayload({
     ...PAYLOAD_ARGS,
-    delivered: false,
+    outcome: "failed",
     nowIso,
   });
   assertEquals(failed.status, "failed");
   assertEquals(failed.sent_at, null, "failed rows carry sent_at=null");
   assertEquals(failed.created_at, nowIso);
+
+  const uncertain = buildReminderLogPayload({
+    ...PAYLOAD_ARGS,
+    outcome: "uncertain",
+    nowIso,
+  });
+  assertEquals(uncertain.status, "uncertain");
+  assertEquals(uncertain.sent_at, null);
 });
 
 Deno.test("log payload normalises a missing student_id to null, never undefined", () => {
@@ -203,7 +214,7 @@ Deno.test("log payload normalises a missing student_id to null, never undefined"
     invoiceId: "invoice-1",
     studentId: undefined,
     channel: "email",
-    delivered: false,
+    outcome: "failed",
   });
   assertEquals(payload.student_id, null);
   assert("student_id" in payload);

@@ -94,6 +94,7 @@ Deno.test("authenticated fee cash is quarantined as completed and unallocated, n
     values: {
       status: "completed",
       invoice_id: null,
+      amount: "75.00",
       metadata: {
         request_origin: "portal",
         needs_review: true,
@@ -131,6 +132,7 @@ Deno.test("authenticated subscription mismatch enters the explicit refund queue"
 
   assertEquals(fake.writes[1].values, {
     status: "refund_required",
+    amount: "450.00",
     processed_at: "2026-08-10T10:00:00.000Z",
     updated_at: "2026-08-10T10:00:00.000Z",
   });
@@ -177,13 +179,15 @@ Deno.test("a retry after an ambiguous audit commit can finish quarantine", async
   assertEquals(fake.writes.length, 2);
 });
 
-Deno.test("the mismatch predicate does not quarantine normal rounding or unusable amounts", () => {
-  assert(!hasAuthenticatedAmountMismatch(100, 100.01));
+Deno.test("the mismatch predicate quarantines one-cent differences and unusable proof", () => {
+  assert(hasAuthenticatedAmountMismatch(100, 100.01));
   assert(hasAuthenticatedAmountMismatch(100, 100.02));
-  assert(!hasAuthenticatedAmountMismatch(100, undefined));
-  assert(!hasAuthenticatedAmountMismatch(null, 100));
-  assert(!hasAuthenticatedAmountMismatch("", 100));
-  assert(!hasAuthenticatedAmountMismatch(100, "not-a-number"));
+  assert(hasAuthenticatedAmountMismatch(100, undefined));
+  assert(hasAuthenticatedAmountMismatch(null, 100));
+  assert(hasAuthenticatedAmountMismatch("", 100));
+  assert(hasAuthenticatedAmountMismatch(100, "not-a-number"));
+  assert(!hasAuthenticatedAmountMismatch("100.00", 100));
+  assert(!hasAuthenticatedAmountMismatch("100.0", "100.00"));
 });
 
 Deno.test("all provider fee and subscription branches use the shared quarantine", async () => {

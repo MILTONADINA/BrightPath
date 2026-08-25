@@ -156,13 +156,19 @@ describe('AcademicController', () => {
     expect(controller.removeCourse).toBeDefined();
   });
 
-  const mockReq = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as any;
+  const mockReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  } as any;
 
   // ── Academic Years ──────────────────────────────────────────────────
   describe('createYear', () => {
     it('should delegate to yearsService.create', () => {
       mockYearsService.create.mockResolvedValue({ id: 'ay-1' });
-      const req = { user: { tenant_id: 'tenant-1' } } as any;
+      const req = {
+        user: { tenant_id: 'tenant-1' },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      } as any;
       const result = controller.createYear({ name: '2025' } as any, req);
       // tenant_id is forced from the JWT, never the body.
       expect(mockYearsService.create).toHaveBeenCalledWith(
@@ -257,6 +263,22 @@ describe('AcademicController', () => {
     });
   });
 
+  it('rejects school-scoped writes to tenant-global years and terms', () => {
+    const scopedReq = {
+      user: { sub: 'user-1', tenant_id: 'tenant-1' },
+      organizationScope: { tenantWide: false, organizationIds: ['school-a'] },
+    } as any;
+
+    expect(() => controller.updateYear('ay-1', {} as any, scopedReq)).toThrow(
+      'Tenant-wide authority is required',
+    );
+    expect(() =>
+      controller.createTerm({ name: 'Term 1' } as any, scopedReq),
+    ).toThrow('Tenant-wide authority is required');
+    expect(mockYearsService.update).not.toHaveBeenCalled();
+    expect(mockTermsService.create).not.toHaveBeenCalled();
+  });
+
   // ── Terms ───────────────────────────────────────────────────────────
   describe('createTerm', () => {
     it('should delegate to termsService.create with JWT-stamped tenant_id', () => {
@@ -284,7 +306,10 @@ describe('AcademicController', () => {
 
     it('createTerm with missing tenant_id falls back to empty string', () => {
       mockTermsService.create.mockResolvedValue({ id: 't-1' });
-      const reqNoTenant = { user: { sub: 'u1' } } as any;
+      const reqNoTenant = {
+        user: { sub: 'u1' },
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      } as any;
       controller.createTerm({ name: 'Term 1' } as any, reqNoTenant);
       expect(mockTermsService.create).toHaveBeenCalledWith(
         expect.objectContaining({ tenant_id: '' }),
@@ -323,8 +348,8 @@ describe('AcademicController', () => {
   describe('findAllGradeLevels', () => {
     it('should delegate to gradeLevelsService.findAll', () => {
       mockGradeLevelsService.findAll.mockResolvedValue([]);
-      controller.findAllGradeLevels(mockReq);
-      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith('user-1');
+      controller.findAllGradeLevels(mockReq, {});
+      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith('user-1', {});
     });
   });
 
@@ -355,8 +380,13 @@ describe('AcademicController', () => {
   describe('findAllCourses', () => {
     it('should delegate to coursesService.findAll', () => {
       mockCoursesService.findAll.mockResolvedValue([]);
-      controller.findAllCourses(mockReq);
-      expect(mockCoursesService.findAll).toHaveBeenCalledWith('user-1');
+      controller.findAllCourses(mockReq, {});
+      expect(mockCoursesService.findAll).toHaveBeenCalledWith('user-1', {
+        programId: undefined,
+        search: undefined,
+        page: undefined,
+        limit: undefined,
+      });
     });
   });
 
@@ -372,6 +402,7 @@ describe('AcademicController', () => {
         'c-1',
         'tenant-1',
         expect.any(Object),
+        'user-1',
       );
     });
   });
@@ -403,6 +434,7 @@ describe('AcademicController', () => {
       expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith(
         'gl-1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -427,6 +459,7 @@ describe('AcademicController', () => {
       expect(mockGradeLevelsService.remove).toHaveBeenCalledWith(
         'gl-1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -449,6 +482,7 @@ describe('AcademicController', () => {
       expect(mockProgramsService.findOne).toHaveBeenCalledWith(
         'p-1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -473,6 +507,7 @@ describe('AcademicController', () => {
       expect(mockProgramsService.remove).toHaveBeenCalledWith(
         'p-1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -484,6 +519,7 @@ describe('AcademicController', () => {
       expect(mockCoursesService.findOne).toHaveBeenCalledWith(
         'c-1',
         'tenant-1',
+        'user-1',
       );
     });
   });
@@ -502,7 +538,10 @@ describe('AcademicController', () => {
 
   // ========== Branch coverage: || '' falsy paths (missing tenant_id) ==========
   describe('branch coverage — missing tenant_id triggers || falsy path', () => {
-    const reqNoTenant = { user: { sub: 'u1' } } as any;
+    const reqNoTenant = {
+      user: { sub: 'u1' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as any;
 
     // findOneYear — tenant_id || ''
     it('findOneYear with missing tenant_id', () => {
@@ -558,7 +597,11 @@ describe('AcademicController', () => {
     it('findOneGradeLevel with missing tenant_id', () => {
       mockGradeLevelsService.findOne.mockResolvedValue({});
       controller.findOneGradeLevel('gl1', reqNoTenant);
-      expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith('gl1', '');
+      expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith(
+        'gl1',
+        '',
+        'u1',
+      );
     });
 
     // updateGradeLevel — tenant_id || ''
@@ -577,14 +620,18 @@ describe('AcademicController', () => {
     it('removeGradeLevel with missing tenant_id', () => {
       mockGradeLevelsService.remove.mockResolvedValue({});
       controller.removeGradeLevel('gl1', reqNoTenant);
-      expect(mockGradeLevelsService.remove).toHaveBeenCalledWith('gl1', '');
+      expect(mockGradeLevelsService.remove).toHaveBeenCalledWith(
+        'gl1',
+        '',
+        'u1',
+      );
     });
 
     // findOneProgram — tenant_id || ''
     it('findOneProgram with missing tenant_id', () => {
       mockProgramsService.findOne.mockResolvedValue({});
       controller.findOneProgram('p1', reqNoTenant);
-      expect(mockProgramsService.findOne).toHaveBeenCalledWith('p1', '');
+      expect(mockProgramsService.findOne).toHaveBeenCalledWith('p1', '', 'u1');
     });
 
     // updateProgram — tenant_id || ''
@@ -603,14 +650,14 @@ describe('AcademicController', () => {
     it('removeProgram with missing tenant_id', () => {
       mockProgramsService.remove.mockResolvedValue({});
       controller.removeProgram('p1', reqNoTenant);
-      expect(mockProgramsService.remove).toHaveBeenCalledWith('p1', '');
+      expect(mockProgramsService.remove).toHaveBeenCalledWith('p1', '', 'u1');
     });
 
     // findOneCourse — tenant_id || ''
     it('findOneCourse with missing tenant_id', () => {
       mockCoursesService.findOne.mockResolvedValue({});
       controller.findOneCourse('c1', reqNoTenant);
-      expect(mockCoursesService.findOne).toHaveBeenCalledWith('c1', '');
+      expect(mockCoursesService.findOne).toHaveBeenCalledWith('c1', '', 'u1');
     });
 
     // updateCourse — tenant_id || ''
@@ -621,6 +668,7 @@ describe('AcademicController', () => {
         'c1',
         '',
         expect.anything(),
+        'u1',
       );
     });
 
@@ -708,6 +756,7 @@ describe('AcademicController', () => {
       expect(mockGradeLevelsService.findOne).toHaveBeenCalledWith(
         'gl1',
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -728,6 +777,7 @@ describe('AcademicController', () => {
       expect(mockGradeLevelsService.remove).toHaveBeenCalledWith(
         'gl1',
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -737,6 +787,7 @@ describe('AcademicController', () => {
       expect(mockProgramsService.findOne).toHaveBeenCalledWith(
         'p1',
         'tenant-1',
+        'user-1',
       );
     });
 
@@ -754,13 +805,21 @@ describe('AcademicController', () => {
     it('removeProgram with tenant present', () => {
       mockProgramsService.remove.mockResolvedValue({});
       controller.removeProgram('p1', mockReq);
-      expect(mockProgramsService.remove).toHaveBeenCalledWith('p1', 'tenant-1');
+      expect(mockProgramsService.remove).toHaveBeenCalledWith(
+        'p1',
+        'tenant-1',
+        'user-1',
+      );
     });
 
     it('findOneCourse with tenant present', () => {
       mockCoursesService.findOne.mockResolvedValue({});
       controller.findOneCourse('c1', mockReq);
-      expect(mockCoursesService.findOne).toHaveBeenCalledWith('c1', 'tenant-1');
+      expect(mockCoursesService.findOne).toHaveBeenCalledWith(
+        'c1',
+        'tenant-1',
+        'user-1',
+      );
     });
 
     it('updateCourse with tenant present', () => {
@@ -770,6 +829,7 @@ describe('AcademicController', () => {
         'c1',
         'tenant-1',
         expect.anything(),
+        'user-1',
       );
     });
 
@@ -788,8 +848,8 @@ describe('AcademicController', () => {
 
     it('findAllGradeLevels with tenant present', () => {
       mockGradeLevelsService.findAll.mockResolvedValue([]);
-      controller.findAllGradeLevels(mockReq);
-      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith('user-1');
+      controller.findAllGradeLevels(mockReq, {});
+      expect(mockGradeLevelsService.findAll).toHaveBeenCalledWith('user-1', {});
     });
 
     it('findAllPrograms with tenant present', () => {
@@ -803,8 +863,13 @@ describe('AcademicController', () => {
 
     it('findAllCourses with tenant present', () => {
       mockCoursesService.findAll.mockResolvedValue([]);
-      controller.findAllCourses(mockReq);
-      expect(mockCoursesService.findAll).toHaveBeenCalledWith('user-1');
+      controller.findAllCourses(mockReq, {});
+      expect(mockCoursesService.findAll).toHaveBeenCalledWith('user-1', {
+        programId: undefined,
+        search: undefined,
+        page: undefined,
+        limit: undefined,
+      });
     });
 
     // ── create methods use sub ──
@@ -844,6 +909,7 @@ describe('AcademicController', () => {
   // handler forwards the (empty) tenant to the service rather than inventing one.
   const EMPTY_PRINCIPAL = {
     user: { sub: '', tenant_id: '', id: '', tenantId: '' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
   } as any;
   const YEAR_ID = '00000000-0000-0000-0000-000000000001';
 

@@ -98,9 +98,19 @@ const wrap = (ui: React.ReactElement) =>
 const mockInvoice = {
   id: 'inv-1',
   invoice_number: 'INV-2024-001',
-  total_amount: 10000,
-  paid_amount: 2000,
-  status: 'partially_paid',
+  student_id: 'stu-1',
+  term_id: 'term-1',
+  total_amount: '10000.00',
+  paid_amount: '2000.00',
+  currency: 'KES',
+  status: 'partial' as const,
+  due_date: '2024-03-31',
+  created_at: '2024-01-01T00:00:00.000Z',
+  updated_at: '2024-01-01T00:00:00.000Z',
+  created_by: null,
+  notes: null,
+  last_reminder_sent_at: null,
+  reminder_count: 0,
 };
 
 const mockFormData = {
@@ -121,7 +131,7 @@ describe('RecordPaymentForm', () => {
     const { container } = wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={mockFormData}
         onFormDataChange={vi.fn()}
@@ -134,7 +144,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={mockFormData}
         onFormDataChange={vi.fn()}
@@ -147,7 +157,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={mockFormData}
         onFormDataChange={vi.fn()}
@@ -160,7 +170,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={mockFormData}
         onFormDataChange={vi.fn()}
@@ -173,7 +183,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={mockFormData}
         onFormDataChange={vi.fn()}
@@ -186,7 +196,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={mockFormData}
         onFormDataChange={vi.fn()}
@@ -199,7 +209,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={mockFormData}
         onFormDataChange={vi.fn()}
@@ -212,7 +222,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={{ ...mockFormData, amount: '4000.00' }}
         onFormDataChange={vi.fn()}
@@ -225,7 +235,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={{ ...mockFormData, amount: '8000.00' }}
         onFormDataChange={vi.fn()}
@@ -238,7 +248,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={mockFormData}
         onFormDataChange={vi.fn()}
@@ -251,7 +261,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={{ ...mockFormData, method: 'mpesa' }}
         onFormDataChange={vi.fn()}
@@ -264,7 +274,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={{ ...mockFormData, method: 'airtel_money' }}
         onFormDataChange={vi.fn()}
@@ -277,7 +287,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={{ ...mockFormData, method: 'mtn_momo' }}
         onFormDataChange={vi.fn()}
@@ -290,7 +300,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={{ ...mockFormData, method: 'cash' }}
         onFormDataChange={vi.fn()}
@@ -306,7 +316,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={mockFormData}
         onFormDataChange={onFormDataChange}
@@ -328,7 +338,7 @@ describe('RecordPaymentForm', () => {
     wrap(
       <RecordPaymentForm
         invoice={mockInvoice}
-        balance={8000}
+        balance="8000.00"
         currency="KES"
         formData={mockFormData}
         onFormDataChange={onFormDataChange}

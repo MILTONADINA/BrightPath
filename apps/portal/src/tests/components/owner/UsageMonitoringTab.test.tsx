@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -40,15 +40,44 @@ vi.mock('@/components/shared/LoadingSpinner', () => ({
 }));
 
 import { UsageMonitoringTab } from '@/components/owner/UsageMonitoringTab';
+import { invokeEdgeFunction } from '@/lib/services/edgeFunctionService';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+};
 
 describe('UsageMonitoringTab', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(invokeEdgeFunction).mockResolvedValue({
+      success: true,
+      usage: { tenants: 2, active_users: 40, students: 120, api_calls: null, storage_gb: null, bandwidth_gb: null, period: 'month' },
+    });
+  });
+
   it('renders UsageMonitoringTab without crashing', () => {
     const { container } = wrap(<UsageMonitoringTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders successful zero measurements as real zero values', async () => {
+    vi.mocked(invokeEdgeFunction).mockResolvedValueOnce({
+      success: true,
+      usage: { tenants: 0, active_users: 0, students: 0, api_calls: null, storage_gb: null, bandwidth_gb: null, period: 'month' },
+    });
+    wrap(<UsageMonitoringTab />);
+
+    expect(await screen.findByText('Total Students')).toBeTruthy();
+    expect(screen.getAllByText('0')).toHaveLength(3);
+  });
+
+  it('keeps a failed measurement visibly unknown and offers retry', async () => {
+    vi.mocked(invokeEdgeFunction).mockRejectedValueOnce(new Error('network unavailable'));
+    wrap(<UsageMonitoringTab />);
+
+    expect(await screen.findByText('Network usage could not be loaded')).toBeTruthy();
+    expect(screen.queryByText('Total Students')).toBeNull();
+    expect(screen.getByRole('button', { name: /common\.retry/i })).toBeTruthy();
   });
 });

@@ -11,14 +11,26 @@ import {
   chairCoursesPage,
   chairStaffPage,
 } from './university-chair-page.helper';
+import {
+  type UniversityAuthorizationContext,
+  universityOrganizationWhere,
+} from './university-authorization-context.helper';
 
 @Injectable()
 export class UniversityDepartmentsService {
   constructor(private prisma: PrismaService) {}
 
-  async getDepartments(tenantId: string) {
+  async getDepartments(context: UniversityAuthorizationContext) {
+    const { tenantId } = context;
     const departments = await this.prisma.academic_departments.findMany({
-      where: { tenant_id: tenantId, is_active: true },
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        faculties: {
+          tenant_id: tenantId,
+          ...universityOrganizationWhere(context),
+        },
+      },
       include: {
         faculties: { select: { faculty_name: true } },
         users_academic_departments_chair_idTousers: {
@@ -50,9 +62,17 @@ export class UniversityDepartmentsService {
     }));
   }
 
-  async getDepartmentById(tenantId: string, id: string) {
+  async getDepartmentById(context: UniversityAuthorizationContext, id: string) {
+    const { tenantId } = context;
     const department = await this.prisma.academic_departments.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        faculties: {
+          tenant_id: tenantId,
+          ...universityOrganizationWhere(context),
+        },
+      },
       include: {
         faculties: { select: { faculty_name: true } },
         users_academic_departments_chair_idTousers: {
@@ -94,7 +114,21 @@ export class UniversityDepartmentsService {
    * delete must run inside ONE transaction that holds the department row
    * locked — see university-department-delete.helper.ts.
    */
-  deleteDepartment(tenantId: string, id: string) {
+  async deleteDepartment(context: UniversityAuthorizationContext, id: string) {
+    const { tenantId } = context;
+    const authorized = await this.prisma.academic_departments.findFirst({
+      where: {
+        id,
+        tenant_id: tenantId,
+        faculties: {
+          tenant_id: tenantId,
+          ...universityOrganizationWhere(context),
+        },
+      },
+      select: { id: true },
+    });
+    if (!authorized)
+      throw new NotFoundException(`Department with ID ${id} not found`);
     return deleteDepartmentLocked(this.prisma, tenantId, id);
   }
 

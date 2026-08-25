@@ -1,6 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { ConflictException } from '@nestjs/common';
 import { creditInvoice } from './credit-invoice';
+import {
+  claimInvoiceCreditArbiter,
+  releaseInvoiceCreditArbiter,
+  type InvoiceCreditArbiter,
+} from './pending-payment-idempotency.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -91,6 +96,14 @@ export async function applyPaymentAcrossInvoices(
     );
   }
 
+  const creditSource = `reconciliation:${paymentId}`;
+  const arbiters: InvoiceCreditArbiter[] = [];
+  for (const invoiceId of [...seenInvoices].sort()) {
+    arbiters.push(
+      await claimInvoiceCreditArbiter(tx, tenantId, invoiceId, creditSource),
+    );
+  }
+
   // Claim the payment once for the entire batch. Mark it with the first
   // invoice id (the scalar column can only hold one) so a concurrent
   // reconciliation of the same payment cannot re-apply it.
@@ -106,7 +119,12 @@ export async function applyPaymentAcrossInvoices(
     },
     data: { invoice_id: normalized[0].invoiceId },
   });
-  if (claimed.count === 0) return [];
+  if (claimed.count === 0) {
+    for (const arbiter of arbiters) {
+      await releaseInvoiceCreditArbiter(tx, arbiter, creditSource);
+    }
+    return [];
+  }
 
   const credited: string[] = [];
   // Record the ACTUAL per-invoice split so a later reversal (payment-recredit)
@@ -169,6 +187,9 @@ export async function applyPaymentAcrossInvoices(
     throw new ConflictException(
       `Payment ${paymentId} changed while its invoice split was being recorded; no part of the payment was applied`,
     );
+  }
+  for (const arbiter of arbiters) {
+    await releaseInvoiceCreditArbiter(tx, arbiter, creditSource);
   }
   return credited;
 }

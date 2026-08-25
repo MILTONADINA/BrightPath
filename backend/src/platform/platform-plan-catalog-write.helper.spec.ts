@@ -41,6 +41,7 @@ describe('upsertPlatformPlanAggregate', () => {
         name: 'growth',
         display_name: 'Growth',
         monthly_price_cents: 2999,
+        features: {},
       },
       select: { id: true },
     });
@@ -52,6 +53,31 @@ describe('upsertPlatformPlanAggregate', () => {
         yearly_price: '299.90',
       },
     });
+  });
+
+  it('persists declared grants in the authoritative catalog and projection', async () => {
+    tx.plan_catalog.create.mockResolvedValue({ id: 'catalog-1' });
+
+    await upsertPlatformPlanAggregate(prisma, {
+      name: 'AI Growth',
+      tier: 'ai-growth',
+      features: { ai_messages: 250, ai_homework: true },
+    });
+
+    expect(tx.plan_catalog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          features: { ai_messages: 250, ai_homework: true },
+        }),
+      }),
+    );
+    expect(tx.plan_definitions.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          features: { ai_messages: 250, ai_homework: true },
+        }),
+      }),
+    );
   });
 
   it('defaults both persisted prices to zero on a minimal create', async () => {

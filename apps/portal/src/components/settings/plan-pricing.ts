@@ -4,16 +4,26 @@
  * line was printed unchanged for a plan priced at NO discount, and for a plan
  * whose annual price was DEARER than paying monthly.
  */
+import {
+  compareExactMoney,
+  exactMoneyRatioPercent,
+  multiplyExactMoneyByInteger,
+  subtractExactMoney,
+} from '@/lib/exact-money';
+
 export function annualSaving(
-  monthlyPrice: number | null | undefined,
-  annualPrice: number | null | undefined,
+  monthlyPrice: unknown,
+  annualPrice: unknown,
 ): number | null {
-  const monthly = Number(monthlyPrice);
-  const annual = Number(annualPrice);
-  if (!Number.isFinite(monthly) || !Number.isFinite(annual)) return null;
-  const twelveMonths = monthly * 12;
-  if (twelveMonths <= 0 || annual <= 0) return null;
-  const percent = Math.round((1 - annual / twelveMonths) * 100);
+  const twelveMonths = multiplyExactMoneyByInteger(monthlyPrice, 12);
+  const saving = subtractExactMoney(twelveMonths, annualPrice);
+  if (
+    compareExactMoney(twelveMonths, '0.00') !== 1 ||
+    compareExactMoney(annualPrice, '0.00') !== 1
+  ) return null;
+  const percentage = exactMoneyRatioPercent(saving, twelveMonths);
+  if (percentage === null) return null;
+  const percent = Math.round(percentage);
   // Only a REAL saving is announced. Zero or negative says nothing rather than
   // dressing a price rise as a discount.
   return percent > 0 ? percent : null;

@@ -9,7 +9,7 @@ describe('passwordPolicy', () => {
   describe('createPasswordSchema', () => {
     it('validates password with default policy', () => {
       const schema = createPasswordSchema();
-      const result = schema.safeParse('StrongP@ss1');
+      const result = schema.safeParse('StrongP@ss12');
       expect(result.success).toBe(true);
     });
 
@@ -63,7 +63,7 @@ describe('passwordPolicy', () => {
 
     it('allows uncommon passwords', () => {
       const schema = createPasswordSchema();
-      const result = schema.safeParse('Xk9$mPz2!wQ');
+      const result = schema.safeParse('Xk9$mPz2!wQ7');
       expect(result.success).toBe(true);
     });
 
@@ -108,7 +108,7 @@ describe('passwordPolicy', () => {
         { preventUserInfo: true },
         { name: 'Test User', email: 'test@example.com' }
       );
-      const result = schema.safeParse('Xk9$mPz2!wQ');
+      const result = schema.safeParse('Xk9$mPz2!wQ7');
       expect(result.success).toBe(true);
     });
 

@@ -1,16 +1,14 @@
 import {
   Controller,
+  Body,
   Get,
-  Post,
   Patch,
   Delete,
-  Body,
   Param,
   Query,
   UseGuards,
   Req,
   ParseUUIDPipe,
-  BadRequestException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -24,13 +22,14 @@ import { TransportService } from './transport.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CreateVehicleDto, UpdateVehicleDto } from './dto/transport.dto';
+import { UpdateVehicleDto } from './dto/transport.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assignedTransportIds,
   assertAssignedTransportId,
   requiresDriverAssignment,
 } from './transport-driver-scope.helper';
+import { TRANSPORT_VEHICLE_LIST_ROLES } from './transport-read-organization-scope.helper';
 
 type RoleAwareRequest = Request & { authorizedRoles?: string[] };
 
@@ -44,26 +43,8 @@ export class TransportController {
     private readonly prisma: PrismaService,
   ) {}
 
-  @Post('vehicles')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Create a vehicle' })
-  createVehicle(@Body() data: CreateVehicleDto, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.transportService.createVehicle(
-      { ...data, tenant_id: tenantId },
-      req.user?.sub ?? '',
-    );
-  }
-
   @Get('vehicles')
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.TRANSPORT_OFFICER,
-    UserRole.DRIVER,
-  )
+  @Roles(...TRANSPORT_VEHICLE_LIST_ROLES, UserRole.DRIVER)
   @ApiOperation({ summary: 'List all vehicles' })
   @ApiQuery({
     name: 'serviceDue',
@@ -86,15 +67,19 @@ export class TransportController {
       );
       return Promise.all(
         vehicleIds.map((id) =>
-          this.transportService.findVehicleById(id, tenantId),
+          this.transportService.findVehicleById(
+            id,
+            tenantId,
+            req.user?.sub ?? '',
+          ),
         ),
       );
     }
-    return this.transportService.findAllVehicles(tenantId, {
-      status,
-      search,
-      serviceDue: serviceDue === 'true',
-    });
+    return this.transportService.findAllVehicles(
+      tenantId,
+      req.user?.sub ?? '',
+      { status, search, serviceDue: serviceDue === 'true' },
+    );
   }
 
   @Get('vehicles/:id')
@@ -121,7 +106,11 @@ export class TransportController {
         id,
       );
     }
-    return this.transportService.findVehicleById(id, tenantId);
+    return this.transportService.findVehicleById(
+      id,
+      tenantId,
+      req.user?.sub ?? '',
+    );
   }
 
   @Patch('vehicles/:id')
@@ -134,7 +123,12 @@ export class TransportController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.updateVehicle(id, tenantId, data);
+    return this.transportService.updateVehicle(
+      id,
+      tenantId,
+      data,
+      req.user?.sub ?? '',
+    );
   }
 
   @Delete('vehicles/:id')
@@ -143,6 +137,10 @@ export class TransportController {
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   deleteVehicle(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.deleteVehicle(id, tenantId);
+    return this.transportService.deleteVehicle(
+      id,
+      tenantId,
+      req.user?.sub ?? '',
+    );
   }
 }

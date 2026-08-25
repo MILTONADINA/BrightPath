@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -8,6 +8,13 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 const borrowMutate = vi.fn();
 const reads = vi.hoisted(() => ({ error: null as Error | null, refetch: vi.fn() }));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: 'Atlantic/Cape_Verde' },
+    isLoading: false,
+  }),
+}));
 
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ retry }: { retry?: () => void }) => <button data-testid="read-error" onClick={retry}>Library data unavailable</button>,
@@ -27,7 +34,21 @@ vi.mock('@/hooks/queries/useStudents', () => ({
 vi.mock('@/hooks/queries/useLibrary', () => ({
   useLibraryStats: () => ({
     ...reads,
-    data: { totalBooks: 1200, activeLoans: 45, overdueItems: 0, activeBorrowers: 38, totalBorrowed: 45, overdueBorrowings: 0 },
+    data: {
+      totalTitles: 800,
+      totalBooks: 1200,
+      availableBooks: 1155,
+      issuedBooks: 45,
+      totalBorrowed: 45,
+      overdueBorrowings: 0,
+      pendingFinesCount: 0,
+      pendingFinesAmount: 0,
+      totalTransactions: 45,
+      activeIssues: 45,
+      overdueBooks: 0,
+      uniqueBorrowers: 38,
+      circulationRate: '3.8%',
+    },
     isLoading: false,
   }),
   useLibraryBooks: () => ({
@@ -143,6 +164,8 @@ describe('LibrarianDashboard', () => {
     reads.refetch.mockClear();
   });
 
+  afterEach(() => vi.useRealTimers());
+
   it('renders an outage instead of zero inventory and empty loan claims', () => {
     reads.error = new Error('library offline');
     const { getByTestId, queryByText } = wrap(<LibrarianDashboard />);
@@ -171,6 +194,14 @@ describe('LibrarianDashboard', () => {
     expect(getByText('Active Borrowers')).toBeTruthy();
   });
 
+  it('renders the backend uniqueBorrowers key as Active Borrowers', () => {
+    const { getByText } = wrap(<LibrarianDashboard />);
+    const borrowersCard = getByText('Active Borrowers').closest(
+      '[data-testid="card"]',
+    );
+    expect(borrowersCard).toHaveTextContent('38');
+  });
+
   it('renders tabs', () => {
     const { getByTestId } = wrap(<LibrarianDashboard />);
     expect(getByTestId('tab-catalog')).toBeTruthy();
@@ -196,7 +227,7 @@ describe('LibrarianDashboard', () => {
     expect(getAllByText('Reports').length).toBeGreaterThan(0);
   });
 
-  it('does not show overdue alert when overdueItems is 0', () => {
+  it('does not show overdue alert when overdueBorrowings is 0', () => {
     const { queryAllByText } = wrap(<LibrarianDashboard />);
     // Alert banner text includes "Overdue Item" followed by count; with 0 it should not appear
     const matches = queryAllByText(/\d+ Overdue Item/);
@@ -204,6 +235,10 @@ describe('LibrarianDashboard', () => {
   });
 
   it('issues a book with borrower_type "student" and the selected student UUID', () => {
+    vi.useFakeTimers();
+    // 00:30 UTC is still Aug 22 for this UTC-1 tenant. A fourteen-day loan
+    // therefore ends Sep 5, regardless of the viewer/device timezone.
+    vi.setSystemTime(new Date('2026-08-23T00:30:00.000Z'));
     const { getByTestId, getAllByTestId, getAllByText } = wrap(<LibrarianDashboard />);
     // Open the Issue dialog for book b1.
     fireEvent.click(getByTestId('issue-b1'));
@@ -222,8 +257,6 @@ describe('LibrarianDashboard', () => {
       borrower_type: 'student',
       student_id: '11111111-1111-1111-1111-111111111111',
     });
-    // due_date must be a valid ISO date string the backend @IsDateString accepts.
-    expect(typeof payload.due_date).toBe('string');
-    expect(Number.isNaN(Date.parse(payload.due_date))).toBe(false);
+    expect(payload.due_date).toBe('2026-09-05');
   });
 });

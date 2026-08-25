@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -9,8 +9,10 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
+const auth = vi.hoisted(() => ({ hasAnyRole: vi.fn(() => true) }));
+
 vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
+  useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, hasAnyRole: auth.hasAnyRole, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' })
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -65,9 +67,23 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('HODTVETDashboard', () => {
+  beforeEach(() => auth.hasAnyRole.mockClear());
+
   it('renders without crashing', () => {
     const { container } = wrap(<HODTVETDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('enables aggregate reads for every mounted canonical owner', () => {
+    wrap(<HODTVETDashboard />);
+    expect(auth.hasAnyRole).toHaveBeenCalledWith([
+      'admin',
+      'principal',
+      'hod',
+      'tvet_principal',
+      'hod_tvet',
+      'tvet_deputy',
+    ]);
   });
 
   it('renders HOD TVET Dashboard heading', () => {

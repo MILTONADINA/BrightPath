@@ -8,6 +8,7 @@ import {
   UseGuards,
   Req,
   ParseUUIDPipe,
+  ParseEnumPipe,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -22,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { WaiveFineDto } from './dto/library.dto';
+import { LibraryFineStatus } from './library-query.enums';
 
 /**
  * Library Fines Controller
@@ -42,12 +44,13 @@ export class LibraryFinesController {
   @ApiQuery({
     name: 'status',
     required: false,
-    enum: ['pending', 'paid', 'waived'],
+    enum: LibraryFineStatus,
   })
   findFines(
     @Req() req: Request,
     @Query('studentId') studentId?: string,
-    @Query('status') status?: 'pending' | 'paid' | 'waived',
+    @Query('status', new ParseEnumPipe(LibraryFineStatus, { optional: true }))
+    status?: 'pending' | 'paid' | 'waived',
   ) {
     return this.libraryService.findFines(
       req.user?.tenant_id ?? '',

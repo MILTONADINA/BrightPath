@@ -15,7 +15,7 @@ export interface ReferralRow {
   partner_name: string;
   tenant_name: string;
   status: "pending" | "converted" | "expired";
-  commission_amount: number;
+  commission_amount: string;
   currency?: string | null;
   created_at: string;
 }

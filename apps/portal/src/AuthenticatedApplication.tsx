@@ -9,6 +9,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { AppRoutes } from '@/routes';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Toaster } from '@/components/ui/toaster';
+import { Toaster as SonnerToaster } from '@/components/ui/sonner';
 import { SkipToContent } from '@/components/accessibility/SkipToContent';
 import { PWAInstallPrompt } from '@/components/pwa/PWAInstallPrompt';
 import { UpdateNotification } from '@/components/pwa/UpdateNotification';
@@ -49,6 +50,7 @@ export default function AuthenticatedApplication() {
                       <OfflineIndicator />
                       <RealtimeToast />
                       <Toaster />
+                      <SonnerToaster />
                     </AppWrapper>
                   </TourProvider>
                 </AuthProvider>

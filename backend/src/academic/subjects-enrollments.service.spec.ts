@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { SubjectsEnrollmentsService } from './subjects-enrollments.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -9,6 +9,7 @@ describe('SubjectsEnrollmentsService', () => {
   const mockPrisma = {
     students: { findFirst: jest.fn() },
     courses: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     student_course_enrollments: {
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -18,6 +19,9 @@ describe('SubjectsEnrollmentsService', () => {
   const dto = { studentId: 's-1', courseId: 'c-1' } as never;
 
   beforeEach(async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SubjectsEnrollmentsService,
@@ -38,11 +42,11 @@ describe('SubjectsEnrollmentsService', () => {
       id: 'enr-1',
     });
 
-    await service.enroll('t-1', dto);
+    await service.enroll('t-1', 'u-1', dto);
 
     expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
       where: { id: 's-1', tenant_id: 't-1', deleted_at: null },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
   });
 
@@ -50,8 +54,26 @@ describe('SubjectsEnrollmentsService', () => {
     // soft-deleted / foreign student -> lookup misses (deleted_at: null filter)
     mockPrisma.students.findFirst.mockResolvedValue(null);
 
-    await expect(service.enroll('t-1', dto)).rejects.toThrow(NotFoundException);
+    await expect(service.enroll('t-1', 'u-1', dto)).rejects.toThrow(
+      NotFoundException,
+    );
 
+    expect(mockPrisma.courses.findFirst).not.toHaveBeenCalled();
+    expect(mockPrisma.student_course_enrollments.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a same-tenant school-B student on a school-A admin row', async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'school-a' },
+    ]);
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 's-b',
+      organization_id: 'school-b',
+    });
+
+    await expect(service.enroll('t-1', 'u-1', dto)).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
     expect(mockPrisma.courses.findFirst).not.toHaveBeenCalled();
     expect(mockPrisma.student_course_enrollments.create).not.toHaveBeenCalled();
   });
@@ -63,7 +85,9 @@ describe('SubjectsEnrollmentsService', () => {
     mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
     mockPrisma.courses.findFirst.mockResolvedValue(null);
 
-    await expect(service.enroll('t-1', dto)).rejects.toThrow(NotFoundException);
+    await expect(service.enroll('t-1', 'u-1', dto)).rejects.toThrow(
+      NotFoundException,
+    );
 
     expect(mockPrisma.courses.findFirst).toHaveBeenCalledWith({
       where: { id: 'c-1', tenant_id: 't-1' },
@@ -84,7 +108,7 @@ describe('SubjectsEnrollmentsService', () => {
       id: 'enr-1',
     });
 
-    const result = await service.enroll('t-1', dto);
+    const result = await service.enroll('t-1', 'u-1', dto);
 
     expect(result).toEqual({ id: 'enr-1' });
     expect(
@@ -108,7 +132,7 @@ describe('SubjectsEnrollmentsService', () => {
     mockPrisma.courses.findFirst.mockResolvedValue({ id: 'c-1' });
     mockPrisma.student_course_enrollments.findFirst.mockResolvedValue(existing);
 
-    const result = await service.enroll('t-1', dto);
+    const result = await service.enroll('t-1', 'u-1', dto);
 
     expect(result).toBe(existing);
     expect(mockPrisma.student_course_enrollments.create).not.toHaveBeenCalled();
@@ -131,7 +155,7 @@ describe('SubjectsEnrollmentsService', () => {
       status: 'enrolled',
     });
 
-    const result = await service.enroll('t-1', dto);
+    const result = await service.enroll('t-1', 'u-1', dto);
 
     expect(result).toEqual({ ...existing, status: 'enrolled' });
     expect(mockPrisma.student_course_enrollments.update).toHaveBeenCalledWith({

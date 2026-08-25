@@ -1,5 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { APP_ROLES, type AppRole } from '../auth/app-roles';
+import {
+  assertScopeCoversOrganization,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
 import {
   createdAtCursorArgs,
   type CreatedAtCursor,
@@ -23,6 +28,13 @@ type TeacherAssignmentRow = Prisma.timetable_entriesGetPayload<{
   select: typeof TEACHER_CLASS_SUBJECT_SELECT;
 }>;
 type TeacherClassSubject = Omit<TeacherAssignmentRow, 'id'>;
+
+export const CROSS_TEACHER_DASHBOARD_ROLES: AppRole[] = [
+  APP_ROLES.ADMIN,
+  APP_ROLES.SCHOOL_ADMIN,
+  APP_ROLES.PRINCIPAL,
+  APP_ROLES.HOD,
+];
 
 /**
  * Shared resolution helpers for teacher-scoped grade analytics.
@@ -73,6 +85,40 @@ export class GradesTeacherResolverService {
       this.resolveStaffId(idB, tenantId),
     ]);
     return a !== null && a === b;
+  }
+
+  /** Require a leadership role row effective in the target teacher's school. */
+  async assertCrossTeacherScope(
+    callerUserId: string,
+    teacherId: string,
+    tenantId: string,
+  ): Promise<void> {
+    const target = await this.prisma.staff.findFirst({
+      where: {
+        tenant_id: tenantId,
+        deleted_at: null,
+        OR: [
+          { id: teacherId },
+          { user_id: teacherId },
+          { profile_id: teacherId },
+        ],
+      },
+      select: { organization_id: true },
+    });
+    if (!target) {
+      throw new ForbiddenException('Teacher is outside the caller scope');
+    }
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      callerUserId,
+      CROSS_TEACHER_DASHBOARD_ROLES,
+    );
+    assertScopeCoversOrganization(
+      scope,
+      target.organization_id,
+      'the teacher school',
+    );
   }
 
   /** Distinct (class_section_id, subject_id) pairs the teacher is timetabled for. */

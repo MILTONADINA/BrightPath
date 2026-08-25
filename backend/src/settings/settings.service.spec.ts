@@ -65,6 +65,7 @@ describe('SettingsService', () => {
         created_at: new Date('2026-08-17T00:00:00Z'),
         ...data,
       })),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     whatsapp_settings: {
       findFirst: jest.fn(),
@@ -78,9 +79,15 @@ describe('SettingsService', () => {
     // INSERT ... ON CONFLICT ... RETURNING (raw SQL) that also seeds a missing
     // row, not a read-then-update.
     $queryRaw: jest.fn(),
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
+    mockPrismaService.$transaction.mockImplementation(
+      (run: (tx: typeof mockPrismaService) => Promise<unknown>) =>
+        run(mockPrismaService),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SettingsService,
@@ -601,7 +608,7 @@ describe('SettingsService', () => {
     });
 
     it('preserves omitted canonical secrets while updating identifiers', async () => {
-      mockPrismaService.payment_gateway_settings.findFirst.mockResolvedValue({
+      const existing = {
         id: 'gateway-existing',
         tenant_id: 'tenant-1',
         gateway: 'mpesa',
@@ -614,13 +621,16 @@ describe('SettingsService', () => {
         },
         is_active: true,
         test_mode: true,
-      });
+      };
+      mockPrismaService.payment_gateway_settings.findFirst
+        .mockResolvedValueOnce(existing)
+        .mockResolvedValueOnce({ ...existing, test_mode: false });
       const result = await service.upsertMpesaSettings('tenant-1', {
         consumer_key: 'new-key',
         environment: 'production',
       });
       const updateArg =
-        mockPrismaService.payment_gateway_settings.update.mock.calls[0][0];
+        mockPrismaService.payment_gateway_settings.updateMany.mock.calls[0][0];
       expect(JSON.stringify(updateArg.data.settings)).toContain(
         'preserved-secret-tag',
       );
@@ -647,6 +657,7 @@ describe('SettingsService', () => {
     it('creates WhatsApp settings (no secret -> not configured)', async () => {
       mockPrismaService.whatsapp_settings.findFirst
         .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(null)
         .mockResolvedValueOnce({
           id: 'wa-new',
           provider: 'meta',
@@ -664,6 +675,7 @@ describe('SettingsService', () => {
 
     it('encrypts the api_key on update and returns redacted', async () => {
       mockPrismaService.whatsapp_settings.findFirst
+        .mockResolvedValueOnce({ id: 'wa1' })
         .mockResolvedValueOnce({ id: 'wa1' })
         .mockResolvedValueOnce({
           id: 'wa1',
@@ -974,7 +986,7 @@ describe('SettingsService', () => {
       });
 
       expect(
-        mockPrismaService.payment_gateway_settings.update,
+        mockPrismaService.payment_gateway_settings.updateMany,
       ).toHaveBeenCalled();
     });
 
@@ -994,7 +1006,7 @@ describe('SettingsService', () => {
       });
 
       expect(
-        mockPrismaService.payment_gateway_settings.update,
+        mockPrismaService.payment_gateway_settings.updateMany,
       ).toHaveBeenCalled();
     });
 

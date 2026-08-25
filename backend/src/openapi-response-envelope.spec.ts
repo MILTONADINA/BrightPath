@@ -5,6 +5,7 @@ import {
   ApiOkResponse,
   ApiProperty,
   DocumentBuilder,
+  type OpenAPIObject,
   SwaggerModule,
 } from '@nestjs/swagger';
 import { configureApp } from './app-setup';
@@ -131,6 +132,176 @@ describe('BrightPath OpenAPI response envelope', () => {
     const once = JSON.stringify(document);
     applyGlobalResponseEnvelope(document);
     expect(JSON.stringify(document)).toBe(once);
+  });
+
+  it('resolves explicit success shapes through refs and composed schemas', () => {
+    const explicit = {
+      type: 'object' as const,
+      properties: { success: { type: 'boolean' as const } },
+    };
+    const document = {
+      openapi: '3.0.0',
+      info: { title: 'composed', version: '1' },
+      paths: {
+        '/refs': {
+          get: {
+            responses: {
+              200: {
+                description: 'refs',
+                content: {
+                  'application/json': {
+                    schema: { $ref: '#/components/schemas/Explicit' },
+                  },
+                },
+              },
+              201: {
+                description: 'allOf',
+                content: {
+                  'application/json': {
+                    schema: {
+                      allOf: [{ $ref: '#/components/schemas/Explicit' }],
+                    },
+                  },
+                },
+              },
+              202: {
+                description: 'oneOf',
+                content: {
+                  'application/json': {
+                    schema: { oneOf: [explicit, explicit] },
+                  },
+                },
+              },
+              203: {
+                description: 'anyOf',
+                content: {
+                  'application/json': {
+                    schema: { anyOf: [explicit, explicit] },
+                  },
+                },
+              },
+              204: {
+                description: 'escaped ref',
+                content: {
+                  'application/json': {
+                    schema: { $ref: '#/components/schemas/Slash~1Name~0Tag' },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      components: {
+        schemas: {
+          Explicit: explicit,
+          'Slash/Name~Tag': explicit,
+        },
+      },
+    } as OpenAPIObject;
+
+    applyGlobalResponseEnvelope(document);
+
+    const responses = document.paths['/refs'].get?.responses ?? {};
+    for (const status of ['200', '201', '202', '203', '204']) {
+      const response = responses[status];
+      if (!response || '$ref' in response) throw new Error(`missing ${status}`);
+      expect(response.content?.['application/json']?.schema).not.toHaveProperty(
+        'x-brightpath-response-envelope',
+      );
+    }
+    expect(
+      document.components?.schemas?.BrightPathResponseMeta,
+    ).toBeUndefined();
+  });
+
+  it('wraps unresolved and cyclic schemas while skipping non-body cases', () => {
+    const existingMeta = { type: 'object' as const, description: 'existing' };
+    const document = {
+      openapi: '3.0.0',
+      info: { title: 'edge cases', version: '1' },
+      paths: {
+        '/missing': {
+          get: {
+            responses: {
+              '2XX': {
+                description: 'unresolved',
+                content: {
+                  'application/vnd.brightpath+json; charset=utf-8': {
+                    schema: { $ref: '#/components/schemas/Missing' },
+                  },
+                },
+              },
+              200: { $ref: '#/components/responses/Shared' },
+              201: { description: 'no content' },
+              205: {
+                description: 'external schema ref',
+                content: {
+                  'application/json': {
+                    schema: {
+                      $ref: 'https://schemas.example.test/result.json',
+                    },
+                  },
+                },
+              },
+              300: {
+                description: 'not success',
+                content: {
+                  'application/json': { schema: { type: 'string' } },
+                },
+              },
+            },
+          },
+        },
+        '/cycle': {
+          patch: {
+            responses: {
+              200: {
+                description: 'cycle',
+                content: {
+                  'text/json': {
+                    schema: { $ref: '#/components/schemas/CycleA' },
+                  },
+                },
+              },
+            },
+          },
+        },
+        '/empty': {},
+        '/absent': null,
+      },
+      components: {
+        schemas: {
+          CycleA: { $ref: '#/components/schemas/CycleB' },
+          CycleB: { $ref: '#/components/schemas/CycleA' },
+          BrightPathResponseMeta: existingMeta,
+        },
+      },
+    } as unknown as OpenAPIObject;
+
+    applyGlobalResponseEnvelope(document);
+
+    const unresolved = document.paths['/missing'].get?.responses?.['2XX'];
+    const external = document.paths['/missing'].get?.responses?.['205'];
+    const cycle = document.paths['/cycle'].patch?.responses?.['200'];
+    if (!unresolved || '$ref' in unresolved) throw new Error('missing 2XX');
+    if (!external || '$ref' in external) throw new Error('missing 205');
+    if (!cycle || '$ref' in cycle) throw new Error('missing cycle');
+    expect(
+      unresolved.content?.['application/vnd.brightpath+json; charset=utf-8']
+        ?.schema,
+    ).toHaveProperty('x-brightpath-response-envelope', true);
+    expect(cycle.content?.['text/json']?.schema).toHaveProperty(
+      'x-brightpath-response-envelope',
+      true,
+    );
+    expect(external.content?.['application/json']?.schema).toHaveProperty(
+      'x-brightpath-response-envelope',
+      true,
+    );
+    expect(document.components?.schemas?.BrightPathResponseMeta).toBe(
+      existingMeta,
+    );
   });
 
   it('wires the transformed document into runtime Swagger setup and export', async () => {

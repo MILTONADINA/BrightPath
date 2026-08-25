@@ -34,6 +34,7 @@ export class CreateDepartmentDto {
   faculty_id!: string;
 
   @ApiPropertyOptional({
+    type: String,
     description: 'Department description',
     maxLength: 1000,
   })
@@ -43,6 +44,7 @@ export class CreateDepartmentDto {
   description?: string;
 
   @ApiPropertyOptional({
+    type: String,
     description: 'Department chair identifier',
     format: 'uuid',
   })
@@ -78,6 +80,7 @@ export class UpdateDepartmentDto {
   faculty_id?: string;
 
   @ApiPropertyOptional({
+    type: String,
     description: 'Department description',
     maxLength: 1000,
   })
@@ -87,6 +90,7 @@ export class UpdateDepartmentDto {
   description?: string;
 
   @ApiPropertyOptional({
+    type: String,
     description: 'Department chair identifier',
     format: 'uuid',
     nullable: true,
@@ -118,12 +122,14 @@ export class DepartmentResponseDto {
   code!: string;
 
   @ApiPropertyOptional({
+    type: String,
     description: 'Department description',
     nullable: true,
   })
   description!: string | null;
 
   @ApiPropertyOptional({
+    type: String,
     description: 'Department chair identifier',
     nullable: true,
   })

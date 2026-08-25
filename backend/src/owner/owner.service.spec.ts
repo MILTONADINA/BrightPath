@@ -992,6 +992,70 @@ describe('OwnerService', () => {
       }
     });
 
+    it('scopes an unfiltered dashboard to the caller role rows', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'org_admin', organization_id: 'org-a' },
+        { role: 'teacher', organization_id: 'org-b' },
+      ]);
+      mockPrisma.schools.findMany.mockResolvedValue([]);
+      mockPrisma.students.groupBy.mockResolvedValue([]);
+      mockPrisma.staff.groupBy.mockResolvedValue([]);
+
+      await service.getDashboardSchools(
+        mockTenantId,
+        undefined,
+        undefined,
+        'scoped-admin',
+      );
+
+      const scopedWhere = {
+        tenant_id: mockTenantId,
+        organization_id: { in: ['org-a'] },
+      };
+      expect(mockPrisma.schools.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining(scopedWhere),
+        }),
+      );
+      for (const aggregate of [
+        mockPrisma.students.groupBy,
+        mockPrisma.staff.groupBy,
+      ]) {
+        expect(aggregate).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: expect.objectContaining(scopedWhere),
+          }),
+        );
+      }
+    });
+
+    it('preserves tenant-wide dashboard visibility for a NULL-organization owner row', async () => {
+      mockPrisma.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'owner', organization_id: null },
+      ]);
+      mockPrisma.schools.findMany.mockResolvedValue([]);
+      mockPrisma.students.groupBy.mockResolvedValue([]);
+      mockPrisma.staff.groupBy.mockResolvedValue([]);
+
+      await service.getDashboardSchools(
+        mockTenantId,
+        undefined,
+        undefined,
+        'tenant-owner',
+      );
+
+      const schoolWhere =
+        mockPrisma.schools.findMany.mock.calls.at(-1)?.[0].where;
+      expect(schoolWhere).not.toHaveProperty('organization_id');
+      for (const aggregate of [
+        mockPrisma.students.groupBy,
+        mockPrisma.staff.groupBy,
+      ]) {
+        const where = aggregate.mock.calls.at(-1)?.[0].where;
+        expect(where).not.toHaveProperty('organization_id');
+      }
+    });
+
     it('should not fetch principals when none exist', async () => {
       mockPrisma.schools.findMany.mockResolvedValue([
         {

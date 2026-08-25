@@ -5,6 +5,7 @@ const TENANT = '11111111-1111-1111-1111-111111111111';
 const USER = '22222222-2222-2222-2222-222222222222';
 const STUDENT = '33333333-3333-3333-3333-333333333333';
 const TERM = '44444444-4444-4444-4444-444444444444';
+const STAFF = '55555555-5555-5555-5555-555555555555';
 
 const dto = {
   studentId: STUDENT,
@@ -54,11 +55,11 @@ describe('ReportCardEmailService', () => {
         findMany: jest.fn().mockResolvedValue([
           {
             class_section_id: 'class-a',
-            class_sections: { class_teacher_id: USER },
+            class_sections: { class_teacher_id: STAFF },
           },
         ]),
       },
-      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      staff: { findFirst: jest.fn().mockResolvedValue({ id: STAFF }) },
       timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
       class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
       terms: { findFirst: jest.fn().mockResolvedValue({ id: TERM }) },
@@ -208,6 +209,31 @@ describe('ReportCardEmailService', () => {
     expect(out).toEqual({ success: true, logId: 'log1', status: 'sent' });
   });
 
+  it('preserves a homeroom teacher whose class stores the staff id', async () => {
+    prisma.student_enrollments.findMany.mockResolvedValueOnce([
+      {
+        class_section_id: 'homeroom-section',
+        class_sections: { class_teacher_id: STAFF },
+      },
+    ]);
+
+    await expect(service.send(USER, dto, ['teacher'])).resolves.toEqual({
+      success: true,
+      logId: 'log1',
+      status: 'sent',
+    });
+    expect(prisma.staff.findFirst).toHaveBeenCalledWith({
+      where: {
+        tenant_id: TENANT,
+        deleted_at: null,
+        OR: [{ user_id: USER }, { profile_id: USER }],
+      },
+      select: { id: true },
+    });
+    expect(prisma.timetable_entries.findFirst).not.toHaveBeenCalled();
+    expect(prisma.class_subjects.findFirst).not.toHaveBeenCalled();
+  });
+
   it('preserves delivery by a teacher assigned through class subjects', async () => {
     prisma.student_enrollments.findMany.mockResolvedValue([
       {
@@ -242,7 +268,7 @@ describe('ReportCardEmailService', () => {
       })),
       {
         class_section_id: 'assigned-after-old-cap',
-        class_sections: { class_teacher_id: USER },
+        class_sections: { class_teacher_id: STAFF },
       },
     ];
     prisma.student_enrollments.findMany.mockImplementationOnce(async (args) =>
@@ -253,7 +279,7 @@ describe('ReportCardEmailService', () => {
 
     expect(result).toEqual({ success: true, logId: 'log1', status: 'sent' });
     expect(email.sendEmail).toHaveBeenCalledTimes(1);
-    expect(prisma.staff.findFirst).not.toHaveBeenCalled();
+    expect(prisma.staff.findFirst).toHaveBeenCalledTimes(1);
   });
 
   it.each(['admin', 'school_admin', 'principal'] as const)(
@@ -298,7 +324,7 @@ describe('ReportCardEmailService', () => {
       ForbiddenException,
     );
 
-    expect(prisma.staff.findFirst).toHaveBeenCalledTimes(0);
+    expect(prisma.staff.findFirst).toHaveBeenCalledTimes(1);
     expect(prisma.report_card_email_log.create).toHaveBeenCalledTimes(0);
     expect(email.sendEmail).toHaveBeenCalledTimes(0);
   });

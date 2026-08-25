@@ -26,17 +26,19 @@ export interface PaymentNotificationRow {
 export function buildAirtelPaymentNotification(
   recipientId: string,
   tenantId: string,
-  amount: number | string,
+  amount: string,
+  currency: string,
   paymentId: string,
 ): PaymentNotificationRow {
   return {
     recipient_id: recipientId,
     tenant_id: tenantId,
     subject: "Payment Received",
-    body: `Airtel Money payment of ${amount} received successfully.`,
+    body:
+      `Airtel Money payment of ${currency} ${amount} received successfully.`,
     type: "payment",
     channel: "in_app",
-    metadata: { payment_id: paymentId, provider: "airtel" },
+    metadata: { payment_id: paymentId, provider: "airtel", currency },
   };
 }
 

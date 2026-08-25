@@ -45,13 +45,15 @@ describe('analytics reporting scope', () => {
       expect.objectContaining({
         where: expect.objectContaining({
           tenant_id: 'tenant-1',
-          currency: 'USD',
+          currency: { equals: 'USD', mode: 'insensitive' },
         }),
       }),
     );
     expect(prisma.invoices.count).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ currency: 'USD' }),
+        where: expect.objectContaining({
+          currency: { equals: 'USD', mode: 'insensitive' },
+        }),
       }),
     );
     expect(result).toMatchObject({
@@ -121,7 +123,7 @@ describe('analytics reporting scope', () => {
     expect(prisma.invoices.aggregate.mock.calls[0][0].where).toMatchObject({
       tenant_id: 'tenant-1',
       organization_id: 'school-a',
-      currency: 'NGN',
+      currency: { equals: 'NGN', mode: 'insensitive' },
     });
     for (const call of prisma.grades.count.mock.calls) {
       expect(call[0].where).toMatchObject({

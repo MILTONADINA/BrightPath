@@ -16,7 +16,8 @@ part 'update_kcpe_progress_dto.g.dart';
 /// * [progressPercentage] - Progress percentage
 /// * [isComplete] - Whether the module is complete
 @BuiltValue()
-abstract class UpdateKCPEProgressDto implements Built<UpdateKCPEProgressDto, UpdateKCPEProgressDtoBuilder> {
+abstract class UpdateKCPEProgressDto
+    implements Built<UpdateKCPEProgressDto, UpdateKCPEProgressDtoBuilder> {
   /// Student identifier
   @BuiltValueField(wireName: r'student_id')
   String? get studentId;
@@ -35,18 +36,25 @@ abstract class UpdateKCPEProgressDto implements Built<UpdateKCPEProgressDto, Upd
 
   UpdateKCPEProgressDto._();
 
-  factory UpdateKCPEProgressDto([void updates(UpdateKCPEProgressDtoBuilder b)]) = _$UpdateKCPEProgressDto;
+  factory UpdateKCPEProgressDto([
+    void updates(UpdateKCPEProgressDtoBuilder b),
+  ]) = _$UpdateKCPEProgressDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateKCPEProgressDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateKCPEProgressDto> get serializer => _$UpdateKCPEProgressDtoSerializer();
+  static Serializer<UpdateKCPEProgressDto> get serializer =>
+      _$UpdateKCPEProgressDtoSerializer();
 }
 
-class _$UpdateKCPEProgressDtoSerializer implements PrimitiveSerializer<UpdateKCPEProgressDto> {
+class _$UpdateKCPEProgressDtoSerializer
+    implements PrimitiveSerializer<UpdateKCPEProgressDto> {
   @override
-  final Iterable<Type> types = const [UpdateKCPEProgressDto, _$UpdateKCPEProgressDto];
+  final Iterable<Type> types = const [
+    UpdateKCPEProgressDto,
+    _$UpdateKCPEProgressDto,
+  ];
 
   @override
   final String wireName = r'UpdateKCPEProgressDto';
@@ -92,7 +100,11 @@ class _$UpdateKCPEProgressDtoSerializer implements PrimitiveSerializer<UpdateKCP
     UpdateKCPEProgressDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -108,31 +120,36 @@ class _$UpdateKCPEProgressDtoSerializer implements PrimitiveSerializer<UpdateKCP
       final value = serializedList[i + 1];
       switch (key) {
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'module_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.moduleId = valueDes;
           break;
         case r'progress_percentage':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.progressPercentage = valueDes;
           break;
         case r'is_complete':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isComplete = valueDes;
           break;
         default:
@@ -163,4 +180,3 @@ class _$UpdateKCPEProgressDtoSerializer implements PrimitiveSerializer<UpdateKCP
     return result.build();
   }
 }
-

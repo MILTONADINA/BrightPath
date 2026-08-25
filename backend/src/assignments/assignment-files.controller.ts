@@ -47,7 +47,7 @@ export class AssignmentFilesController {
     return this.filesService.removeAssignmentFile(
       fileId,
       req.user?.sub ?? '',
-      req.userRoles,
+      req.authorizedRoles ?? req.userRoles,
     );
   }
 
@@ -71,7 +71,7 @@ export class AssignmentFilesController {
     return this.filesService.removeSubmissionFile(
       fileId,
       req.user?.sub ?? '',
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
@@ -89,7 +89,7 @@ export class AssignmentFilesController {
     return this.filesService.removeReminder(
       reminderId,
       req.user?.sub ?? '',
-      req.userRoles,
+      req.authorizedRoles ?? req.userRoles,
     );
   }
 }

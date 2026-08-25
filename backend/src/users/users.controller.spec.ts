@@ -349,9 +349,13 @@ describe('UsersController', () => {
   describe('getProfilesWithRoles', () => {
     it('should call usersService.getProfilesWithRoles with tenant_id', async () => {
       mockUsersService.getProfilesWithRoles = jest.fn().mockResolvedValue([]);
-      const result = await controller.getProfilesWithRoles(mockUser);
+      const scope = { tenantWide: false, organizationIds: ['school-a'] };
+      const result = await controller.getProfilesWithRoles(mockUser, {
+        organizationScope: scope,
+      } as never);
       expect(mockUsersService.getProfilesWithRoles).toHaveBeenCalledWith(
         'tenant-1',
+        scope,
       );
       expect(result).toEqual([]);
     });
@@ -431,7 +435,10 @@ describe('UsersController', () => {
     it('should call usersService.findAll with tenant_id', () => {
       mockUsersService.findAll.mockResolvedValue([]);
       controller.findAll(mockUser);
-      expect(mockUsersService.findAll).toHaveBeenCalledWith('tenant-1');
+      expect(mockUsersService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+      );
     });
   });
 
@@ -442,6 +449,19 @@ describe('UsersController', () => {
       expect(mockUsersService.findOne).toHaveBeenCalledWith(
         'tenant-1',
         'user-2',
+        undefined,
+      );
+    });
+
+    it('threads the route-authorizing organization scope to the target read', () => {
+      const scope = { tenantWide: false, organizationIds: ['school-a'] };
+      controller.findOne(mockUser, 'user-2', {
+        organizationScope: scope,
+      } as any);
+      expect(mockUsersService.findOne).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-2',
+        scope,
       );
     });
   });
@@ -490,6 +510,7 @@ describe('UsersController', () => {
         'tenant-1',
         'user-2',
         expect.any(Object),
+        undefined,
       );
     });
   });
@@ -502,6 +523,7 @@ describe('UsersController', () => {
         'tenant-1',
         'user-2',
         'user-1',
+        undefined,
       );
     });
   });

@@ -2,7 +2,10 @@ import {
   assert,
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { visibleReportGrades } from "./report-grade-visibility.ts";
+import {
+  reportGradeVisibility,
+  visibleReportGrades,
+} from "./report-grade-visibility.ts";
 
 async function source(name: string): Promise<string> {
   return await Deno.readTextFile(
@@ -12,7 +15,7 @@ async function source(name: string): Promise<string> {
 
 Deno.test("report card filters draft grades before summaries and HTML", async () => {
   const body = await source("generate-report-card");
-  const filterAt = body.indexOf("visibleReportGrades(");
+  const filterAt = body.indexOf("reportGradeVisibility(");
   const summaryAt = body.indexOf("summarizeGrades(");
   const htmlAt = body.indexOf("generateReportCardHTML(");
   assert(
@@ -29,7 +32,7 @@ Deno.test("report card filters draft grades before summaries and HTML", async ()
 
 Deno.test("student report filters draft marks and remarks before projection", async () => {
   const body = await source("generate-student-report");
-  const filterAt = body.indexOf("visibleReportGrades(");
+  const filterAt = body.indexOf("reportGradeVisibility(");
   const averagesAt = body.indexOf("calculateAcademicAverages(");
   const remarksAt = body.indexOf("buildRemarks(");
   assert(
@@ -43,8 +46,48 @@ Deno.test("student report filters draft marks and remarks before projection", as
     "student report must filter both marks and remarks before projection",
   );
   assert(
-    body.includes("total_exams: visibleGrades.length"),
+    body.includes("total_exams: visibleGrades.length") &&
+      body.includes("publication_state: gradeVisibility.publicationState") &&
+      body.includes("hidden_grade_count: gradeVisibility.hiddenCount"),
     "draft grades must not inflate the reported exam count",
+  );
+});
+
+Deno.test("hidden rows retain pending/partial truth without exposing marks", () => {
+  const pending = reportGradeVisibility([
+    { id: "draft", verified_at: null, assessment: { status: "draft" } },
+  ]);
+  assertEquals(pending.visibleRows, []);
+  assertEquals(pending.publicationState, "pending");
+  assertEquals(pending.hiddenCount, 1);
+  assertEquals(pending.totalsFinal, false);
+
+  const partial = reportGradeVisibility([
+    { id: "visible", verified_at: "2026-08-01T00:00:00Z" },
+    { id: "draft", verified_at: null, assessment: { status: "draft" } },
+  ]);
+  assertEquals(partial.visibleRows.map((row) => row.id), ["visible"]);
+  assertEquals(partial.publicationState, "partial");
+  assertEquals(partial.rawCount, 2);
+  assertEquals(partial.visibleCount, 1);
+  assertEquals(partial.hiddenCount, 1);
+  assertEquals(partial.totalsFinal, false);
+});
+
+Deno.test("report callers withhold final totals and distinguish pending from empty", async () => {
+  const student = await source("generate-student-report");
+  const card = await source("generate-report-card");
+  assert(
+    student.includes("overall_average: gradeVisibility.totalsFinal") &&
+      student.includes("? academicAverages.subjects.map") &&
+      student.includes(": []"),
+    "student report must suppress partial academic totals",
+  );
+  assert(
+    card.includes("gradeVisibility.totalsFinal ? totalScore : null") &&
+      card.includes("Results pending publication") &&
+      card.includes("No grades recorded"),
+    "report card must suppress partial totals and preserve pending-vs-empty truth",
   );
 });
 

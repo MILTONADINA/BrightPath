@@ -1,5 +1,6 @@
-import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
-import type { InvoiceExportRow } from "@/types/database";
+import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
+import { formatFeeMinorUnits, parseStoredFeeMinorUnits } from '@/lib/fee-currency';
+import type { InvoiceExportRow } from '@/types/database';
 
 /**
  * Group rows by their own ISO-4217 code so no exported total ever spans two
@@ -7,11 +8,11 @@ import type { InvoiceExportRow } from "@/types/database";
  * what `invoices.currency String? @default("KES")` says — not "unknown".
  */
 export function groupByCurrency<T extends { currency?: string | null }>(
-  rows: T[],
+  rows: T[]
 ): Array<[string, T[]]> {
   const byCode = new Map<string, T[]>();
   for (const row of rows) {
-    const code = (row.currency || "KES").toUpperCase();
+    const code = (row.currency || 'KES').toUpperCase();
     const bucket = byCode.get(code);
     if (bucket) bucket.push(row);
     else byCode.set(code, [row]);
@@ -24,6 +25,21 @@ interface WorkbookInput {
   collectibleInvoiceRows: InvoiceExportRow[];
   invoiceData: Record<string, unknown>[];
   paymentData: Record<string, unknown>[];
+}
+
+function sumExactMoney(
+  rows: InvoiceExportRow[],
+  select: (row: InvoiceExportRow) => string
+): string {
+  let total = 0n;
+  for (const row of rows) {
+    const minor = parseStoredFeeMinorUnits(select(row));
+    if (minor === null) {
+      throw new Error('Finance export contained an invalid exact-money value');
+    }
+    total += minor;
+  }
+  return formatFeeMinorUnits(total);
 }
 
 /**
@@ -42,48 +58,45 @@ export async function buildFinanceWorkbook({
   invoiceData,
   paymentData,
 }: WorkbookInput) {
-  const ExcelJS = await import("exceljs");
+  const ExcelJS = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
 
-  const summaryWs = workbook.addWorksheet("Summary");
-  summaryWs.addRow(["Metric", "Currency", "Value"]);
-  summaryWs.addRow(["Total Invoices", "", invoiceRows.length]);
+  const summaryWs = workbook.addWorksheet('Summary');
+  summaryWs.addRow(['Metric', 'Currency', 'Value']);
+  summaryWs.addRow(['Total Invoices', '', invoiceRows.length]);
   for (const [code, group] of groupByCurrency(collectibleInvoiceRows)) {
     summaryWs.addRow([
-      "Total Expected",
+      'Total Expected',
       code,
-      group.reduce((sum, inv) => sum + (inv.total_amount || 0), 0),
+      sumExactMoney(group, (invoice) => invoice.total_amount),
     ]);
     summaryWs.addRow([
-      "Total Outstanding",
+      'Total Outstanding',
       code,
-      group.reduce(
-        (sum, inv) => sum + ((inv.total_amount || 0) - (inv.amount_paid || 0)),
-        0,
-      ),
+      sumExactMoney(group, (invoice) => invoice.balance),
     ]);
   }
   for (const [code, group] of groupByCurrency(invoiceRows)) {
     summaryWs.addRow([
-      "Total Collected",
+      'Total Collected',
       code,
-      group.reduce((sum, inv) => sum + (inv.amount_paid || 0), 0),
+      sumExactMoney(group, (invoice) => invoice.amount_paid),
     ]);
   }
 
-  const invoicesWs = workbook.addWorksheet("Invoices");
+  const invoicesWs = workbook.addWorksheet('Invoices');
   if (invoiceData.length > 0) {
     invoicesWs.addRow(Object.keys(invoiceData[0]));
     invoiceData.forEach((row) =>
-      invoicesWs.addRow(Object.values(row).map(neutralizeSpreadsheetValue)),
+      invoicesWs.addRow(Object.values(row).map(neutralizeSpreadsheetValue))
     );
   }
 
   if (paymentData.length > 0) {
-    const paymentsWs = workbook.addWorksheet("Payments");
+    const paymentsWs = workbook.addWorksheet('Payments');
     paymentsWs.addRow(Object.keys(paymentData[0]));
     paymentData.forEach((row) =>
-      paymentsWs.addRow(Object.values(row).map(neutralizeSpreadsheetValue)),
+      paymentsWs.addRow(Object.values(row).map(neutralizeSpreadsheetValue))
     );
   }
 

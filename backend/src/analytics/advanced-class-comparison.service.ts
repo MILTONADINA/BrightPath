@@ -6,6 +6,7 @@ import {
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import { AnalyticsAccessContext } from './analytics-access-scope.helper';
 
 // Cross-class performance comparison extracted from
 // AdvancedPerformanceService for Q-10. Builds a ranked leaderboard
@@ -16,25 +17,42 @@ import { assertMaterializationWithinLimit } from '../common/materialization-limi
 export class AdvancedClassComparisonService {
   constructor(private prisma: PrismaService) {}
 
-  async getClassPerformanceComparison(userId: string, academicYearId?: string) {
+  async getClassPerformanceComparison(
+    userId: string,
+    academicYearId?: string,
+    context?: AnalyticsAccessContext,
+  ) {
     // Resolve the caller's tenant and scope BOTH queries to it — the route
     // takes a client-supplied academicYearId, so without this filter an admin
     // could read another tenant's class/grade aggregates (cross-tenant leak).
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true, organization_id: true, school_id: true },
-    });
-    const tenantId = profile?.tenant_id;
+    const profile = context
+      ? null
+      : await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true, organization_id: true, school_id: true },
+        });
+    const tenantId = context?.tenantId ?? profile?.tenant_id;
     if (!tenantId) return [];
-    const organizationId = profile.organization_id ?? profile.school_id ?? null;
-    const organizationWhere = organizationId
-      ? {
-          OR: [
-            { classes: { organization_id: organizationId } },
-            { programs: { organization_id: organizationId } },
-          ],
-        }
-      : {};
+    const organizationId =
+      profile?.organization_id ?? profile?.school_id ?? null;
+    const organizationIds = context?.organizationScope.organizationIds ?? [];
+    const organizationWhere = context
+      ? context.organizationScope.tenantWide
+        ? {}
+        : {
+            OR: [
+              { classes: { organization_id: { in: organizationIds } } },
+              { programs: { organization_id: { in: organizationIds } } },
+            ],
+          }
+      : organizationId
+        ? {
+            OR: [
+              { classes: { organization_id: organizationId } },
+              { programs: { organization_id: organizationId } },
+            ],
+          }
+        : {};
 
     const classSections: Array<{ id: string; name: string }> = [];
     let sectionCursor: CreatedAtCursor | null = null;

@@ -52,4 +52,35 @@ describe('timetable scheduling options', () => {
     expect(result[0].profiles?.full_name).toBe('Teacher Tagged');
     expect(get).toHaveBeenCalledWith('/timetables/options/teachers', { params: { limit: 100 } });
   });
+
+  it('sends normalized server search through every bounded teacher page', async () => {
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({
+      id: `staff-${String(index + 1).padStart(3, '0')}`,
+      profiles: { full_name: `Zulu Teacher ${index + 1}` },
+    }));
+    get
+      .mockResolvedValueOnce({
+        data: {
+          data: firstPage,
+          meta: { total: 101, limit: 100, hasMore: true, nextCursor: 'staff-100' },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'staff-101', profiles: { full_name: 'Zulu Teacher Tagged' } }],
+          meta: { total: 101, limit: 100, hasMore: false, nextCursor: null },
+        },
+      });
+
+    const result = await fetchTimetableOptionTeachers('  Zulu Teacher  ');
+
+    expect(result).toHaveLength(101);
+    expect(result.some((teacher) => teacher.id === 'staff-101')).toBe(true);
+    expect(get).toHaveBeenNthCalledWith(1, '/timetables/options/teachers', {
+      params: { limit: 100, search: 'Zulu Teacher' },
+    });
+    expect(get).toHaveBeenNthCalledWith(2, '/timetables/options/teachers', {
+      params: { limit: 100, search: 'Zulu Teacher', after: 'staff-100' },
+    });
+  });
 });

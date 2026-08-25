@@ -20,7 +20,17 @@ export interface DeanStats { departments: number; lecturers: number; students: n
 
 export async function fetchDeanStats(_tenantId: string): Promise<DeanStats> { const response = await backendApi.get('/university/dean/stats'); return response.data; }
 export async function fetchDeanDepartments(_tenantId: string): Promise<Department[]> { const response = await backendApi.get('/university/dean/departments'); return response.data; }
-export async function fetchDeanCourseSections(_tenantId: string): Promise<CourseSection[]> { const response = await backendApi.get('/university/dean/sections'); return response.data; }
+export interface DeanCourseSectionPage {
+  items: CourseSection[];
+  total: number;
+  period: null | {
+    academicYearId: string;
+    academicYearName: string;
+    semesterName: string;
+    semesterNumber: number;
+  };
+}
+export async function fetchDeanCourseSections(_tenantId: string): Promise<DeanCourseSectionPage> { const response = await backendApi.get('/university/dean/sections'); return response.data; }
 
 // ============================================================================
 // LECTURER DASHBOARD API
@@ -35,7 +45,7 @@ export async function fetchLecturerCourses(_tenantId: string, _userId: string): 
 // REGISTRAR DASHBOARD API
 // ============================================================================
 
-export interface RegistrarStats { totalStudents: number; activeEnrollments: number; pendingApplications: number; transcriptRequests: number; }
+export interface RegistrarStats { totalStudents: number; activeEnrollments: number; pendingApplications: number | null; transcriptRequests: number; }
 
 export async function fetchRegistrarStats(_tenantId: string): Promise<RegistrarStats> { const response = await backendApi.get('/university/registrar/stats'); return response.data; }
 export async function fetchRecentStudents(_tenantId: string): Promise<Student[]> { const response = await backendApi.get('/university/registrar/students'); return response.data; }
@@ -45,12 +55,26 @@ export async function fetchTranscriptRequests(_tenantId: string): Promise<Transc
 // DVC DASHBOARD API
 // ============================================================================
 
-export interface DVCStats { faculties: number; departments: number; researchProjects: number; thesisSubmissions: number; }
+export interface DVCStats { faculties: number; departments: number; researchProjects: number; thesisSubmissions: number; pendingResearch: number; pendingTheses: number; }
+export interface DVCPendingItem {
+  id: string;
+  title: string;
+  status: string;
+  students?: { first_name: string; last_name: string } | null;
+}
+export interface DVCPendingPage {
+  items: DVCPendingItem[];
+  meta: { page: number; limit: number; total: number; hasMore: boolean };
+}
 
 export async function fetchDVCStats(_tenantId: string): Promise<DVCStats> { const response = await backendApi.get('/university/dvc/stats'); return response.data; }
 export async function fetchDVCFaculties(_tenantId: string): Promise<(Faculty & { university_departments?: Department[] })[]> { const response = await backendApi.get('/university/dvc/faculties'); return response.data; }
 export async function fetchResearchProjects(_tenantId: string): Promise<ResearchProject[]> { const response = await backendApi.get('/university/research'); return response.data; }
 export async function fetchThesisSubmissions(_tenantId: string): Promise<ThesisSubmission[]> { const response = await backendApi.get('/university/dvc/thesis'); return response.data; }
+export async function fetchDVCPending(kind: 'research' | 'thesis', page: number): Promise<DVCPendingPage> {
+  const response = await backendApi.get<DVCPendingPage>(`/university/dvc/pending/${kind}`, { params: { page, limit: 25 } });
+  return response.data;
+}
 
 // ============================================================================
 // DEPARTMENT CHAIR DASHBOARD API

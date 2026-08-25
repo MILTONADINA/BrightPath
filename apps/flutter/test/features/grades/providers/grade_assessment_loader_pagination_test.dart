@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/api/snapshot_materialization_limit.dart';
 import 'package:brightpath/features/grades/providers/grade_assessment_loader.dart';
 
 import '../../../helpers/fake_secure_storage.dart';
@@ -78,12 +79,32 @@ void main() {
   test('loads class assessments beyond the first 100 rows', () async {
     final api = _PagedAssessmentApi();
 
-    final assessments = await loadGradeAssessmentsForClass(api, 'class-1');
+    final assessments = await loadGradeAssessmentsForClass(
+      api,
+      'class-1',
+      maxRows: 101,
+    );
 
     expect(assessments, hasLength(101));
     expect(assessments.last.id, 'assessment-100');
     expect(api.queries.map((query) => query?['page']), [1, 2]);
     expect(api.queries.every((query) => query?['limit'] == 100), isTrue);
+  });
+
+  test('assessment catalog fails when the next page crosses its ceiling',
+      () async {
+    await expectLater(
+      loadGradeAssessmentsForClass(
+        _PagedAssessmentApi(),
+        'class-1',
+        maxRows: 100,
+      ),
+      throwsA(
+        isA<SnapshotMaterializationLimitExceeded>()
+            .having((error) => error.maxRows, 'maxRows', 100)
+            .having((error) => error.attemptedRows, 'attemptedRows', 101),
+      ),
+    );
   });
 
   test('production loader rejects a malformed list envelope', () async {

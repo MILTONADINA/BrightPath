@@ -143,21 +143,12 @@ FRONTEND_URL=http://localhost:5173
 | `/attendance/records` | GET | List attendance | Yes |
 | `/attendance/stats/*` | GET | Attendance statistics | Yes |
 
-### GraphQL Endpoint
+### API contract
 
-Available at `/graphql` for complex queries:
-
-```graphql
-query GetStudentGrades {
-  student(id: "uuid") {
-    name
-    grades {
-      course
-      score
-    }
-  }
-}
-```
+The NestJS REST API and its generated OpenAPI document are the canonical
+contract. Do not add an auxiliary server that calls Supabase business tables
+directly; new application flows belong in validated NestJS DTOs/controllers and
+must be reflected in `backend/openapi.json`.
 
 ## Role-Based Access Control
 
@@ -328,4 +319,3 @@ npm run start:prod
 1. Verify `DATABASE_URL` is correct
 2. Check Supabase project is active
 3. Run health check: `GET /health/db`
-

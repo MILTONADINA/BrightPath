@@ -57,11 +57,10 @@ function lifecycleHarness(options: {
         },
       };
     },
-    rpc(fn: string, args: Record<string, unknown>) {
-      assertEquals(fn, "apply_stripe_financial_effect");
+    applyFinancialEffect(args: Record<string, unknown>) {
       state.rpcCalls.push(structuredClone(args));
       if (options.rpcError) {
-        return Promise.resolve({ data: null, error: options.rpcError });
+        return Promise.reject(new Error(options.rpcError.message));
       }
 
       const priorRefunded = state.refunded;
@@ -69,16 +68,16 @@ function lifecycleHarness(options: {
         (sum, value) => sum + value,
         0,
       );
-      if (args.p_refunded_amount !== null) {
-        state.refunded = Number(args.p_refunded_amount);
+      if (args.refunded_amount !== null) {
+        state.refunded = Number(args.refunded_amount);
       }
-      if (args.p_effect_type === "refund_failure") {
-        state.failedRefunds.add(String(args.p_effect_id));
+      if (args.effect_type === "refund_failure") {
+        state.failedRefunds.add(String(args.effect_id));
       }
-      if (args.p_effect_type === "dispute") {
+      if (args.effect_type === "dispute") {
         state.disputes.set(
-          String(args.p_effect_id),
-          Number(args.p_dispute_amount),
+          String(args.effect_id),
+          Number(args.dispute_amount),
         );
       }
       const disputed = [...state.disputes.values()].reduce(
@@ -101,18 +100,15 @@ function lifecycleHarness(options: {
         : "completed";
 
       return Promise.resolve({
-        data: {
-          outcome: delta === 0 ? "unchanged" : "applied",
-          payment_status: state.payment.status,
-          invoice_status: state.invoiceStatus,
-          original_amount: "137.00",
-          refunded_amount: state.refunded.toFixed(2),
-          disputed_amount: disputed.toFixed(2),
-          effective_reversal: nextEffective.toFixed(2),
-          payment_amount: (137 - nextEffective).toFixed(2),
-          invoice_amount_paid: state.invoicePaid.toFixed(2),
-        },
-        error: null,
+        outcome: delta === 0 ? "unchanged" : "applied",
+        payment_status: state.payment.status,
+        invoice_status: state.invoiceStatus,
+        original_amount: "137.00",
+        refunded_amount: state.refunded.toFixed(2),
+        disputed_amount: disputed.toFixed(2),
+        effective_reversal: nextEffective.toFixed(2),
+        payment_amount: (137 - nextEffective).toFixed(2),
+        invoice_amount_paid: state.invoicePaid.toFixed(2),
       });
     },
   };
@@ -184,9 +180,9 @@ Deno.test("charge.refund.updated failed restores only the failed KES amount", as
   assertEquals(fake.state.payment.status, "completed");
   assertEquals(fake.state.failedRefunds.size, 1);
   assertEquals(fake.state.rpcCalls.length, 1);
-  assertEquals(fake.state.rpcCalls[0].p_refunded_amount, "23.00");
-  assertEquals(fake.state.rpcCalls[0].p_effect_id, "re_failed_tag_114");
-  assertEquals(fake.state.rpcCalls[0].p_failure_reason, "declined");
+  assertEquals(fake.state.rpcCalls[0].refunded_amount, "23.00");
+  assertEquals(fake.state.rpcCalls[0].effect_id, "re_failed_tag_114");
+  assertEquals(fake.state.rpcCalls[0].failure_reason, "declined");
   assertEquals(fake.state.paymentAmountWrites, 1);
   assertEquals(fake.state.invoiceAmountWrites, 1);
 
@@ -307,7 +303,7 @@ Deno.test("non-failed refund updates and unrelated events are untouched", async 
   assertEquals(fake.state.invoicePaid, 431);
 });
 
-Deno.test("a resolved lifecycle RPC error is thrown for provider retry", async () => {
+Deno.test("a rejected lifecycle relay is thrown for provider retry", async () => {
   const fake = lifecycleHarness({
     rpcError: { message: "invoice-tag-431 unavailable" },
   });
@@ -328,7 +324,7 @@ Deno.test("a resolved lifecycle RPC error is thrown for provider retry", async (
         },
       }),
     Error,
-    "atomic Stripe financial effect failed",
+    "invoice-tag-431 unavailable",
   );
   assertEquals(fake.state.invoicePaid, 431);
   assertEquals(fake.state.paymentAmountWrites, 0);
@@ -365,21 +361,18 @@ Deno.test("subscription disputes use the exact captured USD Decimal", async () =
         },
       };
     },
-    rpc(_fn: string, args: Record<string, unknown>) {
+    applyFinancialEffect(args: Record<string, unknown>) {
       rpcCalls.push(args);
       return Promise.resolve({
-        data: {
-          outcome: "applied",
-          payment_status: "completed",
-          invoice_status: "partial",
-          original_amount: "500.00",
-          refunded_amount: "100.00",
-          disputed_amount: "50.00",
-          effective_reversal: "150.00",
-          payment_amount: "350.00",
-          invoice_amount_paid: null,
-        },
-        error: null,
+        outcome: "applied",
+        payment_status: "completed",
+        invoice_status: "partial",
+        original_amount: "500.00",
+        refunded_amount: "100.00",
+        disputed_amount: "50.00",
+        effective_reversal: "150.00",
+        payment_amount: "350.00",
+        invoice_amount_paid: null,
       });
     },
   };
@@ -418,10 +411,10 @@ Deno.test("subscription disputes use the exact captured USD Decimal", async () =
   );
   assertEquals(chargeReads, 1);
   assertEquals(rpcCalls.length, 1);
-  assertEquals(rpcCalls[0].p_payment_domain, "subscription");
-  assertEquals(rpcCalls[0].p_original_amount, "500.00");
-  assertEquals(rpcCalls[0].p_dispute_amount, "50.00");
-  assertEquals(rpcCalls[0].p_refunded_amount, null);
+  assertEquals(rpcCalls[0].payment_domain, "subscription");
+  assertEquals(rpcCalls[0].original_amount, "500.00");
+  assertEquals(rpcCalls[0].dispute_amount, "50.00");
+  assertEquals(rpcCalls[0].refunded_amount, null);
 });
 
 Deno.test("a provider currency mismatch fails before either ledger moves", async () => {
@@ -471,9 +464,9 @@ Deno.test("an unmapped financial event throws instead of being acknowledged", as
         },
       };
     },
-    rpc() {
+    applyFinancialEffect() {
       rpcCalls += 1;
-      return Promise.resolve({ data: null, error: null });
+      return Promise.resolve(null);
     },
   };
   const gateway: StripeLifecycleGateway = {

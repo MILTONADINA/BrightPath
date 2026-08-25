@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLE_HIERARCHY } from '../auth/app-roles';
+import { tenantLocalDateInstantRange } from '../common/tenant-timezone.util';
 
 /**
  * Comma-separated value -> Prisma string filter. `pending,processing` becomes
@@ -16,22 +17,31 @@ export function csv(value: string): string | Prisma.StringFilter {
  * inclusive (gte/lte). Returns undefined when neither bound is supplied so the
  * caller can leave created_at off the where clause entirely.
  */
-export function buildCreatedAtRange(
+export async function buildCreatedAtRange(
+  prisma: PrismaService,
+  tenantId: string,
   startDate?: string,
   endDate?: string,
-): Prisma.DateTimeFilter | undefined {
+): Promise<Prisma.DateTimeFilter | undefined> {
   const range: Prisma.DateTimeFilter = {};
-  if (startDate) range.gte = new Date(startDate);
-  if (endDate) {
-    // created_at is @db.Timestamptz. A date-only ?end_date (e.g. "2026-03-31")
-    // parses to UTC midnight; without extending to end-of-day, every payment
-    // made on the final selected day is dropped (created_at > 00:00:00). Mirror
-    // finance-reports.controller and cover the whole UTC day.
-    const lte = new Date(endDate);
-    if (!endDate.includes('T')) lte.setUTCHours(23, 59, 59, 999);
-    range.lte = lte;
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/;
+  if (startDate) {
+    range.gte = dateOnly.test(startDate)
+      ? (await tenantLocalDateInstantRange(prisma, tenantId, startDate)).gte
+      : new Date(startDate);
   }
-  return range.gte || range.lte ? range : undefined;
+  if (endDate) {
+    if (dateOnly.test(endDate)) {
+      range.lt = (
+        await tenantLocalDateInstantRange(prisma, tenantId, undefined, endDate)
+      ).lt;
+    } else {
+      // A qualified date-time already names an exact instant. Preserve it;
+      // tenant calendar conversion applies only to calendar-day inputs.
+      range.lte = new Date(endDate);
+    }
+  }
+  return range.gte || range.lt || range.lte ? range : undefined;
 }
 
 /**

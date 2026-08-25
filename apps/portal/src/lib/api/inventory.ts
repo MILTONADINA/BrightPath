@@ -40,17 +40,43 @@ export interface NewInventoryItem {
   reorder_level?: number;
 }
 
+export interface InventoryPage {
+  data: InventoryItem[];
+  meta: { page: number; limit: number; total: number; hasMore: boolean };
+}
+
+export interface InventoryListQuery {
+  page?: number;
+  limit?: number;
+  search?: string;
+}
+
 // ============================================================================
 // INVENTORY ITEMS
 // ============================================================================
 
-export async function fetchInventoryItems(_tenantId?: string): Promise<InventoryItem[]> {
+export async function fetchInventoryItems(query: InventoryListQuery = {}): Promise<InventoryPage> {
   // INV-TRUTH-001: AssetInventoryController now wires this route; a rejected
   // read is an outage, not evidence that the tenant owns no inventory.
-  const { data } = await backendApi.get<InventoryItem[] | { data: InventoryItem[] }>(
-    '/assets/inventory',
-  );
-  return Array.isArray(data) ? data : (data?.data ?? []);
+  // INV-TRUTH-004: the authoritative route is a stable max-100 page. Preserve
+  // its completeness metadata so older stock can be reached instead of making
+  // a capped newest slice look like the complete inventory register.
+  const params = {
+    page: query.page ?? 1,
+    limit: query.limit ?? 50,
+    ...(query.search?.trim() ? { search: query.search.trim() } : {}),
+  };
+  const { data } = await backendApi.get<InventoryPage>('/assets/inventory', { params });
+  if (
+    !Array.isArray(data?.data) ||
+    typeof data.meta?.page !== 'number' ||
+    typeof data.meta?.limit !== 'number' ||
+    typeof data.meta?.total !== 'number' ||
+    typeof data.meta?.hasMore !== 'boolean'
+  ) {
+    throw new Error('Inventory page contract is unavailable');
+  }
+  return data;
 }
 
 export async function createInventoryItem(

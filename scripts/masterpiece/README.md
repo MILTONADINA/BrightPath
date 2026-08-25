@@ -149,7 +149,91 @@ must be clean; their versions, identities, hashes, known-open state, and atomic
 transitions are validated independently. Any other tracked-file change makes
 the reconciliation stale.
 
+### Immutable reconciliation roll-forward
+
+The schema-v2 R122 reconciliation is historical evidence for its original
+commit. Never edit its `source`, receipts, or logs after a later repair. When a
+repair commit changes any non-control audit input, create a new versioned
+roll-forward wrapper. The command validates the v2 receipt in a temporary
+detached worktree at its original commit, proves that commit is an ancestor of
+the current clean source, and derives the complete non-control changed-path
+manifest.
+
+First derive the immutable R122 source anomaly contract and the exact takeover
+candidate inventory. The correction is accepted only because all 52 receipts
+uniformly declare the same source and the declared Git commit deterministically
+derives a different manifest; it never edits or excuses the old evidence:
+
+    python3 scripts/masterpiece/control_plane.py create-origin-correction \
+      --reconciliation /absolute/evidence/r122-reconciliation.json \
+      --root "$PWD" \
+      --output /absolute/evidence/r122-origin-correction.json
+
+    python3 scripts/masterpiece/control_plane.py create-candidate-inventory \
+      --r123-candidates /absolute/archive/r123-candidate-index.json \
+      --clause-recovery /absolute/archive/clause-workflow-recovery.json \
+      --output /absolute/evidence/r123-r124-candidates.json
+
+    python3 scripts/masterpiece/control_plane.py validate-origin-correction \
+      --correction /absolute/evidence/r122-origin-correction.json \
+      --reconciliation /absolute/evidence/r122-reconciliation.json \
+      --root "$PWD"
+
+    python3 scripts/masterpiece/control_plane.py validate-candidate-inventory \
+      /absolute/evidence/r123-r124-candidates.json
+
+The external findings file is strict schema version 2. It has `complete: true`,
+an absolute `{path, sha256}` `candidate_inventory` binding, the exact generated
+`candidates` array (including source and original candidate identities), and
+exactly one entry in `dispositions` for every candidate. Each disposition binds
+`candidate_id`, `finding_sha256`, `spec_clause`, `disposition`, `rationale`, and
+`changed_paths`, and `owner_actions`; only resolved `FIXED`,
+`FIXED_NOT_LIVE`, and `REFUTED` dispositions are accepted. `FIXED_NOT_LIVE`
+requires both repository changes and a non-empty external owner action.
+The union of paths cited by `FIXED` dispositions must equal the derived changed
+manifest. The file also carries `candidates_sha256` and
+`dispositions_sha256`, computed with the control plane's canonical JSON hash.
+
+Use the same verification-plan shape used by the frozen anchor. The transition
+runs every central command and every real fail→restore-pass power mutation
+under the detector/finalizer lock namespace, then atomically publishes a new
+evidence directory with context-bound logs, copied artifacts, findings, and
+plan. Both the evidence directory and wrapper output must be new paths:
+
+    python3 scripts/masterpiece/control_plane.py roll-forward-reconciliation \
+      --root "$PWD" \
+      --reconciliation /absolute/evidence/r122-reconciliation.json \
+      --findings /absolute/evidence/r123-finding-dispositions.json \
+      --verification-plan /absolute/evidence/r123-transition-plan.json \
+      --evidence-dir /absolute/evidence/r123-transition-evidence \
+      --lock-dir /absolute/rounds/.run-round.lock \
+      --output /absolute/evidence/r123-reconciliation-roll-forward.json \
+      --origin-correction /absolute/evidence/r122-origin-correction.json
+
+Validate it independently, then pass the wrapper anywhere that already accepts
+`--reconciliation` (`activate-anchor`, `qualify`, and `advance-round`):
+
+    python3 scripts/masterpiece/control_plane.py validate-reconciliation \
+      --root "$PWD" \
+      --reconciliation /absolute/evidence/r123-reconciliation-roll-forward.json
+
+To append another repair transition, use the preceding wrapper as
+`--reconciliation` and publish a new wrapper/evidence path. Validation always
+replays the immutable v2 origin and the complete chain. A gap, fork, stale
+endpoint or changed-path manifest, missing/duplicated disposition, copied log,
+green-only mutation, or later non-control commit fails closed. Later commits
+that change only `state.json` and/or `audited_files.json` remain valid.
+
 ## Frozen-anchor and exact-repeat sequence
+
+0. Normalize an unsupported/legacy plan through the supported atomic state
+   transition. For the current R123→R124 boundary this consumes the already
+   declared R124 plan without hand-editing `state.json`:
+
+       python3 scripts/masterpiece/control_plane.py prepare-fresh \
+         --state scripts/masterpiece/state.json --round 124
+
+   Commit this control transition before generating a clean-source partition.
 
 1. Generate the first clean-source matrix from every declared manifest angle.
    Each angle retains its own brief and independently resolved scope, then is
@@ -160,7 +244,12 @@ the reconciliation stale.
    An explicitly reachable ignored generated runtime file is hashed into the
    source manifest too, so regeneration or disappearance invalidates the matrix.
    Missing/untracked inputs, empty patterns/surfaces, or an empty review diff
-   fail closed. This plan is explicitly pre-anchor and cannot qualify:
+   fail closed. This plan is explicitly pre-anchor and cannot advance the
+   repeat streak. The runner keeps `qualification.eligible: false` for this
+   fresh dispatch while deriving separate anchor-readiness fields; only a
+   complete, clean, writer-free bounded fresh run records
+   `anchor_eligible: true`, `anchor_preconditions_met: true`, and empty
+   `anchor_reasons`:
 
        python3 scripts/masterpiece/control_plane.py create-partition \
          --root "$PWD" \
@@ -171,6 +260,7 @@ the reconciliation stale.
          --output /external/bounded-partition.json
 
        MASTERPIECE_MATRIX_MANIFEST=/external/bounded-partition.json \
+         MASTERPIECE_ROUNDS_DIR=/external/bootstrap-rounds \
          MASTERPIECE_MAX_PARALLEL=4 \
          MASTERPIECE_ACTIVE_WRITERS=0 bash scripts/masterpiece/run-round.sh
 
@@ -187,7 +277,9 @@ the reconciliation stale.
    the ledger's provenance, but its HEAD binding is intentionally stale after
    the ledger commit and must never be reused as the anchor dispatch.
 
-2. Freeze the complete bounded task matrix, round-number-independent common
+2. Freeze the complete, anchor-ready but repeat-ineligible **zero-finding
+   fresh-sweep** task matrix,
+   round-number-independent common
    prompt, immutable audit-input fingerprint, and committed verification plan.
    The audit-input fingerprint excludes only the two atomic control outputs
    named above, so the required state publication cannot disguise any code,
@@ -201,8 +293,16 @@ the reconciliation stale.
          --verification-plan /external/verification-plan.json \
          --output /absolute/frozen-anchor.json
 
-   The verification plan has exact `central`, `power`, and `artifacts` arrays.
-   Each central entry supplies a safe `id` and argv array. Each power mutation
+   Freeze rejects a fresh dispatch that claims repeat eligibility or whose
+   derived anchor-readiness receipt is stale, false, or carries any reason.
+   It writes `/absolute/frozen-anchor.json.evidence/` with durable copies of
+   `_dispatch.json`, `_common.txt`, and every zero task artifact; deleting or
+   changing any copy invalidates the anchor. The verification plan has exact
+   `central`, `power`, and `artifacts` arrays. Its central array is policy-fixed,
+   in order, to `docker info`, canonical backend `run`, immediate canonical
+   backend `check`, and `env CI=1 SEMGREP_REQUIRED=1 bash
+   scripts/ci-local-gates.sh`. It must require both
+   `.git/brightpath-verification/backend.json` and `backend.log`. Each power mutation
    supplies `id`, repository-relative `target`, current `target_sha256`, one
    exact `old` substring, its `new` mutant, and the real gate argv. The
    finalizer itself applies that mutation, requires the gate to fail, restores
@@ -210,13 +310,15 @@ the reconciliation stale.
    merely hard-coded nonzero cannot qualify. Artifact entries are
    repository-relative paths and must be non-empty after central verification.
 
-3. With `known_open` empty and the R122 reducer receipt still valid, atomically
-   activate the anchor. This does not increment a round or a zero streak:
+3. With `known_open` empty and the immutable R122 receipt plus every required
+   roll-forward transition valid, atomically activate the anchor. This does not
+   increment a zero streak. It consumes the planned fresh round atomically
+   (R124 here), so it cannot rewind activation to R123:
 
        python3 scripts/masterpiece/control_plane.py activate-anchor \
          --state scripts/masterpiece/state.json \
          --anchor /absolute/frozen-anchor.json \
-         --reconciliation /absolute/external/evidence/r122-reconciliation.json \
+         --reconciliation /absolute/external/evidence/current-reconciliation-wrapper.json \
          --root "$PWD"
 
 4. Commit the explicit state/anchor transition so the audited tree is clean,
@@ -225,34 +327,36 @@ the reconciliation stale.
    digests separately, and records the same frozen `question_fingerprint`
    regardless of round number:
 
-       MASTERPIECE_ACTIVE_WRITERS=0 bash scripts/masterpiece/run-round.sh
+       MASTERPIECE_ROUNDS_DIR=/external/repeat-rounds \
+         MASTERPIECE_ACTIVE_WRITERS=0 bash scripts/masterpiece/run-round.sh
 
 5. Finalize under a new exclusive lock. The command revalidates the zero
-   dispatch and R122 receipts, runs the anchor's central checks and at least two
+   dispatch, immutable R122 origin, and every roll-forward transition; runs the
+   anchor's central checks and at least two
    fail-detecting mutations per power cluster, hashes their logs and required
    non-empty artifacts, and proves the source clean and identical before/after:
 
        python3 scripts/masterpiece/control_plane.py qualify \
-         --root "$PWD" --round-dir /external/rounds/r123 \
+         --root "$PWD" --round-dir /external/repeat-rounds/r124 \
          --anchor /absolute/frozen-anchor.json \
-         --reconciliation /absolute/external/evidence/r122-reconciliation.json \
+         --reconciliation /absolute/external/evidence/current-reconciliation-wrapper.json \
          --state scripts/masterpiece/state.json \
-         --lock-dir /external/rounds/.run-round.lock
+         --lock-dir /external/repeat-rounds/.run-round.lock
 
        python3 scripts/masterpiece/control_plane.py validate-qualification \
-         --root "$PWD" --round-dir /external/rounds/r123 \
+         --root "$PWD" --round-dir /external/repeat-rounds/r124 \
          --anchor /absolute/frozen-anchor.json \
-         --reconciliation /absolute/external/evidence/r122-reconciliation.json \
+         --reconciliation /absolute/external/evidence/current-reconciliation-wrapper.json \
          --state scripts/masterpiece/state.json
 
 6. Publish the next round atomically under the same global lock namespace:
 
        python3 scripts/masterpiece/control_plane.py advance-round \
          --state scripts/masterpiece/state.json --root "$PWD" \
-         --round-dir /external/rounds/r123 \
+         --round-dir /external/repeat-rounds/r124 \
          --anchor /absolute/frozen-anchor.json \
-         --reconciliation /absolute/external/evidence/r122-reconciliation.json \
-         --lock-dir /external/rounds/.run-round.lock
+         --reconciliation /absolute/external/evidence/current-reconciliation-wrapper.json \
+         --lock-dir /external/repeat-rounds/.run-round.lock
 
 Repeat steps 4–6 once more after committing the state transition. The second
 qualification counts only if its round is consecutive and its frozen question
@@ -260,3 +364,15 @@ fingerprint and immutable audit-input fingerprint are byte-identical. A changed
 prompt, task path, brief, pinned ref, substantive source input, matrix identity,
 dispatch, log, artifact, lane receipt, open owner item, or held lock fails
 closed. No command above deploys, applies, commits, or invents R122 completion.
+
+After the R125 qualification is advanced and its atomic state change is
+committed, replay all historical evidence before claiming convergence:
+
+    python3 scripts/masterpiece/control_plane.py validate-masterpiece \
+      --state scripts/masterpiece/state.json --root "$PWD"
+
+Qualification-v3 logs carry a fresh command-context/role prefix and required
+artifacts are copied into each round's `_qualification-evidence/` directory.
+Advancement of R125 replays R124's logs, copies, task zero, anchor, and
+reconciliation; final validation replays both again and derives the exact
+two-round streak and COMPLETE plan from them.

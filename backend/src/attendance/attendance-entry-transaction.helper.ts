@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { toTimeOfDay } from '../common/time-of-day.helper';
+import { advanceAttendanceRecordVersions } from './attendance-record-version.helper';
 
 /** Upsert a complete entry batch on the caller-owned transaction client. */
 export async function upsertAttendanceEntriesInTransaction(
@@ -81,6 +82,7 @@ export async function upsertAttendanceEntriesInTransaction(
       }),
     ),
   );
+  await advanceAttendanceRecordVersions(tx, recordIds, tenantId);
   return tx.attendance_entries.findMany({
     where: {
       attendance_record_id: { in: recordIds },

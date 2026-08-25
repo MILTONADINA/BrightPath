@@ -23,6 +23,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
 
   const mockPrisma = {
     organizations: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     courses: { findFirst: jest.fn() },
     subjects: { findFirst: jest.fn() },
     classes: { findFirst: jest.fn() },
@@ -49,6 +50,9 @@ describe('CourseMaterialsService FK tenant guards', () => {
       ],
     }).compile();
     service = module.get(CourseMaterialsService);
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: 'org-1' },
+    ]);
     mockPrisma.organizations.findFirst.mockResolvedValue({ id: 'org-1' });
   });
 
@@ -87,7 +91,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
 
     expect(mockPrisma.classes.findFirst).toHaveBeenCalledWith({
       where: { id: CLASS, tenant_id: 'tenant-1' },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
     expect(mockPrisma.course_materials.create).not.toHaveBeenCalled();
   });
@@ -95,7 +99,10 @@ describe('CourseMaterialsService FK tenant guards', () => {
   it('checks every supplied FK in-tenant before persisting the material', async () => {
     mockPrisma.courses.findFirst.mockResolvedValue({ id: COURSE });
     mockPrisma.subjects.findFirst.mockResolvedValue({ id: SUBJECT });
-    mockPrisma.classes.findFirst.mockResolvedValue({ id: CLASS });
+    mockPrisma.classes.findFirst.mockResolvedValue({
+      id: CLASS,
+      organization_id: 'org-1',
+    });
     mockPrisma.course_materials.create.mockResolvedValue({ id: 'mat-1' });
 
     await expect(
@@ -114,13 +121,16 @@ describe('CourseMaterialsService FK tenant guards', () => {
     for (const [model, id] of [
       [mockPrisma.courses, COURSE],
       [mockPrisma.subjects, SUBJECT],
-      [mockPrisma.classes, CLASS],
     ] as const) {
       expect(model.findFirst).toHaveBeenCalledWith({
         where: { id, tenant_id: 'tenant-1' },
         select: { id: true },
       });
     }
+    expect(mockPrisma.classes.findFirst).toHaveBeenCalledWith({
+      where: { id: CLASS, tenant_id: 'tenant-1' },
+      select: { id: true, organization_id: true },
+    });
     expect(mockPrisma.course_materials.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         tenant_id: 'tenant-1',
@@ -142,6 +152,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
       storageRemove.mockClear();
       mockPrisma.course_materials.findFirst.mockResolvedValue({
         id: 'mat-1',
+        organization_id: 'org-1',
         uploaded_by: 'user-1',
         file_url:
           'https://example.supabase.co/storage/v1/object/public/uploads/tenant-1/mat-1.pdf',
@@ -166,6 +177,7 @@ describe('CourseMaterialsService FK tenant guards', () => {
       });
       mockPrisma.course_materials.findFirst.mockResolvedValue({
         id: 'mat-1',
+        organization_id: 'org-1',
         uploaded_by: 'user-1',
         file_url:
           'https://example.supabase.co/storage/v1/object/public/uploads/tenant-1/mat-1.pdf',

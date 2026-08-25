@@ -74,6 +74,50 @@ describe('FinancePaymentsExtraService', () => {
     expect(res).toEqual([{ id: 'r1' }]);
   });
 
+  it('binds parent receipts to the guarded student and matching invoice relationship', async () => {
+    prisma.payments.findMany.mockResolvedValueOnce([{ id: 'r-parent' }]);
+
+    const res = await service.findReceiptsByStudentInvoice(
+      U,
+      'student-guarded',
+      'invoice-1',
+      { organizationIds: ['org-1'], tenantWide: false },
+    );
+
+    expect(prisma.payments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: T,
+          student_id: 'student-guarded',
+          invoice_id: 'invoice-1',
+          AND: [
+            {
+              OR: [
+                { organization_id: { in: ['org-1'] } },
+                {
+                  organization_id: null,
+                  students: {
+                    is: { organization_id: { in: ['org-1'] } },
+                  },
+                },
+              ],
+            },
+          ],
+          status: 'completed',
+          deleted_at: null,
+          invoices: {
+            is: {
+              tenant_id: T,
+              student_id: 'student-guarded',
+              deleted_at: null,
+            },
+          },
+        }),
+      }),
+    );
+    expect(res).toEqual([{ id: 'r-parent' }]);
+  });
+
   it('findUnreconciledInvoices filters by some non-completed payment', async () => {
     await service.findUnreconciledInvoices(U);
     expect(prisma.invoices.findMany.mock.calls.at(-1)[0].where).toMatchObject({
@@ -165,6 +209,9 @@ describe('FinancePaymentsExtraService', () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     expect(await service.findDuplicate(U, 'TXN-1')).toBeNull();
     expect(await service.findReceiptsByInvoice(U, 'inv-1')).toEqual([]);
+    expect(
+      await service.findReceiptsByStudentInvoice(U, 'student-1', 'inv-1'),
+    ).toEqual([]);
     expect(await service.findUnreconciledInvoices(U)).toEqual([]);
   });
 });

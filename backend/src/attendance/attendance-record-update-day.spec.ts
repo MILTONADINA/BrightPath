@@ -22,6 +22,7 @@ describe('assertAttendanceRecordUpdatable — tenant-calendar day guard', () => 
     attendance_records: { findFirst: jest.fn() },
     tenants: { findUnique: jest.fn() },
     classes: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     staff: { findFirst: jest.fn() },
     class_sections: { findMany: jest.fn() },
     class_subjects: { findFirst: jest.fn() },
@@ -37,6 +38,13 @@ describe('assertAttendanceRecordUpdatable — tenant-calendar day guard', () => 
       class_id: 'class-1',
     });
     prisma.tenants.findUnique.mockResolvedValue({ timezone: 'Africa/Nairobi' });
+    prisma.classes.findFirst.mockResolvedValue({
+      class_teacher_id: null,
+      organization_id: null,
+    });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
   });
 
   afterEach(() => {

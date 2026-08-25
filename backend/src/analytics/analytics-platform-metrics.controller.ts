@@ -3,6 +3,7 @@ import {
   Get,
   ParseUUIDPipe,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -13,7 +14,7 @@ import {
 } from '@nestjs/swagger';
 import { CurrentUser } from '../auth/current-user.decorator';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { StatsService } from './stats.service';
 
@@ -48,11 +49,20 @@ export class AnalyticsPlatformMetricsController {
   @ApiOperation({ summary: 'Get network analytics' })
   @ApiResponse({ status: 200, description: 'Success' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @Roles(UserRole.PLATFORM_ADMIN, UserRole.OWNER, UserRole.SCHOOL_OWNER)
+  @Roles(
+    UserRole.PLATFORM_ADMIN,
+    UserRole.OWNER,
+    UserRole.SCHOOL_OWNER,
+    UserRole.ORG_ADMIN,
+  )
   getNetworkAnalytics(
     @CurrentUser() user: { sub: string },
     @Query('organizationId', ParseUUIDPipe) organizationId: string,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.statsService.getNetworkAnalytics(user.sub, organizationId);
+    return this.statsService.getNetworkAnalytics(user.sub, organizationId, {
+      tenantId: req.user.tenant_id,
+      authorizedRoleRows: req.authorizedRoleRows ?? [],
+    });
   }
 }

@@ -23,6 +23,8 @@ export interface SelectContextValue {
   value: string;
   onValueChange: (value: string) => void;
   registerItem: (item: SelectItemDef) => void;
+  unregisterItem: (value: string) => void;
+  replaceItems: (items: SelectItemDef[]) => void;
   items: SelectItemDef[];
   placeholder: string;
   inputId?: string;
@@ -39,6 +41,8 @@ export const SelectContext = React.createContext<SelectContextValue>({
   value: "",
   onValueChange: () => {},
   registerItem: () => {},
+  unregisterItem: () => {},
+  replaceItems: () => {},
   items: [],
   placeholder: "",
   setPlaceholder: () => {},
@@ -101,11 +105,28 @@ export const Select = ({
     });
   }, []);
 
+  const unregisterItem = React.useCallback((itemValue: string) => {
+    setItems((prev) => prev.filter((item) => item.value !== itemValue));
+  }, []);
+
+  const replaceItems = React.useCallback((next: SelectItemDef[]) => {
+    setItems((prev) => {
+      const unchanged = prev.length === next.length && prev.every((item, index) =>
+        item.value === next[index]?.value &&
+        item.label === next[index]?.label &&
+        item.disabled === next[index]?.disabled,
+      );
+      return unchanged ? prev : next;
+    });
+  }, []);
+
   const contextValue = React.useMemo<SelectContextValue>(
     () => ({
       value: currentValue,
       onValueChange: handleChange,
       registerItem,
+      unregisterItem,
+      replaceItems,
       items,
       placeholder,
       inputId,
@@ -116,7 +137,7 @@ export const Select = ({
       setLabelId: (id: string) => setLabelId(id),
       setAriaLabel: (l: string) => setAriaLabel(l),
     }),
-    [currentValue, handleChange, registerItem, items, placeholder, inputId, labelId, ariaLabel],
+    [currentValue, handleChange, registerItem, unregisterItem, replaceItems, items, placeholder, inputId, labelId, ariaLabel],
   );
 
   return (

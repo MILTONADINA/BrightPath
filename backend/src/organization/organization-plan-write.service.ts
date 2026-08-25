@@ -47,14 +47,14 @@ export class OrganizationPlanWriteService {
    *    genuine downgrade, or a free plan when there is no subscription yet);
    *  - the billing state itself (status, cancelled_at, cancel_at_period_end,
    *    the current period) is never rewritten — only `plan_id` moves.
-   * `paymentVerified` is the door for the payment path (Stripe/M-Pesa webhook
-   * or a PLATFORM_ADMIN caller), which may activate any plan.
+   * Paid activation is intentionally absent from this API. The canonical
+   * Stripe settlement transaction activates the plan only after full invoice
+   * coverage; no application caller can manufacture a verification boolean.
    */
   async changePlan(
     tenantId: string,
     planId: string,
     billingCycle?: 'monthly' | 'yearly',
-    options?: { paymentVerified?: boolean },
   ) {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
 
@@ -64,7 +64,6 @@ export class OrganizationPlanWriteService {
     });
     if (!plan) throw new NotFoundException('Plan not found');
 
-    const paymentVerified = options?.paymentVerified === true;
     const existing = await this.prisma.tenant_subscription.findUnique({
       where: { tenant_id: tenantId },
       select: {
@@ -73,29 +72,27 @@ export class OrganizationPlanWriteService {
       },
     });
 
-    if (!paymentVerified) {
-      if (plan.is_active === false) {
-        throw new ForbiddenException('Plan is not available');
+    if (plan.is_active === false) {
+      throw new ForbiddenException('Plan is not available');
+    }
+    if (!existing) {
+      // No subscription row yet: only a zero-cost plan may be self-activated.
+      if ((plan.monthly_price_cents ?? 0) > 0) {
+        throw new ForbiddenException(
+          'Activating a paid plan requires a completed payment; start checkout in billing.',
+        );
       }
-      if (!existing) {
-        // No subscription row yet: only a zero-cost plan may be self-activated.
-        if ((plan.monthly_price_cents ?? 0) > 0) {
-          throw new ForbiddenException(
-            'Activating a paid plan requires a completed payment; start checkout in billing.',
-          );
-        }
-      } else {
-        if (!GOOD_STANDING_STATUSES.has(existing.status)) {
-          throw new ForbiddenException(
-            `Subscription is ${existing.status}; contact billing to reactivate.`,
-          );
-        }
-        const currentPrice = existing.plan_catalog?.monthly_price_cents ?? 0;
-        if ((plan.monthly_price_cents ?? 0) > currentPrice) {
-          throw new ForbiddenException(
-            'Upgrading to a higher-priced plan requires a completed payment; start checkout in billing.',
-          );
-        }
+    } else {
+      if (!GOOD_STANDING_STATUSES.has(existing.status)) {
+        throw new ForbiddenException(
+          `Subscription is ${existing.status}; contact billing to reactivate.`,
+        );
+      }
+      const currentPrice = existing.plan_catalog?.monthly_price_cents ?? 0;
+      if ((plan.monthly_price_cents ?? 0) > currentPrice) {
+        throw new ForbiddenException(
+          'Upgrading to a higher-priced plan requires a completed payment; start checkout in billing.',
+        );
       }
     }
 
@@ -117,19 +114,9 @@ export class OrganizationPlanWriteService {
         current_period_end: periodEnd,
         cancel_at_period_end: false,
       },
-      update: paymentVerified
-        ? {
-            plan_id: planId,
-            status: 'active',
-            cancel_at_period_end: false,
-            cancelled_at: null,
-            current_period_start: now,
-            current_period_end: periodEnd,
-            updated_at: now,
-          }
-        : // Tenant-initiated: move the plan only — status, cancellation flags
-          // and the billing period stay exactly as billing left them.
-          { plan_id: planId, updated_at: now },
+      // Tenant-initiated: move the plan only — status, cancellation flags and
+      // the billing period stay exactly as billing left them.
+      update: { plan_id: planId, updated_at: now },
     });
 
     // Guard caches status for 60s — clear it so the upgrade takes effect now.

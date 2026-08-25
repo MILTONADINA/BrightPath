@@ -16,17 +16,65 @@ import {
   assert,
   assertEquals,
   assertFalse,
+  assertThrows,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   b64ToBytes,
   bytesEqual,
   coseKeyFromStored,
+  decodeAttestationObjectB64,
+  decodeAuthenticatorDataB64,
+  decodeClientDataJsonB64,
+  decodeFirstCbor,
+  parseAttestationObjectB64,
   parseAuthenticatorData,
+  parseAuthenticatorDataB64,
+  parseClientDataJsonB64,
   sha256,
   timingSafeEqualStr,
   toB64Url,
   verifyAssertionSignature,
 } from "./webauthn.ts";
+
+Deno.test("INV-SEC-007: CBOR rejects truncation, trailing bytes and excessive nesting", () => {
+  for (
+    const bytes of [
+      new Uint8Array([0x58]), // byte-string length byte is missing
+      new Uint8Array([0x42, 0x01]), // declared two bytes, supplied one
+      new Uint8Array([0x00, 0x00]), // a valid item plus smuggled trailing item
+      new Uint8Array([...Array(34).fill(0x81), 0x00]), // nested arrays
+      new Uint8Array([0x99, 0x10, 0x01, ...Array(4097).fill(0x00)]),
+      // A complete 4,097-item array: rejected by the collection ceiling, not
+      // merely because the payload ended before its declared item count.
+    ]
+  ) {
+    assertThrows(() => decodeFirstCbor(bytes));
+  }
+});
+
+Deno.test("INV-SEC-007 preservation: a bounded complete CBOR object still decodes", () => {
+  assertEquals(
+    decodeFirstCbor(new Uint8Array([0xa1, 0x01, 0x02])),
+    new Map([[1, 2]]),
+  );
+});
+
+Deno.test("INV-SEC-007: malformed browser payload encodings are total failures", () => {
+  for (
+    const parse of [
+      () => parseClientDataJsonB64("!!!!"),
+      () => parseAuthenticatorDataB64("!!!!"),
+      () => parseAuthenticatorDataB64(btoa("short")),
+      () => parseAttestationObjectB64("!!!!"),
+    ]
+  ) {
+    assertThrows(parse);
+  }
+
+  assertEquals(decodeClientDataJsonB64("!!!!"), { ok: false });
+  assertEquals(decodeAuthenticatorDataB64("!!!!"), { ok: false });
+  assertEquals(decodeAttestationObjectB64("!!!!"), { ok: false });
+});
 
 // ---------------------------------------------------------------------------
 // Test fixtures: CBOR encoders + attestationObject / authData builders

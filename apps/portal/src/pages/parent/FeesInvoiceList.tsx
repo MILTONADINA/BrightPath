@@ -6,13 +6,14 @@ import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils";
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney } from '@/lib/exact-money';
 
 interface InvoiceWithDetails {
   id: string;
   invoice_number: string;
-  total_amount: number;
-  paid_amount: number;
-  balance: number;
+  total_amount: string;
+  paid_amount: string;
+  balance: string;
   status: string;
   due_date: string;
   student_id: string;
@@ -94,7 +95,7 @@ export function FeesInvoiceList({
                         <div>
                           <Box component="p" sx={{ color: 'text.secondary' }}>Paid</Box>
                           <Box component="p" sx={{ fontWeight: 600, color: 'success.main' }}>
-                            {formatCurrency(invoice.paid_amount || 0, currency)}
+                            {formatCurrency(invoice.paid_amount || '0.00', currency)}
                           </Box>
                         </div>
                         <div>
@@ -106,7 +107,7 @@ export function FeesInvoiceList({
                       </Box>
                     </Box>
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                      {invoice.balance > 0 && (
+                      {compareExactMoney(invoice.balance, '0.00') === 1 && (
                         <Button
                           onClick={() => onPayNow(invoice)}
                           sx={{ minHeight: '44px' }}

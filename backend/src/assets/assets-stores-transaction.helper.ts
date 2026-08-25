@@ -5,6 +5,8 @@ import {
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { type ActorOrganizationScope } from '../common/organization-scope.helper';
+import { storeWriteScopeSql } from './assets-stores-scope.helper';
 
 export interface StoreTransactionInput {
   item_id: string;
@@ -27,6 +29,7 @@ export async function createStoreTransactionAtomic(
   tenantId: string,
   userId: string,
   data: StoreTransactionInput,
+  scope: ActorOrganizationScope,
 ): Promise<Record<string, unknown>> {
   return prisma.$transaction(async (tx) => {
     const [item] = await tx.$queryRaw<
@@ -34,7 +37,7 @@ export async function createStoreTransactionAtomic(
     >(
       Prisma.sql`
         SELECT id, current_quantity FROM public.store_items
-        WHERE id = ${data.item_id}::uuid AND tenant_id = ${tenantId}::uuid
+        WHERE id = ${data.item_id}::uuid AND tenant_id = ${tenantId}::uuid ${storeWriteScopeSql(scope)}
         FOR UPDATE
       `,
     );
@@ -98,14 +101,14 @@ export async function createStoreTransactionAtomic(
         UPDATE public.store_items
         SET current_quantity = current_quantity - ${data.quantity},
             updated_at = now()
-        WHERE id = ${data.item_id}::uuid AND tenant_id = ${tenantId}::uuid
+        WHERE id = ${data.item_id}::uuid AND tenant_id = ${tenantId}::uuid ${storeWriteScopeSql(scope)}
       `);
     } else if (data.type === 'stock_in') {
       await tx.$executeRaw(Prisma.sql`
         UPDATE public.store_items
         SET current_quantity = current_quantity + ${data.quantity},
             updated_at = now()
-        WHERE id = ${data.item_id}::uuid AND tenant_id = ${tenantId}::uuid
+        WHERE id = ${data.item_id}::uuid AND tenant_id = ${tenantId}::uuid ${storeWriteScopeSql(scope)}
       `);
     }
 

@@ -85,6 +85,24 @@ describe('RouteFormDialog', () => {
     expect(getByTestId('dialog-title').textContent).toBe('Create New Route');
   });
 
+  it('labels the route fee with the authoritative currency prop', () => {
+    const { getByText, queryByText } = wrap(
+      <RouteFormDialog
+        isOpen={true}
+        onOpenChange={vi.fn()}
+        editingRouteId={null}
+        routeForm={defaultRouteForm}
+        setRouteForm={vi.fn()}
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+        isSubmitting={false}
+        currency="RWF"
+      />
+    );
+    expect(getByText('Monthly Fee (RWF)')).toBeTruthy();
+    expect(queryByText(/Monthly Fee \(KES\)/)).toBeNull();
+  });
+
   it('shows Edit Route title when editingRouteId is set', () => {
     const { getByTestId } = wrap(
       <RouteFormDialog

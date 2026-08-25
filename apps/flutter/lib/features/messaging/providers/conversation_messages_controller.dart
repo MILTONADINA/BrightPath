@@ -21,6 +21,7 @@ part 'conversation_messages_send.dart';
 part 'conversation_messages_history.dart';
 part 'conversation_messages_load.dart';
 part 'conversation_messages_backfill.dart';
+part 'conversation_messages_realtime_insert.dart';
 
 class ConversationMessagesController {
   final MessagesRepository _repo;
@@ -29,11 +30,13 @@ class ConversationMessagesController {
   /// Null → legacy remove+rethrow on any error (offline-unwired tests).
   final MessageOfflineEnqueue? _offlineEnqueue;
   final MessageOfflineAcknowledge? _offlineAcknowledge;
+  final bool Function(String clientMessageId)? _maySendNow;
   final SyncOwnerScope Function()? _offlineOwnerScope;
   final MessageHistoryRead? _historyRead;
   final MessageHistoryWrite? _historyWrite;
   final MessageHistoryReplace? _historyReplace;
   final MessageHistoryStore? _historyStore;
+  final Future<void> Function(Iterable<Message>)? _committedAcknowledge;
   final String conversationId;
   final String currentUserId;
 
@@ -56,21 +59,25 @@ class ConversationMessagesController {
     required this.currentUserId,
     MessageOfflineEnqueue? offlineEnqueue,
     MessageOfflineAcknowledge? offlineAcknowledge,
+    bool Function(String clientMessageId)? maySendNow,
     SyncOwnerScope Function()? offlineOwnerScope,
     MessageHistoryRead? historyRead,
     MessageHistoryWrite? historyWrite,
     MessageHistoryReplace? historyReplace,
     MessageHistoryStore? historyStore,
+    Future<void> Function(Iterable<Message>)? committedAcknowledge,
     MessageRealtimeSubscribe? realtimeSubscribe,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
         _offlineEnqueue = offlineEnqueue,
         _offlineAcknowledge = offlineAcknowledge,
+        _maySendNow = maySendNow,
         _offlineOwnerScope = offlineOwnerScope,
         _historyRead = historyRead,
         _historyWrite = historyWrite,
         _historyReplace = historyReplace,
         _historyStore = historyStore,
+        _committedAcknowledge = committedAcknowledge,
         _state = ConversationMessagesState(messages: queuedMessages) {
     _loadInitial();
     _cancelRealtime = (realtimeSubscribe ?? subscribeMessages)(
@@ -88,20 +95,24 @@ class ConversationMessagesController {
     required this.currentUserId,
     MessageOfflineEnqueue? offlineEnqueue,
     MessageOfflineAcknowledge? offlineAcknowledge,
+    bool Function(String clientMessageId)? maySendNow,
     SyncOwnerScope Function()? offlineOwnerScope,
     MessageHistoryRead? historyRead,
     MessageHistoryWrite? historyWrite,
     MessageHistoryReplace? historyReplace,
     MessageHistoryStore? historyStore,
+    Future<void> Function(Iterable<Message>)? committedAcknowledge,
     List<Message> queuedMessages = const [],
   })  : _repo = repo,
         _offlineEnqueue = offlineEnqueue,
         _offlineAcknowledge = offlineAcknowledge,
+        _maySendNow = maySendNow,
         _offlineOwnerScope = offlineOwnerScope,
         _historyRead = historyRead,
         _historyWrite = historyWrite,
         _historyReplace = historyReplace,
         _historyStore = historyStore,
+        _committedAcknowledge = committedAcknowledge,
         _state = ConversationMessagesState(messages: queuedMessages);
 
   void addListener(void Function() listener) => _listeners.add(listener);
@@ -137,18 +148,6 @@ class ConversationMessagesController {
   @visibleForTesting
   void handleRealtimeInsert(Map<String, dynamic> newRecord) =>
       _handleRealtimeInsert(newRecord);
-
-  void _handleRealtimeInsert(Map<String, dynamic> newRecord) {
-    final next = applyRealtimeInsert(_state.messages, newRecord, currentUserId);
-    if (next != null) {
-      _updateState(_state.copyWith(messages: next));
-      final id = newRecord['id'];
-      final committed = next.where((message) => message.id == id).toList();
-      if (committed.isNotEmpty) {
-        unawaited(_persistHistoryBestEffort(committed));
-      }
-    }
-  }
 
   Future<void> sendMessage(
     String content, {

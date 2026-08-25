@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -15,8 +15,20 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), warning: vi.fn() } }));
 
+const receiptsState = vi.hoisted(() => ({
+  hasMoreUnmatched: false,
+  fetchMoreUnmatched: vi.fn(),
+}));
+
 vi.mock('@/hooks/useFinance', () => ({
-  usePayments: () => ({ data: [], isLoading: false }),
+  usePayments: (options: { status?: string }) => ({
+    data: [], isLoading: false, isError: false, refetch: vi.fn(),
+    hasNextPage: options.status?.includes('pending')
+      ? receiptsState.hasMoreUnmatched
+      : false,
+    fetchNextPage: receiptsState.fetchMoreUnmatched,
+    isFetchingNextPage: false,
+  }),
   useReconcilePayment: () => ({ mutateAsync: vi.fn().mockResolvedValue({}), isPending: false }),
 }));
 
@@ -92,5 +104,15 @@ describe('PaymentsReceipts', () => {
   it('does not render reconcile dialog initially', () => {
     const { container } = wrap(<PaymentsReceipts />);
     expect(container.querySelector('[data-testid="dialog"]')).toBeNull();
+  });
+
+  it('loads older pending payments through the server continuation', () => {
+    receiptsState.hasMoreUnmatched = true;
+    receiptsState.fetchMoreUnmatched.mockClear();
+    const view = wrap(<PaymentsReceipts />);
+    fireEvent.click(view.getByText('Reconcile M-Pesa'));
+    fireEvent.click(view.getByText('Load older pending payments'));
+    expect(receiptsState.fetchMoreUnmatched).toHaveBeenCalledTimes(1);
+    receiptsState.hasMoreUnmatched = false;
   });
 });

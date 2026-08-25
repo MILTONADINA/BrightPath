@@ -5,7 +5,7 @@
 import { backendApi } from '../backendApi';
 import { toExactMoneyString } from '@/lib/exact-money';
 import { unwrapPage } from '../pagination';
-import type { UnpaidInvoice } from './dashboard';
+import { fetchUnpaidInvoices, type UnpaidInvoice } from './dashboard';
 
 // ============================================================================
 // INVOICES CRUD
@@ -80,7 +80,7 @@ export async function fetchRefunds(params?: { status?: string; limit?: number })
 // ============================================================================
 
 export async function fetchUnpaidInvoicesForReconciliation(_tenantId?: string): Promise<UnpaidInvoice[]> {
-  const { data } = await backendApi.get<UnpaidInvoice[]>('/finance/invoices/unpaid'); return data;
+  return fetchUnpaidInvoices(_tenantId);
 }
 
 export interface AutoMatchResult { matched: number; unmatched: number; errors?: string[]; }

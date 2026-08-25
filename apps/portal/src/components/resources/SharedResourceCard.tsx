@@ -6,7 +6,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import DownloadIcon from "@mui/icons-material/Download";
 import ShareIcon from "@mui/icons-material/Share";
-import StarIcon from "@mui/icons-material/Star";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -70,12 +69,8 @@ export function SharedResourceCard({ resource, onView, onDownload, onShare }: Sh
               <DownloadIcon sx={{ height: 16, width: 16 }} />
               <span>{resource.download_count}</span>
             </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-              <StarIcon sx={{ height: 16, width: 16, color: 'primary.main', fill: 'currentColor' }} />
-              <span>{resource.rating_avg.toFixed(1)}</span>
-            </Box>
+            <Box component="span">Ratings unavailable</Box>
           </Box>
-          <Box component="span" sx={{ fontSize: '0.75rem' }}>v{resource.version}</Box>
         </Box>
 
         <Box sx={{ display: 'flex', gap: 1 }}>

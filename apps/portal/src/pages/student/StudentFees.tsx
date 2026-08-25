@@ -18,9 +18,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorState } from "@/components/shared/ErrorState";
-// import { supabase } from "@/integrations/supabase/client"; // Removed
-import { formatCurrency } from "@/lib/utils";
-import { formatFeeAggregate, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
+// import { supabase } from "@/lib/auth/supabase-client"; // Removed
+import { formatFeeAggregate, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
 import { useStudentProfile, useStudentInvoices, useStudentPayments } from "@/hooks/useStudentPortal";
 import { StudentPaymentHistory } from "./StudentPaymentHistory";
 
@@ -247,13 +246,13 @@ const StudentFees = () => {
                         {invoice.due_date ? formatDbDate(invoice.due_date, "MMM d, yyyy") : "—"}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
-                        {formatCurrency(total, invoice.currency ?? "KES")}
+                        {formatStoredFeeMoney(total, invoice.currency)}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
-                        {formatCurrency(paid, invoice.currency ?? "KES")}
+                        {formatStoredFeeMoney(paid, invoice.currency)}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
-                        {formatCurrency(balance, invoice.currency ?? "KES")}
+                        {formatStoredFeeMoney(balance, invoice.currency)}
                       </TableCell>
                       <TableCell>
                         <Badge variant={getStatusBadgeVariant(invoice.status)} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: 'fit-content' }}>

@@ -71,6 +71,9 @@ describe('GradesAssessmentDetailService', () => {
     expect(result.term_name).toBe('Term 1');
     expect(result.grade_count).toBe(2);
     expect(result.average_score).toBe(70);
+    expect(result.statistics).toEqual(
+      expect.objectContaining({ count: 2, average: 70, passRate: 100 }),
+    );
     // related objects are stripped from the response
     expect(
       (result as unknown as { classes?: unknown }).classes,

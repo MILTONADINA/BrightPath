@@ -10,7 +10,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 }));
 
 // Mock Supabase client for auth
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getUser: vi.fn()
@@ -25,7 +25,7 @@ describe('Rate Limiting Service', () => {
 
   describe('checkRateLimit', () => {
     it('should allow operation when quota is available', async () => {
-      const { supabase } = await import('@/integrations/supabase/client');
+      const { supabase } = await import('@/lib/auth/supabase-client');
       const { backendApi } = await import('@/lib/api/backendApi');
 
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
@@ -49,7 +49,7 @@ describe('Rate Limiting Service', () => {
     });
 
     it('should deny operation when quota is exceeded', async () => {
-      const { supabase } = await import('@/integrations/supabase/client');
+      const { supabase } = await import('@/lib/auth/supabase-client');
       const { backendApi } = await import('@/lib/api/backendApi');
 
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
@@ -73,7 +73,7 @@ describe('Rate Limiting Service', () => {
     });
 
     it('should fail open when quota check errors', async () => {
-      const { supabase } = await import('@/integrations/supabase/client');
+      const { supabase } = await import('@/lib/auth/supabase-client');
       const { backendApi } = await import('@/lib/api/backendApi');
 
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
@@ -90,7 +90,7 @@ describe('Rate Limiting Service', () => {
     });
 
     it('should deny when user is not authenticated', async () => {
-      const { supabase } = await import('@/integrations/supabase/client');
+      const { supabase } = await import('@/lib/auth/supabase-client');
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
         data: { user: null },
         error: null
@@ -105,7 +105,7 @@ describe('Rate Limiting Service', () => {
 
   describe('recordUsage', () => {
     it('should record usage successfully', async () => {
-      const { supabase } = await import('@/integrations/supabase/client');
+      const { supabase } = await import('@/lib/auth/supabase-client');
       const { backendApi } = await import('@/lib/api/backendApi');
 
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
@@ -124,7 +124,7 @@ describe('Rate Limiting Service', () => {
     });
 
     it('should not throw when recording fails', async () => {
-      const { supabase } = await import('@/integrations/supabase/client');
+      const { supabase } = await import('@/lib/auth/supabase-client');
       const { backendApi } = await import('@/lib/api/backendApi');
 
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
@@ -141,7 +141,7 @@ describe('Rate Limiting Service', () => {
 
   describe('getUsageStats', () => {
     it('should return usage statistics', async () => {
-      const { supabase } = await import('@/integrations/supabase/client');
+      const { supabase } = await import('@/lib/auth/supabase-client');
       const { backendApi } = await import('@/lib/api/backendApi');
 
       vi.mocked(supabase.auth.getUser).mockResolvedValue({
@@ -167,7 +167,7 @@ describe('Rate Limiting Service', () => {
     });
 
     it('should handle unlimited quota', async () => {
-      const { supabase } = await import('@/integrations/supabase/client');
+      const { supabase } = await import('@/lib/auth/supabase-client');
       const { backendApi } = await import('@/lib/api/backendApi');
 
       vi.mocked(supabase.auth.getUser).mockResolvedValue({

@@ -24,18 +24,19 @@ import { PaymentMethod } from "./PaymentMethodSelector";
 import type { PaymentMethod as DbPaymentMethod } from "@/types/supabase-helpers";
 import { toast } from "sonner";
 import { formatCurrency } from "@/lib/utils";
-import { exactMoneyMinorUnits, normalizeExactMoney } from "@/lib/exact-money";
+import { compareExactMoney, normalizeExactMoney } from "@/lib/exact-money";
 import { Box } from "@mui/material";
 import { RecordPaymentForm } from "./RecordPaymentForm";
 import type { DuplicateVerificationState } from "./DuplicatePaymentDetector";
 import { ReceiptOptions } from "./ReceiptOptions";
-import { formatLocalDate } from "@/lib/local-date";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantToday } from "@/lib/date/tenant-day";
 
 interface RecordPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   invoice: Invoice;
-  balance: number;
+  balance: string;
 }
 
 export function RecordPaymentDialog({
@@ -49,6 +50,7 @@ export function RecordPaymentDialog({
   const generateReceiptMutation = useGenerateReceiptPDF();
   const { sendSMSAsync } = useSMS();
   const { profile } = useAuth();
+  const { locale, isLoading: configLoading } = useTenantConfig();
   // The INVOICE carries the unit the charge was raised in. `profile.currency`
   // does not exist — /users/me/profile selects id, tenant_id, school_id,
   // organization_id, full_name, email, phone, gender, avatar_url, status,
@@ -86,6 +88,11 @@ export function RecordPaymentDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (configLoading) return;
+
+    // Resolve once so persistence and every follow-up receipt in this submit
+    // agree on the tenant's calendar day even if midnight passes mid-flight.
+    const paymentDate = tenantToday(locale.timezone);
 
     // Refuse anything that cannot cross the wire exactly (a third decimal, an
     // exponent, free text) instead of rounding it into the ledger.
@@ -94,14 +101,12 @@ export function RecordPaymentDialog({
       toast.error("Enter a payment amount with at most 2 decimal places");
       return;
     }
-    const amountValue = Number(exactMoneyMinorUnits(exactAmount)) / 100;
-
-    if (amountValue <= 0) {
+    if ((compareExactMoney(exactAmount, "0.00") ?? -1) <= 0) {
       toast.error("Payment amount must be greater than zero");
       return;
     }
 
-    if (amountValue > balance) {
+    if (compareExactMoney(exactAmount, balance) === 1) {
       toast.error(
         `Payment amount cannot exceed balance of ${formatCurrency(
           balance,
@@ -135,7 +140,7 @@ export function RecordPaymentDialog({
         payment_method: formData.method as DbPaymentMethod,
         payment_reference: paymentRef,
         status: "completed",
-        payment_date: formatLocalDate(),
+        payment_date: paymentDate,
         phone_number: formData.phone_number || null,
       });
 
@@ -190,7 +195,7 @@ export function RecordPaymentDialog({
             message: `Payment Receipt: Invoice ${
               invoice.invoice_number
             }, Amount: ${formatCurrency(
-              amountValue,
+              formData.amount,
               invoiceCurrency
             )}, Reference: ${paymentRef}`,
           });
@@ -220,7 +225,7 @@ export function RecordPaymentDialog({
             Record a payment for invoice {invoice.invoice_number}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+        <Box component="form" onSubmit={handleSubmit}>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, py: 2 }}>
             <RecordPaymentForm
               invoice={invoice}
@@ -251,13 +256,14 @@ export function RecordPaymentDialog({
               type="submit"
               disabled={
                 recordPaymentMutation.isPending ||
+                configLoading ||
                 (needsDuplicateVerification && duplicateVerification !== "clear")
               }
             >
               {recordPaymentMutation.isPending ? "Recording..." : "Record Payment"}
             </Button>
           </DialogFooter>
-        </form>
+        </Box>
       </DialogContent>
     </Dialog>
   );

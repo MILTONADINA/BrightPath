@@ -59,6 +59,15 @@ describe('AssignmentsService', () => {
     courses: { findFirst: jest.fn() },
     classes: { findFirst: jest.fn() },
     subjects: { findFirst: jest.fn() },
+    terms: { findFirst: jest.fn() },
+    class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([
+        { role: 'admin', organization_id: null },
+        { role: 'teacher', organization_id: null },
+        { role: 'student', organization_id: null },
+      ]),
+    },
   };
 
   // Storage double for the `uploads` bucket the attachment objects live in.
@@ -76,6 +85,7 @@ describe('AssignmentsService', () => {
     mockPrismaService.courses.findFirst.mockImplementation(ownEcho);
     mockPrismaService.classes.findFirst.mockImplementation(ownEcho);
     mockPrismaService.subjects.findFirst.mockImplementation(ownEcho);
+    mockPrismaService.terms.findFirst.mockImplementation(ownEcho);
     // Idempotency: default to NO duplicate so create() proceeds to insert; the
     // dedup test overrides findFirst to return an existing row. (clearAllMocks
     // resets calls but not implementations, so re-arm the happy path here.)
@@ -101,7 +111,39 @@ describe('AssignmentsService', () => {
       ],
     }).compile();
 
-    service = module.get<AssignmentsService>(AssignmentsService);
+    const liveService = module.get<AssignmentsService>(AssignmentsService);
+    // Most legacy unit calls predate controller-forwarded actor context. Keep
+    // those cases on the legitimate tenant-wide ADMIN path while explicit
+    // caller tests continue to exercise their supplied identity/roles.
+    service = new Proxy(liveService, {
+      get(target, property, receiver) {
+        const value = Reflect.get(target, property, receiver);
+        if (typeof value !== 'function') return value;
+        return (...incoming: unknown[]) => {
+          const args = [...incoming];
+          if (property === 'create') args[3] ??= ['admin'];
+          if (property === 'findAll') {
+            args[5] ??= ['admin'];
+            args[6] ??= 'user-1';
+          }
+          if (property === 'findOne') {
+            args[2] ??= 'user-1';
+            args[3] ??= ['admin'];
+          }
+          if (
+            ['update', 'publish', 'close', 'remove'].includes(String(property))
+          ) {
+            args[3] ??= property === 'update' ? 'user-1' : undefined;
+            if (property === 'update') args[4] ??= ['admin'];
+            else {
+              args[2] ??= 'user-1';
+              args[3] ??= ['admin'];
+            }
+          }
+          return value.apply(target, args);
+        };
+      },
+    });
     armRefGuard();
   });
 
@@ -148,13 +190,9 @@ describe('AssignmentsService', () => {
         term_id: 'term-1',
       };
       // Natural-key (tenant, course, class, title, due_date) match → existing row.
-      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
-        id: 'assign-existing',
-      });
-      mockPrismaService.lms_assignments.findUnique.mockResolvedValue({
-        id: 'assign-existing',
-        ...dto,
-      });
+      mockPrismaService.lms_assignments.findFirst
+        .mockResolvedValueOnce({ id: 'assign-existing' })
+        .mockResolvedValueOnce({ id: 'assign-existing', ...dto });
 
       const result = await service.create(dto as any, 'tenant-1', 'user-1');
 
@@ -172,6 +210,14 @@ describe('AssignmentsService', () => {
             class_id: 'class-1',
             due_date: '2025-06-01',
           }),
+        }),
+      );
+      expect(
+        mockPrismaService.lms_assignments.findFirst,
+      ).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          where: { id: 'assign-existing', tenant_id: 'tenant-1' },
         }),
       );
     });
@@ -244,6 +290,8 @@ describe('AssignmentsService', () => {
           data: expect.objectContaining({
             max_score: 75,
             class_id: 'class-99',
+            assignment_type: 'quiz',
+            term_id: 'term-1',
           }),
         }),
       );
@@ -326,6 +374,50 @@ describe('AssignmentsService', () => {
       ).rejects.toThrow(ForbiddenException);
       expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
     });
+
+    it('rejects a cross-tenant term_id and never creates', async () => {
+      mockPrismaService.terms.findFirst.mockResolvedValue(null);
+      await expect(
+        service.create(
+          {
+            course_id: 'course-1',
+            class_section_id: 'class-1',
+            assignment_type: 'homework',
+            term_id: 'foreign-term',
+            title: 'X',
+            due_date: '2025-06-01',
+          } as any,
+          'tenant-1',
+          'user-1',
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.lms_assignments.create).not.toHaveBeenCalled();
+    });
+
+    it('fails closed with an actionable 503 before the assignment metadata migration is live', async () => {
+      mockPrismaService.lms_assignments.create.mockRejectedValueOnce({
+        code: 'P2022',
+        meta: { code: '42703', column: 'assignment_type' },
+      });
+
+      await expect(
+        service.create(
+          {
+            course_id: 'course-1',
+            class_section_id: 'class-1',
+            assignment_type: 'homework',
+            term_id: 'term-1',
+            title: 'Migration-gated assignment',
+            due_date: '2026-08-25',
+          } as any,
+          'tenant-1',
+          'user-1',
+        ),
+      ).rejects.toThrow(
+        /20260825131500_add_lms_assignment_type_term\.sql has not been applied/,
+      );
+      expect(mockPrismaService.lms_assignments.create).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('findAll', () => {
@@ -338,12 +430,24 @@ describe('AssignmentsService', () => {
       users: { id: 'user-1', first_name: 'John', last_name: 'Doe' },
     };
 
-    it('should return all assignments for a tenant (staff sees drafts too)', async () => {
+    it('does not turn a pre-migration assignment read into an opaque P2022', async () => {
+      mockPrismaService.lms_assignments.findMany.mockRejectedValueOnce({
+        code: 'P2022',
+        meta: { code: '42703', column: 'term_id' },
+      });
+
+      await expect(service.findAll('tenant-1')).rejects.toThrow(
+        /20260825131500_add_lms_assignment_type_term\.sql has not been applied/,
+      );
+      expect(mockPrismaService.lms_assignments.count).not.toHaveBeenCalled();
+    });
+
+    it('returns teacher-owned assignments including drafts', async () => {
       mockPrismaService.lms_assignments.findMany.mockResolvedValue([
         baseMockAssignment,
       ]);
 
-      // Staff caller → no is_published filter forced.
+      // A teacher may see drafts only through ownership/teaching authority.
       const result = await service.findAll(
         'tenant-1',
         undefined,
@@ -356,7 +460,10 @@ describe('AssignmentsService', () => {
       expect(result).toHaveLength(1);
       expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1' },
+          where: {
+            tenant_id: 'tenant-1',
+            OR: [{ OR: [{ created_by: 'user-1' }] }],
+          },
         }),
       );
     });
@@ -376,7 +483,11 @@ describe('AssignmentsService', () => {
 
       expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1', is_published: true },
+          where: {
+            tenant_id: 'tenant-1',
+            is_published: false,
+            OR: [{ is_published: true }],
+          },
         }),
       );
     });
@@ -485,6 +596,44 @@ describe('AssignmentsService', () => {
         }),
       );
     });
+
+    it('returns an explicit cursor page instead of silently truncating the register', async () => {
+      mockPrismaService.lms_assignments.findMany.mockResolvedValue([
+        {
+          ...baseMockAssignment,
+          id: 'assignment-1',
+          created_at: new Date('2026-08-25T10:00:00Z'),
+        },
+        {
+          ...baseMockAssignment,
+          id: 'assignment-2',
+          created_at: new Date('2026-08-25T09:00:00Z'),
+        },
+      ]);
+      mockPrismaService.lms_assignments.count.mockResolvedValue(2);
+
+      const result = (await service.findAll(
+        'tenant-1',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        ['admin'],
+        'user-1',
+        { limit: 1 },
+      )) as any;
+
+      expect(result.data).toHaveLength(1);
+      expect(result.meta).toMatchObject({
+        total: 2,
+        limit: 1,
+        hasMore: true,
+      });
+      expect(result.meta.nextCursor).toEqual(expect.any(String));
+      expect(mockPrismaService.lms_assignments.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 2 }),
+      );
+    });
   });
 
   describe('findOne', () => {
@@ -539,8 +688,9 @@ describe('AssignmentsService', () => {
         }),
       );
       expect(
-        mockPrismaService.lms_assignments.findFirst.mock.calls[0][0].include
-          .assignment_submissions,
+        mockPrismaService.lms_assignments.findFirst.mock.calls.find(
+          ([query]) => query.select?.assignment_submissions,
+        )![0].select.assignment_submissions,
       ).toEqual({ where: { student_id: 'stu-9' } });
 
       // Owning teacher: full submissions include, no student lookup.
@@ -549,12 +699,13 @@ describe('AssignmentsService', () => {
       expect(mockPrismaService.students.findFirst).not.toHaveBeenCalled();
       const owningTeacherRead =
         mockPrismaService.lms_assignments.findFirst.mock.calls.find(
-          ([query]) => query.include?.assignment_submissions === true,
+          ([query]) => query.select?.assignment_submissions === true,
         );
       expect(owningTeacherRead).toBeDefined();
       expect(owningTeacherRead![0].where).toEqual({
         id: 'a1',
         tenant_id: 'tenant-1',
+        class_id: 'class-owner-tag',
       });
     });
 
@@ -583,6 +734,57 @@ describe('AssignmentsService', () => {
       const result = await service.findOne('assign-1', 'tenant-1');
 
       expect(result!.assignment_submissions).toHaveLength(1);
+    });
+
+    it('hydrates uploaded assignment_files into the detail response', async () => {
+      mockPrismaService.lms_assignments.findFirst.mockResolvedValue({
+        id: 'assign-1',
+        tenant_id: 'tenant-1',
+        class_id: 'class-1',
+        is_published: true,
+        courses: {},
+        classes: {},
+        users: null,
+        assignment_submissions: [],
+      });
+      mockPrismaService.assignment_files.findMany.mockResolvedValueOnce([
+        {
+          id: 'file-1',
+          file_name: 'worksheet.pdf',
+          file_path: 'assignments/assign-1/worksheet.pdf',
+          mime_type: 'application/pdf',
+          file_size: 1234,
+        },
+      ]);
+
+      const result = await service.findOne('assign-1', 'tenant-1');
+
+      expect(mockPrismaService.assignment_files.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { tenant_id: 'tenant-1', assignment_id: 'assign-1' },
+          orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
+          take: 1000,
+          select: {
+            id: true,
+            file_name: true,
+            file_path: true,
+            file_size: true,
+            mime_type: true,
+          },
+        }),
+      );
+      expect(
+        mockPrismaService.assignment_files.findMany.mock.calls[0][0].select,
+      ).not.toHaveProperty('updated_at');
+      expect(result?.files).toEqual([
+        {
+          id: 'file-1',
+          name: 'worksheet.pdf',
+          url: 'assignments/assign-1/worksheet.pdf',
+          type: 'application/pdf',
+          size: 1234,
+        },
+      ]);
     });
 
     // Draft-hide invariant: a non-staff caller (student/parent) must not read an
@@ -653,7 +855,7 @@ describe('AssignmentsService', () => {
       });
       await expect(
         service.update('assign-1', 'tenant-1', {} as any, 'me', ['teacher']),
-      ).rejects.toThrow('You can only modify your own assignments');
+      ).rejects.toThrow('You can only grade submissions');
       expect(mockPrismaService.lms_assignments.update).not.toHaveBeenCalled();
     });
 
@@ -850,10 +1052,12 @@ describe('AssignmentsService', () => {
       const result = await service.publish('a-1', 'tenant-1');
 
       expect(result.is_published).toBe(true);
-      expect(mockPrismaService.lms_assignments.update).toHaveBeenCalledWith({
-        where: { id: 'a-1' },
-        data: { is_published: true },
-      });
+      expect(mockPrismaService.lms_assignments.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'a-1', tenant_id: 'tenant-1', class_id: undefined },
+          data: { is_published: true },
+        }),
+      );
     });
 
     it('should throw NotFoundException when publishing nonexistent assignment', async () => {
@@ -879,10 +1083,12 @@ describe('AssignmentsService', () => {
       const result = await service.close('a-1', 'tenant-1');
 
       expect(result.is_published).toBe(false);
-      expect(mockPrismaService.lms_assignments.update).toHaveBeenCalledWith({
-        where: { id: 'a-1' },
-        data: { is_published: false },
-      });
+      expect(mockPrismaService.lms_assignments.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'a-1', tenant_id: 'tenant-1', class_id: undefined },
+          data: { is_published: false },
+        }),
+      );
     });
 
     it('should throw NotFoundException when closing nonexistent assignment', async () => {

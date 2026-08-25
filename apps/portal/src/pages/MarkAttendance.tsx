@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CloudIcon from "@mui/icons-material/Cloud";
@@ -21,6 +21,8 @@ import { AttendanceTable, AttendanceStatsCards } from "./MarkAttendanceTable";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { useStableTenantDay } from "@/hooks/useStableTenantDay";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { MarkAttendanceReadFailure } from "./MarkAttendanceLoadState";
+import { type AttendanceDraft, type AttendanceDraftStatus, hydrateAttendanceDraft, isAttendanceDraftComplete } from "./attendance-marking-guard";
 
 const MarkAttendance = () => {
   const { classId } = useParams<{ classId: string }>();
@@ -43,15 +45,20 @@ const MarkAttendance = () => {
     createAttendanceSession,
     bulkUpsertAttendance,
     isMarking: isCreating,
-    isUpserting: _isUpserting
+    isUpserting: _isUpserting,
+    isLoading: attendanceLoading,
+    error: attendanceError,
+    refetch: refetchAttendance,
   } = useAttendance(
     { classId: classId || undefined, date: date || undefined },
     { enabled: Boolean(classId && date) },
   );
 
-  const [attendance, setAttendance] = useState<
-    Record<string, { status: string; remarks: string }>
-  >({});
+  const [attendance, setAttendance] = useState<AttendanceDraft>({});
+  const studentIds = useMemo(
+    () => enrollments?.map((enrollment) => enrollment.student_id) ?? [],
+    [enrollments],
+  );
 
   // Wire the SHARED offline queue (same hook useGradeEntry uses) so offline /
   // network-error attendance is actually persisted to IndexedDB and synced when
@@ -73,6 +80,7 @@ const MarkAttendance = () => {
     date,
     sessionId: existingSession?.id,
     attendance,
+    studentIds,
     setAttendance,
     existingSessions,
     createAttendanceSession,
@@ -91,24 +99,14 @@ const MarkAttendance = () => {
   });
 
   useEffect(() => {
-    if (!enrollments || !classId) return;
-    const initialAttendance: typeof attendance = {};
-    const existingRecords = existingSession?.attendance_entries || [];
-
-    enrollments.forEach((enrollment) => {
-      const studentId = enrollment.student_id;
-      const existingRecord = existingRecords.find((r) => r.student_id === studentId);
-      if (existingRecord) {
-        initialAttendance[studentId] = {
-          status: existingRecord.status,
-          remarks: existingRecord.notes || "",
-        };
-      } else {
-        initialAttendance[studentId] = { status: "present", remarks: "" };
-      }
-    });
-    setAttendance(initialAttendance);
-  }, [enrollments, existingSession, classId]);
+    if (!enrollments || !classId || attendanceError) return;
+    setAttendance(
+      hydrateAttendanceDraft(
+        studentIds,
+        existingSession?.attendance_entries ?? [],
+      ),
+    );
+  }, [enrollments, existingSession, classId, attendanceError, studentIds]);
 
   if (!classId) {
     return (
@@ -122,7 +120,7 @@ const MarkAttendance = () => {
     );
   }
 
-  const handleStatusChange = (studentId: string, status: string) => {
+  const handleStatusChange = (studentId: string, status: AttendanceDraftStatus) => {
     setAttendance({ ...attendance, [studentId]: { ...attendance[studentId], status } });
   };
 
@@ -144,7 +142,7 @@ const MarkAttendance = () => {
     setAttendance(newAttendance);
   };
 
-  if ((tenantConfigLoading && !explicitDate) || enrollmentsLoading) {
+  if ((tenantConfigLoading && !explicitDate) || enrollmentsLoading || attendanceLoading) {
     return (
       <DashboardLayout>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -159,32 +157,23 @@ const MarkAttendance = () => {
     );
   }
 
-  // A roster that failed to load (or whose completeness the server would not
-  // vouch for) must NOT fall through to "No students enrolled" — a teacher who
-  // saves an empty-looking register marks nobody, silently. Keep the failure
-  // visually and structurally distinct from a genuinely empty class.
+  if (attendanceError) {
+    return (
+      <MarkAttendanceReadFailure
+        kind="attendance"
+        onBack={() => navigate("/attendance/tracker")}
+        onRetry={() => void refetchAttendance()}
+      />
+    );
+  }
+
   if (enrollmentsError) {
     return (
-      <DashboardLayout>
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <Button variant="outline" onClick={() => navigate("/attendance/tracker")}>
-            <ArrowBackIcon sx={{ mr: 1, height: 16, width: 16 }} />
-            Back
-          </Button>
-          <Alert variant="destructive">
-            <AlertDescription>
-              The class roster could not be loaded, so this register would be incomplete.
-              Do not mark attendance from it — retry, and if it keeps failing report the
-              class to your administrator.
-            </AlertDescription>
-          </Alert>
-          <Box>
-            <Button onClick={() => void refetchEnrollments()} sx={{ minHeight: '44px' }}>
-              Retry loading roster
-            </Button>
-          </Box>
-        </Box>
-      </DashboardLayout>
+      <MarkAttendanceReadFailure
+        kind="roster"
+        onBack={() => navigate("/attendance/tracker")}
+        onRetry={() => void refetchEnrollments()}
+      />
     );
   }
 
@@ -214,6 +203,8 @@ const MarkAttendance = () => {
     late: Object.values(attendance).filter((a) => a.status === "late").length,
     excused: Object.values(attendance).filter((a) => a.status === "excused").length,
   };
+  const attendanceComplete = isAttendanceDraftComplete(attendance, studentIds);
+  const unmarkedCount = studentIds.length - Object.values(stats).reduce((a, b) => a + b, 0);
 
   return (
     <DashboardLayout>
@@ -244,7 +235,7 @@ const MarkAttendance = () => {
                 {pendingCount} pending
               </Badge>
             )}
-            <Button onClick={handleSave} disabled={isCreating} sx={{ minHeight: '44px' }}>
+            <Button onClick={handleSave} disabled={isCreating || !attendanceComplete} sx={{ minHeight: '44px' }}>
               <SaveIcon sx={{ mr: 1, height: 16, width: 16 }} />
               {isCreating ? "Saving..." : "Save Attendance"}
             </Button>
@@ -256,6 +247,15 @@ const MarkAttendance = () => {
             <WifiOffIcon sx={{ height: 16, width: 16 }} />
             <AlertDescription>
               You're currently offline. Your changes will be saved locally and synced automatically when you're back online.
+            </AlertDescription>
+          </Alert>
+        )}
+
+        {!attendanceComplete && (
+          <Alert>
+            <AlertDescription>
+              {unmarkedCount} student{unmarkedCount === 1 ? " is" : "s are"} not marked.
+              Mark every student before saving this register.
             </AlertDescription>
           </Alert>
         )}

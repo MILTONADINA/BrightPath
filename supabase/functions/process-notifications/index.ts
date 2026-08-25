@@ -31,7 +31,7 @@ import {
   reserveNotificationReplay,
 } from "./replay-claim.ts";
 import {
-  emailDeliveryFailure,
+  emailDeliveryOutcome,
   notificationEmailIdempotencyKey,
 } from "./notification-delivery.ts";
 
@@ -41,7 +41,7 @@ const extendedCorsHeaders = (origin: string | null) => ({
   ...corsHeaders(origin),
   "Access-Control-Allow-Headers":
     corsHeaders(origin)["Access-Control-Allow-Headers"] +
-    ", x-signature, x-timestamp",
+    ", x-signature, x-timestamp, x-idempotency-key",
 });
 
 export interface ProcessNotificationsDependencies {
@@ -115,12 +115,24 @@ export const handleProcessNotifications = async (
 
     const supabase = dependencies.supabase ?? createSupabaseClient(true);
 
-    // Freshness alone does not prevent replay within the five-minute HMAC
-    // window. Atomically reserve the exact authenticated timestamp/body before
-    // any notification side effect. Concurrent duplicates either receive the
-    // first cached response or back off while its reservation is in flight.
+    // HMAC timestamps prove freshness but change whenever a legitimate retry
+    // is re-signed. Bind replay identity to the caller's stable semantic key
+    // plus body so those retries retain the same batch and per-email identity.
+    const requestKey = req.headers.get("x-idempotency-key")?.trim();
+    if (!requestKey) {
+      return new Response(
+        JSON.stringify({ error: "X-Idempotency-Key is required" }),
+        {
+          status: 400,
+          headers: {
+            ...extendedCorsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
     const replayKey = await buildNotificationReplayKey(
-      req.headers.get("x-timestamp")!,
+      requestKey,
       body,
     );
     const replay = await reserveNotificationReplay(supabase, replayKey);
@@ -200,6 +212,7 @@ export const handleProcessNotifications = async (
     // per-item idempotency key makes a replay safe while this request claim is
     // recorded as retryable so the failed work can genuinely retry.
     let retryableError: string | null = null;
+    const inDoubtErrors: string[] = [];
     for (const item of deliverable) {
       if (item.notification.email !== true) continue;
       try {
@@ -216,7 +229,14 @@ export const handleProcessNotifications = async (
             ),
           },
         });
-        retryableError = emailDeliveryFailure(invocation);
+        const delivery = await emailDeliveryOutcome(invocation);
+        if (delivery.kind === "retryable") {
+          retryableError = delivery.detail;
+        } else if (delivery.kind === "in_doubt") {
+          inDoubtErrors.push(
+            `${delivery.detail} for notification at index ${item.index}`,
+          );
+        }
       } catch (error) {
         retryableError = error instanceof Error ? error.message : String(error);
       }
@@ -270,14 +290,21 @@ export const handleProcessNotifications = async (
     }
 
     results.processed = deliverable.length;
+    if (inDoubtErrors.length > 0) {
+      results.failed += inDoubtErrors.length;
+      results.errors.push(...inDoubtErrors);
+    }
 
     const responsePayload = {
       // success reflects reality: only true when every notification persisted.
       success: results.failed === 0,
       processed: results.processed,
       failed: results.failed,
+      ...(inDoubtErrors.length > 0 ? { in_doubt: true } : {}),
       ...(results.errors.length > 0 ? { errors: results.errors } : {}),
     };
+    // 207 is terminal/cached: uncertain child sends must be reconciled, never
+    // reclaimed into a fresh downstream idempotency key and duplicated.
     const responseStatus = results.failed > 0 ? 207 : 200;
     await completeNotificationReplay(
       supabase,

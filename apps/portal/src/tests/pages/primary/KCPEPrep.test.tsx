@@ -1,10 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-const kcpeState = vi.hoisted(() => ({ error: null as Error | null }));
+const kcpeState = vi.hoisted(() => ({
+  error: null as Error | null,
+  progressLoading: false,
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -18,7 +21,19 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
 
 vi.mock('@/hooks/primary/useKCPEPrep', () => ({
-  useKCPEPrep: () => ({ data: [], isLoading: false, error: kcpeState.error, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useKCPEPrep: () => ({
+    students: [],
+    modules: [{ id: 'm1', subject: 'mathematics', topic: 'Numbers', difficulty_level: 'easy' }],
+    studentProgress: [],
+    stats: undefined,
+    isLoading: false,
+    isModulesLoading: false,
+    isStatsLoading: kcpeState.progressLoading,
+    isStudentProgressLoading: kcpeState.progressLoading,
+    error: kcpeState.error,
+    refetch: vi.fn(),
+    updateProgressMutation: { mutate: vi.fn(), isPending: false },
+  }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -80,5 +95,15 @@ describe('KCPEPrep', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<KCPEPrep />);
     expect(container).toBeTruthy();
+  });
+
+  it('does not render loading progress as zero or not-started state', () => {
+    kcpeState.progressLoading = true;
+    wrap(<KCPEPrep />);
+
+    expect(screen.getByText('Loading student progress...')).toBeInTheDocument();
+    expect(screen.queryByText('0%')).toBeNull();
+    expect(screen.queryByText('Start')).toBeNull();
+    kcpeState.progressLoading = false;
   });
 });

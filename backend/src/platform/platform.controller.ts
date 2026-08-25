@@ -73,7 +73,7 @@ export class PlatformController {
   @ApiOperation({ summary: 'Get a stored platform-settings value by key' })
   @Roles(UserRole.PLATFORM_ADMIN)
   async getSettingsValue(@Param('key') key: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = req.user?.tenant_id ?? null;
     return this.settingsJson.getValue(tenantId, key);
   }
 
@@ -85,7 +85,7 @@ export class PlatformController {
     @Body() dto: SavePlatformSettingDto,
     @Req() req: Request,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = req.user?.tenant_id ?? null;
     return this.settingsJson.setValue(tenantId, key, dto.value);
   }
 
@@ -96,7 +96,7 @@ export class PlatformController {
   })
   @Roles(UserRole.PLATFORM_ADMIN)
   async testWebhook(@Param('id') id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
+    const tenantId = req.user?.tenant_id ?? null;
     return this.webhookTest.testWebhook(tenantId, id);
   }
 

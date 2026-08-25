@@ -33,6 +33,7 @@ import 'sync_service_test_helpers.dart';
 
 const stateMachineTenant = 'state-machine-tenant';
 const stateMachineUser = 'state-machine-user';
+const stateMachineClinicCacheUser = '$stateMachineUser@no-organization';
 const stateMachineConversation = 'state-machine-conversation';
 const stateMachineAttendanceA = 'aaaaaaaa-1111-4111-8111-111111111111';
 const stateMachineAttendanceB = 'bbbbbbbb-2222-4222-8222-222222222222';
@@ -226,7 +227,7 @@ Future<void> seedClinicCache(
           id: visit.id,
           data: jsonEncode(visit.toJson()),
           tenantId: stateMachineTenant,
-          userId: stateMachineUser,
+          userId: stateMachineClinicCacheUser,
           syncedAt: DateTime.utc(2026, 8, 13),
         ),
     ]);
@@ -234,7 +235,7 @@ Future<void> seedClinicCache(
 Future<List<ClinicVisit>> readClinicCache(ProviderContainer container) =>
     container.read(clinicVisitHistoryCacheProvider).read(
           tenantId: stateMachineTenant,
-          userId: stateMachineUser,
+          userId: stateMachineClinicCacheUser,
         );
 
 Future<void> proveD1(int seed) => runPropertyTrace(seed, (trace) async {
@@ -1166,8 +1167,10 @@ Future<void> proveD7(int seed) => runPropertyTrace(seed, (trace) async {
       );
       if (chatRequests != 1 ||
           incidentRequests != 1 ||
-          queue.all.length != 1 ||
-          queue.all.single.id != chat.id) {
+          queue.all.length != 2 ||
+          queue.all.where((op) => op.id == chat.id).length != 1 ||
+          queue.all.singleWhere((op) => op.id == incident.id).status !=
+              SyncStatus.committed) {
         _fail(
           'P11',
           seed,
@@ -2195,7 +2198,7 @@ class _CacheRefreshStateMachine {
     final actualClinic = {
       for (final row in await clinicCache.read(
         tenantId: stateMachineTenant,
-        userId: stateMachineUser,
+        userId: stateMachineClinicCacheUser,
       ))
         row.id: row,
     };

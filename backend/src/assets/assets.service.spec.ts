@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { AssetsService } from './assets.service';
 import { AssetCategoriesService } from './asset-categories.service';
@@ -64,6 +65,9 @@ describe('AssetsService', () => {
     organizations: {
       findFirst: jest.fn(),
     },
+    user_roles: {
+      findMany: jest.fn(),
+    },
     staff: {
       findFirst: jest.fn(),
     },
@@ -107,6 +111,9 @@ describe('AssetsService', () => {
     }).compile();
 
     service = module.get<AssetsService>(AssetsService);
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
   });
 
   afterEach(() => {
@@ -301,6 +308,28 @@ describe('AssetsService', () => {
       );
     });
 
+    it('does not let an unrelated role row widen the asset register', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', organization_id: 'school-a' },
+        { role: 'student', organization_id: 'school-b' },
+      ]);
+      mockPrismaService.assets.findMany.mockResolvedValue([]);
+      mockPrismaService.assets.count.mockResolvedValue(0);
+
+      await service.findAll({ userId });
+
+      expect(mockPrismaService.assets.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            organization_id: { in: ['school-a'] },
+          }),
+        }),
+      );
+    });
+
     it('should apply categoryId, status, assignedTo, and search filters', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
@@ -365,6 +394,7 @@ describe('AssetsService', () => {
       mockPrismaService.assets.findFirst.mockResolvedValue({
         id: 'asset-1',
         tenant_id: tenantId,
+        organization_id: 'org-1',
       });
 
       const result = await service.findOne('asset-1', userId);
@@ -657,6 +687,33 @@ describe('AssetsService', () => {
       ).rejects.toThrow(NotFoundException);
       expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
     });
+
+    it('denies creating an asset in another school of the same tenant', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-a' },
+      ]);
+      mockPrismaService.asset_categories.findFirst.mockResolvedValue({
+        id: 'cat-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'school-b',
+      });
+
+      await expect(
+        service.create(
+          {
+            asset_name: 'School B projector',
+            asset_category_id: 'cat-1',
+            organization_id: 'school-b',
+          } as any,
+          userId,
+        ),
+      ).rejects.toThrow(ForbiddenException);
+      expect(mockPrismaService.assets.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('update', () => {
@@ -667,6 +724,7 @@ describe('AssetsService', () => {
       mockPrismaService.assets.findFirst.mockResolvedValue({
         id: 'asset-1',
         tenant_id: tenantId,
+        organization_id: 'org-1',
       });
       mockPrismaService.assets.update.mockResolvedValue({
         id: 'asset-1',
@@ -681,12 +739,41 @@ describe('AssetsService', () => {
 
       expect(result.location).toBe('Science Lab');
       expect(mockPrismaService.assets.update).toHaveBeenCalledWith({
-        where: { id: 'asset-1' },
+        where: {
+          id: 'asset-1',
+          tenant_id: tenantId,
+          organization_id: 'org-1',
+        },
         data: expect.objectContaining({
           location: 'Science Lab',
           updated_at: expect.any(Date),
         }),
       });
+    });
+
+    it('does not let TEACHER@school-B widen ADMIN@school-A write scope', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-a' },
+        { role: 'teacher', organization_id: 'school-b' },
+      ]);
+      mockPrismaService.assets.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.update('asset-school-b', { location: 'Moved' } as any, userId),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.assets.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            id: 'asset-school-b',
+            tenant_id: tenantId,
+            organization_id: { in: ['school-a'] },
+          },
+        }),
+      );
+      expect(mockPrismaService.assets.update).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when asset not found', async () => {
@@ -796,6 +883,7 @@ describe('AssetsService', () => {
         tenant_id: tenantId,
         assigned_to: null,
         status: 'available',
+        organization_id: 'org-1',
         updated_at: new Date('2026-01-01'),
       });
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'user-2' });
@@ -809,7 +897,12 @@ describe('AssetsService', () => {
 
       expect(result.status).toBe('assigned');
       expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
-        where: { id: 'user-2', tenant_id: tenantId, deleted_at: null },
+        where: {
+          id: 'user-2',
+          tenant_id: tenantId,
+          deleted_at: null,
+          organization_id: 'org-1',
+        },
         select: { id: true },
       });
       expect(mockPrismaService.assets.updateMany).toHaveBeenCalledWith({
@@ -818,12 +911,53 @@ describe('AssetsService', () => {
           tenant_id: tenantId,
           assigned_to: null,
           status: 'available',
+          organization_id: 'org-1',
         },
         data: expect.objectContaining({
           assigned_to: 'user-2',
           status: 'assigned',
         }),
       });
+    });
+
+    it('refuses a same-tenant staff member from another school', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-a' },
+      ]);
+      mockPrismaService.assets.findFirst.mockResolvedValue({
+        id: 'asset-a',
+        tenant_id: tenantId,
+        organization_id: 'school-a',
+        assigned_to: null,
+        status: 'available',
+        updated_at: new Date('2026-01-01'),
+      });
+      mockPrismaService.staff.findFirst.mockImplementation(async ({ where }) =>
+        where.organization_id === 'school-a'
+          ? null
+          : { id: 'staff-school-b', organization_id: 'school-b' },
+      );
+
+      await expect(
+        service.assignAsset(
+          'asset-a',
+          { assigned_to: 'staff-school-b' },
+          userId,
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockPrismaService.staff.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'staff-school-b',
+          tenant_id: tenantId,
+          deleted_at: null,
+          organization_id: 'school-a',
+        },
+        select: { id: true },
+      });
+      expect(mockPrismaService.assets.updateMany).not.toHaveBeenCalled();
     });
 
     // R21-01: assigning to a staff member from another tenant must 404,
@@ -897,6 +1031,7 @@ describe('AssetsService', () => {
         tenant_id: tenantId,
         assigned_to: 'user-2',
         status: 'assigned',
+        organization_id: 'org-1',
         updated_at: new Date('2026-01-01'),
       });
       mockPrismaService.assets.updateMany.mockResolvedValue({ count: 1 });
@@ -911,6 +1046,7 @@ describe('AssetsService', () => {
           tenant_id: tenantId,
           assigned_to: 'user-2',
           status: 'assigned',
+          organization_id: 'org-1',
         },
         data: expect.objectContaining({
           assigned_to: null,
@@ -955,6 +1091,7 @@ describe('AssetsService', () => {
           location: 'Lab A',
           assigned_to: 'user-old-1',
           status: 'assigned',
+          organization_id: 'org-1',
         },
         {
           id: 'asset-2',
@@ -962,11 +1099,12 @@ describe('AssetsService', () => {
           location: 'Lab B',
           assigned_to: 'user-old-2',
           status: 'assigned',
+          organization_id: 'org-1',
         },
       ]);
       mockTx.staff.findMany.mockResolvedValue([
-        { id: 'user-2' },
-        { id: 'user-3' },
+        { id: 'user-2', organization_id: 'org-1' },
+        { id: 'user-3', organization_id: 'org-1' },
       ]);
       mockTx.assets.updateMany
         .mockResolvedValueOnce({ count: 1 })
@@ -1008,7 +1146,7 @@ describe('AssetsService', () => {
           tenant_id: tenantId,
           deleted_at: null,
         },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
       expect(mockTx.assets.updateMany).toHaveBeenCalledTimes(2);
       // First transfer: uses provided to_location
@@ -1019,6 +1157,7 @@ describe('AssetsService', () => {
           assigned_to: 'user-old-1',
           location: 'Lab A',
           status: 'assigned',
+          organization_id: 'org-1',
         },
         data: expect.objectContaining({
           assigned_to: 'user-2',
@@ -1033,6 +1172,7 @@ describe('AssetsService', () => {
           assigned_to: 'user-old-2',
           location: 'Lab B',
           status: 'assigned',
+          organization_id: 'org-1',
         },
         data: expect.objectContaining({
           assigned_to: 'user-3',
@@ -1073,6 +1213,7 @@ describe('AssetsService', () => {
           location: 'Lab A',
           assigned_to: 'user-old',
           status: 'assigned',
+          organization_id: 'org-1',
         },
       ]);
       mockTx.staff.findMany.mockResolvedValue([]);
@@ -1080,6 +1221,36 @@ describe('AssetsService', () => {
       await expect(
         service.transferAssets(
           [{ asset_id: 'asset-1', to_user: 'foreign-staff' }],
+          userId,
+        ),
+      ).rejects.toThrow(NotFoundException);
+      expect(mockTx.assets.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('refuses a transfer recipient whose staff school differs from the asset', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-a' },
+      ]);
+      mockTx.assets.findMany.mockResolvedValue([
+        {
+          id: 'asset-a',
+          tenant_id: tenantId,
+          organization_id: 'school-a',
+          location: 'Lab A',
+          assigned_to: 'staff-a',
+          status: 'assigned',
+        },
+      ]);
+      mockTx.staff.findMany.mockResolvedValue([
+        { id: 'staff-b', organization_id: 'school-b' },
+      ]);
+
+      await expect(
+        service.transferAssets(
+          [{ asset_id: 'asset-a', to_user: 'staff-b' }],
           userId,
         ),
       ).rejects.toThrow(NotFoundException);
@@ -1115,9 +1286,12 @@ describe('AssetsService', () => {
           location: 'Lab A',
           assigned_to: 'user-old',
           status: 'assigned',
+          organization_id: 'org-1',
         },
       ]);
-      mockTx.staff.findMany.mockResolvedValue([{ id: 'user-2' }]);
+      mockTx.staff.findMany.mockResolvedValue([
+        { id: 'user-2', organization_id: 'org-1' },
+      ]);
       mockTx.assets.updateMany.mockResolvedValue({ count: 0 });
 
       await expect(
@@ -1172,6 +1346,27 @@ describe('AssetsService', () => {
           { categoryId: 'cat-1', categoryName: 'Furniture', count: 60 },
           { categoryId: 'cat-2', categoryName: 'Electronics', count: 40 },
         ]),
+      });
+    });
+
+    it('scopes status totals to the admin school only', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-a' },
+        { role: 'teacher', organization_id: 'school-b' },
+      ]);
+      mockPrismaService.assets.count.mockResolvedValue(0);
+      mockPrismaService.assets.groupBy.mockResolvedValue([]);
+
+      await service.getStats(userId);
+
+      expect(mockPrismaService.assets.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: tenantId,
+          organization_id: { in: ['school-a'] },
+        },
       });
     });
 

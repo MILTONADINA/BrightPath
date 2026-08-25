@@ -20,7 +20,9 @@ part 'create_subject_combination_dto.g.dart';
 /// * [careerPaths] - Career paths associated with this combination
 /// * [maxCapacity] - Maximum capacity
 @BuiltValue()
-abstract class CreateSubjectCombinationDto implements Built<CreateSubjectCombinationDto, CreateSubjectCombinationDtoBuilder> {
+abstract class CreateSubjectCombinationDto
+    implements
+        Built<CreateSubjectCombinationDto, CreateSubjectCombinationDtoBuilder> {
   /// Combination code
   @BuiltValueField(wireName: r'combination_code')
   String get combinationCode;
@@ -51,18 +53,25 @@ abstract class CreateSubjectCombinationDto implements Built<CreateSubjectCombina
 
   CreateSubjectCombinationDto._();
 
-  factory CreateSubjectCombinationDto([void updates(CreateSubjectCombinationDtoBuilder b)]) = _$CreateSubjectCombinationDto;
+  factory CreateSubjectCombinationDto([
+    void updates(CreateSubjectCombinationDtoBuilder b),
+  ]) = _$CreateSubjectCombinationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateSubjectCombinationDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateSubjectCombinationDto> get serializer => _$CreateSubjectCombinationDtoSerializer();
+  static Serializer<CreateSubjectCombinationDto> get serializer =>
+      _$CreateSubjectCombinationDtoSerializer();
 }
 
-class _$CreateSubjectCombinationDtoSerializer implements PrimitiveSerializer<CreateSubjectCombinationDto> {
+class _$CreateSubjectCombinationDtoSerializer
+    implements PrimitiveSerializer<CreateSubjectCombinationDto> {
   @override
-  final Iterable<Type> types = const [CreateSubjectCombinationDto, _$CreateSubjectCombinationDto];
+  final Iterable<Type> types = const [
+    CreateSubjectCombinationDto,
+    _$CreateSubjectCombinationDto,
+  ];
 
   @override
   final String wireName = r'CreateSubjectCombinationDto';
@@ -123,7 +132,11 @@ class _$CreateSubjectCombinationDtoSerializer implements PrimitiveSerializer<Cre
     CreateSubjectCombinationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -139,52 +152,65 @@ class _$CreateSubjectCombinationDtoSerializer implements PrimitiveSerializer<Cre
       final value = serializedList[i + 1];
       switch (key) {
         case r'combination_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.combinationCode = valueDes;
           break;
         case r'combination_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.combinationName = valueDes;
           break;
         case r'stream':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.stream = valueDes;
           break;
         case r'subjects':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(String)]),
-          ) as BuiltList<String>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(String),
+                    ]),
+                  )
+                  as BuiltList<String>;
           result.subjects.replace(valueDes);
           break;
         case r'requirements':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.requirements = valueDes;
           break;
         case r'career_paths':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.careerPaths = valueDes;
           break;
         case r'max_capacity':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.maxCapacity = valueDes;
           break;
         default:
@@ -215,4 +241,3 @@ class _$CreateSubjectCombinationDtoSerializer implements PrimitiveSerializer<Cre
     return result.build();
   }
 }
-

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,21 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
-let paymentsResult: { data: any; isLoading: boolean } = { data: null, isLoading: true };
+const fetchNextPage = vi.fn();
+let paymentsResult: {
+  data: any;
+  isLoading: boolean;
+  isError?: boolean;
+  hasNextPage?: boolean;
+} = { data: null, isLoading: true };
 vi.mock('@/hooks/useFees', () => ({
-  usePayments: () => ({ ...paymentsResult, error: null, refetch: vi.fn() })
+  usePayments: () => ({
+    ...paymentsResult,
+    error: null,
+    refetch: vi.fn(),
+    fetchNextPage,
+    isFetchingNextPage: false,
+  })
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -61,5 +73,16 @@ describe('PaymentsTab', () => {
     wrap(<PaymentsTab />);
     expect(screen.getByText('₦ 7,500')).toBeInTheDocument();
     expect(screen.queryByText(/KES 7,500/)).toBeNull();
+  });
+
+  it('offers and follows the server continuation for older payments', () => {
+    fetchNextPage.mockClear();
+    paymentsResult = { data: [{
+      id: 'p1', amount: '10.00', currency: 'KES', payment_reference: 'REF-1',
+      payment_method: 'cash', status: 'completed', payment_date: '2026-08-01',
+    }], isLoading: false, hasNextPage: true, isError: false };
+    wrap(<PaymentsTab />);
+    fireEvent.click(screen.getByText('Load older payments'));
+    expect(fetchNextPage).toHaveBeenCalledTimes(1);
   });
 });

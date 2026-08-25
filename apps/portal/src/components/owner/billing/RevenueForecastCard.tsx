@@ -4,17 +4,17 @@ import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { useMemo } from "react";
-import { BillingInvoice } from "@/types/common";
-import { invoicePaid, paidTimestamp } from "./billing-invoice-fields";
+import { type BillingInvoiceLike, invoicePaid, paidTimestamp } from "./billing-invoice-fields";
 import { Box } from "@mui/material";
 import { formatFeeAggregate } from "@/lib/fee-currency";
 import { resolveSubscriptionAggregateCurrency } from "@/lib/subscription-currency";
+import { exactMoneyDisplayNumber, sumExactMoney } from "@/lib/exact-money";
 
-type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
+type CurrencyBillingInvoice = BillingInvoiceLike & { id: string; currency?: string | null };
 
 export function RevenueForecastCard({ invoices }: { invoices: CurrencyBillingInvoice[] }) {
   const aggregateCurrency = resolveSubscriptionAggregateCurrency(invoices);
-  const formatSubscriptionMoney = (amount: number) =>
+  const formatSubscriptionMoney = (amount: unknown) =>
     formatFeeAggregate(amount, aggregateCurrency);
   const forecastData = useMemo(() => {
     const now = new Date();
@@ -27,7 +27,7 @@ export function RevenueForecastCard({ invoices }: { invoices: CurrencyBillingInv
       // R69: bucket collected revenue by the paid/period timestamp (the
       // subscription DTO has no created_at → new Date(undefined) never matched
       // any month) and read the amount via invoicePaid (paid_amount is absent).
-      const monthInvoices = invoices.filter((inv: BillingInvoice) => {
+      const monthInvoices = invoices.filter((inv) => {
         const ts = paidTimestamp(inv);
         const invDate = ts ? new Date(ts) : null;
         return (
@@ -38,10 +38,11 @@ export function RevenueForecastCard({ invoices }: { invoices: CurrencyBillingInv
         );
       });
 
-      const actualRevenue = monthInvoices.reduce(
-        (sum: number, inv: BillingInvoice) => sum + invoicePaid(inv),
-        0,
+      const exactActualRevenue = sumExactMoney(
+        monthInvoices.map(invoicePaid),
+        "monthly collected revenue",
       );
+      const actualRevenue = exactMoneyDisplayNumber(exactActualRevenue) ?? 0;
 
       months.push({
         month: date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),

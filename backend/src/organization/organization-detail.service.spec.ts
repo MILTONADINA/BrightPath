@@ -185,6 +185,8 @@ describe('OrganizationDetailService', () => {
 
   // ── getSchoolParents ────────────────────────────────────────────────
   describe('getSchoolParents', () => {
+    const tenantWideScope = { tenantWide: true, organizationIds: [] };
+
     it('returns distinct guardians for a school in the caller tenant', async () => {
       mockPrisma.schools.findFirst.mockResolvedValue({ organization_id: 'o1' });
       mockPrisma.guardians.findMany.mockResolvedValue([
@@ -212,6 +214,7 @@ describe('OrganizationDetailService', () => {
         'user-1',
         'school-1',
         'tenant-1',
+        tenantWideScope,
       );
 
       expect(mockPrisma.schools.findFirst).toHaveBeenCalledWith({
@@ -275,6 +278,7 @@ describe('OrganizationDetailService', () => {
         'user-1',
         'school-x',
         'tenant-1',
+        tenantWideScope,
       );
 
       expect(result).toEqual([]);
@@ -288,6 +292,7 @@ describe('OrganizationDetailService', () => {
         'user-1',
         'school-1',
         'tenant-1',
+        tenantWideScope,
       );
 
       expect(result).toEqual([]);
@@ -301,10 +306,30 @@ describe('OrganizationDetailService', () => {
         'user-1',
         'school-1',
         'tenant-1',
+        tenantWideScope,
       );
 
       expect(result).toEqual([]);
       expect(mockPrisma.guardians.findMany).toHaveBeenCalled();
+    });
+
+    it('preserves same-school access and rejects a sibling school', async () => {
+      mockPrisma.schools.findFirst.mockResolvedValue({
+        organization_id: 'school-A',
+      });
+
+      await expect(
+        service.getSchoolParents('user-1', 'school-1', 'tenant-1', {
+          tenantWide: false,
+          organizationIds: ['school-A'],
+        }),
+      ).resolves.toEqual([]);
+      await expect(
+        service.getSchoolParents('user-1', 'school-1', 'tenant-1', {
+          tenantWide: false,
+          organizationIds: ['school-B'],
+        }),
+      ).rejects.toThrow('not scoped to that school');
     });
 
     it('INV-TRUTH-004 selects final guardians before applying the cap', async () => {
@@ -343,6 +368,7 @@ describe('OrganizationDetailService', () => {
         'user-1',
         'school-1',
         'tenant-1',
+        tenantWideScope,
       );
 
       expect(result.map((parent) => parent.id)).toContain('guardian-after-cap');

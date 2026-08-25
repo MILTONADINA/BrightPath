@@ -4,6 +4,7 @@ import { AcademicTimetableInitService } from './academic-timetable-init.service'
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 
 describe('AcademicTimetableInitController', () => {
   let controller: AcademicTimetableInitController;
@@ -47,5 +48,20 @@ describe('AcademicTimetableInitController', () => {
 
     expect(mockService.initData).toHaveBeenCalledWith('user-1', query);
     expect(result).toBe(payload);
+  });
+
+  it('keeps every canonical timetable writer on the generator route', () => {
+    const roles = Reflect.getMetadata(
+      ROLES_KEY,
+      AcademicTimetableInitController.prototype.initData,
+    );
+    expect(roles).toEqual(
+      expect.arrayContaining([
+        UserRole.ADMIN,
+        UserRole.PRINCIPAL,
+        UserRole.DEPUTY_ACADEMICS,
+        UserRole.DIRECTOR_OF_STUDIES,
+      ]),
+    );
   });
 });

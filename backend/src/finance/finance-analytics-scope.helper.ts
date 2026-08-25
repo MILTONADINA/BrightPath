@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEFAULT_CURRENCY } from './currency-default';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
+import { normalizeCurrencyCode } from '../common/iso-currency';
 
 /**
  * Tenant + currency scope for every finance-dashboard aggregate.
@@ -51,7 +52,8 @@ export function sameCurrencySql(alias: string, currency: string): Prisma.Sql {
     throw new Error(`unsafe SQL alias: ${alias}`);
   }
   const column = Prisma.raw(`${alias}.currency`);
-  return currency === DEFAULT_CURRENCY
-    ? Prisma.sql`AND (${column} = ${DEFAULT_CURRENCY} OR ${column} IS NULL)`
-    : Prisma.sql`AND ${column} = ${currency}`;
+  const code = normalizeCurrencyCode(currency);
+  return code === DEFAULT_CURRENCY
+    ? Prisma.sql`AND (upper(btrim(${column})) = ${DEFAULT_CURRENCY} OR ${column} IS NULL)`
+    : Prisma.sql`AND upper(btrim(${column})) = ${code}`;
 }

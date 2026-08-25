@@ -15,8 +15,15 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTenantPlan } from "@/hooks/usePlanGating";
 import { usePlanDefinitions, useUpgradePlan } from "@/hooks/usePlanSelection";
 import { formatCurrency } from "@/lib/utils";
+import { divideExactMoneyByInteger } from "@/lib/exact-money";
 import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
+import Dialog from "@mui/material/Dialog";
+import DialogContent from "@mui/material/DialogContent";
+import DialogTitle from "@mui/material/DialogTitle";
+import { StripeProvider } from "@/components/payments/StripeProvider";
+import { StripeCardForm } from "@/components/payments/StripeCardForm";
+import { toast } from "sonner";
 
 type BillingCycle = "monthly" | "yearly";
 
@@ -29,6 +36,8 @@ export default function PlanSelection() {
   // Use hooks instead of inline Supabase calls
   const { data: plans, isLoading: plansLoading, error: plansError, refetch: refetchPlans } = usePlanDefinitions();
   const upgradeMutation = useUpgradePlan(currentPlan?.id);
+  const checkout =
+    upgradeMutation.data?.kind === "checkout" ? upgradeMutation.data : null;
 
   if (currentPlanLoading || plansLoading) {
     return (
@@ -79,7 +88,9 @@ export default function PlanSelection() {
       <Box sx={{ display: 'grid', gap: { xs: 4, sm: 3 }, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>
         {plans?.map((plan) => {
           const price =
-            billingCycle === "monthly" ? plan.monthly_price : plan.yearly_price / 12;
+            billingCycle === "monthly"
+              ? plan.monthly_price
+              : divideExactMoneyByInteger(plan.yearly_price, 12) ?? "0.00";
           const isCurrent = currentPlan?.plan_tier === plan.tier;
           const isRecommended = plan.tier === "standard";
 
@@ -154,6 +165,35 @@ export default function PlanSelection() {
           Contact Sales
         </Button>
       </Box>
+
+      <Dialog
+        open={checkout !== null}
+        onClose={() => upgradeMutation.reset()}
+        fullWidth
+        maxWidth="sm"
+      >
+        <DialogTitle>Complete plan payment</DialogTitle>
+        <DialogContent>
+          {checkout && (
+            <StripeProvider
+              clientSecret={checkout.client_secret}
+              publishableKey={checkout.publishable_key}
+            >
+              <StripeCardForm
+                amount={checkout.amount}
+                currency={checkout.currency}
+                onSuccess={() => {
+                  toast.success(
+                    "Payment received. Your plan activates after server verification.",
+                  );
+                  navigate("/owner/billing");
+                }}
+                onError={(message) => toast.error(message)}
+              />
+            </StripeProvider>
+          )}
+        </DialogContent>
+      </Dialog>
     </Box>
   );
 }

@@ -18,7 +18,9 @@ part 'upsert_attendance_entry_dto.g.dart';
 /// * [notes] - Notes or reason for absence
 /// * [arrivalTime] - Arrival time (for late students)
 @BuiltValue()
-abstract class UpsertAttendanceEntryDto implements Built<UpsertAttendanceEntryDto, UpsertAttendanceEntryDtoBuilder> {
+abstract class UpsertAttendanceEntryDto
+    implements
+        Built<UpsertAttendanceEntryDto, UpsertAttendanceEntryDtoBuilder> {
   /// Attendance record ID
   @BuiltValueField(wireName: r'attendance_record_id')
   String get attendanceRecordId;
@@ -42,18 +44,25 @@ abstract class UpsertAttendanceEntryDto implements Built<UpsertAttendanceEntryDt
 
   UpsertAttendanceEntryDto._();
 
-  factory UpsertAttendanceEntryDto([void updates(UpsertAttendanceEntryDtoBuilder b)]) = _$UpsertAttendanceEntryDto;
+  factory UpsertAttendanceEntryDto([
+    void updates(UpsertAttendanceEntryDtoBuilder b),
+  ]) = _$UpsertAttendanceEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpsertAttendanceEntryDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpsertAttendanceEntryDto> get serializer => _$UpsertAttendanceEntryDtoSerializer();
+  static Serializer<UpsertAttendanceEntryDto> get serializer =>
+      _$UpsertAttendanceEntryDtoSerializer();
 }
 
-class _$UpsertAttendanceEntryDtoSerializer implements PrimitiveSerializer<UpsertAttendanceEntryDto> {
+class _$UpsertAttendanceEntryDtoSerializer
+    implements PrimitiveSerializer<UpsertAttendanceEntryDto> {
   @override
-  final Iterable<Type> types = const [UpsertAttendanceEntryDto, _$UpsertAttendanceEntryDto];
+  final Iterable<Type> types = const [
+    UpsertAttendanceEntryDto,
+    _$UpsertAttendanceEntryDto,
+  ];
 
   @override
   final String wireName = r'UpsertAttendanceEntryDto';
@@ -100,7 +109,11 @@ class _$UpsertAttendanceEntryDtoSerializer implements PrimitiveSerializer<Upsert
     UpsertAttendanceEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -116,38 +129,50 @@ class _$UpsertAttendanceEntryDtoSerializer implements PrimitiveSerializer<Upsert
       final value = serializedList[i + 1];
       switch (key) {
         case r'attendance_record_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.attendanceRecordId = valueDes;
           break;
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(UpsertAttendanceEntryDtoStatusEnum),
-          ) as UpsertAttendanceEntryDtoStatusEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UpsertAttendanceEntryDtoStatusEnum,
+                    ),
+                  )
+                  as UpsertAttendanceEntryDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         case r'arrival_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.arrivalTime = valueDes;
           break;
         default:
@@ -180,28 +205,38 @@ class _$UpsertAttendanceEntryDtoSerializer implements PrimitiveSerializer<Upsert
 }
 
 class UpsertAttendanceEntryDtoStatusEnum extends EnumClass {
-
   /// Attendance status
   @BuiltValueEnumConst(wireName: r'present')
-  static const UpsertAttendanceEntryDtoStatusEnum present = _$upsertAttendanceEntryDtoStatusEnum_present;
+  static const UpsertAttendanceEntryDtoStatusEnum present =
+      _$upsertAttendanceEntryDtoStatusEnum_present;
+
   /// Attendance status
   @BuiltValueEnumConst(wireName: r'absent')
-  static const UpsertAttendanceEntryDtoStatusEnum absent = _$upsertAttendanceEntryDtoStatusEnum_absent;
+  static const UpsertAttendanceEntryDtoStatusEnum absent =
+      _$upsertAttendanceEntryDtoStatusEnum_absent;
+
   /// Attendance status
   @BuiltValueEnumConst(wireName: r'late')
-  static const UpsertAttendanceEntryDtoStatusEnum late_ = _$upsertAttendanceEntryDtoStatusEnum_late_;
+  static const UpsertAttendanceEntryDtoStatusEnum late_ =
+      _$upsertAttendanceEntryDtoStatusEnum_late_;
+
   /// Attendance status
   @BuiltValueEnumConst(wireName: r'excused')
-  static const UpsertAttendanceEntryDtoStatusEnum excused = _$upsertAttendanceEntryDtoStatusEnum_excused;
+  static const UpsertAttendanceEntryDtoStatusEnum excused =
+      _$upsertAttendanceEntryDtoStatusEnum_excused;
+
   /// Attendance status
   @BuiltValueEnumConst(wireName: r'half_day')
-  static const UpsertAttendanceEntryDtoStatusEnum halfDay = _$upsertAttendanceEntryDtoStatusEnum_halfDay;
+  static const UpsertAttendanceEntryDtoStatusEnum halfDay =
+      _$upsertAttendanceEntryDtoStatusEnum_halfDay;
 
-  static Serializer<UpsertAttendanceEntryDtoStatusEnum> get serializer => _$upsertAttendanceEntryDtoStatusEnumSerializer;
+  static Serializer<UpsertAttendanceEntryDtoStatusEnum> get serializer =>
+      _$upsertAttendanceEntryDtoStatusEnumSerializer;
 
-  const UpsertAttendanceEntryDtoStatusEnum._(String name): super(name);
+  const UpsertAttendanceEntryDtoStatusEnum._(String name) : super(name);
 
-  static BuiltSet<UpsertAttendanceEntryDtoStatusEnum> get values => _$upsertAttendanceEntryDtoStatusEnumValues;
-  static UpsertAttendanceEntryDtoStatusEnum valueOf(String name) => _$upsertAttendanceEntryDtoStatusEnumValueOf(name);
+  static BuiltSet<UpsertAttendanceEntryDtoStatusEnum> get values =>
+      _$upsertAttendanceEntryDtoStatusEnumValues;
+  static UpsertAttendanceEntryDtoStatusEnum valueOf(String name) =>
+      _$upsertAttendanceEntryDtoStatusEnumValueOf(name);
 }
-

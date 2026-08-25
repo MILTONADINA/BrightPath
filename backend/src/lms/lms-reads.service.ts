@@ -2,16 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
-import {
-  hasTenantMaterialAccess,
-  materialAudienceWhere,
-  resolveMaterialAudienceForCaller,
-  STUDENT_MATERIAL_VISIBILITY,
-} from './lms-material-access.helper';
+import { materialAccessWhereForCaller } from './lms-material-access.helper';
 import {
   loadCompleteCourseMaterialIds,
   loadCompleteStudentProgress,
 } from './lms-progress-complete-read.helper';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
+import { authorizeStudentTarget } from '../common/student-target-access.helper';
+import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
 
 /** Portal-facing CourseMaterial shape (BigInt→number, dates as ISO). */
 export interface CourseMaterialView {
@@ -78,25 +76,17 @@ export class LmsReadsService {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
     const where: Prisma.course_materialsWhereInput = { tenant_id: tenantId };
+    const access = await materialAccessWhereForCaller(
+      this.prisma,
+      userId,
+      tenantId,
+      roles,
+    );
+    if (access.length === 0) return [];
+    where.AND = [{ OR: access }];
     if (filter.courseId) where.course_id = filter.courseId;
     if (filter.subjectId) where.subject_id = filter.subjectId;
-    if (hasTenantMaterialAccess(roles)) {
-      if (filter.classId) where.class_id = filter.classId;
-    } else {
-      const audience = await resolveMaterialAudienceForCaller(
-        this.prisma,
-        userId,
-        tenantId,
-        roles,
-      );
-      const allowed = audience ? materialAudienceWhere(audience) : [];
-      if (!audience || allowed.length === 0) return [];
-      if (filter.classId && !audience.classIds.includes(filter.classId))
-        return [];
-      where.visibility = { in: [...STUDENT_MATERIAL_VISIBILITY] };
-      where.OR = allowed;
-      if (filter.classId) where.class_id = filter.classId;
-    }
+    if (filter.classId) where.class_id = filter.classId;
     const rows = await this.prisma.course_materials.findMany({
       where,
       orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],
@@ -134,22 +124,28 @@ export class LmsReadsService {
     userId: string,
     studentId: string,
     courseId?: string,
+    authorizedRoleRows: readonly ActorRoleRow[] = [],
   ): Promise<LearningProgressView[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
-    let materialIds: string[] | undefined;
-    if (courseId) {
-      materialIds = await loadCompleteCourseMaterialIds(
-        this.prisma,
-        tenantId,
-        courseId,
-      );
-      if (materialIds.length === 0) return [];
-    }
+    const target = await authorizeStudentTarget(this.prisma, {
+      tenantId,
+      actorUserId: userId,
+      studentId,
+      authorizedRoleRows,
+      staffCapabilities: LMS_MATERIAL_AUTHOR_ROLES,
+    });
+    const materialIds = await loadCompleteCourseMaterialIds(
+      this.prisma,
+      tenantId,
+      courseId,
+      target.organizationId,
+    );
+    if (materialIds.length === 0) return [];
     const complete = await loadCompleteStudentProgress(
       this.prisma,
       tenantId,
-      studentId,
+      target.id,
       materialIds,
     );
     return complete.map((p) => ({

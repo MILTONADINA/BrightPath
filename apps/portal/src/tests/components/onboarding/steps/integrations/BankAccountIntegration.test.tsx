@@ -21,7 +21,8 @@ vi.mock('@/contexts/AuthContext', () => ({
     hasRole: () => true,
     isLoading: false,
     user: { id: 'u1' },
-    tenantId: 't1', getCurrentTenantId: () => 't1',
+    tenantId: 't1',
+    getCurrentTenantId: () => 't1',
   }),
 }));
 
@@ -36,10 +37,17 @@ vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn(), succe
 const bankHooks = vi.hoisted(() => ({
   existing: null as Record<string, unknown> | null,
   mutateAsync: vi.fn(),
+  refetch: vi.fn(),
 }));
 
 vi.mock('@/hooks/useIntegrations', () => ({
-  useBankAccountSettings: () => ({ data: bankHooks.existing, isLoading: false }),
+  useBankAccountSettings: () => ({
+    data: bankHooks.existing,
+    isLoading: false,
+    isSuccess: true,
+    error: null,
+    refetch: bankHooks.refetch,
+  }),
   useSaveBankAccountSettings: () => ({
     mutateAsync: bankHooks.mutateAsync,
     isPending: false,
@@ -48,15 +56,25 @@ vi.mock('@/hooks/useIntegrations', () => ({
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children }: any) => <div data-testid="card">{children}</div>,
-  CardContent: ({ children, ...rest }: any) => <div data-testid="card-content" {...rest}>{children}</div>,
+  CardContent: ({ children, ...rest }: any) => (
+    <div data-testid="card-content" {...rest}>
+      {children}
+    </div>
+  ),
   CardDescription: ({ children }: any) => <div data-testid="card-description">{children}</div>,
   CardHeader: ({ children }: any) => <div data-testid="card-header">{children}</div>,
-  CardTitle: ({ children, ...rest }: any) => <div data-testid="card-title" {...rest}>{children}</div>,
+  CardTitle: ({ children, ...rest }: any) => (
+    <div data-testid="card-title" {...rest}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, onClick, disabled, ...rest }: any) => (
-    <button data-testid="button" onClick={onClick} disabled={disabled} {...rest}>{children}</button>
+    <button data-testid="button" onClick={onClick} disabled={disabled} {...rest}>
+      {children}
+    </button>
   ),
 }));
 
@@ -65,7 +83,11 @@ vi.mock('@/components/ui/input', () => ({
 }));
 
 vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, htmlFor }: any) => <label data-testid="label" htmlFor={htmlFor}>{children}</label>,
+  Label: ({ children, htmlFor }: any) => (
+    <label data-testid="label" htmlFor={htmlFor}>
+      {children}
+    </label>
+  ),
 }));
 
 vi.mock('@/components/ui/textarea', () => ({
@@ -119,28 +141,28 @@ describe('BankAccountIntegration', () => {
   it('renders Bank Name label', () => {
     wrap(<BankAccountIntegration />);
     const labels = screen.getAllByTestId('label');
-    const bankNameLabel = labels.find(l => l.getAttribute('for') === 'bank-name');
+    const bankNameLabel = labels.find((l) => l.getAttribute('for') === 'bank-name');
     expect(bankNameLabel).toBeTruthy();
   });
 
   it('renders Account Name label', () => {
     wrap(<BankAccountIntegration />);
     const labels = screen.getAllByTestId('label');
-    const accountNameLabel = labels.find(l => l.getAttribute('for') === 'account-name');
+    const accountNameLabel = labels.find((l) => l.getAttribute('for') === 'account-name');
     expect(accountNameLabel).toBeTruthy();
   });
 
   it('renders Account Number label', () => {
     wrap(<BankAccountIntegration />);
     const labels = screen.getAllByTestId('label');
-    const accountNumberLabel = labels.find(l => l.getAttribute('for') === 'account-number');
+    const accountNumberLabel = labels.find((l) => l.getAttribute('for') === 'account-number');
     expect(accountNumberLabel).toBeTruthy();
   });
 
   it('renders SWIFT Code label', () => {
     wrap(<BankAccountIntegration />);
     const labels = screen.getAllByTestId('label');
-    const swiftLabel = labels.find(l => l.getAttribute('for') === 'swift-code');
+    const swiftLabel = labels.find((l) => l.getAttribute('for') === 'swift-code');
     expect(swiftLabel).toBeTruthy();
   });
 
@@ -178,6 +200,7 @@ describe('BankAccountIntegration', () => {
       swift_code: 'KCBLKENX',
       branch_name: 'Westlands',
       payment_instructions: 'Pay by the 5th',
+      currency: 'USD',
     };
 
     wrap(<BankAccountIntegration />);
@@ -189,6 +212,7 @@ describe('BankAccountIntegration', () => {
     const payload = bankHooks.mutateAsync.mock.calls[0][0] as Record<string, unknown>;
     expect(payload.id).toBe('acc-on-file-77');
     expect(payload.account_number).toBe('123456789');
+    expect(payload.currency).toBe('USD');
   });
 
   // PRESERVATION: a first-time configuration still saves, with NO id, so the
@@ -198,8 +222,13 @@ describe('BankAccountIntegration', () => {
     expect(screen.getByText('Save Bank Details')).toBeTruthy();
 
     fireEvent.change(container.querySelector('#bank-name')!, { target: { value: 'Equity Bank' } });
-    fireEvent.change(container.querySelector('#account-name')!, { target: { value: 'New School' } });
-    fireEvent.change(container.querySelector('#account-number')!, { target: { value: '555000111' } });
+    fireEvent.change(container.querySelector('#account-name')!, {
+      target: { value: 'New School' },
+    });
+    fireEvent.change(container.querySelector('#account-number')!, {
+      target: { value: '555000111' },
+    });
+    fireEvent.change(container.querySelector('#account-currency')!, { target: { value: 'ngn' } });
     fireEvent.click(screen.getByText('Save Bank Details'));
 
     await vi.waitFor(() => expect(bankHooks.mutateAsync).toHaveBeenCalledTimes(1));
@@ -207,5 +236,16 @@ describe('BankAccountIntegration', () => {
     expect(payload.id).toBeUndefined();
     expect(payload.bank_name).toBe('Equity Bank');
     expect(payload.account_number).toBe('555000111');
+    expect(payload.currency).toBe('NGN');
+  });
+
+  it('requires an explicit denomination for a new bank account', async () => {
+    const { container } = wrap(<BankAccountIntegration />);
+    fireEvent.change(container.querySelector('#bank-name')!, { target: { value: 'Bank' } });
+    fireEvent.change(container.querySelector('#account-name')!, { target: { value: 'School' } });
+    fireEvent.change(container.querySelector('#account-number')!, { target: { value: '123' } });
+    fireEvent.click(screen.getByText('Save Bank Details'));
+    await Promise.resolve();
+    expect(bankHooks.mutateAsync).not.toHaveBeenCalled();
   });
 });

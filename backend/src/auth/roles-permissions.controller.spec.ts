@@ -23,7 +23,10 @@ describe('RolesPermissionsController', () => {
   };
 
   // tenant comes from the signed JWT, never the client body.
-  const req = { user: { sub: 'admin-A', tenant_id: 't-A' } } as never;
+  const req = {
+    user: { sub: 'admin-A', tenant_id: 't-A' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  } as never;
 
   const dto = (
     over: Partial<CheckRolePermissionDto> = {},
@@ -79,6 +82,27 @@ describe('RolesPermissionsController', () => {
       );
 
       expect(result).toEqual({ allowed: false, reason: 'Permission denied' });
+    });
+
+    it('restricts a school-scoped evaluator to grants from the same school', async () => {
+      prisma.user_roles.findFirst.mockResolvedValue(null);
+      const schoolReq = {
+        user: { sub: 'admin-A', tenant_id: 't-A' },
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-A'],
+        },
+      } as never;
+
+      await controller.checkPermission(schoolReq, dto());
+
+      expect(prisma.user_roles.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          user_id: 'target-user',
+          organization_id: { in: ['school-A'] },
+        }),
+        select: { id: true },
+      });
     });
 
     it('still allows platform_admin when it is a tenant-global row in scope', async () => {
@@ -164,6 +188,28 @@ describe('RolesPermissionsController', () => {
       await controller.getIdentity(req, 'some-uuid');
       const where = prisma.profiles.findFirst.mock.calls[0][0].where;
       expect(where).toEqual({ id: 'some-uuid', tenant_id: 't-A' });
+    });
+
+    it('cannot resolve a sibling-school identity', async () => {
+      prisma.profiles.findFirst.mockResolvedValue(null);
+      const schoolReq = {
+        user: { sub: 'admin-A', tenant_id: 't-A' },
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-A'],
+        },
+      } as never;
+
+      await controller.getIdentity(schoolReq, 'school-B-user');
+
+      expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: 'school-B-user',
+          tenant_id: 't-A',
+          organization_id: { in: ['school-A'] },
+        },
+        select: { id: true, email: true, full_name: true, tenant_id: true },
+      });
     });
 
     it('returns null without a DB hit when caller has no tenant', async () => {

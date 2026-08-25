@@ -12,6 +12,7 @@ const { queryStates, academicHooks, generateBulkReportCards } = vi.hoisted(() =>
   return {
     queryStates: {
       'academic-years': state(),
+      'financial-report-terms': state(),
       'financial-report': state(),
       'class-sections': state(),
       'attendance-report': state(),
@@ -39,17 +40,25 @@ vi.mock('@/hooks/useAcademicData', () => ({
   useTerms: () => academicHooks.terms,
 }));
 
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: 'Africa/Nairobi' },
+    isLoading: false,
+  }),
+}));
+
 vi.mock('@/hooks/usePDFGeneration', () => ({
   usePDFGeneration: () => ({ generateBulkReportCards }),
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: { functions: { invoke: vi.fn() } },
 }));
 
 vi.mock('@/lib/api/backendApi', () => ({ backendApi: { get: vi.fn() } }));
 vi.mock('@/lib/api/financial', () => ({
   fetchAcademicYears: vi.fn(),
+  fetchFinancialReportTerms: vi.fn(),
   fetchFinancialReportByTerm: vi.fn(),
 }));
 vi.mock('@/lib/excel-utils', () => ({ exportToExcel: vi.fn() }));
@@ -121,6 +130,9 @@ function chooseAttendanceInputs(view: ReturnType<typeof render>) {
 describe('reachable report dependency states', () => {
   beforeEach(() => {
     succeed(queryStates['academic-years'], [{ id: 'term-tagged', name: 'Term Tagged' }]);
+    succeed(queryStates['financial-report-terms'], [
+      { id: 'term-tagged', name: 'Term Tagged' },
+    ]);
     succeed(queryStates['financial-report'], null);
     succeed(queryStates['class-sections'], [{ id: 'class-tagged', name: 'Class Tagged' }]);
     succeed(queryStates['attendance-report'], null);
@@ -130,15 +142,15 @@ describe('reachable report dependency states', () => {
     generateBulkReportCards.mockReset();
   });
 
-  it('shows and retries the Financial tab academic-year outage', () => {
-    fail(queryStates['academic-years'], 'academic-year outage');
+  it('shows and retries the Financial tab term dependency outage', () => {
+    fail(queryStates['financial-report-terms'], 'term dependency outage');
     const view = render(<FinancialReportCard />);
 
-    expect(view.getByRole('alert').textContent).toContain('Academic years unavailable');
-    expect(view.queryByText('No academic years are available for financial reports.')).toBeNull();
+    expect(view.getByRole('alert').textContent).toContain('Academic terms unavailable');
+    expect(view.queryByText('No academic terms are available for financial reports.')).toBeNull();
     expect(view.getAllByRole('combobox')[0]).toBeDisabled();
     fireEvent.click(view.getByRole('button', { name: 'Retry' }));
-    expect(queryStates['academic-years'].refetch).toHaveBeenCalledTimes(1);
+    expect(queryStates['financial-report-terms'].refetch).toHaveBeenCalledTimes(1);
   });
 
   it('shows and retries the Financial tab report outage and blocks export', () => {
@@ -212,7 +224,7 @@ describe('reachable report dependency states', () => {
   });
 
   it.each([
-    ['Financial', () => render(<FinancialReportCard />), queryStates['academic-years'], 'No academic years are available for financial reports.'],
+    ['Financial', () => render(<FinancialReportCard />), queryStates['financial-report-terms'], 'No academic terms are available for financial reports.'],
     ['Attendance', () => render(<AttendanceReportCard />), queryStates['class-sections'], 'No class sections are available for attendance reports.'],
     ['Class', () => render(<ClassReportCard />), queryStates['class-sections'], 'No class sections are available for class reports.'],
     ['Bulk', () => render(<BulkReportGenerator />), academicHooks.classes, 'No class sections are available for bulk reports.'],
@@ -230,6 +242,7 @@ describe('reachable report dependency states', () => {
       collectionRate: 77, pendingCount: 1, overdueCount: 0, invoices: [], mixedCurrency: false,
     });
     const financial = render(<FinancialReportCard />);
+    expect(financial.getByRole('option', { name: 'Term Tagged' })).toBeTruthy();
     choose(financial.getAllByRole('combobox')[0], 'term-tagged');
     expect(financial.getByText('KES 9001')).toBeTruthy();
     expect(financial.getByRole('button', { name: 'Export Report' })).not.toBeDisabled();

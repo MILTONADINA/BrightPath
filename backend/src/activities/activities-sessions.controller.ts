@@ -72,6 +72,8 @@ export class ActivitiesSessionsController {
       fromDate: query.fromDate ? new Date(query.fromDate) : undefined,
       toDate: query.toDate ? new Date(query.toDate) : undefined,
       upcoming: query.upcoming === 'true',
+      page: query.page ?? 1,
+      limit: query.limit ?? 25,
     });
   }
 

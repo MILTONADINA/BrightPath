@@ -1,7 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { SyncAttendanceEntryDto } from './dto/sync-push-attendance.dto';
 
 /**
@@ -21,6 +20,7 @@ export async function upsertSyncedAttendanceEntries(
   recordId: string,
   tenantId: string,
   classId: string,
+  attendanceDate: Date,
 ): Promise<void> {
   if (entries.length === 0) return;
 
@@ -43,11 +43,8 @@ export async function upsertSyncedAttendanceEntries(
     );
   }
 
-  // Mirror the online path's enrollment guard (validateStudentEnrollments): a
-  // synced mark must not attach to a student who is in-tenant but NOT enrolled
-  // in this class (e.g. transferred/withdrawn) — the online markBulkAttendance
-  // 4xxs that, so without this the offline route silently corrupts attendance
-  // stats. classId is a classes.id; enrollments key on class_section_id.
+  // Authorize the captured school day, not today's membership. A legitimate
+  // offline register may replay after a transfer/withdrawal changed status.
   const enrolled = await tx.student_enrollments.findMany({
     // INV-TRUTH-004: filter through the parent class in SQL; the old capped
     // section pre-read hid later enrolments from valid offline submissions.
@@ -55,8 +52,16 @@ export async function upsertSyncedAttendanceEntries(
       student_id: { in: studentIds },
       class_sections: { class_id: classId, tenant_id: tenantId },
       tenant_id: tenantId,
-      status: { in: ENROLLED_STATUSES },
-      deleted_at: null,
+      enrollment_date: { lte: attendanceDate },
+      OR: [
+        { completion_date: null },
+        { completion_date: { gte: attendanceDate } },
+      ],
+      AND: [
+        {
+          OR: [{ deleted_at: null }, { deleted_at: { gte: attendanceDate } }],
+        },
+      ],
     },
     select: { student_id: true },
     // prisma-scan-allow-unbounded -- INV-TRUTH-004: Prisma de-duplicates in
@@ -70,7 +75,7 @@ export async function upsertSyncedAttendanceEntries(
   if (notEnrolled.length > 0) {
     throw new DomainException(
       ErrorCode.STUDENT_NOT_ENROLLED,
-      'One or more students are not enrolled in this class',
+      'One or more students were not enrolled in this class on that date',
       { studentIds: notEnrolled },
     );
   }

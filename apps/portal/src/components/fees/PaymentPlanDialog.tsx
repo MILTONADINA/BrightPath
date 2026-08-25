@@ -48,7 +48,7 @@ export function CreatePaymentPlanDialog({
 }: CreatePaymentPlanDialogProps) {
   const { data: students } = useStudents();
   const { createPlan, isCreating } = usePaymentPlans();
-  const { locale, isLoading: configLoading } = useTenantConfig();
+  const { locale, currency, availability } = useTenantConfig();
 
   const [studentId, setStudentId] = useState("");
   const [totalAmount, setTotalAmount] = useState("");
@@ -107,7 +107,7 @@ export function CreatePaymentPlanDialog({
     installments.length >= 1;
 
   const handleCreate = () => {
-    if (!isValid || !exactTotalAmount || isCreating || configLoading) return;
+    if (!isValid || !exactTotalAmount || isCreating || availability !== 'ready') return;
     createPlan(
       {
         studentId,
@@ -118,7 +118,7 @@ export function CreatePaymentPlanDialog({
         // UI calendar day as local fields; only the empty fallback means the
         // tenant's "today". UTC serialization can subtract a day east of UTC.
         startDate: startDate ? localDateLabel(startDate)! : tenantToday(locale.timezone),
-        currency: "KES",
+        currency: currency.code,
       },
       {
         onSuccess: () => {
@@ -164,7 +164,7 @@ export function CreatePaymentPlanDialog({
             </Box>
 
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="total">Total Amount (KES)</Label>
+              <Label htmlFor="total">Total Amount ({currency.code})</Label>
               <Input
                 id="total"
                 type="number"
@@ -206,7 +206,7 @@ export function CreatePaymentPlanDialog({
             {installments.map((installment, index) => (
               <Box key={installment.id} sx={{ display: 'flex', alignItems: 'flex-end', gap: 1, p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
                 <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                  <Label>Installment {index + 1} Amount (KES)</Label>
+                  <Label>Installment {index + 1} Amount ({currency.code})</Label>
                   <Input
                     type="number"
                     placeholder="50000"
@@ -268,10 +268,7 @@ export function CreatePaymentPlanDialog({
             <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.875rem', mt: 1 }}>
               <span>Total Amount:</span>
               <Box component="span" sx={{ fontWeight: 500 }}>
-                KES{" "}
-                {installments
-                  .reduce((sum, inst) => sum + (Number(inst.amount) || 0), 0)
-                  .toLocaleString()}
+                {exactTotalAmount ? `${currency.code} ${exactTotalAmount}` : "Amount unavailable"}
               </Box>
             </Box>
           </Box>
@@ -281,7 +278,7 @@ export function CreatePaymentPlanDialog({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleCreate} disabled={!isValid || isCreating || configLoading}>
+          <Button onClick={handleCreate} disabled={!isValid || isCreating || availability !== 'ready'}>
             {isCreating ? "Creating..." : "Create Payment Plan"}
           </Button>
         </DialogFooter>

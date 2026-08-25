@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
 
 // ============================================================================
 // PLAN INSTANCES (owner-level)
@@ -125,22 +126,19 @@ interface PlanTemplatePage {
 }
 
 export async function fetchPlanTemplates(): Promise<PlanTemplateRow[]> {
-  const templates: PlanTemplateRow[] = [];
-  const seenCursors = new Set<string>();
-  let cursor: string | undefined;
-  do {
+  return fetchAllRows<PlanTemplateRow>(async (cursor) => {
     const { data } = await backendApi.get<PlanTemplatePage>('/plan-templates', {
       params: { limit: 100, ...(cursor ? { cursor } : {}) },
     });
-    templates.push(...data.items);
-    if (!data.hasMore || !data.nextCursor) return templates;
-    if (seenCursors.has(data.nextCursor)) {
-      throw new Error('Plan template pagination returned a repeated cursor');
-    }
-    seenCursors.add(data.nextCursor);
-    cursor = data.nextCursor;
-  } while (cursor);
-  return templates;
+    return {
+      data: data.items,
+      meta: {
+        hasMore: data.hasMore,
+        nextCursor: data.nextCursor,
+        total: data.total,
+      },
+    };
+  }, { resource: 'Plan template catalogue' });
 }
 
 export interface UpdatePlanTemplateInput {

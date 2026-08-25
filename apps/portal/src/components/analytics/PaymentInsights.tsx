@@ -8,6 +8,7 @@ import { usePaymentAnalytics } from '@/hooks/usePaymentAnalytics';
 import { PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
 import { formatNumber } from '@/lib/utils/time';
 import { formatCurrency as formatMoneyByCode } from '@/lib/utils';
+import { divideExactMoneyByInteger, exactMoneyDisplayNumber } from '@/lib/exact-money';
 
 interface PaymentInsightsProps {
     startDate?: Date;
@@ -51,13 +52,13 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
     // a Kenyan school's collections were rendered "$1,250,000" — roughly a 130x
     // misstatement of a KES figure. The endpoint narrows its aggregate to one
     // currency and returns which; there is no reason to guess.
-    const formatCurrency = (amount: number) =>
+    const formatCurrency = (amount: unknown) =>
         currency ? formatMoneyByCode(amount, currency) : 'Currency unavailable';
 
     // Prepare pie chart data (revenue distribution by payment method)
     const pieData = methods.map(m => ({
         name: m.method,
-        value: m.amount,
+        value: exactMoneyDisplayNumber(m.amount) ?? 0,
         count: m.count,
     }));
 
@@ -186,7 +187,11 @@ export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
                                                 <Box component="td" sx={{ py: 1, fontWeight: 500, textTransform: 'capitalize' }}>{method.method}</Box>
                                                 <Box component="td" sx={{ textAlign: 'right' }}>{formatCurrency(method.amount)}</Box>
                                                 <Box component="td" sx={{ textAlign: 'right' }}>{formatNumber(method.count)}</Box>
-                                                <Box component="td" sx={{ textAlign: 'right' }}>{formatCurrency(method.count > 0 ? method.amount / method.count : 0)}</Box>
+                                                <Box component="td" sx={{ textAlign: 'right' }}>
+                                                  {formatCurrency(
+                                                    divideExactMoneyByInteger(method.amount, method.count) ?? '0',
+                                                  )}
+                                                </Box>
                                             </Box>
                                         ))}
                                     </Box>

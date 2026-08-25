@@ -37,7 +37,13 @@ export function DepartmentList() {
   const tenantId = profile?.tenant_id;
   const canMutateDepartments = hasRole("admin");
 
-  const { data: faculties = [] } = useQuery({
+  const {
+    data: faculties = [],
+    isError: isFacultiesError,
+    error: facultiesError,
+    isFetching: isFetchingFaculties,
+    refetch: refetchFaculties,
+  } = useQuery({
     queryKey: ["faculties-simple", tenantId],
     queryFn: async () => {
       if (!tenantId) return [];
@@ -226,6 +232,9 @@ export function DepartmentList() {
           formErrors={formErrors}
           isMutating={isMutating}
           faculties={faculties}
+          facultiesError={isFacultiesError ? facultiesError : null}
+          isFetchingFaculties={isFetchingFaculties}
+          onRetryFaculties={() => { void refetchFaculties(); }}
           onOpenCreate={openCreate}
           onCloseDialog={closeDialog}
           onSubmit={handleSubmit}

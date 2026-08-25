@@ -5,6 +5,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
 import { paymentPrecheckUnavailable } from "../_shared/payment-precheck.ts";
 import {
+  decimalMinorUnits,
+  positiveWholeProviderUnits,
+} from "../_shared/exact-money.ts";
+import { hasSubscriptionCollectionRole } from "../_shared/subscription-payment-roles.ts";
+import {
   appendMpesaReservationHint,
   MPESA_HANDOFF_ALIAS_PROVIDER,
   persistMpesaReferenceHandoff,
@@ -14,10 +19,12 @@ import {
   reserveSubscriptionCollection,
 } from "../_shared/subscription-collection-reservation.ts";
 import { resolveMpesaCallbackUrl } from "./callback-url.ts";
+import { resolveMpesaProviderConfig } from "./provider-config.ts";
 import { isTerminalInvoiceStatus } from "./payable-status.ts";
 import { isMpesaSupportedCurrency } from "./currency-guard.ts";
 import { isWholeKesAmount } from "./whole-kes.ts";
 import {
+  computeOutstandingBalance,
   reservationRevalidationFailure,
   revalidateReservedOutstanding,
 } from "./outstanding-revalidation.ts";
@@ -29,7 +36,6 @@ import { corsHeaders } from "../_shared/cors.ts";
 
 interface MpesaRequest {
   phone_number: string;
-  amount: number;
   invoice_id: string;
   account_reference?: string;
   description?: string;
@@ -124,10 +130,7 @@ serve(async (req: Request) => {
     if (rolesError) {
       return paymentPrecheckUnavailable(cors);
     }
-    const FIN_ROLES = ["owner", "admin", "finance", "bursar", "platform_admin"];
-    const hasFinanceRole = (callerRoles ?? []).some((r) =>
-      FIN_ROLES.includes(String(r?.role ?? "").toLowerCase())
-    );
+    const hasFinanceRole = hasSubscriptionCollectionRole(callerRoles);
     if (!hasFinanceRole) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
@@ -217,13 +220,18 @@ serve(async (req: Request) => {
         },
       );
     }
-    const alreadyPaid = (priorPaid ?? []).reduce(
-      (sum: number, r: { amount: number | string }) => sum + Number(r.amount),
-      0,
+    const outstandingAmount = computeOutstandingBalance(
+      invoice.total_amount,
+      priorPaid,
     );
-    const amount =
-      Math.round((Number(invoice.total_amount) - alreadyPaid) * 100) / 100;
-    if (amount <= 0) {
+    if (outstandingAmount === null) {
+      return paymentPrecheckUnavailable(cors);
+    }
+    const outstandingMinor = decimalMinorUnits(outstandingAmount);
+    if (outstandingMinor === null) {
+      return paymentPrecheckUnavailable(cors);
+    }
+    if (outstandingMinor <= 0n) {
       return new Response(
         JSON.stringify({
           error: "Invoice is already fully paid",
@@ -260,7 +268,8 @@ serve(async (req: Request) => {
     // (480.50 became 481; 350.25 became 350) in both the reservation and STK
     // request. Reject fractional ledger balances until an explicit rounding
     // adjustment exists; never settle a different amount than the row stores.
-    if (!isWholeKesAmount(amount)) {
+    const providerAmount = positiveWholeProviderUnits(outstandingAmount);
+    if (providerAmount === null || !isWholeKesAmount(providerAmount)) {
       return new Response(
         JSON.stringify({
           error:
@@ -276,17 +285,20 @@ serve(async (req: Request) => {
 
     // Get M-Pesa credentials before reserving a payment attempt. Missing config
     // is a definite pre-provider failure and must not consume a durable slot.
-    const consumerKey = Deno.env.get("MPESA_CONSUMER_KEY");
-    const consumerSecret = Deno.env.get("MPESA_CONSUMER_SECRET");
-    const passkey = Deno.env.get("MPESA_PASSKEY");
-    const shortcode = Deno.env.get("MPESA_SHORTCODE") || "174379";
     const callbackBaseUrl = resolveMpesaCallbackUrl(
       Deno.env.get("MPESA_CALLBACK_URL"),
       Deno.env.get("MPESA_WEBHOOK_SECRET"),
     );
-    const environment = Deno.env.get("MPESA_ENVIRONMENT") || "sandbox";
+    const providerConfig = resolveMpesaProviderConfig({
+      consumerKey: Deno.env.get("MPESA_CONSUMER_KEY"),
+      consumerSecret: Deno.env.get("MPESA_CONSUMER_SECRET"),
+      passkey: Deno.env.get("MPESA_PASSKEY"),
+      shortcode: Deno.env.get("MPESA_SHORTCODE"),
+      callbackBaseUrl,
+      environment: Deno.env.get("MPESA_ENVIRONMENT"),
+    });
 
-    if (!consumerKey || !consumerSecret || !callbackBaseUrl) {
+    if (!providerConfig.ok) {
       console.error(
         "[initiate-mpesa-payment] M-Pesa credentials or callback URL not configured correctly — failing closed",
       );
@@ -301,6 +313,14 @@ serve(async (req: Request) => {
         },
       );
     }
+    const {
+      consumerKey,
+      consumerSecret,
+      passkey,
+      shortcode,
+      callbackBaseUrl: configuredCallbackBaseUrl,
+      environment,
+    } = providerConfig.config;
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -315,7 +335,7 @@ serve(async (req: Request) => {
       lockStore: createSupabaseIdentifierLockStore(supabase),
       tenantId: userTenantId,
       invoiceId: invoice_id,
-      amount: amount,
+      amount: outstandingAmount,
       currency: "KES",
       paymentMethod: "mpesa",
       paymentReference: localReference,
@@ -367,7 +387,7 @@ serve(async (req: Request) => {
     // identity so a callback racing (or outliving) the database handoff can
     // repair the row without guessing across tenants or invoices.
     const callbackUrl = appendMpesaReservationHint(
-      callbackBaseUrl,
+      configuredCallbackBaseUrl,
       reservationIdentity,
     );
 
@@ -398,7 +418,7 @@ serve(async (req: Request) => {
     // The completed-payments filter MUST mirror the pre-read above so the two
     // sums are comparable.
     const revalidation = await revalidateReservedOutstanding({
-      expectedOutstanding: amount,
+      expectedOutstanding: outstandingAmount,
       isSupportedCurrency: isMpesaSupportedCurrency,
       readInvoice: () =>
         supabase
@@ -477,7 +497,7 @@ serve(async (req: Request) => {
       Password: password,
       Timestamp: timestamp,
       TransactionType: "CustomerPayBillOnline",
-      Amount: amount,
+      Amount: providerAmount,
       PartyA: formattedPhone,
       PartyB: shortcode,
       PhoneNumber: formattedPhone,

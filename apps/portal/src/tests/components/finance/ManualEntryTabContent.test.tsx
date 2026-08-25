@@ -65,7 +65,7 @@ const baseFormData = {
   account_number: '1234567890',
   account_type: 'checking' as const,
   currency: 'KES',
-  balance: 0,
+  balance: '0.00',
 };
 
 describe('ManualEntryTabContent', () => {

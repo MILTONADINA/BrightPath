@@ -15,11 +15,8 @@ import {
  * credential field. We do not invent the missing fields and we do not silently
  * no-op — the caller is told the body was empty.
  *
- * Residual, and NOT fixable from here: a body carrying SOME credential fields
- * still replaces the whole blob, so the omitted ones are lost. The
- * preserve-on-empty merge (`mergeGatewaySecrets`) that the validated sibling
- * `upsert()` path already performs has to be applied inside
- * `finance-gateway-settings.service.ts#configureGateway`.
+ * The service then merges this partial payload over the decrypted stored blob;
+ * omitted write-only credentials therefore remain intact.
  */
 export function assertConfigurableGatewayPayload(
   dto: ConfigurePaymentGatewayDto,

@@ -26,7 +26,9 @@ import {
   SubmissionArchiveDownloadError,
 } from "./archive-download.ts";
 
-const indexSrc = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+const indexSrc = await Deno.readTextFile(
+  new URL("./index.ts", import.meta.url),
+);
 const collectSrc = await Deno.readTextFile(
   new URL("./submission-collect.ts", import.meta.url),
 );
@@ -105,6 +107,29 @@ Deno.test("submission SELECT uses submission_text, not text_content", () => {
   );
 });
 
+Deno.test("INV-CONTRACT-006: canonical file_urls are represented in archive metadata", () => {
+  assert(submissionCols.has("file_urls"));
+  assert(
+    collectSrc.includes("submission_text, file_urls") &&
+      indexSrc.includes("file_urls: Array.isArray(submission.file_urls)"),
+    "the complete archive must retain canonical submission URLs in its manifest",
+  );
+});
+
+Deno.test("INV-TENANCY-004: student identity comes from the scoped base row", () => {
+  const studentsAt = collectSrc.indexOf('.from("students")');
+  const studentsQuery = collectSrc.slice(studentsAt, studentsAt + 650);
+  assert(studentsAt >= 0);
+  assert(
+    studentsQuery.includes("first_name, last_name") &&
+      studentsQuery.includes('.eq("tenant_id", args.tenantId)'),
+  );
+  assertFalse(
+    studentsQuery.includes("profile:profiles"),
+    "an unscoped service-role profile embed can disclose another tenant",
+  );
+});
+
 Deno.test("submission_files SELECT + download use file_path, not storage_path", () => {
   assert(fileCols.has("file_path"));
   assertFalse(
@@ -148,7 +173,7 @@ Deno.test("submission attachments are read from the canonical uploads bucket", (
 // guarantee is deterministic paging under PostgREST's max_rows ceiling.
 Deno.test("the archive is built from the tenant-scoped, paginated collector", () => {
   assert(
-    indexSrc.includes("collectSubmissionArchiveInput(supabase, {") &&
+    indexSrc.includes("collectStableSubmissionArchiveInput(supabase, {") &&
       indexSrc.includes("tenantId: caller.tenantId"),
     "index must build the archive from the tenant-scoped collector",
   );
@@ -161,7 +186,9 @@ Deno.test("the archive is built from the tenant-scoped, paginated collector", ()
     "child rows must come from separately tenant-scoped queries, not unscoped embeds",
   );
 
-  for (const table of ["assignment_submissions", "students", "submission_files"]) {
+  for (
+    const table of ["assignment_submissions", "students", "submission_files"]
+  ) {
     const at = collectSrc.indexOf(`.from("${table}")`);
     assert(at >= 0, `collector must read ${table}`);
     const query = collectSrc.slice(at, at + 600);

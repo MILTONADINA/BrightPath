@@ -19,12 +19,9 @@ import {
 import { RefundsService } from './refunds.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ApproveRefundDto } from './dto/approve-refund.dto';
-
-interface AuthenticatedRequest {
-  user: { sub: string; tenant_id?: string };
-}
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -41,13 +38,18 @@ export class FinanceRefundsWorkflowController {
   @ApiResponse({ status: 404, description: 'Refund not found' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async approveRefund(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() _dto: ApproveRefundDto,
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
-    return this.refundsService.approve(id, tenantId, req.user.sub);
+    return this.refundsService.approve(
+      id,
+      tenantId,
+      req.user.sub,
+      req.organizationScope,
+    );
   }
 
   @Post('refunds/:id/reject')
@@ -57,13 +59,19 @@ export class FinanceRefundsWorkflowController {
   @ApiResponse({ status: 404, description: 'Refund not found' })
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   async rejectRefund(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ApproveRefundDto,
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
-    return this.refundsService.reject(id, tenantId, req.user.sub, dto.notes);
+    return this.refundsService.reject(
+      id,
+      tenantId,
+      req.user.sub,
+      dto.notes,
+      req.organizationScope,
+    );
   }
 
   @Post('refunds/:id/process')
@@ -74,12 +82,17 @@ export class FinanceRefundsWorkflowController {
   @ApiResponse({ status: 404, description: 'Refund not found' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   async processRefund(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
-    return this.refundsService.process(id, tenantId, req.user.sub);
+    return this.refundsService.process(
+      id,
+      tenantId,
+      req.user.sub,
+      req.organizationScope,
+    );
   }
 
   @Delete('refunds/:id')
@@ -88,11 +101,16 @@ export class FinanceRefundsWorkflowController {
   @ApiResponse({ status: 404, description: 'Refund not found' })
   @Roles(UserRole.ADMIN)
   async deleteRefund(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
-    return this.refundsService.softDelete(id, tenantId, req.user.sub);
+    return this.refundsService.softDelete(
+      id,
+      tenantId,
+      req.user.sub,
+      req.organizationScope,
+    );
   }
 }

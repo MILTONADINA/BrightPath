@@ -1,7 +1,7 @@
 import {
   createSupabaseIdentifierLockStore,
-  reserveRateLimitedAction,
 } from "../_shared/identifier-rate-limit.ts";
+import { serializeIdentifierAction } from "../_shared/identifier-serialization.ts";
 import {
   newReminderDeliveryKey,
   readReminderAttempt,
@@ -77,7 +77,7 @@ export async function claimReminderDelivery(
   nowMs = Date.now(),
 ): Promise<ReminderClaimResult> {
   const id = await reminderClaimId(input);
-  const reservation = await reserveRateLimitedAction({
+  const reservation = await serializeIdentifierAction({
     store: createSupabaseIdentifierLockStore(client),
     namespace: "fee-reminder-claim",
     identifier: `${input.tenant_id}:${id}`,
@@ -280,7 +280,7 @@ export async function finalizeReminderClaim(
   deliveryKey: string,
   nowMs = Date.now(),
 ): Promise<void> {
-  const reservation = await reserveRateLimitedAction({
+  const reservation = await serializeIdentifierAction({
     store: createSupabaseIdentifierLockStore(client),
     namespace: "fee-reminder-claim",
     identifier: `${tenantId}:${id}`,

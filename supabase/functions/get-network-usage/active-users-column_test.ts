@@ -86,3 +86,9 @@ Deno.test("REGRESSION: no resolved count error becomes a truthful-looking zero",
   assert(!src.includes("userCount || 0"));
   assert(!src.includes("studentCount || 0"));
 });
+
+Deno.test("platform role lookup includes the canonical super_admin alias", async () => {
+  const src = await readSource();
+  assert(src.includes("PLATFORM_ADMIN_ROLE_VALUES"));
+  assert(/\.in\(\s*["']role["']/.test(src));
+});

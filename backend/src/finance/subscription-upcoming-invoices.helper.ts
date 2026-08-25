@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 const TERMINAL_STATUSES = ['paid', 'cancelled', 'void', 'refunded'];
 
@@ -31,6 +32,7 @@ export async function loadUpcomingSubscriptionObligations(
         },
         take: 200,
         orderBy: { due_date: 'asc' },
+        omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
       });
       if (invoices.length === 0) return [];
 

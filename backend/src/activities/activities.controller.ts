@@ -24,7 +24,10 @@ import { ActivitiesService } from './activities.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { ACTIVITIES_OPERATOR_ROLES } from './activities-access';
+import {
+  ACTIVITIES_OPERATOR_ROLES,
+  ACTIVITIES_READ_ROLES,
+} from './activities-access';
 import {
   CreateActivityDto,
   UpdateActivityDto,
@@ -50,19 +53,12 @@ export class ActivitiesController {
     return this.activitiesService.createActivity({
       ...dto,
       tenant_id: tenantId,
+      actor_user_id: req.user?.sub ?? '',
     });
   }
 
   @Get()
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.TEACHER,
-    UserRole.STUDENT,
-    UserRole.PARENT,
-    UserRole.SENIOR_MASTER,
-    UserRole.GAMES_MASTER,
-  )
+  @Roles(...ACTIVITIES_READ_ROLES)
   @ApiOperation({ summary: 'List activities with optional filters' })
   @ApiResponse({ status: 200, description: 'Activity list' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -73,6 +69,7 @@ export class ActivitiesController {
       query,
       query.page ?? 1,
       query.limit ?? 25,
+      req.user?.sub ?? '',
     );
   }
 

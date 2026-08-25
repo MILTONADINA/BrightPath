@@ -31,27 +31,31 @@ describe('EMAIL_TEMPLATES', () => {
 
   describe('FEE_INVOICE', () => {
     it('subject includes student name', () => {
-      const t = EMAIL_TEMPLATES.FEE_INVOICE('Parent A', 'Bob', 'INV-001', 5000, '2026-06-01');
+      const t = EMAIL_TEMPLATES.FEE_INVOICE('Parent A', 'Bob', 'INV-001', 5000, 'NGN', '2026-06-01');
       expect(t.subject).toContain('Bob');
     });
 
     it('html includes invoice number and amount', () => {
-      const t = EMAIL_TEMPLATES.FEE_INVOICE('Parent A', 'Bob', 'INV-001', 5000, '2026-06-01');
+      const t = EMAIL_TEMPLATES.FEE_INVOICE('Parent A', 'Bob', 'INV-001', 5000, 'NGN', '2026-06-01');
       expect(t.html).toContain('INV-001');
       expect(t.html).toContain('5,000');
+      expect(t.html).toContain('₦');
+      expect(t.html).not.toContain('KES 5,000');
     });
   });
 
   describe('PAYMENT_RECEIPT', () => {
     it('subject includes receipt number', () => {
-      const t = EMAIL_TEMPLATES.PAYMENT_RECEIPT('Parent A', 'Bob', 'REC-99', 2500, '2026-05-01');
+      const t = EMAIL_TEMPLATES.PAYMENT_RECEIPT('Parent A', 'Bob', 'REC-99', 2500, 'GHS', '2026-05-01');
       expect(t.subject).toContain('REC-99');
     });
 
     it('html includes paid amount and student name', () => {
-      const t = EMAIL_TEMPLATES.PAYMENT_RECEIPT('Parent A', 'Bob', 'REC-99', 2500, '2026-05-01');
+      const t = EMAIL_TEMPLATES.PAYMENT_RECEIPT('Parent A', 'Bob', 'REC-99', 2500, 'GHS', '2026-05-01');
       expect(t.html).toContain('2,500');
       expect(t.html).toContain('Bob');
+      expect(t.html).toContain('GH₵');
+      expect(t.html).not.toContain('KES 2,500');
     });
   });
 

@@ -8,7 +8,10 @@ describe('buildInvoiceCreateData money and tenant invariants', () => {
   function prismaMock(feeStructure: { id: string } | null = { id: 'fs-1' }) {
     return {
       students: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'student-1' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'student-1',
+          organization_id: 'school-1',
+        }),
       },
       academic_years: {
         findFirst: jest.fn().mockResolvedValue({ id: 'year-1' }),
@@ -45,11 +48,13 @@ describe('buildInvoiceCreateData money and tenant invariants', () => {
         tenant_id: 'tenant-1',
         is_active: true,
         deleted_at: null,
+        OR: [{ organization_id: 'school-1' }, { organization_id: null }],
       },
       select: { id: true },
     });
     expect(data).toMatchObject({
       tenant_id: 'tenant-1',
+      organization_id: 'school-1',
       subtotal: 1250.25,
       total_amount: 1250.25,
       currency: 'NGN',

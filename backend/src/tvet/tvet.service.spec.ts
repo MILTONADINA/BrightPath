@@ -76,11 +76,15 @@ describe('TvetService', () => {
     student_program_enrollments: {
       findFirst: jest.fn(),
     },
+    user_roles: {
+      findMany: jest.fn(),
+    },
     tvet_unit_instructor_assignments: {
       findFirst: jest.fn(),
     },
     staff: {
       count: jest.fn(),
+      findFirst: jest.fn(),
     },
     // deleteCompetencyUnit holds SELECT ... FOR UPDATE on the unit across the
     // assessment count and the delete: the live FK is still ON DELETE CASCADE
@@ -110,6 +114,18 @@ describe('TvetService', () => {
     }).compile();
 
     service = module.get<TvetService>(TvetService);
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    mockPrismaService.staff.findFirst.mockResolvedValue(null);
+    mockPrismaService.students.findFirst.mockResolvedValue({
+      id: 's1',
+      organization_id: 'org-1',
+    });
+    mockPrismaService.programs.findFirst.mockResolvedValue({
+      id: 'p1',
+      organization_id: 'org-1',
+    });
   });
 
   afterEach(() => {
@@ -194,25 +210,18 @@ describe('TvetService', () => {
       expect(mockPrismaService.competency_units.create).not.toHaveBeenCalled();
     });
 
-    it('R19-01: creates without a program lookup when program_id is omitted', async () => {
+    it('R19-01: rejects the impossible schema shape when program_id is omitted', async () => {
       const data = {
         tenant_id: 't1',
         unit_title: 'General Unit',
         unit_code: 'GEN1',
       };
-      mockPrismaService.competency_units.create.mockResolvedValue({
-        id: 'cu2',
-        ...data,
-      });
+      mockPrismaService.programs.findFirst.mockResolvedValue(null);
 
-      const result = await service.createCompetencyUnit(data as any);
-
-      expect(result.id).toBe('cu2');
-      // No FK supplied -> no existence check, create proceeds.
-      expect(mockPrismaService.programs.findFirst).not.toHaveBeenCalled();
-      expect(mockPrismaService.competency_units.create).toHaveBeenCalledWith({
-        data,
-      });
+      await expect(service.createCompetencyUnit(data as any)).rejects.toThrow(
+        'Program not found',
+      );
+      expect(mockPrismaService.competency_units.create).not.toHaveBeenCalled();
     });
   });
 
@@ -428,16 +437,21 @@ describe('TvetService', () => {
     // write. Default them to owned so the overall_result branches below run; the
     // dedicated 404 cases override each guard individually.
     const seedOwnedFks = () => {
-      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        organization_id: 'org-1',
+      });
       mockPrismaService.competency_units.findFirst.mockResolvedValue({
         id: 'cu1',
         program_id: 'program-1',
+        programs: { organization_id: 'org-1' },
       });
       mockPrismaService.student_program_enrollments.findFirst.mockResolvedValue(
         {
           id: 'en1',
           student_id: 's1',
           program_id: 'program-1',
+          programs: { organization_id: 'org-1' },
         },
       );
       // No prior duplicate by default so the create path runs (idempotency).
@@ -516,10 +530,12 @@ describe('TvetService', () => {
         service.createCompetencyAssessment(validInput as any),
       ).rejects.toThrow(/Student .* not found/);
 
-      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
-        where: { id: 's1', tenant_id: 't1', deleted_at: null },
-        select: { id: true },
-      });
+      expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 's1', tenant_id: 't1', deleted_at: null },
+          select: { id: true, organization_id: true },
+        }),
+      );
       expect(
         mockPrismaService.competency_assessments.create,
       ).not.toHaveBeenCalled();
@@ -534,10 +550,9 @@ describe('TvetService', () => {
       ).rejects.toThrow(/Competency unit .* not found/);
 
       expect(mockPrismaService.competency_units.findFirst).toHaveBeenCalledWith(
-        {
+        expect.objectContaining({
           where: { id: 'cu1', tenant_id: 't1' },
-          select: { id: true, program_id: true },
-        },
+        }),
       );
       expect(
         mockPrismaService.competency_assessments.create,
@@ -556,10 +571,11 @@ describe('TvetService', () => {
 
       expect(
         mockPrismaService.student_program_enrollments.findFirst,
-      ).toHaveBeenCalledWith({
-        where: { id: 'en1', tenant_id: 't1' },
-        select: { id: true, student_id: true, program_id: true },
-      });
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: 'en1', tenant_id: 't1' }),
+        }),
+      );
       expect(
         mockPrismaService.competency_assessments.create,
       ).not.toHaveBeenCalled();
@@ -663,8 +679,11 @@ describe('TvetService', () => {
       ).not.toHaveBeenCalled();
     });
 
-    it('preserves teacher create access without a TVET assignment row', async () => {
+    it('preserves teacher create access when the TVET assignment is active', async () => {
       seedOwnedFks();
+      mockPrismaService.tvet_unit_instructor_assignments.findFirst.mockResolvedValue(
+        { id: 'teacher-assignment-tagged' },
+      );
       mockPrismaService.competency_assessments.create.mockResolvedValue({
         id: 'assessment-tagged-existing-teacher',
       });
@@ -677,7 +696,7 @@ describe('TvetService', () => {
       expect(result).toEqual({ id: 'assessment-tagged-existing-teacher' });
       expect(
         mockPrismaService.tvet_unit_instructor_assignments.findFirst,
-      ).not.toHaveBeenCalled();
+      ).toHaveBeenCalled();
     });
   });
 
@@ -809,9 +828,13 @@ describe('TvetService', () => {
       mockPrismaService.competency_assessments.findFirst.mockResolvedValue({
         id: 'ca1',
         assessor_id: 'teacher-OWNER',
+        unit_id: 'cu1',
         theory_result: 'competent',
         practical_result: 'competent',
       });
+      mockPrismaService.tvet_unit_instructor_assignments.findFirst.mockResolvedValue(
+        { id: 'teacher-assignment-tagged' },
+      );
       mockPrismaService.competency_assessments.update.mockResolvedValue({
         id: 'ca1',
       });
@@ -942,7 +965,7 @@ describe('TvetService', () => {
 
       await expect(
         service.deleteCompetencyAssessment('nonexistent', 't1'),
-      ).rejects.toThrow('Competency assessment not found');
+      ).rejects.toThrow('Assessment not found');
     });
   });
 

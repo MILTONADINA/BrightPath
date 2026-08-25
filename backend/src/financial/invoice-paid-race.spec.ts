@@ -1,4 +1,5 @@
 import { ConflictException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinancialFeesService } from './financial-fees.service';
 import { FinancialPaymentsService } from './financial-payments.service';
@@ -153,6 +154,11 @@ describe('manual invoice paid-total concurrency', () => {
     const prisma = {
       invoices: invoiceApi(false),
       payments: txPayments,
+      students: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ id: STUDENT, organization_id: 'school-1' }),
+      },
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }),
       },
@@ -188,7 +194,7 @@ describe('manual invoice paid-total concurrency', () => {
       }),
       db.payments.recordPayment(TENANT, USER, {
         invoice_id: INVOICE,
-        amount: 40,
+        amount: '40.00',
         payment_method: 'cash',
         payment_date: '2026-08-14',
         notes: 'WRITER-A-PAYMENT-CREDIT',
@@ -202,7 +208,7 @@ describe('manual invoice paid-total concurrency', () => {
     });
     expect(db.paymentRows).toHaveLength(1);
     expect(db.paymentRows[0]).toMatchObject({
-      amount: 40,
+      amount: new Prisma.Decimal('40.00'),
       invoice_id: INVOICE,
       notes: 'WRITER-A-PAYMENT-CREDIT',
       status: 'completed',
@@ -240,7 +246,7 @@ describe('manual invoice paid-total concurrency', () => {
 
     await db.payments.recordPayment(TENANT, USER, {
       invoice_id: INVOICE,
-      amount: 20,
+      amount: '20.00',
       payment_method: 'cash',
       payment_date: '2026-08-14',
       notes: 'SEQUENTIAL-PAYMENT',

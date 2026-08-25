@@ -1,7 +1,7 @@
-import { Injectable, Logger, BadRequestException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { CalendarEvent } from './calendar.service';
+import { CalendarEvent, CalendarEventReadFilters } from './calendar.service';
 import {
   assertCanUpdateCalendarEvent,
   type CalendarEventUpdateCaller,
@@ -9,49 +9,32 @@ import {
 import { loadCompleteCalendarEventRows } from './calendar-events-complete-read.helper';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { updateCalendarEventAtomically } from './calendar-event-update-write.helper';
-
-type CalendarEventRow = Awaited<
-  ReturnType<PrismaService['calendar_events']['findFirstOrThrow']>
->;
+import { calendarEventOrganizationId } from './calendar-event-create-scope.helper';
+import {
+  assertCalendarEventReadScope,
+  assertScopedCalendarEventMutation,
+  type CalendarEventScope,
+} from './calendar-event-access.helper';
+import {
+  assertCalendarEventDateOrder,
+  mapCalendarEventRow,
+} from './calendar-event-mapping.helper';
 
 @Injectable()
 export class CalendarEventsService {
   private readonly logger = new Logger(CalendarEventsService.name);
   constructor(private readonly prisma: PrismaService) {}
-  /** @db.Date spans permit equality (a single-day event), never inversion. */
-  private assertDateOrder(startDate: Date, endDate: Date): void {
-    if (endDate.getTime() < startDate.getTime()) {
-      throw new BadRequestException('end_date must be on or after start_date');
-    }
-  }
 
-  rowToEvent(row: CalendarEventRow): CalendarEvent {
-    return {
-      id: row.id,
-      tenantId: row.tenant_id,
-      title: row.title,
-      description: row.description ?? undefined,
-      startDate: new Date(row.start_date),
-      endDate: new Date(row.end_date),
-      type: row.event_type,
-      allDay: row.all_day,
-      location: row.location ?? undefined,
-      recurrence: row.recurrence_pattern
-        ? (row.recurrence_pattern as unknown as CalendarEvent['recurrence'])
-        : undefined,
-      metadata: {
-        created_by: row.created_by,
-        meeting_url: row.meeting_url,
-      },
-      meetingPlatform: row.meeting_platform ?? undefined,
-      syncToCalendar: row.sync_to_calendar ?? false,
-      reminderEnabled: row.reminder_enabled ?? false,
-      reminderHoursBefore: row.reminder_hours_before ?? undefined,
-    };
-  }
-
-  async createEvent(event: Omit<CalendarEvent, 'id'>): Promise<CalendarEvent> {
-    this.assertDateOrder(event.startDate, event.endDate);
+  async createEvent(
+    event: Omit<CalendarEvent, 'id'>,
+    actorUserId?: string,
+  ): Promise<CalendarEvent> {
+    assertCalendarEventDateOrder(event.startDate, event.endDate);
+    const organizationId = await calendarEventOrganizationId(
+      this.prisma,
+      event.tenantId,
+      actorUserId,
+    );
     const recurrencePattern = event.recurrence
       ? (event.recurrence as unknown as Prisma.InputJsonValue)
       : undefined;
@@ -60,6 +43,7 @@ export class CalendarEventsService {
       const created = await this.prisma.calendar_events.create({
         data: {
           tenant_id: event.tenantId,
+          organization_id: organizationId,
           title: event.title,
           description: event.description,
           event_type: event.type,
@@ -81,17 +65,10 @@ export class CalendarEventsService {
       });
 
       this.logger.log(`Calendar event created: ${created.id} - ${event.title}`);
-      return this.rowToEvent(created);
+      return mapCalendarEventRow(created);
     } catch (err: unknown) {
-      // INV-SEC-005: log the driver message SERVER-SIDE only. It carries the
-      // failing query and the tenant_id, and wrapping it in a BadRequest echoed
-      // it verbatim into the response body — the HttpException branch of the
-      // global filter copies `message` as-authored, so neither its Prisma
-      // sanitiser nor its production redaction (500-only) ever saw this path.
-      // Rethrow instead: mapPrismaError turns client faults (P2000 value too
-      // long, P2002, P2003 FK, P2023 bad uuid) into a clean 4xx, while a real
-      // server fault (P2024 pool timeout) stays a 500 that alerts Sentry —
-      // exactly the policy updateEvent below already documents.
+      // INV-SEC-005: keep driver detail server-side. The global error mapper
+      // sanitizes client faults and preserves genuine server faults as 500s.
       this.logger.error(
         `Failed to create calendar event for tenant ${event.tenantId}`,
         err instanceof Error ? err.stack : String(err),
@@ -104,7 +81,7 @@ export class CalendarEventsService {
     tenantId: string,
     startDate: Date,
     endDate: Date,
-    filters?: { type?: CalendarEvent['type']; userId?: string },
+    filters?: CalendarEventReadFilters,
   ): Promise<CalendarEvent[]> {
     const rows = await loadCompleteCalendarEventRows(
       this.prisma,
@@ -115,18 +92,22 @@ export class CalendarEventsService {
         ...(filters?.type ? { event_type: filters.type } : {}),
       },
       filters?.userId,
+      filters?.capabilityRoles,
     );
-    return rows.map((row) => this.rowToEvent(row));
+    return rows.map(mapCalendarEventRow);
   }
 
   async getEventById(
     eventId: string,
     tenantId: string,
+    organizationScope: CalendarEventScope,
   ): Promise<CalendarEvent | null> {
     const row = await this.prisma.calendar_events.findFirst({
       where: { id: eventId, tenant_id: tenantId },
     });
-    return row ? this.rowToEvent(row) : null;
+    if (!row) return null;
+    assertCalendarEventReadScope(organizationScope, row.organization_id);
+    return mapCalendarEventRow(row);
   }
 
   async getUpcomingEvents(
@@ -183,10 +164,20 @@ export class CalendarEventsService {
       { startDate: updates.startDate, endDate: updates.endDate },
     );
     this.logger.log(`Calendar event updated: ${eventId}`);
-    return this.rowToEvent(updated);
+    return mapCalendarEventRow(updated);
   }
 
-  async deleteEvent(eventId: string, tenantId: string): Promise<void> {
+  async deleteEvent(
+    eventId: string,
+    tenantId: string,
+    organizationScope: CalendarEventScope,
+  ): Promise<void> {
+    await assertScopedCalendarEventMutation(
+      this.prisma,
+      eventId,
+      tenantId,
+      organizationScope,
+    );
     // P2025 -> 404 via the global filter; server faults stay 500 (see updateEvent).
     await this.prisma.calendar_events.delete({
       where: { id: eventId, tenant_id: tenantId },

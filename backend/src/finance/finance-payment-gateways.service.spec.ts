@@ -13,7 +13,11 @@ describe('FinancePaymentGatewaysService', () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       payment_gateways: { findMany: jest.fn().mockResolvedValue([]) },
-      payments: { findMany: jest.fn().mockResolvedValue([]) },
+      payments: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+        groupBy: jest.fn().mockResolvedValue([]),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -78,11 +82,28 @@ describe('FinancePaymentGatewaysService', () => {
 
   it('listTransactions returns [] when no tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
-    expect(await service.listTransactions(U, {})).toEqual([]);
+    expect(await service.listTransactions(U, {})).toEqual({
+      data: [],
+      meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+      aggregates: [],
+    });
     expect(prisma.payments.findMany).not.toHaveBeenCalled();
   });
 
   it('listTransactions maps payments, applies filters + caps take', async () => {
+    prisma.payments.count.mockResolvedValueOnce(250);
+    prisma.payments.groupBy.mockResolvedValueOnce([
+      {
+        currency: 'KES',
+        _sum: { amount: { toString: () => '7500.25' } },
+        _count: { _all: 8 },
+      },
+      {
+        currency: 'USD',
+        _sum: { amount: { toString: () => '120.00' } },
+        _count: { _all: 2 },
+      },
+    ]);
     prisma.payments.findMany.mockResolvedValueOnce([
       {
         id: 'p-1',
@@ -118,30 +139,41 @@ describe('FinancePaymentGatewaysService', () => {
           status: 'completed',
           invoice_id: 'inv-1',
         },
-        take: 1000,
+        take: 101,
       }),
     );
-    expect(res[0]).toMatchObject({
+    expect(res.data[0]).toMatchObject({
       id: 'p-1',
-      amount: 150.5,
+      amount: '150.5',
       currency: 'USD',
       status: 'completed',
       payment_method: 'mpesa',
       external_id: 'ref-1',
     });
-    expect(res[1]).toMatchObject({
-      amount: 0,
+    expect(res.data[1]).toMatchObject({
+      amount: '0',
       currency: 'KES',
       status: 'completed',
       payment_method: undefined,
       external_id: undefined,
     });
+    expect(prisma.payments.groupBy).toHaveBeenCalledWith({
+      by: ['currency'],
+      where: { tenant_id: T, deleted_at: null, status: 'completed' },
+      _sum: { amount: true },
+      _count: { _all: true },
+    });
+    expect(res.meta.total).toBe(250);
+    expect(res.aggregates).toEqual([
+      { currency: 'KES', amount: '7500.25', count: 8 },
+      { currency: 'USD', amount: '120.00', count: 2 },
+    ]);
   });
 
   it('listTransactions floors limit to at least 1', async () => {
     await service.listTransactions(U, { limit: 0 });
     expect(prisma.payments.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ take: 1 }),
+      expect.objectContaining({ take: 2 }),
     );
   });
 });

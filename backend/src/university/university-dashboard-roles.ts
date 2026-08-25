@@ -39,6 +39,10 @@ export const REGISTRAR_DASHBOARD_ROLES: AppRole[] = [
  */
 export const LECTURER_DASHBOARD_ROLES: AppRole[] = [
   UserRole.ADMIN,
+  UserRole.VICE_CHANCELLOR,
+  UserRole.DEAN,
+  UserRole.ASSOCIATE_DEAN,
+  UserRole.DEPARTMENT_CHAIR,
   UserRole.TEACHER,
   UserRole.PROFESSOR,
   UserRole.ASSOCIATE_PROFESSOR,

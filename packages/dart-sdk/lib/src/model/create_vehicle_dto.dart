@@ -25,7 +25,8 @@ part 'create_vehicle_dto.g.dart';
 /// * [condition] - Vehicle condition
 /// * [notes] - Notes
 @BuiltValue()
-abstract class CreateVehicleDto implements Built<CreateVehicleDto, CreateVehicleDtoBuilder> {
+abstract class CreateVehicleDto
+    implements Built<CreateVehicleDto, CreateVehicleDtoBuilder> {
   /// Vehicle registration number
   @BuiltValueField(wireName: r'vehicle_registration')
   String get vehicleRegistration;
@@ -80,16 +81,19 @@ abstract class CreateVehicleDto implements Built<CreateVehicleDto, CreateVehicle
 
   CreateVehicleDto._();
 
-  factory CreateVehicleDto([void updates(CreateVehicleDtoBuilder b)]) = _$CreateVehicleDto;
+  factory CreateVehicleDto([void updates(CreateVehicleDtoBuilder b)]) =
+      _$CreateVehicleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateVehicleDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateVehicleDto> get serializer => _$CreateVehicleDtoSerializer();
+  static Serializer<CreateVehicleDto> get serializer =>
+      _$CreateVehicleDtoSerializer();
 }
 
-class _$CreateVehicleDtoSerializer implements PrimitiveSerializer<CreateVehicleDto> {
+class _$CreateVehicleDtoSerializer
+    implements PrimitiveSerializer<CreateVehicleDto> {
   @override
   final Iterable<Type> types = const [CreateVehicleDto, _$CreateVehicleDto];
 
@@ -192,7 +196,11 @@ class _$CreateVehicleDtoSerializer implements PrimitiveSerializer<CreateVehicleD
     CreateVehicleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -208,94 +216,114 @@ class _$CreateVehicleDtoSerializer implements PrimitiveSerializer<CreateVehicleD
       final value = serializedList[i + 1];
       switch (key) {
         case r'vehicle_registration':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.vehicleRegistration = valueDes;
           break;
         case r'vehicle_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.vehicleType = valueDes;
           break;
         case r'capacity':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.capacity = valueDes;
           break;
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'make':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.make = valueDes;
           break;
         case r'model':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.model = valueDes;
           break;
         case r'year':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.year = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
           break;
         case r'insurance_policy':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.insurancePolicy = valueDes;
           break;
         case r'insurance_expiry':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.insuranceExpiry = valueDes;
           break;
         case r'fuel_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.fuelType = valueDes;
           break;
         case r'condition':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.condition = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -326,4 +354,3 @@ class _$CreateVehicleDtoSerializer implements PrimitiveSerializer<CreateVehicleD
     return result.build();
   }
 }
-

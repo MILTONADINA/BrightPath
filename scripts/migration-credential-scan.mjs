@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Gate [16]'s eye: no cleartext credentials, and no direct writes to auth.users,
- * anywhere under supabase/migrations.
+ * Gate [16]'s eye: no cleartext credentials, no direct writes to auth.users,
+ * and no top-level authorization grants anywhere under supabase/migrations.
  *
  * WHY THIS IS NOT A grep
  * ----------------------
@@ -94,6 +94,52 @@ export function maskComments(src) {
 }
 
 /**
+ * Blank dollar-quoted bodies without changing offsets. Migration files define
+ * legitimate runtime functions that insert user_roles only after application
+ * validation; INV-SEC-001 forbids replay-time grants, not those function
+ * definitions. Keeping this mask separate lets the auth.users and credential
+ * rules retain their intentionally stricter whole-file scope.
+ */
+export function maskDollarQuotedBodies(src) {
+  const out = src.split('');
+  const n = src.length;
+  let i = 0;
+  while (i < n) {
+    const c = src[i];
+    if (c === "'" || c === '"') {
+      const quote = c;
+      i += 1;
+      while (i < n) {
+        if (src[i] === quote && src[i + 1] === quote) {
+          i += 2;
+          continue;
+        }
+        if (src[i] === quote) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      continue;
+    }
+    if (c !== '$') {
+      i += 1;
+      continue;
+    }
+    const tag = /^\$[A-Za-z_0-9]*\$/.exec(src.slice(i, i + 64));
+    if (!tag) {
+      i += 1;
+      continue;
+    }
+    const bodyEnd = src.indexOf(tag[0], i + tag[0].length);
+    const stop = bodyEnd === -1 ? n : bodyEnd + tag[0].length;
+    for (let k = i; k < stop; k += 1) if (out[k] !== '\n') out[k] = ' ';
+    i = stop;
+  }
+  return out.join('');
+}
+
+/**
  * A migration may knowingly contain something that looks like a credential
  * (a fixture hash, a documented example). It says so in a comment on the
  * offending line or in the three lines above it: `-- justified: ...`.
@@ -107,6 +153,15 @@ const RULES = [
     label: 'migration writes auth.users directly — this creates real logins in prod',
     // Matched on whitespace-flattened text, so line wrapping cannot hide it.
     re: /\b(insert\s+into|update|delete\s+from|merge\s+into|copy)\s+"?auth"?\s*\.\s*"?users"?/gi,
+  },
+  {
+    id: 'authorization-seed',
+    label: 'migration writes user_roles directly — replay must not grant production authority',
+    // Runtime function definitions are dollar-quoted and masked for this rule
+    // only. Direct replay-time grants, including wrapped and quoted spellings,
+    // remain visible. DELETE is deliberately permitted for exact revocation.
+    scope: 'top-level',
+    re: /\b(?:insert\s+into|update|merge\s+into|copy)\s+(?:"?public"?\s*\.\s*)?"?user_roles"?\b/gi,
   },
   {
     id: 'crypt-literal',
@@ -168,11 +223,16 @@ function isJustified(rawLines, line) {
 /** Scan one SQL source. Returns [{rule, label, line, excerpt}]. */
 export function scanSql(source) {
   const masked = maskComments(source);
-  // Same length as `masked`, so offsets — and therefore line numbers — hold.
-  const flat = masked.replace(/[\n\r\t]/g, ' ');
+  const topLevel = maskDollarQuotedBodies(masked);
+  // Both strings retain the source length, so offsets and line numbers hold.
+  const flats = {
+    all: masked.replace(/[\n\r\t]/g, ' '),
+    'top-level': topLevel.replace(/[\n\r\t]/g, ' '),
+  };
   const rawLines = source.split('\n');
   const findings = [];
   for (const rule of RULES) {
+    const flat = flats[rule.scope ?? 'all'];
     rule.re.lastIndex = 0;
     let m;
     while ((m = rule.re.exec(flat)) !== null) {
@@ -276,6 +336,20 @@ const MUST_CATCH = [
     sql: "UPDATE auth.users SET email_confirmed_at = now();",
     rules: ['auth-write'],
   },
+  {
+    name: 'production role grant wrapped across lines',
+    sql: [
+      'INSERT INTO',
+      '  public.user_roles (user_id, role)',
+      "SELECT gen_random_uuid(), 'platform_admin';",
+    ].join('\n'),
+    rules: ['authorization-seed'],
+  },
+  {
+    name: 'quoted bulk role promotion',
+    sql: 'UPDATE "public" . "user_roles" SET role = \'admin\' WHERE role IS NULL;',
+    rules: ['authorization-seed'],
+  },
 ];
 
 const MUST_IGNORE = [
@@ -328,6 +402,20 @@ const MUST_IGNORE = [
   {
     name: 'a credential column set to NULL',
     sql: 'INSERT INTO profiles (id, password) VALUES (gen_random_uuid(), NULL);',
+  },
+  {
+    name: 'runtime function body may create a validated role',
+    sql: [
+      'CREATE FUNCTION assign_validated_role() RETURNS void AS $fn$',
+      'BEGIN',
+      "  INSERT INTO public.user_roles (user_id, role) VALUES (auth.uid(), 'teacher');",
+      'END;',
+      '$fn$ LANGUAGE plpgsql;',
+    ].join('\n'),
+  },
+  {
+    name: 'exact historical role revocation is permitted',
+    sql: "DELETE FROM public.user_roles WHERE user_id = '00000000-0000-0000-0000-000000000000';",
   },
 ];
 
@@ -389,14 +477,17 @@ function main() {
     }
   }
   if (hits.length > 0) {
-    console.error('FAIL: credential or auth-seed literal in a migration — migrations RUN IN PRODUCTION:');
+    console.error('FAIL: credential or authentication/authorization seed in a migration — migrations RUN IN PRODUCTION:');
     hits.slice(0, 20).forEach((h) => console.error(`  ${h}`));
     if (hits.length > 20) console.error(`  … and ${hits.length - 20} more`);
     console.error('  Move seeds to scripts/dev-seed/ and pass secrets as psql variables,');
     console.error('  or annotate the line with `-- justified: <reason>` if it is genuinely inert.');
     process.exit(1);
   }
-  console.log(`PASS: ${files.length} migrations scanned, no credential literals or auth.users writes`);
+  console.log(
+    `PASS: ${files.length} migrations scanned, no credential literals, auth.users writes, ` +
+      'or top-level user_roles grants',
+  );
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();

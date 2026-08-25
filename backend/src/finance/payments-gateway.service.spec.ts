@@ -24,6 +24,12 @@ describe('PaymentsGatewayService', () => {
         findFirst: jest.fn().mockResolvedValue(null),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      idempotency_keys: {
+        findUnique: jest.fn().mockResolvedValue(null),
+        findMany: jest.fn().mockResolvedValue([]),
+        create: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       invoices: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findFirst: jest
@@ -36,7 +42,11 @@ describe('PaymentsGatewayService', () => {
       students: { findMany: jest.fn().mockResolvedValue([]) },
       guardians: { findMany: jest.fn().mockResolvedValue([]) },
       $executeRaw: jest.fn().mockResolvedValue(1),
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'pay-1' }]),
     };
+    prisma.$transaction = jest.fn((work: (tx: typeof prisma) => unknown) =>
+      work(prisma),
+    );
     gateways = { getForCharge: jest.fn().mockResolvedValue(null) };
     momo = { initiate: jest.fn() };
     const module: TestingModule = await Test.createTestingModule({
@@ -84,6 +94,20 @@ describe('PaymentsGatewayService', () => {
     expect(where.tenant_id).toBe(T);
     expect(where.deleted_at).toBeNull();
     expect(where.student_id).toBeUndefined(); // staff = no family restriction
+  });
+
+  it('derives a legacy null payment organization from its linked invoice', async () => {
+    prisma.user_roles.findMany.mockResolvedValueOnce([
+      { role: 'finance', organization_id: 'school-1' },
+    ]);
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      ...payRow,
+      invoices: { organization_id: 'school-1' },
+    });
+
+    await expect(
+      service.findByReference(U, 'pi_123', ['finance']),
+    ).resolves.toMatchObject({ id: 'pay-1' });
   });
 
   it('findByReference returns null when no row matches', async () => {
@@ -217,6 +241,7 @@ describe('PaymentsGatewayService', () => {
       id: 'pay-1',
       payment_reference: 'pi_123',
       currency: 'USD',
+      amount: 5000,
     });
     gateways.getForCharge.mockResolvedValue({ is_enabled: false });
     expect(await service.stripeRefund(U, refundDto, REFUND_OPERATION)).toEqual({
@@ -242,18 +267,21 @@ describe('PaymentsGatewayService', () => {
     ).toEqual({ success: false, refund_id: '', status: 'failed' });
   });
 
-  it('stripeRefund fails gracefully when Stripe throws', async () => {
+  it('stripeRefund preserves an ambiguous operation when Stripe throws', async () => {
     prisma.payments.findFirst.mockResolvedValue({
       id: 'pay-1',
       payment_reference: 'pi_123',
       currency: 'USD',
+      amount: 5000,
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockRejectedValue(new Error('stripe down'));
     expect(await service.stripeRefund(U, refundDto, REFUND_OPERATION)).toEqual({
       success: false,
-      refund_id: '',
-      status: 'failed',
+      refund_id: `refund_operation_${REFUND_OPERATION}`,
+      status: 'pending',
+      failure_reason:
+        'Provider outcome is pending confirmation; retry this operation',
     });
   });
 
@@ -262,6 +290,7 @@ describe('PaymentsGatewayService', () => {
       id: 'pay-1',
       payment_reference: 'pi_123',
       currency: 'USD',
+      amount: 5000,
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockResolvedValue({ data: {} });
@@ -293,11 +322,48 @@ describe('PaymentsGatewayService', () => {
     const body = mockedAxios.post.mock.calls[0][1] as string;
     expect(body).toContain('payment_intent=pi_123');
     expect(body).toContain('amount=500000'); // 5000 USD -> minor units
+    expect(
+      prisma.idempotency_keys.create.mock.invocationCallOrder[0],
+    ).toBeLessThan(mockedAxios.post.mock.invocationCallOrder[0]);
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     // The webhook is the one cumulative-delta ledger writer. An eager local
     // flip makes a partial refund terminal before that webhook can match it.
     expect(prisma.payments.updateMany).not.toHaveBeenCalled();
     expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('returns pending and retains the operation when the provider result cannot be committed', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      id: 'pay-reservation-write-failed',
+      payment_reference: 'pi_reservation_write_failed',
+      currency: 'USD',
+      amount: '100.00',
+      status: 'completed',
+    });
+    prisma.idempotency_keys.updateMany.mockResolvedValue({ count: 0 });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    mockedAxios.post.mockResolvedValue({
+      data: { id: 're_ambiguous', status: 'succeeded' },
+    });
+
+    await expect(
+      service.stripeRefund(
+        U,
+        {
+          transactionId: 'pay-reservation-write-failed',
+          payment_intent_id: 'pi_reservation_write_failed',
+          amount: '40.00',
+        },
+        REFUND_OPERATION,
+      ),
+    ).resolves.toEqual({
+      success: false,
+      refund_id: `refund_operation_${REFUND_OPERATION}`,
+      status: 'pending',
+      failure_reason:
+        'Provider outcome is pending confirmation; retry this operation',
+    });
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 
   it('returns pending for an asynchronous refund and durably records its provider identity', async () => {
@@ -344,7 +410,7 @@ describe('PaymentsGatewayService', () => {
     });
   });
 
-  it('fails closed when the provider refund identity cannot be persisted', async () => {
+  it('keeps the durable provider result when payment metadata persistence fails', async () => {
     prisma.payments.findFirst.mockResolvedValue({
       id: 'pay-unrecorded-613',
       payment_reference: 'pi_unrecorded_613',
@@ -370,9 +436,9 @@ describe('PaymentsGatewayService', () => {
         REFUND_OPERATION,
       ),
     ).resolves.toEqual({
-      success: false,
-      refund_id: '',
-      status: 'failed',
+      success: true,
+      refund_id: 're_unrecorded_613',
+      status: 'pending',
     });
     expect(mockedAxios.post).toHaveBeenCalledTimes(1);
     expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
@@ -546,6 +612,7 @@ describe('PaymentsGatewayService', () => {
       id: 'pay-1',
       payment_reference: 'pi_123',
       currency: 'USD',
+      amount: 5000,
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockResolvedValue({
@@ -561,6 +628,7 @@ describe('PaymentsGatewayService', () => {
       id: 'pay-1',
       payment_reference: 'pi_123',
       currency: 'USD',
+      amount: 5000,
     });
     gateways.getForCharge.mockResolvedValue(stripeCfg);
     mockedAxios.post.mockResolvedValue({

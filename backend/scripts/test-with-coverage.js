@@ -18,7 +18,6 @@ const path = require('path');
 const args = process.argv.slice(2);
 const jestArgs = [
   '--coverage',
-  '--testPathIgnorePatterns=\\.integration\\.spec\\.ts$',
   ...args,
 ];
 

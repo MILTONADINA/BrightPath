@@ -83,22 +83,34 @@ verification_report*.md
 # One-off scripts (should be in scripts/ if needed)
 migrate-*.ps1
 replace-*.ps1
-verify_*.cjs
-_*.mjs
-_*.js
-_*.py
+/verify_*.cjs
+/_*.mjs
+/_*.js
+/_*.py
+# Preserve known local migration scratchpads without hiding any future
+# underscore-prefixed checks under scripts/.
+/scripts/_fix.mjs
+/scripts/_fix-broken-imports.mjs
+/scripts/_refactor.mjs
+/scripts/_migrate-tw-to-mui.mjs
+/scripts/_migrate_tw_to_sx.mjs
+/scripts/_tw2box-ac.mjs
+/scripts/_tw2mui.mjs
+/scripts/_tw2sx.mjs
 
 # Local database dumps (may contain data; never commit)
-*_dump.sql
-db_dump.sql
+/*_dump.sql
+/db_dump.sql
 
 # Package locks — project uses pnpm, ignore npm lock files
 package-lock.json
 .auth/
 
 # Flutter generated files
-*.g.dart
-*.freezed.dart
+/apps/flutter/lib/**/*.g.dart
+/apps/flutter/lib/**/*.freezed.dart
+/packages/dart-sdk/lib/**/*.g.dart
+/packages/dart-sdk/lib/**/*.freezed.dart
 # The reviewable mobile OpenAPI slice is generator-owned but committed so a
 # clean checkout can compile before build_runner has run.
 !packages/dart-sdk/mobile/lib/src/model/create_grade_dto.g.dart

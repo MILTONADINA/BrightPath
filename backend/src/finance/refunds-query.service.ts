@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { refundOrganizationWhere } from './finance-organization-scope.helper';
 
 @Injectable()
 export class RefundsQueryService {
@@ -12,10 +14,12 @@ export class RefundsQueryService {
   async findAll(
     tenantId: string,
     filters?: { status?: string; skip?: number; take?: number },
+    actorScope?: ActorOrganizationScope,
   ) {
     const where: Prisma.refundsWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
+      ...refundOrganizationWhere(actorScope),
     };
 
     if (filters?.status) {
@@ -57,9 +61,18 @@ export class RefundsQueryService {
   /**
    * Get a single refund by ID, scoped to tenant.
    */
-  async findOne(id: string, tenantId: string) {
+  async findOne(
+    id: string,
+    tenantId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const refund = await this.prisma.refunds.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...refundOrganizationWhere(actorScope),
+      },
       include: {
         payments: {
           select: {

@@ -1,110 +1,69 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { supabase } from '@/integrations/supabase/client';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// Mock Supabase client
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    auth: {
-      signUp: vi.fn(),
-      signInWithPassword: vi.fn(),
-      signOut: vi.fn(),
-      getSession: vi.fn(),
-      onAuthStateChange: vi.fn(),
-    },
+const { auth } = vi.hoisted(() => ({
+  auth: {
+    signUp: vi.fn(),
+    signInWithPassword: vi.fn(),
+    getSession: vi.fn(),
+    resetPasswordForEmail: vi.fn(),
   },
 }));
 
-describe('Authentication Integration', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+vi.mock('@/lib/auth/supabase-client', () => ({ supabase: { auth } }));
 
-  describe('Sign Up', () => {
-    it('should call signUp with correct parameters', async () => {
-      const mockSignUp = supabase.auth.signUp as { mockResolvedValue: (value: { data: { user: { id: string } } | null; error: { message: string } | null }) => void };
-      mockSignUp.mockResolvedValue({ data: { user: { id: '123' } }, error: null });
+import {
+  getSession,
+  resetPasswordForEmail,
+  signInWithPassword,
+  signUp,
+} from '@/lib/auth/authService';
 
-      await supabase.auth.signUp({
-        email: 'test@example.com',
-        password: 'password123',
-      });
+describe('authentication service integration boundary', () => {
+  beforeEach(() => vi.clearAllMocks());
 
-      expect(mockSignUp).toHaveBeenCalledWith({
-        email: 'test@example.com',
-        password: 'password123',
-      });
-    });
-
-    it('should handle signup errors', async () => {
-      const mockSignUp = supabase.auth.signUp as { mockResolvedValue: (value: { data: { user: { id: string } } | null; error: { message: string } | null }) => void };
-      const mockError = { message: 'Email already exists' };
-      mockSignUp.mockResolvedValue({ data: null, error: mockError });
-
-      const result = await supabase.auth.signUp({
-        email: 'test@example.com',
-        password: 'password123',
-      });
-
-      expect(result.error).toEqual(mockError);
+  it('maps sign-up fields into the canonical auth request', async () => {
+    auth.signUp.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    await signUp({ email: 'amina@example.com', password: 'safe-password', fullName: 'Amina Kamau' });
+    expect(auth.signUp).toHaveBeenCalledWith({
+      email: 'amina@example.com',
+      password: 'safe-password',
+      options: { data: { full_name: 'Amina Kamau' } },
     });
   });
 
-  describe('Sign In', () => {
-    it('should call signInWithPassword with correct parameters', async () => {
-      const mockSignIn = supabase.auth.signInWithPassword as { mockResolvedValue: (value: { data: { user: { id: string } | null; session: { access_token: string } | null } | null; error: { message: string } | null }) => void };
-      mockSignIn.mockResolvedValue({
-        data: { user: { id: '123' }, session: { access_token: 'token' } },
-        error: null
-      });
+  it('propagates sign-up failures', async () => {
+    const failure = new Error('email already registered');
+    auth.signUp.mockResolvedValue({ data: null, error: failure });
+    await expect(signUp({ email: 'used@example.com', password: 'safe-password' })).rejects.toBe(failure);
+  });
 
-      await supabase.auth.signInWithPassword({
-        email: 'test@example.com',
-        password: 'password123',
-      });
-
-      expect(mockSignIn).toHaveBeenCalledWith({
-        email: 'test@example.com',
-        password: 'password123',
-      });
-    });
-
-    it('should handle signin errors', async () => {
-      const mockSignIn = supabase.auth.signInWithPassword as { mockResolvedValue: (value: { data: { user: { id: string } | null; session: { access_token: string } | null } | null; error: { message: string } | null }) => void };
-      const mockError = { message: 'Invalid credentials' };
-      mockSignIn.mockResolvedValue({ data: null, error: mockError });
-
-      const result = await supabase.auth.signInWithPassword({
-        email: 'test@example.com',
-        password: 'wrongpassword',
-      });
-
-      expect(result.error).toEqual(mockError);
+  it('maps password sign-in credentials', async () => {
+    auth.signInWithPassword.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+    await signInWithPassword('amina@example.com', 'safe-password');
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'amina@example.com',
+      password: 'safe-password',
     });
   });
 
-  describe('Sign Out', () => {
-    it('should call signOut', async () => {
-      const mockSignOut = supabase.auth.signOut as { mockResolvedValue: (value: { error: null }) => void };
-      mockSignOut.mockResolvedValue({ error: null });
-
-      await supabase.auth.signOut();
-
-      expect(mockSignOut).toHaveBeenCalled();
-    });
+  it('propagates password sign-in failures', async () => {
+    const failure = new Error('invalid credentials');
+    auth.signInWithPassword.mockResolvedValue({ data: null, error: failure });
+    await expect(signInWithPassword('amina@example.com', 'wrong')).rejects.toBe(failure);
   });
 
-  describe('Session Management', () => {
-    it('should get current session', async () => {
-      const mockGetSession = supabase.auth.getSession as { mockResolvedValue: (value: { data: { session: { access_token: string } } | null; error: null }) => void };
-      mockGetSession.mockResolvedValue({
-        data: { session: { access_token: 'token' } },
-        error: null
-      });
+  it('unwraps the current session from the provider envelope', async () => {
+    const session = { access_token: 'token-1' };
+    auth.getSession.mockResolvedValue({ data: { session }, error: null });
+    await expect(getSession()).resolves.toBe(session);
+  });
 
-      const result = await supabase.auth.getSession();
-
-      expect(result.data).toBeDefined();
-      expect(mockGetSession).toHaveBeenCalled();
-    });
+  it('uses the reset-password callback route by default', async () => {
+    auth.resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
+    await resetPasswordForEmail('amina@example.com');
+    expect(auth.resetPasswordForEmail).toHaveBeenCalledWith(
+      'amina@example.com',
+      { redirectTo: `${window.location.origin}/reset-password` },
+    );
   });
 });

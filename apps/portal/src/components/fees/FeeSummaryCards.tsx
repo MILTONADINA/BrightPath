@@ -8,11 +8,12 @@ import ErrorIcon from "@mui/icons-material/Error";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Box } from "@mui/material";
 import { formatFeeAggregate, type FeeCurrencyResolution } from "@/lib/fee-currency";
+import { exactMoneyRatioPercent } from "@/lib/exact-money";
 
 interface FeeSummary {
-  totalInvoiced: number;
-  totalPaid: number;
-  totalBalance: number;
+  totalInvoiced: string;
+  totalPaid: string;
+  totalBalance: string;
   invoiceCount: number;
   paidCount: number;
   pendingCount: number;
@@ -81,7 +82,7 @@ export function FeeSummaryCards({ summary }: FeeSummaryCardsProps) {
         <CardContent>
           <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
             {summary.currencyResolution.kind === "single"
-              ? summary.totalInvoiced > 0 ? Math.round((summary.totalPaid / summary.totalInvoiced) * 100) : 0
+              ? Math.round(exactMoneyRatioPercent(summary.totalPaid, summary.totalInvoiced) ?? 0)
               : summary.currencyResolution.kind === "empty" ? 0 : "—"}
             {summary.currencyResolution.kind === "single" || summary.currencyResolution.kind === "empty" ? "%" : ""}
           </Box>

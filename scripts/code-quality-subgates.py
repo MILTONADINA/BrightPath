@@ -41,14 +41,10 @@ def _require_floor(label: str, files: list[Path], minimum: int) -> None:
         )
 
 
-PORTAL_SKIP = re.compile(
-    r"(?:types/database\.types\.ts|integrations/supabase/types\.ts|"
-    r"lib/rbac/roles\.ts|lib/rbac-constants\.ts|lib/i18n-error-messages\.ts|"
-    r"lib/constants/countries\.ts|types/database\.ts|types/common\.ts|"
-    r"types/models/index\.ts|lib/features/featureRegistry\.ts|"
-    r"lib/features/planMatrix\.ts|lib/error-messages\.ts|"
-    r"lib/templates/csv-templates\.ts)$"
-)
+PORTAL_GENERATED = {
+    "types/database.types.ts",
+    "integrations/supabase/types.ts",
+}
 
 
 @dataclass(frozen=True)
@@ -57,6 +53,23 @@ class FileClass:
     files: list[Path]
     minimum: int
     limit: int
+
+
+def source_has_controller_decorator(source: str) -> bool:
+    """Identify a live Nest route owner by syntax, never by its filename."""
+    return re.search(r"@\s*Controller\s*\(", _mask_non_code(source)) is not None
+
+
+def backend_controller_sources(backend: Path) -> list[Path]:
+    """Return every production TypeScript file containing @Controller(...)."""
+    return [
+        path
+        for path in _sources(backend, (".ts",))
+        if not path.name.endswith((".spec.ts", ".test.ts", ".d.ts"))
+        and source_has_controller_decorator(
+            path.read_text(encoding="utf-8", errors="replace")
+        )
+    ]
 
 
 def god_file_classes(repo_root: Path = REPO_ROOT) -> list[FileClass]:
@@ -68,24 +81,21 @@ def god_file_classes(repo_root: Path = REPO_ROOT) -> list[FileClass]:
         path for path in _sources(backend, (".service.ts",))
         if not path.name.endswith((".spec.ts", ".test.ts"))
     ]
-    controllers = [
-        path for path in _sources(backend, (".controller.ts",))
-        if not path.name.endswith((".spec.ts", ".test.ts"))
-    ]
+    controllers = backend_controller_sources(backend)
     portal_files = []
-    for path in _sources(portal, (".ts", ".tsx")):
+    for path in _sources(portal, ("",)):
         relative = path.relative_to(portal).as_posix()
-        if path.name.endswith((".test.ts", ".test.tsx", ".spec.ts", ".spec.tsx")):
+        if ".test." in path.name or ".spec." in path.name:
             continue
         if "tests" in path.relative_to(portal).parts:
             continue
-        if PORTAL_SKIP.search(relative):
+        if relative in PORTAL_GENERATED:
             continue
         portal_files.append(path)
     flutter_files = []
-    for path in _sources(flutter, (".dart",)):
+    for path in _sources(flutter, ("",)):
         relative = path.relative_to(flutter).as_posix()
-        if path.name.endswith((".g.dart", ".freezed.dart")):
+        if path.name.endswith(".g.dart"):
             continue
         if relative.startswith("l10n/app_localizations"):
             continue
@@ -242,20 +252,38 @@ def _has_top_level_take(masked_body: str) -> bool:
 
 
 def unbounded_find_many(source: str) -> tuple[int, list[int]]:
-    """Return (literal findMany blocks inspected, violating source lines)."""
+    """Return (all findMany calls inspected, violating source lines)."""
     masked = _mask_non_code(source)
     calls = 0
     violations: list[int] = []
-    for match in re.finditer(r"\.findMany\s*\(\s*\{", masked):
+    for match in re.finditer(r"\.findMany\s*\(", masked):
         calls += 1
-        brace_start = match.end() - 1
-        brace_end = _matching_brace(masked, brace_start)
+        paren_start = match.end() - 1
+        depth = 1
+        paren_end = -1
+        for index in range(paren_start + 1, len(masked)):
+            if masked[index] == "(":
+                depth += 1
+            elif masked[index] == ")":
+                depth -= 1
+                if depth == 0:
+                    paren_end = index
+                    break
         line = source.count("\n", 0, match.start()) + 1
-        if brace_end < 0:
+        raw_call = source[paren_start:paren_end + 1 if paren_end >= 0 else len(source)]
+        if "prisma-scan-allow-unbounded" in raw_call:
+            continue
+        if paren_end < 0:
             violations.append(line)
             continue
-        raw_body = source[brace_start:brace_end + 1]
-        if "prisma-scan-allow-unbounded" in raw_body:
+        argument = masked[paren_start + 1:paren_end].lstrip()
+        if not argument.startswith("{"):
+            violations.append(line)
+            continue
+        brace_start = masked.find("{", paren_start + 1, paren_end)
+        brace_end = _matching_brace(masked, brace_start)
+        if brace_end < 0 or brace_end > paren_end:
+            violations.append(line)
             continue
         if not _has_top_level_take(masked[brace_start:brace_end + 1]):
             violations.append(line)
@@ -282,7 +310,7 @@ def check_unbounded_queries(
         violations.extend(f"{path.relative_to(repo_root)}:{line}" for line in lines)
     if calls < minimum_calls:
         raise GateFailure(
-            f"Prisma findMany corpus: inspected only {calls} literal calls "
+            f"Prisma findMany corpus: inspected only {calls} calls "
             f"(floor {minimum_calls}); absence was not proven possible"
         )
     return len(files), calls, violations

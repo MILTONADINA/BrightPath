@@ -16,7 +16,8 @@ part 'grading_system_dto.g.dart';
 /// * [isActive] - Whether this system is active
 /// * [isDefault] - Whether this is the default grading system
 @BuiltValue()
-abstract class GradingSystemDto implements Built<GradingSystemDto, GradingSystemDtoBuilder> {
+abstract class GradingSystemDto
+    implements Built<GradingSystemDto, GradingSystemDtoBuilder> {
   /// Type of grading system
   @BuiltValueField(wireName: r'system_type')
   GradingSystemDtoSystemTypeEnum get systemType;
@@ -32,18 +33,21 @@ abstract class GradingSystemDto implements Built<GradingSystemDto, GradingSystem
 
   GradingSystemDto._();
 
-  factory GradingSystemDto([void updates(GradingSystemDtoBuilder b)]) = _$GradingSystemDto;
+  factory GradingSystemDto([void updates(GradingSystemDtoBuilder b)]) =
+      _$GradingSystemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(GradingSystemDtoBuilder b) => b
-      ..isActive = true
-      ..isDefault = false;
+    ..isActive = true
+    ..isDefault = false;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<GradingSystemDto> get serializer => _$GradingSystemDtoSerializer();
+  static Serializer<GradingSystemDto> get serializer =>
+      _$GradingSystemDtoSerializer();
 }
 
-class _$GradingSystemDtoSerializer implements PrimitiveSerializer<GradingSystemDto> {
+class _$GradingSystemDtoSerializer
+    implements PrimitiveSerializer<GradingSystemDto> {
   @override
   final Iterable<Type> types = const [GradingSystemDto, _$GradingSystemDto];
 
@@ -82,7 +86,11 @@ class _$GradingSystemDtoSerializer implements PrimitiveSerializer<GradingSystemD
     GradingSystemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -98,24 +106,32 @@ class _$GradingSystemDtoSerializer implements PrimitiveSerializer<GradingSystemD
       final value = serializedList[i + 1];
       switch (key) {
         case r'system_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(GradingSystemDtoSystemTypeEnum),
-          ) as GradingSystemDtoSystemTypeEnum;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      GradingSystemDtoSystemTypeEnum,
+                    ),
+                  )
+                  as GradingSystemDtoSystemTypeEnum;
           result.systemType = valueDes;
           break;
         case r'is_active':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isActive = valueDes;
           break;
         case r'is_default':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isDefault = valueDes;
           break;
         default:
@@ -148,22 +164,28 @@ class _$GradingSystemDtoSerializer implements PrimitiveSerializer<GradingSystemD
 }
 
 class GradingSystemDtoSystemTypeEnum extends EnumClass {
-
   /// Type of grading system
   @BuiltValueEnumConst(wireName: r'percentage')
-  static const GradingSystemDtoSystemTypeEnum percentage = _$gradingSystemDtoSystemTypeEnum_percentage;
+  static const GradingSystemDtoSystemTypeEnum percentage =
+      _$gradingSystemDtoSystemTypeEnum_percentage;
+
   /// Type of grading system
   @BuiltValueEnumConst(wireName: r'letter')
-  static const GradingSystemDtoSystemTypeEnum letter = _$gradingSystemDtoSystemTypeEnum_letter;
+  static const GradingSystemDtoSystemTypeEnum letter =
+      _$gradingSystemDtoSystemTypeEnum_letter;
+
   /// Type of grading system
   @BuiltValueEnumConst(wireName: r'points')
-  static const GradingSystemDtoSystemTypeEnum points = _$gradingSystemDtoSystemTypeEnum_points;
+  static const GradingSystemDtoSystemTypeEnum points =
+      _$gradingSystemDtoSystemTypeEnum_points;
 
-  static Serializer<GradingSystemDtoSystemTypeEnum> get serializer => _$gradingSystemDtoSystemTypeEnumSerializer;
+  static Serializer<GradingSystemDtoSystemTypeEnum> get serializer =>
+      _$gradingSystemDtoSystemTypeEnumSerializer;
 
-  const GradingSystemDtoSystemTypeEnum._(String name): super(name);
+  const GradingSystemDtoSystemTypeEnum._(String name) : super(name);
 
-  static BuiltSet<GradingSystemDtoSystemTypeEnum> get values => _$gradingSystemDtoSystemTypeEnumValues;
-  static GradingSystemDtoSystemTypeEnum valueOf(String name) => _$gradingSystemDtoSystemTypeEnumValueOf(name);
+  static BuiltSet<GradingSystemDtoSystemTypeEnum> get values =>
+      _$gradingSystemDtoSystemTypeEnumValues;
+  static GradingSystemDtoSystemTypeEnum valueOf(String name) =>
+      _$gradingSystemDtoSystemTypeEnumValueOf(name);
 }
-

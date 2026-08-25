@@ -143,6 +143,9 @@ describe('PrePrimaryMilestonesService', () => {
 
       await service.recordMilestoneProgress(userId, dto);
 
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { user_id: userId, tenant_id: tenantId },
+      });
       expect(mockPrisma.child_milestone_progress.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({

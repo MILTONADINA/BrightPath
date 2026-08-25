@@ -1,4 +1,8 @@
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  resolveTransportReadOrganizationWhere,
+  TRANSPORT_STATS_ROLES,
+} from './transport-read-organization-scope.helper';
 
 // justified: these are wire-shape COUNTS (totalVehicles/totalStops/…), not money
 // columns. The single monetary field, `monthlyRevenue`, is an already-summed
@@ -34,7 +38,15 @@ export interface TransportStatsResult {
 export async function computeTransportStats(
   prisma: PrismaService,
   tenantId: string,
+  actorUserId: string,
 ): Promise<TransportStatsResult> {
+  const organizationWhere = await resolveTransportReadOrganizationWhere(
+    prisma,
+    tenantId,
+    actorUserId,
+    TRANSPORT_STATS_ROLES,
+  );
+  const routeWhere = { tenant_id: tenantId, ...organizationWhere };
   const [
     totalVehicles,
     activeVehicles,
@@ -48,27 +60,31 @@ export async function computeTransportStats(
     activeAssignmentsByRoute,
     tenant,
   ] = await Promise.all([
-    prisma.transport_vehicles.count({ where: { tenant_id: tenantId } }),
+    prisma.transport_vehicles.count({ where: routeWhere }),
     prisma.transport_vehicles.count({
-      where: { tenant_id: tenantId, status: 'active' },
+      where: { ...routeWhere, status: 'active' },
     }),
-    prisma.transport_drivers.count({ where: { tenant_id: tenantId } }),
+    prisma.transport_drivers.count({ where: routeWhere }),
     prisma.transport_drivers.count({
-      where: { tenant_id: tenantId, status: 'active' },
+      where: { ...routeWhere, status: 'active' },
     }),
-    prisma.transport_routes.count({ where: { tenant_id: tenantId } }),
+    prisma.transport_routes.count({ where: routeWhere }),
     prisma.transport_routes.count({
-      where: { tenant_id: tenantId, is_active: true },
+      where: { ...routeWhere, is_active: true },
     }),
     prisma.transport_assignments.count({
-      where: { tenant_id: tenantId, is_active: true },
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        transport_routes: routeWhere,
+      },
     }),
     // route_stops.tenant_id is NULLABLE (schema.prisma:3993), so counting on it
     // directly silently drops legacy rows. Scope through the parent route, whose
     // tenant_id is NOT NULL — Prisma bypasses RLS, so this WHERE is the only
     // isolation on this path.
     prisma.route_stops.count({
-      where: { transport_routes: { tenant_id: tenantId } },
+      where: { transport_routes: routeWhere },
     }),
     prisma.transport_routes.findMany({
       // prisma-scan-allow-unbounded: monthly revenue is the SUM over EVERY
@@ -76,12 +92,16 @@ export async function computeTransportStats(
       // failure mode this tile exists to avoid. The set is hard-bounded by the
       // tenant's own route table (a school runs tens of routes, not thousands)
       // and only two columns are selected.
-      where: { tenant_id: tenantId, is_active: true },
+      where: { ...routeWhere, is_active: true },
       select: { id: true, monthly_fee: true },
     }),
     prisma.transport_assignments.groupBy({
       by: ['route_id'],
-      where: { tenant_id: tenantId, is_active: true },
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        transport_routes: routeWhere,
+      },
       _count: { _all: true },
     }),
     prisma.tenants.findUnique({

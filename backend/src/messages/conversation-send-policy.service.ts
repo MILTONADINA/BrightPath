@@ -1,0 +1,147 @@
+import { ForbiddenException, Injectable } from '@nestjs/common';
+import { resolveActorRoleRows } from '../common/organization-scope.helper';
+import { PrismaService } from '../prisma/prisma.service';
+import { CommunicationSettingsService } from '../communication/communication-settings.service';
+import {
+  evaluateCommSendPermission,
+  type CommSendVerdict,
+} from '../communication/comm-send-permission.guard';
+import { loadConversationRecipientIds } from './messages-participant-read.helper';
+import { listAuthorizedRelationshipConversationRecipientIds } from './conversation-recipient-directory.helper';
+import {
+  assertConversationMatrixAllows,
+  assertConversationTenantPolicy,
+  claimConversationDailySlot,
+  classifyConversationRelationshipTargets,
+  conversationRelationshipsNeedPolicy,
+} from './conversation-send-policy.helper';
+
+@Injectable()
+export class ConversationSendPolicyService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly settings: CommunicationSettingsService,
+  ) {}
+
+  async assertCanSend(
+    conversationId: string,
+    senderId: string,
+    tenantId: string,
+  ): Promise<void> {
+    const recipientIds = await loadConversationRecipientIds(
+      this.prisma,
+      conversationId,
+      senderId,
+      tenantId,
+    );
+    await this.assertCanAddressRecipients(
+      recipientIds,
+      senderId,
+      tenantId,
+      true,
+    );
+  }
+
+  async assertCanStartConversation(
+    recipientIds: readonly string[],
+    senderId: string,
+    tenantId: string,
+  ): Promise<void> {
+    await this.assertCanAddressRecipients(
+      recipientIds,
+      senderId,
+      tenantId,
+      false,
+    );
+  }
+
+  private async assertCanAddressRecipients(
+    recipientIds: readonly string[],
+    senderId: string,
+    tenantId: string,
+    claimDailySlot: boolean,
+  ): Promise<void> {
+    const targets = [...new Set(recipientIds.filter((id) => id !== senderId))];
+    const senderRows = await resolveActorRoleRows(
+      this.prisma,
+      tenantId,
+      senderId,
+    );
+    const senderRoles = senderRows.map((row) => row.role);
+    const verdict = await this.matrixVerdict(tenantId, senderRoles);
+    assertConversationMatrixAllows(verdict);
+
+    const recipientRows = targets.length
+      ? await this.prisma.user_roles.findMany({
+          // prisma-scan-allow-unbounded: the bounded active audience's complete
+          // role set is required; a cap could hide the relationship-bearing row.
+          where: { tenant_id: tenantId, user_id: { in: targets } },
+          select: { user_id: true, role: true },
+          distinct: ['user_id', 'role'],
+        })
+      : [];
+    const relationships = classifyConversationRelationshipTargets(
+      senderRows,
+      recipientRows,
+    );
+    if (conversationRelationshipsNeedPolicy(relationships)) {
+      assertConversationTenantPolicy(
+        await this.settings.getSettings(tenantId),
+        relationships,
+      );
+    }
+
+    const relationshipTargets = [
+      ...new Set([
+        ...relationships.parentToEducator,
+        ...relationships.educatorToParent,
+      ]),
+    ];
+    if (relationshipTargets.length) {
+      const authorized = new Set(
+        await listAuthorizedRelationshipConversationRecipientIds(
+          this.prisma,
+          tenantId,
+          senderId,
+          relationshipTargets,
+        ),
+      );
+      if (relationshipTargets.some((id) => !authorized.has(id))) {
+        throw new ForbiddenException(
+          'The conversation includes a recipient outside your authorized school relationship',
+        );
+      }
+    }
+
+    if (claimDailySlot && verdict.dailyLimit != null) {
+      await claimConversationDailySlot(
+        this.prisma,
+        tenantId,
+        senderId,
+        verdict.dailyLimit,
+      );
+    }
+  }
+
+  private async matrixVerdict(
+    tenantId: string,
+    senderRoles: string[],
+  ): Promise<CommSendVerdict> {
+    const rows = await this.prisma.communication_role_permissions.findMany({
+      // prisma-scan-allow-unbounded: every row in the finite in-app role
+      // matrix contributes to its configured/unconfigured union semantics.
+      where: {
+        tenant_id: tenantId,
+        channel: { equals: 'in_app', mode: 'insensitive' },
+      },
+      select: {
+        role: true,
+        can_send: true,
+        can_broadcast: true,
+        requires_approval: true,
+        daily_limit: true,
+      },
+    });
+    return evaluateCommSendPermission(rows, senderRoles, 'send');
+  }
+}

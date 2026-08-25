@@ -193,7 +193,7 @@ export class UpdateParticipationDto {
   status?: string;
 }
 
-export class ParticipationQueryDto {
+export class ParticipationQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Filter by activity', format: 'uuid' })
   @IsOptional()
   @IsUUID()
@@ -208,6 +208,15 @@ export class ParticipationQueryDto {
   @IsOptional()
   @IsString()
   status?: string;
+
+  @ApiPropertyOptional({
+    description: 'Search participants by name or admission number',
+    maxLength: 200,
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  search?: string;
 }
 
 // ============ SESSIONS ============
@@ -327,7 +336,7 @@ export class RecordSessionAttendanceDto {
   attendees!: SessionAttendeeDto[];
 }
 
-export class SessionsQueryDto {
+export class SessionsQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({ description: 'Filter by activity', format: 'uuid' })
   @IsOptional()
   @IsUUID()

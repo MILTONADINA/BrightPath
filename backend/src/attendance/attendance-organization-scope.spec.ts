@@ -58,6 +58,42 @@ describe('attendance school-wide figures — organization scope', () => {
     ).toEqual({ organization_id: 'school-a' });
   });
 
+  it('uses the school from the route-authorizing role row, not an unrelated profile school', async () => {
+    const prisma = makePrisma({
+      tenant_id: 't1',
+      organization_id: 'school-b',
+      school_id: null,
+    });
+    const service = new AttendanceStatsService(prisma as never);
+
+    await service.getSchoolStats('u1', undefined, {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    });
+
+    expect(
+      prisma.attendance_entries.groupBy.mock.calls[0][0].where
+        .attendance_records.classes,
+    ).toEqual({ organization_id: 'school-a' });
+  });
+
+  it('refuses an ambiguous multi-school role scope without an authorized active school', async () => {
+    const prisma = makePrisma({
+      tenant_id: 't1',
+      organization_id: 'school-c',
+      school_id: null,
+    });
+    const service = new AttendanceStatsService(prisma as never);
+
+    await expect(
+      service.getSchoolStats('u1', undefined, {
+        tenantWide: false,
+        organizationIds: ['school-a', 'school-b'],
+      }),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.attendance_entries.groupBy).not.toHaveBeenCalled();
+  });
+
   it('derives the only organization when legacy profile context is absent', async () => {
     const prisma = makePrisma({ tenant_id: 't1' });
     const service = new AttendanceStatsService(prisma as never);

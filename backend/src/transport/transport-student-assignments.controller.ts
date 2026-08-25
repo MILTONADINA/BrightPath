@@ -23,6 +23,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AssignStudentDto } from './dto/transport.dto';
+import { TRANSPORT_STATS_ROLES } from './transport-read-organization-scope.helper';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -37,7 +38,10 @@ export class TransportStudentAssignmentsController {
   @ApiResponse({ status: 201, description: 'Student assigned to route' })
   assignStudent(@Body() data: AssignStudentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.assignStudentToRoute({ ...data, tenantId });
+    return this.transportService.assignStudentToRoute(
+      { ...data, tenantId },
+      req.user?.sub ?? '',
+    );
   }
 
   @Delete('assignments/:id')
@@ -50,7 +54,11 @@ export class TransportStudentAssignmentsController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.removeStudentFromRoute(id, tenantId);
+    return this.transportService.removeStudentFromRoute(
+      id,
+      tenantId,
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('assignments')
@@ -64,19 +72,27 @@ export class TransportStudentAssignmentsController {
     @Query('active') active?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.findStudentAssignments(tenantId, {
-      routeId,
-      studentId,
-      active: active === 'true' ? true : active === 'false' ? false : undefined,
-    });
+    return this.transportService.findStudentAssignments(
+      tenantId,
+      {
+        routeId,
+        studentId,
+        active:
+          active === 'true' ? true : active === 'false' ? false : undefined,
+      },
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...TRANSPORT_STATS_ROLES)
   @ApiOperation({ summary: 'Get transport statistics' })
   @ApiResponse({ status: 200, description: 'Transport statistics' })
   getStats(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.transportService.getTransportStats(tenantId);
+    return this.transportService.getTransportStats(
+      tenantId,
+      req.user?.sub ?? '',
+    );
   }
 }

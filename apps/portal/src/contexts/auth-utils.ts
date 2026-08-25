@@ -1,18 +1,5 @@
-import { PERMISSIONS } from "@/lib/rbac-constants";
+import { normalizeRole, PERMISSIONS } from "@/lib/rbac-constants";
 import type { UserRole } from "./auth-types";
-
-const ROLE_ALIASES: Record<string, UserRole["role"]> = {
-  accountant: "finance",
-  finance_officer: "finance",
-  head_of_department: "hod",
-  head_teacher: "principal",
-  headmaster: "principal",
-  headmistress: "principal",
-  school_admin: "admin",
-  school_owner: "owner",
-  super_admin: "platform_admin",
-  university_bursar: "finance",
-};
 
 /**
  * Check if the user has a specific role.
@@ -59,8 +46,8 @@ export function normalizeRoles(rawRoles: { role?: string }[]): UserRole[] {
   rawRoles.forEach((r) => {
     const raw = String(r.role || "").toLowerCase().trim();
     if (raw) {
-      const role = ROLE_ALIASES[raw] ?? raw;
-      normalized.push({ role: role as UserRole["role"] });
+      const role = normalizeRole(raw);
+      if (role) normalized.push({ role: role as UserRole["role"] });
     }
   });
 

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { CalendarEventsService } from './calendar-events.service';
 import { CalendarAcademicService } from './calendar-academic.service';
 import type { CalendarEventUpdateCaller } from './calendar-event-update-authz.helper';
+import type { CalendarEventScope } from './calendar-event-access.helper';
 
 export interface CalendarEvent {
   id: string;
@@ -33,6 +34,12 @@ export interface CalendarEvent {
   metadata?: Record<string, unknown>;
 }
 
+export interface CalendarEventReadFilters {
+  type?: CalendarEvent['type'];
+  userId?: string;
+  capabilityRoles?: readonly string[];
+}
+
 @Injectable()
 export class CalendarService {
   constructor(
@@ -40,15 +47,15 @@ export class CalendarService {
     private readonly academicService: CalendarAcademicService,
   ) {}
 
-  createEvent(event: Omit<CalendarEvent, 'id'>) {
-    return this.eventsService.createEvent(event);
+  createEvent(event: Omit<CalendarEvent, 'id'>, actorUserId?: string) {
+    return this.eventsService.createEvent(event, actorUserId);
   }
 
   getEvents(
     tenantId: string,
     startDate: Date,
     endDate: Date,
-    filters?: { type?: CalendarEvent['type']; userId?: string },
+    filters?: CalendarEventReadFilters,
   ) {
     return this.eventsService.getEvents(tenantId, startDate, endDate, filters);
   }
@@ -57,8 +64,16 @@ export class CalendarService {
     return this.eventsService.getUpcomingEvents(tenantId, userId, limit);
   }
 
-  getEventById(eventId: string, tenantId: string) {
-    return this.eventsService.getEventById(eventId, tenantId);
+  getEventById(
+    eventId: string,
+    tenantId: string,
+    organizationScope: CalendarEventScope,
+  ) {
+    return this.eventsService.getEventById(
+      eventId,
+      tenantId,
+      organizationScope,
+    );
   }
 
   updateEvent(
@@ -70,8 +85,12 @@ export class CalendarService {
     return this.eventsService.updateEvent(eventId, tenantId, updates, caller);
   }
 
-  deleteEvent(eventId: string, tenantId: string) {
-    return this.eventsService.deleteEvent(eventId, tenantId);
+  deleteEvent(
+    eventId: string,
+    tenantId: string,
+    organizationScope: CalendarEventScope,
+  ) {
+    return this.eventsService.deleteEvent(eventId, tenantId, organizationScope);
   }
 
   createAcademicYearCalendar(
@@ -83,10 +102,12 @@ export class CalendarService {
       terms: Array<{ name: string; startDate: Date; endDate: Date }>;
       holidays: Array<{ name: string; startDate: Date; endDate: Date }>;
     },
+    actorUserId?: string,
   ) {
     return this.academicService.createAcademicYearCalendar(
       tenantId,
       academicYear,
+      actorUserId,
     );
   }
 
@@ -99,12 +120,16 @@ export class CalendarService {
     startDate: Date,
     endDate: Date,
     attendees: string[],
+    actorUserId?: string,
+    capabilityRoles?: readonly string[],
   ) {
     return this.academicService.checkConflicts(
       tenantId,
       startDate,
       endDate,
       attendees,
+      actorUserId,
+      capabilityRoles,
     );
   }
 }

@@ -25,15 +25,7 @@ function makeFile(overrides: Partial<UploadedFileLike> = {}): UploadedFileLike {
 
 describe('AssignmentFileUploadsService', () => {
   let service: AssignmentFileUploadsService;
-  let prisma: {
-    profiles: { findUnique: jest.Mock };
-    lms_assignments: { findFirst: jest.Mock };
-    assignment_submissions: { findFirst: jest.Mock };
-    students: { findFirst: jest.Mock };
-    class_subjects: { findFirst: jest.Mock };
-    assignment_files: { create: jest.Mock };
-    submission_files: { create: jest.Mock };
-  };
+  let prisma: any;
   let upload: jest.Mock;
   let getPublicUrl: jest.Mock;
   let remove: jest.Mock;
@@ -45,6 +37,43 @@ describe('AssignmentFileUploadsService', () => {
       assignment_submissions: { findFirst: jest.fn() },
       students: { findFirst: jest.fn() },
       class_subjects: { findFirst: jest.fn() },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue(
+            [
+              'admin',
+              'teacher',
+              'class_teacher',
+              'principal',
+              'hod',
+              'hod_tvet',
+            ].map((role) => ({ role, organization_id: null })),
+          ),
+      },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
+      },
+      hod_assignments: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'headship-1',
+            department_id: 'dept-science',
+            created_at: new Date('2026-01-01T00:00:00Z'),
+          },
+        ]),
+      },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      departments: { findMany: jest.fn().mockResolvedValue([]) },
+      trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+      subjects: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ department_id: 'dept-science' }),
+      },
       assignment_files: { create: jest.fn() },
       submission_files: { create: jest.fn() },
     };
@@ -88,7 +117,12 @@ describe('AssignmentFileUploadsService', () => {
 
       expect(prisma.lms_assignments.findFirst).toHaveBeenCalledWith({
         where: { id: 'a1', tenant_id: 't1' },
-        select: { id: true, created_by: true },
+        select: {
+          id: true,
+          created_by: true,
+          class_id: true,
+          subject_id: true,
+        },
       });
       const path = upload.mock.calls[0][0] as string;
       expect(path.startsWith('t1/assignments/a1/')).toBe(true);
@@ -172,7 +206,7 @@ describe('AssignmentFileUploadsService', () => {
       ).toBe('assignment-owned-by-a');
     });
 
-    it.each(['admin', 'hod', 'principal'])(
+    it.each(['admin', 'principal'])(
       'preserves %s upload to a foreign-owned assignment',
       async (role) => {
         prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
@@ -201,6 +235,35 @@ describe('AssignmentFileUploadsService', () => {
         ).toBe(`assignment-for-${role}`);
       },
     );
+
+    it('preserves HOD upload inside the department they head', async () => {
+      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
+      prisma.lms_assignments.findFirst.mockResolvedValue({
+        id: 'assignment-for-hod',
+        created_by: 'teacher-b',
+        class_id: 'class-science',
+        subject_id: 'subject-science',
+      });
+      prisma.assignment_files.create.mockResolvedValue({
+        id: 'hod-file',
+        file_name: 'my_report_.pdf',
+        file_size: 11,
+        mime_type: 'application/pdf',
+      });
+
+      const result = await service.uploadAssignmentFile(
+        'hod-user',
+        'assignment-for-hod',
+        makeFile(),
+        ['hod'],
+      );
+
+      expect(result.id).toBe('hod-file');
+      expect(prisma.subjects.findFirst).toHaveBeenCalledWith({
+        where: { id: 'subject-science', tenant_id: 't1' },
+        select: { department_id: true },
+      });
+    });
 
     it('falls back to the request mime/size when the row lacks them', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });

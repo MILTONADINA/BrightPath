@@ -6,7 +6,6 @@ describe('AdminCostMetricsService', () => {
   let service: AdminCostMetricsService;
 
   const prisma = {
-    profiles: { findUnique: jest.fn() },
     audit_logs: { count: jest.fn() },
     documents: { aggregate: jest.fn(), count: jest.fn() },
     grades: { count: jest.fn() },
@@ -26,10 +25,8 @@ describe('AdminCostMetricsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('returns an all-zero, null-limit result when the user has no tenant', async () => {
-    prisma.profiles.findUnique.mockResolvedValue(null);
-
-    const res = await service.costMetrics('user-1');
+  it('returns an all-zero, null-limit result when no authenticated tenant was pinned', async () => {
+    const res = await service.costMetrics();
 
     expect(res).toEqual({
       apiRequests: { current: 0, estimated: 0, limit: null },
@@ -43,10 +40,6 @@ describe('AdminCostMetricsService', () => {
   });
 
   describe('with a tenant', () => {
-    beforeEach(() => {
-      prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
-    });
-
     it('tenant-scopes every query and maps usage into cost metrics', async () => {
       prisma.audit_logs.count.mockResolvedValue(100);
       prisma.documents.aggregate.mockResolvedValue({
@@ -57,7 +50,7 @@ describe('AdminCostMetricsService', () => {
       prisma.invoices.count.mockResolvedValue(5);
       prisma.documents.count.mockResolvedValue(3);
 
-      const res = await service.costMetrics('user-1');
+      const res = await service.costMetrics('tenant-1');
 
       // audit_logs scoped by tenant + current-month lower bound
       const auditWhere = prisma.audit_logs.count.mock.calls[0][0].where;
@@ -105,13 +98,35 @@ describe('AdminCostMetricsService', () => {
       prisma.invoices.count.mockResolvedValue(0);
       prisma.documents.count.mockResolvedValue(0);
 
-      const res = await service.costMetrics('user-1');
+      const res = await service.costMetrics('tenant-1');
 
       // null file_size sum → zero storage, no crash
       expect(res.storage.current).toBe(0);
       expect(res.apiRequests.estimated).toBeGreaterThanOrEqual(600_000);
       expect(res.costBreakdown.api).toBeGreaterThan(0);
       expect(res.estimatedMonthlyCost).toBeGreaterThan(25);
+    });
+
+    it('cannot switch tenants through a concurrent profile move', async () => {
+      prisma.audit_logs.count.mockResolvedValue(0);
+      prisma.documents.aggregate.mockResolvedValue({ _sum: { file_size: 0 } });
+      prisma.grades.count.mockResolvedValue(0);
+      prisma.attendance_entries.count.mockResolvedValue(0);
+      prisma.invoices.count.mockResolvedValue(0);
+      prisma.documents.count.mockResolvedValue(0);
+
+      await service.costMetrics('tenant-a');
+
+      for (const call of [
+        prisma.audit_logs.count,
+        prisma.documents.aggregate,
+        prisma.grades.count,
+        prisma.attendance_entries.count,
+        prisma.invoices.count,
+        prisma.documents.count,
+      ]) {
+        expect(call.mock.calls[0][0].where.tenant_id).toBe('tenant-a');
+      }
     });
   });
 });

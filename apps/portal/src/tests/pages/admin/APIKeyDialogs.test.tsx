@@ -56,7 +56,8 @@ describe('CreateAPIKeyDialog', () => {
       />
     );
     expect(screen.getByTestId('dialog')).toBeTruthy();
-    expect(screen.getByText('Create API Key')).toBeTruthy();
+    expect(screen.getByText('API-key issuance unavailable')).toBeTruthy();
+    expect(screen.queryByText('Create Key')).toBeNull();
   });
 
   it('does not render when open=false', () => {
@@ -73,20 +74,22 @@ describe('CreateAPIKeyDialog', () => {
     expect(screen.queryByTestId('dialog')).toBeNull();
   });
 
-  it('calls onSubmit when Create Key is clicked', () => {
+  it('offers only a close action and never submits issuance', () => {
     const onSubmit = vi.fn();
+    const onOpenChange = vi.fn();
     wrap(
       <CreateAPIKeyDialog
         open={true}
-        onOpenChange={vi.fn()}
+        onOpenChange={onOpenChange}
         formData={defaultFormData}
         setFormData={vi.fn()}
         onSubmit={onSubmit}
         togglePermission={vi.fn()}
       />
     );
-    fireEvent.click(screen.getByText('Create Key'));
-    expect(onSubmit).toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Close'));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 });
 
@@ -100,7 +103,7 @@ describe('RevokeAPIKeyDialog', () => {
       />
     );
     expect(screen.getByTestId('alert-dialog')).toBeTruthy();
-    expect(screen.getByText('Revoke API Key?')).toBeTruthy();
+    expect(screen.getByText('Revoke stored API-key record?')).toBeTruthy();
   });
 
   it('does not render when revokeKeyId is null', () => {

@@ -55,7 +55,7 @@ describe('Vendor API', () => {
       });
     });
 
-    it('defaults every metric to 0 when the backend omits fields', async () => {
+    it('keeps unmeasured churn and growth unavailable when the backend omits them', async () => {
       mockGet.mockResolvedValue({ data: {} });
 
       const result = await vendorService.fetchVendorMetrics();
@@ -64,8 +64,8 @@ describe('Vendor API', () => {
         activeTenants: 0,
         totalRevenue: 0,
         monthlyRecurringRevenue: 0,
-        churnRate: 0,
-        growthRate: 0,
+        churnRate: null,
+        growthRate: null,
       });
     });
 

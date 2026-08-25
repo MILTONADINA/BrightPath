@@ -36,6 +36,7 @@ import { prodConsole } from "@/lib/production-logger";
 import { toast } from "sonner";
 import { deriveStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney } from '@/lib/exact-money';
 
 // Keep this boundary aligned with the row mapper so a renamed money field
 // cannot silently make settled invoices look wholly unpaid again.
@@ -192,7 +193,7 @@ export function InvoicesTab() {
                       <TableCell sx={{ fontWeight: 500 }}>{invoice.invoice_number}</TableCell>
                       <TableCell>
                         <Button
-                          variant="text"
+                          variant="ghost"
                           onClick={() => navigate(`/students/${invoice.students?.id}/details`)}
                           sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
                         >
@@ -206,7 +207,7 @@ export function InvoicesTab() {
                         {formatStoredFeeMoney(invoice.paid_amount, invoice.currency)}
                       </TableCell>
                       <TableCell
-                        sx={{ color: balance !== null && balance > 0 ? 'error.main' : 'success.main', fontWeight: balance !== null && balance > 0 ? 500 : undefined }}
+                        sx={{ color: compareExactMoney(balance, '0.00') === 1 ? 'error.main' : 'success.main', fontWeight: compareExactMoney(balance, '0.00') === 1 ? 500 : undefined }}
                       >
                         {formatStoredFeeMoney(balance, invoice.currency)}
                       </TableCell>
@@ -222,7 +223,7 @@ export function InvoicesTab() {
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
                         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: { sm: 0.5 } }}>
-                          {balance !== null && balance > 0 && (
+                          {compareExactMoney(balance, '0.00') === 1 && (
                             <Button
                               variant="outline"
                               size="icon"
@@ -280,7 +281,7 @@ export function InvoicesTab() {
           invoiceNumber={manualPaymentInvoice.invoice_number}
           studentId={manualPaymentInvoice.students?.id}
           currency={manualPaymentInvoice.currency}
-          outstandingAmount={deriveStoredFeeBalance(manualPaymentInvoice.total_amount, manualPaymentInvoice.paid_amount) ?? 0}
+          outstandingAmount={deriveStoredFeeBalance(manualPaymentInvoice.total_amount, manualPaymentInvoice.paid_amount) ?? '0.00'}
         />
       )}
 

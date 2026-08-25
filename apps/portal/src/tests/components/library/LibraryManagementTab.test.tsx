@@ -60,6 +60,10 @@ vi.mock('@/components/library/RecentBookIssuesTable', () => ({
   RecentBookIssuesTable: (props: any) => <div data-testid="RecentBookIssuesTable">{props.children || 'RecentBookIssuesTable'}</div>
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <div>{title}<button onClick={retry}>Retry</button></div>,
+}));
+
 import { LibraryManagementTab } from '@/components/library/LibraryManagementTab';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -80,11 +84,39 @@ describe('LibraryManagementTab', () => {
         available_copies: 1,
       }],
       isLoading: false,
+      error: null,
+      refetch: vi.fn(),
     });
     useLibraryTransactionsMock.mockReset().mockReturnValue({
       data: [],
       isLoading: false,
+      error: null,
+      refetch: vi.fn(),
     });
+  });
+
+  it('renders book-read failure before any zero inventory', () => {
+    useLibraryBooksMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('books unavailable'),
+      refetch: vi.fn(),
+    });
+    wrap(<LibraryManagementTab />);
+    expect(screen.getByText('Library data unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No books in library yet')).toBeNull();
+  });
+
+  it('renders circulation-read failure before any zero inventory', () => {
+    useLibraryTransactionsMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('loans unavailable'),
+      refetch: vi.fn(),
+    });
+    wrap(<LibraryManagementTab />);
+    expect(screen.getByText('Library data unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No books in library yet')).toBeNull();
   });
 
   afterEach(() => vi.useRealTimers());

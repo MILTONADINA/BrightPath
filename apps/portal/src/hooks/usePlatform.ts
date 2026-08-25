@@ -4,7 +4,7 @@
  * React Query hooks for platform (super admin) pages
  */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/hooks/useToast';
 import {
   fetchPlatformStats,
@@ -28,6 +28,7 @@ import {
   type SubscriptionPlan,
   type SupportTicket,
   type AuditLogEntry,
+  type SecurityAuditEvent,
   type ScheduledJob,
   type RateLimitConfig,
   type AuditLogFilters,
@@ -35,7 +36,7 @@ import {
 } from '@/lib/api/platform';
 
 // Re-export types
-export type { PlatformStats, Tenant, SubscriptionPlan, SupportTicket, AuditLogEntry, ScheduledJob, RateLimitConfig, AuditLogFilters, FilteredAuditLogEntry };
+export type { PlatformStats, Tenant, SubscriptionPlan, SupportTicket, AuditLogEntry, SecurityAuditEvent, ScheduledJob, RateLimitConfig, AuditLogFilters, FilteredAuditLogEntry };
 
 // Platform Dashboard
 export function usePlatformStats() {
@@ -78,11 +79,18 @@ export function useSubscriptionPlans() {
 }
 
 // Support
-export function useSupportTickets(status?: string) {
-  return useQuery({
-    queryKey: ['support-tickets', status],
-    queryFn: () => fetchSupportTickets(status),
+export function useSupportTickets(status?: string, search?: string) {
+  const query = useInfiniteQuery({
+    queryKey: ['support-tickets', status, search],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => fetchSupportTickets({ status, search, after: pageParam, limit: 50 }),
+    getNextPageParam: (page) => page.meta.hasMore ? page.meta.nextCursor ?? undefined : undefined,
   });
+  return {
+    ...query,
+    data: query.data?.pages.flatMap((page) => page.data),
+    aggregates: query.data?.pages[0]?.aggregates,
+  };
 }
 
 export function useUpdateSupportTicket() {
@@ -229,7 +237,6 @@ export function useCustomReports() {
 }
 
 // Mutations for custom reports
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { saveCustomReport, deleteCustomReport } from '@/lib/api/platform';
 
 export function useCustomReportMutations() {

@@ -44,6 +44,15 @@ describe('payment analytics reporting window', () => {
       const w = dateWindow({ from: '2026-03-01' });
       expect(w?.gte?.toISOString()).toBe('2026-03-01T00:00:00.000Z');
     });
+
+    it('fails closed for impossible or reversed direct-service ranges', () => {
+      expect(() => dateWindow({ from: '2026-02-30' })).toThrow(
+        /valid YYYY-MM-DD/,
+      );
+      expect(() =>
+        dateWindow({ from: '2026-03-31', to: '2026-03-01' }),
+      ).toThrow(/before or equal/);
+    });
   });
 
   describe('PaymentAnalyticsQueryDto', () => {
@@ -100,7 +109,7 @@ describe('payment analytics reporting window', () => {
         from: '2026-03-01',
         to: '2026-03-31',
       });
-      expect(aggregate).toHaveBeenCalledTimes(3);
+      expect(aggregate).toHaveBeenCalledTimes(2);
       for (const call of aggregate.mock.calls) {
         expect(call[0].where.issue_date).toEqual({
           gte: new Date('2026-03-01T00:00:00.000Z'),
@@ -109,7 +118,7 @@ describe('payment analytics reporting window', () => {
       }
     });
 
-    it('REGRESSION: narrows the settlement-timing average by payment_date', async () => {
+    it('REGRESSION: narrows settlement timing to the same invoice-issue cohort', async () => {
       const { prisma, $queryRaw } = prismaWith();
       await computePaymentAnalytics(prisma, scope, {
         from: '2026-03-01',
@@ -118,8 +127,8 @@ describe('payment analytics reporting window', () => {
       // call 0 is the method rollup (its own helper), call 1 the timing average
       const timing = $queryRaw.mock.calls[1][0];
       const text = timing.strings.join('?');
-      expect(text).toContain('p.payment_date >=');
-      expect(text).toContain('p.payment_date <=');
+      expect(text).toContain('i.issue_date >=');
+      expect(text).toContain('i.issue_date <=');
       expect(timing.values).toContainEqual(
         new Date('2026-03-01T00:00:00.000Z'),
       );
@@ -129,7 +138,59 @@ describe('payment analytics reporting window', () => {
       const { prisma, $queryRaw } = prismaWith();
       await computePaymentAnalytics(prisma, scope, { from: '2026-03-01' });
       const rollup = $queryRaw.mock.calls[0][0];
-      expect(rollup.strings.join('?')).toContain('p.payment_date >=');
+      const text = rollup.strings.join('?');
+      expect(text).toContain('JOIN invoices i');
+      expect(text).toContain('i.issue_date >=');
+      expect(text).not.toContain('p.payment_date >=');
+    });
+
+    it('derives collected total and breakdown from the exact same method query', async () => {
+      const aggregate = jest.fn().mockResolvedValue({
+        _sum: { total_amount: '0.30', amount_paid: '0.20' },
+      });
+      const $queryRaw = jest
+        .fn()
+        .mockResolvedValueOnce([
+          { method: 'cash', amount: '0.10', count: 1 },
+          { method: 'card', amount: '0.20', count: 1 },
+        ])
+        .mockResolvedValueOnce([{ days: '1.25' }]);
+      const result = await computePaymentAnalytics(
+        { invoices: { aggregate }, $queryRaw } as unknown as PrismaService,
+        scope,
+        { from: '2026-03-01', to: '2026-03-31' },
+      );
+
+      expect(result.total_collected).toBe('0.30');
+      expect(result.total_pending).toBe('0.10');
+      expect(result.payment_method_breakdown).toEqual([
+        { method: 'cash', amount: '0.10', count: 1 },
+        { method: 'card', amount: '0.20', count: 1 },
+      ]);
+      expect(aggregate).toHaveBeenCalledTimes(2);
+    });
+
+    it('subtracts decimal invoice totals exactly instead of leaking a binary-float remainder', async () => {
+      const aggregate = jest
+        .fn()
+        .mockResolvedValueOnce({
+          _sum: { total_amount: '1.28', amount_paid: '1.16' },
+        })
+        .mockResolvedValueOnce({
+          _sum: { total_amount: '0.00', amount_paid: '0.00' },
+        });
+      const $queryRaw = jest
+        .fn()
+        .mockResolvedValueOnce([{ method: 'cash', amount: '1.16', count: 1 }])
+        .mockResolvedValueOnce([{ days: '0' }]);
+
+      const result = await computePaymentAnalytics(
+        { invoices: { aggregate }, $queryRaw } as unknown as PrismaService,
+        scope,
+      );
+
+      expect(result.total_pending).toBe('0.12');
+      expect(result.total_overdue).toBe('0.00');
     });
   });
 });

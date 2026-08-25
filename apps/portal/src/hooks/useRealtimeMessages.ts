@@ -11,7 +11,7 @@
 // DIRECT FETCH: This file uses Supabase Realtime intentionally — see docs/TECH_DEBT.md ARCH-1
 import { useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import type { ConversationMessage } from '@/lib/api/conversations';
 
 /**

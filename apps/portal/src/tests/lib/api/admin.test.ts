@@ -100,16 +100,12 @@ describe('admin API', () => {
 
     expect(users).toHaveLength(101);
     expect(users[100]?.id).toBe('tagged-row-101');
-    expect(mockGet).toHaveBeenNthCalledWith(
-      1,
-      '/users/profiles-with-roles/page',
-      { params: { limit: 100, search: 'tagged search' } },
-    );
-    expect(mockGet).toHaveBeenNthCalledWith(
-      2,
-      '/users/profiles-with-roles/page',
-      { params: { limit: 100, search: 'tagged search', cursor: 'page-one-100' } },
-    );
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/users/profiles-with-roles/page', {
+      params: { limit: 100, search: 'tagged search' },
+    });
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/users/profiles-with-roles/page', {
+      params: { limit: 100, search: 'tagged search', cursor: 'page-one-100' },
+    });
   });
 
   it('fetchAllRoles returns roles', async () => {
@@ -152,15 +148,24 @@ describe('admin API', () => {
 
   // ---- Programs ----
   it('fetchPrograms returns programs', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'p1', name: 'CS' }] });
+    mockGet.mockResolvedValue({
+      data: [{ id: 'p1', name: 'CS' }],
+      meta: { total: 1, page: 1, limit: 100, hasMore: false },
+    });
     const programs = await fetchPrograms('t1');
     expect(programs).toHaveLength(1);
+    expect(mockGet).toHaveBeenCalledWith('/academic/program-pages', {
+      params: { page: 1, limit: 100 },
+    });
   });
 
   it('createProgram posts program', async () => {
     mockPost.mockResolvedValue({});
     await createProgram({ name: 'CS', tenant_id: 't1' } as never);
-    expect(mockPost).toHaveBeenCalledWith('/academic/programs', expect.objectContaining({ name: 'CS' }));
+    expect(mockPost).toHaveBeenCalledWith(
+      '/academic/programs',
+      expect.objectContaining({ name: 'CS' })
+    );
   });
 
   it('updateProgram patches program', async () => {
@@ -177,7 +182,9 @@ describe('admin API', () => {
 
   // ---- Integrations ----
   it('fetchIntegrations returns integrations', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'i1', name: 'M-Pesa', type: 'payment', is_enabled: true }] });
+    mockGet.mockResolvedValue({
+      data: [{ id: 'i1', name: 'M-Pesa', type: 'payment', is_enabled: true }],
+    });
     const integrations = await fetchIntegrations('t1');
     expect(integrations).toHaveLength(1);
   });
@@ -233,15 +240,24 @@ describe('admin API', () => {
 
   // ---- Communication Settings ----
   it('fetchCommunicationSettings returns settings', async () => {
-    mockGet.mockResolvedValue({ data: { enable_sms: true, enable_whatsapp: false, enable_email: true } });
+    mockGet.mockResolvedValue({
+      data: { enable_sms: true, enable_whatsapp: false, enable_email: true },
+    });
     const result = await fetchCommunicationSettings('t1');
     expect(result!.enable_sms).toBe(true);
   });
 
   it('saveCommunicationSettings posts settings', async () => {
     mockPost.mockResolvedValue({});
-    await saveCommunicationSettings('t1', { enable_sms: true, enable_whatsapp: true, enable_email: true });
-    expect(mockPost).toHaveBeenCalledWith('/communication/settings', expect.objectContaining({ enable_sms: true }));
+    await saveCommunicationSettings('t1', {
+      enable_sms: true,
+      enable_whatsapp: true,
+      enable_email: true,
+    });
+    expect(mockPost).toHaveBeenCalledWith(
+      '/communication/settings',
+      expect.objectContaining({ enable_sms: true })
+    );
   });
 
   // ---- Tenant Config ----
@@ -254,7 +270,9 @@ describe('admin API', () => {
   it('saveTenantConfig posts config', async () => {
     mockPost.mockResolvedValue({});
     await saveTenantConfig('t1', { theme: 'light' });
-    expect(mockPost).toHaveBeenCalledWith('/organization/t1/config', { config: { theme: 'light' } });
+    expect(mockPost).toHaveBeenCalledWith('/organization/t1/config', {
+      config: { theme: 'light' },
+    });
   });
 
   // ---- Research Projects ----
@@ -298,13 +316,19 @@ describe('admin API', () => {
   it('saveResearchProject creates new project', async () => {
     mockPost.mockResolvedValue({});
     await saveResearchProject('t1', { title: 'New' } as never);
-    expect(mockPost).toHaveBeenCalledWith('/academic/research-projects', expect.objectContaining({ title: 'New' }));
+    expect(mockPost).toHaveBeenCalledWith(
+      '/academic/research-projects',
+      expect.objectContaining({ title: 'New' })
+    );
   });
 
   it('saveResearchProject updates existing project', async () => {
     mockPatch.mockResolvedValue({});
     await saveResearchProject('t1', { title: 'Updated' } as never, 'rp1');
-    expect(mockPatch).toHaveBeenCalledWith('/academic/research-projects/rp1', expect.objectContaining({ title: 'Updated' }));
+    expect(mockPatch).toHaveBeenCalledWith(
+      '/academic/research-projects/rp1',
+      expect.objectContaining({ title: 'Updated' })
+    );
   });
 
   it('saveResearchProject strips blank optional fields so @IsUUID/@IsDateString optionals do not 400', async () => {
@@ -326,7 +350,7 @@ describe('admin API', () => {
         proposal_date: '',
         keywords: '',
       } as never,
-      undefined,
+      undefined
     );
     const [, body] = mockPost.mock.calls[0];
     expect(body.co_supervisor_id).toBeUndefined();
@@ -351,7 +375,7 @@ describe('admin API', () => {
         co_supervisor_id: 'cosup1',
         proposal_date: '2026-01-01',
       } as never,
-      undefined,
+      undefined
     );
     const [, body] = mockPost.mock.calls[0];
     expect(body.co_supervisor_id).toBe('cosup1');
@@ -376,14 +400,34 @@ describe('admin API', () => {
           is_active: true,
         },
       ],
+      meta: { total: 1, page: 1, limit: 100, hasMore: false },
     });
     const result = await fetchProgramsWithDetails('t1');
-    expect(mockGet).toHaveBeenCalledWith('/academic/programs', {
-      params: { organizationId: 't1' },
+    expect(mockGet).toHaveBeenCalledWith('/academic/program-pages', {
+      params: { organizationId: 't1', page: 1, limit: 100 },
     });
     expect(result[0].program_name).toBe('CS');
     expect(result[0].program_code).toBe('CS101');
     expect(result[0].program_type).toBe('undergraduate');
+  });
+
+  it('fetchProgramsWithDetails keeps a program returned after the first 100', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: [{ id: 'p1', program_name: 'First page' }],
+        meta: { total: 101, page: 1, limit: 100, hasMore: true },
+      })
+      .mockResolvedValueOnce({
+        data: [{ id: 'p101', program_name: 'Program 101' }],
+        meta: { total: 101, page: 2, limit: 100, hasMore: false },
+      });
+
+    const result = await fetchProgramsWithDetails('t1');
+
+    expect(result.map((program) => program.id)).toEqual(['p1', 'p101']);
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/academic/program-pages', {
+      params: { organizationId: 't1', page: 2, limit: 100 },
+    });
   });
 
   it('fetchProgramEnrollmentCounts returns counts', async () => {
@@ -419,15 +463,33 @@ describe('admin API', () => {
 
   it('saveProgramWithDetails updates existing program', async () => {
     mockPatch.mockResolvedValue({});
-    await saveProgramWithDetails('t1', 's1', { program_code: 'CS102', program_name: 'Updated' } as never, 'p1');
+    await saveProgramWithDetails(
+      't1',
+      's1',
+      { program_code: 'CS102', program_name: 'Updated' } as never,
+      'p1'
+    );
     expect(mockPatch).toHaveBeenCalledWith('/academic/programs/p1', expect.any(Object));
   });
 
   // ---- Activity Logs ----
   it('fetchAdminRecentActivity returns logs', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'log1', action: 'login' }] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [
+          {
+            id: 'log1',
+            event_type: 'login_success',
+            description: 'User signed in',
+            severity: 'low',
+          },
+        ],
+        meta: { total: 1, limit: 5, hasMore: false, nextCursor: null },
+      },
+    });
     const result = await fetchAdminRecentActivity(5);
     expect(result).toHaveLength(1);
+    expect(result[0].event_type).toBe('login_success');
     expect(mockGet).toHaveBeenCalledWith('/security/audit-logs', { params: { limit: 5 } });
   });
 

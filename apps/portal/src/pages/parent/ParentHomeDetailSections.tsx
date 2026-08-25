@@ -18,11 +18,12 @@ import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney } from "@/lib/exact-money";
 
 interface FeeSummary {
-  totalOwed: number;
-  totalPaid: number;
-  balance: number;
+  totalOwed: string;
+  totalPaid: string;
+  balance: string;
   invoices: unknown[];
 }
 
@@ -100,7 +101,7 @@ export function ParentHomeDetailSections({
               <CardTitle>Fee Summary</CardTitle>
               <CardDescription>Current term fees and payment status</CardDescription>
             </div>
-            {feeSummary && feeSummary.balance > 0 && (
+            {feeSummary && compareExactMoney(feeSummary.balance, "0.00") === 1 && (
               <Button onClick={() => onNavigate(`/parent/child-fees?child=${effectiveChildId}`)}>
                 Pay Now
               </Button>
@@ -119,7 +120,7 @@ export function ParentHomeDetailSections({
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', pt: 1, borderTop: 1, borderColor: 'divider' }}>
               <Box component="span" sx={{ fontWeight: 500 }}>Balance Due</Box>
-              <Box component="span" sx={{ fontWeight: 700, fontSize: '1.125rem', color: feeSummary && feeSummary.balance > 0 ? 'error.main' : 'success.main' }}>
+              <Box component="span" sx={{ fontWeight: 700, fontSize: '1.125rem', color: feeSummary && compareExactMoney(feeSummary.balance, "0.00") === 1 ? 'error.main' : 'success.main' }}>
                 {formatFeeAggregate(feeSummary?.balance ?? 0, feeCurrency)}
               </Box>
             </Box>

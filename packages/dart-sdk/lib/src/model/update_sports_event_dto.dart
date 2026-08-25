@@ -14,7 +14,8 @@ part 'update_sports_event_dto.g.dart';
 /// * [result] - Result (e.g., Won, Lost, Draw)
 /// * [score] - Final score
 @BuiltValue()
-abstract class UpdateSportsEventDto implements Built<UpdateSportsEventDto, UpdateSportsEventDtoBuilder> {
+abstract class UpdateSportsEventDto
+    implements Built<UpdateSportsEventDto, UpdateSportsEventDtoBuilder> {
   /// Result (e.g., Won, Lost, Draw)
   @BuiltValueField(wireName: r'result')
   String? get result;
@@ -25,18 +26,24 @@ abstract class UpdateSportsEventDto implements Built<UpdateSportsEventDto, Updat
 
   UpdateSportsEventDto._();
 
-  factory UpdateSportsEventDto([void updates(UpdateSportsEventDtoBuilder b)]) = _$UpdateSportsEventDto;
+  factory UpdateSportsEventDto([void updates(UpdateSportsEventDtoBuilder b)]) =
+      _$UpdateSportsEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateSportsEventDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateSportsEventDto> get serializer => _$UpdateSportsEventDtoSerializer();
+  static Serializer<UpdateSportsEventDto> get serializer =>
+      _$UpdateSportsEventDtoSerializer();
 }
 
-class _$UpdateSportsEventDtoSerializer implements PrimitiveSerializer<UpdateSportsEventDto> {
+class _$UpdateSportsEventDtoSerializer
+    implements PrimitiveSerializer<UpdateSportsEventDto> {
   @override
-  final Iterable<Type> types = const [UpdateSportsEventDto, _$UpdateSportsEventDto];
+  final Iterable<Type> types = const [
+    UpdateSportsEventDto,
+    _$UpdateSportsEventDto,
+  ];
 
   @override
   final String wireName = r'UpdateSportsEventDto';
@@ -68,7 +75,11 @@ class _$UpdateSportsEventDtoSerializer implements PrimitiveSerializer<UpdateSpor
     UpdateSportsEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -84,17 +95,21 @@ class _$UpdateSportsEventDtoSerializer implements PrimitiveSerializer<UpdateSpor
       final value = serializedList[i + 1];
       switch (key) {
         case r'result':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.result = valueDes;
           break;
         case r'score':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.score = valueDes;
           break;
         default:
@@ -125,4 +140,3 @@ class _$UpdateSportsEventDtoSerializer implements PrimitiveSerializer<UpdateSpor
     return result.build();
   }
 }
-

@@ -17,6 +17,12 @@ describe('assertAttendanceRecordMutable', () => {
   ) =>
     ({
       attendance_records: { findFirst: jest.fn().mockResolvedValue(record) },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'teacher', organization_id: null },
+          { role: 'admin', organization_id: null },
+        ]),
+      },
       staff: {
         findFirst: jest
           .fn()
@@ -25,6 +31,7 @@ describe('assertAttendanceRecordMutable', () => {
       classes: {
         findFirst: jest.fn().mockResolvedValue({
           class_teacher_id: section ? 'staff-homeroom-tag' : null,
+          organization_id: null,
         }),
       },
       class_sections: {

@@ -47,7 +47,7 @@ const renderForTenantCurrency = async (currency: unknown, extra?: Record<string,
 };
 
 beforeEach(() => {
-  tenantApi.getTenantIdFromAuth.mockReset().mockResolvedValue('t1');
+  tenantApi.getTenantIdFromAuth.mockReset();
   tenantApi.fetchTenantConfigTable.mockReset().mockResolvedValue(detailedConfig('KES'));
 });
 
@@ -92,8 +92,9 @@ describe('useTenantConfig', () => {
     expect(typeof valid).toBe('boolean');
   });
 
-  it('isPassingGrade returns true for score at or above passing threshold', () => {
+  it('isPassingGrade returns true for score at or above passing threshold after the config read', async () => {
     const { result } = renderHook(() => useTenantConfig(), { wrapper });
+    await waitFor(() => expect(result.current.availability).toBe('ready'));
     expect(result.current.isPassingGrade(50)).toBe(true);
     expect(result.current.isPassingGrade(80)).toBe(true);
   });
@@ -109,8 +110,9 @@ describe('useTenantConfig', () => {
     expect(typeof label).toBe('string');
   });
 
-  it('currency defaults to KES config', () => {
+  it('currency defaults to KES config only after a successful read', async () => {
     const { result } = renderHook(() => useTenantConfig(), { wrapper });
+    await waitFor(() => expect(result.current.availability).toBe('ready'));
     expect(result.current.currency.code).toBe('KES');
   });
 });
@@ -263,12 +265,16 @@ describe('useTenantConfig currency boundary (flat ISO code string)', () => {
     expect(result.current.grading).not.toHaveProperty('0');
   });
 
-  it('falls back to defaults when there is no tenant', async () => {
-    tenantApi.getTenantIdFromAuth.mockResolvedValue(null);
+  it('surfaces a failed self-scoped config read without impersonating Kenya', async () => {
+    tenantApi.fetchTenantConfigTable.mockRejectedValue(new Error('config offline'));
     const { result } = renderHook(() => useTenantConfig(), { wrapper: makeWrapper() });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    expect(result.current.currency.code).toBe('KES');
-    expect(tenantApi.fetchTenantConfigTable).not.toHaveBeenCalled();
+    expect(result.current.availability).toBe('error');
+    expect(result.current.error).toEqual(expect.objectContaining({ message: 'config offline' }));
+    expect(result.current.config).toBeNull();
+    expect(result.current.currency.code).toBe('XXX');
+    expect(result.current.locale.timezone).toBe('UTC');
+    expect(tenantApi.fetchTenantConfigTable).toHaveBeenCalledWith();
   });
 });

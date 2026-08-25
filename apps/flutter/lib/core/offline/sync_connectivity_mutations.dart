@@ -15,7 +15,9 @@ class SyncConnectivityMutations {
     if (index == -1) return;
     final operation = queue[index];
     if (operation.status == SyncStatus.syncing) {
-      operation.status = SyncStatus.pending;
+      operation.status = operation.indeterminateReconciliation
+          ? SyncStatus.indeterminate
+          : SyncStatus.pending;
     }
     operation
       ..leaseAcquiredAt = null

@@ -1,5 +1,6 @@
 import {
   Controller,
+  Get,
   Post,
   Body,
   UseGuards,
@@ -85,6 +86,14 @@ export class NotificationTemplatesController {
     @Body() dto: UpsertNotificationTemplateDto,
   ) {
     return this.templates.upsertTemplate(user.sub, dto);
+  }
+
+  @Get('templates')
+  @Roles(...SENDER_ROLES)
+  @ApiOperation({ summary: 'List the caller tenant notification templates' })
+  @ApiResponse({ status: 200, description: 'Tenant templates returned' })
+  listTemplates(@CurrentUser() user: AuthenticatedUser) {
+    return this.templates.listTemplates(user.sub);
   }
 
   @Post('test')

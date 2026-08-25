@@ -139,6 +139,11 @@ describe('ConversationsPage', () => {
     expect(getByText('Communicate with parents')).toBeInTheDocument();
   });
 
+  it('enables new conversations backed by the relationship recipient directory', () => {
+    wrap(<ConversationsPage />);
+    expect(screen.getByRole('button', { name: 'New Message' })).toBeEnabled();
+  });
+
   it.each([
     ['conversation inventory', 'conversations'],
     ['unread count', 'unread'],
@@ -171,5 +176,11 @@ describe('ConversationsPage', () => {
     expect(payload).not.toHaveProperty('parent_id');
     expect(payload.subject_line).toBe('Homework');
     expect(payload.initial_message).toBe('Hello there');
+    expect(payload.client_message_id).toEqual(expect.any(String));
+
+    fireEvent.click(getByText('Send'));
+    expect(mutateSpy.mock.calls[1][0].client_message_id).toBe(
+      payload.client_message_id,
+    );
   });
 });

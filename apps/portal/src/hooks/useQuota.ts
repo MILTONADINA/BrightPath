@@ -14,7 +14,7 @@ export function useQuota(counterKey: string) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: status, isLoading } = useQuery({
+  const statusQuery = useQuery({
     queryKey: ["quota-status", profile?.tenant_id, counterKey],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
@@ -24,7 +24,7 @@ export function useQuota(counterKey: string) {
     staleTime: 30000,
   });
 
-  const { data: currentUsage } = useQuery({
+  const usageQuery = useQuery({
     queryKey: ["quota-usage", profile?.tenant_id, counterKey],
     queryFn: async () => {
       if (!profile?.tenant_id) return 0;
@@ -69,9 +69,39 @@ export function useQuota(counterKey: string) {
     return result.allowed;
   };
 
+  const hasTenant = Boolean(profile?.tenant_id);
+  const hasCompleteData = statusQuery.data !== undefined && usageQuery.data !== undefined;
+  const isError = statusQuery.isError || usageQuery.isError;
+  const isLoading = hasTenant && (statusQuery.isPending || usageQuery.isPending);
+  const availability = !hasTenant
+    ? "idle"
+    : isError
+      ? (hasCompleteData ? "stale" : "error")
+      : isLoading
+        ? "pending"
+        : hasCompleteData
+          ? "ready"
+          : "idle";
+  const refetch = async () => {
+    await Promise.all([statusQuery.refetch(), usageQuery.refetch()]);
+  };
+  const status = statusQuery.data ?? null;
+  const currentUsage = usageQuery.data ?? null;
+  const hasUsableStatus = availability === "ready" || availability === "stale";
+
   return {
-    status: status || null, currentUsage: currentUsage || 0, isLoading, checkAndUse,
-    isAtWarningLevel: status && !status.unlimited && status.percentUsed && status.percentUsed >= 80,
-    isAtLimit: status && !status.unlimited && !status.allowed,
+    status,
+    currentUsage,
+    availability,
+    isLoading,
+    isError,
+    isStale: availability === "stale",
+    error: statusQuery.error ?? usageQuery.error ?? null,
+    refetch,
+    checkAndUse,
+    isAtWarningLevel: hasUsableStatus && status
+      ? Boolean(!status.unlimited && status.percentUsed !== undefined && status.percentUsed >= 80)
+      : null,
+    isAtLimit: hasUsableStatus && status ? Boolean(!status.unlimited && !status.allowed) : null,
   };
 }

@@ -8,30 +8,41 @@ import { Prisma } from '@prisma/client';
 import { deleteProgramSafely } from './academic-delete-guard';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { resolveProgramOrganization } from './program-organization-scope.helper';
+import {
+  assertScopeCoversOrganization,
+  organizationRecordScopeWhere,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
+
+const PROGRAM_READ_ROLES = [
+  'admin',
+  'principal',
+  'teacher',
+  'hod',
+  'student',
+  'owner',
+] as const;
 
 @Injectable()
 export class ProgramsService {
   constructor(private prisma: PrismaService) {}
-
   async create(userId: string, data: Prisma.programsUncheckedCreateInput) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-
     if (!user || !user.tenant_id) {
       throw new BadRequestException(
         'User not found or not associated with a tenant',
       );
     }
-
     const organization_id = await resolveProgramOrganization(
       this.prisma,
       user.tenant_id,
       userId,
       data.organization_id,
+      ['admin'],
     );
-
     return this.prisma.programs.create({
       data: {
         ...data,
@@ -46,18 +57,17 @@ export class ProgramsService {
       where: { id: userId },
       select: { tenant_id: true },
     });
-
     if (!user || !user.tenant_id) {
       throw new BadRequestException(
         'User not found or not associated with a tenant',
       );
     }
-
     const effectiveOrganizationId = await resolveProgramOrganization(
       this.prisma,
       user.tenant_id,
       userId,
       organizationId,
+      PROGRAM_READ_ROLES,
     );
     return this.prisma.programs.findMany({
       where: {
@@ -70,15 +80,6 @@ export class ProgramsService {
       take: 100,
     });
   }
-
-  /**
-   * Active student enrollment counts keyed by program_id, tenant-scoped.
-   * Powers the admin ProgramsManagement "Total Enrollments" stat and the
-   * per-program count column. Resolves tenant from the caller (mirrors
-   * findAll) so the body/query never supplies tenant_id. Returns a plain
-   * Record<programId, count>; programs with no active enrollment are absent
-   * (the client defaults missing keys to 0).
-   */
   async getEnrollmentCounts(userId: string): Promise<Record<string, number>> {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -91,6 +92,13 @@ export class ProgramsService {
       );
     }
 
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      user.tenant_id,
+      userId,
+      ['admin', 'principal', 'owner'],
+    );
+
     const grouped = await this.prisma.student_program_enrollments.groupBy({
       by: ['program_id'],
       // The program-enrollment history survives student soft-delete. Scope the
@@ -100,6 +108,13 @@ export class ProgramsService {
         tenant_id: user.tenant_id,
         status: 'active',
         students: { deleted_at: null },
+        ...(scope.tenantWide
+          ? {}
+          : {
+              programs: {
+                organization_id: { in: scope.organizationIds },
+              },
+            }),
       },
       _count: { _all: true },
     });
@@ -110,9 +125,19 @@ export class ProgramsService {
     }, {});
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(id: string, tenantId: string, actorUserId: string) {
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      PROGRAM_READ_ROLES,
+    );
     const program = await this.prisma.programs.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...organizationRecordScopeWhere(scope),
+      },
     });
     if (!program) {
       throw new NotFoundException('Program not found');
@@ -126,9 +151,21 @@ export class ProgramsService {
     data: Prisma.programsUncheckedUpdateInput,
     actorUserId: string,
   ) {
-    const existing = await this.findOne(id, tenantId);
-    // Mirror the create-path organization invariant on update: the effective
-    // organization must belong to the tenant and the actor's school scope.
+    const existing = await this.prisma.programs.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) throw new NotFoundException('Program not found');
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      ['admin'],
+    );
+    assertScopeCoversOrganization(
+      scope,
+      existing.organization_id,
+      'the program school',
+    );
     await assertOrganizationInTenant(
       this.prisma,
       tenantId,
@@ -136,12 +173,28 @@ export class ProgramsService {
         ? data.organization_id
         : existing.organization_id,
       actorUserId,
+      ['admin'],
     );
     return this.prisma.programs.update({ where: { id }, data });
   }
 
-  async remove(id: string, tenantId: string) {
-    await this.findOne(id, tenantId);
+  async remove(id: string, tenantId: string, actorUserId: string) {
+    const existing = await this.prisma.programs.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { organization_id: true },
+    });
+    if (!existing) throw new NotFoundException('Program not found');
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      ['admin'],
+    );
+    assertScopeCoversOrganization(
+      scope,
+      existing.organization_id,
+      'the program school',
+    );
     return deleteProgramSafely(this.prisma, id, tenantId);
   }
 }

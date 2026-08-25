@@ -4,6 +4,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CreatePaymentMethodDto } from './dto/create-payment-method.dto';
 import { PaymentMethodRecord } from './organization-billing-read.service';
 import { PLATFORM_DEFAULT_CURRENCY } from '../finance/currency-default';
+import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 const money = (v: unknown): string => Number(v ?? 0).toFixed(2);
 const iso = (d: Date | null | undefined): string => d?.toISOString() ?? '';
@@ -88,6 +89,7 @@ export class OrganizationBillingWriteService {
     if (!tenantId) throw new NotFoundException('Invoice not found');
     const inv = await this.prisma.subscription_invoices.findFirst({
       where: { id: invoiceId, tenant_id: tenantId },
+      omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
     });
     if (!inv) throw new NotFoundException('Invoice not found');
     const items = Array.isArray(inv.line_items)

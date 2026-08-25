@@ -32,6 +32,7 @@ import {
 const NAIROBI = "Africa/Nairobi"; // UTC+3, no DST
 const LAGOS = "Africa/Lagos"; // UTC+1
 const CASABLANCA = "Africa/Casablanca"; // has a DST-style shift
+const KATHMANDU = "Asia/Kathmandu"; // UTC+05:45
 
 /** Read an instant back through the zone that produced it. */
 function inZone(at: Date, timeZone: string): string {
@@ -54,7 +55,7 @@ Deno.test("INV-TIME-001: 01:00 EAT on 1 Sep meters into SEPTEMBER, not August", 
   const { start, end } = usagePeriodBounds(instant, NAIROBI);
 
   assertEquals(inZone(start, NAIROBI), "2026-09-01, 00:00");
-  assertEquals(inZone(end, NAIROBI), "2026-09-30, 23:59");
+  assertEquals(inZone(end, NAIROBI), "2026-10-01, 00:00");
   // The instant actually written to usage_counters.period_start: local midnight
   // in Nairobi is 21:00Z on the previous day.
   assertEquals(start.toISOString(), "2026-08-31T21:00:00.000Z");
@@ -81,14 +82,34 @@ Deno.test("month length and DST are resolved by the zone, not assumed", () => {
       usagePeriodBounds(new Date("2026-02-14T09:30:00Z"), NAIROBI).end,
       NAIROBI,
     ),
-    "2026-02-28, 23:59",
+    "2026-03-01, 00:00",
     "2026-02 has 28 days",
   );
   // Casablanca shifts its offset during the year; both bounds must still read
   // back as local month edges rather than drifting by an hour.
   const casa = usagePeriodBounds(new Date("2026-06-15T12:00:00Z"), CASABLANCA);
   assertEquals(inZone(casa.start, CASABLANCA), "2026-06-01, 00:00");
-  assertEquals(inZone(casa.end, CASABLANCA), "2026-06-30, 23:59");
+  assertEquals(inZone(casa.end, CASABLANCA), "2026-07-01, 00:00");
+  const kathmandu = usagePeriodBounds(
+    new Date("2026-06-15T12:00:00Z"),
+    KATHMANDU,
+  );
+  assertEquals(inZone(kathmandu.start, KATHMANDU), "2026-06-01, 00:00");
+  assertEquals(inZone(kathmandu.end, KATHMANDU), "2026-07-01, 00:00");
+});
+
+Deno.test("INV-TIME-006: the final subsecond is inside and the exact boundary is outside", () => {
+  const bounds = usagePeriodBounds(
+    new Date("2026-09-15T00:00:00Z"),
+    NAIROBI,
+  );
+  const finalMicrosecondApproximation = bounds.end.getTime() - 0.001;
+  assert(finalMicrosecondApproximation >= bounds.start.getTime());
+  assert(bounds.end.getTime() > finalMicrosecondApproximation);
+  assertEquals(
+    usagePeriodBounds(bounds.end, NAIROBI).start.toISOString(),
+    bounds.end.toISOString(),
+  );
 });
 
 Deno.test("FAIL CLOSED: no zone means no period — never a plausible default", () => {
@@ -146,12 +167,7 @@ Deno.test("the meter writes the TENANT's month into increment_usage_counter", as
   assertEquals(result.billed, 2);
   assertEquals(stub.calls.length, 1);
   assertEquals(stub.calls[0].p_period_start, "2026-08-31T21:00:00.000Z");
-  assert(
-    String(stub.calls[0].p_period_end).startsWith("2026-09-30T20:59:59"),
-    `September must close at Nairobi month-end, got ${
-      stub.calls[0].p_period_end
-    }`,
-  );
+  assertEquals(stub.calls[0].p_period_end, "2026-09-30T21:00:00.000Z");
   assertEquals(stub.tenantFilters, [["id", "tenant-1"]]);
 });
 

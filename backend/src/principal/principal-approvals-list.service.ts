@@ -45,14 +45,6 @@ export interface RecentCommunication {
 export class PrincipalApprovalsListService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /** Assessments awaiting sign-off (unpublished, pending/submitted). */
   async pendingAssessments(userId: string): Promise<PendingAssessment[]> {
     const scope = await requirePrincipalApprovalScope(this.prisma, userId);
@@ -61,7 +53,11 @@ export class PrincipalApprovalsListService {
         tenant_id: scope.tenantId,
         ...(scope.tenantWide
           ? {}
-          : { classes: { is: { organization_id: scope.organizationId! } } }),
+          : {
+              classes: {
+                is: { organization_id: { in: scope.organizationIds } },
+              },
+            }),
         is_published: false,
         status: { in: ['pending', 'submitted'] },
       },
@@ -90,7 +86,11 @@ export class PrincipalApprovalsListService {
         status: 'pending',
         ...(scope.tenantWide
           ? {}
-          : { staff: { is: { organization_id: scope.organizationId! } } }),
+          : {
+              staff: {
+                is: { organization_id: { in: scope.organizationIds } },
+              },
+            }),
       },
       select: {
         id: true,
@@ -129,10 +129,12 @@ export class PrincipalApprovalsListService {
    * returned as null by contract.
    */
   async recentCommunications(userId: string): Promise<RecentCommunication[]> {
-    const tenantId = await this.tenant(userId);
-    if (!tenantId) return [];
+    const scope = await requirePrincipalApprovalScope(this.prisma, userId);
+    // Communications carry no organization key. A school-scoped principal
+    // cannot safely receive a tenant-wide fallback view.
+    if (!scope.tenantWide) return [];
     const rows = await this.prisma.communications.findMany({
-      where: { tenant_id: tenantId },
+      where: { tenant_id: scope.tenantId },
       select: {
         id: true,
         subject: true,

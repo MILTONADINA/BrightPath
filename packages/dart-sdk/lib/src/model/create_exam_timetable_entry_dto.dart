@@ -14,35 +14,37 @@ part 'create_exam_timetable_entry_dto.g.dart';
 /// * [examSessionId] - Exam session ID
 /// * [subjectId] - Subject ID
 /// * [examDate] - Exam date
-/// * [startTime] - Start time
-/// * [endTime] - End time
+/// * [startTime] - Start time (HH:MM)
+/// * [endTime] - End time (HH:MM)
 /// * [durationMinutes] - Duration in minutes
 /// * [venue] - Venue
 @BuiltValue()
-abstract class CreateExamTimetableEntryDto implements Built<CreateExamTimetableEntryDto, CreateExamTimetableEntryDtoBuilder> {
+abstract class CreateExamTimetableEntryDto
+    implements
+        Built<CreateExamTimetableEntryDto, CreateExamTimetableEntryDtoBuilder> {
   /// Exam session ID
   @BuiltValueField(wireName: r'exam_session_id')
   String get examSessionId;
 
   /// Subject ID
   @BuiltValueField(wireName: r'subject_id')
-  String? get subjectId;
+  String get subjectId;
 
   /// Exam date
   @BuiltValueField(wireName: r'exam_date')
-  String? get examDate;
+  String get examDate;
 
-  /// Start time
+  /// Start time (HH:MM)
   @BuiltValueField(wireName: r'start_time')
-  String? get startTime;
+  String get startTime;
 
-  /// End time
+  /// End time (HH:MM)
   @BuiltValueField(wireName: r'end_time')
-  String? get endTime;
+  String get endTime;
 
   /// Duration in minutes
   @BuiltValueField(wireName: r'duration_minutes')
-  num? get durationMinutes;
+  num get durationMinutes;
 
   /// Venue
   @BuiltValueField(wireName: r'venue')
@@ -50,18 +52,25 @@ abstract class CreateExamTimetableEntryDto implements Built<CreateExamTimetableE
 
   CreateExamTimetableEntryDto._();
 
-  factory CreateExamTimetableEntryDto([void updates(CreateExamTimetableEntryDtoBuilder b)]) = _$CreateExamTimetableEntryDto;
+  factory CreateExamTimetableEntryDto([
+    void updates(CreateExamTimetableEntryDtoBuilder b),
+  ]) = _$CreateExamTimetableEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateExamTimetableEntryDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateExamTimetableEntryDto> get serializer => _$CreateExamTimetableEntryDtoSerializer();
+  static Serializer<CreateExamTimetableEntryDto> get serializer =>
+      _$CreateExamTimetableEntryDtoSerializer();
 }
 
-class _$CreateExamTimetableEntryDtoSerializer implements PrimitiveSerializer<CreateExamTimetableEntryDto> {
+class _$CreateExamTimetableEntryDtoSerializer
+    implements PrimitiveSerializer<CreateExamTimetableEntryDto> {
   @override
-  final Iterable<Type> types = const [CreateExamTimetableEntryDto, _$CreateExamTimetableEntryDto];
+  final Iterable<Type> types = const [
+    CreateExamTimetableEntryDto,
+    _$CreateExamTimetableEntryDto,
+  ];
 
   @override
   final String wireName = r'CreateExamTimetableEntryDto';
@@ -76,41 +85,31 @@ class _$CreateExamTimetableEntryDtoSerializer implements PrimitiveSerializer<Cre
       object.examSessionId,
       specifiedType: const FullType(String),
     );
-    if (object.subjectId != null) {
-      yield r'subject_id';
-      yield serializers.serialize(
-        object.subjectId,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.examDate != null) {
-      yield r'exam_date';
-      yield serializers.serialize(
-        object.examDate,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.startTime != null) {
-      yield r'start_time';
-      yield serializers.serialize(
-        object.startTime,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.endTime != null) {
-      yield r'end_time';
-      yield serializers.serialize(
-        object.endTime,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.durationMinutes != null) {
-      yield r'duration_minutes';
-      yield serializers.serialize(
-        object.durationMinutes,
-        specifiedType: const FullType(num),
-      );
-    }
+    yield r'subject_id';
+    yield serializers.serialize(
+      object.subjectId,
+      specifiedType: const FullType(String),
+    );
+    yield r'exam_date';
+    yield serializers.serialize(
+      object.examDate,
+      specifiedType: const FullType(String),
+    );
+    yield r'start_time';
+    yield serializers.serialize(
+      object.startTime,
+      specifiedType: const FullType(String),
+    );
+    yield r'end_time';
+    yield serializers.serialize(
+      object.endTime,
+      specifiedType: const FullType(String),
+    );
+    yield r'duration_minutes';
+    yield serializers.serialize(
+      object.durationMinutes,
+      specifiedType: const FullType(num),
+    );
     if (object.venue != null) {
       yield r'venue';
       yield serializers.serialize(
@@ -126,7 +125,11 @@ class _$CreateExamTimetableEntryDtoSerializer implements PrimitiveSerializer<Cre
     CreateExamTimetableEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -142,52 +145,63 @@ class _$CreateExamTimetableEntryDtoSerializer implements PrimitiveSerializer<Cre
       final value = serializedList[i + 1];
       switch (key) {
         case r'exam_session_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.examSessionId = valueDes;
           break;
         case r'subject_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.subjectId = valueDes;
           break;
         case r'exam_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.examDate = valueDes;
           break;
         case r'start_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startTime = valueDes;
           break;
         case r'end_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endTime = valueDes;
           break;
         case r'duration_minutes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.durationMinutes = valueDes;
           break;
         case r'venue':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.venue = valueDes;
           break;
         default:
@@ -218,4 +232,3 @@ class _$CreateExamTimetableEntryDtoSerializer implements PrimitiveSerializer<Cre
     return result.build();
   }
 }
-

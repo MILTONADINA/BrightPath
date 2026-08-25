@@ -78,7 +78,12 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
     });
     // CAS guard keyed on the pending source state.
     expect(tx.principal_transfer_requests.updateMany).toHaveBeenCalledWith({
-      where: { id: 'r1', tenant_id: 't1', status: 'pending' },
+      where: {
+        id: 'r1',
+        tenant_id: 't1',
+        from_principal_id: 'from',
+        status: 'pending',
+      },
       data: expect.objectContaining({ status: 'activating' }),
     });
     expect(tx.principal_transfer_requests.updateMany).toHaveBeenCalledWith({
@@ -103,6 +108,10 @@ describe('PlatformTransfersService.reviewTransferRequest (TOCTOU CAS)', () => {
         tenant_id: 't1',
         organization_id: 'org-1',
       },
+    });
+    expect(prisma.principal_transfer_requests.findUnique).toHaveBeenCalledWith({
+      where: { id: 'r1' },
+      omit: { school_id: true },
     });
   });
 

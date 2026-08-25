@@ -37,6 +37,12 @@ describe('TransportFleetService (vehicle delete guard)', () => {
       findMany: jest.fn(),
       deleteMany: jest.fn(),
     },
+    transport_drivers: { findMany: jest.fn(), count: jest.fn() },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     fuel_logs: { count: jest.fn() },
     transport_trips: { count: jest.fn() },
   };
@@ -143,7 +149,7 @@ describe('TransportFleetService (vehicle delete guard)', () => {
     mockPrismaService.transport_vehicles.findFirst.mockResolvedValue({
       id: 'v1',
     });
-    await service.findAllVehicles('tenant-1');
+    await service.findAllVehicles('tenant-1', 'actor-1');
     await service.findVehicleById('v1', 'tenant-1');
 
     const listSelect =
@@ -191,7 +197,7 @@ describe('TransportFleetService (vehicle delete guard)', () => {
         { id: 'v4', next_service_due: null },
       ]);
 
-      const rows = await service.findAllVehicles('tenant-1');
+      const rows = await service.findAllVehicles('tenant-1', 'actor-1');
 
       // overdue, due today (inclusive), future, never scheduled
       expect(rows.map((r) => r.service_due)).toEqual([
@@ -205,7 +211,9 @@ describe('TransportFleetService (vehicle delete guard)', () => {
     it('filters server-side on the tenant-local day when serviceDue is set', async () => {
       mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
 
-      await service.findAllVehicles('tenant-1', { serviceDue: true });
+      await service.findAllVehicles('tenant-1', 'actor-1', {
+        serviceDue: true,
+      });
 
       expect(
         mockPrismaService.transport_vehicles.findMany.mock.calls[0][0].where,
@@ -218,11 +226,37 @@ describe('TransportFleetService (vehicle delete guard)', () => {
     it('does not constrain the due date when the filter is absent', async () => {
       mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
 
-      await service.findAllVehicles('tenant-1');
+      await service.findAllVehicles('tenant-1', 'actor-1');
 
       expect(
         mockPrismaService.transport_vehicles.findMany.mock.calls[0][0].where,
       ).toEqual({ tenant_id: 'tenant-1' });
+    });
+
+    it('scopes vehicle and driver catalogs to qualifying mixed-role rows', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'org-a' },
+        { role: 'driver', organization_id: 'org-b' },
+        { role: 'student', organization_id: 'org-c' },
+      ]);
+      mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
+      mockPrismaService.transport_drivers.findMany.mockResolvedValue([]);
+
+      await service.findAllVehicles('tenant-1', 'mixed-actor');
+      await service.findAllDrivers('tenant-1', 'mixed-actor');
+
+      expect(
+        mockPrismaService.transport_vehicles.findMany.mock.calls[0][0].where,
+      ).toEqual({
+        tenant_id: 'tenant-1',
+        organization_id: { in: ['org-a'] },
+      });
+      expect(
+        mockPrismaService.transport_drivers.findMany.mock.calls[0][0].where,
+      ).toEqual({
+        tenant_id: 'tenant-1',
+        organization_id: { in: ['org-a'] },
+      });
     });
 
     it('carries service_due on the detail read too', async () => {

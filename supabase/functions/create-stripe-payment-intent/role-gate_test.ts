@@ -2,7 +2,7 @@
 // tenant but had NO role gate, so any authenticated tenant member (teacher/
 // student) could mint live Stripe PaymentIntents + pending subscription_payments
 // rows against owner-billing invoices — unlike its M-Pesa sibling, which
-// fail-closes to finance roles. Lock in the fail-closed FIN_ROLES gate, applied
+// fail-closes to finance roles. Lock in the shared normalized role gate, applied
 // before the PaymentIntent is created / the pending row is inserted.
 //
 // Run: deno test --allow-read supabase/functions/create-stripe-payment-intent/role-gate_test.ts
@@ -16,8 +16,9 @@ Deno.test("create-stripe-payment-intent enforces the fail-closed finance-role ga
     "the caller's roles must be resolved from user_roles",
   );
   assert(
-    src.includes("financeRoles") && src.includes("const authorized"),
-    "a fail-closed FIN_ROLES gate must reject non-finance callers",
+    src.includes("hasSubscriptionCollectionRole") &&
+      src.includes("const authorized"),
+    "the fail-closed shared role gate must reject non-finance callers",
   );
   assert(
     src.includes("jsonResponse(req, 403"),
@@ -31,7 +32,7 @@ Deno.test("Stripe tenant subscription collection excludes organization-scoped ro
     '.is("organization_id", null)',
     roleQueryAt,
   );
-  const roleGateAt = src.indexOf("const financeRoles", roleQueryAt);
+  const roleGateAt = src.indexOf("const authorized", roleQueryAt);
 
   assert(
     scopeAt > roleQueryAt && scopeAt < roleGateAt,

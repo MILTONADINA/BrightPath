@@ -28,10 +28,13 @@ import { Box } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { fetchPaymentsForExport } from "@/lib/api/financial";
+import { toast } from "sonner";
 
 export default function BursarDashboard() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("overview");
+  const [isExporting, setIsExporting] = useState(false);
   const { data: stats, isLoading, error: statsError, refetch: refetchStats } = useBursarStats();
   const { data: recentPayments, error: paymentsError, refetch: refetchPayments } = useRecentPayments();
   const { data: outstandingAccounts, error: accountsError, refetch: refetchAccounts } = useOutstandingAccounts();
@@ -54,11 +57,14 @@ export default function BursarDashboard() {
   // Nigerian school's naira totals "KSh" — a ~300x misstatement of what is owed.
   // Per-row amounts are formatted from each row's OWN currency column instead,
   // because the payment and invoice lists are not narrowed by that aggregate.
-  const formatStatsMoney = (amount: number) =>
+  const formatStatsMoney = (amount: unknown) =>
     stats?.currency ? formatMoneyByCode(amount, stats.currency) : formatTenantMoney(amount);
 
-  const handleExport = () => {
-    const rows = (recentPayments || []).map((p: Payment) => [
+  const handleExport = async () => {
+    setIsExporting(true);
+    try {
+      const payments = await fetchPaymentsForExport();
+      const rows = payments.map((p) => [
       `${p.students?.first_name ?? ""} ${p.students?.last_name ?? ""}`.trim(),
       p.students?.admission_number ?? "",
       p.payment_method ?? "",
@@ -69,26 +75,31 @@ export default function BursarDashboard() {
     ]);
     // Currency is a column, not an assumption: an amount without its unit is not a
     // sum of money, and this file is opened in a spreadsheet away from the UI.
-    const header = ["Student", "Admission", "Method", "Reference", "Amount", "Currency", "Date"];
-    const csv = [header, ...rows]
-      .map((r) => r.map((c) => `"${String(neutralizeSpreadsheetValue(c)).replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `bursar-payments-${format(new Date(), "yyyy-MM-dd")}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+      const header = ["Student", "Admission", "Method", "Reference", "Amount", "Currency", "Date"];
+      const csv = [header, ...rows]
+        .map((r) => r.map((c) => `"${String(neutralizeSpreadsheetValue(c)).replace(/"/g, '""')}"`).join(","))
+        .join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `bursar-payments-${format(new Date(), "yyyy-MM-dd")}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Payment export failed");
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const statCards = [
     { label: "Total Expected", value: formatStatsMoney(stats?.totalExpected || 0), icon: AttachMoneyIcon, color: "info.main", trend: null },
     { label: "Collected", value: formatStatsMoney(stats?.totalCollected || 0), icon: TrendingUpIcon, color: "success.main", trend: { direction: "up", percent: stats?.collectionRate || 0 } },
     { label: "Outstanding", value: formatStatsMoney(stats?.outstanding || 0), icon: ErrorIcon, color: "warning.main", trend: null },
-    { label: "Today's Collections", value: formatStatsMoney(stats?.todayCollections || 0), icon: ReceiptIcon, color: "secondary.main", trend: null },
+    { label: "Today's Collections", value: stats?.todayCollections == null ? "Not available" : formatStatsMoney(stats.todayCollections), icon: ReceiptIcon, color: "secondary.main", trend: null },
   ];
 
   // INV-TRUTH-001: a rejected finance read is not zero revenue and must never
@@ -103,7 +114,7 @@ export default function BursarDashboard() {
     <Box sx={{ maxWidth: 'lg', mx: 'auto', p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div><Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Bursar Dashboard</Box><Box component="p" sx={{ color: 'text.secondary' }}>Fee collection, financial reporting, and account management</Box></div>
-        <Box sx={{ display: 'flex', gap: 1 }}><Button variant="outline" onClick={handleExport} disabled={!recentPayments?.length}><DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />Export</Button><Button onClick={() => navigate("/finance/payments-receipts")}><CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />Record Payment</Button></Box>
+        <Box sx={{ display: 'flex', gap: 1 }}><Button variant="outline" onClick={() => void handleExport()} disabled={isExporting}><DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />{isExporting ? "Exporting…" : "Export"}</Button><Button onClick={() => navigate("/finance/payments-receipts")}><CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />Record Payment</Button></Box>
       </Box>
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { lg: 'repeat(4, 1fr)' } }}>{statCards.map((stat) => (<Card key={stat.label}><CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}><CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>{stat.label}</CardTitle><stat.icon sx={{ fontSize: 16, color: stat.color }} /></CardHeader><CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{isLoading ? "..." : stat.value}</Box>{stat.trend && (<Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', display: 'flex', alignItems: 'center' }}><CallMadeIcon sx={{ height: 12, width: 12, color: 'success.main', mr: 0.5 }} />{stat.trend.percent}% collection rate</Box>)}</CardContent></Card>))}</Box>

@@ -7,8 +7,8 @@ import TimelineIcon from "@mui/icons-material/Timeline";
 import WarningIcon from "@mui/icons-material/Warning";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorState } from "@/components/shared/ErrorState";
-import { useMedicalRecords } from "@/hooks/useMedicalRecords";
-import { useClinicVisits } from "@/hooks/useClinicVisits";
+import { useMedicalRecordStatistics } from "@/hooks/useMedicalRecords";
+import { useClinicVisits, useClinicVisitStatistics } from "@/hooks/useClinicVisits";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
@@ -18,29 +18,26 @@ import { tenantToday } from "@/lib/date/tenant-day";
 export default function NurseDashboard() {
     const navigate = useNavigate();
     // Use the existing hooks to fetch stats
-    const { data: records, error: recordsError, refetch: refetchRecords } = useMedicalRecords();
     const { data: visits, error: visitsError, refetch: refetchVisits } = useClinicVisits();
-    const { locale } = useTenantConfig();
+    const tenantConfig = useTenantConfig();
 
-    const today = tenantToday(locale.timezone);
-    // visit_date is the canonical @db.Date school day. created_at is a UTC
-    // instant, so prefix-matching it would reintroduce the off-by-one this
-    // tenant-local comparison removes (INV-TIME-001).
-    const visitsTodayCount = visits?.filter(v => v.visit_date === today).length || 0;
+    const today = tenantToday(tenantConfig.locale.timezone);
+    const medicalStats = useMedicalRecordStatistics();
+    const visitStats = useClinicVisitStatistics(today, today);
 
     const stats = {
-        totalRecords: records?.length || 0,
-        conditionsFlagged: records?.filter(r => r.medical_conditions).length || 0,
-        allergiesFlagged: records?.filter(r => r.known_allergies).length || 0,
-        visitsToday: visitsTodayCount,
+        totalRecords: medicalStats.data?.totalRecords ?? 0,
+        conditionsFlagged: medicalStats.data?.conditionsFlagged ?? 0,
+        allergiesFlagged: medicalStats.data?.allergiesFlagged ?? 0,
+        visitsToday: visitStats.data?.totalVisits ?? 0,
     };
 
-    const readError = recordsError ?? visitsError;
+    const readError = tenantConfig.error ?? medicalStats.error ?? visitStats.error ?? visitsError;
     // INV-TRUTH-001: failed clinical reads are not zero medical/allergy/visit
     // totals. INV-TRUTH-002: recent activity below is derived from real visits.
     if (readError) {
         return <ErrorState error={readError} title="Failed to load clinic dashboard"
-            retry={() => void Promise.all([refetchRecords(), refetchVisits()])} />;
+            retry={() => void Promise.all([tenantConfig.refetch(), medicalStats.refetch(), visitStats.refetch(), refetchVisits()])} />;
     }
 
     return (

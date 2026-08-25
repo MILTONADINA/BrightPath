@@ -11,8 +11,8 @@ import Box from "@mui/material/Box";
 interface Payment {
   id: string;
   // payments.amount is `Decimal @db.Decimal(15, 2)` — it arrives as a STRING
-  // over the wire, which is why the cell coerces with Number() below.
-  amount: number | string;
+  // over the wire and remains exact through presentation.
+  amount: string;
   /**
    * `payments.currency` is its own column (baseline migration: VARCHAR(3)
    * DEFAULT 'KES'), not the invoice's. A settlement or refund can be booked in

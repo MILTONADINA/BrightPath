@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
+import { readFileSync } from "node:fs";
 import { componentTagger } from "lovable-tagger";
 import type {
   OutputOptions,
@@ -10,40 +11,68 @@ import type {
   OutputAsset,
 } from "rollup";
 
-// Static dependency closure for first-use offline grade-entry and attendance
-// routes. Keep this a named allowlist: precaching every lazy portal chunk makes
-// low-bandwidth installs download hundreds of unrelated admin workflows.
-const criticalOfflineChunkNames = [
-  "AccessTime",
-  "Apartment",
+// Route roots whose complete static import closure is required on first use
+// offline. The manifest transform below derives that closure from the emitted
+// chunks; a hand-maintained dependency-name list drifts whenever Rollup splits
+// a shared module differently.
+const criticalOfflineChunkPrefixes = [
   "AttendanceTracker",
-  "AuthenticatedApplication",
-  "Cancel",
-  "CreditCard",
-  "DarkMode",
-  "DashboardLayout",
-  "Download",
-  "Edit",
-  "Grade",
   "GradeEntry",
-  "HowToReg",
-  "LightMode",
   "MarkAttendance",
-  "PageHeader",
-  "PersonOff",
-  "Save",
-  "Upload",
-  "core",
-  "entries",
-  "format",
-  "keys",
-  "queries",
-  "production-logger",
-  "table",
-  "teacher-portal",
-  "teachers",
-  "useAttendance",
 ] as const;
+
+type WorkboxManifestEntry = { url: string; revision?: string | null };
+
+function selectCriticalOfflineManifest<T extends WorkboxManifestEntry>(
+  entries: T[],
+  distRoot: string,
+): T[] {
+  const javascript = new Set(
+    entries
+      .map((entry) => entry.url.replace(/^\//, ''))
+      .filter((url) => url.startsWith('assets/js/') && url.endsWith('.js')),
+  );
+  const queue: string[] = [];
+
+  for (const prefix of criticalOfflineChunkPrefixes) {
+    const roots = [...javascript].filter((url) =>
+      path.posix.basename(url).startsWith(`${prefix}-`),
+    );
+    if (roots.length === 0) {
+      throw new Error(`PWA build emitted no ${prefix}-*.js critical route chunk`);
+    }
+    queue.push(...roots);
+  }
+
+  const indexHtml = readFileSync(path.join(distRoot, 'index.html'), 'utf8');
+  for (const match of indexHtml.matchAll(
+    /\bsrc=["']\/?(assets\/js\/[^"']+\.js)["']/g,
+  )) {
+    queue.push(match[1]);
+  }
+
+  const selected = new Set<string>();
+  while (queue.length > 0) {
+    const url = queue.pop()!;
+    if (selected.has(url)) continue;
+    if (!javascript.has(url)) {
+      throw new Error(`PWA critical chunk dependency is absent from the build: ${url}`);
+    }
+    selected.add(url);
+
+    const source = readFileSync(path.join(distRoot, url), 'utf8');
+    for (const match of source.matchAll(
+      /(?:from|import)\s*["']\.\/([^"']+\.js)["']/g,
+    )) {
+      queue.push(path.posix.join(path.posix.dirname(url), match[1]));
+    }
+  }
+
+  return entries.filter((entry) => {
+    const url = entry.url.replace(/^\//, '');
+    return !url.startsWith('assets/js/') || !url.endsWith('.js') || selected.has(url);
+  });
+}
 
 /**
  * Vite Configuration
@@ -129,10 +158,13 @@ export default defineConfig(({ mode }) => {
           '**/*.{html,png,svg,ico,woff,woff2}',
           'load-fonts.js',
           'assets/css/index-*.css',
-          'assets/js/index-*.js',
-          ...criticalOfflineChunkNames.map(
-            (name) => `assets/js/${name}-*.js`,
-          ),
+          'assets/js/*.js',
+        ],
+        manifestTransforms: [
+          async (entries) => ({
+            manifest: selectCriticalOfflineManifest(entries, path.resolve(__dirname, 'dist')),
+            warnings: [],
+          }),
         ],
         runtimeCaching: [
           {
@@ -153,7 +185,7 @@ export default defineConfig(({ mode }) => {
         navigateFallbackDenylist: [/^\/api/, /^\/rest/, /^\/functions/],
       },
       manifest: {
-        name: "BrightPath - SchoolHub",
+        name: "BrightPath",
         short_name: "BrightPath",
         description: "Multi-tenant school management platform for African schools",
         theme_color: "#1e40af",

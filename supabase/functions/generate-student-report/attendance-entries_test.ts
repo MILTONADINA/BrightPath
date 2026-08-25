@@ -10,21 +10,29 @@ import {
   studentAttendancePage,
   termAttendanceBounds,
 } from "./attendance-entries.ts";
+import { MaterializationLimitExceededError } from "../_shared/materialization-limit.ts";
 
 Deno.test("R97-49: attendance entry paging includes rows beyond one page", async () => {
   const rows = Array.from({ length: 101 }, (_, index) => ({
+    id: String(index).padStart(3, "0"),
     status: index === 100 ? "absent" : "present",
   }));
-  const ranges: Array<[number, number]> = [];
+  const cursors: Array<string | null> = [];
 
-  const result = await fetchAllAttendanceEntries((from, to) => {
-    ranges.push([from, to]);
-    return Promise.resolve({ data: rows.slice(from, to + 1), error: null });
+  const result = await fetchAllAttendanceEntries((afterId, _cutoff, size) => {
+    cursors.push(afterId);
+    return Promise.resolve({
+      data: rows.filter((row) => afterId === null || row.id > afterId).slice(
+        0,
+        size,
+      ),
+      error: null,
+    });
   });
 
   assertEquals(result.length, 101);
   assertEquals(result[100].status, "absent");
-  assertEquals(ranges, [[0, 99], [100, 199]]);
+  assertEquals(cursors, [null, "099", null, "099"]);
 });
 
 Deno.test("R97-49: a resolved PostgREST attendance error fails closed", async () => {
@@ -37,8 +45,30 @@ Deno.test("R97-49: a resolved PostgREST attendance error fails closed", async ()
         })
       ),
     Error,
-    "attendance query failed",
+    "Stable report query failed",
   );
+});
+
+Deno.test("INV-TRUTH-006: an oversized attendance history fails at the hard ceiling", async () => {
+  let pages = 0;
+  const error = await assertRejects(
+    () =>
+      fetchAllAttendanceEntries((afterId, _cutoff, size) => {
+        pages++;
+        const start = afterId === null ? 0 : Number(afterId) + 1;
+        return Promise.resolve({
+          data: Array.from({ length: size }, (_, offset) => ({
+            id: String(start + offset).padStart(4, "0"),
+            status: "present",
+          })),
+          error: null,
+        });
+      }, 250),
+    MaterializationLimitExceededError,
+  );
+
+  assertEquals(error.context, "Student-report attendance history");
+  assertEquals(pages, 3);
 });
 
 type FilterCall = [string, string, unknown];
@@ -54,6 +84,10 @@ function recordingQuery(calls: FilterCall[]): AttendanceQuery {
       calls.push(["gte", column, value]);
       return query;
     },
+    gt(column, value) {
+      calls.push(["gt", column, value]);
+      return query;
+    },
     lte(column, value) {
       calls.push(["lte", column, value]);
       return query;
@@ -62,8 +96,8 @@ function recordingQuery(calls: FilterCall[]): AttendanceQuery {
       calls.push(["order", column, options]);
       return query;
     },
-    range(from, to): PromiseLike<AttendancePageResult> {
-      calls.push(["range", String(from), to]);
+    limit(count): PromiseLike<AttendancePageResult> {
+      calls.push(["limit", "count", count]);
       return Promise.resolve({ data: [], error: null });
     },
   };
@@ -81,16 +115,17 @@ Deno.test("INV-CONTRACT-006: a term-scoped report bounds attendance by the term'
     }),
   });
 
-  await page(0, 99);
+  await page(null, "2026-08-25T00:00:00.000Z", 100);
 
   assertEquals(calls, [
     ["eq", "student_id", "student-1"],
     ["eq", "tenant_id", "tenant-1"],
     ["eq", "attendance_record.tenant_id", "tenant-1"],
+    ["lte", "created_at", "2026-08-25T00:00:00.000Z"],
     ["gte", "attendance_record.date", "2026-01-05"],
     ["lte", "attendance_record.date", "2026-04-10"],
     ["order", "id", { ascending: true }],
-    ["range", "0", 99],
+    ["limit", "count", 100],
   ]);
 });
 
@@ -102,10 +137,10 @@ Deno.test("a cumulative report (no term) keeps reading the full history", async 
     bounds: termAttendanceBounds(null),
   });
 
-  await page(0, 99);
+  await page(null, "2026-08-25T00:00:00.000Z", 100);
 
   assertEquals(
-    calls.filter(([op]) => op === "gte" || op === "lte"),
+    calls.filter(([, column]) => column === "attendance_record.date"),
     [],
   );
   assertEquals(calls[0], ["eq", "student_id", "student-1"]);

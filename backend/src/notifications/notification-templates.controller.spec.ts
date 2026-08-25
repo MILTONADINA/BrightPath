@@ -16,6 +16,7 @@ describe('NotificationTemplatesController', () => {
   beforeEach(async () => {
     templates = {
       upsertTemplate: jest.fn(),
+      listTemplates: jest.fn(),
       sendTest: jest.fn(),
     };
     notifications = {
@@ -102,6 +103,15 @@ describe('NotificationTemplatesController', () => {
     const dto = { channel: 'email' } as never;
     controller.sendTest(user, dto);
     expect(templates.sendTest).toHaveBeenCalledWith('u-5', dto);
+  });
+
+  it('listTemplates forwards only the authenticated user identity', () => {
+    templates.listTemplates.mockReturnValue([{ id: 'tpl-1' }]);
+    const user = { sub: 'u-5', tenant_id: 't-5' };
+
+    controller.listTemplates(user);
+
+    expect(templates.listTemplates).toHaveBeenCalledWith('u-5');
   });
 
   it('wires a channel-aware entitlement guard onto the test-send route', () => {

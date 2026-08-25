@@ -62,6 +62,8 @@ export class LogErrorDto {
   context?: Record<string, unknown>;
 
   @ApiPropertyOptional({
+    type: String,
+    nullable: true,
     description: 'Ignored — tenant is derived from the JWT.',
   })
   @IsOptional()
@@ -69,6 +71,8 @@ export class LogErrorDto {
   tenant_id?: string | null;
 
   @ApiPropertyOptional({
+    type: String,
+    nullable: true,
     description: 'Ignored — user is derived from the JWT.',
   })
   @IsOptional()

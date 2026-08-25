@@ -9,6 +9,10 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 import { assertStudentOwned } from './institution-student-guard';
 import {
+  requireCallerStudentId,
+  resolveCallerStudentId,
+} from './primary-student-resolve.helper';
+import {
   resolveRestrictedRoles as rolesFor,
   assertOwnStudentScope,
 } from './secondary-university-idor-guard';
@@ -31,7 +35,10 @@ export class SecondarySubjectCombinationService {
 
   async getStudentSubjectRegistrations(userId: string, studentId?: string) {
     const tenantId = await this.requireTenantId(userId);
-    const targetStudentId = studentId ?? userId;
+    const targetStudentId =
+      studentId ??
+      (await resolveCallerStudentId(this.prisma, userId, tenantId));
+    if (!targetStudentId) return [];
 
     return this.prisma.student_subject_combinations.findMany({
       where: { tenant_id: tenantId, student_id: targetStudentId },
@@ -47,16 +54,13 @@ export class SecondarySubjectCombinationService {
   ) {
     const tenantId = await this.requireTenantId(userId);
 
-    const targetStudentId = data.student_id ?? userId;
-    // Cross-tenant FK guard: a client-supplied student_id must be the caller's
-    // before the write (Prisma bypasses RLS; unique key is student_id+year).
+    const targetStudentId =
+      data.student_id ??
+      (await requireCallerStudentId(this.prisma, userId, tenantId));
     if (data.student_id) {
       await assertStudentOwned(this.prisma, targetStudentId, tenantId);
     }
 
-    // Horizontal IDOR guard (@Roles includes STUDENT; assertStudentOwned checks
-    // only tenant): a parent/student-only caller may register only their own /
-    // their child's combination — staff short-circuit inside the helper.
     const roles = await rolesFor(this.prisma, userId, tenantId);
     await assertOwnStudentScope(
       this.prisma,
@@ -127,8 +131,7 @@ export class SecondarySubjectCombinationService {
       }
     }
 
-    // @db.Date: store tenant-local calendar date at UTC-midnight, not the raw
-    // UTC instant (which truncates to the UTC day = off-by-one east of UTC).
+    // @db.Date: store the tenant-local calendar date at UTC midnight.
     const enrolledDate = new Date(
       await resolveTenantLocalDate(this.prisma, tenantId),
     );

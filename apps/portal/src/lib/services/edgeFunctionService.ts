@@ -5,7 +5,15 @@
  * All pages should use this service instead of direct supabase.functions.invoke calls
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
+import { createEdgeFunctionPaymentClient } from './edge-function-payment-helper';
+
+export type {
+  BankTransferData,
+  MpesaPaymentData,
+  StripePaymentIntentData,
+  SubscriptionInvoiceData,
+} from './edge-function-payment-helper';
 
 // ============================================================================
 // TYPES
@@ -106,56 +114,12 @@ export async function invokeReportCardGenerator(data: ReportCardGeneratorData) {
 // PAYMENT FUNCTIONS
 // ============================================================================
 
-export interface SubscriptionInvoiceData {
-  planInstanceId: string;
-  billingPeriodStart: string;
-  billingPeriodEnd: string;
-}
-
-export async function generateSubscriptionInvoice(data: SubscriptionInvoiceData) {
-  return invokeEdgeFunction<{ invoice: { id: string } }>('generate-subscription-invoice', data);
-}
-
-export interface MpesaPaymentData {
-  invoiceId: string;
-  phoneNumber: string;
-  amount: number;
-}
-
-export async function initiateMpesaPayment(data: MpesaPaymentData, idempotencyKey?: string) {
-  return invokeEdgeFunction<{ CheckoutRequestID: string }>('initiate-mpesa-payment', data, {
-    headers: idempotencyKey ? { 'idempotency-key': idempotencyKey } : undefined,
-  });
-}
-
-export interface BankTransferData {
-  subscriptionId: string;
-  amount: number;
-  currency: string;
-  userBankName: string;
-  userAccountName: string;
-  userAccountNumber: string;
-}
-
-export async function processBankTransfer(data: BankTransferData, idempotencyKey?: string) {
-  return invokeEdgeFunction<{ success: boolean; transferRequest: { reference_number: string } }>('process-bank-transfer', data, {
-    headers: idempotencyKey ? { 'idempotency-key': idempotencyKey } : undefined,
-  });
-}
-
-export interface StripePaymentIntentData {
-  invoiceId?: string;
-  amount: number;
-  currency: string;
-  description?: string;
-  invoice_id?: string;
-}
-
-export async function createStripePaymentIntent(data: StripePaymentIntentData) {
-  // Mirrors the deployed create-stripe-payment-intent contract (snake_case):
-  // { success, payment_intent_id, client_secret }. There is no `clientSecret`.
-  return invokeEdgeFunction<{ client_secret: string; payment_intent_id: string; success: boolean }>('create-stripe-payment-intent', data);
-}
+export const {
+  createStripePaymentIntent,
+  generateSubscriptionInvoice,
+  initiateMpesaPayment,
+  processBankTransfer,
+} = createEdgeFunctionPaymentClient(invokeEdgeFunction);
 
 // ============================================================================
 // BULK IMPORT FUNCTIONS
@@ -165,6 +129,7 @@ export interface BulkImportValidateData {
   entityType: string;
   rows: Record<string, unknown>[];
   isDryRun?: boolean;
+  organizationId?: string;
 }
 
 export interface BulkImportValidateResult {
@@ -175,6 +140,10 @@ export interface BulkImportValidateResult {
   errors: Array<{ row: number; field: string; message: string; value?: unknown }>;
   duplicates: Array<{ row: number; type: string; key: string }>;
   warnings: Array<{ row: number; message: string }>;
+  errorsTotal: number;
+  warningsTotal: number;
+  errorsTruncated: boolean;
+  warningsTruncated: boolean;
 }
 
 export async function bulkImportValidate(data: BulkImportValidateData) {
@@ -186,6 +155,7 @@ export interface BulkImportExecuteData {
   rows: Record<string, unknown>[];
   idempotencyKey: string;
   mapping: Record<string, string>;
+  organizationId?: string;
 }
 
 export interface BulkImportExecuteResult {
@@ -198,6 +168,18 @@ export interface BulkImportExecuteResult {
 
 export async function bulkImportExecute(data: BulkImportExecuteData) {
   return invokeEdgeFunction<BulkImportExecuteResult>('bulk-import-execute', data);
+}
+
+export interface BulkImportOrganizationOption {
+  id: string;
+  name: string;
+}
+
+export async function bulkImportOrganizations() {
+  return invokeEdgeFunction<{
+    organizations: BulkImportOrganizationOption[];
+    hasMore: boolean;
+  }>('bulk-import-validate', { mode: 'organizations' });
 }
 
 // ============================================================================

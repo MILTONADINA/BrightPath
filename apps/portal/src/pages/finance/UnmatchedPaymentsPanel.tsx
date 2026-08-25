@@ -19,7 +19,7 @@ import { formatCurrency } from "@/lib/utils";
 interface UnmatchedPayment {
   id: string;
   status?: string;
-  amount?: number;
+  amount?: string;
   currency?: string | null;
   receipt_number?: string;
   payment_reference?: string;
@@ -118,7 +118,7 @@ export function UnmatchedPaymentsPanel({
                     </TableCell>
                     <TableCell>
                       {payment.currency
-                        ? formatCurrency(payment.amount ?? 0, payment.currency)
+                        ? formatCurrency(payment.amount ?? '0.00', payment.currency)
                         : "Currency unavailable"}
                     </TableCell>
                     <TableCell>

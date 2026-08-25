@@ -21,6 +21,10 @@ import { SupabaseGuard } from '../../auth/supabase.guard';
 import { RolesGuard } from '../../auth/roles.guard';
 import { Roles, UserRole } from '../../auth/roles.decorator';
 import { AuthenticatedRequest } from '../../auth/authenticated-request.interface';
+import {
+  assessmentRouteCaller,
+  GRADES_ASSESSMENT_READ_ROLES,
+} from '../grades-assessment-route-caller.helper';
 
 /**
  * Static + UUID-validated read routes under `/grades/assessments`. The static
@@ -48,6 +52,8 @@ export class AssessmentsListController {
     UserRole.HOD,
     UserRole.PRINCIPAL,
     UserRole.EXAM_OFFICER,
+    UserRole.DEPUTY_ACADEMICS,
+    UserRole.DIRECTOR_OF_STUDIES,
   )
   @ApiOperation({ summary: 'List assessments for the portal grade-book grid' })
   @ApiResponse({ status: 200, description: 'Assessment list (with relations)' })
@@ -63,6 +69,7 @@ export class AssessmentsListController {
       query.page ?? 1,
       query.limit ?? 25,
       query.term_id,
+      assessmentRouteCaller(req),
     );
   }
 
@@ -74,12 +81,14 @@ export class AssessmentsListController {
     UserRole.HOD,
     UserRole.PRINCIPAL,
     UserRole.EXAM_OFFICER,
+    UserRole.DEPUTY_ACADEMICS,
+    UserRole.DIRECTOR_OF_STUDIES,
   )
   @ApiOperation({ summary: 'Assessment workflow / approval list' })
   @ApiResponse({ status: 200, description: 'Assessments with workflow status' })
   workflow(@Req() req: AuthenticatedRequest) {
     const tenantId = req.user.tenant_id || '';
-    return this.listService.workflowList(tenantId);
+    return this.listService.workflowList(tenantId, assessmentRouteCaller(req));
   }
 
   @Get('workflow-stats')
@@ -90,16 +99,18 @@ export class AssessmentsListController {
     UserRole.HOD,
     UserRole.PRINCIPAL,
     UserRole.EXAM_OFFICER,
+    UserRole.DEPUTY_ACADEMICS,
+    UserRole.DIRECTOR_OF_STUDIES,
   )
   @ApiOperation({ summary: 'Assessment workflow summary counts' })
   @ApiResponse({ status: 200, description: 'Workflow status totals' })
   workflowStats(@Req() req: AuthenticatedRequest) {
     const tenantId = req.user.tenant_id || '';
-    return this.listService.workflowStats(tenantId);
+    return this.listService.workflowStats(tenantId, assessmentRouteCaller(req));
   }
 
   @Get(':id/grades')
-  @Roles(UserRole.TEACHER, UserRole.ADMIN, UserRole.HOD)
+  @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get grades for an assessment' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getGrades(
@@ -107,17 +118,15 @@ export class AssessmentsListController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.gradesService.getAssessmentGrades(id, tenantId);
+    return this.gradesService.getAssessmentGrades(
+      id,
+      tenantId,
+      assessmentRouteCaller(req),
+    );
   }
 
   @Get(':id/scores')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.HOD,
-    UserRole.PRINCIPAL,
-    UserRole.EXAM_OFFICER,
-  )
+  @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get the bare score list for an assessment' })
   @ApiParam({ name: 'id', format: 'uuid' })
   getScores(
@@ -125,6 +134,10 @@ export class AssessmentsListController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.gradesService.getAssessmentScores(id, tenantId);
+    return this.gradesService.getAssessmentScores(
+      id,
+      tenantId,
+      assessmentRouteCaller(req),
+    );
   }
 }

@@ -46,7 +46,7 @@ export class AssessmentsController {
     return this.assessmentsService.create(
       createDto,
       userId,
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
@@ -66,7 +66,7 @@ export class AssessmentsController {
     const tenantId = req.user.tenant_id || '';
     return this.assessmentsService.update(id, tenantId, updateDto, {
       userId: req.user.sub,
-      roles: req.userRoles,
+      roles: req.authorizedRoles ?? req.userRoles,
     });
   }
 
@@ -95,7 +95,7 @@ export class AssessmentsController {
     const tenantId = req.user.tenant_id || '';
     return this.assessmentsService.updateStatus(id, tenantId, dto.status, {
       userId: req.user.sub,
-      roles: req.userRoles,
+      roles: req.authorizedRoles ?? req.userRoles,
     });
   }
 
@@ -113,7 +113,7 @@ export class AssessmentsController {
     const tenantId = req.user.tenant_id || '';
     return this.assessmentsService.delete(id, tenantId, {
       userId: req.user.sub,
-      roles: req.userRoles,
+      roles: req.authorizedRoles ?? req.userRoles,
     });
   }
 }

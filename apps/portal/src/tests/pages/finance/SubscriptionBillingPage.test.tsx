@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -11,6 +11,23 @@ let currentSearch = new URLSearchParams();
 const billingState = vi.hoisted(() => ({
   invoices: [] as unknown[],
   payments: [] as unknown[],
+  summary: undefined as undefined | {
+    totalInvoices: number;
+    paidInvoices: number;
+    pendingInvoices: number;
+    overdueInvoices: number;
+    amountsByCurrency: Array<{
+      currency: string;
+      totalRevenue: string;
+      thisMonthRevenue: string;
+      pendingAmount: string;
+    }>;
+  },
+  paymentTotal: 0,
+  hasMoreInvoices: false,
+  hasMorePayments: false,
+  loadMoreInvoices: vi.fn(),
+  loadMorePayments: vi.fn(),
   error: null as Error | null,
   retry: vi.fn(),
 }));
@@ -36,6 +53,14 @@ vi.mock('@/hooks/useSubscriptionBilling', () => ({
   useSubscriptionBilling: () => ({
     invoices: billingState.invoices,
     payments: billingState.payments,
+    summary: billingState.summary,
+    paymentTotal: billingState.paymentTotal,
+    hasMoreInvoices: billingState.hasMoreInvoices,
+    hasMorePayments: billingState.hasMorePayments,
+    loadMoreInvoices: billingState.loadMoreInvoices,
+    loadMorePayments: billingState.loadMorePayments,
+    isLoadingMoreInvoices: false,
+    isLoadingMorePayments: false,
     isLoading: false,
     error: billingState.error,
     retry: billingState.retry,
@@ -105,6 +130,18 @@ describe('SubscriptionBillingPage', () => {
     currentSearch = new URLSearchParams();
     billingState.invoices = [];
     billingState.payments = [];
+    billingState.summary = {
+      totalInvoices: 0,
+      paidInvoices: 0,
+      pendingInvoices: 0,
+      overdueInvoices: 0,
+      amountsByCurrency: [],
+    };
+    billingState.paymentTotal = 0;
+    billingState.hasMoreInvoices = false;
+    billingState.hasMorePayments = false;
+    billingState.loadMoreInvoices.mockClear();
+    billingState.loadMorePayments.mockClear();
     billingState.error = null;
     billingState.retry.mockClear();
   });
@@ -155,6 +192,16 @@ describe('SubscriptionBillingPage', () => {
       method: 'card',
       created_at: '2026-08-01T10:30:00.000Z',
     }];
+    billingState.summary = {
+      totalInvoices: 1,
+      paidInvoices: 0,
+      pendingInvoices: 0,
+      overdueInvoices: 0,
+      amountsByCurrency: [{
+        currency: 'USD', totalRevenue: '40.00',
+        thisMonthRevenue: '40.00', pendingAmount: '60.00',
+      }],
+    };
 
     wrap(<SubscriptionBillingPage />);
 
@@ -183,6 +230,16 @@ describe('SubscriptionBillingPage', () => {
       currency: 'USD',
       status: 'completed', method: 'card', created_at: '2026-08-01T10:30:00.000Z',
     }];
+    billingState.summary = {
+      totalInvoices: 1,
+      paidInvoices: 1,
+      pendingInvoices: 0,
+      overdueInvoices: 0,
+      amountsByCurrency: [{
+        currency: 'USD', totalRevenue: '100.00',
+        thisMonthRevenue: '100.00', pendingAmount: '0.00',
+      }],
+    };
 
     wrap(<SubscriptionBillingPage />);
 
@@ -197,6 +254,16 @@ describe('SubscriptionBillingPage', () => {
       id: 'legacy-invoice', amount: 75, status: 'paid', currency: 'USD',
       due_date: '2020-08-15T00:00:00.000Z',
     }];
+    billingState.summary = {
+      totalInvoices: 1,
+      paidInvoices: 1,
+      pendingInvoices: 0,
+      overdueInvoices: 0,
+      amountsByCurrency: [{
+        currency: 'USD', totalRevenue: '75.00',
+        thisMonthRevenue: '0.00', pendingAmount: '0.00',
+      }],
+    };
 
     wrap(<SubscriptionBillingPage />);
 
@@ -214,12 +281,44 @@ describe('SubscriptionBillingPage', () => {
       id: 'payment-usd', invoice_id: 'other-invoice', amount: 25, currency: 'USD',
       status: 'completed', method: 'card', created_at: '2026-08-01T10:30:00.000Z',
     }];
+    billingState.summary = {
+      totalInvoices: 1,
+      paidInvoices: 1,
+      pendingInvoices: 0,
+      overdueInvoices: 0,
+      amountsByCurrency: [
+        { currency: 'KES', totalRevenue: '75.00', thisMonthRevenue: '0.00', pendingAmount: '0.00' },
+        { currency: 'USD', totalRevenue: '25.00', thisMonthRevenue: '25.00', pendingAmount: '0.00' },
+      ],
+    };
 
     wrap(<SubscriptionBillingPage />);
 
     const totalPaidCard = screen.getByText('Total Paid').closest('[data-testid="card"]');
-    expect(totalPaidCard?.textContent).toContain('Mixed currencies');
+    expect(totalPaidCard?.textContent).toContain(formatStoredFeeMoney('75.00', 'KES'));
+    expect(totalPaidCard?.textContent).toContain(formatStoredFeeMoney('25.00', 'USD'));
     expect(totalPaidCard?.textContent).not.toContain(formatStoredFeeMoney(100, 'USD'));
+  });
+
+  it('labels partial pages and lets the operator load older invoices', () => {
+    billingState.invoices = [{
+      id: 'newest', amount: '5.00', currency: 'USD', status: 'pending',
+      due_date: '2026-08-15',
+    }];
+    billingState.summary = {
+      totalInvoices: 501,
+      paidInvoices: 0,
+      pendingInvoices: 501,
+      overdueInvoices: 0,
+      amountsByCurrency: [],
+    };
+    billingState.hasMoreInvoices = true;
+
+    wrap(<SubscriptionBillingPage />);
+
+    expect(screen.getByText('Showing 1 of 501 invoices')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Load older invoices'));
+    expect(billingState.loadMoreInvoices).toHaveBeenCalledTimes(1);
   });
 
   it('renders without crashing', () => {

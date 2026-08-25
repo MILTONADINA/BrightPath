@@ -26,9 +26,9 @@ import {
 } from '@/components/ui/select';
 import { useRecordClinicVisit } from '@/hooks/queries/useAdvancedFeatures';
 import { useStudents } from '@/hooks/useStudents';
-import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { Box } from "@mui/material";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 const emptyForm = {
     student_id: '',
@@ -52,9 +52,9 @@ interface RecordClinicVisitDialogProps {
 export function RecordClinicVisitDialog({ open, onOpenChange }: RecordClinicVisitDialogProps) {
     const [formData, setFormData] = useState(emptyForm);
 
-    const { profile } = useAuth();
     const recordMutation = useRecordClinicVisit();
-    const { data: studentsData } = useStudents();
+    const studentsQuery = useStudents();
+    const { data: studentsData } = studentsQuery;
     const students = Array.isArray(studentsData) ? studentsData : [];
 
     const canSubmit = !!formData.student_id && formData.complaint.trim().length > 0;
@@ -69,12 +69,7 @@ export function RecordClinicVisitDialog({ open, onOpenChange }: RecordClinicVisi
         // promise rejected past the skipped toast.success). Toast the error and
         // keep the dialog open so the entered visit isn't silently lost.
         try {
-            await recordMutation.mutateAsync({
-                ...formData,
-                // attended_by is the authenticated nurse/staff profile (a real UUID),
-                // never a literal string. Omit it (server stores null) when unknown.
-                ...(profile?.id ? { attended_by: profile.id } : {}),
-            });
+            await recordMutation.mutateAsync(formData);
             toast.success('Clinic visit recorded successfully!');
             setFormData(emptyForm);
             onOpenChange(false);
@@ -92,6 +87,16 @@ export function RecordClinicVisitDialog({ open, onOpenChange }: RecordClinicVisi
                 </DialogHeader>
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    {studentsQuery.isLoading && (
+                        <Box role="status">Loading students…</Box>
+                    )}
+                    {studentsQuery.error && (
+                        <ErrorState
+                            error={studentsQuery.error}
+                            title="Student directory unavailable"
+                            retry={() => void studentsQuery.refetch()}
+                        />
+                    )}
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="clinic-student">Student *</Label>
                         <Select
@@ -102,7 +107,7 @@ export function RecordClinicVisitDialog({ open, onOpenChange }: RecordClinicVisi
                                 <SelectValue placeholder="Select student" />
                             </SelectTrigger>
                             <SelectContent>
-                                {students.length === 0 ? (
+                                {!studentsQuery.isLoading && !studentsQuery.error && students.length === 0 ? (
                                     <SelectItem value="__none" disabled>No students found</SelectItem>
                                 ) : (
                                     students.map((s) => (
@@ -221,7 +226,10 @@ export function RecordClinicVisitDialog({ open, onOpenChange }: RecordClinicVisi
 
                 <DialogFooter>
                     <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button onClick={handleSubmit} disabled={!canSubmit || recordMutation.isPending}>
+                    <Button
+                        onClick={handleSubmit}
+                        disabled={!canSubmit || recordMutation.isPending || studentsQuery.isLoading || !!studentsQuery.error}
+                    >
                         {recordMutation.isPending ? 'Recording…' : 'Record Visit'}
                     </Button>
                 </DialogFooter>

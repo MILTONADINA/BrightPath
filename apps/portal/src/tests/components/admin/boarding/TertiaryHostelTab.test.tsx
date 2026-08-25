@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -36,22 +36,24 @@ vi.mock('lucide-react', async (importOriginal) => {
 const wire = vi.hoisted(() => ({
   hostels: [] as unknown[],
   messBills: [] as unknown[],
+  hostelsError: null as Error | null,
+  messBillsError: null as Error | null,
 }));
 
 vi.mock('@/hooks/useBoarding', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
   const mocked: Record<string, unknown> = {};
-  const shell = (data: unknown) => ({
-    data, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(),
+  const shell = (data: unknown, error: Error | null = null) => ({
+    data, isLoading: false, error, mutate: vi.fn(), mutateAsync: vi.fn(),
     isPending: false, refetch: vi.fn(), isSuccess: true, isError: false, status: 'success',
   });
   for (const [key, val] of Object.entries(mod)) {
     if (typeof val === 'function' && key.startsWith('use')) {
       mocked[key] =
         key === 'useUniversityHostels'
-          ? () => shell(wire.hostels)
+          ? () => shell(wire.hostels, wire.hostelsError)
           : key === 'useMessBills'
-            ? () => shell(wire.messBills)
+            ? () => shell(wire.messBills, wire.messBillsError)
             : () => shell([]);
     } else {
       mocked[key] = val;
@@ -90,12 +92,21 @@ const wrap = (ui: React.ReactElement) => render(
 beforeEach(() => {
   wire.hostels = [];
   wire.messBills = [];
+  wire.hostelsError = null;
+  wire.messBillsError = null;
 });
 
 describe('TertiaryHostelTab', () => {
   it('renders TertiaryHostelTab without crashing', () => {
     const { container } = wrap(<TertiaryHostelTab />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a read failure instead of fabricated zero hostel statistics', () => {
+    wire.messBillsError = new Error('mess bills unavailable');
+    wrap(<TertiaryHostelTab />);
+    expect(screen.getByText('Hostel records unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('Unpaid Mess Bills')).toBeNull();
   });
 
   // R75 #5: no create-hostel / generate-bills mutation exists, so the actions

@@ -20,7 +20,8 @@ part 'record_toilet_log_dto.g.dart';
 /// * [eventType] - Event type identifier
 /// * [initiatedBy] - Who initiated the event
 @BuiltValue()
-abstract class RecordToiletLogDto implements Built<RecordToiletLogDto, RecordToiletLogDtoBuilder> {
+abstract class RecordToiletLogDto
+    implements Built<RecordToiletLogDto, RecordToiletLogDtoBuilder> {
   /// Student identifier
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
@@ -55,16 +56,19 @@ abstract class RecordToiletLogDto implements Built<RecordToiletLogDto, RecordToi
 
   RecordToiletLogDto._();
 
-  factory RecordToiletLogDto([void updates(RecordToiletLogDtoBuilder b)]) = _$RecordToiletLogDto;
+  factory RecordToiletLogDto([void updates(RecordToiletLogDtoBuilder b)]) =
+      _$RecordToiletLogDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(RecordToiletLogDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<RecordToiletLogDto> get serializer => _$RecordToiletLogDtoSerializer();
+  static Serializer<RecordToiletLogDto> get serializer =>
+      _$RecordToiletLogDtoSerializer();
 }
 
-class _$RecordToiletLogDtoSerializer implements PrimitiveSerializer<RecordToiletLogDto> {
+class _$RecordToiletLogDtoSerializer
+    implements PrimitiveSerializer<RecordToiletLogDto> {
   @override
   final Iterable<Type> types = const [RecordToiletLogDto, _$RecordToiletLogDto];
 
@@ -130,7 +134,11 @@ class _$RecordToiletLogDtoSerializer implements PrimitiveSerializer<RecordToilet
     RecordToiletLogDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -146,59 +154,75 @@ class _$RecordToiletLogDtoSerializer implements PrimitiveSerializer<RecordToilet
       final value = serializedList[i + 1];
       switch (key) {
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'log_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.logTime = valueDes;
           break;
         case r'type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.type = valueDes;
           break;
         case r'successful':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.successful = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         case r'log_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.logDate = valueDes;
           break;
         case r'event_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.eventType = valueDes;
           break;
         case r'initiated_by':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.initiatedBy = valueDes;
           break;
         default:
@@ -229,4 +253,3 @@ class _$RecordToiletLogDtoSerializer implements PrimitiveSerializer<RecordToilet
     return result.build();
   }
 }
-

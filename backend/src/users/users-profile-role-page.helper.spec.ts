@@ -124,6 +124,33 @@ const buildPrisma = (options: {
 };
 
 describe('getProfilesWithRolesPage keyset cursor', () => {
+  it('pairs profile and projected-role visibility to the authorizing school', async () => {
+    const profile = profileRow('101', 'School A User');
+    const { prisma, profilesFindMany, profilesCount, rolesFindMany } =
+      buildPrisma({ profiles: [profile], total: 1 });
+
+    await getProfilesWithRolesPage(
+      prisma,
+      'tenant-school-scope',
+      {},
+      { tenantWide: false, organizationIds: ['school-a'] },
+    );
+
+    expect(profilesFindMany.mock.calls[0][0].where).toEqual({
+      tenant_id: 'tenant-school-scope',
+      organization_id: { in: ['school-a'] },
+    });
+    expect(profilesCount.mock.calls[0][0].where).toEqual({
+      tenant_id: 'tenant-school-scope',
+      organization_id: { in: ['school-a'] },
+    });
+    expect(rolesFindMany.mock.calls[0][0].where).toEqual({
+      tenant_id: 'tenant-school-scope',
+      user_id: { in: [profile.id] },
+      organization_id: { in: ['school-a'] },
+    });
+  });
+
   it('advances past the cursor while keeping every query tenant-scoped', async () => {
     const first = profileRow('101', 'Ada Lovelace');
     const second = profileRow('102', 'Grace Hopper');
@@ -134,10 +161,15 @@ describe('getProfilesWithRolesPage keyset cursor', () => {
         total: 42,
       });
 
-    const result = await getProfilesWithRolesPage(prisma, 'tenant-cursor', {
-      cursor,
-      limit: 2,
-    });
+    const result = await getProfilesWithRolesPage(
+      prisma,
+      'tenant-cursor',
+      {
+        cursor,
+        limit: 2,
+      },
+      { tenantWide: true, organizationIds: [] },
+    );
 
     // Backend Prisma runs as service_role and bypasses RLS: the explicit
     // tenant_id in each where clause is the ONLY isolation on this path.
@@ -166,9 +198,12 @@ describe('getProfilesWithRolesPage keyset cursor', () => {
 
   it('trims the search term and omits the OR filter when the term is blank', async () => {
     const padded = buildPrisma({ profiles: [], total: 0 });
-    await getProfilesWithRolesPage(padded.prisma, 'tenant-search', {
-      search: '  Ada  ',
-    });
+    await getProfilesWithRolesPage(
+      padded.prisma,
+      'tenant-search',
+      { search: '  Ada  ' },
+      { tenantWide: true, organizationIds: [] },
+    );
     // An untrimmed term would be sent as `contains: '  Ada  '` and match nothing.
     expect(padded.profilesFindMany.mock.calls[0][0].where).toEqual({
       tenant_id: 'tenant-search',
@@ -179,9 +214,12 @@ describe('getProfilesWithRolesPage keyset cursor', () => {
     });
 
     const blank = buildPrisma({ profiles: [], total: 0 });
-    await getProfilesWithRolesPage(blank.prisma, 'tenant-search', {
-      search: '   ',
-    });
+    await getProfilesWithRolesPage(
+      blank.prisma,
+      'tenant-search',
+      { search: '   ' },
+      { tenantWide: true, organizationIds: [] },
+    );
     expect(blank.profilesFindMany.mock.calls[0][0].where).toEqual({
       tenant_id: 'tenant-search',
     });

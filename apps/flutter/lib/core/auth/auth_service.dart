@@ -44,9 +44,7 @@ class AuthNotifier extends Notifier<AuthState> {
   @override
   AuthState build() {
     final session = currentSession;
-    // Defer until Riverpod has installed the returned state. Starting inline
-    // reads `state` too early and can leave an offline cold start stuck on the
-    // splash screen before cached roles can admit the teacher to attendance.
+    // Defer until Riverpod has installed the returned state.
     Future<void>.microtask(initializeAuth);
     // Expose the already-known user synchronously so GoRouter retains an
     // /attendance cold-start deep link while cached roles are still hydrating.
@@ -61,7 +59,6 @@ class AuthNotifier extends Notifier<AuthState> {
     if (session != null) {
       await hydrateSession(session);
     } else {
-      // A cold-start null session must not leave a prior durable drain scope.
       await _clearTokens();
       state = state.copyWith(status: AuthStatus.unauthenticated);
     }
@@ -86,12 +83,18 @@ class AuthNotifier extends Notifier<AuthState> {
   Future<void> hydrateSession(Session session) async {
     final generation = ++_hydrationGeneration;
     final sameUser = state.user?.id == session.user.id;
+    final previousOrganizationId = sameUser ? state.organizationId : null;
+    final hadLiveAuthority = sameUser &&
+        (state.status == AuthStatus.authenticated ||
+            state.status == AuthStatus.passwordChangeRequired ||
+            state.status == AuthStatus.mfaRequired);
     state = AuthState(
       status: AuthStatus.unknown,
       user: session.user,
       roles: sameUser ? state.roles : const [],
       tenantId: sameUser ? state.tenantId : null,
       tenantTimezone: sameUser ? state.tenantTimezone : null,
+      organizationId: sameUser ? state.organizationId : null,
     );
     try {
       await _storeTokens(session);
@@ -100,6 +103,12 @@ class AuthNotifier extends Notifier<AuthState> {
       if (!identity.isAvailable) {
         _publishIdentityUnavailable(session);
         return;
+      }
+      if (hadLiveAuthority &&
+          previousOrganizationId != identity.organizationId) {
+        // Preserve the owner-fenced outbox but purge stale school read models.
+        await wipeOfflineData(ref);
+        if (generation != _hydrationGeneration) return;
       }
       await writeSyncSessionTenantFence(secureStorage, identity.tenantId);
       if (generation != _hydrationGeneration) return;
@@ -115,6 +124,7 @@ class AuthNotifier extends Notifier<AuthState> {
         roles: identity.roles,
         tenantId: identity.tenantId,
         tenantTimezone: identity.tenantTimezone,
+        organizationId: identity.organizationId,
       );
       ref.invalidate(syncStateProvider);
     } catch (error) {

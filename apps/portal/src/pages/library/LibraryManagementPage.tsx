@@ -22,12 +22,12 @@ import { formatDbDate } from "@/lib/db-calendar-date";
 import { isPastDueDay, tenantToday } from "@/lib/date/tenant-day";
 
 interface LibraryBook { id: string; title: string; author: string; category?: string; total_copies: number; available_copies: number; isbn?: string }
-interface LibraryBorrowing { id: string; book_id: string; borrowed_date: string; due_date: string; returned_date?: string | null; fine_amount?: number }
+interface LibraryBorrowing { id: string; book_id: string; borrowed_date: string; due_date: string; returned_date?: string | null; fine_amount?: string }
 
 export default function LibraryManagementPage() {
   const { data: books, isLoading: booksLoading, error, } = useLibraryBooks();
   const { data: borrowings, isLoading: transLoading } = useLibraryBorrowings();
-  const { locale } = useTenantConfig();
+  const { locale, formatCurrency } = useTenantConfig();
 
   const isLoading = booksLoading || transLoading;
 
@@ -132,7 +132,7 @@ export default function LibraryManagementPage() {
                         <TableCell>{t.borrowed_date ? formatDbDate(t.borrowed_date, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell>{t.due_date ? formatDbDate(t.due_date, "MMM d, yyyy") : "-"}</TableCell>
                         <TableCell>{t.returned_date ? formatDbDate(t.returned_date, "MMM d, yyyy") : "-"}</TableCell>
-                        <TableCell sx={{ textAlign: 'center' }}>{t.fine_amount ? `$${t.fine_amount}` : "-"}</TableCell>
+                        <TableCell sx={{ textAlign: 'center' }}>{t.fine_amount ? formatCurrency(t.fine_amount) : "-"}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

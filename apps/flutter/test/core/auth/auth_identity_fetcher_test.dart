@@ -124,6 +124,19 @@ void main() {
     });
   });
 
+  group('parseOrganizationId', () {
+    test('unwraps and trims the school authority scope from the profile', () {
+      expect(
+        parseOrganizationId({
+          'success': true,
+          'data': {'organization_id': ' school-7 '},
+        }),
+        'school-7',
+      );
+      expect(parseOrganizationId({'organization_id': '  '}), isNull);
+    });
+  });
+
   // ---------------------------------------------------------------------------
   // AuthIdentity model
   // ---------------------------------------------------------------------------
@@ -187,7 +200,11 @@ void main() {
           };
         }
         if (path == '/users/me/profile') {
-          return {'id': 'u-1', 'tenant_id': 'tenant-7'};
+          return {
+            'id': 'u-1',
+            'tenant_id': 'tenant-7',
+            'organization_id': 'school-3',
+          };
         }
         return {'timezone': 'Africa/Nairobi'};
       });
@@ -200,6 +217,7 @@ void main() {
       ]);
       expect(identity.roles, ['admin', 'principal']);
       expect(identity.tenantId, 'tenant-7');
+      expect(identity.organizationId, 'school-3');
       expect(identity.tenantTimezone, 'Africa/Nairobi');
     });
 

@@ -63,7 +63,9 @@ describe('useOnboardingState', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorageMock = {};
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation((key) => localStorageMock[key] || null);
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(
+      (key) => localStorageMock[key] || null
+    );
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation((key, value) => {
       localStorageMock[key] = value;
     });
@@ -79,9 +81,7 @@ describe('useOnboardingState', () => {
 
   describe('initial load - new state', () => {
     it('should create new onboarding state when none exists', async () => {
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       expect(result.current.isLoading).toBe(true);
 
@@ -93,9 +93,7 @@ describe('useOnboardingState', () => {
     });
 
     it('should track onboarding started event', async () => {
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(Analytics.trackOnboardingStarted).toHaveBeenCalledWith(
@@ -127,9 +125,7 @@ describe('useOnboardingState', () => {
       // Use mockResolvedValue (not Once) so re-renders get consistent data
       vi.mocked(analyticsApi.fetchOnboardingState).mockResolvedValue(existing);
 
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.state?.current_step).toBe(2);
@@ -193,19 +189,27 @@ describe('useOnboardingState', () => {
       };
       vi.mocked(analyticsApi.getOnboardingStateViaEdgeFunction).mockResolvedValue(existingState);
 
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(analyticsApi.getOnboardingStateViaEdgeFunction).toHaveBeenCalledWith('u1', 'admin');
 
       // Reset mocks
       vi.mocked(analyticsApi.createOnboardingState).mockResolvedValue({
-        id: 'obs1', user_id: 'u1', tenant_id: 't1', persona: 'admin',
-        current_step: 0, total_steps: 5, completed_steps: [], skipped_steps: [],
-        correlation_id: 'corr1', metadata: {}, started_at: '2024-01-01T00:00:00Z',
-        completed_at: null, last_updated_at: '2024-01-01T00:00:00Z', created_at: '2024-01-01T00:00:00Z',
+        id: 'obs1',
+        user_id: 'u1',
+        tenant_id: 't1',
+        persona: 'admin',
+        current_step: 0,
+        total_steps: 5,
+        completed_steps: [],
+        skipped_steps: [],
+        correlation_id: 'corr1',
+        metadata: {},
+        started_at: '2024-01-01T00:00:00Z',
+        completed_at: null,
+        last_updated_at: '2024-01-01T00:00:00Z',
+        created_at: '2024-01-01T00:00:00Z',
       });
       vi.mocked(analyticsApi.getOnboardingStateViaEdgeFunction).mockResolvedValue(null);
     });
@@ -215,9 +219,7 @@ describe('useOnboardingState', () => {
     it('should handle no user gracefully', async () => {
       vi.mocked(authApi.getCurrentUser).mockResolvedValue(null);
 
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       // State is null because getCurrentUser returned null and the catch block runs
@@ -233,9 +235,7 @@ describe('useOnboardingState', () => {
     it('should stop loading when profile is null', async () => {
       vi.mocked(authApi.fetchUserProfile).mockResolvedValue(null);
 
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       // Should finish loading without creating state
@@ -267,9 +267,7 @@ describe('useOnboardingState', () => {
       // Server also returns the same state
       vi.mocked(analyticsApi.fetchOnboardingState).mockResolvedValue(draft as never);
 
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.state?.current_step).toBe(3);
@@ -302,15 +300,13 @@ describe('useOnboardingState', () => {
         created_at: '2024-01-01T00:00:00Z',
       } as never);
 
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.state?.current_step).toBe(3);
       expect(analyticsApi.updateOnboardingState).toHaveBeenCalledWith(
         'obs-server',
-        expect.objectContaining({ current_step: 3, completed_steps: [0, 1, 2] }),
+        expect.objectContaining({ current_step: 3, completed_steps: [0, 1, 2] })
       );
 
       vi.mocked(analyticsApi.fetchOnboardingState).mockResolvedValue(null);
@@ -336,9 +332,7 @@ describe('useOnboardingState', () => {
       localStorageMock['onboarding_draft_u1_admin'] = JSON.stringify(draft);
       vi.mocked(analyticsApi.fetchOnboardingState).mockRejectedValue(new Error('Network error'));
 
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       // Should finish loading without crashing
@@ -353,9 +347,7 @@ describe('useOnboardingState', () => {
     it('should handle non-duplicate create error gracefully', async () => {
       vi.mocked(analyticsApi.createOnboardingState).mockRejectedValue(new Error('Server error'));
 
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.isLoading).toBe(false);
@@ -366,15 +358,25 @@ describe('useOnboardingState', () => {
       });
       expect(analyticsApi.updateOnboardingState).toHaveBeenCalledWith(
         'temp-local-id',
-        expect.objectContaining({ current_step: 1 }),
+        expect.objectContaining({ current_step: 1 })
       );
 
       // Reset
       vi.mocked(analyticsApi.createOnboardingState).mockResolvedValue({
-        id: 'obs1', user_id: 'u1', tenant_id: 't1', persona: 'admin',
-        current_step: 0, total_steps: 5, completed_steps: [], skipped_steps: [],
-        correlation_id: 'corr1', metadata: {}, started_at: '2024-01-01T00:00:00Z',
-        completed_at: null, last_updated_at: '2024-01-01T00:00:00Z', created_at: '2024-01-01T00:00:00Z',
+        id: 'obs1',
+        user_id: 'u1',
+        tenant_id: 't1',
+        persona: 'admin',
+        current_step: 0,
+        total_steps: 5,
+        completed_steps: [],
+        skipped_steps: [],
+        correlation_id: 'corr1',
+        metadata: {},
+        started_at: '2024-01-01T00:00:00Z',
+        completed_at: null,
+        last_updated_at: '2024-01-01T00:00:00Z',
+        created_at: '2024-01-01T00:00:00Z',
       });
     });
   });
@@ -385,9 +387,7 @@ describe('useOnboardingState', () => {
 
   describe('goToNextStep', () => {
     it('should call trackOnboardingStepCompleted when advancing', async () => {
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       await waitFor(() => expect(result.current.state).not.toBeNull());
@@ -407,9 +407,7 @@ describe('useOnboardingState', () => {
     });
 
     it('should call updateOnboardingState with next step', async () => {
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       await waitFor(() => expect(result.current.state).not.toBeNull());
@@ -429,9 +427,7 @@ describe('useOnboardingState', () => {
 
   describe('skipStep', () => {
     it('should call trackOnboardingStepSkipped when skipping', async () => {
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       await waitFor(() => expect(result.current.state).not.toBeNull());
@@ -450,9 +446,7 @@ describe('useOnboardingState', () => {
     });
 
     it('should call updateOnboardingState with skipped step', async () => {
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       await waitFor(() => expect(result.current.state).not.toBeNull());
@@ -472,9 +466,7 @@ describe('useOnboardingState', () => {
 
   describe('goToPreviousStep', () => {
     it('should not call updateOnboardingState at step 0', async () => {
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       await waitFor(() => expect(result.current.state).not.toBeNull());
@@ -492,9 +484,7 @@ describe('useOnboardingState', () => {
     });
 
     it('should be a callable function that does not throw', async () => {
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       await waitFor(() => expect(result.current.state).not.toBeNull());
@@ -511,9 +501,7 @@ describe('useOnboardingState', () => {
 
   describe('saveMetadata', () => {
     it('should call updateOnboardingState with merged metadata', async () => {
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       await waitFor(() => expect(result.current.state).not.toBeNull());
@@ -536,18 +524,68 @@ describe('useOnboardingState', () => {
   describe('updateState - temp local ID', () => {
     it('should create temp-local-id when create fails with non-duplicate error', async () => {
       // Both fetchOnboardingState returns null (default) and createOnboardingState fails
-      vi.mocked(analyticsApi.createOnboardingState).mockRejectedValueOnce(new Error('Server error'));
+      vi.mocked(analyticsApi.createOnboardingState).mockRejectedValueOnce(
+        new Error('Server error')
+      );
       // Also need to ensure fetchOnboardingState still returns null for this specific test
       vi.mocked(analyticsApi.fetchOnboardingState).mockResolvedValueOnce(null);
 
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       // The state may or may not be temp-local-id depending on the mock sequence.
       // What matters is that the hook finishes loading without throwing.
       expect(result.current.isLoading).toBe(false);
+    });
+  });
+
+  describe('durable acknowledgement lifecycle', () => {
+    it('keeps rejected progress retryable and reports success only after acknowledgement', async () => {
+      const setItemSpy = vi.spyOn(window.localStorage, 'setItem');
+      const existing = {
+        id: 'obs-durable',
+        user_id: 'u1',
+        tenant_id: 't1',
+        persona: 'admin' as const,
+        current_step: 1,
+        total_steps: 5,
+        completed_steps: [0],
+        skipped_steps: [],
+        correlation_id: 'corr-durable',
+        metadata: {},
+        started_at: '2026-08-24T00:00:00Z',
+        completed_at: null,
+        last_updated_at: '2026-08-24T00:00:00Z',
+        created_at: '2026-08-24T00:00:00Z',
+      };
+      vi.mocked(analyticsApi.fetchOnboardingState).mockResolvedValueOnce(existing);
+      vi.mocked(analyticsApi.updateOnboardingState).mockRejectedValueOnce(
+        new Error('write rejected')
+      );
+
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await expect(result.current.goToNextStep()).rejects.toThrow('write rejected');
+      });
+
+      expect(result.current.state?.current_step).toBe(2);
+      expect(result.current.syncStatus).toBe('failed');
+      expect(result.current.syncError?.message).toBe('write rejected');
+      expect(setItemSpy).toHaveBeenCalled();
+      expect(toastMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Progress not synced',
+          variant: 'destructive',
+        })
+      );
+
+      await act(async () => {
+        await result.current.retrySync();
+      });
+      expect(result.current.syncStatus).toBe('synced');
+      expect(analyticsApi.updateOnboardingState).toHaveBeenCalledTimes(2);
     });
   });
 
@@ -557,9 +595,7 @@ describe('useOnboardingState', () => {
 
   describe('return values', () => {
     it('should return all expected properties', async () => {
-      const { result } = renderHook(() =>
-        useOnboardingState({ persona: 'admin', totalSteps: 5 })
-      );
+      const { result } = renderHook(() => useOnboardingState({ persona: 'admin', totalSteps: 5 }));
 
       expect(result.current).toHaveProperty('state');
       expect(result.current).toHaveProperty('isLoading');

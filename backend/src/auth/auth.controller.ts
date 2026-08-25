@@ -6,6 +6,7 @@ import {
   UseGuards,
   Request,
   Logger,
+  ForbiddenException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
@@ -17,7 +18,13 @@ import { AllowWithoutMfa } from './allow-without-mfa.decorator';
 import {
   callerMayEvaluateOthers,
   evaluatePermissionCheck,
+  PERMISSION_ADMIN_ROLES,
 } from './permission-check.policy';
+import {
+  roleRowsAuthorizingCapabilities,
+  scopeCoversOrganization,
+  scopeFromRoleRows,
+} from '../common/organization-scope.helper';
 
 interface AuthenticatedRequest extends Request {
   user: { sub: string; tenant_id?: string };
@@ -54,8 +61,10 @@ export class AuthController {
     const tenantId = req.user.tenant_id || null;
     try {
       // Resolve the caller's own tenant-scoped roles first.
-      const callerRows = await this.prisma.$queryRaw<Array<{ role: string }>>`
-        SELECT role FROM user_roles WHERE user_id = ${callerId}::uuid
+      const callerRows = await this.prisma.$queryRaw<
+        Array<{ role: string; organization_id: string | null }>
+      >`
+        SELECT role, organization_id FROM user_roles WHERE user_id = ${callerId}::uuid
           AND (tenant_id = ${tenantId}::uuid OR tenant_id IS NULL)
       `;
       const callerRoles = callerRows.map((r) => r.role);
@@ -66,10 +75,36 @@ export class AuthController {
           : '';
       let userRoles = callerRoles;
       if (target && tenantId) {
-        const targetRows = await this.prisma.$queryRaw<Array<{ role: string }>>`
-          SELECT role FROM user_roles
+        const evaluatorRows = roleRowsAuthorizingCapabilities(
+          callerRows,
+          PERMISSION_ADMIN_ROLES,
+        );
+        const evaluatorScope = scopeFromRoleRows(evaluatorRows);
+        const targetRows = await this.prisma.$queryRaw<
+          Array<{ role: string; organization_id: string | null }>
+        >`
+          SELECT role, organization_id FROM user_roles
           WHERE user_id = ${target}::uuid AND tenant_id = ${tenantId}::uuid
         `;
+        if (
+          targetRows.length === 0 ||
+          targetRows.some(
+            (row) =>
+              !scopeCoversOrganization(evaluatorScope, row.organization_id),
+          )
+        ) {
+          throw new ForbiddenException(
+            'Cannot inspect permissions outside your school scope',
+          );
+        }
+        const targetOrganizations = new Set(
+          targetRows.map((row) => row.organization_id ?? null),
+        );
+        if (!evaluatorScope.tenantWide && targetOrganizations.size !== 1) {
+          throw new ForbiddenException(
+            'Cannot inspect an ambiguous multi-school identity',
+          );
+        }
         userRoles = targetRows.map((r) => r.role);
       }
       const allowed = evaluatePermissionCheck(userRoles, {

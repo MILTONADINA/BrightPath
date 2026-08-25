@@ -9,9 +9,11 @@ import { computeGradeStatus } from './teacher-grade-status.helper';
 import { assertNoVerifiedGradeInBatch } from '../grades/grades-verified-lock.helper';
 import { assertAssessmentsAcceptGradeWrites } from '../grades/grades-assessment-write-lock.helper';
 import {
-  loadAssessmentRosterPage,
-  AssessmentRosterPageQuery,
-} from './teacher-assessment-roster.helper';
+  assertSectionsWithinGradeScope,
+  gradeSectionScope,
+  loadAuthorizedAssessmentRosterPage,
+} from './teacher-grade-section-scope';
+import { AssessmentRosterPageQuery } from './teacher-assessment-roster.helper';
 // prettier-ignore
 import { assertClassSubjectAccess, assertGradeStudentsInTenant, assertMarksWithinMax, buildGradeUpserts, CLASS_GRADES_INCLUDE, resolveEnrolledSections } from './teacher-grade-refs.guard';
 
@@ -77,26 +79,16 @@ export class TeacherGradesService {
       throw new NotFoundException('Assessment missing required fields');
     }
 
-    // Object-level auth (R88 parity): gate a plain teacher to a (class, subject)
-    // they teach — cross-class roster IDOR. assessment.class_section_id is a
-    // classes.id, so authz resolves via class_subjects under that class.
-    await assertClassSubjectAccess(
+    return loadAuthorizedAssessmentRosterPage(
       this.prisma,
       this.ownership,
-      assessment.class_section_id,
-      assessment.subject_id ?? '',
-      tenantId,
-      caller?.userId,
-      caller?.roles,
-    );
-
-    return loadAssessmentRosterPage(
-      this.prisma,
       {
         assessmentId,
         tenantId,
         classId: assessment.class_section_id,
+        subjectId: assessment.subject_id ?? '',
         termId: assessment.term_id,
+        caller,
       },
       query,
     );
@@ -149,6 +141,15 @@ export class TeacherGradesService {
       },
       tenantId,
     );
+    const classSectionIds = await gradeSectionScope(
+      this.prisma,
+      classId,
+      subjectId,
+      tenantId,
+      enteredBy,
+      roles,
+    );
+    assertSectionsWithinGradeScope(sectionByStudent.values(), classSectionIds);
     // Grade-immutability: verified-lock check INSIDE a Serializable tx so a
     // concurrent publish aborts+retries, never silently overwrites (atomic).
     await this.prisma.$transaction(

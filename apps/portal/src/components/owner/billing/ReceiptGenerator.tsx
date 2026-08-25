@@ -11,7 +11,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { Payment, BillingInvoice, PaymentWithInvoice } from "@/types/common";
 import { Box } from "@mui/material";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { formatSubscriptionMoney } from "@/lib/subscription-currency";
 
 // Emailing a receipt requires a server-resolved recipient address. This

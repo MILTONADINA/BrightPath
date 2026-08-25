@@ -32,7 +32,7 @@ Deno.test("the MTN revalidation compares the reserved balance and re-reads the t
   const revalidateAt = src.indexOf("revalidateReservedOutstanding({");
   const block = src.slice(revalidateAt, revalidateAt + 900);
   assert(
-    block.includes("expectedOutstanding: amount"),
+    block.includes("expectedOutstanding: outstandingAmount"),
     "the reserved outstanding balance must be the compared expectation",
   );
   assert(

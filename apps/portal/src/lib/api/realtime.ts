@@ -4,7 +4,7 @@
  * Handles Supabase realtime subscriptions.
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { RealtimeChannel } from "@supabase/supabase-js";
 
 /**

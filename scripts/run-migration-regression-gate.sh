@@ -3,13 +3,40 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=4
-readonly MINIMUM_MIGRATION_TESTS=25
+readonly MINIMUM_MIGRATION_FILES=31
+readonly MINIMUM_MIGRATION_TESTS=90
 readonly REQUIRED_MIGRATION_FILES=(
+  supabase/migrations/tests/r100_atomic_stripe_financial_lifecycle.test.mjs
+  supabase/migrations/tests/r101_assessment_grade_max_marks.test.mjs
+  supabase/migrations/tests/r101_atomic_stripe_subscription_lifecycle.test.mjs
+  supabase/migrations/tests/r101_subscription_collection_reservation.test.mjs
+  supabase/migrations/tests/r122_exam_and_reminder_claim_uniqueness.test.mjs
+  supabase/migrations/tests/r122_hostel_attendance_natural_key.test.mjs
+  supabase/migrations/tests/r122_org_scope_and_grade_release_claims.test.mjs
+  supabase/migrations/tests/r122_parental_consent_natural_key.test.mjs
+  supabase/migrations/tests/r122_postgrest_privilege_boundaries.test.mjs
+  supabase/migrations/tests/r124_announcement_org_scope.test.mjs
+  supabase/migrations/tests/r124_currency_canonicalization.test.mjs
+  supabase/migrations/tests/r124_drop_unsafe_imported_staff_rpc.test.mjs
+  supabase/migrations/tests/r124_live_fee_identity.test.mjs
+  supabase/migrations/tests/r124_lms_assignment_contract.test.mjs
+  supabase/migrations/tests/r124_primary_bank_account.test.mjs
+  supabase/migrations/tests/r124_receipt_verification_statuses.test.mjs
+  supabase/migrations/tests/r124_retired_test_role_grant.test.mjs
+  supabase/migrations/tests/r124_usage_counter_periods.test.mjs
   supabase/migrations/tests/r93_migrations.test.mjs
   supabase/migrations/tests/r99_late_fee_overcredit.test.mjs
-  supabase/migrations/tests/r100_atomic_stripe_financial_lifecycle.test.mjs
-  supabase/migrations/tests/r101_subscription_collection_reservation.test.mjs
+  supabase/migrations/tests/w003_contract_override_actor.test.mjs
+  supabase/migrations/tests/w003_department_postgrest_boundary.test.mjs
+  supabase/migrations/tests/w003_file_path_claims.test.mjs
+  supabase/migrations/tests/w003_session_reauth_proofs.test.mjs
+  supabase/migrations/tests/w003_user_session_uniqueness.test.mjs
+  supabase/migrations/tests/w006_delete_integrity.test.mjs
+  supabase/migrations/tests/w006_mess_bill_invariants.test.mjs
+  supabase/migrations/tests/w006_student_import_invariants.test.mjs
+  supabase/migrations/tests/w011_bed_allocation_invariants.test.mjs
+  supabase/migrations/tests/w011_medical_envelopes.test.mjs
+  supabase/migrations/tests/w012_signup_slug_allocation.test.mjs
 )
 
 shopt -s nullglob

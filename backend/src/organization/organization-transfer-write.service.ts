@@ -9,6 +9,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { decidePrincipalTransfer } from './principal-transfer-transition.helper';
+import { authorizeOrganizationTransferReview } from './organization-transfer-authorization.helper';
 
 const APPLIED_TRANSFER_SELECT = {
   id: true,
@@ -53,24 +54,43 @@ export class OrganizationTransferWriteService {
   /**
    * Cancel a still-pending transfer request in the caller's tenant.
    */
-  async cancelTransferRequest(requestId: string, tenantId: string) {
+  async cancelTransferRequest(
+    requestId: string,
+    tenantId: string,
+    reviewerId: string,
+  ) {
     const request = await this.loadOwnRequest(requestId, tenantId);
     if (request.status !== 'pending') {
       throw new BadRequestException(
         'Only pending transfer requests can be cancelled',
       );
     }
+    await authorizeOrganizationTransferReview(
+      this.prisma,
+      tenantId,
+      reviewerId,
+      request.from_principal_id,
+    );
     // TOCTOU: the pending check above is advisory. Atomic compare-and-set keyed
     // on the source state — a concurrent decide/cancel makes count===0 -> 409.
     const claim = await this.prisma.principal_transfer_requests.updateMany({
-      where: { id: requestId, tenant_id: tenantId, status: 'pending' },
+      where: {
+        id: requestId,
+        tenant_id: tenantId,
+        from_principal_id: request.from_principal_id,
+        status: 'pending',
+      },
       data: { status: 'cancelled', updated_at: new Date() },
     });
     if (claim.count === 0) {
       throw new ConflictException('Transfer request is no longer pending');
     }
     return this.prisma.principal_transfer_requests.findFirst({
-      where: { id: requestId, tenant_id: tenantId },
+      where: {
+        id: requestId,
+        tenant_id: tenantId,
+        from_principal_id: request.from_principal_id,
+      },
       select: APPLIED_TRANSFER_SELECT,
     });
   }
@@ -92,6 +112,13 @@ export class OrganizationTransferWriteService {
       );
     }
 
+    const authorizedAssignment = await authorizeOrganizationTransferReview(
+      this.prisma,
+      tenantId,
+      reviewerId,
+      request.from_principal_id,
+    );
+
     let status: 'approved' | 'scheduled' | 'rejected';
     try {
       status = await decidePrincipalTransfer(
@@ -99,6 +126,7 @@ export class OrganizationTransferWriteService {
         { ...request, tenant_id: tenantId },
         reviewerId,
         approved,
+        authorizedAssignment,
       );
     } catch (error) {
       if (

@@ -3,6 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { sameCurrencyWhere } from './reconciliation-currency';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
 
 export interface InvoiceStats {
   /**
@@ -86,6 +88,7 @@ export async function computeInvoiceStats(
   prisma: PrismaService,
   tenantId: string,
   scope: InvoiceStatsScope = {},
+  actorScope?: ActorOrganizationScope,
 ): Promise<InvoiceStats> {
   const currency = await resolveTenantCurrency(prisma, tenantId);
   const currencyWhere = sameCurrencyWhere(currency);
@@ -98,7 +101,11 @@ export async function computeInvoiceStats(
       : {}),
   };
   const reportWhere: Prisma.invoicesWhereInput = {
-    ...(scope.organizationId ? { organization_id: scope.organizationId } : {}),
+    ...invoiceOrganizationWhere(
+      scope.organizationId
+        ? { tenantWide: false, organizationIds: [scope.organizationId] }
+        : actorScope,
+    ),
     ...(Object.keys(issueDate).length ? { issue_date: issueDate } : {}),
   };
 

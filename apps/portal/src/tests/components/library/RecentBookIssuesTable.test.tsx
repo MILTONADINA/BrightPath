@@ -171,7 +171,7 @@ describe('RecentBookIssuesTable', () => {
     expect(screen.getByTestId('badge').getAttribute('data-variant')).toBe('destructive');
   });
 
-  it('renders Unknown for missing student name', () => {
+  it('renders an explicit unavailable marker for missing borrower identity', () => {
     const noNameTx = [
       {
         id: 'tx3',
@@ -183,7 +183,8 @@ describe('RecentBookIssuesTable', () => {
       },
     ];
     wrap(<RecentBookIssuesTable today="2025-02-01" transactions={noNameTx} />);
-    expect(screen.getByText('Unknown')).toBeDefined();
+    expect(screen.getByText('Identity unavailable')).toBeDefined();
+    expect(screen.getByText('—')).toBeDefined();
   });
 
   it('uses overdue status for issued and past due date', () => {

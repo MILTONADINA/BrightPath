@@ -18,6 +18,7 @@ import { tenantToday } from "@/lib/date/tenant-day";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
+import { formatDbDate } from "@/lib/db-calendar-date";
 
 type VisitStatus = 'observation' | 'discharged' | 'admitted' | 'referred';
 
@@ -117,12 +118,12 @@ export default function ClinicVisits() {
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <PageHeader
                 title="Clinic Visits Log"
-                description="Track daily student visits and treatments"
+                description="Track student visits and treatments over time"
             />
 
             <Card>
                 <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <CardTitle>Daily Log</CardTitle>
+                    <CardTitle>Visit History</CardTitle>
                     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                         <DialogTrigger asChild>
                             <Button>
@@ -197,6 +198,7 @@ export default function ClinicVisits() {
                     <Table>
                         <TableHeader>
                             <TableRow>
+                                <TableHead>Date</TableHead>
                                 <TableHead>Time</TableHead>
                                 <TableHead>Student</TableHead>
                                 <TableHead>Complaint</TableHead>
@@ -212,13 +214,14 @@ export default function ClinicVisits() {
                                 rendered nothing at all. */}
                             {(filteredVisits?.length ?? 0) === 0 ? (
                                 <TableRow>
-                                    <TableCell colSpan={5} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No visits recorded</TableCell>
+                                    <TableCell colSpan={6} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>No visits recorded</TableCell>
                                 </TableRow>
                             ) : (
                                 filteredVisits?.map(visit => {
                                     const student = students?.find(s => s.id === visit.student_id);
                                     return (
                                         <TableRow key={visit.id}>
+                                            <TableCell>{formatDbDate(visit.visit_date, "MMM d, yyyy")}</TableCell>
                                             <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>
                                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                                                     <AccessTimeIcon sx={{ height: 12, width: 12 }} />

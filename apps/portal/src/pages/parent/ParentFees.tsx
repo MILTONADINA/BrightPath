@@ -28,6 +28,7 @@ import { FeesSummaryStats } from "./FeesSummaryStats";
 import { FeesPaymentDialogs, type InvoiceWithDetails } from "./FeesPaymentDialogs";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
+import { compareExactMoney, subtractExactMoney, sumExactMoney } from '@/lib/exact-money';
 
 export default function ParentFees() {
   const { profile } = useAuth();
@@ -51,7 +52,7 @@ export default function ParentFees() {
     ...inv,
     total_amount: inv.total_amount,
     paid_amount: inv.paid_amount,
-    balance: Number(inv.total_amount) - Number(inv.paid_amount || 0),
+    balance: subtractExactMoney(inv.total_amount, inv.paid_amount) ?? '0.00',
     currency: inv.currency,
     status: inv.status,
     student_id: inv.student_id,
@@ -68,8 +69,8 @@ export default function ParentFees() {
   }, [children, selectedChildId]);
 
   const isLoading = childrenLoading || invoicesLoading;
-  const totalOutstanding = invoices?.reduce((sum, inv) => sum + inv.balance, 0) || 0;
-  const totalPaid = invoices?.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0) || 0;
+  const totalOutstanding = sumExactMoney(invoices.map((invoice) => invoice.balance), 'outstanding balance');
+  const totalPaid = sumExactMoney(invoices.map((invoice) => invoice.paid_amount), 'paid amount');
   // INV-CONTRACT-004 + INV-MONEY-003: /users/me/profile has no currency, and
   // invoice currency is per row; a mixed ledger must never acquire one label.
   const aggregateCurrency = resolveFeeAggregateCurrency(invoices);
@@ -103,9 +104,10 @@ export default function ParentFees() {
 
   const handleDownloadReceipt = async (invoiceId: string) => {
     try {
-      const payments = await studentPortalService.getPaymentReceipts(invoiceId);
+      if (!selectedChildId) throw new Error('Select a child first');
+      const payments = await studentPortalService.getPaymentReceipts(selectedChildId, invoiceId);
       if (payments && payments.length > 0) {
-        await generateReceiptPDF.mutateAsync({ paymentId: payments[0].id });
+        await generateReceiptPDF.mutateAsync({ paymentId: payments[0].id, studentId: selectedChildId });
       } else {
         toast.error("No receipt available for this invoice");
       }
@@ -203,7 +205,7 @@ export default function ParentFees() {
                         </Box>
                       </Box>
                       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                        {invoice.balance > 0 && (
+                        {compareExactMoney(invoice.balance, '0.00') === 1 && (
                           <Button onClick={() => handlePayNow(invoice)} sx={{ minHeight: '44px' }} size="lg">
                             <CreditCardIcon sx={{ mr: 1, height: 16, width: 16 }} />Pay Now
                           </Button>

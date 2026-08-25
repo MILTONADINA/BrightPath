@@ -2,6 +2,7 @@ import {
   assertCallerLinkedToInvoiceStudent,
   isValidChargeAmount,
   resolveChargeContext,
+  resolveMpesaPaymentStatus,
 } from './finance-gateway-invoice.helper';
 import {
   exactStripeChargeAmount,
@@ -217,6 +218,42 @@ describe('finance-gateway-invoice.helper', () => {
           where: { tenant_id: 'tenant-1', user_id: 'parent-1' },
         }),
       );
+    });
+  });
+
+  describe('resolveMpesaPaymentStatus legacy organization provenance', () => {
+    it('authorizes an organization-scoped staff row through the linked invoice', async () => {
+      const prisma = {
+        payments: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'payment-1',
+            status: 'pending',
+            receipt_number: 'receipt-1',
+            metadata: null,
+            student_id: 'student-1',
+            organization_id: null,
+            invoices: { organization_id: 'school-1' },
+          }),
+        },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { role: 'finance', organization_id: 'school-1' },
+            ]),
+        },
+      } as unknown as PrismaService;
+
+      const result = await resolveMpesaPaymentStatus(
+        prisma,
+        'finance-1',
+        'tenant-1',
+        'checkout-1',
+        ['finance'],
+      );
+
+      expect(result).toMatchObject({ id: 'payment-1', status: 'pending' });
+      expect(result).not.toHaveProperty('invoices');
     });
   });
 });

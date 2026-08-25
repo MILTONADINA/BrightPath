@@ -56,7 +56,7 @@ const mockPayments: Array<Payment & { currency: string }> = [
   {
     id: 'pay1',
     invoice_id: 'inv1',
-    amount: 10000,
+    amount: '10000.00',
     currency: 'ZAR',
     payment_method: 'mpesa',
     method: 'mpesa',
@@ -71,7 +71,7 @@ const mockPayments: Array<Payment & { currency: string }> = [
   {
     id: 'pay2',
     invoice_id: 'inv2',
-    amount: 5000,
+    amount: '5000.00',
     currency: 'ZAR',
     payment_method: 'bank_transfer',
     method: 'bank_transfer',

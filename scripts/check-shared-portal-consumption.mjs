@@ -13,12 +13,38 @@ async function readJson(path) {
 export async function sharedPortalConsumptionFailures(repoRoot = scriptRoot) {
   const portalRoot = resolve(repoRoot, 'apps/portal');
   const sharedRoot = resolve(repoRoot, 'packages/shared');
-  const [portalManifest, sharedManifest, apiClient, roleBridge] =
+  const [
+    portalManifest,
+    sharedManifest,
+    apiClient,
+    roleBridge,
+    authUtils,
+    featurePermissions,
+    roleDefinitions,
+    sharedRoles,
+    ...capabilityTables
+  ] =
     await Promise.all([
       readJson(resolve(portalRoot, 'package.json')),
       readJson(resolve(sharedRoot, 'package.json')),
       readFile(resolve(portalRoot, 'src/lib/api/backend-api-client.ts'), 'utf8'),
       readFile(resolve(portalRoot, 'src/lib/rbac-constants.ts'), 'utf8'),
+      readFile(resolve(portalRoot, 'src/contexts/auth-utils.ts'), 'utf8'),
+      readFile(resolve(portalRoot, 'src/lib/rbac.tsx'), 'utf8'),
+      readFile(resolve(portalRoot, 'src/lib/rbac/roles.ts'), 'utf8'),
+      readFile(resolve(sharedRoot, 'src/roles/constants.ts'), 'utf8'),
+      ...[
+        'roles-admin.ts',
+        'roles-academic.ts',
+        'roles-extended.ts',
+        'roles-support.ts',
+        'roles-tertiary.ts',
+      ].map((file) =>
+        readFile(
+          resolve(portalRoot, 'src/hooks/useCapabilities', file),
+          'utf8',
+        ),
+      ),
     ]);
 
   const failures = [];
@@ -55,6 +81,57 @@ export async function sharedPortalConsumptionFailures(repoRoot = scriptRoot) {
   if (!importsSharedRoles || redeclaresRoles) {
     failures.push(
       'portal rbac-constants must re-export shared roles without local role tables',
+    );
+  }
+
+  if (
+    !/\bnormalizeRole\b/.test(authUtils) ||
+    /\b(?:const|let|var)\s+ROLE_ALIASES\b/.test(authUtils)
+  ) {
+    failures.push(
+      'portal auth role normalization must consume the shared ROLE_ALIASES contract',
+    );
+  }
+
+  if (
+    !/import\s*\{[^}]*PERMISSIONS[^}]*\}\s*from\s*['"]@\/lib\/rbac-constants['"]/.test(
+      featurePermissions,
+    ) ||
+    /export\s+const\s+FEATURE_PERMISSIONS\s*=\s*\{/.test(featurePermissions)
+  ) {
+    failures.push(
+      'portal FeatureGate permissions must be derived from shared PERMISSIONS',
+    );
+  }
+
+  if (
+    !/import\s*\{[^}]*APP_ROLES[^}]*\}\s*from\s*['"]@brightpath\/shared\/roles['"]/.test(
+      roleDefinitions,
+    ) ||
+    !/export\s+const\s+ROLES\s*=\s*APP_ROLES\s*;/.test(roleDefinitions)
+  ) {
+    failures.push('portal Role identity must be the shared APP_ROLES object');
+  }
+
+  const canonicalRoles = new Set(
+    [...sharedRoles.matchAll(/^\s{2}[A-Z][A-Z0-9_]*:\s*['"]([a-z0-9_]+)['"]/gm)]
+      .map((match) => match[1]),
+  );
+  const capabilityRoles = capabilityTables.flatMap((source) =>
+    [...source.matchAll(/^\s{2}([a-z][a-z0-9_]*):\s*\{/gm)].map(
+      (match) => match[1],
+    ),
+  );
+  const nonCanonicalCapabilities = [
+    ...new Set(capabilityRoles.filter((role) => !canonicalRoles.has(role))),
+  ].sort();
+  if (canonicalRoles.size < 60 || capabilityRoles.length < 50) {
+    failures.push(
+      'portal capability-role parity scan was vacuous or could not resolve shared roles',
+    );
+  } else if (nonCanonicalCapabilities.length > 0) {
+    failures.push(
+      `portal capability tables contain roles absent from shared APP_ROLES: ${nonCanonicalCapabilities.join(', ')}`,
     );
   }
 

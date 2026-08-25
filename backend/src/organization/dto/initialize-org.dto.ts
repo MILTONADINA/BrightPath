@@ -12,6 +12,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
 
 export enum SetupType {
   STANDALONE = 'standalone',
@@ -39,8 +40,7 @@ export class InitializeOrgDto {
   countryPresetId!: string;
 
   @ApiProperty({ description: 'Currency code (e.g. KES, USD)' })
-  @IsString()
-  @MaxLength(3)
+  @IsCanonicalCurrencyCode()
   currency!: string;
 
   @ApiProperty({ description: 'Timezone identifier (e.g. Africa/Nairobi)' })

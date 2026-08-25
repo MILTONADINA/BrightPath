@@ -19,7 +19,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getUser: vi.fn().mockResolvedValue({
@@ -42,11 +42,16 @@ import {
   logStaffRoleChange,
   logPlanChange,
 } from '@/lib/audit/auditLogger';
+import { supabase } from '@/lib/auth/supabase-client';
+import { prodConsole } from '@/lib/production-logger';
 
 describe('auditLogger', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockPost.mockResolvedValue({ data: {} });
+    vi.mocked(supabase.auth.getUser).mockResolvedValue({
+      data: { user: { id: 'auth-user-1' } }, error: null,
+    } as never);
   });
 
   // ---------- logAuditEvent ----------
@@ -101,6 +106,24 @@ describe('auditLogger', () => {
         expect.objectContaining({
           user_id: 'auth-user-1',
         })
+      );
+    });
+
+    it('keeps audit delivery best-effort when the auth lookup resolves an error', async () => {
+      const authError = new Error('auth unavailable');
+      vi.mocked(supabase.auth.getUser).mockResolvedValueOnce({
+        data: { user: null }, error: authError,
+      } as never);
+
+      await expect(logAuditEvent({ action: 'auth_lookup_failed' })).resolves.toBeUndefined();
+
+      expect(mockPost).toHaveBeenCalledWith('/security/events', expect.objectContaining({
+        event_type: 'auth_lookup_failed',
+        user_id: undefined,
+      }));
+      expect(prodConsole.warn).toHaveBeenCalledWith(
+        'Audit user lookup failed; persisting without a client user id:',
+        authError,
       );
     });
 

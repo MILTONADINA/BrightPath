@@ -246,12 +246,17 @@ describe('Platform API', () => {
 
   describe('fetchSupportTickets', () => {
     it('should get tickets with status filter', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'tk1' }] });
-      const res = await fetchSupportTickets('open');
+      const page = {
+        data: [{ id: 'tk1' }],
+        meta: { total: 1, limit: 50, hasMore: false, nextCursor: null },
+        aggregates: { total: 1, open: 1, inProgress: 0, resolved: 0 },
+      };
+      mockGet.mockResolvedValue({ data: page });
+      const res = await fetchSupportTickets({ status: 'open' });
       expect(mockGet).toHaveBeenCalledWith('/platform/support-tickets', {
         params: { status: 'open' },
       });
-      expect(res).toEqual([{ id: 'tk1' }]);
+      expect(res).toEqual(page);
     });
   });
 
@@ -467,10 +472,11 @@ describe('Platform API', () => {
   });
 
   describe('saveApiKeys', () => {
-    it('should save API keys', async () => {
-      mockPut.mockResolvedValue({ data: undefined });
-      await saveApiKeys([]);
-      expect(mockPut).toHaveBeenCalledWith('/platform/api-keys', { keys: [] });
+    it('fails closed while API keys cannot authenticate server requests', async () => {
+      await expect(saveApiKeys([])).rejects.toThrow(
+        'Platform API-key changes are unavailable until server-side credential authentication is implemented',
+      );
+      expect(mockPut).not.toHaveBeenCalled();
     });
   });
 
@@ -484,12 +490,10 @@ describe('Platform API', () => {
   });
 
   describe('saveChangelogEntries', () => {
-    it('should be a no-op (no backend changelog write route exists)', async () => {
-      // The backend has no changelog table and no write endpoint; GET
-      // /platform/changelog intentionally returns []. saveChangelogEntries is a
-      // documented no-op until a changelog write route exists, so it must NOT
-      // issue any HTTP call.
-      await saveChangelogEntries([]);
+    it('fails explicitly when no durable changelog write route exists', async () => {
+      await expect(saveChangelogEntries([])).rejects.toThrow(
+        'Changelog publishing is unavailable until durable CRUD endpoints are implemented',
+      );
       expect(mockPut).not.toHaveBeenCalled();
       expect(mockPost).not.toHaveBeenCalled();
       expect(mockPatch).not.toHaveBeenCalled();
@@ -996,8 +1000,8 @@ describe('Platform API', () => {
           tier_name: 'starter',
           display_name: 'Starter',
           description: 'Entry tier',
-          monthly_price: 10,
-          annual_price: 100,
+          monthly_price: '10.00',
+          annual_price: '100.00',
           trial_days: 0,
           is_active: true,
           sort_order: 0,

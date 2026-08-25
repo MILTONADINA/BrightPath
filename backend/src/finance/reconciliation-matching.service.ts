@@ -9,6 +9,8 @@ import { Prisma } from '@prisma/client';
 import { DEFAULT_CURRENCY } from './currency-default';
 import { fetchReconciliationHistory } from './reconciliation-history-query.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
 export interface ReconciliationResult {
   payment_id: string;
   matched_invoices: string[];
@@ -33,6 +35,7 @@ export class ReconciliationMatchingService {
       tenant_id: string;
       currency?: string | null;
     },
+    actorScope?: ActorOrganizationScope,
   ): Promise<InvoiceCandidate[]> {
     if (!payment.student_id) return [];
     const where = {
@@ -41,19 +44,17 @@ export class ReconciliationMatchingService {
       tenant_id: payment.tenant_id,
       deleted_at: null,
       ...sameCurrencyWhere(payment.currency),
+      ...invoiceOrganizationWhere(actorScope),
     };
     const candidates: InvoiceCandidate[] = [];
     let cursor: string | undefined;
     for (;;) {
       const page = await tx.invoices.findMany({
         where,
-        // Stable tie-breaker: invoices sharing a due day must not be skipped.
         orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
         take: 500,
         ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
-      // INV-TRUTH-006 / INV-VERIFY-013: multi-invoice matching retains every
-      // candidate, so bounded query pages still require a fixed total ceiling.
       assertMaterializationWithinLimit(
         candidates.length,
         page.length,
@@ -63,7 +64,6 @@ export class ReconciliationMatchingService {
       if (page.length < 500) break;
       cursor = page[page.length - 1].id;
     }
-    // Matching sums the full set; a first-page cap creates false overpayments.
     return candidates;
   }
   async tryMultipleInvoiceMatch(
@@ -74,7 +74,6 @@ export class ReconciliationMatchingService {
   ): Promise<ReconciliationResult | null> {
     let remaining = new Prisma.Decimal(payment.amount);
     const toMatch: { invoiceId: string; amount: string }[] = [];
-
     for (const invoice of candidates) {
       if (remaining.lessThanOrEqualTo(0)) break;
       if (
@@ -83,7 +82,6 @@ export class ReconciliationMatchingService {
       ) {
         continue;
       }
-      // Allocate against remaining balance, not total, to avoid over-credit (R13-02).
       const balance = invoiceRemainingBalance(invoice);
       if (balance.lessThanOrEqualTo(0)) continue;
       const amount = Prisma.Decimal.min(remaining, balance);
@@ -92,8 +90,6 @@ export class ReconciliationMatchingService {
     }
 
     if (!remaining.equals(0)) return null;
-
-    // Credit each matched invoice (R4-09); report only those actually credited.
     const matchedInvoices = await applyPaymentAcrossInvoices(
       tx,
       payment.id,
@@ -157,7 +153,6 @@ export class ReconciliationMatchingService {
     }
     return null;
   }
-
   async applyPaymentToInvoice(
     paymentId: string,
     invoiceId: string,
@@ -168,6 +163,7 @@ export class ReconciliationMatchingService {
       amount: Prisma.Decimal.Value;
       currency: string | null;
     },
+    actorScope?: ActorOrganizationScope,
   ): Promise<boolean> {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
 
@@ -177,6 +173,7 @@ export class ReconciliationMatchingService {
         invoiceId,
         amount,
         tenantId,
+        actorScope,
         ...(expectedPayment
           ? {
               expectedPaymentAmount: expectedPayment.amount,
@@ -185,15 +182,17 @@ export class ReconciliationMatchingService {
           : {}),
       });
 
-    // Join the engine's tx when present for atomic multi-invoice reconciliation.
-    // Returns whether the payment was actually applied (false = already claimed).
     if (externalTx) {
       return run(externalTx);
     }
     return this.prisma.$transaction(run);
   }
 
-  async getHistory(tenantId: string, limit: number) {
-    return fetchReconciliationHistory(this.prisma, tenantId, limit);
+  async getHistory(
+    tenantId: string,
+    limit: number,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return fetchReconciliationHistory(this.prisma, tenantId, limit, actorScope);
   }
 }

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:uuid/uuid.dart';
 
 import 'sync_queue.dart';
 import 'sync_rate_limit_bucket.dart';
@@ -52,8 +53,37 @@ Future<bool> handleSyncDioFailure(
     );
     return true;
   }
+  if (status == 400 && _errorCode(error) == 'SYNC.ROUND_TIME_AHEAD') {
+    final corrected = _correctedRoundTime(error);
+    if (corrected != null) {
+      await queue.patchData(op.id, {'round_time': corrected});
+      await queue.touchAttempt(op.id, 'device clock corrected by server');
+      return false;
+    }
+  }
   if (status == 409 && _isPendingIdempotencyReservation(error)) {
     await queue.touchAttempt(op.id, 'idempotency reservation still pending');
+    return false;
+  }
+  if (status == 409 && _isIndeterminateIdempotencyOutcome(error)) {
+    if (op.indeterminateReconciliation) {
+      // Even the one safe fresh-key domain reconciliation lost its outcome.
+      // Never reuse that poisoned key or silently loop; retain for review.
+      await queue.markFailed(
+        op.id,
+        'Outcome remains indeterminate after domain reconciliation',
+        permanent: true,
+      );
+      return false;
+    }
+    // The domain mutations carried by this queue use a stable entity UUID (or,
+    // for uploads, a stable storage path) and their handlers are idempotent on
+    // that identity. Rotate only the request key; the next attempt therefore
+    // returns the committed effect or applies the still-missing effect.
+    await queue.beginIndeterminateReconciliation(
+      op.id,
+      const Uuid().v4(),
+    );
     return false;
   }
   if (status == 409) {
@@ -111,6 +141,20 @@ String? _errorCode(DioException error) {
   return data['code'] is String ? data['code'] as String : null;
 }
 
+String? _correctedRoundTime(DioException error) {
+  final data = error.response?.data;
+  if (data is! Map) return null;
+  final nested = data['error'];
+  final value = nested is Map
+      ? (nested['corrected_round_time'] ??
+          (nested['details'] is Map
+              ? nested['details']['corrected_round_time']
+              : null))
+      : data['corrected_round_time'];
+  if (value is! String || DateTime.tryParse(value) == null) return null;
+  return DateTime.parse(value).toUtc().toIso8601String();
+}
+
 bool _isPendingIdempotencyReservation(DioException error) {
   if (_errorCode(error) != 'CONFLICT') return false;
   final data = error.response?.data;
@@ -122,4 +166,17 @@ bool _isPendingIdempotencyReservation(DioException error) {
   return message.contains('idempotency key') &&
       (message.contains('already being processed') ||
           message.contains('already in progress'));
+}
+
+bool _isIndeterminateIdempotencyOutcome(DioException error) {
+  final code = _errorCode(error);
+  if (code == 'IDEMPOTENCY_OUTCOME_INDETERMINATE') return true;
+  if (code != 'CONFLICT') return false;
+  final data = error.response?.data;
+  if (data is! Map) return false;
+  final nested = data['error'];
+  final rawMessage = nested is Map ? nested['message'] : data['message'];
+  final message = rawMessage?.toString().toLowerCase() ?? '';
+  return message.contains('idempotency') &&
+      message.contains('did not record an outcome');
 }

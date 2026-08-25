@@ -18,6 +18,8 @@ import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
+import Pagination from "@mui/material/Pagination";
+import TextField from "@mui/material/TextField";
 
 // Type definitions
 interface InventoryItem {
@@ -42,6 +44,8 @@ export default function InventoryManagement() {
   const { profile } = useAuth();
   const queryClient = useQueryClient();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
   const [newItem, setNewItem] = useState({
     item_name: "",
     category: "",
@@ -54,14 +58,15 @@ export default function InventoryManagement() {
     unit_price: "",
   });
 
-  const { data: items, isLoading, error, refetch } = useQuery({
-    queryKey: ["inventory-items", profile?.tenant_id],
+  const { data: inventoryPage, isLoading, error, refetch } = useQuery({
+    queryKey: ["inventory-items", profile?.tenant_id, page, search],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant context");
-      return fetchInventoryItems(profile.tenant_id);
+      return fetchInventoryItems({ page, limit: 50, search });
     },
     enabled: !!profile?.tenant_id,
   });
+  const items = inventoryPage?.data;
 
   const addItemMutation = useMutation({
     mutationFn: async (item: typeof newItem) => {
@@ -177,6 +182,16 @@ export default function InventoryManagement() {
           <CardDescription>Monitor stock levels and reorder alerts</CardDescription>
         </CardHeader>
         <CardContent>
+          <TextField
+            label="Search inventory"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setPage(1);
+            }}
+            size="small"
+            sx={{ mb: 2, maxWidth: 420 }}
+          />
           <Table>
             <TableHeader>
               <TableRow>
@@ -220,6 +235,14 @@ export default function InventoryManagement() {
               )}
             </TableBody>
           </Table>
+          {inventoryPage && inventoryPage.meta.total > inventoryPage.meta.limit && (
+            <Pagination
+              page={inventoryPage.meta.page}
+              count={Math.ceil(inventoryPage.meta.total / inventoryPage.meta.limit)}
+              onChange={(_event, nextPage) => setPage(nextPage)}
+              sx={{ mt: 2, display: "flex", justifyContent: "center" }}
+            />
+          )}
         </CardContent>
       </Card>
     </Box>

@@ -28,7 +28,6 @@ import {
   CreateProgramDto,
   UpdateProgramDto,
 } from './academic/dto/academic.dto';
-
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
 @Controller('academic')
@@ -36,7 +35,6 @@ import {
 export class AcademicProgramsCoursesController {
   constructor(private readonly programsService: ProgramsService) {}
 
-  // Programs
   @Post('programs')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Create a new program' })
@@ -79,8 +77,7 @@ export class AcademicProgramsCoursesController {
     );
   }
 
-  // Must be declared BEFORE `programs/:id` so the literal `enrollment-counts`
-  // segment is matched as a static route — otherwise `:id` (ParseUUIDPipe)
+  // Declared before `programs/:id` so ParseUUIDPipe cannot capture this literal.
   // captures it and 400s, silently zeroing the admin enrollment stats.
   @Get('programs/enrollment-counts')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.OWNER)
@@ -109,7 +106,11 @@ export class AcademicProgramsCoursesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.programsService.findOne(id, req.user!.tenant_id || '');
+    return this.programsService.findOne(
+      id,
+      req.user!.tenant_id || '',
+      req.user!.sub,
+    );
   }
 
   @Patch('programs/:id')
@@ -140,6 +141,10 @@ export class AcademicProgramsCoursesController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.programsService.remove(id, req.user!.tenant_id || '');
+    return this.programsService.remove(
+      id,
+      req.user!.tenant_id || '',
+      req.user!.sub,
+    );
   }
 }

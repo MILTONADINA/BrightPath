@@ -1,25 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
+const mockGet = vi.hoisted(() => vi.fn());
+
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({
-      data: [
-        {
-          id: 'wl1',
-          email: 'teacher@school.com',
-          user_type: 'staff',
-          first_name: 'Jane',
-          last_name: 'Doe',
-          used: false,
-          used_at: null,
-          expires_at: null,
-          created_at: '2026-01-01T00:00:00Z',
-        },
-      ],
-    }),
+    get: mockGet,
     post: vi.fn().mockResolvedValue({
       data: {
         id: 'wl2',
@@ -60,6 +48,28 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useEmailWhitelist', () => {
+  beforeEach(() => {
+    mockGet.mockReset();
+    mockGet.mockResolvedValue({
+      data: {
+        data: [
+          {
+            id: 'wl1',
+            email: 'teacher@school.com',
+            user_type: 'staff',
+            first_name: 'Jane',
+            last_name: 'Doe',
+            used: false,
+            used_at: null,
+            expires_at: null,
+            created_at: '2026-01-01T00:00:00Z',
+          },
+        ],
+        meta: { total: 1, hasMore: false, nextCursor: null },
+      },
+    });
+  });
+
   it('useEmailWhitelist returns defined result', () => {
     const { result } = renderHook(() => useEmailWhitelist(), { wrapper });
     expect(result.current).toBeDefined();
@@ -86,6 +96,48 @@ describe('useEmailWhitelist', () => {
       expect(data[0]).toHaveProperty('user_type');
     }
   });
+
+  it('loads every cursor page so the 101st allowlist entry remains manageable', async () => {
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({
+      id: `wl${index + 1}`,
+      email: `person${index + 1}@school.com`,
+      user_type: 'staff',
+      first_name: `Person ${index + 1}`,
+      last_name: 'Example',
+      used: false,
+      used_at: null,
+      expires_at: null,
+      created_at: '2026-01-01T00:00:00Z',
+    }));
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          data: firstPage,
+          meta: { total: 101, hasMore: true, nextCursor: 'wl100' },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [
+            {
+              ...firstPage[0],
+              id: 'wl101',
+              email: 'person101@school.com',
+            },
+          ],
+          meta: { total: 101, hasMore: false, nextCursor: null },
+        },
+      });
+
+    const { result } = renderHook(() => useEmailWhitelist(), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toHaveLength(101));
+    expect(result.current.data?.[100]?.id).toBe('wl101');
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/admin/email-whitelist', {
+      params: { limit: 100, after: 'wl100' },
+    });
+  });
+
 
   it('useAddEmailWhitelist returns mutate function', () => {
     const { result } = renderHook(() => useAddEmailWhitelist(), { wrapper });

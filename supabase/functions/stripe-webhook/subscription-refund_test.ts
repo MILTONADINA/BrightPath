@@ -14,8 +14,8 @@ type Target = {
 
 function fakeDb(input: {
   target?: Target | null;
-  rpcData?: unknown;
-  rpcError?: { message: string } | null;
+  effectData?: unknown;
+  effectError?: { message: string } | null;
   readError?: { message: string } | null;
 }) {
   const target = input.target === undefined
@@ -27,11 +27,9 @@ function fakeDb(input: {
       status: "completed",
     }
     : input.target;
-  const rpcCalls: Array<
-    { functionName: string; args: Record<string, unknown> }
-  > = [];
+  const effectCalls: Array<Record<string, unknown>> = [];
   return {
-    rpcCalls,
+    effectCalls,
     db: {
       from(table: string) {
         return {
@@ -67,10 +65,15 @@ function fakeDb(input: {
           },
         };
       },
-      rpc(functionName: string, args: Record<string, unknown>) {
-        rpcCalls.push({ functionName, args });
-        return Promise.resolve({
-          data: input.rpcData ?? {
+    },
+    effectClient: {
+      applyFinancialEffect(request: Record<string, unknown>) {
+        effectCalls.push(request);
+        if (input.effectError) {
+          return Promise.reject(new Error(input.effectError.message));
+        }
+        return Promise.resolve(
+          input.effectData ?? {
             outcome: "applied",
             payment_status: "completed",
             invoice_status: "partial",
@@ -81,8 +84,7 @@ function fakeDb(input: {
             payment_amount: "36.30",
             invoice_amount_paid: null,
           },
-          error: input.rpcError ?? null,
-        });
+        );
       },
     },
   };
@@ -99,23 +101,21 @@ Deno.test("USD refund sends exact Decimal amounts to the atomic effect ledger", 
       amount_refunded: 1_370,
       currency: "usd",
     },
+    fake.effectClient,
   );
 
-  assertEquals(fake.rpcCalls, [{
-    functionName: "apply_stripe_financial_effect",
-    args: {
-      p_payment_domain: "subscription",
-      p_payment_id: "subscription-payment-tagged-5000",
-      p_tenant_id: "tenant-tagged-301",
-      p_event_id: "evt_subscription_refund_tagged_1370",
-      p_effect_type: "refund",
-      p_effect_id: "charge_refunds",
-      p_original_amount: "50.00",
-      p_refunded_amount: "13.70",
-      p_dispute_amount: null,
-      p_provider_status: "succeeded",
-      p_failure_reason: null,
-    },
+  assertEquals(fake.effectCalls, [{
+    payment_domain: "subscription",
+    payment_id: "subscription-payment-tagged-5000",
+    tenant_id: "tenant-tagged-301",
+    event_id: "evt_subscription_refund_tagged_1370",
+    effect_type: "refund",
+    effect_id: "charge_refunds",
+    original_amount: "50.00",
+    refunded_amount: "13.70",
+    dispute_amount: null,
+    provider_status: "succeeded",
+    failure_reason: null,
   }]);
 });
 
@@ -126,9 +126,10 @@ Deno.test("a full USD refund preserves the two-decimal conversion", async () => 
     "pi_subscription_5000",
     "evt_subscription_refund_full_5000",
     { amount: 5_000, amount_refunded: 5_000, currency: "USD" },
+    fake.effectClient,
   );
-  assertEquals(fake.rpcCalls[0].args.p_original_amount, "50.00");
-  assertEquals(fake.rpcCalls[0].args.p_refunded_amount, "50.00");
+  assertEquals(fake.effectCalls[0].original_amount, "50.00");
+  assertEquals(fake.effectCalls[0].refunded_amount, "50.00");
 });
 
 Deno.test("missing target is a no-op and does not fabricate a ledger effect", async () => {
@@ -138,11 +139,12 @@ Deno.test("missing target is a no-op and does not fabricate a ledger effect", as
     "pi_subscription_5000",
     "evt_missing",
     { amount: 5_000, amount_refunded: 1_000, currency: "USD" },
+    fake.effectClient,
   );
-  assertEquals(fake.rpcCalls, []);
+  assertEquals(fake.effectCalls, []);
 });
 
-Deno.test("currency mismatch, invalid provider integers, and RPC errors fail closed", async () => {
+Deno.test("currency mismatch, invalid provider integers, and relay errors fail closed", async () => {
   await assertRejects(
     () =>
       applySubscriptionRefund(
@@ -150,6 +152,7 @@ Deno.test("currency mismatch, invalid provider integers, and RPC errors fail clo
         "pi_subscription_5000",
         "evt_currency_mismatch",
         { amount: 5_000, amount_refunded: 1_000, currency: "KES" },
+        fakeDb({}).effectClient,
       ),
     Error,
     "cannot change USD subscription ledgers",
@@ -161,6 +164,7 @@ Deno.test("currency mismatch, invalid provider integers, and RPC errors fail clo
         "pi_subscription_5000",
         "evt_float",
         { amount: 50.5, amount_refunded: 10, currency: "USD" },
+        fakeDb({}).effectClient,
       ),
     Error,
     "non-negative Stripe integer",
@@ -168,10 +172,12 @@ Deno.test("currency mismatch, invalid provider integers, and RPC errors fail clo
   await assertRejects(
     () =>
       applySubscriptionRefund(
-        fakeDb({ rpcError: { message: "effect transaction unavailable" } }).db,
+        fakeDb({}).db,
         "pi_subscription_5000",
         "evt_rpc_error",
         { amount: 5_000, amount_refunded: 1_000, currency: "USD" },
+        fakeDb({ effectError: { message: "effect transaction unavailable" } })
+          .effectClient,
       ),
     Error,
     "effect transaction unavailable",
@@ -183,9 +189,10 @@ Deno.test("charge.refunded passes the provider event id into atomic booking", as
     new URL("./index.ts", import.meta.url),
   );
   assertEquals(
-    source.includes(
-      "await applySubscriptionRefund(supabase, intentId, event.id, {",
-    ),
+    /await applySubscriptionRefund\([\s\S]*?event\.id,[\s\S]*?stripeSettlement,/
+      .test(
+        source,
+      ),
     true,
   );
 });

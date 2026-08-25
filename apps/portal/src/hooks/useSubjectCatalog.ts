@@ -12,7 +12,7 @@ import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
 // Re-export types from API
-export type { Subject, SubjectWithUI, OptionGroup, CreateSubjectInput, CreateSubjectUIInput } from '@/lib/api/subjects';
+export type { Subject, SubjectWithUI, SubjectPage, OptionGroup, CreateSubjectInput, CreateSubjectUIInput } from '@/lib/api/subjects';
 
 // ============ SUBJECTS ============
 
@@ -25,6 +25,15 @@ export const useSubjects = () => {
             if (!profile?.tenant_id) return [];
             return subjectsApi.fetchSubjects(profile.tenant_id);
         },
+        enabled: !!profile?.tenant_id,
+    });
+};
+
+export const useSubjectsPage = (page: number, category?: string) => {
+    const { profile } = useAuth();
+    return useQuery({
+        queryKey: ['subjects-page', profile?.tenant_id, page, category],
+        queryFn: () => subjectsApi.fetchSubjectsPage(page, category),
         enabled: !!profile?.tenant_id,
     });
 };

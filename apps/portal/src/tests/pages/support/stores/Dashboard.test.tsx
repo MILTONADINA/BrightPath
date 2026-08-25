@@ -24,7 +24,8 @@ vi.mock('@/components/shared/ErrorState', () => ({
 
 vi.mock('@/hooks/useStores', () => ({
   useStoresStats: () => ({ data: { totalItems: 100, lowStock: 5, outOfStock: 2, pendingRequests: 3 }, isLoading: false, ...reads }),
-  useStoreItems: () => ({ data: [], isLoading: false, ...reads }),
+  useStoreItems: () => ({ data: { items: [], meta: { page: 1, limit: 50, total: 0, hasMore: false } }, isLoading: false, ...reads }),
+  useCompleteStoreItemsForReport: () => ({ data: undefined, isLoading: false, error: null }),
   useStoreTransactions: () => ({ data: [], ...reads }),
   useStoreRequisitions: () => ({ data: [], ...reads }),
   useAdjustStock: () => ({ mutate: vi.fn(), isPending: false }),
@@ -37,6 +38,10 @@ vi.mock('@/pages/support/stores/StoresTabContent', () => ({
 
 vi.mock('@/pages/support/stores/StockAdjustmentDialog', () => ({
   StockAdjustmentDialog: (props: any) => <div data-testid="StockAdjustmentDialog" />,
+}));
+
+vi.mock('@/pages/support/stores/StoresReportsPanel', () => ({
+  StoresReportsPanel: () => <div data-testid="StoresReportsPanel" />,
 }));
 
 vi.mock('@/components/ui/card', () => ({

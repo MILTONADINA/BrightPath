@@ -79,6 +79,33 @@ function fakeSettlementDb(options: {
     return null;
   }
 
+  const stripeClient = {
+    reconcileSubscription(args: Record<string, unknown>) {
+      const payment = state.subscription;
+      if (
+        !payment || payment.tenant_id !== args.tenant_id ||
+        payment.payment_reference !== args.payment_reference ||
+        payment.status !== args.from_status
+      ) {
+        return Promise.resolve({ applied: false });
+      }
+      payment.status = String(args.status);
+      if (args.status === "completed") {
+        state.subscriptionClaims += 1;
+        if (state.subscriptionInvoice) {
+          state.subscriptionInvoice.status = "paid";
+          state.subscriptionInvoice.paid_at = "2026-08-14T12:00:00.000Z";
+          state.subscriptionInvoiceWrites += 1;
+        }
+      }
+      return Promise.resolve({
+        applied: true,
+        payment_status: payment.status,
+        invoice_status: state.subscriptionInvoice?.status ?? null,
+      });
+    },
+  };
+
   const db = {
     from(table: string) {
       return {
@@ -154,35 +181,17 @@ function fakeSettlementDb(options: {
     },
     rpc(
       fn: string,
-      args: Record<string, unknown>,
+      _args: Record<string, unknown>,
     ) {
-      if (fn === "reconcile_stripe_subscription_payment") {
-        const payment = state.subscription;
-        if (
-          !payment || payment.payment_reference !== args.p_payment_reference ||
-          payment.status !== args.p_from_status
-        ) {
-          return Promise.resolve({ data: { applied: false }, error: null });
-        }
-        payment.status = String(args.p_status);
-        if (args.p_status === "completed") {
-          state.subscriptionClaims += 1;
-          if (state.subscriptionInvoice) {
-            state.subscriptionInvoice.status = "paid";
-            state.subscriptionInvoice.paid_at = "2026-08-14T12:00:00.000Z";
-            state.subscriptionInvoiceWrites += 1;
-          }
-        }
-        return Promise.resolve({
-          data: {
-            applied: true,
-            payment_status: payment.status,
-            invoice_status: state.subscriptionInvoice?.status ?? null,
-          },
-          error: null,
-        });
-      }
-      if (fn === "settle_mobile_money_fee_payment") {
+      assertEquals(fn, "credit_invoice_amount_paid");
+      state.invoiceCredits += 1;
+      return Promise.resolve({
+        data: null,
+        error: options.invoiceCreditError ?? null,
+      });
+    },
+    settleMobileMoney(args: Record<string, unknown>) {
+      if (args.kind === "fee") {
         const payment = state.fee;
         if (options.invoiceCreditError) {
           return Promise.resolve({
@@ -192,14 +201,14 @@ function fakeSettlementDb(options: {
         }
         if (
           !payment || payment.status !== "pending" ||
-          args.p_payment_id !== payment.id ||
-          args.p_tenant_id !== payment.tenant_id
+          args.payment_id !== payment.id ||
+          args.tenant_id !== payment.tenant_id
         ) {
           return Promise.resolve({ data: "unchanged", error: null });
         }
 
         payment.status = "completed";
-        payment.metadata = args.p_metadata as Record<string, unknown>;
+        payment.metadata = args.metadata as Record<string, unknown>;
         if (
           ["paid", "cancelled", "void", "refunded"].includes(
             state.feeInvoiceStatus,
@@ -217,16 +226,11 @@ function fakeSettlementDb(options: {
         return Promise.resolve({ data: "settled", error: null });
       }
 
-      assertEquals(fn, "credit_invoice_amount_paid");
-      state.invoiceCredits += 1;
-      return Promise.resolve({
-        data: null,
-        error: options.invoiceCreditError ?? null,
-      });
+      return Promise.resolve({ data: "unchanged", error: null });
     },
   } as StripeFeeSettlementDb;
 
-  return { db, state };
+  return { db, state, stripeClient };
 }
 
 const feePayment = (): FeePayment => ({
@@ -327,6 +331,9 @@ Deno.test("a genuinely absent fee row falls back to subscription settlement", as
       fake.db,
       "pi_subscription",
       "evt_subscription",
+      fake.db as never,
+      fake.stripeClient,
+      "11111111-1111-1111-1111-111111111111",
     ),
     "subscription-settled",
   );
@@ -345,7 +352,8 @@ Deno.test("a failed subscription PaymentIntent can later succeed and settle exac
 
   assertEquals(
     await reconcileStripeSubscriptionPayment(
-      fake.db,
+      fake.stripeClient,
+      "11111111-1111-1111-1111-111111111111",
       "pi_subscription",
       "pending",
       "failed",
@@ -360,6 +368,9 @@ Deno.test("a failed subscription PaymentIntent can later succeed and settle exac
       fake.db,
       "pi_subscription",
       "evt_subscription_succeeded",
+      fake.db as never,
+      fake.stripeClient,
+      "11111111-1111-1111-1111-111111111111",
     ),
     "subscription-settled",
   );
@@ -372,6 +383,9 @@ Deno.test("a failed subscription PaymentIntent can later succeed and settle exac
     fake.db,
     "pi_subscription",
     "evt_subscription_succeeded",
+    fake.db as never,
+    fake.stripeClient,
+    "11111111-1111-1111-1111-111111111111",
   );
   assertEquals(fake.state.subscriptionInvoiceWrites, 1);
 });

@@ -80,6 +80,10 @@ const ALLOWED = new Map([
     'backend/src/auth/app-roles.ts',
     'defines the hierarchy',
   ],
+  [
+    'backend/src/settings/settings-role-descriptions.helper.ts',
+    'presentation-only role catalogue; tiers supply labels and grant no capability or record access',
+  ],
   // ── The END-USER-TIER test ────────────────────────────────────────────────
   // `every(role => ROLE_HIERARCHY[role] >= 80)` asks "is this caller ONLY a
   // parent (80) or student (100)?" — the two levels at or above 80. That is a
@@ -114,6 +118,10 @@ const ALLOWED = new Map([
   [
     'backend/src/grades/grades-read.controller.ts',
     'calls the end-user-tier predicate to restrict learner grade reads',
+  ],
+  [
+    'backend/src/grades/grades-route-caller.helper.ts',
+    'calls the centralized end-user-tier predicate so learner routes receive stricter record scope',
   ],
   [
     'backend/src/grades/grades-student-report.controller.ts',
@@ -182,8 +190,20 @@ const ALLOWED = new Map([
     'defines the hierarchy and the assignment ceiling built on it',
   ],
   [
-    'apps/portal/src/lib/rbac/roles.ts',
-    'copies canonical rank values into presentation metadata; explicit permissions grant access',
+    'apps/portal/src/lib/rbac/role-definitions-school-leadership.ts',
+    'copies canonical levels into presentation metadata; explicit permissions, not levels, grant capabilities',
+  ],
+  [
+    'apps/portal/src/lib/rbac/role-definitions-support-university.ts',
+    'copies canonical levels into presentation metadata; explicit permissions, not levels, grant capabilities',
+  ],
+  [
+    'apps/portal/src/lib/rbac/role-definitions-tvet-support.ts',
+    'copies canonical levels into presentation metadata; explicit permissions, not levels, grant capabilities',
+  ],
+  [
+    'apps/portal/src/lib/rbac/role-definitions-university-tvet.ts',
+    'copies canonical levels into presentation metadata; explicit permissions, not levels, grant capabilities',
   ],
   [
     'packages/shared/src/roles/constants.ts',
@@ -210,6 +230,7 @@ const MAY_ASK_SENIORITY = new Set([
   'backend/src/onboarding/invitation-role-ceiling.ts',
   'backend/src/auth/impersonation.service.ts',
   'backend/src/auth/app-roles.ts',
+  'backend/src/settings/settings-role-descriptions.helper.ts',
   'apps/portal/src/components/admin/edit-user-role-policy.ts',
   'apps/portal/src/lib/constants/roles.ts',
   'packages/shared/src/roles/constants.ts',
@@ -264,8 +285,8 @@ function rankContext(source, predicateSeeds = BASE_RANK_PREDICATES) {
   const valueBindings = [];
   const functions = [];
 
-  function recordFunction(name, body) {
-    if (name && body) functions.push({ name, body });
+  function recordFunction(name, body, parameters = []) {
+    if (name && body) functions.push({ name, body, parameters });
   }
 
   function collect(node) {
@@ -293,7 +314,11 @@ function rankContext(source, predicateSeeds = BASE_RANK_PREDICATES) {
           ts.isArrowFunction(node.initializer) ||
           ts.isFunctionExpression(node.initializer)
         ) {
-          recordFunction(node.name.text, node.initializer.body);
+          recordFunction(
+            node.name.text,
+            node.initializer.body,
+            node.initializer.parameters,
+          );
         }
       } else if (ts.isObjectBindingPattern(node.name)) {
         for (const element of node.name.elements) {
@@ -315,17 +340,21 @@ function rankContext(source, predicateSeeds = BASE_RANK_PREDICATES) {
       valueBindings.push({ name: node.left.text, value: node.right });
     }
     if (ts.isFunctionDeclaration(node) && node.name) {
-      recordFunction(node.name.text, node.body);
+      recordFunction(node.name.text, node.body, node.parameters);
     }
     if (ts.isMethodDeclaration(node) && node.body) {
-      recordFunction(propertyText(node.name), node.body);
+      recordFunction(propertyText(node.name), node.body, node.parameters);
     }
     if (
       ts.isPropertyAssignment(node) &&
       (ts.isArrowFunction(node.initializer) ||
         ts.isFunctionExpression(node.initializer))
     ) {
-      recordFunction(propertyText(node.name), node.initializer.body);
+      recordFunction(
+        propertyText(node.name),
+        node.initializer.body,
+        node.initializer.parameters,
+      );
     }
     ts.forEachChild(node, collect);
   }
@@ -369,6 +398,28 @@ function rankContext(source, predicateSeeds = BASE_RANK_PREDICATES) {
     );
   }
 
+  function rankEnumerationKind(node) {
+    const current = unwrapExpression(node);
+    if (!ts.isCallExpression(current) || current.arguments.length === 0) {
+      return null;
+    }
+    const callee = unwrapExpression(current.expression);
+    if (
+      !ts.isPropertyAccessExpression(callee) ||
+      !ts.isIdentifier(callee.expression) ||
+      callee.expression.text !== 'Object' ||
+      !['entries', 'values', 'keys'].includes(callee.name.text) ||
+      !isRankTableReference(current.arguments[0])
+    ) {
+      return null;
+    }
+    return callee.name.text;
+  }
+
+  function isRankEnumeration(node) {
+    return rankEnumerationKind(node) !== null;
+  }
+
   function isRankPredicateReference(node) {
     const current = unwrapExpression(node);
     if (ts.isIdentifier(current)) return rankPredicates.has(current.text);
@@ -409,6 +460,7 @@ function rankContext(source, predicateSeeds = BASE_RANK_PREDICATES) {
     const current = unwrapExpression(node);
     if (
       isRankLookup(current) ||
+      isRankEnumeration(current) ||
       isRankCall(current) ||
       isRankTableReference(current) ||
       (ts.isIdentifier(current) && rankValues.has(current.text))
@@ -493,9 +545,45 @@ function rankContext(source, predicateSeeds = BASE_RANK_PREDICATES) {
     return found;
   }
 
+  function markRankEnumerationCallbackValues() {
+    let marked = false;
+    function markIdentifier(node) {
+      if (node && ts.isIdentifier(node) && !rankValues.has(node.text)) {
+        rankValues.add(node.text);
+        marked = true;
+      }
+    }
+    function visit(node) {
+      if (ts.isCallExpression(node)) {
+        const callee = unwrapExpression(node.expression);
+        if (
+          ts.isPropertyAccessExpression(callee) &&
+          callee.name.text === 'map'
+        ) {
+          const kind = rankEnumerationKind(callee.expression);
+          const callback = node.arguments[0];
+          const parameter =
+            callback &&
+            (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))
+              ? callback.parameters[0]?.name
+              : null;
+          if (kind === 'entries' && parameter && ts.isArrayBindingPattern(parameter)) {
+            markIdentifier(parameter.elements[1]?.name);
+          } else if (kind === 'values') {
+            markIdentifier(parameter);
+          }
+        }
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(sourceFile);
+    return marked;
+  }
+
   let changed = true;
   while (changed) {
     changed = false;
+    if (markRankEnumerationCallbackValues()) changed = true;
     for (const binding of aliases) {
       if (!rankTables.has(binding.name) && isRankTableReference(binding.value)) {
         rankTables.add(binding.name);
@@ -551,6 +639,29 @@ function rankContext(source, predicateSeeds = BASE_RANK_PREDICATES) {
         predicateFunctions.add(fn.name);
       }
     }
+    function propagateCallArguments(node) {
+      if (ts.isCallExpression(node)) {
+        const callee = unwrapExpression(node.expression);
+        const name = ts.isIdentifier(callee) ? callee.text : null;
+        if (name) {
+          for (const fn of functions.filter((candidate) => candidate.name === name)) {
+            fn.parameters.forEach((parameter, index) => {
+              if (
+                ts.isIdentifier(parameter.name) &&
+                node.arguments[index] &&
+                isRankDerivedExpression(node.arguments[index]) &&
+                !rankValues.has(parameter.name.text)
+              ) {
+                rankValues.add(parameter.name.text);
+                changed = true;
+              }
+            });
+          }
+        }
+      }
+      ts.forEachChild(node, propagateCallArguments);
+    }
+    propagateCallArguments(sourceFile);
   }
 
   return {
@@ -560,6 +671,7 @@ function rankContext(source, predicateSeeds = BASE_RANK_PREDICATES) {
     predicateFunctions,
     isRankTableReference,
     isRankLookup,
+    isRankEnumeration,
     isRankCall,
     isRankDerivedExpression,
     expressionContainsRank,
@@ -635,7 +747,11 @@ export function callSitesIn(source, predicateNames = BASE_RANK_PREDICATES) {
   const { sourceFile } = context;
   const hits = [];
   function visit(node) {
-    if (context.isRankCall(node) || context.isRankLookup(node)) {
+    if (
+      context.isRankCall(node) ||
+      context.isRankLookup(node) ||
+      context.isRankEnumeration(node)
+    ) {
       hits.push({
         line: sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1,
         text: node.getText(sourceFile).replace(/\s+/g, ' ').trim(),
@@ -842,6 +958,7 @@ const SELFTEST_CASES = [
   { want: 1, name: 'a renamed rank-table import', src: "import { ROLE_HIERARCHY as LEVELS } from './roles'; LEVELS[role];" },
   { want: 1, name: 'a namespace rank-table import', src: "import * as Ranks from './roles'; Ranks.ROLE_HIERARCHY[role];" },
   { want: 1, name: 'a dot-access rank-table lookup', src: 'const level = ROLE_HIERARCHY.bursar;' },
+  { want: 1, name: 'an Object.entries rank-table enumeration', src: 'Object.entries(ROLE_HIERARCHY).map(([role, level]) => label(role, level));' },
   { want: 1, name: 'a renamed rank-helper import', src: "import { getRoleLevel as levelOf } from './roles'; levelOf(role);" },
   { want: 1, name: 'a local rank-helper alias', src: 'const levelOf = getRoleLevel; levelOf(role);' },
   {
@@ -870,6 +987,11 @@ const SENIORITY_SELFTEST_CASES = [
     want: 1,
     name: 'a returned wrapper keeps seniority provenance',
     src: 'const rankOf = (role) => getRoleLevel(role); rankOf(role) <= 35;',
+  },
+  {
+    want: 1,
+    name: 'Object.entries callback and callee parameters keep rank provenance',
+    src: 'function tierFor(level) { return tiers.find((tier) => level <= tier.max); } Object.entries(ROLE_HIERARCHY).map(([role, hierarchy_level]) => tierFor(hierarchy_level));',
   },
 ];
 

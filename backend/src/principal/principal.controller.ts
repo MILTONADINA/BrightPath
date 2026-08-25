@@ -5,7 +5,7 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { PrincipalService } from './principal.service';
 import { PrincipalApprovalsService } from './principal-approvals.service';
 import { PrincipalHodService } from './principal-hod.service';
@@ -18,7 +18,7 @@ import {
   PrincipalOrphanedHodQueryDto,
 } from './dto/principal-query.dto';
 
-type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
+type AuthedReq = RoleScopedRequest;
 
 const PRINCIPAL_ROLES = [
   UserRole.PRINCIPAL,
@@ -136,9 +136,10 @@ export class PrincipalController {
     @Req() req: AuthedReq,
     @Query() query: PrincipalOrphanedHodQueryDto,
   ) {
-    return this.hod.orphanedHods(await this.tenant(req), {
-      cursor: query.cursor,
-      limit: query.limit,
-    });
+    return this.hod.orphanedHods(
+      await this.tenant(req),
+      req.organizationScope,
+      { cursor: query.cursor, limit: query.limit },
+    );
   }
 }

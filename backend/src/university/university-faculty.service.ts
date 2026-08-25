@@ -7,87 +7,70 @@ import { PrismaService } from '../prisma/prisma.service';
 import { UpdateFacultyDto } from './dto/faculty.dto';
 import { assertDeanInTenant } from './university-fk-guards';
 import { deleteFacultyLocked } from './university-faculty-delete.helper';
+import {
+  type UniversityAuthorizationContext,
+  universityOrganizationWhere,
+} from './university-authorization-context.helper';
+import {
+  mapUniversityFaculty,
+  universityFacultySelect,
+} from './university-faculty-response.helper';
 
 @Injectable()
 export class UniversityFacultyService {
   constructor(private prisma: PrismaService) {}
-
-  private mapFaculty(f: {
-    id: string;
-    faculty_name: string;
-    faculty_code: string;
-    is_active: boolean;
-    dean_id: string | null;
-    description: string | null;
-    established_year: number | null;
-    created_at: Date;
-    updated_at: Date;
-    staff?: {
-      users: { first_name: string | null; last_name: string | null } | null;
-    } | null;
-  }) {
-    return {
-      id: f.id,
-      name: f.faculty_name,
-      code: f.faculty_code,
-      is_active: f.is_active,
-      dean_id: f.dean_id,
-      description: f.description,
-      established_year: f.established_year,
-      dean: f.staff?.users
-        ? {
-            first_name: f.staff.users.first_name ?? '',
-            last_name: f.staff.users.last_name ?? '',
-          }
-        : null,
-      created_at: f.created_at,
-      updated_at: f.updated_at,
-    };
-  }
-  private facultySelect() {
-    return {
-      id: true,
-      faculty_name: true,
-      faculty_code: true,
-      is_active: true,
-      dean_id: true,
-      description: true,
-      established_year: true,
-      created_at: true,
-      updated_at: true,
-      staff: {
-        select: { users: { select: { first_name: true, last_name: true } } },
-      },
-    } as const;
-  }
-  async getFaculties(tenantId: string) {
+  async getFaculties(context: UniversityAuthorizationContext) {
+    const { tenantId } = context;
     const faculties = await this.prisma.faculties.findMany({
-      where: { tenant_id: tenantId, is_active: true },
-      select: this.facultySelect(),
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        ...universityOrganizationWhere(context),
+      },
+      select: universityFacultySelect,
       orderBy: { faculty_name: 'asc' },
       take: 100,
     });
-    return faculties.map((f) => this.mapFaculty(f));
+    return faculties.map(mapUniversityFaculty);
   }
-  async getFacultyById(tenantId: string, id: string) {
+  async getFacultyById(context: UniversityAuthorizationContext, id: string) {
+    const { tenantId } = context;
     const faculty = await this.prisma.faculties.findFirst({
-      where: { id, tenant_id: tenantId },
-      select: this.facultySelect(),
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...universityOrganizationWhere(context),
+      },
+      select: universityFacultySelect,
     });
     if (!faculty)
       throw new NotFoundException(`Faculty with ID ${id} not found`);
-    return this.mapFaculty(faculty);
+    return mapUniversityFaculty(faculty);
   }
 
-  async updateFaculty(tenantId: string, id: string, data: UpdateFacultyDto) {
+  async updateFaculty(
+    context: UniversityAuthorizationContext,
+    id: string,
+    data: UpdateFacultyDto,
+  ) {
+    const { tenantId } = context;
     const faculty = await this.prisma.faculties.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...universityOrganizationWhere(context),
+      },
     });
     if (!faculty)
       throw new NotFoundException(`Faculty with ID ${id} not found`);
     // R14-02: a dean_id re-point must validate the NEW value is in-tenant; explicit null clears the dean, no lookup.
     if (data.dean_id != null)
-      await assertDeanInTenant(this.prisma, tenantId, data.dean_id);
+      await assertDeanInTenant(
+        this.prisma,
+        tenantId,
+        data.dean_id,
+        faculty.organization_id,
+      );
     if (data.faculty_code && data.faculty_code !== faculty.faculty_code) {
       const existing = await this.prisma.faculties.findFirst({
         where: {
@@ -121,22 +104,35 @@ export class UniversityFacultyService {
         ...(data.is_active !== undefined && { is_active: data.is_active }),
         updated_at: new Date(),
       },
-      select: this.facultySelect(),
+      select: universityFacultySelect,
     });
-    return this.mapFaculty(updated);
+    return mapUniversityFaculty(updated);
   }
 
   // The department guard and the delete must run inside ONE transaction that
   // holds the faculty locked — academic_departments.faculty_id is ON DELETE
   // CASCADE, so an unlocked guard silently erases a concurrently created
   // department. See university-faculty-delete.helper.ts.
-  async deleteFaculty(tenantId: string, id: string) {
+  async deleteFaculty(context: UniversityAuthorizationContext, id: string) {
+    const { tenantId } = context;
+    const authorized = await this.prisma.faculties.findFirst({
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...universityOrganizationWhere(context),
+      },
+      select: { id: true },
+    });
+    if (!authorized)
+      throw new NotFoundException(`Faculty with ID ${id} not found`);
     return deleteFacultyLocked(this.prisma, tenantId, id);
   }
-  async getPotentialDeans(tenantId: string) {
+  async getPotentialDeans(context: UniversityAuthorizationContext) {
+    const { tenantId } = context;
     const staff = await this.prisma.staff.findMany({
       where: {
         tenant_id: tenantId,
+        ...universityOrganizationWhere(context),
         deleted_at: null,
         employment_status: 'active',
       },
@@ -153,9 +149,14 @@ export class UniversityFacultyService {
       last_name: s.users?.last_name ?? '',
     }));
   }
-  async getFacultiesSimple(tenantId: string) {
+  async getFacultiesSimple(context: UniversityAuthorizationContext) {
+    const { tenantId } = context;
     const faculties = await this.prisma.faculties.findMany({
-      where: { tenant_id: tenantId, is_active: true },
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        ...universityOrganizationWhere(context),
+      },
       select: { id: true, faculty_name: true },
       orderBy: { faculty_name: 'asc' },
       take: 100,
@@ -163,9 +164,14 @@ export class UniversityFacultyService {
     return faculties.map((f) => ({ id: f.id, name: f.faculty_name }));
   }
 
-  async getDVCFaculties(tenantId: string) {
+  async getDVCFaculties(context: UniversityAuthorizationContext) {
+    const { tenantId } = context;
     const faculties = await this.prisma.faculties.findMany({
-      where: { tenant_id: tenantId, is_active: true },
+      where: {
+        tenant_id: tenantId,
+        is_active: true,
+        ...universityOrganizationWhere(context),
+      },
       select: {
         id: true,
         faculty_name: true,

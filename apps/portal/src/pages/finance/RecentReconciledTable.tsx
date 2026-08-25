@@ -14,7 +14,7 @@ interface Payment {
   id: string;
   receipt_number?: string;
   payment_reference?: string;
-  amount?: number;
+  amount?: string;
   currency?: string | null;
   payment_date?: string;
   students?: { first_name?: string; last_name?: string; admission_number?: string };
@@ -61,7 +61,7 @@ export function RecentReconciledTable({ payments }: RecentReconciledTableProps) 
                   <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{payment.invoices?.invoice_number || "N/A"}</TableCell>
                   <TableCell>
                     {payment.currency
-                      ? formatCurrency(payment.amount ?? 0, payment.currency)
+                      ? formatCurrency(payment.amount ?? '0.00', payment.currency)
                       : "Currency unavailable"}
                   </TableCell>
                   <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem', color: 'success.main' }}>{mpesaRef}</TableCell>

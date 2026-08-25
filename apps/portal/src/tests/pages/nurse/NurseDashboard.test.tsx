@@ -14,20 +14,30 @@ vi.mock('react-router-dom', async () => {
 });
 
 const state = vi.hoisted(() => ({
-  records: [] as Array<Record<string, string>>,
   visits: [] as Array<Record<string, string>>,
-  recordsError: null as Error | null,
+  medicalStats: { totalRecords: 205, conditionsFlagged: 17, allergiesFlagged: 101 },
+  visitStats: { totalVisits: 7 },
+  medicalError: null as Error | null,
+  visitStatsError: null as Error | null,
   visitsError: null as Error | null,
-  refetchRecords: vi.fn(),
+  configError: null as Error | null,
+  refetchMedical: vi.fn(),
+  refetchVisitStats: vi.fn(),
   refetchVisits: vi.fn(),
+  refetchConfig: vi.fn(),
+  requestedRange: [] as string[],
 }));
 
 vi.mock('@/hooks/useMedicalRecords', () => ({
-  useMedicalRecords: () => ({ data: state.records, isLoading: false, error: state.recordsError, refetch: state.refetchRecords })
+  useMedicalRecordStatistics: () => ({ data: state.medicalStats, isLoading: false, error: state.medicalError, refetch: state.refetchMedical })
 }));
 
 vi.mock('@/hooks/useClinicVisits', () => ({
-  useClinicVisits: () => ({ data: state.visits, isLoading: false, error: state.visitsError, refetch: state.refetchVisits })
+  useClinicVisits: () => ({ data: state.visits, isLoading: false, error: state.visitsError, refetch: state.refetchVisits }),
+  useClinicVisitStatistics: (start: string, end: string) => {
+    state.requestedRange = [start, end];
+    return { data: state.visitStats, isLoading: false, error: state.visitStatsError, refetch: state.refetchVisitStats };
+  },
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -37,7 +47,7 @@ vi.mock('@/components/shared/ErrorState', () => ({
 }));
 
 vi.mock('@/hooks/useTenantConfig', () => ({
-  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
+  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' }, error: state.configError, refetch: state.refetchConfig }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -64,12 +74,18 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('NurseDashboard', () => {
   beforeEach(() => {
-    state.records = [];
     state.visits = [];
-    state.recordsError = null;
+    state.medicalStats = { totalRecords: 205, conditionsFlagged: 17, allergiesFlagged: 101 };
+    state.visitStats = { totalVisits: 7 };
+    state.medicalError = null;
+    state.visitStatsError = null;
     state.visitsError = null;
-    state.refetchRecords.mockReset();
+    state.configError = null;
+    state.refetchMedical.mockReset();
+    state.refetchVisitStats.mockReset();
     state.refetchVisits.mockReset();
+    state.refetchConfig.mockReset();
+    state.requestedRange = [];
   });
 
   afterEach(() => vi.useRealTimers());
@@ -79,18 +95,14 @@ describe('NurseDashboard', () => {
     expect(container).toBeTruthy();
   });
 
-  it('counts visits by the stored tenant calendar day, never a UTC prefix', () => {
+  it('requests the authoritative aggregate for the tenant calendar day', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-08-21T22:30:00.000Z'));
-    state.visits = [
-      { id: 'tenant-today', visit_date: '2026-08-22', created_at: '2026-08-21T22:25:00Z' },
-      { id: 'tenant-yesterday', visit_date: '2026-08-21', created_at: '2026-08-21T10:00:00Z' },
-    ];
-
     const { getByText } = wrap(<NurseDashboard />);
 
-    // R121-34 — INV-TIME-001: only the canonical visit_date is a school day.
-    expect(getByText('Visits Today').closest('[data-testid="card"]')).toHaveTextContent('1');
+    expect(state.requestedRange).toEqual(['2026-08-22', '2026-08-22']);
+    expect(getByText('Visits Today').closest('[data-testid="card"]')).toHaveTextContent('7');
+    expect(getByText('Allergy Alerts').closest('[data-testid="card"]')).toHaveTextContent('101');
   });
 
   it('renders recent activity from the successful visits read', () => {
@@ -101,13 +113,15 @@ describe('NurseDashboard', () => {
   });
 
   it('renders a retryable error instead of zero clinical facts on outage', () => {
-    state.recordsError = new Error('records unavailable');
+    state.medicalError = new Error('records unavailable');
     wrap(<NurseDashboard />);
 
     expect(screen.getByText('Failed to load clinic dashboard')).toBeTruthy();
     expect(screen.queryByText('Total Medical Records')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(state.refetchRecords).toHaveBeenCalledTimes(1);
+    expect(state.refetchMedical).toHaveBeenCalledTimes(1);
+    expect(state.refetchVisitStats).toHaveBeenCalledTimes(1);
     expect(state.refetchVisits).toHaveBeenCalledTimes(1);
+    expect(state.refetchConfig).toHaveBeenCalledTimes(1);
   });
 });

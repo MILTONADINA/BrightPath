@@ -22,12 +22,18 @@ vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.f
 const wire = vi.hoisted(() => ({
   templates: [] as unknown[],
   rules: [] as unknown[],
+  error: null as Error | null,
+  isLoading: false,
+  refetch: vi.fn(),
 }));
 
 vi.mock('@/hooks/useFeeRemindersData', () => ({
   useFeeRemindersData: () => ({
     rules: wire.rules,
     rulesLoading: false,
+    isLoading: wire.isLoading,
+    error: wire.error,
+    refetch: wire.refetch,
     templates: wire.templates,
     stats: {},
     logs: [],
@@ -47,6 +53,14 @@ vi.mock('@/hooks/useFeeRemindersData', () => ({
     handleToggleRule: vi.fn(),
     handleDeleteRule: vi.fn(),
   }),
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ retry }: { retry: () => void }) => <button data-testid="error-state" onClick={retry}>error-state</button>,
+}));
+
+vi.mock('@/components/shared/LoadingSpinner', () => ({
+  LoadingSpinner: () => <div data-testid="loading-state">loading-state</div>,
 }));
 
 vi.mock('@/components/finance/ReminderRuleDialog', () => ({
@@ -135,6 +149,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FeeRemindersPage', () => {
+  afterEach(() => {
+    wire.error = null;
+    wire.isLoading = false;
+    wire.refetch.mockClear();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<FeeRemindersPage />);
     expect(container).toBeTruthy();
@@ -153,6 +173,14 @@ describe('FeeRemindersPage', () => {
   it('renders ReminderRuleDialog', () => {
     const { getByTestId } = wrap(<FeeRemindersPage />);
     expect(getByTestId('ReminderRuleDialog')).toBeTruthy();
+  });
+
+  it('renders a retryable unavailable state before any reminder facts', () => {
+    wire.error = new Error('stats unavailable');
+    const { getByTestId, queryByText } = wrap(<FeeRemindersPage />);
+    getByTestId('error-state').click();
+    expect(wire.refetch).toHaveBeenCalledTimes(1);
+    expect(queryByText('Fee Reminders')).toBeNull();
   });
 
   describe('REGRESSION: Message Templates renders the real wire shape', () => {

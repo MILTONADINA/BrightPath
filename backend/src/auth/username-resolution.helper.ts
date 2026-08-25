@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { Logger, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
 /**
@@ -29,25 +29,22 @@ export async function resolveUniqueUserEmail(
   logger: Logger,
   rawUsername: string,
   context: string,
+  tenantId: string,
 ): Promise<string | null> {
   try {
     const rows = await prisma.$queryRaw<Array<{ email: string }>>`
       SELECT u.email FROM user_identity ui
       JOIN auth.users u ON ui.user_id = u.id
       WHERE ui.canonical_username = ${String(rawUsername ?? '').toLowerCase()}
-      LIMIT 2
+        AND ui.tenant_id = ${tenantId}::uuid
+      LIMIT 1
     `;
-    if (rows.length !== 1) {
-      if (rows.length > 1) {
-        logger.warn(
-          `${context}: username is claimed in multiple tenants — refusing to resolve`,
-        );
-      }
-      return null;
-    }
+    if (rows.length !== 1) return null;
     return rows[0]?.email ?? null;
   } catch (error) {
     logger.error(`${context} failed`, (error as Error)?.message || error);
-    return null;
+    throw new ServiceUnavailableException(
+      'Username resolution is temporarily unavailable',
+    );
   }
 }

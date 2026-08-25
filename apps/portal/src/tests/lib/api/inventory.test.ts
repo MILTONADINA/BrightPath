@@ -24,7 +24,9 @@ import {
 describe('api/inventory', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({
+      data: { data: [], meta: { page: 1, limit: 50, total: 0, hasMore: false } },
+    });
     mockPost.mockResolvedValue({ data: { id: 'item1' } });
     mockPatch.mockResolvedValue({ data: { id: 'item1' } });
     mockDelete.mockResolvedValue({ data: undefined });
@@ -32,21 +34,29 @@ describe('api/inventory', () => {
 
   describe('fetchInventoryItems', () => {
     it('calls GET /assets/inventory', async () => {
-      await fetchInventoryItems();
-      expect(mockGet).toHaveBeenCalledWith('/assets/inventory');
+      await fetchInventoryItems({ page: 2, limit: 100, search: ' projector ' });
+      expect(mockGet).toHaveBeenCalledWith('/assets/inventory', {
+        params: { page: 2, limit: 100, search: 'projector' },
+      });
     });
 
-    it('returns empty array when data is falsy', async () => {
+    it('rejects missing completeness metadata instead of treating it as empty', async () => {
       mockGet.mockResolvedValue({ data: null });
-      const result = await fetchInventoryItems();
-      expect(result).toEqual([]);
+      await expect(fetchInventoryItems()).rejects.toThrow(
+        'Inventory page contract is unavailable',
+      );
     });
 
-    it('returns array of items', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'item1', item_name: 'Printer' }] });
+    it('preserves the page metadata that makes older stock reachable', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          data: [{ id: 'item1', item_name: 'Printer' }],
+          meta: { page: 1, limit: 50, total: 51, hasMore: true },
+        },
+      });
       const result = await fetchInventoryItems();
-      expect(result).toHaveLength(1);
-      expect(result[0].item_name).toBe('Printer');
+      expect(result.data[0].item_name).toBe('Printer');
+      expect(result.meta).toEqual({ page: 1, limit: 50, total: 51, hasMore: true });
     });
 
     // INV-TRUTH-001: the now-wired inventory endpoint must fail loud so its

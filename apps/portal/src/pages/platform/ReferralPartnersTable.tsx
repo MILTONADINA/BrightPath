@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
 import { formatReferralMoney, normalizeReferralCurrency } from './referralPayout';
+import { compareExactMoney } from '@/lib/exact-money';
 
 interface Partner {
   id: string;
@@ -19,10 +20,10 @@ interface Partner {
   currency?: string | null;
   total_referrals: number;
   successful_conversions: number;
-  total_earned: number;
-  pending_payout: number;
+  total_earned: string;
+  pending_payout: string;
   /** Settled out-of-band transfers; distinct from what was earned. */
-  total_paid?: number;
+  total_paid?: string;
 }
 
 interface ReferralPartnersTableProps {
@@ -65,10 +66,10 @@ export function ReferralPartnersTable({ partners, onPayout }: ReferralPartnersTa
               {formatReferralMoney(partner.total_earned, partner.currency)}
             </TableCell>
             <TableCell>
-              {formatReferralMoney(partner.total_paid ?? 0, partner.currency)}
+              {formatReferralMoney(partner.total_paid ?? '0.00', partner.currency)}
             </TableCell>
             <TableCell>
-              <Box component="span" sx={partner.pending_payout > 0 ? { color: 'warning.main', fontWeight: 500 } : undefined}>
+              <Box component="span" sx={compareExactMoney(partner.pending_payout, '0.00') === 1 ? { color: 'warning.main', fontWeight: 500 } : undefined}>
                 {formatReferralMoney(partner.pending_payout, partner.currency)}
               </Box>
             </TableCell>
@@ -77,7 +78,7 @@ export function ReferralPartnersTable({ partners, onPayout }: ReferralPartnersTa
                 variant="outline"
                 size="sm"
                 onClick={() => onPayout(partner.id)}
-                disabled={partner.pending_payout === 0 || !normalizeReferralCurrency(partner.currency)}
+                disabled={compareExactMoney(partner.pending_payout, '0.00') !== 1 || !normalizeReferralCurrency(partner.currency)}
               >
                 <CheckCircleIcon sx={{ height: 16, width: 16, mr: 0.5 }} />
                 Record payout

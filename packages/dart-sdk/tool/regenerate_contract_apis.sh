@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Regenerate the legacy SDK's Financial and Sync API surfaces from the
-# canonical backend OpenAPI document without refreshing its unrelated,
-# intentionally deferred API surfaces.
+# Regenerate or verify the complete legacy Dart SDK runtime library from the
+# canonical backend OpenAPI document. The expected API/model filenames are the
+# pinned generator's output, never a hand-maintained tag or DTO allowlist.
 set -euo pipefail
 
 cd "$(dirname "$0")/../../.."
 
 mode="${1:---check}"
 source_spec="backend/openapi.json"
-target_dir="packages/dart-sdk/lib/src/api"
-target_model_dir="packages/dart-sdk/lib/src/model"
+target_root="packages/dart-sdk"
+surface_guard="$target_root/tool/contract_surface.mjs"
+surface_tests="$target_root/tool/contract_surface.test.mjs"
 generator_wrapper_version="2.30.2"
 generator_version="7.20.0"
 
@@ -18,41 +19,19 @@ if [[ "$mode" != "--check" && "$mode" != "--write" && "$mode" != "--selftest" ]]
   exit 2
 fi
 
-validate_model_imports() {
-  local api_file="$1"
-  local model_dir="$2"
-  local missing=0
-  local model_file
-  while IFS= read -r model_file; do
-    if [[ ! -f "$model_dir/$model_file" ]]; then
-      echo "$api_file imports missing generated model $model_file" >&2
-      missing=1
-    fi
-  done < <(
-    sed -n "s#^import 'package:brightpath_api/src/model/\\([^']*\\)';#\\1#p" \
-      "$api_file"
-  )
-  return "$missing"
-}
-
 if [[ "$mode" == "--selftest" ]]; then
-  selftest_dir="$(mktemp -d "${TMPDIR:-/tmp}/brightpath-contract-selftest.XXXXXX")"
-  trap 'rm -rf "$selftest_dir"' EXIT
-  mkdir -p "$selftest_dir/models"
-  printf "// fixture\n" >"$selftest_dir/models/present.dart"
-  printf "import 'package:brightpath_api/src/model/present.dart';\n" \
-    >"$selftest_dir/pass.dart"
-  printf "import 'package:brightpath_api/src/model/missing.dart';\n" \
-    >"$selftest_dir/fail.dart"
-  validate_model_imports "$selftest_dir/pass.dart" "$selftest_dir/models"
-  if validate_model_imports "$selftest_dir/fail.dart" "$selftest_dir/models" \
-    >"$selftest_dir/failure.log" 2>&1; then
-    echo "model-import validator accepted a missing generated model" >&2
+  exec node --test "$surface_tests"
+fi
+
+for command in dart node npx; do
+  if ! command -v "$command" >/dev/null 2>&1; then
+    echo "FAIL: $command is required to verify the complete legacy Dart SDK" >&2
     exit 1
   fi
-  grep -q 'missing generated model missing.dart' "$selftest_dir/failure.log"
-  echo "legacy Dart SDK model-import selftest PASS"
-  exit 0
+done
+if [[ ! -s "$source_spec" ]]; then
+  echo "FAIL: canonical OpenAPI document is missing: $source_spec" >&2
+  exit 1
 fi
 
 work_dir="$(mktemp -d "${TMPDIR:-/tmp}/brightpath-contract-sdk.XXXXXX")"
@@ -61,72 +40,76 @@ generated_dir="$work_dir/generated"
 
 actual_version="$(
   npx --yes "@openapitools/openapi-generator-cli@${generator_wrapper_version}" \
-    version 2>/dev/null | awk '/^[0-9]+\.[0-9]+\.[0-9]+$/ { value=$0 } END { print value }'
+    version 2>/dev/null |
+    awk '/^[0-9]+\.[0-9]+\.[0-9]+$/ { value=$0 } END { print value }'
 )"
 if [[ "$actual_version" != "$generator_version" ]]; then
-  echo "expected OpenAPI Generator $generator_version, got ${actual_version:-unknown}" >&2
+  echo "FAIL: expected OpenAPI Generator $generator_version, got ${actual_version:-unknown}" >&2
   exit 1
 fi
 
-common_args=(
-  generate
-  -i "$source_spec"
-  -g dart-dio
-  -o "$generated_dir"
-  --additional-properties=pubName=brightpath_api,pubVersion=1.0.0,serializationLibrary=built_value
-)
-
-# RecordPaymentDto is fully described in OpenAPI and validated server-side.
-# Mapping it to JsonObject keeps this legacy SDK slice source-compatible while
-# still serializing the canonical transaction payload before Dio sends it.
-npx --yes "@openapitools/openapi-generator-cli@${generator_wrapper_version}" \
-  "${common_args[@]}" \
-  --global-property apis=Financial \
-  --model-name-mappings RecordPaymentDto=JsonObject \
-  >"$work_dir/financial.log" 2>&1
-
-# Each generic record path chooses one of four DTOs, so no single Dart nominal
-# type can represent it. Keep the exact oneOf in OpenAPI and expose a required
-# JsonObject at this legacy client boundary; the backend applies the selected
-# table DTO. Every inline request schema is named explicitly so adding a route
-# cannot leave generated imports pointing at a model this partial SDK omits.
-npx --yes "@openapitools/openapi-generator-cli@${generator_wrapper_version}" \
-  "${common_args[@]}" \
-  --global-property apis=Sync \
-  --inline-schema-name-mappings SyncController_syncTable_request=JsonObject,SyncRecordController_syncRecordCreate_request=JsonObject,SyncRecordController_syncRecordUpdate_request=JsonObject \
-  --model-name-mappings OfflinePackRequestDto=JsonObject \
-  >"$work_dir/sync.log" 2>&1
-
-generated_files=(financial_api.dart sync_api.dart)
-for file in "${generated_files[@]}"; do
-  generated_file="$generated_dir/lib/src/api/$file"
-  awk '!(/^import / && seen[$0]++) { print }' "$generated_file" \
-    >"$generated_file.deduplicated"
-  mv "$generated_file.deduplicated" "$generated_file"
-done
-dart format \
-  "$generated_dir/lib/src/api/financial_api.dart" \
-  "$generated_dir/lib/src/api/sync_api.dart" \
-  >/dev/null
-
-for file in "${generated_files[@]}"; do
-  validate_model_imports "$generated_dir/lib/src/api/$file" "$target_model_dir"
-done
-
-if [[ "$mode" == "--write" ]]; then
-  for file in "${generated_files[@]}"; do
-    cp "$generated_dir/lib/src/api/$file" "$target_dir/$file"
-  done
-  echo "generated FinancialApi and SyncApi from $source_spec"
-  exit 0
+# Do not pass --global-property apis=... or models=.... Those selectors were
+# the original fail-open bug: the freshness check compared two chosen APIs and
+# no models while the canonical document already described dozens of API tags
+# and hundreds of schemas.
+if ! npx --yes "@openapitools/openapi-generator-cli@${generator_wrapper_version}" \
+  generate \
+  -i "$source_spec" \
+  -g dart-dio \
+  -o "$generated_dir" \
+  --additional-properties=pubName=brightpath_api,pubVersion=1.0.0,serializationLibrary=built_value \
+  >"$work_dir/generate.log" 2>&1; then
+  cat "$work_dir/generate.log" >&2
+  exit 1
+fi
+if [[ "$(<"$generated_dir/.openapi-generator/VERSION")" != "$generator_version" ]]; then
+  echo "FAIL: generated metadata is not pinned to OpenAPI Generator $generator_version" >&2
+  exit 1
 fi
 
-for file in "${generated_files[@]}"; do
-  if ! cmp -s "$target_dir/$file" "$generated_dir/lib/src/api/$file"; then
-    echo "$target_dir/$file is stale; run this command with --write" >&2
-    diff -u "$target_dir/$file" "$generated_dir/lib/src/api/$file" | sed -n '1,200p' >&2
-    exit 1
-  fi
-done
+node "$surface_guard" normalize --generated "$generated_dir"
 
-echo "FinancialApi and SyncApi match $source_spec (OpenAPI Generator $generator_version)"
+# Generator 7.20.0 can repeat an identical import for schemas represented as
+# JsonObject. Make that deterministic across the whole generated library, then
+# format the exact sources the freshness guard will compare.
+generated_sources=()
+while IFS= read -r -d '' generated_source; do
+  awk '!(/^import / && seen[$0]++) { print }' "$generated_source" \
+    >"$generated_source.deduplicated"
+  mv "$generated_source.deduplicated" "$generated_source"
+  generated_sources+=("$generated_source")
+done < <(find "$generated_dir/lib" -type f -name '*.dart' ! -name '*.g.dart' -print0)
+if [[ "${#generated_sources[@]}" -eq 0 ]]; then
+  echo "FAIL: OpenAPI Generator emitted no Dart runtime sources" >&2
+  exit 1
+fi
+dart format "${generated_sources[@]}" >"$work_dir/format.log" 2>&1
+
+# A byte-fresh but uncompilable package is not a generated contract. Generate
+# every built_value part in isolation and reject analyzer errors. Generator
+# warnings remain non-fatal because they are upstream style diagnostics.
+if ! (
+  cd "$generated_dir"
+  dart pub get >"$work_dir/pub-get.log" 2>&1
+  dart run build_runner build >"$work_dir/build-runner.log" 2>&1
+  dart analyze --no-fatal-warnings >"$work_dir/analyze.log" 2>&1
+); then
+  for log in pub-get.log build-runner.log analyze.log; do
+    if [[ -s "$work_dir/$log" ]]; then
+      echo "--- $log" >&2
+      tail -200 "$work_dir/$log" >&2
+    fi
+  done
+  exit 1
+fi
+
+guard_mode="check"
+[[ "$mode" == "--write" ]] && guard_mode="write"
+node "$surface_guard" "$guard_mode" \
+  --spec "$source_spec" \
+  --generated "$generated_dir" \
+  --target "$target_root"
+
+if [[ "$mode" == "--write" ]]; then
+  echo "Generated the complete legacy Dart SDK runtime library from $source_spec (OpenAPI Generator $generator_version)"
+fi

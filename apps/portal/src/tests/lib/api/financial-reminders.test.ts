@@ -225,13 +225,17 @@ describe('Financial API — Payment Plans', () => {
   });
 
   it('fetchPaymentHistoryForTimeline hits the parent-scoped student route', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'ph1', amount: '100.25', currency: 'NGN' }] });
+    mockGet.mockResolvedValue({
+      data: [{ id: 'ph1', amount: '100.25', currency: 'NGN' }],
+      meta: { total: 2, limit: 5, hasMore: true, nextCursor: 'older' },
+    });
     const result = await fetchPaymentHistoryForTimeline({ studentId: 's1', limit: 5 });
     // Must NOT call the non-existent admin-only /finance/payments/history.
     expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/payments', {
       params: { limit: 5 },
     });
-    expect(result[0]).toMatchObject({ amount: '100.25', currency: 'NGN' });
+    expect(result.data[0]).toMatchObject({ amount: '100.25', currency: 'NGN' });
+    expect(result.meta).toMatchObject({ total: 2, hasMore: true, nextCursor: 'older' });
   });
 
   // INV-CONTRACT-004: backendApi has already unwrapped `{success,data}`. A raw
@@ -239,20 +243,28 @@ describe('Financial API — Payment Plans', () => {
   it('rejects a non-array payment-history response after transport unwrapping', async () => {
     mockGet.mockResolvedValue({ data: { success: true, data: [] } });
     await expect(fetchPaymentHistoryForTimeline({ studentId: 's1' }))
-      .rejects.toThrow('Invalid payment-history response');
+      .rejects.toThrow('Invalid payment-history page response');
   });
 
   it('fetchPaymentHistoryForTimeline forwards an invoice filter on the student route', async () => {
-    mockGet.mockResolvedValue({ data: [] });
-    await fetchPaymentHistoryForTimeline({ studentId: 's1', invoiceId: 'inv-9', limit: 20 });
+    mockGet.mockResolvedValue({
+      data: [],
+      meta: { total: 0, limit: 20, hasMore: false, nextCursor: null },
+    });
+    await fetchPaymentHistoryForTimeline({
+      studentId: 's1', invoiceId: 'inv-9', limit: 20, after: 'cursor-2',
+    });
     expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/payments', {
-      params: { invoiceId: 'inv-9', limit: 20 },
+      params: { invoiceId: 'inv-9', limit: 20, after: 'cursor-2' },
     });
   });
 
   it('fetchPaymentHistoryForTimeline returns [] when no studentId/invoiceId given', async () => {
     const result = await fetchPaymentHistoryForTimeline({});
-    expect(result).toEqual([]);
+    expect(result).toEqual({
+      data: [],
+      meta: { total: 0, limit: 20, hasMore: false, nextCursor: null },
+    });
     expect(mockGet).not.toHaveBeenCalled();
   });
 });
@@ -261,10 +273,41 @@ describe('Financial API — Miscellaneous', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('fetchStudentsListBasic calls GET', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 's1', admission_number: 'A001' }] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 's1', admission_number: 'A001' }],
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      },
+    });
     const result = await fetchStudentsListBasic();
-    expect(mockGet).toHaveBeenCalledWith('/finance/students/list-basic');
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/list-basic', {
+      params: { limit: 100 },
+    });
     expect(result[0].admission_number).toBe('A001');
+  });
+
+  it('fetchStudentsListBasic reaches an invoice target after the first page', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ id: 's-new', admission_number: 'A001' }],
+          meta: { total: 2, limit: 100, hasMore: true, nextCursor: 'student-cursor' },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ id: 's-old', admission_number: 'A002' }],
+          meta: { total: 2, limit: 100, hasMore: false, nextCursor: null },
+        },
+      });
+
+    await expect(fetchStudentsListBasic()).resolves.toEqual([
+      { id: 's-new', admission_number: 'A001' },
+      { id: 's-old', admission_number: 'A002' },
+    ]);
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/finance/students/list-basic', {
+      params: { limit: 100, after: 'student-cursor' },
+    });
   });
 
   it('checkDuplicatePayment returns data on match', async () => {
@@ -288,11 +331,65 @@ describe('Financial API — Miscellaneous', () => {
   });
 
   it('fetchFinancialReportByTerm calls GET with termId', async () => {
-    const report = { totalExpected: 1000, totalCollected: 800, collectionRate: '80%' };
+    const report = {
+      totalExpected: 1000,
+      totalCollected: 800,
+      totalOutstanding: 200,
+      collectionRate: '80.0',
+      currency: 'KES',
+      mixedCurrency: false,
+      paidCount: 1,
+      pendingCount: 0,
+      overdueCount: 0,
+      invoices: [{ id: 'invoice-1' }],
+      meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+    };
     mockGet.mockResolvedValue({ data: report });
     const result = await fetchFinancialReportByTerm('term1');
-    expect(mockGet).toHaveBeenCalledWith('/finance/reports/by-term', { params: { termId: 'term1' } });
+    expect(mockGet).toHaveBeenCalledWith('/finance/reports/by-term', {
+      params: { termId: 'term1', limit: 100 },
+    });
     expect(result.totalExpected).toBe(1000);
+    expect(result.meta).toMatchObject({ total: 1, complete: true });
+  });
+
+  it('fetchFinancialReportByTerm loads every stable detail page', async () => {
+    const summary = {
+      totalExpected: 300,
+      totalCollected: 100,
+      totalOutstanding: 200,
+      collectionRate: '33.3',
+      currency: 'KES',
+      mixedCurrency: false,
+      paidCount: 1,
+      pendingCount: 1,
+      overdueCount: 0,
+    };
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          ...summary,
+          invoices: [{ id: 'invoice-new' }],
+          meta: { total: 2, limit: 100, hasMore: true, nextCursor: 'invoice-cursor' },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          ...summary,
+          invoices: [{ id: 'invoice-old' }],
+          meta: { total: 2, limit: 100, hasMore: false, nextCursor: null },
+        },
+      });
+
+    const result = await fetchFinancialReportByTerm('term1');
+
+    expect(result.invoices.map((invoice) => invoice.id)).toEqual([
+      'invoice-new',
+      'invoice-old',
+    ]);
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/finance/reports/by-term', {
+      params: { termId: 'term1', limit: 100, after: 'invoice-cursor' },
+    });
   });
 
   it('fetchAcademicYears calls the tenant-scoped endpoint without a fake school filter', async () => {

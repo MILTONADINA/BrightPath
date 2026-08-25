@@ -13,8 +13,12 @@ function identifierParts(value) {
     .map((match) => (match[1] ?? match[2]).replaceAll('""', '"'));
 }
 
-function tableName(value) {
-  return identifierParts(value).at(-1)?.toLowerCase() ?? null;
+function tableKey(value, defaultSchema = 'public') {
+  const parts = identifierParts(value).map((part) => part.toLowerCase());
+  if (parts.length === 0) return null;
+  const table = parts.at(-1);
+  const schema = parts.length > 1 ? parts.at(-2) : defaultSchema;
+  return `${schema}.${table}`;
 }
 
 function matchingParen(source, open) {
@@ -143,7 +147,13 @@ export function ddlNativeTypesIn(
 ) {
   const code = executableCode(sql);
   const seed = initial instanceof Map
-    ? { types: initial, columns: new Set(initial.keys()), tables: new Set([...initial.keys()].map((key) => key.split('.')[0])) }
+    ? {
+        types: initial,
+        columns: new Set(initial.keys()),
+        tables: new Set(
+          [...initial.keys()].map((key) => key.split('.').slice(0, -1).join('.')),
+        ),
+      }
     : initial;
   const types = new Map(seed.types);
   const columns = new Set(seed.columns);
@@ -157,15 +167,47 @@ export function ddlNativeTypesIn(
     const open = whitespace < 0 ? -1 : after + whitespace;
     if (open < 0 || code[open] !== '(') continue;
     const close = matchingParen(code, open);
-    if (close > open) events.push({ index: match.index, kind: 'create', table: tableName(match[1]), body: code.slice(open + 1, close) });
+    if (close > open) {
+      events.push({
+        index: match.index,
+        kind: 'create',
+        table: tableKey(match[1]),
+        body: code.slice(open + 1, close),
+        ifNotExists: /\bIF\s+NOT\s+EXISTS\b/i.test(match[0]),
+      });
+    }
+  }
+  const dropTable = new RegExp(`\\bDROP\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?(${qualified})(?:\\s+CASCADE|\\s+RESTRICT)?\\s*;`, 'gi');
+  for (const match of code.matchAll(dropTable)) {
+    events.push({ index: match.index, kind: 'drop-table', table: tableKey(match[1]), body: '' });
   }
   const alter = new RegExp(`\\bALTER\\s+TABLE\\s+(?:IF\\s+EXISTS\\s+)?(?:ONLY\\s+)?(${qualified})\\s+([\\s\\S]*?);`, 'gi');
   for (const match of code.matchAll(alter)) {
-    events.push({ index: match.index, kind: 'alter', table: tableName(match[1]), body: match[2] });
+    events.push({ index: match.index, kind: 'alter', table: tableKey(match[1]), body: match[2] });
   }
   for (const event of events.sort((left, right) => left.index - right.index)) {
     if (!event.table) continue;
+    if (event.kind === 'drop-table') {
+      tables.delete(event.table);
+      for (const key of [...columns]) {
+        if (key.startsWith(`${event.table}.`)) columns.delete(key);
+      }
+      for (const key of [...types.keys()]) {
+        if (key.startsWith(`${event.table}.`)) types.delete(key);
+      }
+      continue;
+    }
     if (event.kind === 'create') {
+      // PostgreSQL leaves an existing table untouched for CREATE TABLE IF NOT
+      // EXISTS. Treating that statement as a replacement erased the baseline
+      // column types and manufactured drift from a migration that is a no-op.
+      if (event.ifNotExists && tables.has(event.table)) continue;
+      for (const key of [...columns]) {
+        if (key.startsWith(`${event.table}.`)) columns.delete(key);
+      }
+      for (const key of [...types.keys()]) {
+        if (key.startsWith(`${event.table}.`)) types.delete(key);
+      }
       tables.add(event.table);
       for (const part of splitTopLevel(event.body)) {
         const definition = columnDefinition(part);
@@ -173,6 +215,7 @@ export function ddlNativeTypesIn(
           const key = `${event.table}.${definition.column}`;
           columns.add(key);
           if (definition.type) types.set(key, definition.type);
+          else types.delete(key);
         }
       }
       continue;
@@ -186,13 +229,27 @@ export function ddlNativeTypesIn(
           const key = `${event.table}.${definition.column}`;
           columns.add(key);
           if (definition.type) types.set(key, definition.type);
+          else types.delete(key);
         }
       }
       const changed = action.match(/^\s*ALTER\s+(?:COLUMN\s+)?("(?:""|[^"])+"|[A-Za-z_][A-Za-z0-9_$]*)\s+(?:SET\s+DATA\s+)?TYPE\s+([\s\S]+)$/i);
       if (changed) {
         const column = identifierParts(changed[1])[0]?.toLowerCase();
         const type = normalizedNativeType(changed[2].trim());
-        if (column && type) types.set(`${event.table}.${column}`, type);
+        if (column) {
+          const key = `${event.table}.${column}`;
+          if (type) types.set(key, type);
+          else types.delete(key);
+        }
+      }
+      const dropped = action.match(/^\s*DROP\s+(?:COLUMN\s+)?(?:IF\s+EXISTS\s+)?("(?:""|[^"])+"|[A-Za-z_][A-Za-z0-9_$]*)/i);
+      if (dropped) {
+        const column = identifierParts(dropped[1])[0]?.toLowerCase();
+        if (column) {
+          const key = `${event.table}.${column}`;
+          columns.delete(key);
+          types.delete(key);
+        }
       }
     }
   }
@@ -204,7 +261,8 @@ export function prismaNativeTypesIn(schema) {
   const model = /^model\s+(\w+)\s*\{([\s\S]*?)^\}/gm;
   for (const match of schema.matchAll(model)) {
     const mapped = match[2].match(/@@map\("([^"]+)"\)/)?.[1];
-    const table = (mapped ?? match[1]).toLowerCase();
+    const schema = match[2].match(/@@schema\("([^"]+)"\)/)?.[1] ?? 'public';
+    const table = `${schema.toLowerCase()}.${(mapped ?? match[1]).toLowerCase()}`;
     const blockOffset = match.index + match[0].indexOf(match[2]);
     for (const field of match[2].matchAll(/^\s*(\w+)\s+\w+[?\[\]]*[^\n]*@db\.(Decimal|Date|Timestamptz|Timestamp|Time)(?:\(\s*(\d+)(?:\s*,\s*(\d+))?\s*\))?/gm)) {
       const kind = field[2];
@@ -243,11 +301,11 @@ export function selftest() {
   const schema = `model Money {\n amount Decimal @db.Decimal(15, 2)\n day DateTime @db.Date\n at DateTime @db.Timestamptz(6)\n @@map("money")\n}`;
   const prisma = prismaNativeTypesIn(schema);
   const failures = [];
-  if (ddl.get('money.amount') !== 'decimal(15,2)') failures.push('ALTER TYPE was ignored');
+  if (ddl.get('public.money.amount') !== 'decimal(15,2)') failures.push('ALTER TYPE was ignored');
   if (prisma.length !== 3) failures.push(`expected 3 Prisma native fields, got ${prisma.length}`);
   if (prisma.some((field) => ddl.get(field.key) !== field.type)) failures.push('matching schema/DDL types disagreed');
   const mismatched = nativeTypeDrift(
-    [{ key: 'money.amount', type: 'decimal(12,2)' }],
+    [{ key: 'public.money.amount', type: 'decimal(12,2)' }],
     ddlNativeTypesIn(baseline),
   );
   if (mismatched.length !== 1) failures.push('a Prisma/applied precision mismatch passed');
@@ -256,6 +314,65 @@ export function selftest() {
   const unboundedDdl = ddlNativeTypesIn('CREATE TABLE x (value numeric);');
   if (nativeTypeDrift(bare, unboundedDdl).length !== 0) {
     failures.push('matching unconstrained Prisma Decimal / SQL numeric was reported as drift');
+  }
+  const nonNative = ddlNativeTypesIn(
+    'ALTER TABLE public.money ALTER COLUMN amount TYPE integer;',
+    ddlNativeTypesIn(baseline),
+  );
+  if (nonNative.types.has('public.money.amount')) {
+    failures.push('ALTER TYPE to a non-native type retained stale native state');
+  }
+  if (nativeTypeDrift(prisma, nonNative).length !== 1) {
+    failures.push('Prisma native type versus applied non-native type passed');
+  }
+  const noOpCreate = ddlNativeTypesIn(
+    'CREATE TABLE IF NOT EXISTS public.money (amount integer);',
+    ddlNativeTypesIn(baseline),
+  );
+  if (noOpCreate.types.get('public.money.amount') !== 'decimal(10,2)') {
+    failures.push('CREATE TABLE IF NOT EXISTS replaced an existing table');
+  }
+  const firstCreate = ddlNativeTypesIn(
+    'CREATE TABLE IF NOT EXISTS public.first_seen (amount numeric(9,2));',
+  );
+  if (firstCreate.types.get('public.first_seen.amount') !== 'decimal(9,2)') {
+    failures.push('CREATE TABLE IF NOT EXISTS failed to create a missing table');
+  }
+  const droppedColumn = ddlNativeTypesIn(
+    'ALTER TABLE public.money DROP COLUMN amount;',
+    ddlNativeTypesIn(baseline),
+  );
+  if (droppedColumn.columns.has('public.money.amount') || droppedColumn.types.has('public.money.amount')) {
+    failures.push('DROP COLUMN retained stale column/native state');
+  }
+  const recreated = ddlNativeTypesIn(
+    'DROP TABLE public.money; CREATE TABLE public.money (amount text);',
+    ddlNativeTypesIn(baseline),
+  );
+  if (recreated.types.has('public.money.amount')) {
+    failures.push('DROP/recreate with a non-native column retained stale state');
+  }
+  const collisionSchema = [
+    'model AuthUser {',
+    ' createdAt DateTime @db.Timestamptz(6)',
+    ' @@map("users")',
+    ' @@schema("auth")',
+    '}',
+    'model PublicUser {',
+    ' createdAt DateTime @db.Timestamptz(6)',
+    ' @@map("users")',
+    ' @@schema("public")',
+    '}',
+  ].join('\n');
+  const collisionDdl = ddlNativeTypesIn(
+    'CREATE TABLE auth.users (createdAt timestamptz(6)); CREATE TABLE public.users (createdAt date);',
+  );
+  const collisionDrift = nativeTypeDrift(
+    prismaNativeTypesIn(collisionSchema),
+    collisionDdl,
+  );
+  if (collisionDrift.length !== 1 || collisionDrift[0].key !== 'public.users.createdat') {
+    failures.push('schema-qualified same-name tables were merged');
   }
   return failures;
 }

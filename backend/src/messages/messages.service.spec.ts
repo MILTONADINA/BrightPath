@@ -8,6 +8,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { FilesStorageService } from '../files/files-storage.service';
+import { ConversationSendPolicyService } from './conversation-send-policy.service';
 
 describe('RealTime MessagesService', () => {
   let service: MessagesService;
@@ -23,6 +24,7 @@ describe('RealTime MessagesService', () => {
     conversations: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
       create: jest.fn(),
       update: jest.fn(),
     },
@@ -54,6 +56,10 @@ describe('RealTime MessagesService', () => {
     getSignedDownloadUrl: jest.fn().mockResolvedValue(undefined),
   };
 
+  const mockSendPolicy = {
+    assertCanSend: jest.fn().mockResolvedValue(undefined),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -65,6 +71,7 @@ describe('RealTime MessagesService', () => {
         { provide: PrismaService, useValue: mockPrismaService },
         { provide: NotificationService, useValue: mockNotificationService },
         { provide: FilesStorageService, useValue: mockFilesStorageService },
+        { provide: ConversationSendPolicyService, useValue: mockSendPolicy },
       ],
     }).compile();
 
@@ -217,9 +224,12 @@ describe('RealTime MessagesService', () => {
     it('should return empty array when user has no participations', async () => {
       mockPrismaService.conversations.findMany.mockResolvedValue([]);
 
-      const result = await service.listConversations('user-1', 'tenant-1');
+      const result = await service.listConversations('user-1', 'tenant-1', {});
 
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        data: [],
+        meta: { total: 0, limit: 50, hasMore: false, nextCursor: null },
+      });
     });
 
     it('INV-TRUTH-004 caps active conversations after archived memberships are filtered', async () => {
@@ -246,9 +256,9 @@ describe('RealTime MessagesService', () => {
       );
       mockPrismaService.$queryRaw.mockResolvedValue([]);
 
-      const result = await service.listConversations('user-1', 'tenant-1');
+      const result = await service.listConversations('user-1', 'tenant-1', {});
 
-      expect(result.map((conversation) => conversation.id)).toEqual([
+      expect(result.data.map((conversation) => conversation.id)).toEqual([
         'active-after-archived-page',
       ]);
       expect(mockPrismaService.conversations.findMany).toHaveBeenCalledWith(
@@ -264,7 +274,7 @@ describe('RealTime MessagesService', () => {
               },
             },
           }),
-          take: 100,
+          take: 51,
         }),
       );
     });
@@ -288,7 +298,7 @@ describe('RealTime MessagesService', () => {
               role: 'member',
               joined_at: new Date(),
               created_at: new Date(),
-              users: null,
+              users: { profiles: { full_name: 'Parent One' } },
             },
           ],
           conversation_messages: [],
@@ -298,11 +308,12 @@ describe('RealTime MessagesService', () => {
         { conversation_id: 'conv-1', unread: 3 },
       ]);
 
-      const result = await service.listConversations('user-1', 'tenant-1');
+      const result = await service.listConversations('user-1', 'tenant-1', {});
 
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('conv-1');
-      expect(result[0].unreadCount).toBe(3);
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].id).toBe('conv-1');
+      expect(result.data[0].unreadCount).toBe(3);
+      expect(result.data[0].participants[0].displayName).toBe('Parent One');
     });
   });
 
@@ -570,9 +581,9 @@ describe('RealTime MessagesService', () => {
         { conversation_id: 'conv-1', unread: 3 },
       ]);
 
-      const result = await service.listConversations('user-1', 'tenant-1');
-      expect(result).toHaveLength(1);
-      expect(result[0].unreadCount).toBe(3);
+      const result = await service.listConversations('user-1', 'tenant-1', {});
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].unreadCount).toBe(3);
     });
   });
 
@@ -908,12 +919,12 @@ describe('RealTime MessagesService', () => {
         { conversation_id: 'conv-1', unread: 2 },
       ]);
 
-      const result = await service.listConversations('user-1', 'tenant-1');
+      const result = await service.listConversations('user-1', 'tenant-1', {});
 
-      expect(result).toHaveLength(1);
-      expect(result[0].unreadCount).toBe(2);
-      expect(result[0].lastMessage).not.toBeNull();
-      expect(result[0].type).toBe('direct'); // fallback from null
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].unreadCount).toBe(2);
+      expect(result.data[0].lastMessage).not.toBeNull();
+      expect(result.data[0].type).toBe('direct'); // fallback from null
     });
   });
 
@@ -1204,9 +1215,9 @@ describe('RealTime MessagesService', () => {
       ]);
       mockPrismaService.conversation_messages.count.mockResolvedValue(0);
 
-      const result = await service.listConversations('u1', 'tn1');
+      const result = await service.listConversations('u1', 'tn1', {});
       expect(result).toBeDefined();
-      expect(result[0].participants[0].displayName).toBeUndefined();
+      expect(result.data[0].participants[0].displayName).toBeUndefined();
     });
   });
 

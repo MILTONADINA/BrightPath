@@ -9,6 +9,7 @@ import {
   isStudentOnlyCaller,
   AttachmentOwnershipContext,
 } from './tvet-attachments.helpers';
+import { attachmentOrganizationWhere } from './tvet-organization-scope.helper';
 
 /**
  * TvetLogbookEntriesService — tenant-scoped create for the flat
@@ -37,7 +38,13 @@ export class TvetLogbookEntriesService {
     const tenantId = owner.tenantId;
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     const attachment = await this.prisma.industry_attachments.findFirst({
-      where: { id: input.attachment_id, tenant_id: tenantId },
+      where: {
+        id: input.attachment_id,
+        tenant_id: tenantId,
+        ...(owner.organizationScope
+          ? attachmentOrganizationWhere(owner.organizationScope)
+          : {}),
+      },
       select: { id: true },
     });
     if (!attachment) throw new NotFoundException('Attachment not found');

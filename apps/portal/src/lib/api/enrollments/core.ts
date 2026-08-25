@@ -4,6 +4,10 @@
 
 import { backendApi } from '../backendApi';
 import { fetchAllNumberedRows } from '../pagination';
+import {
+  summarizeBulkOutcomes,
+  type BulkOperationResult,
+} from '../bulk-operation-outcomes';
 
 // ============================================
 // Types
@@ -184,18 +188,29 @@ interface BulkEnrollStudentsResponse {
 // REQUIRED by the DTO; the legacy /enrollments/bulk-enroll route is a 404.
 // The endpoint returns an envelope: treating it as Enrollment[] reports zero
 // successes after the transaction has already committed the enrollments.
-export async function bulkEnrollWithAuth(studentIds: string[], classSectionId: string, gradeLevelId: string, academicYearId: string): Promise<{ success: number; failed: number }> {
+export async function bulkEnrollWithAuth(studentIds: string[], classSectionId: string, gradeLevelId: string, academicYearId: string): Promise<BulkOperationResult> {
   const { data } = await backendApi.post<BulkEnrollStudentsResponse>('/enrollments/bulk-students', { studentIds, classSectionId, gradeLevelId, academicYearId });
-  if (Array.isArray(data)) return { success: data.length, failed: studentIds.length - data.length };
-  return { success: data.enrolled.length, failed: data.failed.length };
+  if (Array.isArray(data)) {
+    throw new Error('Bulk enrollment response omitted per-student outcomes');
+  }
+  const failedIds = data.failed;
+  return summarizeBulkOutcomes(
+    studentIds,
+    new Map(failedIds.map((id) => [id, 'Student was not enrolled'])),
+  );
 }
 
 // POST /enrollments/batch-promote (BatchPromoteDto). toGradeLevelId is REQUIRED;
 // the legacy /enrollments/bulk-promote route is a 404. The endpoint returns a
 // bare array of per-item results ({ enrollmentId, success, ... }).
-export async function bulkPromoteWithAuth(enrollmentIds: string[], toClassSectionId: string, toGradeLevelId: string, academicYearId: string): Promise<{ success: number; failed: number }> {
-  const { data } = await backendApi.post<Array<{ success: boolean }>>('/enrollments/batch-promote', { enrollmentIds, toClassSectionId, toGradeLevelId, academicYearId });
+export async function bulkPromoteWithAuth(enrollmentIds: string[], toClassSectionId: string, toGradeLevelId: string, academicYearId: string): Promise<BulkOperationResult> {
+  const { data } = await backendApi.post<Array<{ enrollmentId: string; success: boolean; error?: string }>>('/enrollments/batch-promote', { enrollmentIds, toClassSectionId, toGradeLevelId, academicYearId });
   const rows = Array.isArray(data) ? data : [];
-  const success = rows.filter((r) => r.success).length;
-  return { success, failed: rows.length - success };
+  const byId = new Map(rows.map((row) => [row.enrollmentId, row]));
+  const failures = new Map<string, string>();
+  for (const id of enrollmentIds) {
+    const row = byId.get(id);
+    if (!row?.success) failures.set(id, row?.error || 'No outcome returned');
+  }
+  return summarizeBulkOutcomes(enrollmentIds, failures);
 }

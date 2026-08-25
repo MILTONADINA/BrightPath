@@ -147,7 +147,7 @@ Edit `.env` with your credentials:
 pnpm --filter portal test            # Unit tests (Vitest)
 pnpm --filter portal test:e2e        # E2E tests (Playwright)
 pnpm --filter portal lint            # ESLint
-pnpm --filter portal typecheck       # TypeScript check
+bash scripts/portal-typecheck-ratchet.sh # Real portal + E2E TypeScript ratchet
 
 # Backend tests
 pnpm --filter backend test           # Jest tests

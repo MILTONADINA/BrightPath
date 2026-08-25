@@ -1,7 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertErasureSubjectInTenant } from './gdpr-erasure-subject.guard';
 import { anonymizeStudentRecords } from './gdpr-student-erasure.helper';
 import { eraseIdentityAccess } from './gdpr-identity-erasure.helper';
 import { revokeStructuredConsents } from './gdpr-consent-erasure.helper';
@@ -12,6 +10,9 @@ import {
 } from './gdpr-membership-release.helper';
 import { eraseClinicalRecords } from './gdpr-clinical-erasure.helper';
 import { readCompleteGdprRows } from './gdpr-complete-read.helper';
+import type { GdprActorContext } from './gdpr-subject-organization.guard';
+import { assertGdprErasureAuthority } from './gdpr-erasure-authority.helper';
+import { gdprErasureToken } from './gdpr-erasure-token.helper';
 
 // for Q-10. The export side stays in GdprDataService since data
 // portability is a different right with different requirements.
@@ -30,13 +31,9 @@ export class GdprErasureService {
     userId: string,
     reason: string | null,
     tenantId: string,
+    actor?: GdprActorContext,
   ) {
-    await assertErasureSubjectInTenant(this.prisma, userId, tenantId);
-
-    const anonymizedHash = createHash('sha256')
-      .update(userId + Date.now())
-      .digest('hex')
-      .slice(0, 12);
+    const anonymizedHash = gdprErasureToken(userId);
     const now = new Date();
     // Resolved OUTSIDE the transaction: startOfTenantLocalDay reads tenant
     // settings through the PrismaService, and both membership tables key their
@@ -50,6 +47,7 @@ export class GdprErasureService {
     // un-anonymized) while we logged 'completed'. One interactive transaction;
     // the completion audit event is logged only after it commits.
     await this.prisma.$transaction(async (tx) => {
+      await assertGdprErasureAuthority(tx, userId, tenantId, actor);
       const identity = await eraseIdentityAccess(
         tx,
         userId,

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
+import { fetchAllRows } from '@/lib/api/pagination';
 
 export interface GradeLevel {
     id: string;
@@ -34,8 +35,11 @@ export function useGradeLevels() {
     const query = useQuery({
         queryKey: ['grade-levels'],
         queryFn: async () => {
-            const response = await backendApi.get<GradeLevel[]>('/academic/grade-levels');
-            return response.data;
+            const rows = await fetchAllRows<GradeLevel>(async (after) => {
+                const response = await backendApi.get<{ data: GradeLevel[]; meta: { hasMore: boolean; nextCursor: string | null } }>('/academic/grade-levels', { params: { limit: 100, after } });
+                return response;
+            }, { resource: 'Grade-level vocabulary' });
+            return rows.sort((a, b) => a.level - b.level || a.id.localeCompare(b.id));
         },
     });
 

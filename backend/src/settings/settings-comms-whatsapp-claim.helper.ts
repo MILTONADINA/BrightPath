@@ -36,11 +36,9 @@ import { PrismaService } from '../prisma/prisma.service';
  *      own (uniqueness alone cannot see that). A Meta outage is 503 and nothing is
  *      written; a 4xx is a rejection.
  *
- * Residual race: without a unique index on `phone_number_id` two simultaneous
- * claims can both pass the check. That degrades to a denial, not a hijack — the
- * webhook selects with `limit(2)` and classifies a duplicate as AMBIGUOUS rather
- * than delivering to either tenant. The durable backstop is a unique index, which
- * is an owner-gated migration; this code fails closed without it.
+ * The reachable backend writer re-runs Gate 1 under a transaction-scoped
+ * advisory lock before persisting. This helper remains independently useful for
+ * the preflight and for mutation coverage of each fail-closed decision.
  */
 
 const GRAPH_API_VERSION = 'v18.0';

@@ -6,6 +6,8 @@ import {
 } from '@nestjs/common';
 import { Request } from 'express';
 import { PrismaService } from '../prisma/prisma.service';
+import { scopeCoversOrganization } from '../common/organization-scope.helper';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
 /**
  * Guard for routes that take a `:userId` path param and operate on THAT user
@@ -24,7 +26,9 @@ export class SameTenantUserGuard implements CanActivate {
   constructor(private readonly prisma: PrismaService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const req = context.switchToHttp().getRequest<Request>();
+    const req = context
+      .switchToHttp()
+      .getRequest<Request & Partial<RoleScopedRequest>>();
     // Express types a route param as string | string[]; narrow to a non-empty
     // string. A missing/malformed param passes through (the route's
     // ParseUUIDPipe rejects a bad id with 400 at the handler).
@@ -33,12 +37,23 @@ export class SameTenantUserGuard implements CanActivate {
 
     const tenantId = req.user?.tenant_id;
     if (!tenantId) throw new NotFoundException('User not found');
+    const callerId = req.user?.sub;
 
     const target = await this.prisma.profiles.findFirst({
       where: { id: userId, tenant_id: tenantId },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
     if (!target) throw new NotFoundException('User not found');
+    if (callerId === userId) return true;
+    if (
+      !req.organizationScope ||
+      !scopeCoversOrganization(
+        req.organizationScope,
+        target.organization_id ?? null,
+      )
+    ) {
+      throw new NotFoundException('User not found');
+    }
     return true;
   }
 }

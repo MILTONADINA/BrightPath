@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -80,6 +80,12 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('SecurityAuditLog', () => {
+  beforeEach(() => {
+    mockUseSecurityAuditLogs.mockReturnValue({
+      data: [], isLoading: false, error: null, refetch: vi.fn(),
+    });
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<SecurityAuditLog />);
     expect(container).toBeTruthy();
@@ -88,5 +94,34 @@ describe('SecurityAuditLog', () => {
   it('requests the complete audit log rather than a 100-row view', () => {
     wrap(<SecurityAuditLog />);
     expect(mockUseSecurityAuditLogs).toHaveBeenCalledWith();
+  });
+
+  it('derives security counters from canonical event fields instead of structurally fixed zeros', () => {
+    mockUseSecurityAuditLogs.mockReturnValue({
+      data: [
+        {
+          id: 'critical-login', tenant_id: 't1', event_type: 'login_failed',
+          severity: 'critical', description: 'Credential stuffing detected',
+          ip_address: '203.0.113.4', created_at: '2026-08-24T12:00:00Z',
+        },
+        {
+          id: 'blocked-ip', tenant_id: 't1', event_type: 'blocked_ip',
+          severity: 'warning', description: 'Source blocked',
+          ip_address: '203.0.113.4', created_at: '2026-08-24T12:01:00Z',
+        },
+      ],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    const view = wrap(<SecurityAuditLog />);
+    for (const label of ['Critical Events', 'Warnings', 'Failed Logins', 'Blocked IPs']) {
+      const card = view.getByText(label).closest('[data-testid="card"]');
+      expect(card).not.toBeNull();
+      expect(within(card!).getByText('1')).toBeInTheDocument();
+    }
+    expect(view.getByText(/1 critical security event\(s\)/)).toBeInTheDocument();
+    expect(view.getByText('Credential stuffing detected')).toBeInTheDocument();
   });
 });

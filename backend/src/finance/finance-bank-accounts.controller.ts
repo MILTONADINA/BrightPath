@@ -15,15 +15,15 @@ import {
   ApiBearerAuth,
   ApiParam,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { FinanceBankAccountsService } from './finance-bank-accounts.service';
 import {
   CreateBankAccountDto,
   UpdateBankAccountDto,
 } from './dto/bank-account.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -34,21 +34,25 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 export class FinanceBankAccountsController {
   constructor(private readonly accounts: FinanceBankAccountsService) {}
 
-  private sub(req: Request): string {
+  private sub(req: RoleScopedRequest): string {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'A tenant-wide finance role is required to administer bank accounts',
+    );
     return req.user?.sub ?? '';
   }
 
   @Get()
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'List bank accounts' })
-  list(@Req() req: Request) {
+  list(@Req() req: RoleScopedRequest) {
     return this.accounts.list(this.sub(req));
   }
 
   @Post()
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Create a bank account' })
-  create(@Req() req: Request, @Body() dto: CreateBankAccountDto) {
+  create(@Req() req: RoleScopedRequest, @Body() dto: CreateBankAccountDto) {
     return this.accounts.create(this.sub(req), dto);
   }
 
@@ -60,7 +64,7 @@ export class FinanceBankAccountsController {
   @ApiOperation({ summary: 'Update a bank account' })
   @ApiParam({ name: 'id', format: 'uuid' })
   update(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateBankAccountDto,
   ) {
@@ -71,7 +75,10 @@ export class FinanceBankAccountsController {
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Bank account transactions' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  transactions(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
+  transactions(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.accounts.transactions(this.sub(req), id);
   }
 
@@ -79,7 +86,7 @@ export class FinanceBankAccountsController {
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Sync a bank account' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  sync(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
+  sync(@Req() req: RoleScopedRequest, @Param('id', ParseUUIDPipe) id: string) {
     return this.accounts.sync(this.sub(req), id);
   }
 
@@ -87,7 +94,10 @@ export class FinanceBankAccountsController {
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Get a bank account' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  getOne(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
+  getOne(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.accounts.getOne(this.sub(req), id);
   }
 }

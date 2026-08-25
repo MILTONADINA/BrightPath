@@ -26,8 +26,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
-        with: { node-version: 24 }
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install detector dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: INV-CONC-003 — every edge write inspects { error }
         run: node scripts/scan-edge-unchecked-writes.mjs

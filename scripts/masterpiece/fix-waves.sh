@@ -172,4 +172,12 @@ if ! python3 "$CONTRACT" validate-all "$WAVES" "$OUT"; then
   echo "FIX WAVE DISPATCH FAILED: result set is incomplete" >&2
   exit 1
 fi
+central_verifier="$SCRIPT_DIR/fix-wave-central-verify.sh"
+if [ "${FIX_WAVE_TEST_MODE:-0}" = "1" ]; then
+  central_verifier=${FIX_WAVE_TEST_VERIFIER:?test verifier path is required}
+fi
+if ! "$central_verifier"; then
+  echo "FIX WAVE DISPATCH FAILED: central zero-writer verification failed" >&2
+  exit 1
+fi
 echo "FIX WAVE DISPATCH COMPLETE: $total/$total valid waves"

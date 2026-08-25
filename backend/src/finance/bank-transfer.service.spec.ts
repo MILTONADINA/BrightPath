@@ -24,13 +24,15 @@ describe('BankTransferService', () => {
           amount_paid: 0,
           currency: 'KES',
           status: 'pending',
+          organization_id: 'school-1',
         }),
       },
       payments: {
-        create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
-        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({ id: 'pay-1', status: 'pending' }),
+        findMany: jest.fn().mockResolvedValue([]),
       },
       bank_accounts: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'acc-1' }),
         findMany: jest.fn().mockResolvedValue([
           {
             id: 'acc-1',
@@ -38,6 +40,7 @@ describe('BankTransferService', () => {
             account_name: 'Demo School',
             account_number: '0123456789',
             currency: 'KES',
+            is_primary: true,
           },
         ]),
       },
@@ -48,7 +51,11 @@ describe('BankTransferService', () => {
       },
       students: { findFirst: jest.fn().mockResolvedValue(null) },
       guardians: { findFirst: jest.fn().mockResolvedValue(null) },
+      $queryRaw: jest.fn().mockResolvedValue([{ pg_advisory_xact_lock: null }]),
     };
+    prisma.$transaction = jest.fn((callback: (tx: unknown) => unknown) =>
+      callback(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BankTransferService,
@@ -62,9 +69,10 @@ describe('BankTransferService', () => {
 
   const dto = {
     invoice_id: 'inv-1',
-    amount: 500,
+    amount: '500.00',
     payment_reference: 'FT26ABC',
     notes: 'paid via mobile banking',
+    bank_account_id: 'acc-1',
   };
 
   it('REGRESSION: stamps the payment with the INVOICE currency, not the KES default', async () => {
@@ -105,7 +113,11 @@ describe('BankTransferService', () => {
       status: 'partial',
     });
     await expect(
-      service.recordBankTransfer(U, { ...dto, amount: 500 }, 1_700_000_000_000),
+      service.recordBankTransfer(
+        U,
+        { ...dto, amount: '500.00' },
+        1_700_000_000_000,
+      ),
     ).rejects.toBeInstanceOf(DomainException);
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
@@ -134,13 +146,14 @@ describe('BankTransferService', () => {
     expect(stored.status).toBe('pending');
     // student_id is DERIVED from the invoice, never from the client body.
     expect(stored.student_id).toBe('s-1');
+    expect(stored.organization_id).toBe('school-1');
     expect(stored.payment_reference).toBe('FT26ABC');
     expect(stored.notes).toBe('paid via mobile banking');
   });
 
   describe('listPayableAccounts', () => {
     it('returns active accounts scoped to the caller tenant, primary first, no sensitive fields', async () => {
-      const res = await service.listPayableAccounts(U);
+      const res = await service.listPayableAccounts(U, 'inv-1');
       expect(res).toEqual([
         {
           id: 'acc-1',
@@ -152,7 +165,14 @@ describe('BankTransferService', () => {
       ]);
       const args = prisma.bank_accounts.findMany.mock.calls[0][0];
       // tenant from the JWT-resolved profile, never the client; active only.
-      expect(args.where).toEqual({ tenant_id: T, is_active: true });
+      expect(args.where).toEqual({
+        tenant_id: T,
+        is_active: true,
+        OR: [
+          { currency: { equals: 'KES', mode: 'insensitive' } },
+          { currency: null },
+        ],
+      });
       expect(args.orderBy).toEqual([
         { is_primary: 'desc' },
         { created_at: 'asc' },
@@ -164,6 +184,7 @@ describe('BankTransferService', () => {
         account_name: true,
         account_number: true,
         currency: true,
+        is_primary: true,
       });
     });
 
@@ -175,27 +196,184 @@ describe('BankTransferService', () => {
           account_name: 'Demo',
           account_number: '999',
           currency: null,
+          is_primary: false,
         },
       ]);
-      const res = await service.listPayableAccounts(U);
+      const res = await service.listPayableAccounts(U, 'inv-1');
       expect(res[0].currency).toBe('KES');
+    });
+
+    it('fails closed when legacy rows expose competing primary destinations', async () => {
+      prisma.bank_accounts.findMany.mockResolvedValueOnce([
+        {
+          id: 'acc-a',
+          bank_name: 'A',
+          account_name: 'School',
+          account_number: '111',
+          currency: 'KES',
+          is_primary: true,
+        },
+        {
+          id: 'acc-b',
+          bank_name: 'B',
+          account_name: 'School',
+          account_number: '222',
+          currency: 'KES',
+          is_primary: true,
+        },
+      ]);
+      await expect(
+        service.listPayableAccounts(U, 'inv-1'),
+      ).rejects.toMatchObject({ status: 409 });
     });
 
     it('returns [] when the caller has no tenant (no query)', async () => {
       prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: null });
-      const res = await service.listPayableAccounts(U);
+      const res = await service.listPayableAccounts(U, 'inv-1');
       expect(res).toEqual([]);
       expect(prisma.bank_accounts.findMany).not.toHaveBeenCalled();
     });
+
+    it('selects only destinations in the invoice currency', async () => {
+      prisma.invoices.findFirst.mockResolvedValueOnce({
+        student_id: 's-1',
+        total_amount: 1000,
+        amount_paid: 0,
+        currency: 'USD',
+        status: 'pending',
+        organization_id: null,
+      });
+      prisma.bank_accounts.findMany.mockResolvedValueOnce([]);
+
+      await service.listPayableAccounts(U, 'inv-usd');
+
+      expect(prisma.bank_accounts.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: T,
+            is_active: true,
+            currency: { equals: 'USD', mode: 'insensitive' },
+          },
+        }),
+      );
+    });
+  });
+
+  it('rejects an inactive, foreign, or wrong-currency destination before recording', async () => {
+    prisma.bank_accounts.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      service.recordBankTransfer(U, dto, 1_700_000_000_000),
+    ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
+    expect(prisma.bank_accounts.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'acc-1',
+        tenant_id: T,
+        is_active: true,
+        OR: [
+          { currency: { equals: 'KES', mode: 'insensitive' } },
+          { currency: null },
+        ],
+      },
+      select: { id: true },
+    });
+    expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
   it('double-submit returns the existing pending row (idempotent, no new write)', async () => {
-    prisma.payments.findFirst.mockResolvedValueOnce({
-      id: 'pay-existing',
-      payment_reference: 'FT26ABC',
-    });
+    prisma.payments.findMany.mockResolvedValueOnce([
+      {
+        id: 'pay-existing',
+        invoice_id: 'inv-1',
+        student_id: 's-1',
+        amount: '500.00',
+        currency: 'KES',
+        payment_method: 'bank_transfer',
+        notes: 'paid via mobile banking',
+        status: 'pending',
+        deleted_at: null,
+        payment_reference: 'FT26ABC',
+        metadata: { bank_account_id: 'acc-1' },
+      },
+    ]);
     const res = await service.recordBankTransfer(U, dto, 1_700_000_000_000);
     expect(res).toEqual({ id: 'pay-existing', status: 'pending' });
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+    expect(prisma.$queryRaw).toHaveBeenCalledWith(
+      expect.objectContaining({
+        strings: expect.arrayContaining([
+          expect.stringContaining('pg_advisory_xact_lock'),
+        ]),
+        values: ['bank-transfer:tenant-1:FT26ABC'],
+      }),
+    );
+  });
+
+  it('does not merge distinct real transfers merely because amount and invoice match', async () => {
+    prisma.payments.create
+      .mockResolvedValueOnce({ id: 'pay-a', status: 'pending' })
+      .mockResolvedValueOnce({ id: 'pay-b', status: 'pending' });
+
+    await service.recordBankTransfer(
+      U,
+      { ...dto, payment_reference: 'BANK-REF-A' },
+      1_700_000_000_000,
+    );
+    await service.recordBankTransfer(
+      U,
+      { ...dto, payment_reference: 'BANK-REF-B' },
+      1_700_000_000_001,
+    );
+
+    expect(prisma.payments.create).toHaveBeenCalledTimes(2);
+    expect(
+      prisma.payments.create.mock.calls.map(
+        ([call]: [{ data: { payment_reference: string } }]) =>
+          call.data.payment_reference,
+      ),
+    ).toEqual(['BANK-REF-A', 'BANK-REF-B']);
+    expect(prisma.payments.findMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('normalizes the stable bank reference before reserving it', async () => {
+    await service.recordBankTransfer(
+      U,
+      { ...dto, payment_reference: '  ft26   abc  ' },
+      1_700_000_000_000,
+    );
+    expect(prisma.payments.create.mock.calls[0][0].data.payment_reference).toBe(
+      'FT26 ABC',
+    );
+  });
+
+  it('surfaces a reference collision when immutable transfer identity differs', async () => {
+    prisma.payments.findMany.mockResolvedValueOnce([
+      {
+        id: 'pay-other',
+        invoice_id: 'inv-other',
+        student_id: 's-1',
+        amount: '500.00',
+        currency: 'KES',
+        payment_method: 'bank_transfer',
+        status: 'pending',
+        deleted_at: null,
+        metadata: { bank_account_id: 'acc-1' },
+      },
+    ]);
+
+    await expect(
+      service.recordBankTransfer(U, dto, 1_700_000_000_000),
+    ).rejects.toMatchObject({ code: 'PAYMENT.DUPLICATE' });
+  });
+
+  it('rejects a blank reference before attempting the atomic insert', async () => {
+    await expect(
+      service.recordBankTransfer(
+        U,
+        { ...dto, payment_reference: '   ' },
+        1_700_000_000_000,
+      ),
+    ).rejects.toMatchObject({ code: 'VALIDATION.FIELD_INVALID' });
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 });

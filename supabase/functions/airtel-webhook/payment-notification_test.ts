@@ -24,7 +24,8 @@ Deno.test("row uses canonical columns and the guardians.user_id recipient", () =
   const row = buildAirtelPaymentNotification(
     GUARDIAN_USER_ID,
     TENANT_ID,
-    750,
+    "750.00",
+    "KES",
     PAYMENT_ID,
   );
 
@@ -37,6 +38,7 @@ Deno.test("row uses canonical columns and the guardians.user_id recipient", () =
   assertEquals(row.subject, "Payment Received");
   assert(row.body.includes("Airtel"));
   assert(row.body.includes("750"));
+  assert(row.body.includes("KES"));
   assertEquals(row.type, "payment");
   assertEquals(row.channel, "in_app");
   assertEquals(row.tenant_id, TENANT_ID);

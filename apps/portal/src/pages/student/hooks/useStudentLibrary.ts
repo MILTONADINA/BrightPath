@@ -14,6 +14,7 @@ import {
   isPastDueDay,
   tenantToday,
 } from "@/lib/date/tenant-day";
+import { sumExactMoney } from "@/lib/exact-money";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 
 export type {
@@ -166,11 +167,14 @@ export function useStudentLibrary() {
   };
 
   const borrowedStats = useMemo((): BorrowedStats => {
-    if (!borrowedBooks) return { total: 0, overdue: 0, totalFines: 0 };
+    if (!borrowedBooks) return { total: 0, overdue: 0, totalFines: "0.00" };
     return {
       total: borrowedBooks.length,
       overdue: borrowedBooks.filter((book) => isPastDueDay(book.due_date, today)).length,
-      totalFines: borrowedBooks.reduce((sum, b) => sum + (b.fine_amount || 0), 0),
+      totalFines: sumExactMoney(
+        borrowedBooks.map((book) => book.fine_amount || "0.00"),
+        "student library fines",
+      ),
     };
   }, [borrowedBooks, today]);
 

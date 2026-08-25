@@ -8,6 +8,13 @@ import {
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { CompetencyAssessmentCaller } from './tvet-assessment-ownership';
+import {
+  MISSING_TVET_ACTOR,
+  TVET_ASSESSMENT_WRITE_ROLES,
+  competencyUnitOrganizationWhere,
+  programOrganizationWhere,
+  resolveTvetOrganizationScope,
+} from './tvet-organization-scope.helper';
 
 interface CompetencyAssessmentTarget {
   tenant_id: string;
@@ -20,17 +27,24 @@ interface CountRow {
   count: bigint | number | null;
 }
 
-/** Only the standalone TVET role needs assignment checks; teacher/admin access
- * is deliberately unchanged. RolesGuard supplies the roles that authorized the
- * current route, so an unrelated secondary role cannot bypass this boundary. */
+/** Assessment instructors and teachers need assignment checks; elevated
+ * curriculum leaders remain exempt. RolesGuard supplies the roles that
+ * authorized the current route, so unrelated roles cannot bypass the boundary. */
 export function isInstructorOnlyCaller(
   caller?: CompetencyAssessmentCaller,
 ): boolean {
   const roles = (caller?.roles ?? []).map(normalizeRole);
   return (
-    roles.includes(APP_ROLES.INSTRUCTOR) &&
-    !roles.includes(APP_ROLES.TEACHER) &&
-    !roles.includes(APP_ROLES.ADMIN)
+    (roles.includes(APP_ROLES.INSTRUCTOR) ||
+      roles.includes(APP_ROLES.TEACHER)) &&
+    !roles.some((role) =>
+      [
+        APP_ROLES.ADMIN,
+        APP_ROLES.PRINCIPAL,
+        APP_ROLES.TVET_PRINCIPAL,
+        APP_ROLES.HOD_TVET,
+      ].includes(role as never),
+    )
   );
 }
 
@@ -64,22 +78,48 @@ export async function assertCompetencyAssessmentTarget(
   data: CompetencyAssessmentTarget,
   caller?: CompetencyAssessmentCaller,
 ): Promise<void> {
+  const scope = await resolveTvetOrganizationScope(
+    prisma,
+    data.tenant_id,
+    caller?.actorUserId ?? MISSING_TVET_ACTOR,
+    TVET_ASSESSMENT_WRITE_ROLES,
+  );
   const [student, unit, enrollment] = await Promise.all([
     prisma.students.findFirst({
       where: {
         id: data.student_id,
         tenant_id: data.tenant_id,
         deleted_at: null,
+        ...(scope.tenantWide
+          ? {}
+          : { organization_id: { in: scope.organizationIds } }),
       },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     }),
     prisma.competency_units.findFirst({
-      where: { id: data.unit_id, tenant_id: data.tenant_id },
-      select: { id: true, program_id: true },
+      where: {
+        id: data.unit_id,
+        tenant_id: data.tenant_id,
+        ...competencyUnitOrganizationWhere(scope),
+      },
+      select: {
+        id: true,
+        program_id: true,
+        programs: { select: { organization_id: true } },
+      },
     }),
     prisma.student_program_enrollments.findFirst({
-      where: { id: data.enrollment_id, tenant_id: data.tenant_id },
-      select: { id: true, student_id: true, program_id: true },
+      where: {
+        id: data.enrollment_id,
+        tenant_id: data.tenant_id,
+        programs: programOrganizationWhere(scope),
+      },
+      select: {
+        id: true,
+        student_id: true,
+        program_id: true,
+        programs: { select: { organization_id: true } },
+      },
     }),
   ]);
   if (!student)
@@ -89,7 +129,9 @@ export async function assertCompetencyAssessmentTarget(
   if (
     !enrollment ||
     enrollment.student_id !== data.student_id ||
-    enrollment.program_id !== unit.program_id
+    enrollment.program_id !== unit.program_id ||
+    student.organization_id !== unit.programs.organization_id ||
+    enrollment.programs.organization_id !== unit.programs.organization_id
   ) {
     throw new NotFoundException(
       `Enrollment ${data.enrollment_id} not found for student and unit`,

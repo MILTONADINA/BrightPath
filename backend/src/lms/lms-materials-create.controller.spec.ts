@@ -32,7 +32,7 @@ describe('LmsMaterialsCreateController', () => {
     service.create.mockResolvedValue({ id: 'm1' });
     const dto = { title: 'Notes', material_type: 'document' } as any;
     const out = await controller.create(dto, req);
-    expect(service.create).toHaveBeenCalledWith('u1', dto);
+    expect(service.create).toHaveBeenCalledWith('u1', dto, []);
     expect(out).toEqual({ id: 'm1' });
   });
 

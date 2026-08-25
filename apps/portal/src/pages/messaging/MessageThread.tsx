@@ -22,11 +22,15 @@ export function MessageThread({ conversationId }: { conversationId: string }) {
     isLoading,
     error,
     refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
   } = useConversationMessages(conversationId);
   const sendMessage = useSendMessage();
   const markMessagesRead = useMarkMessagesRead();
   const [newMessage, setNewMessage] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
+  const loadingOlderRef = useRef(false);
 
   // Mark messages as read when viewing
   useEffect(() => {
@@ -37,10 +41,24 @@ export function MessageThread({ conversationId }: { conversationId: string }) {
 
   // Scroll to bottom on new messages
   useEffect(() => {
+    if (loadingOlderRef.current) {
+      loadingOlderRef.current = false;
+      return;
+    }
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
+
+  const loadOlder = async () => {
+    const viewport = scrollRef.current;
+    const previousHeight = viewport?.scrollHeight ?? 0;
+    loadingOlderRef.current = true;
+    await fetchNextPage();
+    requestAnimationFrame(() => {
+      if (viewport) viewport.scrollTop += viewport.scrollHeight - previousHeight;
+    });
+  };
 
   const handleSend = () => {
     if (!newMessage.trim()) return;
@@ -85,6 +103,16 @@ export function MessageThread({ conversationId }: { conversationId: string }) {
             </Box>
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {hasNextPage && (
+                <Button
+                  variant="outline"
+                  onClick={() => void loadOlder()}
+                  disabled={isFetchingNextPage}
+                  sx={{ alignSelf: 'center' }}
+                >
+                  {isFetchingNextPage ? "Loading…" : "Load older messages"}
+                </Button>
+              )}
               {messages?.map((msg) => {
                 const isOwn = msg.sender_id === profile?.id;
                 return (

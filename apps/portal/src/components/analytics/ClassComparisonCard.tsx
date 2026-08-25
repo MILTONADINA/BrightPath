@@ -31,9 +31,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function ClassComparisonCard() {
-  const { data: classComparison, isLoading } = useClassComparison();
+  const { data: classComparison, isLoading, error, refetch } = useClassComparison();
   const { data: sections } = useClassSections();
   const { data: departments } = useDepartments();
   const { hasRole } = useAuth();
@@ -101,6 +102,15 @@ export function ClassComparisonCard() {
   const displayData = getFilteredComparison();
 
   if (isLoading) return <LoadingSpinner />;
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Class comparison unavailable"
+        retry={() => void refetch()}
+      />
+    );
+  }
 
   const topClasses = displayData;
 

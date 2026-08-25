@@ -5,8 +5,9 @@ import { corsHeaders, handleCors } from "../_shared/cors.ts";
 import {
   buildDeliveryReplayIdentity,
   completeDeliveryReplay,
-  deliveryReplayResponse,
+  completeRetryableDeliveryReplay,
   DeliveryIdempotencyError,
+  deliveryReplayResponse,
   requireDeliveryIdempotencyKey,
   reserveDeliveryReplay,
 } from "../_shared/delivery-idempotency.ts";
@@ -15,6 +16,9 @@ import {
   PROVIDER_UNAVAILABLE_STATUS,
   unconfiguredDelivery,
 } from "../_shared/unconfigured-delivery.ts";
+import { emailProviderRejection } from "./provider-rejection.ts";
+
+const PROVIDER_RETRY_BACKOFF_MS = 30_000;
 
 interface SendEmailRequest {
   to: string | string[];
@@ -40,7 +44,10 @@ serve(async (req: Request) => {
     if (auth.kind === "error") {
       return new Response(JSON.stringify({ error: auth.error }), {
         status: auth.status,
-        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
     const body: SendEmailRequest = await req.json();
@@ -53,8 +60,11 @@ serve(async (req: Request) => {
         }),
         {
           status: 400,
-          headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -63,8 +73,7 @@ serve(async (req: Request) => {
     // SECURITY (R9-24): never let a USER caller choose the From address (sender
     // spoofing). Only the trusted service-role caller may override the sender;
     // every other caller is pinned to the server-configured FROM_EMAIL.
-    const fromEmail =
-      from || Deno.env.get("FROM_EMAIL") ||
+    const fromEmail = from || Deno.env.get("FROM_EMAIL") ||
       "noreply@brightpath.edu";
 
     const recipients = Array.isArray(to) ? to : [to];
@@ -74,8 +83,11 @@ serve(async (req: Request) => {
         JSON.stringify(unconfiguredDelivery("Email")),
         {
           status: PROVIDER_UNAVAILABLE_STATUS,
-          headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
 
@@ -95,7 +107,10 @@ serve(async (req: Request) => {
     if (replay) {
       return new Response(JSON.stringify(replay.body), {
         status: replay.status,
-        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
     const completedResponse = async (
@@ -111,8 +126,36 @@ serve(async (req: Request) => {
       );
       return new Response(JSON.stringify(body), {
         status,
-        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
+    };
+    const rejectedResponse = async (
+      provider: "Resend" | "SendGrid",
+      providerStatus: number,
+    ) => {
+      const rejection = emailProviderRejection(provider, providerStatus);
+      if (rejection.retryable) {
+        await completeRetryableDeliveryReplay(
+          replayDb,
+          replayIdentity,
+          "/send-email",
+          rejection.status,
+          rejection.body,
+          PROVIDER_RETRY_BACKOFF_MS,
+        );
+        return new Response(JSON.stringify(rejection.body), {
+          status: rejection.status,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+            "Retry-After": String(PROVIDER_RETRY_BACKOFF_MS / 1000),
+          },
+        });
+      }
+      return completedResponse(rejection.body, rejection.status);
     };
 
     if (resendApiKey) {
@@ -132,10 +175,10 @@ serve(async (req: Request) => {
         }),
       });
 
-      const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.message || "Resend error");
+        return await rejectedResponse("Resend", response.status);
       }
+      const data = await response.json();
 
       return await completedResponse({ success: true, id: data.id });
     }
@@ -161,8 +204,7 @@ serve(async (req: Request) => {
       });
 
       if (!response.ok) {
-        const error = await response.text();
-        throw new Error(`SendGrid error: ${error}`);
+        return await rejectedResponse("SendGrid", response.status);
       }
 
       return await completedResponse({ success: true });
@@ -175,8 +217,11 @@ serve(async (req: Request) => {
       JSON.stringify({ error: "No email provider configured" }),
       {
         status: 500,
-        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   } catch (error) {
     console.error("Send email error:", error);
@@ -191,8 +236,11 @@ serve(async (req: Request) => {
       }),
       {
         status,
-        headers: { ...corsHeaders(req.headers.get('origin')), "Content-Type": "application/json" },
-      }
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      },
     );
   }
 });

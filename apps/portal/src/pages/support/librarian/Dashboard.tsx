@@ -16,12 +16,14 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { format, addDays } from "date-fns";
 import {
   useLibraryBooks, useLibraryStats, useLibraryBorrowings, useOverdueBooks,
   useBorrowBook, useReturnBook, LibraryBook,
 } from "@/hooks/queries/useLibrary";
 import { useStudents } from "@/hooks/queries/useStudents";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { formatDbDate } from "@/lib/db-calendar-date";
+import { shiftCalendarDay, tenantToday } from "@/lib/date/tenant-day";
 import Box from "@mui/material/Box";
 import { ErrorState } from "@/components/shared/ErrorState";
 
@@ -42,6 +44,11 @@ export default function LibrarianDashboard() {
   const { data: students, error: studentsError, refetch: refetchStudents } = useStudents();
   const borrowBookMutation = useBorrowBook();
   const returnBookMutation = useReturnBook();
+  const { locale, isLoading: tenantConfigLoading } = useTenantConfig();
+  const dueDay = shiftCalendarDay(
+    tenantToday(locale.timezone),
+    parseInt(borrowerInfo.dueInDays),
+  );
   // INV-TRUTH-001: a rejected library read is not zero inventory, zero loans,
   // or proof that no overdue items exist. Stop before every KPI/empty branch.
   const readError = statsError || catalogError || loansError || overdueError || studentsError;
@@ -55,12 +62,11 @@ export default function LibrarianDashboard() {
 
   const handleConfirmIssue = () => {
     if (!selectedBook) return;
-    const dueDate = addDays(new Date(), parseInt(borrowerInfo.dueInDays));
     borrowBookMutation.mutate({
       book_id: selectedBook.id,
       borrower_type: 'student',
       student_id: borrowerInfo.studentId,
-      due_date: dueDate.toISOString(),
+      due_date: dueDay,
     }, {
       onSuccess: () => {
         setIsIssueDialogOpen(false);
@@ -71,10 +77,10 @@ export default function LibrarianDashboard() {
   };
 
   const statCards = [
-    { label: "Total Books", value: stats?.totalBooks || 0, icon: MenuBookIcon, color: "info.main" },
-    { label: "Active Loans", value: stats?.activeLoans || stats?.totalBorrowed || 0, icon: BookmarkIcon, color: "success.main" },
-    { label: "Overdue Items", value: stats?.overdueItems || stats?.overdueBorrowings || 0, icon: ErrorIcon, color: "error.main" },
-    { label: "Active Borrowers", value: stats?.activeBorrowers || 0, icon: PeopleIcon, color: "secondary.main" },
+    { label: "Total Books", value: stats?.totalBooks ?? 0, icon: MenuBookIcon, color: "info.main" },
+    { label: "Active Loans", value: stats?.totalBorrowed ?? 0, icon: BookmarkIcon, color: "success.main" },
+    { label: "Overdue Items", value: stats?.overdueBorrowings ?? 0, icon: ErrorIcon, color: "error.main" },
+    { label: "Active Borrowers", value: stats?.uniqueBorrowers ?? 0, icon: PeopleIcon, color: "secondary.main" },
   ];
 
   return (
@@ -90,12 +96,12 @@ export default function LibrarianDashboard() {
         </Box>
       </Box>
 
-      {(stats?.overdueItems || stats?.overdueBorrowings) && (stats?.overdueItems || stats?.overdueBorrowings || 0) > 0 && (
+      {(stats?.overdueBorrowings ?? 0) > 0 && (
         <Card sx={{ bgcolor: 'error.light', borderColor: 'error.light' }}>
           <CardHeader sx={{ pb: 1 }}>
             <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'error.main' }}>
               <ErrorIcon sx={{ height: 20, width: 20 }} />
-              {stats?.overdueItems || stats?.overdueBorrowings} Overdue Item{(stats?.overdueItems || stats?.overdueBorrowings || 0) > 1 ? "s" : ""}
+              {stats?.overdueBorrowings} Overdue Item{(stats?.overdueBorrowings ?? 0) > 1 ? "s" : ""}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -185,12 +191,12 @@ export default function LibrarianDashboard() {
             </div>
             <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
               <CalendarTodayIcon sx={{ display: 'inline', height: 16, width: 16, mr: 0.5 }} />
-              Due date: {format(addDays(new Date(), parseInt(borrowerInfo.dueInDays)), "PPP")}
+              Due date: {formatDbDate(dueDay, "PPP")}
             </Box>
           </Box>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsIssueDialogOpen(false)}>Cancel</Button>
-            <Button onClick={handleConfirmIssue} disabled={borrowBookMutation.isPending || !borrowerInfo.studentId}>
+            <Button onClick={handleConfirmIssue} disabled={tenantConfigLoading || borrowBookMutation.isPending || !borrowerInfo.studentId}>
               {borrowBookMutation.isPending ? "Issuing..." : "Issue Book"}
             </Button>
           </DialogFooter>

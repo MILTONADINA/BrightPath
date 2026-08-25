@@ -3,6 +3,7 @@ import { AlumniEventsService } from './alumni-events.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 const T = 'tenant-1';
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
 
 describe('AlumniEventsService — @db.Date upcoming boundary', () => {
   let service: AlumniEventsService;
@@ -41,7 +42,7 @@ describe('AlumniEventsService — @db.Date upcoming boundary', () => {
   // `new Date()` (which would exclude an event dated today once the clock passes
   // midnight). With a UTC tenant the gte boundary sits exactly at UTC midnight.
   it('findAllEvents({ upcoming }) filters from start-of-tenant-day, including today', async () => {
-    await service.findAllEvents(T, { upcoming: true });
+    await service.findAllEvents(T, { upcoming: true }, TENANT_WIDE);
     const where = prisma.alumni_events.findMany.mock.calls.at(-1)[0].where;
     const gte: Date = where.event_date.gte;
     expect(gte).toBeInstanceOf(Date);
@@ -53,7 +54,7 @@ describe('AlumniEventsService — @db.Date upcoming boundary', () => {
   });
 
   it('getAlumniStats counts upcoming events from start-of-tenant-day', async () => {
-    await service.getAlumniStats(T);
+    await service.getAlumniStats(T, TENANT_WIDE);
     const upcomingCall = prisma.alumni_events.count.mock.calls.at(-1)[0];
     const gte: Date = upcomingCall.where.event_date.gte;
     expect(gte.getUTCHours()).toBe(0);
@@ -142,7 +143,11 @@ async function makeService(prisma: unknown): Promise<AlumniEventsService> {
       { provide: PrismaService, useValue: prisma },
     ],
   }).compile();
-  return module.get(AlumniEventsService);
+  const service = module.get(AlumniEventsService);
+  const addContribution = service.addContribution.bind(service);
+  service.addContribution = ((data, scope = TENANT_WIDE) =>
+    addContribution(data, scope)) as AlumniEventsService['addContribution'];
+  return service;
 }
 
 /** A financial gift of 100 KES to the library fund, recorded 5s ago. */

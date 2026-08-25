@@ -134,6 +134,20 @@ Deno.test("a token response without an access token fails closed", async () => {
   assertEquals(calls.length, 1);
 });
 
+Deno.test("an invalid token response is a definite pre-collection failure", async () => {
+  const error = await assertRejects(
+    () =>
+      sendMtnRequestToPay(
+        () => Promise.resolve(new Response("not-json", { status: 200 })),
+        CONFIG,
+        REQUEST,
+      ),
+    MtnProviderRequestError,
+    "token response was invalid",
+  );
+  assertEquals(error.collectionMayExist, false);
+});
+
 Deno.test("token failure is definitely pre-collection but a lost request response is ambiguous", async () => {
   const tokenFailure = await assertRejects(
     () =>

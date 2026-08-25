@@ -11,6 +11,7 @@ import {
   buildScheduledFeeReminderMessage,
   invoicesWithOutstandingAmount,
 } from "../_shared/fee-reminder-content.ts";
+import type { DecimalMoneyString } from "../_shared/exact-money.ts";
 import {
   aggregateInvoiceStatus,
   type DeliveryOutcome,
@@ -27,6 +28,11 @@ import {
   calendarDayInTimeZone,
   resolveRuleDueDate,
 } from "./reminder-calendar.ts";
+import { fetchAllActiveReminderRules } from "./rule-pagination.ts";
+import {
+  fetchAllTenantTimeZoneRows,
+  requireTenantTimeZones,
+} from "./tenant-timezone-pagination.ts";
 
 interface ProcessRequest {
   tenant_id?: string;
@@ -67,43 +73,37 @@ const handleProcessFeeReminders = async (req: Request) => {
     const body: ProcessRequest = await req.json().catch(() => ({}));
     const { tenant_id, dry_run = false } = body;
 
-    // Get active reminder rules
-    let query = supabase
-      .from("fee_reminder_rules")
-      .select("*")
-      .eq("is_active", true);
-
-    if (tenant_id) {
-      query = query.eq("tenant_id", tenant_id);
-    }
-
-    const { data: rules, error: rulesError } = await query;
-
-    if (rulesError) {
-      throw new Error(`Failed to fetch rules: ${rulesError.message}`);
-    }
+    // A platform cron can span every tenant. Read until a short ordered page
+    // proves completeness; a single select is capped by PostgREST max_rows and
+    // would silently omit later tenants (INV-TRUTH-004).
+    const rules = await fetchAllActiveReminderRules<ReminderRule>(
+      (from, to) => {
+        let query = supabase
+          .from("fee_reminder_rules")
+          .select("*")
+          .eq("is_active", true)
+          .order("id", { ascending: true })
+          .range(from, to);
+        if (tenant_id) query = query.eq("tenant_id", tenant_id);
+        return query;
+      },
+    );
 
     // A due_date is a calendar day, not an instant. Resolve each rule tenant's
     // authoritative IANA timezone once; a failed SELECT or missing tenant is an
     // outage, never permission to silently use the function host's UTC day.
     const tenantIds = [...new Set((rules ?? []).map((rule) => rule.tenant_id))];
-    const tenantTimeZones = new Map<string, string>();
-    if (tenantIds.length > 0) {
-      const { data: tenantRows, error: tenantRowsError } = await supabase
-        .from("tenants")
-        .select("id, timezone")
-        .in("id", tenantIds);
-      if (tenantRowsError) {
-        throw new Error(
-          `Failed to fetch tenant timezones: ${tenantRowsError.message}`,
-        );
-      }
-      for (const row of tenantRows ?? []) {
-        if (typeof row.id === "string" && typeof row.timezone === "string") {
-          tenantTimeZones.set(row.id, row.timezone);
-        }
-      }
-    }
+    const tenantRows = await fetchAllTenantTimeZoneRows(
+      tenantIds,
+      (batchIds, from, to) =>
+        supabase
+          .from("tenants")
+          .select("id, timezone")
+          .in("id", batchIds)
+          .order("id", { ascending: true })
+          .range(from, to),
+    );
+    const tenantTimeZones = requireTenantTimeZones(tenantIds, tenantRows);
 
     const results = {
       processed: 0,
@@ -333,8 +333,8 @@ if (import.meta.main) {
 
 interface InvoiceWithStudent {
   id: string;
-  total_amount: number | string;
-  amount_paid?: number | string | null;
+  total_amount: DecimalMoneyString;
+  amount_paid?: DecimalMoneyString | null;
   currency?: string | null;
   due_date?: string | null;
   student_id: string;

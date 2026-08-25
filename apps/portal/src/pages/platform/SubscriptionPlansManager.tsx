@@ -17,8 +17,10 @@ import { Badge } from "@/components/ui/badge";
 import { useSubscriptionPlans, useDeleteSubscriptionPlan } from "@/hooks/useSubscriptionManagement";
 
 import Box from "@mui/material/Box";
+import { formatCurrency } from '@/lib/utils';
+import { PLAN_CATALOG_CURRENCY } from '@/lib/platform-billing';
 
-interface SubscriptionPlan { id: string; name: string; description?: string; price_monthly?: number; price_annually?: number; is_active?: boolean; max_users?: number }
+interface SubscriptionPlan { id: string; name: string; description?: string; price_monthly?: string; price_annually?: string; is_active?: boolean; max_users?: number }
 
 export default function SubscriptionPlansManager() {
   const { data: plans, isLoading, error, } = useSubscriptionPlans();
@@ -81,8 +83,8 @@ export default function SubscriptionPlansManager() {
                   <TableRow key={p.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{p.name}</TableCell>
                     <TableCell sx={{ maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.description || "-"}</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>${p.price_monthly?.toLocaleString() || 0}</TableCell>
-                    <TableCell sx={{ textAlign: 'right' }}>${p.price_annually?.toLocaleString() || 0}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>{formatCurrency(p.price_monthly ?? '0.00', PLAN_CATALOG_CURRENCY)}</TableCell>
+                    <TableCell sx={{ textAlign: 'right' }}>{formatCurrency(p.price_annually ?? '0.00', PLAN_CATALOG_CURRENCY)}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>{p.max_users || "∞"}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge className={p.is_active ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}>{p.is_active ? "Active" : "Inactive"}</Badge></TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>

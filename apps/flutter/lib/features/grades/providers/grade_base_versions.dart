@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../../../core/api/api_client.dart';
+import '../../../core/api/snapshot_materialization_limit.dart';
 import '../domain/grade_letter_display.dart';
 import '../models/grade_entry.dart';
 import 'grade_page_decoder.dart';
@@ -40,8 +41,9 @@ class GradeBaseRow {
 /// paginated snapshot was incomplete and editing must fail closed.
 Future<Map<String, GradeBaseRow>?> fetchGradeBaseVersions(
   ApiClient api,
-  String assessmentId,
-) async {
+  String assessmentId, {
+  int maxRows = defaultSnapshotMaterializationMaxRows,
+}) async {
   try {
     final map = <String, GradeBaseRow>{};
     var page = 1;
@@ -60,6 +62,14 @@ Future<Map<String, GradeBaseRow>?> fetchGradeBaseVersions(
         final sid = row['student_id']?.toString();
         final updated = row['updated_at']?.toString();
         if (sid == null || updated == null) continue;
+        if (!map.containsKey(sid)) {
+          assertSnapshotMaterializationWithinLimit(
+            snapshotName: 'Grade base-version snapshot',
+            currentRows: map.length,
+            incomingRows: 1,
+            maxRows: maxRows,
+          );
+        }
         map[sid] = GradeBaseRow(
           updatedAt: updated,
           // Prisma Decimal serializes as a string ("85.00"); accept both forms.
@@ -72,6 +82,8 @@ Future<Map<String, GradeBaseRow>?> fetchGradeBaseVersions(
       page++;
     }
     return map;
+  } on SnapshotMaterializationLimitExceeded {
+    rethrow;
   } catch (e) {
     debugPrint('[Grades] base-version snapshot incomplete: $e');
     return null;

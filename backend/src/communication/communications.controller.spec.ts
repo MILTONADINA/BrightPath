@@ -87,8 +87,16 @@ describe('CommunicationsController', () => {
   });
 
   it('candidates + attach + send delegate', async () => {
-    await controller.candidates('students', req());
-    expect(recipients.candidates).toHaveBeenCalledWith('t-1', 'students');
+    const scopedReq = req({
+      organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
+    });
+    await controller.candidates('students', scopedReq as any, 'school-1');
+    expect(recipients.candidates).toHaveBeenCalledWith(
+      't-1',
+      'students',
+      'school-1',
+      { tenantWide: false, organizationIds: ['school-1'] },
+    );
     await controller.attach(
       {
         communicationId: 'c-1',

@@ -8,6 +8,7 @@ describe('SettingsSystemService', () => {
   const mockPrisma = {
     system_settings: { upsert: jest.fn() },
     tenants: { findUnique: jest.fn(), update: jest.fn() },
+    fee_structures: { count: jest.fn().mockResolvedValue(0) },
     // Atomic jsonb top-level merge (mergeTenantSettings); the settings blob is
     // no longer read-modify-written through tenants.update.
     $executeRaw: jest.fn().mockResolvedValue(1),
@@ -73,7 +74,10 @@ describe('SettingsSystemService', () => {
     });
 
     it('merges settings ATOMICALLY (jsonb ||) and updates timezone/currency scalars', async () => {
-      mockPrisma.tenants.findUnique.mockResolvedValue({ id: 't-1' });
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        id: 't-1',
+        currency: 'KES',
+      });
       mockPrisma.tenants.update.mockResolvedValue({ id: 't-1' });
 
       await service.updateLocalization('t-1', {
@@ -98,8 +102,36 @@ describe('SettingsSystemService', () => {
       expect(data).not.toHaveProperty('settings');
     });
 
+    it('canonicalizes lowercase currency for direct service callers', async () => {
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        id: 't-1',
+        currency: 'kes',
+      });
+      mockPrisma.tenants.update.mockResolvedValue({ id: 't-1' });
+
+      await service.updateLocalization('t-1', { currency: ' ngn ' });
+
+      expect(mockPrisma.tenants.update.mock.calls[0][0].data.currency).toBe(
+        'NGN',
+      );
+    });
+
+    it('rejects an unknown currency before any write', async () => {
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        id: 't-1',
+        currency: 'KES',
+      });
+      await expect(
+        service.updateLocalization('t-1', { currency: 'ZZZ' }),
+      ).rejects.toThrow(/supported ISO 4217/i);
+      expect(mockPrisma.tenants.update).not.toHaveBeenCalled();
+    });
+
     it('merges the settings patch atomically without a prior settings read', async () => {
-      mockPrisma.tenants.findUnique.mockResolvedValue({ id: 't-1' });
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        id: 't-1',
+        currency: 'KES',
+      });
       mockPrisma.tenants.update.mockResolvedValue({ id: 't-1' });
       await service.updateLocalization('t-1', {
         settings: { theme: 'dark' },
@@ -112,6 +144,26 @@ describe('SettingsSystemService', () => {
       expect(data).not.toHaveProperty('settings');
       expect(data).not.toHaveProperty('timezone');
       expect(data).not.toHaveProperty('currency');
+    });
+
+    it('refuses to re-denominate existing fee templates through localization', async () => {
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        id: 't-1',
+        currency: 'KES',
+      });
+      mockPrisma.fee_structures.count.mockResolvedValue(1);
+
+      await expect(
+        service.updateLocalization('t-1', {
+          currency: 'USD',
+          settings: { date_format: 'MM/DD/YYYY' },
+        }),
+      ).rejects.toThrow(/fee templates exist/i);
+      expect(mockPrisma.fee_structures.count).toHaveBeenCalledWith({
+        where: { tenant_id: 't-1', deleted_at: null },
+      });
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+      expect(mockPrisma.tenants.update).not.toHaveBeenCalled();
     });
 
     it('only stamps updated_at when no fields are supplied', async () => {

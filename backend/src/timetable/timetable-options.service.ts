@@ -2,6 +2,14 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { PrismaService } from '../prisma/prisma.service';
+import { TimetableTeacherOptionsQueryDto } from './dto/timetable-options-query.dto';
+import {
+  MISSING_TIMETABLE_ACTOR,
+  classSectionOrganizationWhere,
+  resolveTimetableOrganizationScope,
+  subjectOrganizationWhere,
+} from './timetable-organization-scope.helper';
+import { TIMETABLE_WRITE_ROLES } from './timetable-policy.roles';
 
 function page<T extends { id: string }>(
   rows: T[],
@@ -25,11 +33,22 @@ function page<T extends { id: string }>(
 export class TimetableOptionsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async classes(tenantId: string, query: PaginationQueryDto) {
+  async classes(
+    tenantId: string,
+    query: PaginationQueryDto,
+    actorUserId = MISSING_TIMETABLE_ACTOR,
+  ) {
+    const scope = await resolveTimetableOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      TIMETABLE_WRITE_ROLES,
+    );
     const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
     const baseWhere: Prisma.class_sectionsWhereInput = {
       tenant_id: tenantId,
       is_active: true,
+      ...classSectionOrganizationWhere(scope),
     };
     const where = {
       ...baseWhere,
@@ -55,9 +74,22 @@ export class TimetableOptionsService {
     return page(rows, limit, total);
   }
 
-  async subjects(tenantId: string, query: PaginationQueryDto) {
+  async subjects(
+    tenantId: string,
+    query: PaginationQueryDto,
+    actorUserId = MISSING_TIMETABLE_ACTOR,
+  ) {
+    const scope = await resolveTimetableOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      TIMETABLE_WRITE_ROLES,
+    );
     const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
-    const baseWhere: Prisma.subjectsWhereInput = { tenant_id: tenantId };
+    const baseWhere: Prisma.subjectsWhereInput = {
+      tenant_id: tenantId,
+      ...subjectOrganizationWhere(scope),
+    };
     const where = {
       ...baseWhere,
       ...(query.after ? { id: { gt: query.after } } : {}),
@@ -74,12 +106,46 @@ export class TimetableOptionsService {
     return page(rows, limit, total);
   }
 
-  async teachers(tenantId: string, query: PaginationQueryDto) {
+  async teachers(
+    tenantId: string,
+    query: TimetableTeacherOptionsQueryDto,
+    actorUserId = MISSING_TIMETABLE_ACTOR,
+  ) {
+    const scope = await resolveTimetableOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      TIMETABLE_WRITE_ROLES,
+    );
     const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
+    const search = query.search?.trim();
     const baseWhere: Prisma.staffWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
+      ...(scope.tenantWide
+        ? {}
+        : { organization_id: { in: scope.organizationIds } }),
       users: { subject_assignments: { some: { tenant_id: tenantId } } },
+      ...(search
+        ? {
+            OR: [
+              {
+                staff_number: {
+                  contains: search,
+                  mode: 'insensitive' as const,
+                },
+              },
+              {
+                profiles: {
+                  full_name: {
+                    contains: search,
+                    mode: 'insensitive' as const,
+                  },
+                },
+              },
+            ],
+          }
+        : {}),
     };
     const where = {
       ...baseWhere,

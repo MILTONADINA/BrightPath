@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -44,7 +44,25 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AssessmentDetail', () => {
-  it('INV-TRUTH-001: distinguishes a score outage from zero grade statistics', async () => { vi.mocked(fetchAssessmentWithRelations).mockResolvedValueOnce({ id: 'a1', passing_marks: 50 } as never); vi.mocked(fetchAssessmentGradeScores).mockRejectedValueOnce(new Error('offline')); const localQc = new QueryClient({ defaultOptions: { queries: { retry: false } } }); const { findByTestId, queryByText } = render(<QueryClientProvider client={localQc}><MemoryRouter><AssessmentDetail /></MemoryRouter></QueryClientProvider>); expect(await findByTestId('read-error')).toBeTruthy(); expect(queryByText('Average Score')).toBeNull(); });
+  beforeEach(() => {
+    qc.clear();
+    vi.clearAllMocks();
+  });
+
+  it('INV-CONTRACT-006: renders the backend pass aggregate without fetching a score page', async () => {
+    vi.mocked(fetchAssessmentWithRelations).mockResolvedValueOnce({
+      id: 'a1',
+      name: 'Assessment One',
+      type: 'exam',
+      max_marks: 100,
+      statistics: { count: 30, average: 0, highest: 0, lowest: 0, passRate: 0 },
+    } as never);
+    wrap(<AssessmentDetail />);
+    expect(await screen.findByText('0/100')).toBeTruthy();
+    expect(screen.getByText('0%')).toBeTruthy();
+    expect(screen.getByText('Server-calculated across 30 grades')).toBeTruthy();
+    expect(fetchAssessmentGradeScores).not.toHaveBeenCalled();
+  });
   it('renders without crashing', () => {
     const { container } = wrap(<AssessmentDetail />);
     expect(container).toBeTruthy();

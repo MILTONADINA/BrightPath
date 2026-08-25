@@ -19,9 +19,11 @@ import { useBankAccounts, useBankTransactions, useSyncBankAccount } from "@/hook
 import { format } from "date-fns";
 
 import Box from "@mui/material/Box";
+import { sumExactMoney } from '@/lib/exact-money';
+import { formatCurrency } from '@/lib/utils';
 
-interface BankAccount { id: string; name: string; bank_name: string; account_number: string; balance?: number; currency?: string; is_active: boolean; }
-interface BankTransaction { id: string; amount: number; transaction_type?: string; status?: string; transaction_date: string; reference?: string; bank_accounts?: { name: string; bank_name: string; } }
+interface BankAccount { id: string; name: string; bank_name: string; account_number: string; balance?: string; currency?: string; is_active: boolean; }
+interface BankTransaction { id: string; amount: string; currency?: string; transaction_type?: string; status?: string; transaction_date: string; reference?: string; bank_accounts?: { name: string; bank_name: string; } }
 
 export default function BankAccountsDashboard() {
   const { data: accounts, isLoading: accountsLoading, error: accountsError } = useBankAccounts();
@@ -48,7 +50,13 @@ export default function BankAccountsDashboard() {
   }
   const typedAccounts = (accounts || []) as BankAccount[];
   const typedTransactions = (transactions || []) as BankTransaction[];
-  const totalBalance = typedAccounts.reduce((s, a) => s + (a.balance || 0), 0);
+  const balanceCurrencies = new Set(typedAccounts.map((account) => account.currency).filter(Boolean));
+  const totalBalance = sumExactMoney(typedAccounts.map((account) => account.balance ?? '0.00'), 'bank balance');
+  const totalBalanceLabel = balanceCurrencies.size === 1
+    ? formatCurrency(totalBalance, [...balanceCurrencies][0]!)
+    : balanceCurrencies.size === 0 && typedAccounts.length === 0
+      ? '0'
+      : 'Mixed currencies';
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -67,7 +75,7 @@ export default function BankAccountsDashboard() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Balance</CardTitle>
             <AccountBalanceWalletIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{totalBalance.toLocaleString()}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{totalBalanceLabel}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
@@ -97,7 +105,7 @@ export default function BankAccountsDashboard() {
                     <TableCell sx={{ fontWeight: 500 }}>{account.name}</TableCell>
                     <TableCell>{account.bank_name}</TableCell>
                     <TableCell><Badge variant="outline">{account.account_number}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{account.currency || ""} {(account.balance || 0).toLocaleString()}</TableCell>
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{account.currency ? formatCurrency(account.balance ?? '0.00', account.currency) : 'Currency unavailable'}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Button size="sm" variant="outline" onClick={() => syncAccount.mutate(account.id)} disabled={syncAccount.isPending}>
                         <SyncIcon sx={{ height: 16, width: 16 }} />
@@ -123,7 +131,7 @@ export default function BankAccountsDashboard() {
                     <TableCell>{format(new Date(tx.transaction_date), "MMM d, yyyy")}</TableCell>
                     <TableCell>{tx.bank_accounts?.name || "-"}</TableCell>
                     <TableCell><Badge variant="outline">{tx.transaction_type || "transfer"}</Badge></TableCell>
-                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{tx.amount.toLocaleString()}</TableCell>
+                    <TableCell sx={{ textAlign: 'right', fontWeight: 700 }}>{tx.currency ? formatCurrency(tx.amount, tx.currency) : tx.amount}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}><Badge className={tx.status === "completed" ? "bg-green-100 text-green-800" : "bg-yellow-100 text-yellow-800"}>{tx.status || "pending"}</Badge></TableCell>
                   </TableRow>
                 ))}

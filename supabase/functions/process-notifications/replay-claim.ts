@@ -9,14 +9,14 @@ type ReplayOutcome =
 const UNIQUE_VIOLATION = "23505";
 const REPLAY_TTL_MS = 10 * 60 * 1000;
 
-/** Build a non-secret, fixed-length key for the exact signed timestamp/body. */
+/** Build a non-secret, fixed-length key for one semantic request/body pair. */
 export async function buildNotificationReplayKey(
-  timestamp: string,
+  requestKey: string,
   body: string,
 ): Promise<string> {
   const digest = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode(`${timestamp}.${body}`),
+    new TextEncoder().encode(`${requestKey}.${body}`),
   );
   const hex = Array.from(
     new Uint8Array(digest),

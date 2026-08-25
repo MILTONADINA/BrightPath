@@ -14,6 +14,7 @@ export interface BankAccountListItem {
   bank_name?: string | null;
   bank_code?: string | null;
   swift_code?: string | null;
+  currency: string;
   is_primary?: boolean | null;
   created_at?: string | null;
 }
@@ -27,9 +28,7 @@ export interface BankAccountListItem {
  * server ordering exactly. Rows with no parseable created_at sort last,
  * preserving list order among themselves.
  */
-export function selectPayerFacingAccount(
-  accounts: BankAccountListItem[]
-): BankAccountListItem {
+export function selectPayerFacingAccount(accounts: BankAccountListItem[]): BankAccountListItem {
   const createdAt = (a: BankAccountListItem): number => {
     const parsed = a.created_at ? Date.parse(a.created_at) : Number.NaN;
     return Number.isNaN(parsed) ? Number.POSITIVE_INFINITY : parsed;

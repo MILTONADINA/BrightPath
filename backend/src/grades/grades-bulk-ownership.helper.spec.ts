@@ -28,13 +28,16 @@ describe('assertCanMutateGradeBatch', () => {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
       },
       // Default headship: the caller heads dept-sci, and subject 'subj-sci'
-      // maps to dept-sci through its assigned staff.
+      // carries the canonical dept-sci relationship.
       hod_assignments: {
         findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-sci' }]),
       },
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
       departments: { findMany: jest.fn().mockResolvedValue([]) },
       trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
+      subjects: {
+        findFirst: jest.fn().mockResolvedValue({ department_id: 'dept-sci' }),
+      },
       staff_subject_assignments: {
         findMany: jest.fn().mockResolvedValue([{ staff_id: 'staff-1' }]),
       },
@@ -130,9 +133,9 @@ describe('assertCanMutateGradeBatch', () => {
     // rewrite History marks.
     it('refuses a batch whose subject belongs to another department', async () => {
       prisma.grades.findMany.mockResolvedValue([{ subject_id: 'subj-hist' }]);
-      prisma.staff_departments.findMany.mockResolvedValue([
-        { department_id: 'dept-hist' },
-      ]);
+      prisma.subjects.findFirst.mockResolvedValue({
+        department_id: 'dept-hist',
+      });
       await expect(call(hod)).rejects.toBeInstanceOf(ForbiddenException);
       await expect(call(hod)).rejects.toThrow(
         'department outside your headship',
@@ -175,11 +178,9 @@ describe('assertCanMutateGradeBatch', () => {
         { subject_id: 'subj-bio' },
       ]);
       await call({ ...hod, gradeIds: ['g1', 'g2', 'g3'] });
-      expect(prisma.staff_subject_assignments.findMany).toHaveBeenCalledTimes(
-        2,
-      );
-      const subjects = prisma.staff_subject_assignments.findMany.mock.calls.map(
-        (c: any[]) => c[0].where.subject_id,
+      expect(prisma.subjects.findFirst).toHaveBeenCalledTimes(2);
+      const subjects = prisma.subjects.findFirst.mock.calls.map(
+        (c: any[]) => c[0].where.id,
       );
       expect(subjects).toEqual(['subj-sci', 'subj-bio']);
     });
@@ -195,53 +196,32 @@ describe('assertCanMutateGradeBatch', () => {
     it('resolves subject departments inside the caller tenant', async () => {
       prisma.grades.findMany.mockResolvedValue([{ subject_id: 'subj-sci' }]);
       await call(hod);
-      expect(prisma.staff_subject_assignments.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: expect.objectContaining({
-            tenant_id: TENANT,
-            subject_id: 'subj-sci',
-          }),
-        }),
-      );
+      expect(prisma.subjects.findFirst).toHaveBeenCalledWith({
+        where: { id: 'subj-sci', tenant_id: TENANT },
+        select: { department_id: true },
+      });
     });
 
-    // Failing closed on an unmapped subject would brick schools that never
-    // populate staff_subject_assignments, so the write is allowed — but it must
-    // leave an audit trail, otherwise cross-department edits are invisible.
-    it('allows an unmapped subject but records it to the audit log', async () => {
+    it('fails closed for an unmapped canonical subject department', async () => {
       prisma.grades.findMany.mockResolvedValue([{ subject_id: 'subj-orphan' }]);
-      prisma.staff_subject_assignments.findMany.mockResolvedValue([]);
-      await expect(call(hod)).resolves.toBeUndefined();
-      expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({
-          tenantId: TENANT,
-          userId: 'sci-hod',
-          action: 'grade.mutate-bulk.unmapped_department_allow',
-          resourceType: 'grades',
-          resourceId: 'subj-orphan',
-        }),
-      );
+      prisma.subjects.findFirst.mockResolvedValue({ department_id: null });
+      await expect(call(hod)).rejects.toThrow('mapped subject department');
+      expect(audit.record).not.toHaveBeenCalled();
     });
 
-    it('audits rather than silently allowing a grade with no subject_id', async () => {
+    it('fails closed for a grade with no subject_id', async () => {
       prisma.grades.findMany.mockResolvedValue([{ subject_id: null }]);
-      await expect(call(hod)).resolves.toBeUndefined();
-      expect(prisma.staff_subject_assignments.findMany).not.toHaveBeenCalled();
-      expect(audit.record).toHaveBeenCalledWith(
-        expect.objectContaining({
-          action: 'grade.mutate-bulk.unmapped_department_allow',
-          changes: expect.objectContaining({ subjectId: null }),
-        }),
-      );
+      await expect(call(hod)).rejects.toThrow('mapped subject department');
+      expect(prisma.subjects.findFirst).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
     });
 
-    // The audit writer swallows its own failure by design: a broken audit table
-    // must not turn a permitted edit into a 500.
-    it('still allows the write when the audit record fails', async () => {
+    it('does not depend on the audit writer to deny an unmapped target', async () => {
       prisma.grades.findMany.mockResolvedValue([{ subject_id: 'subj-orphan' }]);
-      prisma.staff_subject_assignments.findMany.mockResolvedValue([]);
+      prisma.subjects.findFirst.mockResolvedValue({ department_id: null });
       audit.record.mockRejectedValue(new Error('audit_logs unavailable'));
-      await expect(call(hod)).resolves.toBeUndefined();
+      await expect(call(hod)).rejects.toThrow('mapped subject department');
+      expect(audit.record).not.toHaveBeenCalled();
     });
 
     it('accepts headship granted through departments.head_of_department_id', async () => {
@@ -287,14 +267,14 @@ describe('assertCanMutateGradeBatch', () => {
       prisma.grades.findMany.mockResolvedValue([]);
       prisma.hod_assignments.findMany.mockResolvedValue([]);
       await expect(call(both)).resolves.toBeUndefined();
-      expect(prisma.staff_subject_assignments.findMany).not.toHaveBeenCalled();
+      expect(prisma.subjects.findFirst).not.toHaveBeenCalled();
     });
 
     it('still refuses a colleague grade outside their department', async () => {
       prisma.grades.findMany.mockResolvedValue([{ subject_id: 'subj-hist' }]);
-      prisma.staff_departments.findMany.mockResolvedValue([
-        { department_id: 'dept-hist' },
-      ]);
+      prisma.subjects.findFirst.mockResolvedValue({
+        department_id: 'dept-hist',
+      });
       await expect(call(both)).rejects.toBeInstanceOf(ForbiddenException);
     });
 

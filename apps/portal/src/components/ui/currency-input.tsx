@@ -7,6 +7,7 @@ import { forwardRef, useState, useEffect, useCallback } from "react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Box } from "@mui/material";
+import { formatExactMoneyForDisplay } from "@/lib/exact-money-display";
 
 // Default to Kenyan Shilling, but can be configured
 const DEFAULT_CURRENCY = "KES";
@@ -14,8 +15,8 @@ const DEFAULT_LOCALE = "en-KE";
 
 interface CurrencyInputProps extends Omit<React.ComponentProps<"input">, "type" | "value" | "onChange"> {
   label?: string;
-  value: number | string;
-  onChange: (value: number) => void;
+  value: string;
+  onChange: (value: string) => void;
   currency?: string;
   locale?: string;
   error?: string;
@@ -41,40 +42,39 @@ export const CurrencyInput = forwardRef<HTMLInputElement, CurrencyInputProps>(
     const [displayValue, setDisplayValue] = useState<string>("");
 
     // Format number for display
-    const formatValue = useCallback((val: number | string): string => {
-      const num = typeof val === "string" ? parseFloat(val) || 0 : val;
-      if (isNaN(num)) return "";
-      return new Intl.NumberFormat(locale, {
-        style: "decimal",
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 2,
-      }).format(num);
+    const formatValue = useCallback((val: string): string => {
+      const parts = new Intl.NumberFormat(locale).formatToParts(1000.1);
+      const groupSeparator = parts.find((part) => part.type === "group")?.value ?? ",";
+      const decimalSeparator = parts.find((part) => part.type === "decimal")?.value ?? ".";
+      return formatExactMoneyForDisplay(val, {
+        groupSeparator,
+        decimalSeparator,
+      }) ?? "";
     }, [locale]);
 
-    // Parse display value to number
-    const parseValue = (str: string): number => {
-      // Remove all non-digit characters except decimal point
-      const cleaned = str.replace(/[^\d.]/g, "");
-      const num = parseFloat(cleaned) || 0;
-      return isNaN(num) ? 0 : num;
+    // Keep the edit value in the exact decimal-string domain. Grouping is a
+    // display concern; callbacks must never receive an IEEE-754 money value.
+    const parseValue = (str: string): string => {
+      const decimalSeparator = new Intl.NumberFormat(locale)
+        .formatToParts(1.1)
+        .find((part) => part.type === "decimal")?.value ?? ".";
+      const normalized = str.replace(decimalSeparator, ".").replace(/[^\d.]/g, "");
+      return /^\d*(?:\.\d{0,2})?$/.test(normalized) ? normalized : displayValue;
     };
 
     useEffect(() => {
-      if (typeof value === "number") {
-        setDisplayValue(formatValue(value));
-      }
+      setDisplayValue(formatValue(value));
     }, [value, formatValue]);
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       const inputValue = e.target.value;
       setDisplayValue(inputValue);
-      const numValue = parseValue(inputValue);
-      onChange(numValue);
+      onChange(parseValue(inputValue));
     };
 
     const handleBlur = () => {
-      const numValue = parseValue(displayValue);
-      setDisplayValue(formatValue(numValue));
+      const exactValue = parseValue(displayValue);
+      setDisplayValue(formatValue(exactValue));
     };
 
     return (

@@ -2,7 +2,7 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import {
   assertOrganizationAccessibleToActor,
   assertOrganizationInTenant,
-  resolveActorOrganizationId,
+  resolveActorCapabilityOrganizationId,
 } from './organization-tenant-guard';
 
 /**
@@ -35,10 +35,14 @@ describe('organization tenant guard — actor scope', () => {
     );
 
     await expect(
-      assertOrganizationInTenant(prisma, 't1', 'school-b', 'admin-a'),
+      assertOrganizationInTenant(prisma, 't1', 'school-b', 'admin-a', [
+        'admin',
+      ]),
     ).rejects.toThrow(ForbiddenException);
     await expect(
-      assertOrganizationInTenant(prisma, 't1', 'school-a', 'admin-a'),
+      assertOrganizationInTenant(prisma, 't1', 'school-a', 'admin-a', [
+        'admin',
+      ]),
     ).resolves.toBeUndefined();
   });
 
@@ -46,7 +50,9 @@ describe('organization tenant guard — actor scope', () => {
     const prisma = makePrisma([{ role: 'admin' }], []);
 
     await expect(
-      assertOrganizationInTenant(prisma, 't1', 'school-x', 'admin-1'),
+      assertOrganizationInTenant(prisma, 't1', 'school-x', 'admin-1', [
+        'admin',
+      ]),
     ).rejects.toThrow(NotFoundException);
   });
 
@@ -54,7 +60,9 @@ describe('organization tenant guard — actor scope', () => {
     const prisma = makePrisma([{ role: 'admin' }], [{ id: 'school-b' }]);
 
     await expect(
-      assertOrganizationInTenant(prisma, 't1', 'school-b', 'admin-1'),
+      assertOrganizationInTenant(prisma, 't1', 'school-b', 'admin-1', [
+        'admin',
+      ]),
     ).resolves.toBeUndefined();
   });
 
@@ -62,7 +70,9 @@ describe('organization tenant guard — actor scope', () => {
     const prisma = makePrisma([{ role: 'admin' }]);
 
     await expect(
-      assertOrganizationAccessibleToActor(prisma, 't1', '', 'school-a'),
+      assertOrganizationAccessibleToActor(prisma, 't1', '', 'school-a', [
+        'admin',
+      ]),
     ).rejects.toThrow(ForbiddenException);
   });
 
@@ -73,7 +83,7 @@ describe('organization tenant guard — actor scope', () => {
     );
 
     await expect(
-      resolveActorOrganizationId(prisma, 't1', 'admin-b'),
+      resolveActorCapabilityOrganizationId(prisma, 't1', 'admin-b', ['admin']),
     ).resolves.toBe('school-b');
   });
 
@@ -84,7 +94,7 @@ describe('organization tenant guard — actor scope', () => {
     );
 
     await expect(
-      resolveActorOrganizationId(prisma, 't1', 'owner-1'),
+      resolveActorCapabilityOrganizationId(prisma, 't1', 'owner-1', ['owner']),
     ).rejects.toThrow(ForbiddenException);
   });
 
@@ -92,7 +102,28 @@ describe('organization tenant guard — actor scope', () => {
     const prisma = makePrisma([{ role: 'owner' }], [{ id: 'school-a' }]);
 
     await expect(
-      resolveActorOrganizationId(prisma, 't1', 'owner-1'),
+      resolveActorCapabilityOrganizationId(prisma, 't1', 'owner-1', ['owner']),
     ).resolves.toBe('school-a');
+  });
+
+  it('does not let an unrelated school-B role widen admin@school-A', async () => {
+    const prisma = makePrisma(
+      [
+        { role: 'admin', organization_id: 'school-a' },
+        { role: 'student', organization_id: 'school-b' },
+      ],
+      [{ id: 'school-a' }, { id: 'school-b' }],
+    );
+
+    await expect(
+      assertOrganizationInTenant(prisma, 't1', 'school-b', 'mixed-user', [
+        'admin',
+      ]),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      assertOrganizationInTenant(prisma, 't1', 'school-b', 'mixed-user', [
+        'student',
+      ]),
+    ).resolves.toBeUndefined();
   });
 });

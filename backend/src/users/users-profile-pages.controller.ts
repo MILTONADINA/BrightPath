@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Query,
+  Request,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -12,6 +13,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { ProfileRolePageQueryDto } from './dto/profile-role-page.dto';
 import { UsersProfileService } from './users-profile.service';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
 interface AuthenticatedUser {
   tenant_id?: string;
@@ -32,10 +34,15 @@ export class UsersProfilePagesController {
   list(
     @CurrentUser() user: AuthenticatedUser,
     @Query() query: ProfileRolePageQueryDto,
+    @Request() req?: RoleScopedRequest,
   ) {
     if (!user.tenant_id) {
       throw new BadRequestException('Tenant ID not found in user context');
     }
-    return this.profiles.getProfilesWithRolesPage(user.tenant_id, query);
+    return this.profiles.getProfilesWithRolesPage(
+      user.tenant_id,
+      query,
+      req?.organizationScope,
+    );
   }
 }

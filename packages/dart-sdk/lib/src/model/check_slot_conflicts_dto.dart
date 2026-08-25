@@ -18,7 +18,8 @@ part 'check_slot_conflicts_dto.g.dart';
 /// * [teacherId] - Teacher ID
 /// * [excludeEntryId] - Exclude entry ID
 @BuiltValue()
-abstract class CheckSlotConflictsDto implements Built<CheckSlotConflictsDto, CheckSlotConflictsDtoBuilder> {
+abstract class CheckSlotConflictsDto
+    implements Built<CheckSlotConflictsDto, CheckSlotConflictsDtoBuilder> {
   /// Class section ID
   @BuiltValueField(wireName: r'class_section_id')
   String get classSectionId;
@@ -45,18 +46,25 @@ abstract class CheckSlotConflictsDto implements Built<CheckSlotConflictsDto, Che
 
   CheckSlotConflictsDto._();
 
-  factory CheckSlotConflictsDto([void updates(CheckSlotConflictsDtoBuilder b)]) = _$CheckSlotConflictsDto;
+  factory CheckSlotConflictsDto([
+    void updates(CheckSlotConflictsDtoBuilder b),
+  ]) = _$CheckSlotConflictsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CheckSlotConflictsDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CheckSlotConflictsDto> get serializer => _$CheckSlotConflictsDtoSerializer();
+  static Serializer<CheckSlotConflictsDto> get serializer =>
+      _$CheckSlotConflictsDtoSerializer();
 }
 
-class _$CheckSlotConflictsDtoSerializer implements PrimitiveSerializer<CheckSlotConflictsDto> {
+class _$CheckSlotConflictsDtoSerializer
+    implements PrimitiveSerializer<CheckSlotConflictsDto> {
   @override
-  final Iterable<Type> types = const [CheckSlotConflictsDto, _$CheckSlotConflictsDto];
+  final Iterable<Type> types = const [
+    CheckSlotConflictsDto,
+    _$CheckSlotConflictsDto,
+  ];
 
   @override
   final String wireName = r'CheckSlotConflictsDto';
@@ -108,7 +116,11 @@ class _$CheckSlotConflictsDtoSerializer implements PrimitiveSerializer<CheckSlot
     CheckSlotConflictsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -124,45 +136,57 @@ class _$CheckSlotConflictsDtoSerializer implements PrimitiveSerializer<CheckSlot
       final value = serializedList[i + 1];
       switch (key) {
         case r'class_section_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.classSectionId = valueDes;
           break;
         case r'day_of_week':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.dayOfWeek = valueDes;
           break;
         case r'start_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startTime = valueDes;
           break;
         case r'end_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endTime = valueDes;
           break;
         case r'teacher_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.teacherId = valueDes;
           break;
         case r'excludeEntryId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.excludeEntryId = valueDes;
           break;
         default:
@@ -193,4 +217,3 @@ class _$CheckSlotConflictsDtoSerializer implements PrimitiveSerializer<CheckSlot
     return result.build();
   }
 }
-

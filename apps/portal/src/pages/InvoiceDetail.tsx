@@ -31,6 +31,7 @@ import { useInvoicePdfDownload } from "@/hooks/useInvoicePdfDownload";
 import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 import { resolveInvoiceDetailMoney } from "./invoice-detail-money";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney } from '@/lib/exact-money';
 
 const InvoiceDetail = () => {
   // The route is `/invoice/:id` (finance.routes.tsx) — the ONLY mount — and
@@ -103,7 +104,7 @@ const InvoiceDetail = () => {
                   Record Payment
                 </Button>
                 <Button onClick={() => setIsMpesaDialogOpen(true)}>M-Pesa Payment</Button>
-                {balance > 0 && (
+                {compareExactMoney(balance, '0.00') === 1 && (
                   <SendInvoiceReminder
                     invoiceId={invoice.id}
                     studentId={invoice.student_id}
@@ -252,7 +253,7 @@ const InvoiceDetail = () => {
                     <Box component="span" sx={{ fontWeight: 500 }}>Balance Due</Box>
                     <Box
                       component="span"
-                      sx={{ fontSize: '1.25rem', fontWeight: 700, color: balance === null ? 'text.secondary' : balance > 0 ? 'error.main' : 'success.main' }}
+                      sx={{ fontSize: '1.25rem', fontWeight: 700, color: balance === null ? 'text.secondary' : compareExactMoney(balance, '0.00') === 1 ? 'error.main' : 'success.main' }}
                     >
                       {formatStoredFeeBalance(invoice.total_amount, invoice.amount_paid, invoice.currency)}
                     </Box>

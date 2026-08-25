@@ -101,7 +101,9 @@ export function MessageApprovalCard() {
                 </Box>
               </Box>
               <Badge variant="outline">
-                {approval.recipient_count} recipients
+                {approval.recipient_count == null
+                  ? "Audience resolved at send time"
+                  : `${approval.recipient_count} recipients`}
               </Badge>
             </Box>
 

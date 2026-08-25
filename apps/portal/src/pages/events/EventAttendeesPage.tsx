@@ -106,8 +106,8 @@ export default function EventAttendeesPage() {
                   <TableBody>
                     {typedAttendees.map((attendee) => (
                       <TableRow key={attendee.id}>
-                        <TableCell sx={{ fontWeight: 500 }}>{attendee.name}</TableCell>
-                        <TableCell>{attendee.email}</TableCell>
+                        <TableCell sx={{ fontWeight: 500 }}>{attendee.name || "Name unavailable"}</TableCell>
+                        <TableCell>{attendee.email || "Email unavailable"}</TableCell>
                         <TableCell sx={{ textAlign: 'center' }}><Badge variant={statusColors[attendee.rsvp_status] || "outline"}>{attendee.rsvp_status}</Badge></TableCell>
                         <TableCell sx={{ textAlign: 'center' }}>{attendee.attended ? <CheckCircleIcon sx={{ height: 20, width: 20, color: 'success.main', display: 'inline' }} /> : <CancelIcon sx={{ height: 20, width: 20, color: 'text.disabled', display: 'inline' }} />}</TableCell>
                         <TableCell sx={{ textAlign: 'right' }}>

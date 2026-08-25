@@ -13,6 +13,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import stat
 from pathlib import Path
 
 
@@ -23,6 +24,9 @@ import control_plane as control  # noqa: E402
 
 
 MANDATORY_FIXTURE_FILES = {
+    "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md": (
+        "### INV-VERIFY-026 — Fixture transition invariant\n"
+    ),
     "supabase/migrations/001_fixture.sql": "select 1;\n",
     ".github/workflows/ci.yml": "name: fixture\n",
     "scripts/check-fixture.sh": "#!/bin/sh\nexit 0\n",
@@ -32,6 +36,10 @@ MANDATORY_FIXTURE_FILES = {
     "apps/flutter/android/build.gradle.kts": "// android fixture\n",
     "apps/flutter/ios/Runner/Info.plist": "<plist/>\n",
 }
+FIXTURE_CENTRAL_COMMANDS = (
+    ("central", (sys.executable, "-c", "print('central pass')")),
+)
+FIXTURE_ARTIFACT_PATHS = frozenset({"artifact.txt"})
 
 
 def write_json(path: Path, value: object) -> None:
@@ -291,6 +299,141 @@ def reduce_fixture(fixture: LaneFixture, output: Path) -> dict[str, object]:
     )
 
 
+class TransitionFixture:
+    def __init__(self, base: Path):
+        self.lanes = LaneFixture(base)
+        self.root = self.lanes.root
+        self.reconciliation = base / "r122-reconciliation.json"
+        reduce_fixture(self.lanes, self.reconciliation)
+        self.origin_sha256 = control.sha256_file(self.reconciliation)
+        self.origin_head = git(self.root, "rev-parse", "HEAD")
+
+        changed = self.root / "src/file-1.txt"
+        changed.write_text("legitimate repair advance\n")
+        git(self.root, "add", "src/file-1.txt")
+        git(
+            self.root,
+            "-c",
+            "user.name=Control Test",
+            "-c",
+            "user.email=control@example.invalid",
+            "commit",
+            "-qm",
+            "verified repair advance",
+        )
+        self.repair_head = git(self.root, "rev-parse", "HEAD")
+        finding = {
+            "file": "src/file-1.txt",
+            "line": 1,
+            "severity": "HIGH",
+            "mechanism": "the fixture returned the old value",
+            "trigger": "the fixture repair path is exercised",
+        }
+        r123_candidates = base / "r123-candidate-index.json"
+        write_json(
+            r123_candidates,
+            {
+                "schema_version": 1,
+                "candidates": [{"candidate_id": "c1:1", "finding": finding}],
+            },
+        )
+        clause_recovery = base / "clause-workflow-recovery.json"
+        write_json(
+            clause_recovery,
+            {
+                "schema_version": 1,
+                "clauses": [{"clause": "INV-VERIFY-026", "sweep": {"candidates": []}}],
+            },
+        )
+        self.candidate_inventory = base / "candidate-inventory.json"
+        inventory = control.create_candidate_inventory(
+            r123_candidates, clause_recovery, self.candidate_inventory
+        )
+        candidates = inventory["candidates"]
+        dispositions = [
+            {
+                "candidate_id": candidates[0]["id"],
+                "finding_sha256": control.sha256_value(finding),
+                "spec_clause": "INV-VERIFY-026",
+                "disposition": "FIXED",
+                "rationale": "the successor commit contains the verified repair",
+                "changed_paths": ["src/file-1.txt"],
+                "owner_actions": [],
+            }
+        ]
+        self.findings = base / "transition-findings.json"
+        write_json(
+            self.findings,
+            {
+                "schema_version": control.TRANSITION_FINDINGS_VERSION,
+                "complete": True,
+                "candidate_inventory": {
+                    "path": str(self.candidate_inventory.resolve()),
+                    "sha256": control.sha256_file(self.candidate_inventory),
+                },
+                "candidates": candidates,
+                "dispositions": dispositions,
+                "candidates_sha256": control.sha256_value(candidates),
+                "dispositions_sha256": control.sha256_value(dispositions),
+            },
+        )
+        mutation_command = [
+            sys.executable,
+            "-c",
+            "from pathlib import Path; raise SystemExit('MUTANT' in Path('proof.txt').read_text())",
+        ]
+        self.plan = base / "transition-verification.json"
+        write_json(
+            self.plan,
+            {
+                "central": [
+                    {
+                        "id": "central",
+                        "argv": [sys.executable, "-c", "print('central pass')"],
+                    }
+                ],
+                "power": [
+                    {
+                        "name": "transition",
+                        "mutations": [
+                            {
+                                "id": "deleted-guard",
+                                "argv": mutation_command,
+                                "target": "proof.txt",
+                                "target_sha256": control.sha256_file(self.root / "proof.txt"),
+                                "old": "central artifact",
+                                "new": "MUTANT deleted guard",
+                            },
+                            {
+                                "id": "neutered-guard",
+                                "argv": mutation_command,
+                                "target": "proof.txt",
+                                "target_sha256": control.sha256_file(self.root / "proof.txt"),
+                                "old": "central artifact",
+                                "new": "MUTANT neutered guard",
+                            },
+                        ],
+                    }
+                ],
+                "artifacts": [{"path": "artifact.txt"}],
+            },
+        )
+        self.evidence_dir = base / "transition-evidence"
+        self.lock_dir = base / "rounds" / ".run-round.lock"
+        self.wrapper = base / "r122-roll-forward.json"
+
+    def roll_forward(self) -> dict[str, object]:
+        return control.write_reconciliation_transition(
+            self.root,
+            self.reconciliation,
+            self.findings,
+            self.plan,
+            self.evidence_dir,
+            self.lock_dir,
+            self.wrapper,
+        )
+
+
 class PartitionFixture:
     def __init__(
         self,
@@ -376,7 +519,16 @@ class PartitionFixture:
         for declared in plan["tasks"]:
             task_id = declared["id"]
             paths = declared["assigned_paths"]
-            result = {"angle": task_id, "examined": paths, "findings": []}
+            result = {
+                "angle": task_id,
+                "examined": paths,
+                "findings": [],
+                "coverage": {
+                    "assigned_file_count": len(paths),
+                    "reviewed_file_count": len(paths),
+                    "limit_hit": False,
+                },
+            }
             result_path = self.round_dir / f"{task_id}.json"
             write_json(result_path, result)
             tasks.append(
@@ -408,16 +560,24 @@ class PartitionFixture:
             "complete": True,
             "round": 900,
             "round_dir": str(self.round_dir.resolve()),
-            "mode": "repeat_sweep",
+            "mode": "fresh_sweep",
+            "bounded_partition": True,
             "matrix_fingerprint": "c" * 64,
             "matrix_contract": plan["matrix_contract"],
             "qualification": {
-                "eligible": True,
-                "preconditions_met": True,
+                "eligible": False,
+                "preconditions_met": False,
                 "clean_source": True,
+                "anchor_eligible": True,
+                "anchor_preconditions_met": True,
+                "anchor_reasons": [],
                 "active_writers_declared": 0,
                 "recovery": False,
-                "reasons": [],
+                "retirement_forbidden": False,
+                "reasons": [
+                    "bounded partition establishes an anchor; it is not a repeat qualification",
+                    "mode fresh_sweep does not count",
+                ],
                 "exclusive_lock": {
                     "held": True,
                     "owner": "detector:1",
@@ -425,6 +585,9 @@ class PartitionFixture:
                     "path": str((self.round_dir.parent / ".run-round.lock").resolve()),
                 },
             },
+            "expected_tasks": [task["id"] for task in tasks],
+            "completed_tasks": [task["id"] for task in tasks],
+            "incomplete_tasks": [],
             "source": {
                 "repo_root": str(self.root.resolve()),
                 "head": snapshot["head"],
@@ -496,14 +659,71 @@ class PartitionFixture:
         dispatch = json.loads(self.dispatch_path.read_text())
         dispatch["anchor_id"] = anchor["anchor_id"]
         dispatch["question_fingerprint"] = anchor["question_fingerprint"]
+        dispatch["mode"] = "repeat_sweep"
+        dispatch["bounded_partition"] = False
+        qualification = dispatch["qualification"]
+        qualification.update(
+            {
+                "eligible": True,
+                "preconditions_met": True,
+                "retirement_forbidden": True,
+                "reasons": [],
+                "anchor_eligible": False,
+                "anchor_preconditions_met": False,
+                "anchor_reasons": [
+                    "mode repeat_sweep cannot establish an anchor",
+                    "anchor establishment requires a bounded partition",
+                ],
+            }
+        )
         write_json(self.dispatch_path, dispatch)
+
+    def refreeze_anchor(self) -> None:
+        dispatch = json.loads(self.dispatch_path.read_text())
+        dispatch["mode"] = "fresh_sweep"
+        dispatch["bounded_partition"] = True
+        dispatch.pop("anchor_id", None)
+        dispatch.pop("question_fingerprint", None)
+        qualification = dispatch["qualification"]
+        qualification.update(
+            {
+                "eligible": False,
+                "preconditions_met": False,
+                "retirement_forbidden": False,
+                "reasons": [
+                    "bounded partition establishes an anchor; it is not a repeat qualification",
+                    "mode fresh_sweep does not count",
+                ],
+                "anchor_eligible": True,
+                "anchor_preconditions_met": True,
+                "anchor_reasons": [],
+            }
+        )
+        write_json(self.dispatch_path, dispatch)
+        if self.anchor.exists():
+            self.anchor.unlink()
+        shutil.rmtree(Path(f"{self.anchor}.evidence"), ignore_errors=True)
+        control.freeze_anchor(
+            self.dispatch_path,
+            self.reachable,
+            self.prompt,
+            self.verification_plan,
+            self.anchor,
+        )
+        self.bind_dispatch_to_anchor()
 
 
 class ControlPlaneTests(unittest.TestCase):
     def setUp(self) -> None:
         self.base = Path(tempfile.mkdtemp(prefix="masterpiece-control-"))
+        self.original_central_commands = control.MANDATORY_CENTRAL_COMMANDS
+        self.original_artifact_paths = control.MANDATORY_ARTIFACT_PATHS
+        control.MANDATORY_CENTRAL_COMMANDS = FIXTURE_CENTRAL_COMMANDS
+        control.MANDATORY_ARTIFACT_PATHS = FIXTURE_ARTIFACT_PATHS
 
     def tearDown(self) -> None:
+        control.MANDATORY_CENTRAL_COMMANDS = self.original_central_commands
+        control.MANDATORY_ARTIFACT_PATHS = self.original_artifact_paths
         shutil.rmtree(self.base)
 
     def test_durable_lane_schema_is_strict_and_matches_runtime_version(self) -> None:
@@ -579,6 +799,284 @@ class ControlPlaneTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(control.ContractError, "stale for the current clean source"):
             control.validate_reconciliation(output, fixture.root)
+
+    def test_roll_forward_revalidates_v2_only_at_its_historical_origin(self) -> None:
+        fixture = TransitionFixture(self.base)
+        before = git(fixture.root, "worktree", "list", "--porcelain")
+        with self.assertRaisesRegex(control.ContractError, "stale for the current clean source"):
+            control.validate_reconciliation(fixture.reconciliation, fixture.root)
+
+        historical = control._validate_v2_at_historical_origin(
+            fixture.reconciliation, fixture.root
+        )
+
+        self.assertEqual(historical["source"]["head"], fixture.origin_head)
+        self.assertEqual(git(fixture.root, "worktree", "list", "--porcelain"), before)
+        self.assertEqual(control.sha256_file(fixture.reconciliation), fixture.origin_sha256)
+
+        lane_path = fixture.lanes.receipts / "lane_L00.receipt.json"
+        original_lane = lane_path.read_bytes()
+        invalid_lane = json.loads(original_lane)
+        invalid_lane["source"]["fingerprint"] = "0" * 64
+        write_json(lane_path, invalid_lane)
+        with self.assertRaises(control.ContractError):
+            control._validate_v2_at_historical_origin(
+                fixture.reconciliation, fixture.root
+            )
+        self.assertEqual(git(fixture.root, "worktree", "list", "--porcelain"), before)
+        lane_path.write_bytes(original_lane)
+
+    def test_uniform_historical_origin_anomaly_requires_explicit_correction(self) -> None:
+        fixture = LaneFixture(self.base)
+        reconciliation = self.base / "anomalous-reconciliation.json"
+        reduce_fixture(fixture, reconciliation)
+        declared_fingerprint = "f" * 64
+        receipt_rows = []
+        for lane_id in control.LANE_IDS:
+            path = fixture.receipts / f"lane_{lane_id}.receipt.json"
+            value = json.loads(path.read_text())
+            value["source"]["fingerprint"] = declared_fingerprint
+            write_json(path, value)
+            receipt_rows.append(
+                {"lane_id": lane_id, "sha256": control.sha256_file(path)}
+            )
+        fleet = json.loads(fixture.fleet_receipt.read_text())
+        fleet["source"]["fingerprint"] = declared_fingerprint
+        write_json(fixture.fleet_receipt, fleet)
+        receipt_rows.append(
+            {"lane_id": "FLEET", "sha256": control.sha256_file(fixture.fleet_receipt)}
+        )
+        summary = json.loads(reconciliation.read_text())
+        summary["source"]["fingerprint"] = declared_fingerprint
+        for lane, row in zip(summary["lanes"], receipt_rows[:-1]):
+            lane["source"]["fingerprint"] = declared_fingerprint
+            lane["receipt_sha256"] = row["sha256"]
+        supplemental = summary["supplemental_candidate_sets"][0]
+        supplemental["source"]["fingerprint"] = declared_fingerprint
+        supplemental["receipt_sha256"] = receipt_rows[-1]["sha256"]
+        summary["supplemental_receipt_sha256"] = receipt_rows[-1]["sha256"]
+        summary["receipts_fingerprint"] = control.sha256_value(receipt_rows)
+        write_json(reconciliation, summary)
+
+        with self.assertRaisesRegex(control.ContractError, "stale"):
+            control._validate_v2_at_historical_origin(reconciliation, fixture.root)
+        correction_path = self.base / "origin-correction.json"
+        correction = control.create_origin_correction(
+            reconciliation, fixture.root, correction_path
+        )
+        replayed = control._validate_v2_at_historical_origin(
+            reconciliation, fixture.root, correction_path
+        )
+        self.assertEqual(replayed["completed_lanes"], 51)
+        self.assertNotEqual(
+            correction["declared_source"]["fingerprint"],
+            correction["derived_source"]["fingerprint"],
+        )
+        mutated = copy.deepcopy(correction)
+        mutated["derived_source"]["manifest_count"] += 1
+        mutated["correction_id"] = control.sha256_value(
+            {key: value for key, value in mutated.items() if key != "correction_id"}
+        )
+        write_json(correction_path, mutated)
+        with self.assertRaisesRegex(control.ContractError, "does not match"):
+            control.validate_origin_correction(
+                correction_path, reconciliation, fixture.root
+            )
+
+    def test_legitimate_repair_advance_is_contiguous_and_control_commits_survive(self) -> None:
+        fixture = TransitionFixture(self.base)
+        wrapper = fixture.roll_forward()
+        self.assertEqual(wrapper["kind"], control.RECONCILIATION_ROLL_FORWARD_KIND)
+        self.assertEqual(wrapper["endpoint"]["head"], fixture.repair_head)
+        self.assertEqual(len(wrapper["transitions"]), 1)
+        self.assertEqual(control.sha256_file(fixture.reconciliation), fixture.origin_sha256)
+        validated = control.validate_reconciliation(fixture.wrapper, fixture.root)
+        self.assertEqual(validated["receipts_fingerprint"], json.loads(
+            fixture.reconciliation.read_text()
+        )["receipts_fingerprint"])
+        logs = sorted(fixture.evidence_dir.glob("*.log"))
+        self.assertEqual(len(logs), 5)
+        self.assertTrue(all(path.stat().st_size > 0 for path in logs))
+        self.assertTrue(all(path.read_text().startswith("MASTERPIECE_TRANSITION ") for path in logs))
+
+        write_json(
+            fixture.root / "scripts/masterpiece/state.json",
+            {"round": 124, "masterpiece_control": {"status": "ANCHOR_ACTIVE"}},
+        )
+        git(fixture.root, "add", "scripts/masterpiece/state.json")
+        git(
+            fixture.root,
+            "-c",
+            "user.name=Control Test",
+            "-c",
+            "user.email=control@example.invalid",
+            "commit",
+            "-qm",
+            "atomic control publication",
+        )
+        self.assertEqual(
+            control.validate_reconciliation(fixture.wrapper, fixture.root)["endpoint"],
+            wrapper["endpoint"],
+        )
+
+    def test_roll_forward_rejects_a_chain_gap_and_a_fork(self) -> None:
+        fixture = TransitionFixture(self.base)
+        original = fixture.roll_forward()
+        gap = copy.deepcopy(original)
+        gap["transitions"][0]["from"] = copy.deepcopy(gap["transitions"][0]["to"])
+        gap["chain_sha256"] = control.sha256_value(gap["transitions"])
+        write_json(fixture.wrapper, gap)
+        with self.assertRaisesRegex(control.ContractError, "gap|stale predecessor"):
+            control.validate_reconciliation(fixture.wrapper, fixture.root)
+
+        write_json(fixture.wrapper, original)
+        git(fixture.root, "checkout", "-qb", "fixture-fork", fixture.origin_head)
+        (fixture.root / "src/file-2.txt").write_text("fork-only repair\n")
+        git(fixture.root, "add", "src/file-2.txt")
+        git(
+            fixture.root,
+            "-c",
+            "user.name=Control Test",
+            "-c",
+            "user.email=control@example.invalid",
+            "commit",
+            "-qm",
+            "divergent repair",
+        )
+        with self.assertRaisesRegex(control.ContractError, "gap or fork"):
+            control.validate_reconciliation(fixture.wrapper, fixture.root)
+
+    def test_roll_forward_rejects_a_stale_changed_path_manifest(self) -> None:
+        fixture = TransitionFixture(self.base)
+        wrapper = fixture.roll_forward()
+        wrapper["transitions"][0]["changed_paths"][0]["after"]["sha256"] = "0" * 64
+        wrapper["transitions"][0]["changed_paths_sha256"] = control.sha256_value(
+            wrapper["transitions"][0]["changed_paths"]
+        )
+        wrapper["chain_sha256"] = control.sha256_value(wrapper["transitions"])
+        write_json(fixture.wrapper, wrapper)
+        with self.assertRaisesRegex(control.ContractError, "changed-path manifest"):
+            control.validate_reconciliation(fixture.wrapper, fixture.root)
+
+    def test_roll_forward_rejects_missing_or_green_only_mutation_evidence(self) -> None:
+        fixture = TransitionFixture(self.base)
+        original = fixture.roll_forward()
+        missing = copy.deepcopy(original)
+        missing["transitions"][0]["power_results"][0]["mutations"].pop()
+        missing["chain_sha256"] = control.sha256_value(missing["transitions"])
+        write_json(fixture.wrapper, missing)
+        with self.assertRaisesRegex(control.ContractError, "mutation inventory is incomplete"):
+            control.validate_reconciliation(fixture.wrapper, fixture.root)
+
+        green_only = copy.deepcopy(original)
+        green_only["transitions"][0]["power_results"][0]["mutations"][0]["fail"][
+            "exit_code"
+        ] = 0
+        green_only["chain_sha256"] = control.sha256_value(green_only["transitions"])
+        write_json(fixture.wrapper, green_only)
+        with self.assertRaisesRegex(control.ContractError, "fail then restore-pass"):
+            control.validate_reconciliation(fixture.wrapper, fixture.root)
+
+        write_json(fixture.wrapper, original)
+        failure = original["transitions"][0]["power_results"][0]["mutations"][0]["fail"]
+        failure_path = fixture.evidence_dir / failure["log"]["path"]
+        failure_bytes = failure_path.read_bytes()
+        failure_path.unlink()
+        with self.assertRaisesRegex(control.ContractError, "missing"):
+            control.validate_reconciliation(fixture.wrapper, fixture.root)
+
+        failure_path.write_bytes(failure_bytes)
+        copied = copy.deepcopy(original)
+        central_log = fixture.evidence_dir / copied["transitions"][0]["central_results"][0][
+            "log"
+        ]["path"]
+        failure_path.write_bytes(central_log.read_bytes())
+        copied_failure = copied["transitions"][0]["power_results"][0]["mutations"][0][
+            "fail"
+        ]
+        copied_failure["log"]["sha256"] = control.sha256_file(failure_path)
+        copied["chain_sha256"] = control.sha256_value(copied["transitions"])
+        write_json(fixture.wrapper, copied)
+        with self.assertRaisesRegex(control.ContractError, "copied|execution context"):
+            control.validate_reconciliation(fixture.wrapper, fixture.root)
+
+    def test_transition_inventory_rejects_duplicate_and_unresolved_dispositions(self) -> None:
+        fixture = TransitionFixture(self.base)
+        original = json.loads(fixture.findings.read_text())
+        duplicate = copy.deepcopy(original)
+        duplicate["dispositions"].append(copy.deepcopy(duplicate["dispositions"][0]))
+        duplicate["dispositions_sha256"] = control.sha256_value(duplicate["dispositions"])
+        with self.assertRaisesRegex(control.ContractError, "duplicated"):
+            control.validate_transition_finding_inventory(duplicate, {"src/file-1.txt"})
+
+        unresolved = copy.deepcopy(original)
+        unresolved["dispositions"][0]["disposition"] = "OWNER_ACTION"
+        unresolved["dispositions_sha256"] = control.sha256_value(unresolved["dispositions"])
+        with self.assertRaisesRegex(control.ContractError, "unresolved"):
+            control.validate_transition_finding_inventory(unresolved, {"src/file-1.txt"})
+
+        fixed_not_live = copy.deepcopy(original)
+        fixed_not_live["dispositions"][0]["disposition"] = "FIXED_NOT_LIVE"
+        fixed_not_live["dispositions"][0]["owner_actions"] = [
+            "apply the verified repository migration through the production workflow"
+        ]
+        fixed_not_live["dispositions_sha256"] = control.sha256_value(
+            fixed_not_live["dispositions"]
+        )
+        self.assertEqual(
+            control.validate_transition_finding_inventory(
+                fixed_not_live, {"src/file-1.txt"}
+            )["complete"],
+            True,
+        )
+
+    def test_transition_inventory_cannot_drop_a_source_candidate(self) -> None:
+        fixture = TransitionFixture(self.base)
+        inventory = json.loads(fixture.findings.read_text())
+        self.assertNotIn(":", inventory["candidates"][0]["id"])
+        self.assertEqual(
+            inventory["candidates"][0]["source_candidate_id"], "c1:1"
+        )
+        inventory["candidates"] = []
+        inventory["candidates_sha256"] = control.sha256_value([])
+        with self.assertRaisesRegex(control.ContractError, "incomplete|exact|stale"):
+            control.validate_transition_finding_inventory(
+                inventory, {"src/file-1.txt"}
+            )
+
+        source_inventory = json.loads(fixture.candidate_inventory.read_text())
+        source_inventory["candidates"].pop()
+        source_inventory["candidates_sha256"] = control.sha256_value(
+            source_inventory["candidates"]
+        )
+        source_inventory["inventory_id"] = control.sha256_value(
+            {
+                key: value
+                for key, value in source_inventory.items()
+                if key != "inventory_id"
+            }
+        )
+        write_json(fixture.candidate_inventory, source_inventory)
+        with self.assertRaisesRegex(control.ContractError, "omitted|stale"):
+            control.validate_candidate_inventory(fixture.candidate_inventory)
+
+    def test_roll_forward_rejects_post_transition_non_control_edit(self) -> None:
+        fixture = TransitionFixture(self.base)
+        fixture.roll_forward()
+        (fixture.root / "src/file-2.txt").write_text("unverified later edit\n")
+        git(fixture.root, "add", "src/file-2.txt")
+        git(
+            fixture.root,
+            "-c",
+            "user.name=Control Test",
+            "-c",
+            "user.email=control@example.invalid",
+            "commit",
+            "-qm",
+            "unverified post-transition change",
+        )
+        with self.assertRaisesRegex(control.ContractError, "stale after a non-control source edit"):
+            control.validate_reconciliation(fixture.wrapper, fixture.root)
 
     def test_archive_import_is_provenance_bound_but_never_terminal(self) -> None:
         fixture = LaneFixture(self.base)
@@ -808,6 +1306,7 @@ class ControlPlaneTests(unittest.TestCase):
         reduce_fixture(lanes, reconciliation)
         state = self.base / "ignored-state.json"
         write_json(state, {"round": 900, "known_open": []})
+        control.prepare_fresh_state(state)
         (fixture.root / "src/generated.g.dart").write_text("regenerated after freeze\n")
         with self.assertRaisesRegex(
             control.ContractError, "active anchor differs from the current audit inputs"
@@ -907,6 +1406,156 @@ class ControlPlaneTests(unittest.TestCase):
         with self.assertRaisesRegex(control.ContractError, "scope binding|matrix differs"):
             control.compare_repeat(fixture.dispatch_path, fixture.anchor)
 
+    def test_anchor_requires_zero_and_preserves_its_fresh_evidence(self) -> None:
+        fixture = PartitionFixture(self.base)
+        anchor = control.validate_anchor(fixture.anchor)
+        frozen_task = (
+            Path(anchor["origin"]["evidence_root"])
+            / anchor["origin"]["task_artifacts"][0]["file"]["path"]
+        )
+        frozen_task.unlink()
+        with self.assertRaisesRegex(control.ContractError, "missing"):
+            control.validate_anchor(fixture.anchor)
+
+        case = self.base / "nonzero"
+        case.mkdir()
+        nonzero = PartitionFixture(case)
+        dispatch = json.loads(nonzero.dispatch_path.read_text())
+        dispatch["mode"] = "fresh_sweep"
+        dispatch["bounded_partition"] = True
+        dispatch.pop("anchor_id", None)
+        dispatch.pop("question_fingerprint", None)
+        dispatch["qualification"].update(
+            {
+                "eligible": False,
+                "preconditions_met": False,
+                "retirement_forbidden": False,
+                "reasons": [
+                    "bounded partition establishes an anchor; it is not a repeat qualification",
+                    "mode fresh_sweep does not count",
+                ],
+                "anchor_eligible": True,
+                "anchor_preconditions_met": True,
+                "anchor_reasons": [],
+            }
+        )
+        task_path = nonzero.round_dir / dispatch["tasks"][0]["artifact_path"]
+        result = json.loads(task_path.read_text())
+        result["findings"] = [{"title": "still open"}]
+        write_json(task_path, result)
+        dispatch["tasks"][0]["artifact_sha256"] = control.sha256_file(task_path)
+        write_json(nonzero.dispatch_path, dispatch)
+        nonzero.anchor.unlink()
+        shutil.rmtree(Path(f"{nonzero.anchor}.evidence"))
+        with self.assertRaisesRegex(control.ContractError, "exactly zero"):
+            control.freeze_anchor(
+                nonzero.dispatch_path,
+                nonzero.reachable,
+                nonzero.prompt,
+                nonzero.verification_plan,
+                nonzero.anchor,
+            )
+
+    def test_durable_anchor_rejects_repeat_eligibility_and_forged_readiness(self) -> None:
+        mutations = {
+            "repeat-eligible": lambda qualification: qualification.update(
+                {"eligible": True}
+            ),
+            "preconditions-false": lambda qualification: qualification.update(
+                {"anchor_preconditions_met": False}
+            ),
+            "invented-reason": lambda qualification: qualification.update(
+                {"anchor_reasons": ["forged green"]}
+            ),
+        }
+        for name, mutate in mutations.items():
+            with self.subTest(name=name):
+                case = self.base / name
+                case.mkdir()
+                fixture = PartitionFixture(case)
+                anchor = json.loads(fixture.anchor.read_text())
+                evidence_root = Path(anchor["origin"]["evidence_root"])
+                frozen_dispatch_path = evidence_root / anchor["origin"]["dispatch"]["path"]
+                frozen_dispatch = json.loads(frozen_dispatch_path.read_text())
+                mutate(frozen_dispatch["qualification"])
+                write_json(frozen_dispatch_path, frozen_dispatch)
+                anchor["origin"]["dispatch"]["sha256"] = control.sha256_file(
+                    frozen_dispatch_path
+                )
+                anchor["anchor_id"] = control.sha256_value(
+                    {key: value for key, value in anchor.items() if key != "anchor_id"}
+                )
+                write_json(fixture.anchor, anchor)
+                with self.assertRaisesRegex(
+                    control.ContractError, "anchor-ready and repeat-ineligible"
+                ):
+                    control.validate_anchor(fixture.anchor)
+
+    def test_canonical_verification_policy_is_exact_and_ordered(self) -> None:
+        fixture = PartitionFixture(self.base)
+        plan = json.loads(fixture.verification_plan.read_text())
+        second = {"id": "second", "argv": [sys.executable, "-c", "print('second')"]}
+        plan["central"].append(second)
+        control.MANDATORY_CENTRAL_COMMANDS = (
+            FIXTURE_CENTRAL_COMMANDS[0],
+            (second["id"], tuple(second["argv"])),
+        )
+        control.validate_verification_plan(plan)
+        reordered = copy.deepcopy(plan)
+        reordered["central"].append(reordered["central"].pop(0))
+        with self.assertRaisesRegex(control.ContractError, "exact ordered"):
+            control.validate_verification_plan(reordered)
+        missing_artifact = copy.deepcopy(plan)
+        missing_artifact["artifacts"] = [{"path": "unrelated.txt"}]
+        with self.assertRaisesRegex(control.ContractError, "receipt/log"):
+            control.validate_verification_plan(missing_artifact)
+
+    def test_atomic_mutation_preserves_executable_mode(self) -> None:
+        root = init_repo(self.base)
+        target = root / "executable-check.sh"
+        target.write_text(
+            "#!/bin/sh\ngrep -q '^# MUTANT' \"$0\" && exit 1\nexit 0\n# central artifact\n"
+        )
+        target.chmod(0o755)
+        mutation = {
+            "id": "mode-preservation",
+            "argv": [str(target)],
+            "target": "executable-check.sh",
+            "target_sha256": control.sha256_file(target),
+            "old": "central artifact",
+            "new": "MUTANT deleted guard",
+        }
+        result = control._run_power_mutation(
+            root, "atomic", mutation, self.base / "mode-evidence"
+        )
+        self.assertNotEqual(result["fail"]["exit_code"], 0)
+        self.assertEqual(result["restore"]["exit_code"], 0)
+        self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o755)
+
+    def test_prepare_fresh_consumes_successor_without_hand_edit_or_mode_loss(self) -> None:
+        state = self.base / "legacy-state.json"
+        write_json(
+            state,
+            {
+                "round": 123,
+                "consecutive_zero_rounds": 1,
+                "next_round_plan": {
+                    "round": 124,
+                    "mode": "clause_complete_sweep",
+                    "status": "READY",
+                },
+            },
+        )
+        state.chmod(0o644)
+        prepared = control.prepare_fresh_state(state)
+        self.assertEqual(
+            prepared["next_round_plan"],
+            {"round": 124, "mode": "fresh_sweep", "status": "READY"},
+        )
+        self.assertEqual(prepared["round"], 123)
+        self.assertEqual(prepared["consecutive_zero_rounds"], 0)
+        self.assertEqual(stat.S_IMODE(state.stat().st_mode), 0o644)
+
     def _qualification_fixture(self) -> tuple[PartitionFixture, Path, Path, Path]:
         partition = PartitionFixture(self.base)
         lanes_base = self.base / "lanes"
@@ -918,6 +1567,7 @@ class ControlPlaneTests(unittest.TestCase):
         # required: it is an immutable reducer receipt with its own source.
         state = self.base / "state.json"
         write_json(state, {"round": 900, "consecutive_zero_rounds": 0, "known_open": []})
+        control.prepare_fresh_state(state)
         lock = self.base / "rounds" / ".run-round.lock"
         control.activate_anchor(state, partition.anchor, reconciliation, partition.root)
         return partition, reconciliation, state, lock
@@ -927,7 +1577,7 @@ class ControlPlaneTests(unittest.TestCase):
         receipt = control.write_qualification(
             fixture.root, fixture.round_dir, fixture.anchor, reconciliation, state, lock
         )
-        self.assertEqual(receipt["schema_version"], 2)
+        self.assertEqual(receipt["schema_version"], control.QUALIFICATION_VERSION)
         self.assertFalse(lock.exists())
         validated = control.validate_qualification_receipt(
             fixture.root, fixture.round_dir, fixture.anchor, reconciliation, state
@@ -937,6 +1587,32 @@ class ControlPlaneTests(unittest.TestCase):
             validated["finalization_lock"]["token"],
             validated["dispatch"]["detection_lock"]["token"],
         )
+
+        # Historical validation consumes the copied artifact, not the mutable
+        # live path that the next repeat's backend run may overwrite.
+        (fixture.root / "artifact.txt").unlink()
+        self.assertEqual(
+            control.validate_historical_qualification_receipt(
+                fixture.round_dir, fixture.anchor, reconciliation
+            )["outcome"],
+            "QUALIFIED",
+        )
+        receipt_path = fixture.round_dir / "_qualification.json"
+        forged = json.loads(receipt_path.read_text())
+        central_log = (
+            fixture.round_dir
+            / "_qualification-evidence"
+            / forged["central"][0]["log"]["path"]
+        )
+        fail = forged["power"][0]["mutations"][0]["fail"]
+        fail_log = fixture.round_dir / "_qualification-evidence" / fail["log"]["path"]
+        fail_log.write_bytes(central_log.read_bytes())
+        fail["log"]["sha256"] = control.sha256_file(fail_log)
+        write_json(receipt_path, forged)
+        with self.assertRaisesRegex(control.ContractError, "copied|execution context"):
+            control.validate_historical_qualification_receipt(
+                fixture.round_dir, fixture.anchor, reconciliation
+            )
 
     def test_finalize_rejects_known_open_and_existing_lock(self) -> None:
         fixture, reconciliation, state, lock = self._qualification_fixture()
@@ -999,14 +1675,7 @@ class ControlPlaneTests(unittest.TestCase):
                     for item in task["assigned_files"]:
                         item["sha256"] = control.sha256_file(fixture.root / item["path"])
                 write_json(fixture.dispatch_path, dispatch)
-                control.freeze_anchor(
-                    fixture.dispatch_path,
-                    fixture.reachable,
-                    fixture.prompt,
-                    fixture.verification_plan,
-                    fixture.anchor,
-                )
-                fixture.bind_dispatch_to_anchor()
+                fixture.refreeze_anchor()
             lane_base = case / "lanes"
             lane_base.mkdir()
             lane_fixture = LaneFixture(lane_base, root=fixture.root)
@@ -1014,10 +1683,13 @@ class ControlPlaneTests(unittest.TestCase):
             reduce_fixture(lane_fixture, reconciliation)
             state = case / "state.json"
             write_json(state, {"round": 900, "known_open": []})
-            control.activate_anchor(state, fixture.anchor, reconciliation, fixture.root)
+            control.prepare_fresh_state(state)
             anchor = json.loads(fixture.anchor.read_text())
             if mutation == "central":
                 anchor["verification"]["central"][0]["argv"] = [sys.executable, "-c", "raise SystemExit(8)"]
+                control.MANDATORY_CENTRAL_COMMANDS = (
+                    ("central", tuple(anchor["verification"]["central"][0]["argv"])),
+                )
             elif mutation == "power":
                 anchor["verification"]["power"][0]["mutations"][0]["argv"] = [sys.executable, "-c", "raise SystemExit(0)"]
             anchor["verification_plan_sha256"] = "unused"  # an unknown key must also be rejected
@@ -1035,6 +1707,7 @@ class ControlPlaneTests(unittest.TestCase):
                     state,
                     fixture.round_dir.parent / ".run-round.lock",
                 )
+            control.MANDATORY_CENTRAL_COMMANDS = FIXTURE_CENTRAL_COMMANDS
 
     def test_finalize_rejects_source_movement_and_validation_rejects_stale_dispatch(self) -> None:
         fixture, reconciliation, state, lock = self._qualification_fixture()
@@ -1044,10 +1717,20 @@ class ControlPlaneTests(unittest.TestCase):
             "-c",
             "from pathlib import Path; Path('src/file-0.txt').write_text('moved\\n')",
         ]
+        control.MANDATORY_CENTRAL_COMMANDS = (
+            ("central", tuple(anchor["verification"]["central"][0]["argv"])),
+        )
         anchor["anchor_id"] = control.sha256_value({key: value for key, value in anchor.items() if key != "anchor_id"})
         write_json(fixture.anchor, anchor)
         fixture.bind_dispatch_to_anchor()
-        control.activate_anchor(state, fixture.anchor, reconciliation, fixture.root)
+        state_value = json.loads(state.read_text())
+        active = state_value["masterpiece_control"]["active_anchor"]
+        active["sha256"] = control.sha256_file(fixture.anchor)
+        active["anchor_id"] = anchor["anchor_id"]
+        active["question_fingerprint"] = anchor["question_fingerprint"]
+        state_value["next_round_plan"]["anchor_id"] = anchor["anchor_id"]
+        state_value["next_round_plan"]["question_fingerprint"] = anchor["question_fingerprint"]
+        write_json(state, state_value)
         with self.assertRaisesRegex(control.ContractError, "not clean|moved"):
             control.write_qualification(
                 fixture.root, fixture.round_dir, fixture.anchor, reconciliation, state, lock
@@ -1055,14 +1738,9 @@ class ControlPlaneTests(unittest.TestCase):
 
         # Restore the repository and anchor, qualify, then mutate dispatch.
         git(fixture.root, "checkout", "--", "src/file-0.txt")
-        control.freeze_anchor(
-            fixture.dispatch_path,
-            fixture.reachable,
-            fixture.prompt,
-            fixture.verification_plan,
-            fixture.anchor,
-        )
-        fixture.bind_dispatch_to_anchor()
+        control.MANDATORY_CENTRAL_COMMANDS = FIXTURE_CENTRAL_COMMANDS
+        control.prepare_fresh_state(state)
+        fixture.refreeze_anchor()
         control.activate_anchor(state, fixture.anchor, reconciliation, fixture.root)
         control.write_qualification(
             fixture.root, fixture.round_dir, fixture.anchor, reconciliation, state, lock
@@ -1077,7 +1755,7 @@ class ControlPlaneTests(unittest.TestCase):
 
     def test_activate_and_atomic_advance_publish_exact_next_repeat(self) -> None:
         fixture, reconciliation, state, lock = self._qualification_fixture()
-        activated = control.activate_anchor(state, fixture.anchor, reconciliation, fixture.root)
+        activated = json.loads(state.read_text())
         self.assertEqual(activated["next_round_plan"]["round"], 900)
         control.write_qualification(
             fixture.root, fixture.round_dir, fixture.anchor, reconciliation, state, lock
@@ -1122,6 +1800,8 @@ class ControlPlaneTests(unittest.TestCase):
         )
         second_round = fixture.round_dir.parent / "r901"
         shutil.copytree(fixture.round_dir, second_round)
+        (second_round / "_qualification.json").unlink()
+        shutil.rmtree(second_round / "_qualification-evidence")
         second_dispatch_path = second_round / "_dispatch.json"
         second_dispatch = json.loads(second_dispatch_path.read_text())
         second_dispatch["round"] = 901
@@ -1141,7 +1821,26 @@ class ControlPlaneTests(unittest.TestCase):
         self.assertEqual(completed["round"], 902)
         self.assertEqual(completed["consecutive_zero_rounds"], 2)
         self.assertEqual(completed["next_round_plan"]["status"], "COMPLETE")
-        with self.assertRaisesRegex(control.ContractError, "already has two|round does not equal"):
+        self.assertEqual(
+            control.validate_masterpiece_state(state, fixture.root)[
+                "consecutive_zero_rounds"
+            ],
+            2,
+        )
+        first_receipt = json.loads(
+            (fixture.round_dir / "_qualification.json").read_text()
+        )
+        first_artifact = (
+            fixture.round_dir
+            / "_qualification-evidence"
+            / first_receipt["artifacts"][0]["file"]["path"]
+        )
+        first_artifact.unlink()
+        with self.assertRaisesRegex(control.ContractError, "missing"):
+            control.validate_masterpiece_state(state, fixture.root)
+        with self.assertRaisesRegex(
+            control.ContractError, "already has two|round does not equal|exact READY repeat"
+        ):
             control.advance_round(
                 state,
                 fixture.root,

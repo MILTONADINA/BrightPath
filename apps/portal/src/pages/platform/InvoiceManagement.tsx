@@ -12,108 +12,35 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import PendingIcon from "@mui/icons-material/Pending";
 import ErrorIcon from "@mui/icons-material/Error";
 import EditIcon from "@mui/icons-material/Edit";
-import { IconButton, Tooltip } from "@mui/material";
+import { Button, IconButton, Tooltip } from "@mui/material";
 import DownloadIcon from "@mui/icons-material/Download";
-import { usePlatformInvoices, useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
-import { downloadSubscriptionInvoicePdf, resendSubscriptionInvoice } from "@/lib/api/financial";
+import { usePlatformInvoices } from "@/hooks/useSubscriptionBilling";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { InvoiceEditDialog, type Invoice } from "./InvoiceEditDialog";
-import { formatInvoiceTotalsByCurrency } from "./invoice-currency-totals";
-
-import { useToast } from "@/hooks/useToast";
+import { buildPlatformInvoiceView } from "./platform-invoice-view";
+import { usePlatformInvoiceOperations } from "./use-platform-invoice-operations";
 import { DashboardLayout } from "@/components/DashboardLayout";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatCurrency } from "@/lib/utils";
 
 export default function InvoiceManagement() {
-  const { toast, } = useToast();
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [filterStatus, setFilterStatus] = useState<string>("all");
-  const [resendingId, setResendingId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
 
-  // Use existing hook instead of inline query
-  const { data: rawInvoices, isLoading, error, } = usePlatformInvoices();
+  const { data: rawPage, isLoading, error, updateInvoice } = usePlatformInvoices(page);
+  const { downloadInvoice, resendInvoice, resendingId } = usePlatformInvoiceOperations();
 
   // The backend subscription-invoice DTO returns `amount` (@db.Decimal → JSON
   // string) and `paid_date` — NOT `total_amount`/`paid_at`. Reading the wrong
   // keys made every amount render 0 and no invoice ever showed as paid.
-  const getInvoiceStatus = (inv: { status?: string; due_date?: string; paid_date?: string }): Invoice["status"] => {
-    if (inv.status === "paid" || inv.paid_date) return "paid";
-    if (inv.status === "cancelled") return "cancelled";
-    // R121-35 / INV-TIME-001: this cross-tenant list has no single valid tenant
-    // day; only the backend's tenant-aware status may classify overdue.
-    if (inv.status === "overdue") return "overdue";
-    return "pending";
-  };
-
-  // Transform invoices to match component's expected format
-  const data = useMemo(() => {
-    const formattedInvoices: Invoice[] = (rawInvoices || []).map((inv, i) => ({
-      id: inv.id,
-      tenant_id: inv.tenant_id,
-      tenant_name: inv.tenant_name || "Unknown",
-      invoice_number: inv.invoice_number || `INV-${String(1000 + i).padStart(5, "0")}`,
-      amount: Number(inv.amount ?? 0),
-      currency: inv.currency || "USD",
-      status: getInvoiceStatus(inv),
-      due_date: inv.due_date || new Date().toISOString(),
-      paid_at: inv.paid_date || undefined,
-      items: [{ description: "Subscription", amount: Number(inv.amount ?? 0) }],
-    }));
-
-    const totalRevenue = formatInvoiceTotalsByCurrency(formattedInvoices, "paid");
-    const pendingAmount = formatInvoiceTotalsByCurrency(formattedInvoices, "pending");
-    const overdueAmount = formatInvoiceTotalsByCurrency(formattedInvoices, "overdue");
-
-    return { invoices: formattedInvoices, totalRevenue, pendingAmount, overdueAmount };
-     
-  }, [rawInvoices]);
-
-  const { updateInvoice } = useSubscriptionBilling();
-
-  // Update invoice
-  const updateMutation = updateInvoice;
-
-  // Resend invoice — calls the real backend; only confirms on an actual send.
-  const resendInvoice = async (invoice: Invoice) => {
-    setResendingId(invoice.id);
-    try {
-      const result = await resendSubscriptionInvoice(invoice.id);
-      if (result.sent) {
-        toast({ title: `Invoice ${invoice.invoice_number} resent to ${invoice.tenant_name}` });
-      } else {
-        toast({
-          title: `Invoice ${invoice.invoice_number} not sent`,
-          description: result.message ?? "Email delivery is not available.",
-          variant: "destructive",
-        });
-      }
-    } catch {
-      toast({ title: `Failed to resend invoice ${invoice.invoice_number}`, variant: "destructive" });
-    } finally {
-      setResendingId(null);
-    }
-  };
-
-  // Download invoice PDF
-  const downloadInvoice = async (invoice: Invoice) => {
-    try {
-      const url = await downloadSubscriptionInvoicePdf(invoice.id);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `${invoice.invoice_number}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch {
-      toast({ title: `Failed to download invoice ${invoice.invoice_number}`, variant: "destructive" });
-    }
-  };
+  const data = useMemo(() => buildPlatformInvoiceView(rawPage), [rawPage]);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -167,7 +94,7 @@ export default function InvoiceManagement() {
               <ReceiptIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
             </CardHeader>
             <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data?.invoices.length || 0}</Box>
+              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{data.total}</Box>
             </CardContent>
           </Card>
           <Card>
@@ -245,7 +172,7 @@ export default function InvoiceManagement() {
                     <TableCell sx={{ fontFamily: 'monospace' }}>{invoice.invoice_number}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{invoice.tenant_name}</TableCell>
                     <TableCell>
-                      {invoice.currency} {invoice.amount.toLocaleString()}
+                      {formatCurrency(invoice.amount, invoice.currency)}
                     </TableCell>
                     <TableCell>{getStatusBadge(invoice.status)}</TableCell>
                     <TableCell>{formatDbDate(invoice.due_date, "MMM d, yyyy")}</TableCell>
@@ -286,13 +213,25 @@ export default function InvoiceManagement() {
           </CardContent>
         </Card>
 
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 2 }}>
+          <Button disabled={page === 1} onClick={() => setPage((value) => value - 1)}>Previous</Button>
+          <span>Page {page}</span>
+          <Button disabled={!data.hasMore} onClick={() => setPage((value) => value + 1)}>Next</Button>
+        </Box>
+
         {/* Edit Invoice Dialog */}
         <InvoiceEditDialog
           open={editDialogOpen}
           onOpenChange={setEditDialogOpen}
           selectedInvoice={selectedInvoice}
           onInvoiceChange={setSelectedInvoice}
-          onSave={(invoice) => updateMutation.mutate({ id: invoice.id, status: invoice.status, due_date: invoice.due_date, notes: invoice.notes })}
+          onSave={(invoice) => updateInvoice.mutate({
+            id: invoice.id,
+            ...(invoice.status === "pending" || invoice.status === "cancelled"
+              ? { status: invoice.status }
+              : {}),
+            due_date: invoice.due_date.slice(0, 10),
+          })}
         />
       </Box>
     </DashboardLayout>

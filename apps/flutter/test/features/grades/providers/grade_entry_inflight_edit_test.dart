@@ -179,6 +179,24 @@ Future<({ProviderContainer container, _GatedGradeApi api})> _seed() async {
     _rosterStudent(_kStu1, _kSec1),
     _rosterStudent(_kStu2, _kSec2),
   ];
+  api.getResponses['/teacher/assessments/$_kAssess/roster'] = {
+    'data': {
+      'students': [
+        {
+          'student_id': _kStu1,
+          'name': 'Student ${_kStu1.substring(0, 4)}',
+          'class_section_id': _kSec1,
+        },
+        {
+          'student_id': _kStu2,
+          'name': 'Student ${_kStu2.substring(0, 4)}',
+          'class_section_id': _kSec2,
+        },
+      ],
+      'hasMore': false,
+      'nextCursor': null,
+    },
+  };
   // Both rows already exist server-side, so the save takes the version-aware
   // path a real teacher hits when correcting a previously entered mark.
   api
@@ -228,8 +246,11 @@ void main() {
       () async {
     final ctx = await _seed();
     final notifier = _notifier(ctx.container);
-    expect(_state(ctx.container).entries, hasLength(2),
-        reason: 'guard against a vacuous roster',);
+    expect(
+      _state(ctx.container).entries,
+      hasLength(2),
+      reason: 'guard against a vacuous roster',
+    );
 
     notifier.updateMarks(_kStu1, 75);
     expect(_state(ctx.container).dirtyStudentIds, contains(_kStu1));
@@ -247,10 +268,16 @@ void main() {
     expect(await save, isTrue);
 
     final state = _state(ctx.container);
-    expect(state.entries.first.marksObtained, 88,
-        reason: 'the teacher still sees the newer value',);
-    expect(ctx.api.serverMarksFor(_kStu1), 75,
-        reason: 'only the pre-edit value ever reached the server',);
+    expect(
+      state.entries.first.marksObtained,
+      88,
+      reason: 'the teacher still sees the newer value',
+    );
+    expect(
+      ctx.api.serverMarksFor(_kStu1),
+      75,
+      reason: 'only the pre-edit value ever reached the server',
+    );
     expect(
       state.dirtyStudentIds,
       contains(_kStu1),
@@ -275,11 +302,17 @@ void main() {
     ctx.api.received = Completer<void>();
     expect(await notifier.saveGrades(), isTrue);
 
-    expect(ctx.api.serverMarksFor(_kStu1), 88,
-        reason: 'the correction the teacher made mid-save must reach the '
-            'server on the next save',);
-    expect(_state(ctx.container).dirtyStudentIds, isEmpty,
-        reason: 'nothing changed during the second save, so it is clean',);
+    expect(
+      ctx.api.serverMarksFor(_kStu1),
+      88,
+      reason: 'the correction the teacher made mid-save must reach the '
+          'server on the next save',
+    );
+    expect(
+      _state(ctx.container).dirtyStudentIds,
+      isEmpty,
+      reason: 'nothing changed during the second save, so it is clean',
+    );
   });
 
   test('remarks edited while the save is in flight also stay dirty', () async {
@@ -294,24 +327,33 @@ void main() {
     ctx.api.gate!.complete();
     expect(await save, isTrue);
 
-    expect(ctx.api.serverRemarksFor(_kStu1), isNull,
-        reason: 'the remark was typed after the request left',);
+    expect(
+      ctx.api.serverRemarksFor(_kStu1),
+      isNull,
+      reason: 'the remark was typed after the request left',
+    );
     expect(_state(ctx.container).dirtyStudentIds, contains(_kStu1));
   });
 
   test('PRESERVATION: an uncontested save clears the dirty flag', () async {
     final ctx = await _seed();
     final notifier = _notifier(ctx.container);
-    expect(_state(ctx.container).entries, hasLength(2),
-        reason: 'guard against a vacuous roster',);
+    expect(
+      _state(ctx.container).entries,
+      hasLength(2),
+      reason: 'guard against a vacuous roster',
+    );
 
     notifier.updateMarks(_kStu1, 75);
     expect(await notifier.saveGrades(), isTrue);
 
     final state = _state(ctx.container);
     expect(ctx.api.serverMarksFor(_kStu1), 75);
-    expect(state.dirtyStudentIds, isEmpty,
-        reason: 'nothing was edited mid-flight, so nothing stays unsaved',);
+    expect(
+      state.dirtyStudentIds,
+      isEmpty,
+      reason: 'nothing was edited mid-flight, so nothing stays unsaved',
+    );
     expect(state.error, isNull);
     expect(state.isSaving, isFalse);
   });

@@ -54,6 +54,7 @@ class _FakeApiClient extends ApiClient {
     if (shouldThrow) {
       throw DioException(
         requestOptions: RequestOptions(path: path),
+        type: DioExceptionType.connectionError,
         message: 'network down',
       );
     }

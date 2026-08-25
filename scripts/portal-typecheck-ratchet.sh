@@ -48,13 +48,8 @@ case "$baseline" in
     ;;
 esac
 
-TSC_BIN=${TSC_BIN:-}
 run_tsc() {
-  if [ -n "$TSC_BIN" ]; then
-    $TSC_BIN "$@" 2>&1
-  else
-    pnpm exec tsc "$@" 2>&1
-  fi
+  pnpm exec tsc "$@" 2>&1
 }
 
 out=$(run_tsc -p tsconfig.app.json --noEmit)
@@ -90,7 +85,7 @@ fi
 # every file in the program; count the portal's own sources among them.
 compiled=$(run_tsc -p tsconfig.app.json --noEmit --listFilesOnly \
   | grep -c "/apps/portal/src/" || true)
-MIN_COMPILED=${MIN_COMPILED:-800}
+MIN_COMPILED=5000
 if [ "$compiled" -lt "$MIN_COMPILED" ]; then
   echo "FAIL: tsc compiled only $compiled portal source files (floor $MIN_COMPILED)."
   echo "      A shrunken program makes a low error count meaningless — the"
@@ -98,6 +93,24 @@ if [ "$compiled" -lt "$MIN_COMPILED" ]; then
   exit 1
 fi
 echo "portal typecheck surface: $compiled source files compiled"
+
+# Playwright and the fail-closed API/offline probes are production verification
+# programs too. They have their own config because the app config intentionally
+# scopes itself to src/, but they must compile with zero errors.
+e2e_out=$(run_tsc -p tsconfig.e2e.json --noEmit)
+e2e_rc=$?
+if [ "$e2e_rc" -ne 0 ]; then
+  echo "FAIL: portal E2E/config typecheck failed (exit $e2e_rc):"
+  printf '%s\n' "$e2e_out" | head -20
+  exit 1
+fi
+e2e_compiled=$(run_tsc -p tsconfig.e2e.json --noEmit --listFilesOnly \
+  | grep -Ec "/apps/portal/(e2e/.*\\.ts|playwright\\.config\\.ts)$" || true)
+if [ "$e2e_compiled" -lt 28 ]; then
+  echo "FAIL: tsc compiled only $e2e_compiled portal E2E/config files (floor 28)."
+  exit 1
+fi
+echo "portal E2E typecheck surface: $e2e_compiled files compiled, 0 errors"
 
 echo "portal typecheck: $count errors (baseline $baseline, syntax-class $syntax)"
 

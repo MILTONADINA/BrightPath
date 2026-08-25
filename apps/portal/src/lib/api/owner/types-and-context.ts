@@ -130,7 +130,7 @@ export interface NetworkSubscription {
 export interface NetworkMetrics {
   attendance_rate: number;
   collection_rate: number;
-  total_revenue: number;
+  total_revenue: string;
   total_invoiced: number;
   /**
    * The denomination the two totals are in. The aggregate is narrowed to one
@@ -163,7 +163,7 @@ export interface SchoolComparisonData {
   school_name: string;
   student_count: number;
   staff_count: number;
-  total_revenue: number | null;
+  total_revenue: string | null;
   /** Denomination of total_revenue; null when the server did not state one. */
   currency?: string | null;
   collection_rate: number | null;
@@ -176,14 +176,14 @@ export interface AggregatedReportData {
   total_schools: number;
   total_students: number;
   total_staff: number;
-  total_revenue: number;
+  total_revenue: string;
   avg_collection_rate: number;
   /** Denomination of total_revenue/revenue_trend; null when unstated. */
   currency?: string | null;
   avg_attendance_rate: number | null;
   avg_gpa: number | null;
   enrollment_trend: Array<{ month: string; count: number }>;
-  revenue_trend: Array<{ month: string; amount: number }>;
+  revenue_trend: Array<{ month: string; amount: string }>;
 }
 
 export interface SharedResourceData {
@@ -202,7 +202,7 @@ export interface NetworkDashboardStats {
   total_schools: number;
   total_students: number;
   total_staff: number;
-  total_revenue: number;
+  total_revenue: string;
   /** The unit `total_revenue` is in, as narrowed and stated by the server. */
   currency?: string | null;
   collection_rate: number;
@@ -216,7 +216,7 @@ export interface NetworkDashboardStats {
     pending: number;
   } | null;
   recent_enrollments: number | null;
-  monthly_revenue_trend: Array<{ month: string; amount: number }> | null;
+  monthly_revenue_trend: Array<{ month: string; amount: string }> | null;
 }
 
 // ============================================================================

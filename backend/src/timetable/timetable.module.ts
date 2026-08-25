@@ -12,6 +12,8 @@ import { TimetableActivationService } from './timetable-activation.service';
 import { PrismaModule } from '../prisma/prisma.module';
 import { TimetableOptionsController } from './timetable-options.controller';
 import { TimetableOptionsService } from './timetable-options.service';
+import { TimetableLifecycleController } from './timetable-lifecycle.controller';
+import { TimetableEntryDeletionController } from './timetable-entry-deletion.controller';
 
 @Module({
   imports: [PrismaModule],
@@ -21,9 +23,11 @@ import { TimetableOptionsService } from './timetable-options.service';
   // `:id` and ParseUUIDPipe 400s ("uuid is expected").
   controllers: [
     TimetableOptionsController,
+    TimetableEntryDeletionController,
     TimetableEntriesCrudController,
     TimetableEntriesController,
     TimetableStudentController,
+    TimetableLifecycleController,
     TimetableController,
   ],
   providers: [

@@ -14,10 +14,9 @@ part 'assign_student_dto.g.dart';
 /// * [studentId] - Student ID
 /// * [routeId] - Route ID
 /// * [stopId] - Stop ID
-/// * [pickupTime] - Pickup time
-/// * [dropoffTime] - Dropoff time
 @BuiltValue()
-abstract class AssignStudentDto implements Built<AssignStudentDto, AssignStudentDtoBuilder> {
+abstract class AssignStudentDto
+    implements Built<AssignStudentDto, AssignStudentDtoBuilder> {
   /// Student ID
   @BuiltValueField(wireName: r'studentId')
   String get studentId;
@@ -30,26 +29,21 @@ abstract class AssignStudentDto implements Built<AssignStudentDto, AssignStudent
   @BuiltValueField(wireName: r'stopId')
   String? get stopId;
 
-  /// Pickup time
-  @BuiltValueField(wireName: r'pickupTime')
-  String? get pickupTime;
-
-  /// Dropoff time
-  @BuiltValueField(wireName: r'dropoffTime')
-  String? get dropoffTime;
-
   AssignStudentDto._();
 
-  factory AssignStudentDto([void updates(AssignStudentDtoBuilder b)]) = _$AssignStudentDto;
+  factory AssignStudentDto([void updates(AssignStudentDtoBuilder b)]) =
+      _$AssignStudentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignStudentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AssignStudentDto> get serializer => _$AssignStudentDtoSerializer();
+  static Serializer<AssignStudentDto> get serializer =>
+      _$AssignStudentDtoSerializer();
 }
 
-class _$AssignStudentDtoSerializer implements PrimitiveSerializer<AssignStudentDto> {
+class _$AssignStudentDtoSerializer
+    implements PrimitiveSerializer<AssignStudentDto> {
   @override
   final Iterable<Type> types = const [AssignStudentDto, _$AssignStudentDto];
 
@@ -78,20 +72,6 @@ class _$AssignStudentDtoSerializer implements PrimitiveSerializer<AssignStudentD
         specifiedType: const FullType(String),
       );
     }
-    if (object.pickupTime != null) {
-      yield r'pickupTime';
-      yield serializers.serialize(
-        object.pickupTime,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.dropoffTime != null) {
-      yield r'dropoffTime';
-      yield serializers.serialize(
-        object.dropoffTime,
-        specifiedType: const FullType(String),
-      );
-    }
   }
 
   @override
@@ -100,7 +80,11 @@ class _$AssignStudentDtoSerializer implements PrimitiveSerializer<AssignStudentD
     AssignStudentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -116,39 +100,31 @@ class _$AssignStudentDtoSerializer implements PrimitiveSerializer<AssignStudentD
       final value = serializedList[i + 1];
       switch (key) {
         case r'studentId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'routeId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.routeId = valueDes;
           break;
         case r'stopId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.stopId = valueDes;
-          break;
-        case r'pickupTime':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.pickupTime = valueDes;
-          break;
-        case r'dropoffTime':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.dropoffTime = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -178,4 +154,3 @@ class _$AssignStudentDtoSerializer implements PrimitiveSerializer<AssignStudentD
     return result.build();
   }
 }
-

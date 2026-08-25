@@ -24,11 +24,11 @@ import Box from "@mui/material/Box";
 // installment rows, which cannot support truthful paid-progress reporting.
 interface PaymentPlan {
   id: string;
-  total_amount: number;
+  total_amount: string;
   currency: string;
   status: string;
   student?: { first_name: string; last_name: string; admission_number: string };
-  installments: Array<{ due_date: string; amount: number; status: string }>;
+  installments: Array<{ due_date: string; amount: string; status: string }>;
 }
 
 export default function PaymentPlansManager() {
@@ -102,7 +102,7 @@ export default function PaymentPlansManager() {
                   const total = schedule.length;
                   const paid = schedule.filter((s) => s.status === "paid").length;
                   const progress = total > 0 ? (paid / total) * 100 : 0;
-                  const installmentAmount = schedule[0]?.amount ?? 0;
+                  const installmentAmount = schedule[0]?.amount ?? "0.00";
                   const startDate = schedule[0]?.due_date;
                   return (
                     <TableRow key={p.id}>

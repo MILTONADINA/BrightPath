@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { startOfDay, startOfWeek, startOfMonth, startOfQuarter, startOfYear, isAfter } from "date-fns";
+import { compareExactMoney } from "@/lib/exact-money";
 
 interface InvoiceData {
   invoice_number?: string;
@@ -7,7 +8,7 @@ interface InvoiceData {
   notes?: string;
   status: string;
   created_at: string;
-  total_amount: number;
+  total_amount: string;
 }
 
 interface FilterOptions {
@@ -69,13 +70,11 @@ export function useInvoiceFiltering(invoices: InvoiceData[], filters: FilterOpti
 
       // Amount range filter
       if (filters.amountMin) {
-        const minAmount = Number(filters.amountMin);
-        if (invoice.total_amount < minAmount) return false;
+        if (compareExactMoney(invoice.total_amount, filters.amountMin) === -1) return false;
       }
 
       if (filters.amountMax) {
-        const maxAmount = Number(filters.amountMax);
-        if (invoice.total_amount > maxAmount) return false;
+        if (compareExactMoney(invoice.total_amount, filters.amountMax) === 1) return false;
       }
 
       return true;

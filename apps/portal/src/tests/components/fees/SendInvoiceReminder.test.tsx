@@ -113,7 +113,7 @@ const defaultProps = {
   invoiceId: 'inv-1',
   studentId: 'stu-1',
   invoiceNumber: 'INV-2024-001',
-  balance: 5000,
+  balance: '5000.00',
   currency: 'NGN',
 };
 
@@ -303,5 +303,35 @@ describe('SendInvoiceReminder', () => {
     expect(mockToast).toHaveBeenCalledTimes(1);
     expect(mockToast).not.toHaveBeenCalledWith(expect.objectContaining({ title: 'Reminder sent' }));
     expect(screen.getByTestId('dialog')).toBeInTheDocument();
+  });
+
+  it('reuses one logical dispatch key after an ambiguous response loss', async () => {
+    backendPost
+      .mockRejectedValueOnce(new Error('response lost after dispatch'))
+      .mockResolvedValueOnce({
+        data: { success: true, status: 'sent', message: 'accepted replay' },
+      });
+    wrap(<SendInvoiceReminder {...defaultProps} />);
+    openAndSubmit();
+
+    await waitFor(() =>
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'Error',
+          description: 'response lost after dispatch',
+        })
+      )
+    );
+    await waitFor(() =>
+      expect(screen.getAllByText('Send Reminder').slice(-1)[0]).not.toBeDisabled()
+    );
+    fireEvent.click(screen.getAllByText('Send Reminder').slice(-1)[0]);
+    await waitFor(() => expect(backendPost).toHaveBeenCalledTimes(2));
+
+    const keys = backendPost.mock.calls.map(
+      (call) => (call[2] as { headers: Record<string, string> }).headers['x-idempotency-key']
+    );
+    expect(keys[0]).toMatch(/^invoice-reminder:inv-1:sms:[0-9a-f-]+$/);
+    expect(keys[1]).toBe(keys[0]);
   });
 });

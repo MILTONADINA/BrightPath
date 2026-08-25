@@ -38,13 +38,10 @@ node scripts/canonical-backend-verification.mjs check
 - PASS = real exit 0 AND 0 `FAIL` suites AND coverage ≥ **99/99/99/80**
   (lines/statements/functions/branches). All four, not three.
 - Takes ~2-4 min. Run in background and check the log for `Test Suites:`.
-- **Then run the integration specs — the authoritative command EXCLUDES them.**
-  `test:cov` shells out to `scripts/test-with-coverage.js`, which hard-codes
-  `--testPathIgnorePatterns=\.integration\.spec\.ts$`, so all 7
-  `*.integration.spec.ts` files are skipped by the run everything else trusts.
-  They need no database (~3s) and are the only guard on NestJS route-resolution
-  order:
-  `docker run … node:24 bash -c "npm run test:integration"`
+- The canonical `test:cov` command collects both ordinary and
+  `*.integration.spec.ts` tests. Do not add a second hand-maintained integration
+  count or manual compensating command; the dependency-binding proof rejects a
+  restored integration exclusion.
 
 ## Step 2 — ci-local-gates (fast CI mirror)
 
@@ -52,7 +49,9 @@ node scripts/canonical-backend-verification.mjs check
 cd /Users/milto/Projects/BrightPath && bash scripts/ci-local-gates.sh
 ```
 
-28 gates: god-files ×4 (services ≤200 / controllers ≤150 / portal ≤300 /
+Run every gate enumerated by the current script; prose counts become stale as
+new invariants are added. The battery includes god-files ×4 (services ≤200 /
+controllers ≤150 / portal ≤300 /
 flutter ≤200), unbounded-findMany, backend tsc, security-overrides parity,
 semgrep ratchet, portal typecheck ratchet, mutation-stub scan, assertion-free
 spec ratchet, the Deno edge suite, git-hook executability, .gitignore source
@@ -92,7 +91,7 @@ test that never failed proves nothing.
   catch a stale mock or a changed call contract, and the portal's own
   `typecheck` script points at a solution tsconfig that checks ZERO files.
   **A portal round verified by the ratchet alone is UNVERIFIED.**
-- Flutter: `cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test`
+- Flutter: `cd apps/flutter && dart run build_runner build && FLUTTER_SUPPRESS_ANALYTICS=true flutter test`
   (the env var prevents the CLI hanging). Then Phase 4b — `flutter test` runs on
   the host Dart VM and proves nothing about Gradle, R8, CocoaPods or signing.
 

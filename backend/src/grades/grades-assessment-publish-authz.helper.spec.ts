@@ -14,9 +14,19 @@ describe('assertAssessmentPublishBatch', () => {
         { id: 'assessment-second-tag', status: 'verified' },
       ]),
       assessments: {
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ subject_id: 'subject-science-tag' }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'assessment-science-tag',
+          class_section_id: null,
+          subject_id: 'subject-science-tag',
+        }),
+      },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue(
+          ['hod', 'admin', 'principal', 'exam_officer'].map((role) => ({
+            role,
+            organization_id: null,
+          })),
+        ),
       },
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
@@ -27,6 +37,11 @@ describe('assertAssessmentPublishBatch', () => {
           .mockResolvedValue([{ department_id: 'dept-science-tag' }]),
       },
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
+      subjects: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ department_id: 'dept-science-tag' }),
+      },
       departments: { findMany: jest.fn().mockResolvedValue([]) },
       trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
       staff_subject_assignments: {
@@ -51,9 +66,16 @@ describe('assertAssessmentPublishBatch', () => {
           { id: 'assessment-history-tag', status: 'verified' },
         ]),
       assessments: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'assessment-history-tag',
+          class_section_id: null,
+          subject_id: 'subject-history-tag',
+        }),
+      },
+      subjects: {
         findFirst: jest
           .fn()
-          .mockResolvedValue({ subject_id: 'subject-history-tag' }),
+          .mockResolvedValue({ department_id: 'dept-history-tag' }),
       },
       staff_departments: {
         findMany: jest

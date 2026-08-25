@@ -13,11 +13,12 @@ part 'update_route_stop_dto.g.dart';
 /// Properties:
 /// * [stopName] - Stop name
 /// * [stopOrder] - Stop order
-/// * [pickupTime] - Pickup time
-/// * [dropoffTime] - Dropoff time
+/// * [pickupTime] - Pickup time (HH:mm or HH:mm:ss)
+/// * [dropoffTime] - Dropoff time (HH:mm or HH:mm:ss)
 /// * [locationDescription] - Location description
 @BuiltValue()
-abstract class UpdateRouteStopDto implements Built<UpdateRouteStopDto, UpdateRouteStopDtoBuilder> {
+abstract class UpdateRouteStopDto
+    implements Built<UpdateRouteStopDto, UpdateRouteStopDtoBuilder> {
   /// Stop name
   @BuiltValueField(wireName: r'stop_name')
   String? get stopName;
@@ -26,11 +27,11 @@ abstract class UpdateRouteStopDto implements Built<UpdateRouteStopDto, UpdateRou
   @BuiltValueField(wireName: r'stop_order')
   num? get stopOrder;
 
-  /// Pickup time
+  /// Pickup time (HH:mm or HH:mm:ss)
   @BuiltValueField(wireName: r'pickup_time')
   String? get pickupTime;
 
-  /// Dropoff time
+  /// Dropoff time (HH:mm or HH:mm:ss)
   @BuiltValueField(wireName: r'dropoff_time')
   String? get dropoffTime;
 
@@ -40,16 +41,19 @@ abstract class UpdateRouteStopDto implements Built<UpdateRouteStopDto, UpdateRou
 
   UpdateRouteStopDto._();
 
-  factory UpdateRouteStopDto([void updates(UpdateRouteStopDtoBuilder b)]) = _$UpdateRouteStopDto;
+  factory UpdateRouteStopDto([void updates(UpdateRouteStopDtoBuilder b)]) =
+      _$UpdateRouteStopDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateRouteStopDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateRouteStopDto> get serializer => _$UpdateRouteStopDtoSerializer();
+  static Serializer<UpdateRouteStopDto> get serializer =>
+      _$UpdateRouteStopDtoSerializer();
 }
 
-class _$UpdateRouteStopDtoSerializer implements PrimitiveSerializer<UpdateRouteStopDto> {
+class _$UpdateRouteStopDtoSerializer
+    implements PrimitiveSerializer<UpdateRouteStopDto> {
   @override
   final Iterable<Type> types = const [UpdateRouteStopDto, _$UpdateRouteStopDto];
 
@@ -104,7 +108,11 @@ class _$UpdateRouteStopDtoSerializer implements PrimitiveSerializer<UpdateRouteS
     UpdateRouteStopDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -120,38 +128,45 @@ class _$UpdateRouteStopDtoSerializer implements PrimitiveSerializer<UpdateRouteS
       final value = serializedList[i + 1];
       switch (key) {
         case r'stop_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.stopName = valueDes;
           break;
         case r'stop_order':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.stopOrder = valueDes;
           break;
         case r'pickup_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.pickupTime = valueDes;
           break;
         case r'dropoff_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.dropoffTime = valueDes;
           break;
         case r'location_description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.locationDescription = valueDes;
           break;
         default:
@@ -182,4 +197,3 @@ class _$UpdateRouteStopDtoSerializer implements PrimitiveSerializer<UpdateRouteS
     return result.build();
   }
 }
-

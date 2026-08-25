@@ -1,13 +1,37 @@
 #!/usr/bin/env node
-/** Fail closed when a compatibility-sensitive transitive override floats. */
+/** Fail closed when a transitive override floats or breaks a real consumer. */
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import process from 'node:process';
 
-const CONTRACT = Object.freeze({ package: 'uuid', version: '11.1.1' });
+const EXACT_VERSION = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const EXPLICIT_STANDALONE = new Set([
+  'load-tests/package.json', // k6-only source harness; package has no Node dependencies.
+  'scripts/loop-graph/package.json', // node:-built-in-only test package; no install tree.
+]);
+const COMPATIBILITY_FAMILIES = new Set([
+  'body-parser',
+  'brace-expansion',
+  'fast-uri',
+  'js-yaml',
+  'minimatch',
+  'path-to-regexp',
+  'protobufjs',
+  'uuid',
+]);
+const SMOKE_COVERAGE = new Set(COMPATIBILITY_FAMILIES);
 
 function parseTopLevelYamlMap(source, heading) {
   const lines = source.split(/\r?\n/);
@@ -23,55 +47,446 @@ function parseTopLevelYamlMap(source, heading) {
   return result;
 }
 
+function parseNestedYamlList(source, parentHeading, listHeading) {
+  const lines = source.split(/\r?\n/);
+  const parentStart = lines.findIndex((line) => line === `${parentHeading}:`);
+  if (parentStart < 0) return [];
+  const listStart = lines.findIndex(
+    (line, index) => index > parentStart && line === `  ${listHeading}:`,
+  );
+  if (listStart < 0) return [];
+  const values = [];
+  for (const line of lines.slice(listStart + 1)) {
+    const match = line.match(/^    -\s+['"]?([^'"\s]+)['"]?\s*$/);
+    if (!match) break;
+    values.push(match[1]);
+  }
+  return values;
+}
+
+function parsePnpmPackageVersions(source) {
+  const versions = new Map();
+  const lines = source.split(/\r?\n/);
+  const start = lines.findIndex((line) => line === 'packages:');
+  if (start < 0) throw new Error('missing packages: block in pnpm lock');
+  for (const line of lines.slice(start + 1)) {
+    if (/^\S/.test(line)) break;
+    const match = line.match(/^  (.+):\s*$/);
+    if (!match) continue;
+    let key = match[1];
+    if ((key.startsWith("'") && key.endsWith("'")) || (key.startsWith('"') && key.endsWith('"'))) {
+      key = key.slice(1, -1);
+    }
+    const versionStart = key.startsWith('@')
+      ? key.indexOf('@', key.indexOf('/') + 1)
+      : key.indexOf('@');
+    if (versionStart < 1) continue;
+    const name = key.slice(0, versionStart);
+    const version = key.slice(versionStart + 1).split('(')[0];
+    if (!EXACT_VERSION.test(version)) continue;
+    if (!versions.has(name)) versions.set(name, new Set());
+    versions.get(name).add(version);
+  }
+  return versions;
+}
+
+function npmLockPackageVersions(lock) {
+  const versions = new Map();
+  for (const [location, metadata] of Object.entries(lock.packages ?? {})) {
+    const marker = 'node_modules/';
+    const offset = location.lastIndexOf(marker);
+    if (offset < 0 || !EXACT_VERSION.test(metadata?.version ?? '')) continue;
+    const name = location.slice(offset + marker.length);
+    if (!versions.has(name)) versions.set(name, new Set());
+    versions.get(name).add(metadata.version);
+  }
+  return versions;
+}
+
+function flattenOverrideLeaves(value, prefix = '') {
+  const leaves = [];
+  for (const [selector, resolution] of Object.entries(value ?? {})) {
+    const fullSelector = prefix ? `${prefix}>${selector}` : selector;
+    if (resolution && typeof resolution === 'object' && !Array.isArray(resolution)) {
+      leaves.push(...flattenOverrideLeaves(resolution, fullSelector));
+    } else {
+      leaves.push({ selector: fullSelector, resolution });
+    }
+  }
+  return leaves;
+}
+
+function parseSelector(selector) {
+  const parentScoped = selector.includes('>');
+  const leaf = selector.slice(selector.lastIndexOf('>') + 1);
+  const qualifierAt = leaf.startsWith('@')
+    ? leaf.indexOf('@', leaf.indexOf('/') + 1)
+    : leaf.indexOf('@');
+  return {
+    constraint: qualifierAt < 0 ? '' : leaf.slice(qualifierAt + 1),
+    name: qualifierAt < 0 ? leaf : leaf.slice(0, qualifierAt),
+    parentScoped,
+  };
+}
+
+function selectorMatchesVersion(constraint, version) {
+  if (!constraint) return true;
+  const actual = version.split(/[+-]/)[0].split('.').map(Number);
+  const wanted = (constraint.match(/\d+(?:\.\d+){0,2}/)?.[0] ?? '').split('.').map(Number);
+  if (wanted.some((part) => !Number.isInteger(part))) return false;
+  while (actual.length < 3) actual.push(0);
+  while (wanted.length < 3) wanted.push(0);
+  const compare = actual.findIndex((part, index) => part !== wanted[index]);
+  const ordering = compare < 0 ? 0 : Math.sign(actual[compare] - wanted[compare]);
+  if (constraint.startsWith('<')) return ordering < 0;
+  if (constraint.startsWith('>')) return ordering > 0;
+  if (constraint.startsWith('^')) {
+    if (wanted[0] > 0) return ordering >= 0 && actual[0] === wanted[0];
+    if (wanted[1] > 0) return ordering >= 0 && actual[0] === 0 && actual[1] === wanted[1];
+    return ordering === 0;
+  }
+  if (/^\d+$/.test(constraint)) return actual[0] === wanted[0];
+  return ordering === 0;
+}
+
+function validateOverrideLeaves(label, leaves, failures) {
+  for (const { selector, resolution } of leaves) {
+    const { name, parentScoped } = parseSelector(selector);
+    if (resolution === '-') {
+      if (!parentScoped) failures.push(`${label} ${selector}: removal override must be parent-scoped`);
+      continue;
+    }
+    if (typeof resolution === 'string' && resolution.startsWith('$')) {
+      if (resolution !== `$${name}`) {
+        failures.push(`${label} ${selector}: dependency reference must be $${name}, got ${resolution}`);
+      }
+      continue;
+    }
+    if (typeof resolution !== 'string' || !EXACT_VERSION.test(resolution)) {
+      failures.push(`${label} ${selector}: override must be an exact version, got ${JSON.stringify(resolution)}`);
+    }
+  }
+}
+
+function verifyResolvedVersions(label, leaves, versionMap, failures) {
+  const parentExceptions = new Map();
+  for (const leaf of leaves) {
+    const parsed = parseSelector(leaf.selector);
+    if (parsed.parentScoped && EXACT_VERSION.test(leaf.resolution ?? '')) {
+      if (!parentExceptions.has(parsed.name)) parentExceptions.set(parsed.name, new Set());
+      parentExceptions.get(parsed.name).add(leaf.resolution);
+    }
+  }
+
+  for (const leaf of leaves) {
+    if (!EXACT_VERSION.test(leaf.resolution ?? '')) continue;
+    const parsed = parseSelector(leaf.selector);
+    const versions = versionMap.get(parsed.name) ?? new Set();
+    if (parsed.parentScoped) {
+      if (!versions.has(leaf.resolution)) {
+        failures.push(`${label} has no ${parsed.name}@${leaf.resolution} resolution for ${leaf.selector}`);
+      }
+      continue;
+    }
+    const applicable = [...versions].filter((version) => selectorMatchesVersion(parsed.constraint, version));
+    // A selector-qualified preventative pin may currently have no consumer in
+    // this install tree. Its exact manifest/lock binding still remains active.
+    if (applicable.length === 0) continue;
+    if (!versions.has(leaf.resolution)) {
+      failures.push(`${label} has no ${parsed.name}@${leaf.resolution} resolution for ${leaf.selector}`);
+      continue;
+    }
+    const exceptions = parentExceptions.get(parsed.name) ?? new Set();
+    for (const version of applicable) {
+      if (version !== leaf.resolution
+          && !exceptions.has(version)) {
+        failures.push(
+          `${label} resolves ${parsed.name}@${version} inside ${leaf.selector}; expected ${leaf.resolution}`,
+        );
+      }
+    }
+  }
+}
+
+function validateBackendCoverage(rootLeaves, backendLeaves, backendVersions, backendLock, failures) {
+  for (const rootLeaf of rootLeaves) {
+    if (!EXACT_VERSION.test(rootLeaf.resolution ?? '')) continue;
+    const parsed = parseSelector(rootLeaf.selector);
+    const versions = backendVersions.get(parsed.name) ?? new Set();
+    let active = [...versions].some((version) => selectorMatchesVersion(parsed.constraint, version));
+    if (parsed.parentScoped) {
+      const parentSelector = rootLeaf.selector.slice(0, rootLeaf.selector.lastIndexOf('>'));
+      const parentName = parseSelector(parentSelector).name;
+      active = (backendVersions.get(parentName)?.size ?? 0) > 0;
+    }
+    if (!active) continue;
+    if (!versions.has(rootLeaf.resolution)) {
+      failures.push(
+        `backend install path does not resolve root pin ${parsed.name}@${rootLeaf.resolution}`,
+      );
+      continue;
+    }
+    const covered = backendLeaves.some((backendLeaf) => {
+      const backendParsed = parseSelector(backendLeaf.selector);
+      if (backendParsed.name !== parsed.name) return false;
+      if (backendLeaf.resolution === rootLeaf.resolution) return true;
+      return backendLeaf.resolution === `$${parsed.name}`
+        && backendLock.packages?.[`node_modules/${parsed.name}`]?.version === rootLeaf.resolution;
+    });
+    if (!covered) {
+      failures.push(
+        `backend manifest does not bind active root override ${rootLeaf.selector}=${rootLeaf.resolution}`,
+      );
+    }
+  }
+}
+
+function equalFlatMaps(label, expected, actual, failures) {
+  const keys = new Set([...Object.keys(expected), ...Object.keys(actual)]);
+  for (const key of [...keys].sort()) {
+    if (expected[key] !== actual[key]) {
+      failures.push(
+        `${label} differs for ${key}: expected ${JSON.stringify(expected[key])}, got ${JSON.stringify(actual[key])}`,
+      );
+    }
+  }
+}
+
+function walkPackageFiles(root, current = root, result = []) {
+  for (const entry of readdirSync(current, { withFileTypes: true })) {
+    if (entry.isDirectory() && ['.git', '.pnpm', 'node_modules'].includes(entry.name)) continue;
+    const absolute = path.join(current, entry.name);
+    if (entry.isDirectory()) walkPackageFiles(root, absolute, result);
+    else if (entry.name === 'package.json' || entry.name === 'package-lock.json') {
+      result.push(path.relative(root, absolute).split(path.sep).join('/'));
+    }
+  }
+  return result;
+}
+
+function discoverPackageFiles(root) {
+  try {
+    return execFileSync('git', ['-C', root, 'ls-files', '-z'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    })
+      .split('\0')
+      .filter(Boolean)
+      .filter((file) => (file.endsWith('/package.json') || file === 'package.json'
+        || file.endsWith('/package-lock.json') || file === 'package-lock.json'))
+      .filter((file) => existsSync(path.join(root, file)));
+  } catch {
+    return walkPackageFiles(root);
+  }
+}
+
+function validatePackageGovernance(root, failures) {
+  for (const relative of discoverPackageFiles(root)) {
+    const workspaceManifest = relative === 'package.json'
+      || relative === 'backend/package.json'
+      || /^apps\/[^/]+\/package\.json$/.test(relative)
+      || /^packages\/[^/]+\/package\.json$/.test(relative);
+    if (relative.endsWith('/package.json') || relative === 'package.json') {
+      if (!workspaceManifest && !EXPLICIT_STANDALONE.has(relative)) {
+        failures.push(`ungoverned standalone package manifest: ${relative}`);
+      }
+      if (EXPLICIT_STANDALONE.has(relative)) {
+        const manifest = JSON.parse(readFileSync(path.join(root, relative), 'utf8'));
+        const dependencyCount = ['dependencies', 'devDependencies', 'optionalDependencies']
+          .reduce((sum, field) => sum + Object.keys(manifest[field] ?? {}).length, 0);
+        if (dependencyCount) failures.push(`${relative}: classified no-install harness gained dependencies`);
+      }
+      continue;
+    }
+    if (relative !== 'backend/package-lock.json') {
+      failures.push(`ungoverned standalone npm lockfile: ${relative}`);
+    }
+  }
+}
+
+function validateSmokeCoverage(families, coverage, failures) {
+  for (const family of families) {
+    if (!coverage.has(family)) failures.push(`compatibility family lacks installed consumer smoke: ${family}`);
+  }
+}
+
+function pnpmPackageDir(root, name, version) {
+  const store = path.join(root, 'node_modules/.pnpm');
+  const prefix = `${name.replace('/', '+')}@${version}`;
+  for (const entry of readdirSync(store)) {
+    if (!entry.startsWith(prefix)) continue;
+    const directory = path.join(store, entry, 'node_modules', ...name.split('/'));
+    if (existsSync(path.join(directory, 'package.json'))) return directory;
+  }
+  throw new Error(`installed pnpm package not found: ${name}@${version}`);
+}
+
+function loadPnpmPackage(root, name, version) {
+  const directory = pnpmPackageDir(root, name, version);
+  return createRequire(path.join(directory, 'package.json'))(directory);
+}
+
+function versionsForMajor(versionMap, name, predicate) {
+  return [...(versionMap.get(name) ?? [])]
+    .filter((version) => predicate(Number(version.split('.')[0])))
+    .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }));
+}
+
+function smokeInstalledConsumers(root, rootLeaves, pnpmVersions, failures) {
+  try {
+    const loadedPins = new Set();
+    for (const leaf of rootLeaves) {
+      if (!EXACT_VERSION.test(leaf.resolution ?? '')) continue;
+      const { name } = parseSelector(leaf.selector);
+      if (!(pnpmVersions.get(name) ?? new Set()).has(leaf.resolution)) continue;
+      const identity = `${name}@${leaf.resolution}`;
+      if (loadedPins.has(identity)) continue;
+      assert.notEqual(loadPnpmPackage(root, name, leaf.resolution), null);
+      loadedPins.add(identity);
+    }
+    assert.ok(loadedPins.size > 30, `only ${loadedPins.size} active override packages imported`);
+
+    for (const [version, expectedShape] of [
+      ['3.1.5', 'function'],
+      ['5.1.9', 'function'],
+      ['9.0.9', 'object'],
+      ['10.2.6', 'object'],
+    ]) {
+      const minimatch = loadPnpmPackage(root, 'minimatch', version);
+      const matcher = typeof minimatch === 'function' ? minimatch : minimatch.minimatch;
+      assert.equal(typeof minimatch, expectedShape);
+      assert.equal(matcher('report.csv', '*.csv'), true);
+    }
+    for (const [version, expectedShape] of [
+      ['1.1.18', 'function'],
+      ['2.1.4', 'function'],
+      ['5.0.9', 'object'],
+    ]) {
+      const expansion = loadPnpmPackage(root, 'brace-expansion', version);
+      assert.equal(typeof expansion, expectedShape);
+      const expand = typeof expansion === 'function' ? expansion : expansion.expand;
+      assert.deepEqual(expand('file{1,2}.csv'), ['file1.csv', 'file2.csv']);
+    }
+
+    const testExcludeVersion = versionsForMajor(pnpmVersions, 'test-exclude', () => true).at(-1);
+    const TestExclude = loadPnpmPackage(root, 'test-exclude', testExcludeVersion);
+    assert.equal(new TestExclude({ cwd: root }).shouldInstrument('src/example.js'), true);
+
+    const jsxA11yVersion = versionsForMajor(pnpmVersions, 'eslint-plugin-jsx-a11y', () => true).at(-1);
+    const jsxA11y = loadPnpmPackage(root, 'eslint-plugin-jsx-a11y', jsxA11yVersion);
+    assert.ok(Object.keys(jsxA11y.rules ?? {}).length > 20);
+
+    const filelistVersion = versionsForMajor(pnpmVersions, 'filelist', () => true).at(-1);
+    const { FileList } = loadPnpmPackage(root, 'filelist', filelistVersion);
+    const files = new FileList();
+    files.include('package.json');
+    assert.ok(files.toArray().includes('package.json'));
+
+    for (const globVersion of [
+      versionsForMajor(pnpmVersions, 'glob', (major) => major === 10).at(-1),
+      versionsForMajor(pnpmVersions, 'glob', (major) => major >= 11).at(-1),
+    ]) {
+      const glob = loadPnpmPackage(root, 'glob', globVersion);
+      assert.equal(glob.hasMagic('**/*.ts'), true);
+    }
+
+    for (const expressVersion of [
+      versionsForMajor(pnpmVersions, 'express', (major) => major === 4).at(-1),
+      versionsForMajor(pnpmVersions, 'express', (major) => major === 5).at(-1),
+    ]) {
+      const express = loadPnpmPackage(root, 'express', expressVersion);
+      const app = express();
+      app.use(express.json());
+      app.get('/tenant/:tenantId', (_request, response) => response.sendStatus(204));
+      assert.equal(typeof app.handle, 'function');
+    }
+
+    const ajvVersion = versionsForMajor(pnpmVersions, 'ajv', (major) => major === 8).at(-1);
+    const AjvModule = loadPnpmPackage(root, 'ajv', ajvVersion);
+    const Ajv = AjvModule.default ?? AjvModule;
+    assert.equal(new Ajv().validate({ type: 'string' }, 'tenant'), true);
+
+    const protobuf = loadPnpmPackage(root, 'protobufjs', '7.6.5');
+    const protobufRoot = protobuf.Root.fromJSON({
+      nested: { Tenant: { fields: { id: { id: 1, type: 'string' } } } },
+    });
+    assert.ok(protobufRoot.lookupType('Tenant'));
+
+    for (const version of ['3.15.1', '4.3.1', '5.2.3']) {
+      const yaml = loadPnpmPackage(root, 'js-yaml', version);
+      assert.deepEqual(yaml.load('tenant: brightpath\n'), { tenant: 'brightpath' });
+    }
+
+    const firestoreVersion = versionsForMajor(pnpmVersions, '@google-cloud/firestore', () => true).at(-1);
+    const firestore = loadPnpmPackage(root, '@google-cloud/firestore', firestoreVersion);
+    assert.equal(typeof firestore.Firestore, 'function');
+
+    const requireFromBackend = createRequire(path.join(root, 'backend/package.json'));
+    const uuid = requireFromBackend('uuid');
+    const uuidPackage = requireFromBackend('uuid/package.json');
+    const exceljs = requireFromBackend('exceljs');
+    assert.equal(uuidPackage.version, '11.1.1');
+    assert.equal(typeof uuid.v4, 'function');
+    assert.ok(new exceljs.Workbook());
+  } catch (error) {
+    failures.push(`installed representative-consumer smoke failed: ${error.stack ?? error.message}`);
+  }
+}
+
 export function inspect(root, { runtime = true } = {}) {
   const failures = [];
   const rootPackage = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
-  const workspace = parseTopLevelYamlMap(
-    readFileSync(path.join(root, 'pnpm-workspace.yaml'), 'utf8'),
-    'overrides',
-  );
-  const lockOverrides = parseTopLevelYamlMap(
-    readFileSync(path.join(root, 'pnpm-lock.yaml'), 'utf8'),
-    'overrides',
-  );
+  const workspaceSource = readFileSync(path.join(root, 'pnpm-workspace.yaml'), 'utf8');
+  const lockSource = readFileSync(path.join(root, 'pnpm-lock.yaml'), 'utf8');
+  const workspaceOverrides = parseTopLevelYamlMap(workspaceSource, 'overrides');
+  const workspaceIgnoredGhsas = parseNestedYamlList(workspaceSource, 'auditConfig', 'ignoreGhsas');
+  const lockOverrides = parseTopLevelYamlMap(lockSource, 'overrides');
+  const rootOverrides = rootPackage.pnpm?.overrides ?? {};
   const backendPackage = JSON.parse(readFileSync(path.join(root, 'backend/package.json'), 'utf8'));
   const backendLock = JSON.parse(readFileSync(path.join(root, 'backend/package-lock.json'), 'utf8'));
-  const bindings = [
-    ['package.json pnpm.overrides', rootPackage.pnpm?.overrides?.[CONTRACT.package]],
-    ['pnpm-workspace.yaml overrides', workspace[CONTRACT.package]],
-    ['pnpm-lock.yaml overrides', lockOverrides[CONTRACT.package]],
-    ['backend package-lock resolved version', backendLock.packages?.['node_modules/uuid']?.version],
-  ];
-  for (const [label, value] of bindings) {
-    if (value !== CONTRACT.version) {
-      failures.push(`${label} must be exact ${CONTRACT.version}, got ${JSON.stringify(value)}`);
+  const rootLeaves = flattenOverrideLeaves(rootOverrides);
+  const backendLeaves = flattenOverrideLeaves(backendPackage.overrides);
+  const pnpmVersions = parsePnpmPackageVersions(lockSource);
+  const backendVersions = npmLockPackageVersions(backendLock);
+
+  equalFlatMaps('pnpm-workspace.yaml overrides', rootOverrides, workspaceOverrides, failures);
+  equalFlatMaps('pnpm-lock.yaml overrides', rootOverrides, lockOverrides, failures);
+  const packageIgnoredGhsas = [...(rootPackage.pnpm?.auditConfig?.ignoreGhsas ?? [])].sort();
+  if (JSON.stringify(packageIgnoredGhsas) !== JSON.stringify([...workspaceIgnoredGhsas].sort())) {
+    failures.push(
+      `pnpm-workspace.yaml auditConfig.ignoreGhsas differs: package=${JSON.stringify(packageIgnoredGhsas)} workspace=${JSON.stringify(workspaceIgnoredGhsas)}`,
+    );
+  }
+  validateOverrideLeaves('root', rootLeaves, failures);
+  validateOverrideLeaves('backend', backendLeaves, failures);
+  verifyResolvedVersions('pnpm-lock.yaml', rootLeaves, pnpmVersions, failures);
+  verifyResolvedVersions('backend/package-lock.json', backendLeaves, backendVersions, failures);
+  validateBackendCoverage(rootLeaves, backendLeaves, backendVersions, backendLock, failures);
+  validatePackageGovernance(root, failures);
+  validateSmokeCoverage(COMPATIBILITY_FAMILIES, SMOKE_COVERAGE, failures);
+
+  for (const leaf of backendLeaves.filter(({ resolution }) => resolution?.startsWith?.('$'))) {
+    const { name } = parseSelector(leaf.selector);
+    const directVersion = backendLock.packages?.[`node_modules/${name}`]?.version;
+    if (!EXACT_VERSION.test(directVersion ?? '')) {
+      failures.push(`backend $${name} override has no exact direct lock resolution`);
+      continue;
+    }
+    const rootRule = rootLeaves.find((candidate) => {
+      const parsed = parseSelector(candidate.selector);
+      return !parsed.parentScoped && parsed.name === name
+        && EXACT_VERSION.test(candidate.resolution ?? '')
+        && selectorMatchesVersion(parsed.constraint, directVersion);
+    });
+    if (rootRule && rootRule.resolution !== directVersion) {
+      failures.push(
+        `backend $${name} resolves ${directVersion}; root compatibility pin is ${rootRule.resolution}`,
+      );
     }
   }
-  if (backendPackage.dependencies?.uuid !== '^11.1.1') {
-    failures.push(`backend direct uuid consumer range changed: ${JSON.stringify(backendPackage.dependencies?.uuid)}`);
-  }
-  if (backendPackage.overrides?.uuid !== '$uuid') {
-    failures.push(`backend npm override no longer follows its direct uuid contract`);
-  }
-  const lockText = readFileSync(path.join(root, 'pnpm-lock.yaml'), 'utf8');
-  if (!lockText.includes(`uuid@${CONTRACT.version}:`)) {
-    failures.push(`pnpm-lock.yaml has no resolved uuid@${CONTRACT.version} package`);
-  }
+
   if (runtime && failures.length === 0) {
-    try {
-      const requireFromBackend = createRequire(path.join(root, 'backend/package.json'));
-      const uuid = requireFromBackend('uuid');
-      const uuidPackage = requireFromBackend('uuid/package.json');
-      const exceljs = requireFromBackend('exceljs');
-      if (uuidPackage.version !== CONTRACT.version || typeof uuid.v4 !== 'function') {
-        failures.push('backend CommonJS uuid import did not expose v4 at the pinned version');
-      }
-      if (typeof exceljs.Workbook !== 'function' || !new exceljs.Workbook()) {
-        failures.push('ExcelJS CommonJS consumer smoke failed under the resolved override tree');
-      }
-    } catch (error) {
-      failures.push(`resolved CommonJS consumer smoke failed: ${error.message}`);
-    }
+    smokeInstalledConsumers(root, rootLeaves, pnpmVersions, failures);
   }
   return failures;
 }
@@ -79,11 +494,21 @@ export function inspect(root, { runtime = true } = {}) {
 function fixture() {
   const root = mkdtempSync(path.join(tmpdir(), 'override-compat-'));
   mkdirSync(path.join(root, 'backend'), { recursive: true });
-  writeFileSync(path.join(root, 'package.json'), JSON.stringify({ pnpm: { overrides: { uuid: '11.1.1' } } }));
+  writeFileSync(path.join(root, 'package.json'), JSON.stringify({
+    pnpm: { overrides: { uuid: '11.1.1' } },
+  }));
   writeFileSync(path.join(root, 'pnpm-workspace.yaml'), "overrides:\n  uuid: '11.1.1'\n");
-  writeFileSync(path.join(root, 'pnpm-lock.yaml'), "overrides:\n  uuid: 11.1.1\n\npackages:\n  uuid@11.1.1: {}\n");
-  writeFileSync(path.join(root, 'backend/package.json'), JSON.stringify({ dependencies: { uuid: '^11.1.1' }, overrides: { uuid: '$uuid' } }));
-  writeFileSync(path.join(root, 'backend/package-lock.json'), JSON.stringify({ packages: { 'node_modules/uuid': { version: '11.1.1' } } }));
+  writeFileSync(
+    path.join(root, 'pnpm-lock.yaml'),
+    "overrides:\n  uuid: 11.1.1\n\npackages:\n\n  uuid@11.1.1:\n    resolution: {}\n",
+  );
+  writeFileSync(path.join(root, 'backend/package.json'), JSON.stringify({
+    dependencies: { uuid: '11.1.1' },
+    overrides: { uuid: '$uuid' },
+  }));
+  writeFileSync(path.join(root, 'backend/package-lock.json'), JSON.stringify({
+    packages: { 'node_modules/uuid': { version: '11.1.1' } },
+  }));
   return root;
 }
 
@@ -92,18 +517,53 @@ function selftest() {
   try {
     assert.deepEqual(inspect(root, { runtime: false }), []);
     const rootPackagePath = path.join(root, 'package.json');
-    const original = readFileSync(rootPackagePath, 'utf8');
-    writeFileSync(rootPackagePath, original.replace('11.1.1', '>=11.1.1'));
-    assert.match(inspect(root, { runtime: false }).join('\n'), /must be exact/);
-    writeFileSync(rootPackagePath, original);
-    const backendLockPath = path.join(root, 'backend/package-lock.json');
-    writeFileSync(backendLockPath, readFileSync(backendLockPath, 'utf8').replace('11.1.1', '14.0.0'));
-    assert.match(inspect(root, { runtime: false }).join('\n'), /resolved version/);
-    writeFileSync(backendLockPath, JSON.stringify({ packages: { 'node_modules/uuid': { version: '11.1.1' } } }));
+    const originalRootPackage = readFileSync(rootPackagePath, 'utf8');
+    writeFileSync(rootPackagePath, originalRootPackage.replace('11.1.1', '>=11.1.1'));
+    assert.match(inspect(root, { runtime: false }).join('\n'), /must be an exact version/);
+    writeFileSync(rootPackagePath, originalRootPackage);
+
+    const packageWithAuditDrift = JSON.parse(originalRootPackage);
+    packageWithAuditDrift.pnpm.auditConfig = { ignoreGhsas: ['GHSA-fixture-drift'] };
+    writeFileSync(rootPackagePath, JSON.stringify(packageWithAuditDrift));
+    assert.match(inspect(root, { runtime: false }).join('\n'), /auditConfig\.ignoreGhsas differs/);
+    writeFileSync(rootPackagePath, originalRootPackage);
+
     const workspacePath = path.join(root, 'pnpm-workspace.yaml');
-    writeFileSync(workspacePath, "overrides:\n  uuid: '>=11.1.1'\n");
-    assert.match(inspect(root, { runtime: false }).join('\n'), /pnpm-workspace/);
-    console.log('PASS: override compatibility selftest (range, resolved-major, manifest drift mutations)');
+    const originalWorkspace = readFileSync(workspacePath, 'utf8');
+    writeFileSync(workspacePath, originalWorkspace.replace('11.1.1', '11.1.0'));
+    assert.match(inspect(root, { runtime: false }).join('\n'), /pnpm-workspace\.yaml overrides differs/);
+    writeFileSync(workspacePath, originalWorkspace);
+
+    const lockPath = path.join(root, 'pnpm-lock.yaml');
+    const originalLock = readFileSync(lockPath, 'utf8');
+    writeFileSync(lockPath, originalLock.replace('uuid: 11.1.1', 'uuid: 11.1.0'));
+    assert.match(inspect(root, { runtime: false }).join('\n'), /pnpm-lock\.yaml overrides differs/);
+    writeFileSync(lockPath, originalLock.replace('uuid@11.1.1', 'uuid@14.0.0'));
+    assert.match(inspect(root, { runtime: false }).join('\n'), /has no uuid@11\.1\.1 resolution/);
+    writeFileSync(lockPath, originalLock);
+
+    const backendPackagePath = path.join(root, 'backend/package.json');
+    const originalBackendPackage = readFileSync(backendPackagePath, 'utf8');
+    writeFileSync(backendPackagePath, originalBackendPackage.replace('"$uuid"', '">=11.1.1"'));
+    assert.match(inspect(root, { runtime: false }).join('\n'), /backend uuid: override must be an exact version/);
+    writeFileSync(backendPackagePath, originalBackendPackage);
+
+    const backendLockPath = path.join(root, 'backend/package-lock.json');
+    const originalBackendLock = readFileSync(backendLockPath, 'utf8');
+    writeFileSync(backendLockPath, originalBackendLock.replace('11.1.1', '14.0.0'));
+    assert.match(inspect(root, { runtime: false }).join('\n'), /no exact direct lock resolution|root compatibility pin/);
+    writeFileSync(backendLockPath, originalBackendLock);
+
+    mkdirSync(path.join(root, 'server'));
+    writeFileSync(path.join(root, 'server/package.json'), '{"name":"retired-service"}\n');
+    assert.match(inspect(root, { runtime: false }).join('\n'), /ungoverned standalone package manifest/);
+    rmSync(path.join(root, 'server'), { recursive: true, force: true });
+
+    const coverageFailures = [];
+    validateSmokeCoverage(new Set(['uuid', 'minimatch']), new Set(['uuid']), coverageFailures);
+    assert.match(coverageFailures.join('\n'), /lacks installed consumer smoke: minimatch/);
+
+    console.log('PASS: override compatibility selftest (9 mutations: exactness, maps, locks, audit, orphan, smoke wiring)');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -118,6 +578,8 @@ if (process.argv.includes('--selftest')) {
     for (const failure of failures) console.error(`  ${failure}`);
     process.exitCode = 1;
   } else {
-    console.log('PASS: uuid 11.1.1 exact in both manifests/locks; CommonJS + ExcelJS smoke green');
+    console.log(
+      'PASS: exact override maps/locks, all active direct imports, and 8 representative consumer smokes',
+    );
   }
 }

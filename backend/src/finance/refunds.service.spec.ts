@@ -77,12 +77,42 @@ describe('RefundsService', () => {
   // ====================================================================
 
   describe('create', () => {
+    it('does not resolve or create a refund for a payment outside the role-row school scope', async () => {
+      mockTx.payments.findFirst.mockResolvedValue(null);
+      const actorScope = {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      };
+
+      await expect(
+        service.create(
+          tenantId,
+          userId,
+          {
+            payment_id: 'school-b-payment',
+            amount: 100,
+            reason: 'Unauthorized school target',
+          },
+          actorScope,
+        ),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockTx.payments.findFirst).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          id: 'school-b-payment',
+          tenant_id: tenantId,
+          AND: expect.any(Array),
+        }),
+      });
+      expect(mockTx.refunds.create).not.toHaveBeenCalled();
+    });
+
     it('should create a refund when amount is within remaining limit', async () => {
       const payment = {
         id: 'pay-1',
         amount: 10000,
         currency: 'KES',
-        payment_method: 'mpesa',
+        payment_method: 'cash',
         student_id: 'stu-1',
         status: 'completed',
       };
@@ -125,7 +155,7 @@ describe('RefundsService', () => {
         id: 'pay-1',
         amount: 1000,
         currency: 'KES',
-        payment_method: 'mpesa',
+        payment_method: 'cash',
         student_id: 'stu-1',
         status: 'completed',
       };
@@ -184,7 +214,7 @@ describe('RefundsService', () => {
         id: 'pay-1',
         amount: 10000,
         currency: 'KES',
-        payment_method: 'mpesa',
+        payment_method: 'cash',
         student_id: 'stu-1',
         status: 'completed',
       };
@@ -206,7 +236,7 @@ describe('RefundsService', () => {
         id: 'pay-1',
         amount: 10000,
         currency: 'KES',
-        payment_method: 'mpesa',
+        payment_method: 'cash',
         student_id: 'stu-1',
         status: 'completed',
       };
@@ -240,8 +270,30 @@ describe('RefundsService', () => {
           payment_id: 'pay-1',
           amount: 501,
           reason: 'Would exceed combined Stripe and manual refunds',
+          refund_method: 'cash',
         }),
       ).rejects.toThrow(/remaining refundable amount \(500\.00\)/);
+      expect(mockTx.refunds.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses to route a Stripe capture through the manual refund workflow', async () => {
+      mockTx.payments.findFirst.mockResolvedValue({
+        id: 'pay-stripe',
+        amount: '100.00',
+        currency: 'USD',
+        payment_method: 'stripe',
+        student_id: 'stu-1',
+        status: 'completed',
+      });
+
+      await expect(
+        service.create(tenantId, userId, {
+          payment_id: 'pay-stripe',
+          amount: '40.00',
+          reason: 'Return provider funds to the payer',
+        }),
+      ).rejects.toThrow(/provider-specific refund endpoint/i);
+      expect(mockTx.refunds.aggregate).not.toHaveBeenCalled();
       expect(mockTx.refunds.create).not.toHaveBeenCalled();
     });
 
@@ -274,7 +326,7 @@ describe('RefundsService', () => {
         id: 'pay-1',
         amount: 5000,
         currency: 'KES',
-        payment_method: 'mpesa',
+        payment_method: 'cash',
         student_id: 'stu-1',
         status: 'completed',
       };
@@ -304,7 +356,7 @@ describe('RefundsService', () => {
         id: 'pay-1',
         amount: 10000,
         currency: 'KES',
-        payment_method: 'mpesa',
+        payment_method: 'cash',
         student_id: 'stu-1',
         status: 'completed',
       };
@@ -348,7 +400,7 @@ describe('RefundsService', () => {
           id: 'pay-1',
           amount: 10000,
           currency: 'KES',
-          payment_method: 'mpesa',
+          payment_method: 'cash',
           student_id: 'stu-1',
           status,
         });
@@ -374,7 +426,7 @@ describe('RefundsService', () => {
           id: 'pay-1',
           amount: 10000,
           currency: 'KES',
-          payment_method: 'mpesa',
+          payment_method: 'cash',
           student_id: 'stu-1',
           status,
         });
@@ -426,7 +478,7 @@ describe('RefundsService', () => {
         id: 'pay-1',
         amount: '10000.00',
         currency: 'KES',
-        payment_method: 'mpesa',
+        payment_method: 'cash',
         student_id: 'stu-1',
         status: 'completed',
         metadata: null,
@@ -462,7 +514,7 @@ describe('RefundsService', () => {
         id: 'pay-1',
         amount: '1000.00',
         currency: 'KES',
-        payment_method: 'mpesa',
+        payment_method: 'cash',
         student_id: 'stu-1',
         status: 'completed',
         metadata: null,
@@ -486,7 +538,7 @@ describe('RefundsService', () => {
         id: 'pay-1',
         amount: '1000.00',
         currency: 'KES',
-        payment_method: 'mpesa',
+        payment_method: 'cash',
         student_id: 'stu-1',
         status: 'completed',
         metadata: null,
@@ -863,20 +915,15 @@ describe('RefundsService', () => {
 
   describe('softDelete', () => {
     it('should soft-delete a refund and audit log', async () => {
-      mockTx.refunds.findFirst.mockResolvedValue({
-        id: 'ref-1',
-        status: 'pending',
-      });
-      mockTx.refunds.update.mockResolvedValue({
-        id: 'ref-1',
-        deleted_at: new Date(),
-      });
+      mockTx.refunds.findFirst
+        .mockResolvedValueOnce({ id: 'ref-1', status: 'pending' })
+        .mockResolvedValueOnce({ id: 'ref-1', deleted_at: new Date() });
 
       const result = await service.softDelete('ref-1', tenantId, userId);
 
       expect(result.deleted_at).toBeDefined();
-      expect(mockTx.refunds.update).toHaveBeenCalledWith({
-        where: { id: 'ref-1', tenant_id: tenantId },
+      expect(mockTx.refunds.updateMany).toHaveBeenCalledWith({
+        where: { id: 'ref-1', tenant_id: tenantId, deleted_at: null },
         data: expect.objectContaining({
           deleted_at: expect.any(Date),
           updated_at: expect.any(Date),

@@ -5,6 +5,7 @@ import { Roles } from '../auth/roles.decorator';
 import { RolesGuard } from '../auth/roles.guard';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { TimetableTeacherOptionsQueryDto } from './dto/timetable-options-query.dto';
 import { TIMETABLE_WRITE_ROLES } from './timetable-policy.roles';
 import { TimetableOptionsService } from './timetable-options.service';
 
@@ -19,20 +20,35 @@ export class TimetableOptionsController {
   @Roles(...TIMETABLE_WRITE_ROLES)
   @ApiOperation({ summary: 'Paginated class options for timetable editing' })
   classes(@Req() req: Request, @Query() query: PaginationQueryDto) {
-    return this.options.classes(req.user?.tenant_id ?? '', query);
+    return this.options.classes(
+      req.user?.tenant_id ?? '',
+      query,
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('subjects')
   @Roles(...TIMETABLE_WRITE_ROLES)
   @ApiOperation({ summary: 'Paginated subject options for timetable editing' })
   subjects(@Req() req: Request, @Query() query: PaginationQueryDto) {
-    return this.options.subjects(req.user?.tenant_id ?? '', query);
+    return this.options.subjects(
+      req.user?.tenant_id ?? '',
+      query,
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('teachers')
   @Roles(...TIMETABLE_WRITE_ROLES)
   @ApiOperation({ summary: 'Paginated teacher options for timetable editing' })
-  teachers(@Req() req: Request, @Query() query: PaginationQueryDto) {
-    return this.options.teachers(req.user?.tenant_id ?? '', query);
+  teachers(
+    @Req() req: Request,
+    @Query() query: TimetableTeacherOptionsQueryDto,
+  ) {
+    return this.options.teachers(
+      req.user?.tenant_id ?? '',
+      query,
+      req.user?.sub ?? '',
+    );
   }
 }

@@ -14,11 +14,16 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const subjectReads = vi.hoisted(() => ({
-  subjects: { data: [] as any[], isLoading: false, error: null as Error | null, refetch: vi.fn() },
+  subjects: {
+    data: { items: [] as any[], meta: { page: 1, limit: 50, total: 0, hasMore: false }, categoryCounts: [] },
+    isLoading: false,
+    error: null as Error | null,
+    refetch: vi.fn(),
+  },
   optionGroups: { data: [] as any[], error: null as Error | null, refetch: vi.fn() },
 }));
 vi.mock('@/hooks/useSubjectCatalog', () => ({
-  useSubjects: () => subjectReads.subjects,
+  useSubjectsPage: () => subjectReads.subjects,
   useOptionGroups: () => subjectReads.optionGroups,
   useCreateSubject: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUpdateSubject: () => ({ mutateAsync: vi.fn(), isPending: false }),
@@ -78,7 +83,12 @@ const wrap = (ui: React.ReactElement) => render(
 describe('SubjectCatalog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    subjectReads.subjects = { data: [], isLoading: false, error: null, refetch: vi.fn() };
+    subjectReads.subjects = {
+      data: { items: [], meta: { page: 1, limit: 50, total: 0, hasMore: false }, categoryCounts: [] },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    };
     subjectReads.optionGroups = { data: [], error: null, refetch: vi.fn() };
   });
 

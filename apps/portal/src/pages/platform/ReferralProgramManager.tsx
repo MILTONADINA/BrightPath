@@ -43,10 +43,10 @@ interface Partner {
   currency?: string | null;
   total_referrals: number;
   successful_conversions: number;
-  total_earned: number;
-  pending_payout: number;
+  total_earned: string;
+  pending_payout: string;
   /** Settled payouts, proven by recorded transfer references. */
-  total_paid?: number;
+  total_paid?: string;
   payouts?: ReferralPayoutRecord[];
   created_at: string;
   is_active: boolean;
@@ -85,9 +85,9 @@ export default function ReferralProgramManager() {
       currency,
       total_referrals: 0,
       successful_conversions: 0,
-      total_earned: 0,
-      pending_payout: 0,
-      total_paid: 0,
+      total_earned: '0.00',
+      pending_payout: '0.00',
+      total_paid: '0.00',
       payouts: [],
       created_at: new Date().toISOString(),
       is_active: true,

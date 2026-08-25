@@ -18,6 +18,8 @@ import { EmailModule } from '../communication/email/email.module';
 import { SmsModule } from '../communication/sms/sms.module';
 import { ReportCardsModule } from '../academic/report-cards/report-cards.module';
 import { PrismaModule } from '../prisma/prisma.module';
+import { ProvisioningCleanupService } from './provisioning-cleanup.service';
+import { ProvisioningAttemptReconciliationService } from './provisioning-attempt-reconciliation.service';
 
 /**
  * Queue Module — durable Postgres-backed job queue (no Redis/BullMQ).
@@ -49,6 +51,8 @@ import { PrismaModule } from '../prisma/prisma.module';
     ReportProcessor,
     SmsProcessor,
     ImportProcessor,
+    ProvisioningCleanupService,
+    ProvisioningAttemptReconciliationService,
   ],
   exports: [QueueService, PgQueueService, JobDrainService],
 })

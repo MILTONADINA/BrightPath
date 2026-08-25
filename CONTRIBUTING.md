@@ -166,7 +166,7 @@ export class CreateStudentDto {
 
 ```bash
 # Web portal
-npm test && npm run lint && npm run typecheck
+npm test && npm run lint && bash scripts/portal-typecheck-ratchet.sh
 
 # Backend
 cd backend && npm test

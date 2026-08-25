@@ -11,7 +11,6 @@ import {
   deleteAlumniWithoutContributions,
 } from './alumni-delete-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
-import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { ALUMNI_EMPLOYMENT_ORDER } from './alumni-employment-order';
 import { AlumniListQuery, listAlumniPage } from './alumni-list.helper';
 import {
@@ -20,39 +19,43 @@ import {
   deleteAlumniEmployment,
 } from './alumni-employment.helper';
 import { ALUMNI_EVENT_REGISTRATION_LIVE_SELECT } from './alumni-registration.helper';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  alumniStudentScopeWhere,
+  assertStudentInAlumniScope,
+} from './alumni-organization-scope.helper';
+import { acknowledgeAlumniContribution } from './alumni-contribution-acknowledgment.helper';
 
 @Injectable()
 export class AlumniRecordsService {
   constructor(private prisma: PrismaService) {}
 
-  async createAlumni(data: Prisma.alumniUncheckedCreateInput) {
-    // R9-03: the client-supplied student_id must belong to the caller's tenant
-    // before we stamp the new alumni row's tenant_id. Prisma bypasses RLS, so
-    // without this check a tenant-A admin could create an alumni row (tenant A)
-    // referencing tenant-B's student_id; findAlumniById/findAllAlumni then join
-    // include:{ students:true } with no tenant predicate, leaking the foreign
-    // student's PII. Mirrors convertToAlumni's existing students.findFirst guard.
-    await this.assertStudentInTenant(
-      String(data.student_id),
+  async createAlumni(
+    data: Prisma.alumniUncheckedCreateInput,
+    scope: ActorOrganizationScope | undefined,
+  ) {
+    await assertStudentInAlumniScope(
+      this.prisma,
       String(data.tenant_id),
+      String(data.student_id),
+      scope,
     );
     return this.prisma.alumni.create({ data });
   }
 
-  /** Assert a student belongs to the caller's tenant; 404 on a foreign/missing id. */
-  private async assertStudentInTenant(studentId: string, tenantId: string) {
-    const student = await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
-    });
-    if (!student) throw new NotFoundException('Student not found');
+  findAllAlumni(
+    tenantId: string,
+    scope: ActorOrganizationScope | undefined,
+    query?: AlumniListQuery,
+  ) {
+    return listAlumniPage(this.prisma, tenantId, scope, query);
   }
 
-  findAllAlumni(tenantId: string, query?: AlumniListQuery) {
-    return listAlumniPage(this.prisma, tenantId, query);
-  }
-
-  async findAlumniById(id: string, tenantId: string) {
+  async findAlumniById(
+    id: string,
+    tenantId: string,
+    scope: ActorOrganizationScope | undefined,
+  ) {
     // R55-01: do NOT eager-include alumni_contributions here. This read is gated
     // @Roles(ADMIN,PRINCIPAL,TEACHER) but contributions are financial donor PII
     // (amount, receipt_number, transaction_reference) whose dedicated endpoints
@@ -60,7 +63,7 @@ export class AlumniRecordsService {
     // TEACHER. ADMIN/PRINCIPAL still read donations via the finance-gated
     // GET /alumni/donations?alumniId=; the portal never reads them from here.
     const alumni = await this.prisma.alumni.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, ...alumniStudentScopeWhere(scope) },
       include: {
         students: { select: STUDENT_IDENTITY_SELECT },
         alumni_employment: { orderBy: ALUMNI_EMPLOYMENT_ORDER },
@@ -80,16 +83,21 @@ export class AlumniRecordsService {
     id: string,
     tenantId: string,
     data: Prisma.alumniUncheckedUpdateInput,
+    scope: ActorOrganizationScope | undefined,
   ) {
-    await this.findAlumniById(id, tenantId);
+    await this.findAlumniById(id, tenantId, scope);
     return this.prisma.alumni.update({
       where: { id },
       data: { ...data, updated_at: new Date() },
     });
   }
 
-  async deleteAlumni(id: string, tenantId: string) {
-    await this.findAlumniById(id, tenantId);
+  async deleteAlumni(
+    id: string,
+    tenantId: string,
+    scope: ActorOrganizationScope | undefined,
+  ) {
+    await this.findAlumniById(id, tenantId, scope);
     // R10-08: alumni is hard-delete only and alumni_contributions (financial
     // donation records: amount, receipt_number, transaction_reference,
     // tax_deductible) Cascade — block the wipe when contributions exist instead
@@ -125,11 +133,9 @@ export class AlumniRecordsService {
     studentId: string,
     tenantId: string,
     graduationYear: number,
+    scope: ActorOrganizationScope | undefined,
   ) {
-    const student = await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
-    });
-    if (!student) throw new NotFoundException('Student not found');
+    await assertStudentInAlumniScope(this.prisma, tenantId, studentId, scope);
 
     const existing = await this.prisma.alumni.findFirst({
       where: { student_id: studentId },
@@ -148,26 +154,29 @@ export class AlumniRecordsService {
     });
   }
 
-  // ========== EMPLOYMENT ==========
-  // Bodies live in alumni-employment.helper.ts (line-cap extraction); the
-  // tenant predicates and NotFoundException messages moved with them verbatim.
   async addEmployment(
     tenantId: string,
     data: Prisma.alumni_employmentUncheckedCreateInput,
+    scope: ActorOrganizationScope | undefined,
   ) {
-    return addAlumniEmployment(this.prisma, tenantId, data);
+    return addAlumniEmployment(this.prisma, tenantId, data, scope);
   }
 
   async updateEmployment(
     id: string,
     tenantId: string,
     data: Prisma.alumni_employmentUncheckedUpdateInput,
+    scope: ActorOrganizationScope | undefined,
   ) {
-    return updateAlumniEmployment(this.prisma, id, tenantId, data);
+    return updateAlumniEmployment(this.prisma, id, tenantId, data, scope);
   }
 
-  async deleteEmployment(id: string, tenantId: string) {
-    return deleteAlumniEmployment(this.prisma, id, tenantId);
+  async deleteEmployment(
+    id: string,
+    tenantId: string,
+    scope: ActorOrganizationScope | undefined,
+  ) {
+    return deleteAlumniEmployment(this.prisma, id, tenantId, scope);
   }
 
   // ========== CONTRIBUTIONS / DONATIONS ==========
@@ -176,19 +185,11 @@ export class AlumniRecordsService {
    * Mark a donation's thank-you (acknowledgment) as sent. Tenant-scoped so a
    * caller can only acknowledge donations within its own tenant.
    */
-  async markContributionAcknowledged(id: string, tenantId: string) {
-    const contribution = await this.prisma.alumni_contributions.findFirst({
-      where: { id, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!contribution) throw new NotFoundException('Donation not found');
-    return this.prisma.alumni_contributions.update({
-      where: { id },
-      data: {
-        acknowledgment_sent: true,
-        acknowledgment_date: await startOfTenantLocalDay(this.prisma, tenantId),
-        updated_at: new Date(),
-      },
-    });
+  async markContributionAcknowledged(
+    id: string,
+    tenantId: string,
+    scope: ActorOrganizationScope | undefined,
+  ) {
+    return acknowledgeAlumniContribution(this.prisma, id, tenantId, scope);
   }
 }

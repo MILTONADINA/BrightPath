@@ -19,8 +19,8 @@ import { formatFeeAggregate, type FeeCurrencyResolution } from "@/lib/fee-curren
 
 import Box from "@mui/material/Box";
 
-interface FeeStructure { id: string; name: string; description?: string; amount: number; category?: string; academic_year_id?: string; created_at?: string; }
-interface FeeStats { currency: string | null; totalInvoiced: number; totalCollected: number; totalOutstanding: number; collectionRate: number; invoiceCount: number; paidInvoices: number; overdueInvoices: number; }
+interface FeeStructure { id: string; name: string; description?: string; amount: string; category?: string; academic_year_id?: string; created_at?: string; }
+interface FeeStats { currency: string | null; totalInvoiced: string; totalCollected: string; totalOutstanding: string; collectionRate: number; invoiceCount: number; paidInvoices: number; overdueInvoices: number; }
 
 export default function FeeStructuresPage() {
   const { data: structures, isLoading, error: structuresError, refetch: refetchStructures } = useFeeStructures();
@@ -46,7 +46,7 @@ export default function FeeStructuresPage() {
     );
   }
   const typedStructures = (structures || []) as FeeStructure[];
-  const typedStats = (stats || { currency: null, totalInvoiced: 0, totalCollected: 0, totalOutstanding: 0, collectionRate: 0, invoiceCount: 0, paidInvoices: 0, overdueInvoices: 0 }) as FeeStats;
+  const typedStats = (stats || { currency: null, totalInvoiced: "0.00", totalCollected: "0.00", totalOutstanding: "0.00", collectionRate: 0, invoiceCount: 0, paidInvoices: 0, overdueInvoices: 0 }) as FeeStats;
 
   // A tenant's ledger may be KES, NGN, USD or any other ISO-4217 code, so the
   // old hardcoded "$" mislabelled every non-USD school's fees (a KES 15,000 fee

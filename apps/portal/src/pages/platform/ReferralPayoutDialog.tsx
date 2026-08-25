@@ -24,12 +24,12 @@ import { formatReferralMoney, normalizeReferralCurrency } from "./referralPayout
 export interface PayoutDialogPartner {
   id: string;
   name: string;
-  pending_payout: number;
+  pending_payout: string;
   currency?: string | null;
 }
 
 export interface ReferralPayoutSubmission {
-  amount: number;
+  amount: string;
   reference: string;
   method: string;
 }
@@ -52,14 +52,14 @@ export function ReferralPayoutDialog({
   isSaving = false,
   error = null,
 }: ReferralPayoutDialogProps) {
-  const [amount, setAmount] = useState(String(partner.pending_payout ?? 0));
+  const [amount, setAmount] = useState(partner.pending_payout ?? '0.00');
   const [reference, setReference] = useState("");
   const [method, setMethod] = useState("Bank transfer");
   const currency = normalizeReferralCurrency(partner.currency);
 
   // Re-seed when a different partner's payout is opened.
   useEffect(() => {
-    setAmount(String(partner.pending_payout ?? 0));
+    setAmount(partner.pending_payout ?? '0.00');
     setReference("");
     setMethod("Bank transfer");
   }, [partner.id, partner.pending_payout]);
@@ -112,7 +112,7 @@ export function ReferralPayoutDialog({
           <Button
             disabled={isSaving || !currency}
             onClick={() =>
-              onConfirm({ amount: Number(amount), reference, method })
+              onConfirm({ amount, reference, method })
             }
           >
             {isSaving ? "Recording..." : "Record payout"}

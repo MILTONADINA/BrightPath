@@ -82,7 +82,7 @@ describe('school comparison — placeholders are not measurements', () => {
       },
     ]);
 
-    expect(row.total_revenue).toBe(1_250_000);
+    expect(row.total_revenue).toBe('1250000.00');
     expect(row.collection_rate).toBe(88);
     expect(row.attendance_rate).toBe(94);
     expect(row.avg_gpa).toBe(3.4);
@@ -140,7 +140,7 @@ describe('aggregated report — placeholders are not measurements', () => {
   it('nulls the hardcoded averages and preserves the aggregated ones', () => {
     const report = normalizeAggregatedReport(LIVE_REPORT);
 
-    expect(report.total_revenue).toBe(8_400_000);
+    expect(report.total_revenue).toBe('8400000.00');
     expect(report.avg_collection_rate).toBe(71.5);
     expect(report.avg_attendance_rate).toBeNull();
     expect(report.avg_gpa).toBeNull();

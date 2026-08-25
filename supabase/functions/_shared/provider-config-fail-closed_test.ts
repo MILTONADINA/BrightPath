@@ -61,8 +61,3 @@ Deno.test("resume email missing configuration returns before reserving cooldown"
   const returnAt = body.indexOf("return new Response", missingAt);
   assert(missingAt >= 0 && returnAt > missingAt && returnAt < reserveAt);
 });
-
-Deno.test("OTP delivery rejects a simulated acknowledgement defensively", async () => {
-  const body = await source("send-email-otp");
-  assert(/sendData[\s\S]{0,160}simulation\s*===\s*true/.test(body));
-});

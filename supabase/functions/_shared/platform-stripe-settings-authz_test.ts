@@ -29,8 +29,9 @@ Deno.test("get-platform-stripe-settings gates on user_roles, not the non-existen
     "must resolve the caller's role from the user_roles table",
   );
   assert(
-    /\.eq\(\s*['"]role['"]\s*,\s*['"]platform_admin['"]\s*\)/.test(src),
-    "must filter user_roles by role = platform_admin",
+    /\.in\(\s*['"]role['"]/.test(src) &&
+      src.includes("PLATFORM_ADMIN_ROLE_VALUES"),
+    "must filter user_roles through the canonical platform role aliases",
   );
   assert(
     /\.eq\(\s*['"]user_id['"]\s*,\s*user\.id\s*\)/.test(src),
@@ -41,9 +42,10 @@ Deno.test("get-platform-stripe-settings gates on user_roles, not the non-existen
 Deno.test("get-platform-stripe-settings no longer reads the phantom profiles.role column", async () => {
   const src = await read("get-platform-stripe-settings");
   assert(
-    !/\.from\(\s*['"]profiles['"]\s*\)[\s\S]*?\.select\(\s*['"][^'"]*\brole\b[^'"]*['"]\s*\)/.test(
-      src,
-    ),
+    !/\.from\(\s*['"]profiles['"]\s*\)[\s\S]*?\.select\(\s*['"][^'"]*\brole\b[^'"]*['"]\s*\)/
+      .test(
+        src,
+      ),
     "must NOT select `role` from profiles (no such column — always 403)",
   );
   assert(
@@ -52,12 +54,14 @@ Deno.test("get-platform-stripe-settings no longer reads the phantom profiles.rol
   );
 });
 
-Deno.test("get-platform-stripe-settings fails closed on a falsy admin count", async () => {
+Deno.test("get-platform-stripe-settings distinguishes denial from role-store outage", async () => {
   const src = await read("get-platform-stripe-settings");
-  // count is null/0 on error or no matching role -> the negated check returns 403.
   assert(
-    /count:\s*isPlatformAdmin/.test(src) && /if\s*\(\s*!isPlatformAdmin\s*\)/.test(src),
-    "must derive isPlatformAdmin from count and 403 when it is falsy",
+    /count:\s*isPlatformAdmin,\s*error:\s*roleError/.test(src) &&
+      src.includes("platformAdminLookupDecision") &&
+      src.includes('roleDecision === "unavailable"') &&
+      src.includes('roleDecision === "denied"'),
+    "must return service-unavailable for a role read failure and 403 only for proven denial",
   );
 });
 

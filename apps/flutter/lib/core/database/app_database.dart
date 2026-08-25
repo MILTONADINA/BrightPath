@@ -42,6 +42,7 @@ part 'app_database.g.dart';
     CachedMessages,
     CachedClinicVisits,
     SyncOperations,
+    SyncQueueMutexes,
   ],
   daos: [
     AttendanceDao,
@@ -59,7 +60,7 @@ class AppDatabase extends _$AppDatabase {
   /// Schema version. Increment this whenever tables are added or modified, and
   /// provide a migration step in [migration].
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -81,6 +82,9 @@ class AppDatabase extends _$AppDatabase {
           if (from < 3) {
             await m.createTable(cachedClinicVisits);
           }
+          if (from < 4) {
+            await m.createTable(syncQueueMutexes);
+          }
         },
       );
 
@@ -93,6 +97,14 @@ class AppDatabase extends _$AppDatabase {
   static Future<AppDatabase> open() async {
     final dbFolder = await getApplicationDocumentsDirectory();
     final file = File(p.join(dbFolder.path, 'brightpath.sqlite'));
-    return AppDatabase(NativeDatabase.createInBackground(file));
+    return AppDatabase(
+      NativeDatabase.createInBackground(
+        file,
+        setup: (database) {
+          database.execute('PRAGMA journal_mode = WAL');
+          database.execute('PRAGMA busy_timeout = 30000');
+        },
+      ),
+    );
   }
 }

@@ -6,13 +6,13 @@ import {
   reserveStripeSubscriptionCollection,
 } from "./subscription-collection-rpc.ts";
 
-Deno.test("reservation RPC returns the exact tagged Decimal and local identity", async () => {
+Deno.test("reservation relay returns the exact tagged Decimal and local identity", async () => {
   const calls: unknown[] = [];
-  const db = {
-    rpc(functionName: string, args: Record<string, string>) {
-      calls.push({ functionName, args });
-      return Promise.resolve({
-        data: {
+  const client = {
+    reserveSubscription(request: Record<string, string>) {
+      calls.push(request);
+      return Promise.resolve(
+        {
           outcome: "reserved",
           payment_id: "payment-tagged-725",
           payment_reference: "stripe-reservation:key-tagged-725",
@@ -20,14 +20,13 @@ Deno.test("reservation RPC returns the exact tagged Decimal and local identity",
           amount: "725.00",
           currency: "USD",
         },
-        error: null,
-      });
+      );
     },
   };
 
   assertEquals(
     await reserveStripeSubscriptionCollection(
-      db,
+      client,
       "invoice-tagged-1000",
       "tenant-tagged-301",
     ),
@@ -41,24 +40,18 @@ Deno.test("reservation RPC returns the exact tagged Decimal and local identity",
     },
   );
   assertEquals(calls, [{
-    functionName: "reserve_stripe_subscription_collection",
-    args: {
-      p_invoice_id: "invoice-tagged-1000",
-      p_tenant_id: "tenant-tagged-301",
-    },
+    invoice_id: "invoice-tagged-1000",
+    tenant_id: "tenant-tagged-301",
   }]);
 });
 
-Deno.test("reservation RPC fail-closes resolved errors and malformed money", async () => {
+Deno.test("reservation relay fail-closes transport errors and malformed money", async () => {
   await assertRejects(
     () =>
       reserveStripeSubscriptionCollection(
         {
-          rpc: () =>
-            Promise.resolve({
-              data: null,
-              error: { message: "invoice lock unavailable" },
-            }),
+          reserveSubscription: () =>
+            Promise.reject(new Error("invoice lock unavailable")),
         },
         "invoice-error",
         "tenant-error",
@@ -70,9 +63,9 @@ Deno.test("reservation RPC fail-closes resolved errors and malformed money", asy
     () =>
       reserveStripeSubscriptionCollection(
         {
-          rpc: () =>
-            Promise.resolve({
-              data: {
+          reserveSubscription: () =>
+            Promise.resolve(
+              {
                 outcome: "reserved",
                 payment_id: "payment-float",
                 payment_reference: "stripe-reservation:key-float",
@@ -80,8 +73,7 @@ Deno.test("reservation RPC fail-closes resolved errors and malformed money", asy
                 amount: 725,
                 currency: "USD",
               },
-              error: null,
-            }),
+            ),
         },
         "invoice-float",
         "tenant-float",

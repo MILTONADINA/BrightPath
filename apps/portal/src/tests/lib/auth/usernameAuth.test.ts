@@ -18,7 +18,7 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       signInWithPassword: vi.fn(),
@@ -40,7 +40,7 @@ import {
   isReauthRequired,
   loginWithUsernameOrEmail,
 } from '@/lib/auth/usernameAuth';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 
 describe('usernameAuth', () => {
   beforeEach(() => {
@@ -259,27 +259,21 @@ describe('usernameAuth', () => {
       expect(result).toEqual({ success: true });
     });
 
-    it('looks up email for username login', async () => {
-      mockPost.mockResolvedValueOnce({ data: { email: 'found@test.com' } }); // lookup
-      (supabase.auth.signInWithPassword as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
-        data: { user: { id: 'u1' } },
-        error: null,
+    it('rejects username sign-in without calling the public email oracle', async () => {
+      const result = await loginWithUsernameOrEmail(
+        'jdoe',
+        'pass123',
+        'client-tenant',
+      );
+      expect(result).toEqual({
+        success: false,
+        error: 'Please sign in with your email address',
       });
-      mockPost.mockResolvedValueOnce({}); // updateLastReauth
-
-      const result = await loginWithUsernameOrEmail('jdoe', 'pass123', 'tenant1');
-      expect(result.success).toBe(true);
-      expect(mockPost).toHaveBeenCalledWith('/auth/username/lookup-email', {
-        username: 'jdoe',
-        tenantId: 'tenant1',
-      });
-    });
-
-    it('returns error when username lookup fails', async () => {
-      mockPost.mockResolvedValueOnce({ data: { error: 'Not found' } });
-      const result = await loginWithUsernameOrEmail('unknown', 'pass');
-      expect(result.success).toBe(false);
-      expect(result.error).toBe('Not found');
+      expect(mockPost).not.toHaveBeenCalledWith(
+        '/auth/username/lookup-email',
+        expect.anything(),
+      );
+      expect(supabase.auth.signInWithPassword).not.toHaveBeenCalled();
     });
 
     it('returns error when supabase auth fails', async () => {

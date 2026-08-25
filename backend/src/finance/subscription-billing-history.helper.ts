@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 const PAGE_SIZE = 250;
 const cents = (value: unknown): number => Math.round(Number(value ?? 0) * 100);
@@ -31,6 +32,7 @@ export async function loadSubscriptionBillingHistory(
             where: { tenant_id: tenantId },
             take: PAGE_SIZE,
             orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+            omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
           }),
           tx.subscription_payments.findMany({
             // Pending/failed gateway attempts are not settled money and must neither

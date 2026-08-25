@@ -63,12 +63,13 @@ export function MessageDeliveryStatus({
   const queryClient = useQueryClient();
 
   // Internal messages logic
-  const { data: internalMessage, isLoading: isInternalLoading } = useMessage(
+  const internalQuery = useMessage(
     channel === "internal" ? messageId : undefined
   );
+  const { data: internalMessage, isLoading: isInternalLoading } = internalQuery;
 
   // Fetch all delivery recipients via API - for SMS/WhatsApp/Email
-  const { data: legacyRecipients, isLoading: isLegacyLoading } = useQuery({
+  const legacyQuery = useQuery({
     queryKey: ["message-delivery", messageId],
     queryFn: async () => {
       const data = await fetchMessageDeliveryRecipients(messageId, channel);
@@ -77,6 +78,7 @@ export function MessageDeliveryStatus({
     enabled: !!messageId && channel !== "internal",
     refetchInterval: 10000,
   });
+  const { data: legacyRecipients, isLoading: isLegacyLoading } = legacyQuery;
 
   // Combine or select data
   const recipients = channel === "internal"
@@ -95,6 +97,8 @@ export function MessageDeliveryStatus({
     : legacyRecipients;
 
   const isLoading = channel === "internal" ? isInternalLoading : isLegacyLoading;
+  const readError = channel === "internal" ? internalQuery.error : legacyQuery.error;
+  const retryRead = channel === "internal" ? internalQuery.refetch : legacyQuery.refetch;
 
 
   const retryFailed = useMutation({
@@ -163,6 +167,17 @@ export function MessageDeliveryStatus({
           </Box>
         </CardContent>
       </Card>
+    );
+  }
+
+  if (readError) {
+    return (
+      <Alert variant="destructive">
+        <ErrorIcon sx={{ height: 16, width: 16 }} />
+        <AlertDescription>
+          Delivery information unavailable. <Button onClick={() => void retryRead()}>Retry</Button>
+        </AlertDescription>
+      </Alert>
     );
   }
 

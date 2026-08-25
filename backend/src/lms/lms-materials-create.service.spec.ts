@@ -39,11 +39,12 @@ describe('LmsMaterialsCreateService', () => {
   let storage: { upload: jest.Mock; getPublicUrl: jest.Mock };
   let storageFrom: jest.Mock;
   let supabase: any;
+  const AUTHOR_ROWS = [{ role: 'teacher', organization_id: null }];
 
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
-      organizations: { findFirst: jest.fn() },
+      organizations: { findMany: jest.fn().mockResolvedValue([{ id: 'o1' }]) },
       course_materials: { create: jest.fn() },
       // R67: assertLmsRefsInTenant findFirst-validates course/subject/class in
       // the caller's tenant. Default: each resolves (guard passes); the
@@ -93,9 +94,13 @@ describe('LmsMaterialsCreateService', () => {
 
     it('throws 400 when the tenant has no organization', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.organizations.findFirst.mockResolvedValue(null);
+      prisma.organizations.findMany.mockResolvedValue([]);
       await expect(
-        service.create('u1', { title: 't', material_type: 'document' }),
+        service.create(
+          'u1',
+          { title: 't', material_type: 'document', visibility: 'draft' },
+          AUTHOR_ROWS,
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
       expect(prisma.course_materials.create).not.toHaveBeenCalled();
     });
@@ -103,7 +108,6 @@ describe('LmsMaterialsCreateService', () => {
     it("R67: rejects a create referencing another tenant's subject (FK-tenant guard)", async () => {
       const { ForbiddenException } = require('@nestjs/common');
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.organizations.findFirst.mockResolvedValue({ id: 'o1' });
       prisma.subjects.findFirst.mockResolvedValueOnce(null); // foreign subject
       await expect(
         service.create('u1', {
@@ -118,19 +122,22 @@ describe('LmsMaterialsCreateService', () => {
 
     it('persists with tenant/org/uploaded_by from server and maps the row', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.organizations.findFirst.mockResolvedValue({ id: 'o1' });
       prisma.course_materials.create.mockResolvedValue(materialRow());
-      const out = await service.create('u1', {
-        title: 'Notes',
-        description: 'desc',
-        material_type: 'document',
-        file_url: 'https://x/f',
-        course_id: 'c1',
-        visibility: 'students_only',
-        file_size_bytes: 2048,
-        duration_seconds: 60,
-        display_order: 3,
-      });
+      const out = await service.create(
+        'u1',
+        {
+          title: 'Notes',
+          description: 'desc',
+          material_type: 'document',
+          file_url: 'https://x/f',
+          course_id: 'c1',
+          visibility: 'students_only',
+          file_size_bytes: 2048,
+          duration_seconds: 60,
+          display_order: 3,
+        },
+        AUTHOR_ROWS,
+      );
       const data = prisma.course_materials.create.mock.calls[0][0].data;
       expect(data.tenant_id).toBe('t1');
       expect(data.organization_id).toBe('o1');
@@ -146,7 +153,6 @@ describe('LmsMaterialsCreateService', () => {
 
     it('defaults optional fields and null file size when omitted', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.organizations.findFirst.mockResolvedValue({ id: 'o1' });
       prisma.course_materials.create.mockResolvedValue(
         materialRow({
           file_size_bytes: null,
@@ -157,11 +163,15 @@ describe('LmsMaterialsCreateService', () => {
           file_url: null,
         }),
       );
-      const out = await service.create('u1', {
-        title: 'Notes',
-        material_type: 'link',
-        visibility: 'draft',
-      });
+      const out = await service.create(
+        'u1',
+        {
+          title: 'Notes',
+          material_type: 'link',
+          visibility: 'draft',
+        },
+        AUTHOR_ROWS,
+      );
       const data = prisma.course_materials.create.mock.calls[0][0].data;
       expect(data.file_size_bytes).toBeNull();
       expect(data.visibility).toBe('draft');
@@ -174,7 +184,6 @@ describe('LmsMaterialsCreateService', () => {
 
     it('rejects ambiguous student-visible material with no class or course audience', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.organizations.findFirst.mockResolvedValue({ id: 'o1' });
 
       await expect(
         service.create('u1', {
@@ -188,7 +197,6 @@ describe('LmsMaterialsCreateService', () => {
 
     it('preserves course-only published material creation', async () => {
       prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-      prisma.organizations.findFirst.mockResolvedValue({ id: 'o1' });
       prisma.course_materials.create.mockResolvedValue(
         materialRow({
           id: 'course-create-tag',
@@ -197,12 +205,16 @@ describe('LmsMaterialsCreateService', () => {
         }),
       );
 
-      const result = await service.create('u1', {
-        title: 'Course-only visible tag',
-        material_type: 'document',
-        course_id: 'course-tag',
-        visibility: 'students_only',
-      });
+      const result = await service.create(
+        'u1',
+        {
+          title: 'Course-only visible tag',
+          material_type: 'document',
+          course_id: 'course-tag',
+          visibility: 'students_only',
+        },
+        AUTHOR_ROWS,
+      );
 
       expect(result?.id).toBe('course-create-tag');
       expect(

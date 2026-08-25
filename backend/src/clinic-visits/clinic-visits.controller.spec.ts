@@ -15,8 +15,16 @@ import {
 const req = (over: Record<string, unknown> = {}) =>
   ({
     user: { tenant_id: 'tenant-1', sub: 'user-1' },
+    organizationScope: {
+      tenantWide: false,
+      organizationIds: ['school-1'],
+    },
     ...over,
   }) as unknown as Request;
+const SCHOOL_SCOPE = {
+  tenantWide: false,
+  organizationIds: ['school-1'],
+};
 
 describe('ClinicVisitsController', () => {
   let controller: ClinicVisitsController;
@@ -70,6 +78,7 @@ describe('ClinicVisitsController', () => {
         'tenant-1',
         { student_id: 's', complaint: 'c' },
         'user-1',
+        SCHOOL_SCOPE,
       );
     });
 
@@ -96,14 +105,18 @@ describe('ClinicVisitsController', () => {
         limit: 25,
       });
       const result = await controller.findAll(req(), query);
-      expect(service.findAll).toHaveBeenCalledWith('tenant-1', {
-        studentId: 'stu-1',
-        startDate: '2026-06-01',
-        endDate: '2026-06-30',
-        attendedBy: 'nurse-1',
-        page: 2,
-        limit: 25,
-      });
+      expect(service.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          studentId: 'stu-1',
+          startDate: '2026-06-01',
+          endDate: '2026-06-30',
+          attendedBy: 'nurse-1',
+          page: 2,
+          limit: 25,
+        },
+        SCHOOL_SCOPE,
+      );
       expect(result).toEqual({
         success: true,
         data: [],
@@ -123,7 +136,11 @@ describe('ClinicVisitsController', () => {
     it('audits with empty userId when sub is absent and no filters', async () => {
       const query = new ListClinicVisitsQueryDto();
       await controller.findAll(req({ user: { tenant_id: 'tenant-1' } }), query);
-      expect(service.findAll).toHaveBeenCalledWith('tenant-1', query);
+      expect(service.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        query,
+        SCHOOL_SCOPE,
+      );
       expect(audit.logAwait).toHaveBeenCalledWith(
         expect.objectContaining({ userId: '' }),
       );
@@ -137,6 +154,7 @@ describe('ClinicVisitsController', () => {
         'tenant-1',
         '2026-06-01',
         '2026-06-30',
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -152,6 +170,7 @@ describe('ClinicVisitsController', () => {
         'tenant-1',
         'stu-1',
         query,
+        SCHOOL_SCOPE,
       );
       expect(result).toEqual({
         success: true,
@@ -174,16 +193,23 @@ describe('ClinicVisitsController', () => {
         { status: VisitStatus.DISCHARGED },
         req(),
       );
-      expect(service.update).toHaveBeenCalledWith('tenant-1', 'cv-1', {
-        status: VisitStatus.DISCHARGED,
-      });
+      expect(service.update).toHaveBeenCalledWith(
+        'tenant-1',
+        'cv-1',
+        { status: VisitStatus.DISCHARGED },
+        SCHOOL_SCOPE,
+      );
     });
   });
 
   describe('remove', () => {
     it('delegates to the service with tenant + id', async () => {
       const res = await controller.remove('cv-1', req());
-      expect(service.remove).toHaveBeenCalledWith('tenant-1', 'cv-1');
+      expect(service.remove).toHaveBeenCalledWith(
+        'tenant-1',
+        'cv-1',
+        SCHOOL_SCOPE,
+      );
       expect(res).toEqual({ success: true });
     });
 

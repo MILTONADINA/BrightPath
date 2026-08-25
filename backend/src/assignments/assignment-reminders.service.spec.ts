@@ -11,6 +11,14 @@ describe('AssignmentRemindersService', () => {
     prisma = {
       profiles: { findUnique: jest.fn() },
       lms_assignments: { findFirst: jest.fn() },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'teacher', organization_id: null }]),
+      },
       assignment_reminders: {
         findMany: jest.fn(),
         findFirst: jest.fn(),
@@ -180,7 +188,7 @@ describe('AssignmentRemindersService', () => {
         select: { id: true, assignment_id: true },
       });
       expect(prisma.assignment_reminders.update).toHaveBeenCalledWith({
-        where: { id: 'r1' },
+        where: { id: 'r1', tenant_id: 't1', assignment_id: 'a1' },
         data: { is_enabled: false },
       });
       expect(result).toEqual({ id: 'r1', is_enabled: false });

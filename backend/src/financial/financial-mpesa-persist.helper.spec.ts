@@ -36,6 +36,7 @@ describe('persistPendingMpesaPayment', () => {
   const base = {
     tenantId: TENANT,
     studentId: 'stu-1',
+    organizationId: 'school-1',
     amount: 1500,
     invoiceId: 'inv-1',
     userId: 'user-1',
@@ -63,6 +64,7 @@ describe('persistPendingMpesaPayment', () => {
       expect.objectContaining({
         tenant_id: TENANT,
         student_id: 'stu-1',
+        organization_id: 'school-1',
         amount: 1500,
         currency: 'KES',
         payment_method: 'mpesa',

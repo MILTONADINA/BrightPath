@@ -3,26 +3,19 @@ import { endOfDayExclusive } from '../common/date-query.helper';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
-import { DEFAULT_CURRENCY } from '../finance/currency-default';
+import { sameCurrencySql } from '../finance/finance-analytics-scope.helper';
 import { sameCurrencyWhere } from '../finance/reconciliation-currency';
 import { utcMonthKey, utcMonthStart } from './month-bucket.helper';
 import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
+import {
+  ownerOrganizationSql,
+  ownerOrganizationWhere,
+  resolveOwnerAnalyticsScope,
+} from './owner-analytics-organization-scope.helper';
 
 interface MonthBucketRow {
   month: string;
   value: number | bigint | Prisma.Decimal | null;
-}
-
-/**
- * Raw-SQL twin of `sameCurrencyWhere` (INV-MONEY-003) for the monthly bucket
- * query. A NULL `invoices.currency` is the schema default (KES), so the default
- * denomination must also match the legacy null rows — otherwise the trend and
- * the total disagree for the same tenant and window.
- */
-function sameCurrencySql(currency: string): Prisma.Sql {
-  return currency === DEFAULT_CURRENCY
-    ? Prisma.sql`AND (currency = ${currency} OR currency IS NULL)`
-    : Prisma.sql`AND currency = ${currency}`;
 }
 
 // Cross-school aggregated report extracted from OwnerDashboardService
@@ -38,7 +31,15 @@ export class OwnerAggregatedReportService {
   async getAggregatedReport(
     tenantId: string,
     dateRange?: { start: string; end: string },
+    actorUserId?: string,
   ) {
+    const scope = await resolveOwnerAnalyticsScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+    );
+    const organizationWhere = ownerOrganizationWhere(scope);
+    const organizationSql = ownerOrganizationSql(scope);
     const startDate = dateRange?.start
       ? new Date(dateRange.start)
       : new Date(Date.now() - 180 * 24 * 60 * 60 * 1000);
@@ -53,14 +54,17 @@ export class OwnerAggregatedReportService {
       this.prisma.students.count({
         where: {
           tenant_id: tenantId,
+          ...organizationWhere,
           deleted_at: null,
           current_status: 'active',
         },
       }),
       this.prisma.staff.count({
-        where: { tenant_id: tenantId, deleted_at: null },
+        where: { tenant_id: tenantId, deleted_at: null, ...organizationWhere },
       }),
-      this.prisma.schools.count({ where: { tenant_id: tenantId } }),
+      this.prisma.schools.count({
+        where: { tenant_id: tenantId, ...organizationWhere },
+      }),
     ]);
 
     // R9-12-sib: the prior code summed invoices.findMany({take:500}) in JS, which
@@ -82,6 +86,7 @@ export class OwnerAggregatedReportService {
     const totalsAgg = await this.prisma.invoices.aggregate({
       where: {
         ...buildOwnerInvoiceWhere(tenantId),
+        ...organizationWhere,
         ...sameCurrencyWhere(currency),
         created_at: { gte: startDate, lt: endExclusive },
         // Real obligations only. Without this the aggregate counted `draft`
@@ -115,6 +120,7 @@ export class OwnerAggregatedReportService {
                COUNT(*)::int AS value
         FROM students
         WHERE tenant_id = ${tenantId}::uuid
+          ${organizationSql}
           AND deleted_at IS NULL
           AND enrollment_date >= ${sixMonthsAgo}
         GROUP BY 1
@@ -124,8 +130,9 @@ export class OwnerAggregatedReportService {
                COALESCE(SUM(amount_paid), 0) AS value
         FROM invoices
         WHERE tenant_id = ${tenantId}::uuid
+          ${organizationSql}
           AND deleted_at IS NULL
-          ${sameCurrencySql(currency)}
+          ${sameCurrencySql('invoices', currency)}
           AND created_at >= ${sixMonthsAgo}
         GROUP BY 1
       `),

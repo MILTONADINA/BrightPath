@@ -56,7 +56,7 @@ export function useUserConsents() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const { data: history = [], isLoading } = useQuery({
+  const historyQuery = useQuery({
     queryKey: ["user-consents", user?.id],
     queryFn: async () => {
       if (!user?.id) throw new Error("User not authenticated");
@@ -64,8 +64,13 @@ export function useUserConsents() {
     },
     enabled: !!user?.id,
   });
+  const history = historyQuery.data;
 
-  const statuses = useMemo(() => deriveConsentStatuses(history), [history]);
+  // A missing value while pending/failed is unknown, not an empty history.
+  const statuses = useMemo(
+    () => (history ? deriveConsentStatuses(history) : []),
+    [history],
+  );
 
   const setConsent = useMutation({
     mutationFn: async ({
@@ -96,5 +101,13 @@ export function useUserConsents() {
     },
   });
 
-  return { statuses, history, isLoading, setConsent };
+  return {
+    statuses,
+    history,
+    isLoading: historyQuery.isLoading,
+    error: historyQuery.error,
+    refetch: historyQuery.refetch,
+    isSuccess: historyQuery.isSuccess,
+    setConsent,
+  };
 }

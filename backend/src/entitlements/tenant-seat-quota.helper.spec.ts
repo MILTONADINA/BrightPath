@@ -116,6 +116,9 @@ describe('tenant seat quota enforcement', () => {
       organizations: {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-seat-tag' }),
       },
+      tenants: {
+        findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      },
       $transaction: jest.fn((work: (client: typeof tx) => unknown) => work(tx)),
     };
     const service = new StudentsMutationsService(

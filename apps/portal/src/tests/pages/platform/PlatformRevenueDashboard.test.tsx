@@ -198,7 +198,7 @@ describe('PlatformRevenueDashboard', () => {
   it('aggregates the outstanding array into total, overdue and pending counts', () => {
     const { getByText } = wrap(<PlatformRevenueDashboard />);
     // 30000 + 15000 + 5000 = 50000
-    expect(getByText('KES 50,000')).toBeTruthy();
+    expect(getByText('KSh 50,000')).toBeTruthy();
     // days_overdue > 0 => overdue (2 rows); days_overdue <= 0 => pending (1 row)
     expect(getByText('2 overdue, 1 pending')).toBeTruthy();
   });
@@ -212,10 +212,10 @@ describe('PlatformRevenueDashboard', () => {
 
     const { getByText, queryByText } = wrap(<PlatformRevenueDashboard />);
 
-    expect(getByText('USD 150')).toBeTruthy();
-    expect(getByText('KES 200')).toBeTruthy();
-    expect(queryByText('KES 350')).toBeNull();
-    expect(queryByText('USD 350')).toBeNull();
+    expect(getByText('$ 150')).toBeTruthy();
+    expect(getByText('KSh 200')).toBeTruthy();
+    expect(queryByText('KSh 350')).toBeNull();
+    expect(queryByText('$ 350')).toBeNull();
   });
 
   it('preserves a genuine empty outstanding response without inventing a currency total', () => {

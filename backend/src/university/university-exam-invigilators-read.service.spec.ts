@@ -1,11 +1,12 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
 import { UniversityExamInvigilatorsReadService } from './university-exam-invigilators-read.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { universityTestContext } from './university-test-context.spec-helper';
 
 describe('UniversityExamInvigilatorsReadService', () => {
   let service: UniversityExamInvigilatorsReadService;
   let prisma: any;
+  const context = universityTestContext('t1', 'u1');
 
   beforeEach(async () => {
     prisma = {
@@ -45,7 +46,7 @@ describe('UniversityExamInvigilatorsReadService', () => {
       { id: 'v1', venue_name: 'Hall A' },
     ]);
 
-    const result = await service.listInvigilators('u1', 'tt1');
+    const result = await service.listInvigilators(context, 'tt1');
 
     expect(prisma.university_exam_invigilators.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -65,7 +66,7 @@ describe('UniversityExamInvigilatorsReadService', () => {
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
     prisma.university_exam_invigilators.findMany.mockResolvedValue([]);
 
-    const result = await service.listInvigilators('u1');
+    const result = await service.listInvigilators(context);
 
     expect(prisma.university_exam_invigilators.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { tenant_id: 't1' } }),
@@ -90,7 +91,7 @@ describe('UniversityExamInvigilatorsReadService', () => {
       },
     ]);
 
-    const result = await service.listInvigilators('u1');
+    const result = await service.listInvigilators(context);
 
     // No ids to enrich -> staff/venue lookups skipped, names null.
     expect(prisma.staff.findMany).not.toHaveBeenCalled();
@@ -116,16 +117,14 @@ describe('UniversityExamInvigilatorsReadService', () => {
     // venue list does not include v9 -> map miss -> null.
     prisma.university_exam_venues.findMany.mockResolvedValue([]);
 
-    const result = await service.listInvigilators('u1');
+    const result = await service.listInvigilators(context);
 
     expect(result[0]).toMatchObject({ staff_name: null, venue_name: null });
   });
 
-  it('rejects a caller with no tenant', async () => {
-    prisma.profiles.findUnique.mockResolvedValue(null);
-    await expect(service.listInvigilators('u1')).rejects.toBeInstanceOf(
-      BadRequestException,
-    );
-    expect(prisma.university_exam_invigilators.findMany).not.toHaveBeenCalled();
+  it('uses the guard tenant without re-reading the mutable profile', async () => {
+    prisma.university_exam_invigilators.findMany.mockResolvedValue([]);
+    await service.listInvigilators(context);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
   });
 });

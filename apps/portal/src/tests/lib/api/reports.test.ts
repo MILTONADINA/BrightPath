@@ -284,8 +284,16 @@ describe('api/reports', () => {
 
   it('generateAndEmailInvoicePDF POSTs to the subscription-invoice resend route', async () => {
     mockPost.mockResolvedValue({ data: { sent: true } });
-    const result = await generateAndEmailInvoicePDF('inv1');
-    expect(mockPost).toHaveBeenCalledWith('/finance/subscription-invoices/inv1/resend');
+    const result = await generateAndEmailInvoicePDF('inv1', 'operation-123');
+    expect(mockPost).toHaveBeenCalledWith(
+      '/finance/subscription-invoices/inv1/resend',
+      undefined,
+      {
+        headers: {
+          'idempotency-key': 'subscription-invoice:inv1:operation-123',
+        },
+      },
+    );
     expect(result.sent).toBe(true);
   });
 

@@ -27,6 +27,7 @@
 // untracked pre-existing sessions and post-cutoff re-logins keep working).
 
 import { isDisabledProfileStatus } from "../_shared/profile-access.ts";
+import { normalizeRole } from "../_shared/invitation-roles.ts";
 
 /** Per-user logout-all cutoff sentinel written by revokeAllUserSessions(). */
 export const ALL_SESSIONS_REVOKED_TOKEN = "__brightpath_revoke_all__";
@@ -40,6 +41,11 @@ export function allSessionsRevokedToken(tenantId?: string | null): string {
 
 /** Mirrors FIN_ROLES in finance-fee-reminders.controller.ts. */
 export const FIN_ROLES = ["admin", "finance", "bursar"];
+
+function hasCanonicalFinanceRole(role: unknown): boolean {
+  const normalized = typeof role === "string" ? normalizeRole(role) : null;
+  return normalized !== null && FIN_ROLES.includes(normalized);
+}
 
 export interface SupabaseErrorLike {
   message?: string;
@@ -174,9 +180,7 @@ export function isSessionRevokedFromRows(
 export function hasFinanceRole(
   callerRoles: Array<{ role?: unknown }> | null | undefined,
 ): boolean {
-  return (callerRoles ?? []).some((row) =>
-    FIN_ROLES.includes(String(row?.role ?? "").toLowerCase())
-  );
+  return (callerRoles ?? []).some((row) => hasCanonicalFinanceRole(row?.role));
 }
 
 export interface ReminderRoleRow {
@@ -194,7 +198,7 @@ export function hasFinanceRoleForOrganization(
     ? organizationId.trim()
     : null;
   return (callerRoles ?? []).some((row) => {
-    if (!FIN_ROLES.includes(String(row?.role ?? "").toLowerCase())) {
+    if (!hasCanonicalFinanceRole(row?.role)) {
       return false;
     }
     if (row.organization_id == null) return true;

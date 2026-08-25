@@ -6,6 +6,8 @@ import { BadRequestException } from '@nestjs/common';
 describe('TVET catalog keyset pagination', () => {
   const prisma = {
     competency_units: { findMany: jest.fn() },
+    staff: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     industry_partners: { findMany: jest.fn() },
     attachment_placements: { findMany: jest.fn() },
     trade_departments: { findMany: jest.fn() },
@@ -14,7 +16,13 @@ describe('TVET catalog keyset pagination', () => {
   const industry = new TvetIndustryService(prisma as never);
   const trades = new TvetTradesService(prisma as never);
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma.staff.findFirst.mockResolvedValue(null);
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+  });
 
   it('makes competency unit row 101 reachable with a deterministic tuple cursor', async () => {
     prisma.competency_units.findMany.mockResolvedValueOnce([

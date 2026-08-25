@@ -13,25 +13,34 @@ part 'update_equipment_status_dto.g.dart';
 /// Properties:
 /// * [status] - New status
 @BuiltValue()
-abstract class UpdateEquipmentStatusDto implements Built<UpdateEquipmentStatusDto, UpdateEquipmentStatusDtoBuilder> {
+abstract class UpdateEquipmentStatusDto
+    implements
+        Built<UpdateEquipmentStatusDto, UpdateEquipmentStatusDtoBuilder> {
   /// New status
   @BuiltValueField(wireName: r'status')
   String get status;
 
   UpdateEquipmentStatusDto._();
 
-  factory UpdateEquipmentStatusDto([void updates(UpdateEquipmentStatusDtoBuilder b)]) = _$UpdateEquipmentStatusDto;
+  factory UpdateEquipmentStatusDto([
+    void updates(UpdateEquipmentStatusDtoBuilder b),
+  ]) = _$UpdateEquipmentStatusDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateEquipmentStatusDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateEquipmentStatusDto> get serializer => _$UpdateEquipmentStatusDtoSerializer();
+  static Serializer<UpdateEquipmentStatusDto> get serializer =>
+      _$UpdateEquipmentStatusDtoSerializer();
 }
 
-class _$UpdateEquipmentStatusDtoSerializer implements PrimitiveSerializer<UpdateEquipmentStatusDto> {
+class _$UpdateEquipmentStatusDtoSerializer
+    implements PrimitiveSerializer<UpdateEquipmentStatusDto> {
   @override
-  final Iterable<Type> types = const [UpdateEquipmentStatusDto, _$UpdateEquipmentStatusDto];
+  final Iterable<Type> types = const [
+    UpdateEquipmentStatusDto,
+    _$UpdateEquipmentStatusDto,
+  ];
 
   @override
   final String wireName = r'UpdateEquipmentStatusDto';
@@ -54,7 +63,11 @@ class _$UpdateEquipmentStatusDtoSerializer implements PrimitiveSerializer<Update
     UpdateEquipmentStatusDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -70,10 +83,12 @@ class _$UpdateEquipmentStatusDtoSerializer implements PrimitiveSerializer<Update
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
           break;
         default:
@@ -104,4 +119,3 @@ class _$UpdateEquipmentStatusDtoSerializer implements PrimitiveSerializer<Update
     return result.build();
   }
 }
-

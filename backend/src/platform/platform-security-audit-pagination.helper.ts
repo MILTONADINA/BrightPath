@@ -1,13 +1,12 @@
 import { Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
-  createdAtCursorArgs,
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
-type AuditCursorRow = Record<string, unknown> & {
+type SecurityAuditCursorRow = Record<string, unknown> & {
   id: string;
   created_at: Date | string | null;
 };
@@ -30,14 +29,14 @@ export async function listSecurityAuditPage(
       ? Prisma.sql`(
           (
             cursor_row.created_at IS NULL
-            AND audit_logs.created_at IS NULL
-            AND audit_logs.id <= cursor_row.id
+            AND sae.created_at IS NULL
+            AND sae.id <= cursor_row.id
           )
           OR (
             cursor_row.created_at IS NOT NULL
             AND (
-              audit_logs.created_at IS NULL
-              OR (audit_logs.created_at, audit_logs.id)
+              sae.created_at IS NULL
+              OR (sae.created_at, sae.id)
                 <= (cursor_row.created_at, cursor_row.id)
             )
           )
@@ -45,14 +44,14 @@ export async function listSecurityAuditPage(
       : Prisma.sql`(
           (
             cursor_row.created_at IS NULL
-            AND audit_logs.created_at IS NULL
-            AND audit_logs.id < cursor_row.id
+            AND sae.created_at IS NULL
+            AND sae.id < cursor_row.id
           )
           OR (
             cursor_row.created_at IS NOT NULL
             AND (
-              audit_logs.created_at IS NULL
-              OR (audit_logs.created_at, audit_logs.id)
+              sae.created_at IS NULL
+              OR (sae.created_at, sae.id)
                 < (cursor_row.created_at, cursor_row.id)
             )
           )
@@ -60,40 +59,33 @@ export async function listSecurityAuditPage(
     const cursorSql = cursor
       ? Prisma.sql`WHERE EXISTS (
           SELECT 1
-          FROM audit_logs AS cursor_row
+          FROM security_audit_events AS cursor_row
           WHERE cursor_row.id = CAST(${cursor.id} AS uuid)
             AND ${boundaryComparison}
         )`
       : Prisma.empty;
     const [rows, totals] = await Promise.all([
-      prisma.$queryRaw<AuditCursorRow[]>(Prisma.sql`
-        SELECT * FROM audit_logs
+      prisma.$queryRaw<SecurityAuditCursorRow[]>(Prisma.sql`
+        SELECT sae.id, sae.tenant_id, sae.user_id, sae.event_type,
+               sae.severity, sae.description, sae.ip_address, sae.user_agent,
+               sae.metadata, sae.resolved, sae.created_at,
+               auth_user.email AS user_email
+        FROM security_audit_events AS sae
+        LEFT JOIN auth.users AS auth_user ON auth_user.id = sae.user_id
         ${cursorSql}
-        ORDER BY created_at DESC NULLS LAST, id DESC
+        ORDER BY sae.created_at DESC NULLS LAST, sae.id DESC
         LIMIT ${take}
       `),
       prisma.$queryRaw<Array<{ total: bigint }>>`
-        SELECT COUNT(*) AS total FROM audit_logs
+        SELECT COUNT(*) AS total FROM security_audit_events
       `,
     ]);
     return toCursorPage(rows, safeLimit, Number(totals[0]?.total ?? 0));
   } catch (error) {
     logger.error(
-      'getSecurityAuditLogs raw query failed, falling back to ORM',
+      'getSecurityAuditLogs canonical security-event query failed',
       (error as Error)?.message || error,
     );
-    const [rows, total] = await Promise.all([
-      prisma.audit_log_entries.findMany({
-        where: {},
-        ...createdAtCursorArgs(cursor),
-        take,
-        orderBy: [
-          { created_at: { sort: 'desc', nulls: 'last' } },
-          { id: 'desc' },
-        ],
-      }),
-      prisma.audit_log_entries.count(),
-    ]);
-    return toCursorPage(rows, safeLimit, total);
+    throw error;
   }
 }

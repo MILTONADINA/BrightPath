@@ -45,9 +45,31 @@ export function QuotaWarningBanner({
     _warningLevel,
     remaining,
     resetDate,
+    availability,
+    error,
+    retry,
   } = warningState;
 
-  if (!shouldShowWarning || !limit) {
+  if (availability === "error") {
+    return (
+      <Alert variant="destructive" className={className}>
+        <WarningIcon sx={{ height: 16, width: 16 }} />
+        <AlertTitle>Quota usage unavailable</AlertTitle>
+        <AlertDescription sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+          <p>
+            {error instanceof Error ? error.message : "We could not verify your current plan usage."}
+          </p>
+          <Box>
+            <Button size="sm" variant="outline" onClick={() => { void retry(); }}>
+              Retry quota check
+            </Button>
+          </Box>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (!shouldShowWarning || !limit || percentUsed === null || currentUsage === null) {
     return null;
   }
 
@@ -58,7 +80,7 @@ export function QuotaWarningBanner({
       return `You've reached your plan's ${displayLabel} limit (${currentUsage}/${limit}${unit}). To continue using this feature, please upgrade your plan or contact us for a custom quote.`;
     }
     if (isAtWarning95) {
-      return `You're very close to your ${displayLabel} limit (${currentUsage}/${limit}${unit}). Only ${remaining}${unit} remaining. Consider upgrading your plan to avoid interruption.`;
+      return `You're very close to your ${displayLabel} limit (${currentUsage}/${limit}${unit}). Only ${remaining ?? 0}${unit} remaining. Consider upgrading your plan to avoid interruption.`;
     }
     return `You're using ${percentUsed.toFixed(0)}% of your ${displayLabel} quota (${currentUsage}/${limit}${unit}). Plan ahead or consider upgrading for more capacity.`;
   };
@@ -142,4 +164,3 @@ export function QuotaWarningBanner({
     </Alert>
   );
 }
-

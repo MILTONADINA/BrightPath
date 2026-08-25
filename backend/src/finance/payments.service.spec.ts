@@ -849,7 +849,7 @@ describe('PaymentsService', () => {
 
       const result = await service.createPaymentPlan(tenantId, {
         studentId: 's1',
-        totalAmount: 10000,
+        totalAmount: '10000.00',
         installmentsCount: 4,
         frequency: 'monthly',
         startDate: '2024-01-15',
@@ -861,7 +861,7 @@ describe('PaymentsService', () => {
         data: expect.objectContaining({
           tenant_id: tenantId,
           student_id: 's1',
-          total_amount: 10000,
+          total_amount: '10000.00',
           installments_count: 4,
           frequency: 'monthly',
           status: 'active',
@@ -880,7 +880,7 @@ describe('PaymentsService', () => {
 
       const result = await service.createPaymentPlan(tenantId, {
         studentId: 's1',
-        totalAmount: 10000,
+        totalAmount: '10000.00',
         installmentsCount: 4,
         frequency: 'monthly',
         startDate: '2024-01-15',
@@ -904,7 +904,7 @@ describe('PaymentsService', () => {
       // The stable student-row lock serializes concurrent natural-key checks;
       // otherwise two simultaneous requests can both miss and double-create.
       expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
-      expect(mockPrisma.$queryRaw.mock.calls[0][0].join(' ')).toContain(
+      expect(mockPrisma.$queryRaw.mock.calls[0][0].strings.join(' ')).toContain(
         'FOR UPDATE',
       );
     });
@@ -917,7 +917,7 @@ describe('PaymentsService', () => {
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
-        totalAmount: 300,
+        totalAmount: '300.00',
         installmentsCount: 3,
         frequency: 'monthly',
         startDate: '2024-01-31',
@@ -970,7 +970,7 @@ describe('PaymentsService', () => {
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
-        totalAmount: 5000,
+        totalAmount: '5000.00',
         installmentsCount: 2,
         frequency: 'weekly',
         startDate: '2024-01-01',
@@ -988,7 +988,7 @@ describe('PaymentsService', () => {
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
-        totalAmount: 12000,
+        totalAmount: '12000.00',
         installmentsCount: 3,
         frequency: 'termly',
         startDate: '2024-01-01',
@@ -1006,7 +1006,7 @@ describe('PaymentsService', () => {
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
-        totalAmount: 9000,
+        totalAmount: '9000.00',
         installmentsCount: 3,
         frequency: 'monthly',
         startDate: '2024-01-01',
@@ -1025,7 +1025,7 @@ describe('PaymentsService', () => {
       await expect(
         service.createPaymentPlan(tenantId, {
           studentId: 'foreign-student',
-          totalAmount: 1000,
+          totalAmount: '1000.00',
           installmentsCount: 2,
           frequency: 'monthly',
           startDate: '2024-01-01',
@@ -1057,7 +1057,7 @@ describe('PaymentsService', () => {
 
       await service.createPaymentPlan(tenantId, {
         studentId: 's1',
-        totalAmount: 100,
+        totalAmount: '100.00',
         installmentsCount: 2,
         frequency: 'one_time' as any,
         startDate: '2024-01-01',
@@ -1303,7 +1303,7 @@ describe('PaymentsService', () => {
             invoice_id: 'inv1',
             frequency: 'termly',
             installmentsCount: 3,
-            totalAmount: 300,
+            totalAmount: '300.00',
             tenant_id: tenantId,
           } as any,
           userId,
@@ -1377,7 +1377,7 @@ describe('PaymentsService', () => {
       try {
         await service.createPaymentPlan(tenantId, {
           studentId: 's1',
-          totalAmount: 1200,
+          totalAmount: '1200.00',
           installmentsCount: 3,
           frequency: 'termly',
           startDate: '2025-01-01',
@@ -1398,7 +1398,7 @@ describe('PaymentsService', () => {
         mockPrisma.payment_installments.create.mockResolvedValue({});
         const result = await service.createPaymentPlan(tenantId, {
           studentId: 's1',
-          totalAmount: 1200,
+          totalAmount: '1200.00',
           installmentsCount: 3,
           frequency: 'termly',
           startDate: '2025-01-01',
@@ -1433,7 +1433,7 @@ describe('PaymentsService', () => {
           {
             studentId: 's1',
             invoiceId: 'inv-1',
-            totalAmount: 3000,
+            totalAmount: '3000.00',
             installmentsCount: 3,
             frequency: 'termly',
             startDate: '2026-01-01',

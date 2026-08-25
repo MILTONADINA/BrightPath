@@ -7,31 +7,19 @@ import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { authorizeBillingCaller } from "./billing-authorization.ts";
 import { classifyInvoiceEmailDelivery } from "./email-delivery-result.ts";
 import {
-  formatInvoiceMoney,
-  formatInvoiceTotal,
-  toInvoiceAmount,
-} from "./invoice-amounts.ts";
-import { formatCalendarDay } from "../_shared/tenant-calendar.ts";
-
-/**
- * Escape HTML metacharacters before interpolating stored, admin-settable values
- * (tenant name, invoice description, billing period) into the invoice HTML. This
- * HTML is emailed to a request-supplied recipient AND rendered for PDF/browser,
- * so an org whose stored name contains markup would otherwise inject arbitrary
- * HTML into another party's inbox (matches sibling generate-receipt-pdf).
- */
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
+  invoiceEmailIdempotencyKey,
+  requireInvoiceEmailOperationId,
+} from "./invoice-email-operation.ts";
+import {
+  generateInvoiceHtml,
+  InvalidInvoiceBreakdownError,
+  type SubscriptionInvoice,
+} from "./invoice-rendering.ts";
 
 interface InvoiceRequest {
   invoiceId: string;
   email?: string;
+  sendOperationId?: string;
 }
 
 serve(async (req: Request) => {
@@ -103,14 +91,24 @@ serve(async (req: Request) => {
       .select(
         `
         *,
-        tenant:tenants(name, settings)
+        tenant:tenants(name, timezone, settings)
       `,
       )
       .eq("id", invoiceId)
       .eq("tenant_id", tenantId)
       .maybeSingle();
 
-    if (invoiceError || !invoice) {
+    if (invoiceError) {
+      console.error("Invoice lookup failed", invoiceError);
+      return new Response(JSON.stringify({ error: "Unable to read invoice" }), {
+        status: 503,
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+      });
+    }
+    if (!invoice) {
       return new Response(JSON.stringify({ error: "Invoice not found" }), {
         status: 404,
         headers: {
@@ -120,13 +118,41 @@ serve(async (req: Request) => {
       });
     }
 
-    // Generate HTML invoice
-    const invoiceHtml = generateInvoiceHtml(invoice);
+    let invoiceHtml: string;
+    try {
+      invoiceHtml = generateInvoiceHtml(invoice as SubscriptionInvoice);
+    } catch (error) {
+      if (!(error instanceof InvalidInvoiceBreakdownError)) throw error;
+      console.error("Invalid invoice breakdown", error.message);
+      return new Response(
+        JSON.stringify({ error: "Invoice billing breakdown is invalid" }),
+        {
+          status: 422,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
 
     // In production, convert to PDF using a service like Puppeteer, PDFKit, etc.
     // For now, we return the HTML which can be printed to PDF
 
     if (email) {
+      let operationId: string;
+      try {
+        operationId = requireInvoiceEmailOperationId(body.sendOperationId);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return new Response(JSON.stringify({ error: message }), {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        });
+      }
       // Send email with invoice
       const invocation = await supabase.functions.invoke("send-email", {
         body: {
@@ -137,8 +163,11 @@ serve(async (req: Request) => {
           html: invoiceHtml,
         },
         headers: {
-          "x-idempotency-key":
-            `subscription-invoice:${tenantId}:${invoiceId}:${email}`,
+          "x-idempotency-key": invoiceEmailIdempotencyKey(
+            tenantId,
+            invoiceId,
+            operationId,
+          ),
         },
       });
       const delivery = classifyInvoiceEmailDelivery(invocation);
@@ -183,111 +212,3 @@ serve(async (req: Request) => {
     );
   }
 });
-
-interface SubscriptionInvoice {
-  id: string;
-  invoice_number?: string;
-  // DECIMAL(10,2) columns arrive from PostgREST as JSON strings, not numbers.
-  amount?: number | string;
-  tax_amount?: number | string;
-  total_amount?: number | string;
-  // 54-country platform: bill in the invoice's OWN ISO-4217 currency, never a
-  // hardcoded "$". Nullable in the schema with a 'USD' column default.
-  currency?: string | null;
-  status?: string;
-  due_date?: string;
-  created_at: string;
-  description?: string;
-  billing_period?: string;
-  tenant?: { name?: string; settings?: Record<string, unknown> } | null;
-}
-
-function generateInvoiceHtml(invoice: SubscriptionInvoice): string {
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <style>
-    body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 40px; }
-    .header { text-align: center; border-bottom: 2px solid #333; padding-bottom: 20px; }
-    .header h1 { margin: 0; color: #2563eb; }
-    .details { display: flex; justify-content: space-between; margin: 30px 0; }
-    .table { width: 100%; border-collapse: collapse; margin: 20px 0; }
-    .table th, .table td { border: 1px solid #ddd; padding: 12px; text-align: left; }
-    .table th { background: #f8f9fa; }
-    .total { text-align: right; font-size: 1.2em; font-weight: bold; margin-top: 20px; }
-    .footer { margin-top: 50px; text-align: center; font-size: 12px; color: #666; }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <h1>INVOICE</h1>
-    <p>BrightPath School Management</p>
-  </div>
-  
-  <div class="details">
-    <div>
-      <strong>Bill To:</strong><br>
-      ${escapeHtml(invoice.tenant?.name || "Customer")}
-    </div>
-    <div style="text-align: right;">
-      <strong>Invoice #:</strong> ${
-    invoice.invoice_number || invoice.id.substring(0, 8)
-  }<br>
-      <strong>Date:</strong> ${
-    new Date(
-      invoice.created_at,
-    ).toLocaleDateString()
-  }<br>
-      <strong>Due Date:</strong> ${
-    invoice.due_date ? formatCalendarDay(invoice.due_date) : "Upon Receipt"
-  }
-    </div>
-  </div>
-  
-  <table class="table">
-    <thead>
-      <tr>
-        <th>Description</th>
-        <th>Period</th>
-        <th style="text-align: right;">Amount</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td>Subscription - ${
-    escapeHtml(invoice.description || "Monthly Plan")
-  }</td>
-        <td>${escapeHtml(invoice.billing_period || "Monthly")}</td>
-        <td style="text-align: right;">${
-    formatInvoiceMoney(invoice.amount, invoice.currency)
-  }</td>
-      </tr>
-    </tbody>
-  </table>
-
-  <div class="total">
-    <p>Subtotal: ${formatInvoiceMoney(invoice.amount, invoice.currency)}</p>
-    ${
-    toInvoiceAmount(invoice.tax_amount) > 0
-      ? `<p>Tax: ${
-        formatInvoiceMoney(invoice.tax_amount, invoice.currency)
-      }</p>`
-      : ""
-  }
-    <p>Total: ${
-    formatInvoiceTotal(invoice.total_amount, invoice.amount, invoice.currency)
-  }</p>
-    <p style="color: ${invoice.status === "paid" ? "green" : "red"}">
-      Status: ${(invoice.status || "pending").toUpperCase()}
-    </p>
-  </div>
-  
-  <div class="footer">
-    <p>Thank you for your business!</p>
-    <p>Questions? Contact support@brightpath.edu</p>
-  </div>
-</body>
-</html>
-  `;
-}

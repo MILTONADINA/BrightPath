@@ -124,6 +124,38 @@ def require_failing_flutter_step(
             )
 
 
+def require_failing_codegen_step(workflow_name: str, workflow: str) -> None:
+    step_name = "Generate code (Drift, Freezed, Riverpod)"
+    step = indented_block(workflow, f"      - name: {step_name}", 6)
+    script = run_script(step)
+    if script.strip() != "dart run build_runner build":
+        failures.append(
+            f"{workflow_name}: {step_name} must run the current build_runner command exactly"
+        )
+        return
+    if "continue-on-error:" in step or masks_failure(script):
+        failures.append(
+            f"{workflow_name}: {step_name} must not mask code-generation failure"
+        )
+        return
+
+    with tempfile.TemporaryDirectory(prefix=f"brightpath-{workflow_name}-codegen-") as temp:
+        fake_bin = Path(temp) / "bin"
+        fake_bin.mkdir()
+        executable(fake_bin / "dart", "#!/bin/sh\nexit 59\n")
+        result = subprocess.run(
+            ["/bin/bash", "-c", script],
+            cwd=root / "apps/flutter",
+            env=os.environ | {"PATH": f"{fake_bin}:{os.environ['PATH']}"},
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            failures.append(
+                f"{workflow_name}: failing {step_name} command returns success"
+            )
+
+
 release = read(".github/workflows/flutter-release.yml")
 if not re.search(
     r">\s*android/app/brightpath-release\.jks(?:\s|$)",
@@ -338,6 +370,7 @@ for workflow_name, workflow_text in (
         failures.append(
             f"{workflow_name}: Flutter toolchain is not bound to apps/flutter/.fvmrc"
         )
+    require_failing_codegen_step(workflow_name, workflow_text)
 
 sdk_generator = read("scripts/mobile-dart-sdk.sh")
 mobile_sdk_lock = root / "packages/dart-sdk/mobile/pubspec.lock"
@@ -405,6 +438,44 @@ if sdk_freshness_script:
         if result.returncode == 0:
             failures.append(
                 "flutter-ci.yml: failing generated-contract check returns success"
+            )
+
+legacy_sdk_freshness = indented_block(
+    flutter_ci, "      - name: Verify complete legacy OpenAPI contract is fresh", 6
+)
+legacy_sdk_script = run_script(legacy_sdk_freshness)
+for required_command in (
+    "node --test packages/dart-sdk/tool/contract_surface.test.mjs",
+    "bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check",
+):
+    if required_command not in legacy_sdk_script:
+        failures.append(
+            f"flutter-ci.yml: complete legacy OpenAPI check must run {required_command}"
+        )
+if (
+    "continue-on-error:" in legacy_sdk_freshness
+    or masks_failure(legacy_sdk_script)
+):
+    failures.append(
+        "flutter-ci.yml: complete legacy OpenAPI freshness check must fail closed"
+    )
+if legacy_sdk_script:
+    with tempfile.TemporaryDirectory(
+        prefix="brightpath-legacy-sdk-guard-"
+    ) as temp:
+        fake_bin = Path(temp) / "bin"
+        fake_bin.mkdir()
+        executable(fake_bin / "node", "#!/bin/sh\nexit 43\n")
+        result = subprocess.run(
+            ["/bin/bash", "-c", legacy_sdk_script],
+            cwd=root,
+            env=os.environ | {"PATH": f"{fake_bin}:{os.environ['PATH']}"},
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            failures.append(
+                "flutter-ci.yml: failing complete legacy contract check returns success"
             )
 
 flutter_tests = indented_block(
@@ -546,6 +617,111 @@ else:
                 "flutter-ci.yml: coverage surface generator reports success "
                 "with no library imported"
             )
+
+# The coverage floor must exclude only generated gen-l10n output, not every
+# hand-written file whose name happens to contain "l10n". It must also keep no
+# stale exemption whose named source has disappeared: an exclusion list is a
+# contract over concrete files, not historical prose.
+coverage_floor_name = "Enforce coverage floor (no-regression guard)"
+coverage_floor = indented_block(
+    flutter_ci, f"      - name: {coverage_floor_name}", 6
+)
+coverage_floor_script = run_script(coverage_floor)
+if not coverage_floor_script:
+    failures.append("flutter-ci.yml: coverage-floor script is missing")
+else:
+    if "continue-on-error:" in coverage_floor or re.search(
+        r"(?:^|\n)\s*[^#\n]+\|\|\s*(?:true|echo)\b", coverage_floor_script
+    ):
+        failures.append("flutter-ci.yml: coverage floor must fail closed")
+
+    with tempfile.TemporaryDirectory(prefix="brightpath-flutter-l10n-floor-") as temp:
+        fixture = Path(temp)
+        (fixture / "coverage").mkdir()
+        # Ordinary code is exactly 90%; generated localization output is
+        # uncovered and must be excluded. The hand-written invoice helper is
+        # also uncovered and MUST lower the denominator/result below 90%.
+        (fixture / "coverage" / "lcov.info").write_text(
+            "SF:lib/ordinary.dart\nLF:10\nLH:9\nend_of_record\n"
+            "SF:lib/l10n/app_localizations_en.dart\nLF:100\nLH:0\nend_of_record\n"
+            "SF:lib/features/payments/invoice_status_l10n.dart\nLF:10\nLH:0\nend_of_record\n"
+        )
+        result = subprocess.run(
+            ["/bin/bash", "-c", coverage_floor_script],
+            cwd=fixture,
+            capture_output=True,
+            text=True,
+        )
+        if result.returncode == 0:
+            failures.append(
+                "flutter-ci.yml: hand-written *_l10n.dart code is excluded from "
+                "the coverage denominator"
+            )
+
+    stale_generated_patterns = [
+        "/l10n/",
+        r"\.config\.dart$",
+        r"\.gr\.dart$",
+        r"\.freezed\.dart$",
+    ]
+    for stale in stale_generated_patterns:
+        if stale in coverage_floor_script:
+            failures.append(
+                f"flutter-ci.yml: stale/overbroad generated exclusion remains: {stale}"
+            )
+
+    # Parse every AWK generated-file alternative and bind it to a concrete
+    # output in the current corpus. Ignored build_runner output is represented
+    # by its checked-in `part '...g.dart'` declaration, so this also works in a
+    # clean checkout before generation runs. A new dead suffix cannot become a
+    # permanent exemption merely by avoiding the historical deny-list above.
+    gen_match = re.search(r"gen\s*=\s*\((.*?)\);", coverage_floor_script, re.DOTALL)
+    if not gen_match:
+        failures.append("flutter-ci.yml: generated-source exclusion list is unreadable")
+    else:
+        patterns = re.findall(
+            r"\$0\s*~\s*/((?:\\.|[^/])*)/",
+            gen_match.group(1),
+        )
+        subjects: set[str] = set()
+        flutter_lib = root / "apps/flutter/lib"
+        for source in flutter_lib.rglob("*.dart"):
+            relative = source.relative_to(flutter_lib).as_posix()
+            subjects.add(f"SF:lib/{relative}")
+            for part in re.findall(
+                r"\bpart\s+['\"]([^'\"]+\.g\.dart)['\"]\s*;",
+                source.read_text(),
+            ):
+                parent = source.parent.relative_to(flutter_lib).as_posix()
+                prefix = "" if parent == "." else f"{parent}/"
+                subjects.add(f"SF:lib/{prefix}{part}")
+        for pattern in patterns:
+            python_pattern = pattern.replace(r"[\/\\]", "/").replace(r"\/", "/")
+            try:
+                resolves = any(re.search(python_pattern, subject) for subject in subjects)
+            except re.error as error:
+                failures.append(
+                    f"flutter-ci.yml: invalid generated exclusion /{pattern}/: {error}"
+                )
+                continue
+            if not resolves:
+                failures.append(
+                    f"flutter-ci.yml: generated exclusion /{pattern}/ resolves to no output"
+                )
+
+    unreach_match = re.search(
+        r"unreach\s*=\s*\(\$0\s*~\s*/\[\\/\\\\\]\(([^)]+)\)",
+        coverage_floor_script,
+    )
+    if not unreach_match:
+        failures.append("flutter-ci.yml: unreachable-source exclusion list is unreadable")
+    else:
+        for name in unreach_match.group(1).split("|"):
+            matches = list((root / "apps/flutter/lib").rglob(f"{name}.dart"))
+            if not matches:
+                failures.append(
+                    f"flutter-ci.yml: unreachable exclusion {name}.dart resolves to no source"
+                )
 
 release_bundle_name = "Build App Bundle (the format Play actually requires)"
 require_failing_flutter_step(

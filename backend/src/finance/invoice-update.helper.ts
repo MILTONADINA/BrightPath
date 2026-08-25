@@ -1,12 +1,11 @@
-import { BadRequestException } from '@nestjs/common';
+import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
-import {
-  assertGenericInvoiceTransition,
-  TERMINAL_CREDIT_STATUSES,
-} from './invoice-status';
+import { assertGenericInvoiceTransition } from './invoice-status';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
 
 /** Extract the target status from a Prisma status update input (string or {set}). */
 function targetStatusOf(
@@ -28,6 +27,7 @@ export async function updateInvoice(
   userId: string,
   id: string,
   data: Prisma.invoicesUncheckedUpdateInput,
+  actorScope?: ActorOrganizationScope,
 ) {
   const user = await prisma.profiles.findUnique({
     where: { id: userId },
@@ -53,7 +53,11 @@ export async function updateInvoice(
   // via this generic PATCH (revenue-hiding / re-dunning) — see
   // assertGenericInvoiceTransition. Also serves the not-found check.
   const current = await prisma.invoices.findFirst({
-    where: { id, tenant_id: user.tenant_id },
+    where: {
+      id,
+      tenant_id: user.tenant_id,
+      ...invoiceOrganizationWhere(actorScope),
+    },
     select: { status: true, amount_paid: true },
   });
   if (!current) {
@@ -65,26 +69,30 @@ export async function updateInvoice(
   assertGenericInvoiceTransition(
     current.status,
     targetStatusOf(data.status),
-    Number(current.amount_paid ?? 0),
+    current.amount_paid,
   );
 
   const updated = await prisma.invoices.updateMany({
     where: {
       id,
       tenant_id: user.tenant_id,
-      status: { notIn: TERMINAL_CREDIT_STATUSES },
+      status: current.status,
+      amount_paid: current.amount_paid,
+      ...invoiceOrganizationWhere(actorScope),
     },
     data,
   });
   if (updated.count === 0) {
-    // The invoice exists (pre-read above) but the terminal-source CAS filtered
-    // it out — it was written off. Terminal transitions use cancel/void/refund.
-    throw new BadRequestException(
-      `Invoice is ${current.status} and cannot be modified`,
+    throw new ConflictException(
+      'Invoice status or collected amount changed concurrently; reload before editing',
     );
   }
   return prisma.invoices.findFirst({
-    where: { id, tenant_id: user.tenant_id },
+    where: {
+      id,
+      tenant_id: user.tenant_id,
+      ...invoiceOrganizationWhere(actorScope),
+    },
     include: { invoiceItems: true },
   });
 }

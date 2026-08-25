@@ -186,6 +186,11 @@ describe('keyless invoice create serialization', () => {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
       },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
       students: { findFirst: jest.fn().mockResolvedValue({ id: STUDENT }) },
       academic_years: { findFirst: jest.fn().mockResolvedValue({ id: YEAR }) },
       terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term-1' }) },
@@ -224,6 +229,26 @@ describe('keyless invoice create serialization', () => {
         const txState: TxState = { releases: [], ownsCreateLock: false };
         const tx = {
           invoices: invoiceApi(txState),
+          academic_years: {
+            findFirst: jest.fn().mockResolvedValue({ id: YEAR }),
+          },
+          terms: {
+            findFirst: jest.fn().mockResolvedValue({ id: 'term-1' }),
+          },
+          fee_structures: {
+            findMany: jest.fn().mockImplementation(({ where }: any) =>
+              Promise.resolve(
+                (where.id?.in ?? []).map((id: string) => ({
+                  id,
+                  academic_year_id: YEAR,
+                  organization_id: null,
+                })),
+              ),
+            ),
+          },
+          $queryRaw: jest
+            .fn()
+            .mockResolvedValue([{ id: STUDENT, organization_id: null }]),
           $executeRaw: jest.fn(async (sql: { values?: unknown[] }) => {
             const key = String(sql.values?.[0] ?? 'invoice-create-lock');
             const held = locks.get(key);

@@ -8,7 +8,10 @@ import { Prisma } from '@prisma/client';
  * conversations are legitimately repeatable, so this only dedupes `direct`).
  */
 export async function existingDirectConv(
-  prisma: Pick<Prisma.TransactionClient, 'conversations'>,
+  prisma: Pick<
+    Prisma.TransactionClient,
+    'conversations' | 'conversation_participants'
+  >,
   memberIds: string[],
   tenantId: string,
 ): Promise<{ id: string; type: string; title: string | null } | null> {
@@ -18,18 +21,38 @@ export async function existingDirectConv(
       tenant_id: tenantId,
       type: 'direct',
       // every participant is one of the pair (no extra members) ...
-      conversation_participants: { every: { user_id: { in: memberIds } } },
+      conversation_participants: {
+        every: { tenant_id: tenantId, user_id: { in: memberIds } },
+      },
       // ... and both of the pair are present.
       AND: memberIds.map((id) => ({
-        conversation_participants: { some: { user_id: id } },
+        conversation_participants: {
+          some: { tenant_id: tenantId, user_id: id },
+        },
       })),
     },
   });
-  return existing
-    ? {
-        id: existing.id,
-        type: existing.type ?? 'direct',
-        title: existing.title,
-      }
-    : null;
+  if (!existing) return null;
+
+  // A prior participant may have left, and the thread may have been archived.
+  // Dedup is useful only if the returned relationship is immediately usable.
+  // This runs under the direct-pair advisory lock, so reactivation and the
+  // caller's create decision are one database-serialized operation.
+  await prisma.conversation_participants.updateMany({
+    where: {
+      tenant_id: tenantId,
+      conversation_id: existing.id,
+      user_id: { in: memberIds },
+    },
+    data: { left_at: null, updated_at: new Date() },
+  });
+  await prisma.conversations.updateMany({
+    where: { id: existing.id, tenant_id: tenantId },
+    data: { is_archived: false, updated_at: new Date() },
+  });
+  return {
+    id: existing.id,
+    type: existing.type ?? 'direct',
+    title: existing.title,
+  };
 }

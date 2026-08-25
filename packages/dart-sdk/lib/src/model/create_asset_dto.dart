@@ -18,15 +18,17 @@ part 'create_asset_dto.g.dart';
 /// * [manufacturer] - Manufacturer
 /// * [model] - Model
 /// * [purchaseDate] - Purchase date
-/// * [purchasePrice] - Purchase price
-/// * [currentValue] - Current value
+/// * [purchasePrice] - Exact decimal purchase price
+/// * [currentValue] - Exact decimal current value
+/// * [supplier] - Supplier
 /// * [location] - Location
 /// * [status] - Status
 /// * [condition] - Condition
 /// * [assetCategoryId] - Asset category ID
 /// * [organizationId] - Organization ID
 @BuiltValue()
-abstract class CreateAssetDto implements Built<CreateAssetDto, CreateAssetDtoBuilder> {
+abstract class CreateAssetDto
+    implements Built<CreateAssetDto, CreateAssetDtoBuilder> {
   /// Asset name
   @BuiltValueField(wireName: r'asset_name')
   String get assetName;
@@ -55,13 +57,17 @@ abstract class CreateAssetDto implements Built<CreateAssetDto, CreateAssetDtoBui
   @BuiltValueField(wireName: r'purchase_date')
   String? get purchaseDate;
 
-  /// Purchase price
+  /// Exact decimal purchase price
   @BuiltValueField(wireName: r'purchase_price')
-  num? get purchasePrice;
+  String? get purchasePrice;
 
-  /// Current value
+  /// Exact decimal current value
   @BuiltValueField(wireName: r'current_value')
-  num? get currentValue;
+  String? get currentValue;
+
+  /// Supplier
+  @BuiltValueField(wireName: r'supplier')
+  String? get supplier;
 
   /// Location
   @BuiltValueField(wireName: r'location')
@@ -85,16 +91,19 @@ abstract class CreateAssetDto implements Built<CreateAssetDto, CreateAssetDtoBui
 
   CreateAssetDto._();
 
-  factory CreateAssetDto([void updates(CreateAssetDtoBuilder b)]) = _$CreateAssetDto;
+  factory CreateAssetDto([void updates(CreateAssetDtoBuilder b)]) =
+      _$CreateAssetDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAssetDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateAssetDto> get serializer => _$CreateAssetDtoSerializer();
+  static Serializer<CreateAssetDto> get serializer =>
+      _$CreateAssetDtoSerializer();
 }
 
-class _$CreateAssetDtoSerializer implements PrimitiveSerializer<CreateAssetDto> {
+class _$CreateAssetDtoSerializer
+    implements PrimitiveSerializer<CreateAssetDto> {
   @override
   final Iterable<Type> types = const [CreateAssetDto, _$CreateAssetDto];
 
@@ -157,14 +166,21 @@ class _$CreateAssetDtoSerializer implements PrimitiveSerializer<CreateAssetDto> 
       yield r'purchase_price';
       yield serializers.serialize(
         object.purchasePrice,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
     if (object.currentValue != null) {
       yield r'current_value';
       yield serializers.serialize(
         object.currentValue,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.supplier != null) {
+      yield r'supplier';
+      yield serializers.serialize(
+        object.supplier,
+        specifiedType: const FullType(String),
       );
     }
     if (object.location != null) {
@@ -210,7 +226,11 @@ class _$CreateAssetDtoSerializer implements PrimitiveSerializer<CreateAssetDto> 
     CreateAssetDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -226,101 +246,138 @@ class _$CreateAssetDtoSerializer implements PrimitiveSerializer<CreateAssetDto> 
       final value = serializedList[i + 1];
       switch (key) {
         case r'asset_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.assetName = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'asset_code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.assetCode = valueDes;
           break;
         case r'serial_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.serialNumber = valueDes;
           break;
         case r'manufacturer':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.manufacturer = valueDes;
           break;
         case r'model':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.model = valueDes;
           break;
         case r'purchase_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.purchaseDate = valueDes;
           break;
         case r'purchase_price':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.purchasePrice = valueDes;
           break;
         case r'current_value':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.currentValue = valueDes;
           break;
+        case r'supplier':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.supplier = valueDes;
+          break;
         case r'location':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.location = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
           break;
         case r'condition':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.condition = valueDes;
           break;
         case r'asset_category_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.assetCategoryId = valueDes;
           break;
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         default:
@@ -351,4 +408,3 @@ class _$CreateAssetDtoSerializer implements PrimitiveSerializer<CreateAssetDto> 
     return result.build();
   }
 }
-

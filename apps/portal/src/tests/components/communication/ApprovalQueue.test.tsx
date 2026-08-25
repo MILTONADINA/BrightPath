@@ -22,15 +22,20 @@ vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.f
 vi.mock('date-fns', () => ({ formatDistanceToNow: () => '2 hours ago' }));
 
 const mockReviewApproval = vi.fn();
+const approvalWire = vi.hoisted(() => ({
+  pendingApprovals: [] as unknown[],
+  isLoading: false,
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
 vi.mock('@/hooks/useCommunicationTemplates', () => ({
   useCommunicationTemplates: () => ({
-    pendingApprovals: [],
+    ...approvalWire,
     reviewApproval: mockReviewApproval,
     isReviewing: false,
     createTemplate: vi.fn(),
     isCreating: false,
     templates: [],
-    isLoading: false,
   }),
 }));
 
@@ -69,6 +74,13 @@ const wrap = (ui: React.ReactElement) =>
   render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
 
 describe('ApprovalQueue', () => {
+  beforeEach(() => {
+    approvalWire.pendingApprovals = [];
+    approvalWire.isLoading = false;
+    approvalWire.error = null;
+    approvalWire.refetch.mockClear();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<ApprovalQueue />);
     expect(container).toBeTruthy();
@@ -79,9 +91,35 @@ describe('ApprovalQueue', () => {
     expect(screen.getByText('No pending approvals')).toBeTruthy();
     expect(screen.getByText('All messages have been reviewed')).toBeTruthy();
   });
+
+  it('states that a dynamic audience is resolved at send time', () => {
+    approvalWire.pendingApprovals = [{
+      id: 'approval-1',
+      created_at: '2026-08-24T12:00:00.000Z',
+      reviewer_role: 'admin',
+      communication: { subject: 'Notice', body: 'Hello' },
+      requested_by_profile: { full_name: 'School Admin' },
+      recipient_count: null,
+    }];
+    wrap(<ApprovalQueue />);
+    expect(screen.getByText('Resolved at send time')).toBeInTheDocument();
+    expect(screen.queryByText('0 recipients')).toBeNull();
+  });
+
+  it('does not present a failed approvals read as all reviewed', () => {
+    approvalWire.error = new Error('approval read failed');
+    wrap(<ApprovalQueue />);
+    expect(screen.queryByText('All messages have been reviewed')).toBeNull();
+  });
 });
 
 describe('ApprovalQueue empty state', () => {
+  beforeEach(() => {
+    approvalWire.pendingApprovals = [];
+    approvalWire.isLoading = false;
+    approvalWire.error = null;
+  });
+
   it('shows access time icon in empty state', () => {
     wrap(<ApprovalQueue />);
     expect(screen.getByTestId('access-time-icon')).toBeTruthy();

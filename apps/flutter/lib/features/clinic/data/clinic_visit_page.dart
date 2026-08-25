@@ -8,6 +8,7 @@ class ClinicVisitPage {
   final int? limit;
   final bool? hasMore;
   final bool hasAuthoritativeMetadata;
+  final String? snapshotVersion;
 
   const ClinicVisitPage({
     required this.data,
@@ -16,6 +17,7 @@ class ClinicVisitPage {
     required this.limit,
     required this.hasMore,
     required this.hasAuthoritativeMetadata,
+    this.snapshotVersion,
   });
 
   bool get canFetchNextPage =>
@@ -48,6 +50,7 @@ class ClinicVisitPage {
     final page = meta?['page'];
     final limit = meta?['limit'];
     final hasMore = meta?['hasMore'];
+    final snapshotVersion = meta?['snapshotVersion'];
     final typedMeta = total is int &&
         page is int &&
         limit is int &&
@@ -67,6 +70,10 @@ class ClinicVisitPage {
       limit: limit is int ? limit : null,
       hasMore: hasMore is bool ? hasMore : null,
       hasAuthoritativeMetadata: typedMeta,
+      snapshotVersion: snapshotVersion is String &&
+              RegExp(r'^[a-f0-9]{64}$').hasMatch(snapshotVersion)
+          ? snapshotVersion
+          : null,
     );
   }
 }

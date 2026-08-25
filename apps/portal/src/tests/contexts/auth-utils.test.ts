@@ -4,26 +4,30 @@
 
 import { describe, it, expect, vi } from 'vitest';
 
-vi.mock('@/lib/rbac-constants', () => ({
-  ROLE_HIERARCHY: {
-    vendor: 1,
-    platform_admin: 5,
-    owner: 10,
-    admin: 15,
-    finance: 20,
-    teacher: 30,
-    hod: 25,
-    student: 50,
-    parent: 45,
-  },
-  PERMISSIONS: {
-    teacher: ['view_students', 'manage_grades', 'view_attendance'],
-    finance: ['manage_fees', 'view_reports'],
-    parent: ['view_grades'],
-    student: ['view_own_grades'],
-    hod: ['manage_department', 'view_students', 'manage_grades'],
-  },
-}));
+vi.mock('@/lib/rbac-constants', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/rbac-constants')>();
+  return {
+    ...actual,
+    ROLE_HIERARCHY: {
+      vendor: 1,
+      platform_admin: 5,
+      owner: 10,
+      admin: 15,
+      finance: 20,
+      teacher: 30,
+      hod: 25,
+      student: 50,
+      parent: 45,
+    },
+    PERMISSIONS: {
+      teacher: ['view_students', 'manage_grades', 'view_attendance'],
+      finance: ['manage_fees', 'view_reports'],
+      parent: ['view_grades'],
+      student: ['view_own_grades'],
+      hod: ['manage_department', 'view_students', 'manage_grades'],
+    },
+  };
+});
 
 vi.mock('@/lib/production-logger', () => ({
   prodConsole: { error: vi.fn(), warn: vi.fn(), log: vi.fn() },
@@ -127,9 +131,9 @@ describe('auth-utils', () => {
       expect(result).toEqual([{ role: 'finance' }]);
     });
 
-    it('normalizes university_bursar to the canonical finance role', () => {
+    it('normalizes university_bursar to the canonical bursar role', () => {
       expect(normalizeRoles([{ role: 'university_bursar' }])).toEqual([
-        { role: 'finance' },
+        { role: 'bursar' },
       ]);
     });
 

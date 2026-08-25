@@ -106,6 +106,13 @@ def main() -> int:
         failures,
     )
     require(
+        'root_floors = {"backend/src": 3000, "apps/portal/src": 2500}'
+        in semgrep_workflow
+        and 'report.get("paths", {}).get("scanned")' in semgrep_workflow,
+        "registry Semgrep must assert a numeric corpus floor for every scanned root",
+        failures,
+    )
+    require(
         "semgrep scan --timeout=30 --timeout-threshold=0" in semgrep_workflow,
         "registry Semgrep must complete slow rules instead of silently timing them out",
         failures,

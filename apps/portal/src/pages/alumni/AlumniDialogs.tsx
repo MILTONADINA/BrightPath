@@ -35,7 +35,6 @@ import { tenantToday } from '@/lib/date/tenant-day';
 import { isExactMoney, isExactMoneyAtLeast } from '@/lib/exact-money';
 
 type DonationType = 'monetary' | 'in_kind' | 'scholarship' | 'infrastructure';
-type EventType = 'reunion' | 'networking' | 'fundraising' | 'mentorship' | 'social' | 'other';
 
 // ISO-4217 codes (3 chars) — backend CreateContributionDto.currency is @MaxLength(3),
 // so a free-text field could overflow and 400 the whole donation POST. Constrain to valid codes.
@@ -167,7 +166,6 @@ export function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean;
     description: '',
     event_date: '',
     location: '',
-    event_type: 'reunion' as EventType,
   });
 
   const createMutation = useCreateAlumniEvent();
@@ -189,20 +187,6 @@ export function CreateAlumniEventDialog({ open, onOpenChange }: { open: boolean;
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Event Title *</Label>
             <Input value={formData.title} onChange={(e) => setFormData({ ...formData, title: e.target.value })} />
-          </Box>
-          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Label>Event Type</Label>
-            <Select value={formData.event_type} onValueChange={(v) => setFormData({ ...formData, event_type: v as EventType })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="reunion">Reunion</SelectItem>
-                <SelectItem value="networking">Networking</SelectItem>
-                <SelectItem value="fundraising">Fundraising</SelectItem>
-                <SelectItem value="mentorship">Mentorship</SelectItem>
-                <SelectItem value="social">Social</SelectItem>
-                <SelectItem value="other">Other</SelectItem>
-              </SelectContent>
-            </Select>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label>Date *</Label>

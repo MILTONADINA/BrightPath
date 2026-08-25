@@ -153,8 +153,8 @@ export const teacherPortalService = {
   /**
    * Get LMS statistics for teacher.
    * Backend derives the teacher from the JWT; no userId segment. The API returns
-   * { assignments, pendingSubmissions, forumPosts, materials } — map it into the
-   * LMSStats shape the dashboard consumes (graded/recentActivity not tracked yet).
+   * { assignments, pendingSubmissions, gradedSubmissions, forumPosts, materials }
+   * — map measured counters into the LMSStats shape the dashboard consumes.
    */
   async getLMSStats(_userId: string, _tenantId: string): Promise<{
     totalAssignments: number;
@@ -167,13 +167,14 @@ export const teacherPortalService = {
     const { data } = await backendApi.get<{
       assignments: number;
       pendingSubmissions: number;
+      gradedSubmissions: number;
       forumPosts: number;
       materials: number;
     }>('/teacher/lms/stats');
     return {
       totalAssignments: data.assignments ?? 0,
       pendingSubmissions: data.pendingSubmissions ?? 0,
-      gradedSubmissions: 0,
+      gradedSubmissions: data.gradedSubmissions ?? 0,
       totalForums: data.forumPosts ?? 0,
       totalMaterials: data.materials ?? 0,
       recentActivity: 0,

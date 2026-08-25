@@ -6,10 +6,16 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
 import { paymentPrecheckUnavailable } from "../_shared/payment-precheck.ts";
 import {
+  decimalMinorUnits,
+  positiveWholeProviderUnits,
+} from "../_shared/exact-money.ts";
+import { hasSubscriptionCollectionRole } from "../_shared/subscription-payment-roles.ts";
+import {
   requireExactSubscriptionReservationWrite,
   reserveSubscriptionCollection as productionReserveSubscriptionCollection,
 } from "../_shared/subscription-collection-reservation.ts";
 import {
+  computeOutstandingBalance,
   reservationRevalidationFailure,
   revalidateReservedOutstanding,
 } from "../initiate-mpesa-payment/outstanding-revalidation.ts";
@@ -19,7 +25,6 @@ import { isAirtelSupportedCurrency } from "./currency-guard.ts";
 
 interface AirtelRequest {
   phone_number: string;
-  amount: number;
   invoice_id: string;
   reference?: string;
 }
@@ -147,10 +152,7 @@ export const handleInitiateAirtelPayment = async (
         corsHeaders(req.headers.get("origin")),
       );
     }
-    const FIN_ROLES = ["owner", "admin", "finance", "bursar", "platform_admin"];
-    const hasFinanceRole = (callerRoles ?? []).some((r) =>
-      FIN_ROLES.includes(String(r?.role ?? "").toLowerCase())
-    );
+    const hasFinanceRole = hasSubscriptionCollectionRole(callerRoles);
     if (!hasFinanceRole) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
@@ -252,13 +254,22 @@ export const handleInitiateAirtelPayment = async (
         },
       );
     }
-    const alreadyPaid = (priorPaid ?? []).reduce(
-      (sum: number, r: { amount: number | string }) => sum + Number(r.amount),
-      0,
+    const outstandingAmount = computeOutstandingBalance(
+      invoice.total_amount,
+      priorPaid,
     );
-    const amount =
-      Math.round((Number(invoice.total_amount) - alreadyPaid) * 100) / 100;
-    if (amount <= 0) {
+    if (outstandingAmount === null) {
+      return paymentPrecheckUnavailable(
+        corsHeaders(req.headers.get("origin")),
+      );
+    }
+    const outstandingMinor = decimalMinorUnits(outstandingAmount);
+    if (outstandingMinor === null) {
+      return paymentPrecheckUnavailable(
+        corsHeaders(req.headers.get("origin")),
+      );
+    }
+    if (outstandingMinor <= 0n) {
       return new Response(
         JSON.stringify({
           error: "Invoice is already fully paid",
@@ -307,8 +318,9 @@ export const handleInitiateAirtelPayment = async (
     // wrong figure settled the invoice. Reject a fractional balance until an
     // explicit rounding adjustment exists; never settle a different amount than
     // the row stores. Mirrors initiate-mpesa-payment/whole-kes.ts.
+    const providerAmount = positiveWholeProviderUnits(outstandingAmount);
     const wholeUnitRejection = wholeUnitAmountRejection(
-      amount,
+      providerAmount,
       "KES",
       "Airtel Money",
     );
@@ -369,7 +381,7 @@ export const handleInitiateAirtelPayment = async (
       lockStore: createSupabaseIdentifierLockStore(supabase),
       tenantId: userTenantId,
       invoiceId: invoice_id,
-      amount: amount,
+      amount: outstandingAmount,
       currency: "KES",
       paymentMethod: "airtel_money",
       paymentReference: transactionId,
@@ -438,7 +450,7 @@ export const handleInitiateAirtelPayment = async (
     // The completed-payments filter MUST mirror the pre-read above so the two
     // sums are comparable.
     const revalidation = await revalidateReservedOutstanding({
-      expectedOutstanding: amount,
+      expectedOutstanding: outstandingAmount,
       isSupportedCurrency: isAirtelSupportedCurrency,
       readInvoice: () =>
         supabase
@@ -531,7 +543,7 @@ export const handleInitiateAirtelPayment = async (
             msisdn: formattedPhone,
           },
           transaction: {
-            amount: amount,
+            amount: providerAmount,
             country: "KE",
             currency: "KES",
             id: transactionId,

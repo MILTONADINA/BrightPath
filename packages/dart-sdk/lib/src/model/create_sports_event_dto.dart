@@ -18,7 +18,8 @@ part 'create_sports_event_dto.g.dart';
 /// * [eventDate] - Event date
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class CreateSportsEventDto implements Built<CreateSportsEventDto, CreateSportsEventDtoBuilder> {
+abstract class CreateSportsEventDto
+    implements Built<CreateSportsEventDto, CreateSportsEventDtoBuilder> {
   /// Event name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -45,18 +46,24 @@ abstract class CreateSportsEventDto implements Built<CreateSportsEventDto, Creat
 
   CreateSportsEventDto._();
 
-  factory CreateSportsEventDto([void updates(CreateSportsEventDtoBuilder b)]) = _$CreateSportsEventDto;
+  factory CreateSportsEventDto([void updates(CreateSportsEventDtoBuilder b)]) =
+      _$CreateSportsEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateSportsEventDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateSportsEventDto> get serializer => _$CreateSportsEventDtoSerializer();
+  static Serializer<CreateSportsEventDto> get serializer =>
+      _$CreateSportsEventDtoSerializer();
 }
 
-class _$CreateSportsEventDtoSerializer implements PrimitiveSerializer<CreateSportsEventDto> {
+class _$CreateSportsEventDtoSerializer
+    implements PrimitiveSerializer<CreateSportsEventDto> {
   @override
-  final Iterable<Type> types = const [CreateSportsEventDto, _$CreateSportsEventDto];
+  final Iterable<Type> types = const [
+    CreateSportsEventDto,
+    _$CreateSportsEventDto,
+  ];
 
   @override
   final String wireName = r'CreateSportsEventDto';
@@ -110,7 +117,11 @@ class _$CreateSportsEventDtoSerializer implements PrimitiveSerializer<CreateSpor
     CreateSportsEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -126,45 +137,57 @@ class _$CreateSportsEventDtoSerializer implements PrimitiveSerializer<CreateSpor
       final value = serializedList[i + 1];
       switch (key) {
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'sport':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.sport = valueDes;
           break;
         case r'opponent':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.opponent = valueDes;
           break;
         case r'location':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.location = valueDes;
           break;
         case r'event_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.eventDate = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -195,4 +218,3 @@ class _$CreateSportsEventDtoSerializer implements PrimitiveSerializer<CreateSpor
     return result.build();
   }
 }
-

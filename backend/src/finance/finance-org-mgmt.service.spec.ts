@@ -9,6 +9,7 @@ import { PrismaService } from '../prisma/prisma.service';
 
 const U = 'user-1';
 const T = 'tenant-1';
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
 
 describe('FinanceOrgMgmtService', () => {
   let service: FinanceOrgMgmtService;
@@ -52,7 +53,7 @@ describe('FinanceOrgMgmtService', () => {
       phone: '0700',
       principal_name: 'Jane',
     });
-    expect(await service.getBillingContact(U, 'o-1')).toEqual({
+    expect(await service.getBillingContact(U, 'o-1', TENANT_WIDE)).toEqual({
       name: 'Jane',
       email: 'b@x.com',
       phone: '0700',
@@ -70,28 +71,34 @@ describe('FinanceOrgMgmtService', () => {
       phone: null,
       principal_name: null,
     });
-    expect(await service.getBillingContact(U, 'o-1')).toEqual({
+    expect(await service.getBillingContact(U, 'o-1', TENANT_WIDE)).toEqual({
       name: 'Org',
       email: '',
       phone: undefined,
     });
     prisma.organizations.findFirst.mockResolvedValueOnce(null);
-    expect(await service.getBillingContact(U, 'o-x')).toBeNull();
+    expect(await service.getBillingContact(U, 'o-x', TENANT_WIDE)).toBeNull();
   });
 
   it('setBillingContact persists + 404s when not in tenant', async () => {
-    await service.setBillingContact(U, 'o-1', {
-      name: 'Jane',
-      email: 'b@x.com',
-      phone: '0700',
-    });
+    await service.setBillingContact(
+      U,
+      'o-1',
+      { name: 'Jane', email: 'b@x.com', phone: '0700' },
+      TENANT_WIDE,
+    );
     expect(prisma.organizations.updateMany.mock.calls[0][0]).toMatchObject({
       where: { id: 'o-1', tenant_id: T },
       data: { principal_name: 'Jane', email: 'b@x.com', phone: '0700' },
     });
     prisma.organizations.updateMany.mockResolvedValueOnce({ count: 0 });
     await expect(
-      service.setBillingContact(U, 'o-x', { name: 'a', email: 'a@x.com' }),
+      service.setBillingContact(
+        U,
+        'o-x',
+        { name: 'a', email: 'a@x.com' },
+        TENANT_WIDE,
+      ),
     ).rejects.toThrow(NotFoundException);
   });
 
@@ -206,9 +213,47 @@ describe('FinanceOrgMgmtService', () => {
 
   it('billing-contact guards without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
-    expect(await service.getBillingContact(U, 'o-1')).toBeNull();
+    expect(await service.getBillingContact(U, 'o-1', TENANT_WIDE)).toBeNull();
     await expect(
-      service.setBillingContact(U, 'o-1', { name: 'a', email: 'a@x.com' }),
+      service.setBillingContact(
+        U,
+        'o-1',
+        { name: 'a', email: 'a@x.com' },
+        TENANT_WIDE,
+      ),
     ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('denies cross-school billing-contact reads and writes before DB access', async () => {
+    const schoolA = { tenantWide: false, organizationIds: ['school-a'] };
+
+    await expect(
+      service.getBillingContact(U, 'school-b', schoolA),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(
+      service.setBillingContact(
+        U,
+        'school-b',
+        { name: 'B', email: 'b@example.test' },
+        schoolA,
+      ),
+    ).rejects.toThrow(ForbiddenException);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(prisma.organizations.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('preserves same-school billing-contact access', async () => {
+    prisma.organizations.findFirst.mockResolvedValue({
+      name: 'School A',
+      email: 'a@example.test',
+      phone: null,
+      principal_name: null,
+    });
+    await expect(
+      service.getBillingContact(U, 'school-a', {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      }),
+    ).resolves.toMatchObject({ name: 'School A', email: 'a@example.test' });
   });
 });

@@ -7,6 +7,7 @@
 
 import { backendApi } from './backendApi';
 import { toExactMoneyString } from '@/lib/exact-money';
+import { fetchAllTransportRouteRows } from './transport-route-pages';
 
 export interface TransportRoute {
   id: string;
@@ -107,10 +108,7 @@ export async function createTransportRoute(
 export async function fetchTransportRoutes(
   organizationId?: string
 ): Promise<TransportRoute[]> {
-  const { data } = await backendApi.get<TransportRoute[]>('/transport/routes', {
-    params: organizationId ? { organizationId } : undefined,
-  });
-  return data;
+  return fetchAllTransportRouteRows<TransportRoute>({ organizationId });
 }
 
 /**

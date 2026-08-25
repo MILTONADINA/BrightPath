@@ -1,0 +1,104 @@
+import {
+  Body,
+  Controller,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
+import {
+  ATTACHMENT_APPROVAL_ROLES,
+  ATTACHMENT_GRADING_ROLES,
+  ATTACHMENT_MANAGE_ROLES,
+} from './tvet-attachment-access';
+import { CompleteAttachmentDto, GradeAttachmentDto } from './dto/tvet.dto';
+import {
+  tvetOrganizationCaller,
+  TvetOrganizationRequest,
+} from './tvet-organization-scope.helper';
+import { TvetService } from './tvet.service';
+
+const caller = (req: Request) =>
+  tvetOrganizationCaller(req as Request & TvetOrganizationRequest);
+
+/** State-machine transitions split from attachment CRUD for route clarity. */
+@ApiTags('TVET')
+@ApiBearerAuth('supabase-jwt')
+@Controller('tvet')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class TvetAttachmentTransitionsController {
+  constructor(private readonly tvetService: TvetService) {}
+
+  @Post('attachments/:id/approve')
+  @Roles(...ATTACHMENT_APPROVAL_ROLES)
+  @ApiOperation({ summary: 'Approve an attachment placement' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  approveAttachment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: Request,
+  ) {
+    return this.tvetService.approveAttachment(
+      id,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+      caller(req),
+    );
+  }
+
+  @Post('attachments/:id/start')
+  @Roles(...ATTACHMENT_MANAGE_ROLES)
+  @ApiOperation({ summary: 'Mark an attachment as started' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  startAttachment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+    return this.tvetService.startAttachment(
+      id,
+      req.user?.tenant_id ?? '',
+      caller(req),
+    );
+  }
+
+  @Post('attachments/:id/complete')
+  @Roles(...ATTACHMENT_APPROVAL_ROLES)
+  @ApiOperation({ summary: 'Complete an attachment with evaluation score' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  completeAttachment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CompleteAttachmentDto,
+    @Req() req: Request,
+  ) {
+    return this.tvetService.completeAttachment(
+      id,
+      req.user?.tenant_id ?? '',
+      dto.evaluationScore,
+      caller(req),
+    );
+  }
+
+  @Post('attachments/:id/grade')
+  @Roles(...ATTACHMENT_GRADING_ROLES)
+  @ApiOperation({ summary: 'Grade an attachment with both score components' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  gradeAttachment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: GradeAttachmentDto,
+    @Req() req: Request,
+  ) {
+    return this.tvetService.gradeAttachment(
+      id,
+      req.user?.tenant_id ?? '',
+      dto,
+      caller(req),
+    );
+  }
+}

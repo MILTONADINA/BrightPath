@@ -85,7 +85,10 @@ const wrap = (ui: React.ReactElement) => {
 describe('InventoryManagement', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(fetchInventoryItems).mockResolvedValue([]);
+    vi.mocked(fetchInventoryItems).mockResolvedValue({
+      data: [],
+      meta: { page: 1, limit: 50, total: 0, hasMore: false },
+    });
   });
 
   it('renders without crashing', () => {
@@ -102,6 +105,39 @@ describe('InventoryManagement', () => {
     await waitFor(() => expect(fetchInventoryItems).toHaveBeenCalledTimes(2));
   });
 
+  it('uses completeness metadata to reach an older low-stock row on page two', async () => {
+    vi.mocked(fetchInventoryItems)
+      .mockResolvedValueOnce({
+        data: [],
+        meta: { page: 1, limit: 50, total: 51, hasMore: true },
+      })
+      .mockResolvedValueOnce({
+        data: [
+          {
+            id: 'older-low-stock',
+            tenant_id: 't1',
+            item_name: 'Older projector',
+            quantity: 0,
+            reorder_level: 1,
+            created_at: '2025-01-01T00:00:00Z',
+            updated_at: '2025-01-01T00:00:00Z',
+          },
+        ],
+        meta: { page: 2, limit: 50, total: 51, hasMore: false },
+      });
+
+    wrap(<InventoryManagement />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Go to page 2' }));
+
+    expect(await screen.findByText('Older projector')).toBeInTheDocument();
+    expect(screen.getByText('Low Stock')).toBeInTheDocument();
+    expect(fetchInventoryItems).toHaveBeenLastCalledWith({
+      page: 2,
+      limit: 50,
+      search: '',
+    });
+  });
+
   // INV-MONEY-002: CreateInventoryItemDto.unit_price is a @db.Decimal column
   // guarded by @IsExactMoney — POST /assets/inventory rejects a JSON number
   // outright, so the typed text must reach the request body as a string.
@@ -112,7 +148,10 @@ describe('InventoryManagement', () => {
         Input: (props: any) => <input {...props} />,
       }));
       const api = await import('@/lib/api/inventory');
-      vi.mocked(api.fetchInventoryItems).mockResolvedValue([]);
+      vi.mocked(api.fetchInventoryItems).mockResolvedValue({
+        data: [],
+        meta: { page: 1, limit: 50, total: 0, hasMore: false },
+      });
       const Page = (await import('@/pages/inventory/InventoryManagement')).default;
       const view = wrap(<Page />);
       // The dialog form only mounts once the inventory read settles.

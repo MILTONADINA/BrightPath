@@ -66,7 +66,14 @@ describe('FinancialController', () => {
     expect(controller).toBeDefined();
   });
 
-  const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+  const SCHOOL_SCOPE = {
+    tenantWide: false,
+    organizationIds: ['school-1'],
+  };
+  const req: any = {
+    user: { sub: 'u1', tenant_id: 't1' },
+    organizationScope: SCHOOL_SCOPE,
+  };
 
   describe('createFeeStructure', () => {
     it('should delegate to service', async () => {
@@ -81,6 +88,7 @@ describe('FinancialController', () => {
       expect(mockFinancialService.createFeeStructure).toHaveBeenCalledWith(
         't1',
         expect.any(Object),
+        SCHOOL_SCOPE,
       );
       expect(result).toEqual({ id: 'fs1' });
     });
@@ -100,6 +108,7 @@ describe('FinancialController', () => {
       // R42-01: scoped by the JWT tenant_id, not the user sub.
       expect(mockFinancialService.findAllFeeStructures).toHaveBeenCalledWith(
         't1',
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -264,7 +273,10 @@ describe('FinancialController', () => {
     it('forwards the CALLER tenant, never one from the request body', () => {
       mockFinancialService.updateFeeStructure = jest.fn().mockResolvedValue({});
       controller.updateFeeStructure(
-        { user: { sub: 'u1', tenant_id: 't1' } } as any,
+        {
+          user: { sub: 'u1', tenant_id: 't1' },
+          organizationScope: SCHOOL_SCOPE,
+        } as any,
         'fs1',
         { tenant_id: 'other-tenant', name: 'Term 2' } as any,
       );
@@ -274,6 +286,7 @@ describe('FinancialController', () => {
         't1',
         'fs1',
         expect.objectContaining({ name: 'Term 2' }),
+        SCHOOL_SCOPE,
       );
     });
 
@@ -288,6 +301,7 @@ describe('FinancialController', () => {
         '',
         'fs1',
         expect.anything(),
+        undefined,
       );
     });
   });
@@ -295,12 +309,16 @@ describe('FinancialController', () => {
     it('forwards the caller tenant and the path id', () => {
       mockFinancialService.deleteFeeStructure = jest.fn().mockResolvedValue({});
       controller.deleteFeeStructure(
-        { user: { sub: 'u1', tenant_id: 't1' } } as any,
+        {
+          user: { sub: 'u1', tenant_id: 't1' },
+          organizationScope: SCHOOL_SCOPE,
+        } as any,
         'fs1',
       );
       expect(mockFinancialService.deleteFeeStructure).toHaveBeenCalledWith(
         't1',
         'fs1',
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -308,7 +326,11 @@ describe('FinancialController', () => {
     it('clamps a PARENT caller to their own children (R55-01)', () => {
       mockFinancialService.getReceipt = jest.fn().mockResolvedValue({});
       controller.getReceipt(
-        { user: { sub: 'u1', tenant_id: 't1' }, userRoles: ['parent'] } as any,
+        {
+          user: { sub: 'u1', tenant_id: 't1' },
+          userRoles: ['parent'],
+          organizationScope: SCHOOL_SCOPE,
+        } as any,
         'p1',
       );
       // :id is a PAYMENT id, so without the parent scope any parent could read
@@ -317,19 +339,25 @@ describe('FinancialController', () => {
         't1',
         'p1',
         'u1',
+        SCHOOL_SCOPE,
       );
     });
 
     it('staff caller passes undefined parent scope (sees all)', () => {
       mockFinancialService.getReceipt = jest.fn().mockResolvedValue({});
       controller.getReceipt(
-        { user: { sub: 'u1', tenant_id: 't1' }, userRoles: ['bursar'] } as any,
+        {
+          user: { sub: 'u1', tenant_id: 't1' },
+          userRoles: ['bursar'],
+          organizationScope: SCHOOL_SCOPE,
+        } as any,
         'p1',
       );
       expect(mockFinancialService.getReceipt).toHaveBeenCalledWith(
         't1',
         'p1',
         undefined,
+        SCHOOL_SCOPE,
       );
     });
 
@@ -346,6 +374,7 @@ describe('FinancialController', () => {
         't1',
         'p1',
         'parent-1',
+        undefined,
       );
     });
   });
@@ -404,6 +433,7 @@ describe('FinancialController', () => {
         't1',
         'u1',
         expect.any(Object),
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -418,6 +448,7 @@ describe('FinancialController', () => {
       expect(mockFinancialService.findAllPayments).toHaveBeenCalledWith(
         't1',
         {},
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -431,7 +462,10 @@ describe('FinancialController', () => {
         .fn()
         .mockResolvedValue({ total: 1000 });
       await controller.getFeeStats(req);
-      expect(mockFinancialService.getFeeStats).toHaveBeenCalledWith('t1');
+      expect(mockFinancialService.getFeeStats).toHaveBeenCalledWith(
+        't1',
+        SCHOOL_SCOPE,
+      );
     });
   });
 

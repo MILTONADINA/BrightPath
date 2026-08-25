@@ -14,7 +14,8 @@ part 'approve_grade_dto.g.dart';
 /// * [approved] - Whether to approve or reject
 /// * [notes] - Reviewer notes
 @BuiltValue()
-abstract class ApproveGradeDto implements Built<ApproveGradeDto, ApproveGradeDtoBuilder> {
+abstract class ApproveGradeDto
+    implements Built<ApproveGradeDto, ApproveGradeDtoBuilder> {
   /// Whether to approve or reject
   @BuiltValueField(wireName: r'approved')
   bool get approved;
@@ -25,16 +26,19 @@ abstract class ApproveGradeDto implements Built<ApproveGradeDto, ApproveGradeDto
 
   ApproveGradeDto._();
 
-  factory ApproveGradeDto([void updates(ApproveGradeDtoBuilder b)]) = _$ApproveGradeDto;
+  factory ApproveGradeDto([void updates(ApproveGradeDtoBuilder b)]) =
+      _$ApproveGradeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ApproveGradeDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<ApproveGradeDto> get serializer => _$ApproveGradeDtoSerializer();
+  static Serializer<ApproveGradeDto> get serializer =>
+      _$ApproveGradeDtoSerializer();
 }
 
-class _$ApproveGradeDtoSerializer implements PrimitiveSerializer<ApproveGradeDto> {
+class _$ApproveGradeDtoSerializer
+    implements PrimitiveSerializer<ApproveGradeDto> {
   @override
   final Iterable<Type> types = const [ApproveGradeDto, _$ApproveGradeDto];
 
@@ -66,7 +70,11 @@ class _$ApproveGradeDtoSerializer implements PrimitiveSerializer<ApproveGradeDto
     ApproveGradeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -82,17 +90,21 @@ class _$ApproveGradeDtoSerializer implements PrimitiveSerializer<ApproveGradeDto
       final value = serializedList[i + 1];
       switch (key) {
         case r'approved':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.approved = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -123,4 +135,3 @@ class _$ApproveGradeDtoSerializer implements PrimitiveSerializer<ApproveGradeDto
     return result.build();
   }
 }
-

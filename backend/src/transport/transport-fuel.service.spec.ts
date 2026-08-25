@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { TransportFuelService } from './transport-fuel.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -9,7 +9,8 @@ describe('TransportFuelService', () => {
 
   const prisma = {
     profiles: { findUnique: jest.fn() },
-    transport_vehicles: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
+    transport_vehicles: { findFirst: jest.fn(), findMany: jest.fn() },
     fuel_logs: {
       findMany: jest.fn(),
       create: jest.fn(),
@@ -24,6 +25,14 @@ describe('TransportFuelService', () => {
       ],
     }).compile();
     service = module.get(TransportFuelService);
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'org-1' },
+    ]);
+    prisma.transport_vehicles.findMany.mockResolvedValue([{ id: 'v1' }]);
+    prisma.transport_vehicles.findFirst.mockResolvedValue({
+      id: 'v1',
+      organization_id: 'org-1',
+    });
   });
 
   afterEach(() => jest.clearAllMocks());
@@ -65,7 +74,10 @@ describe('TransportFuelService', () => {
       prisma.fuel_logs.findMany.mockResolvedValue([row()]);
       const res = await service.list('u1', 9999);
       const arg = prisma.fuel_logs.findMany.mock.calls[0][0];
-      expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
+      expect(arg.where).toEqual({
+        tenant_id: 'tenant-1',
+        vehicle_id: { in: ['v1'] },
+      });
       expect(arg.take).toBe(200);
       expect(typeof res[0].liters).toBe('number');
       expect(res[0].liters).toBe(45.5);
@@ -96,7 +108,7 @@ describe('TransportFuelService', () => {
           liters: 1,
           cost: 2,
         }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+      ).rejects.toBeInstanceOf(NotFoundException);
       expect(prisma.fuel_logs.create).not.toHaveBeenCalled();
     });
 

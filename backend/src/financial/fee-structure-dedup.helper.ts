@@ -18,9 +18,13 @@ export async function findExistingFeeStructure(
   prisma: Pick<Prisma.TransactionClient, 'fee_structures'>,
   tenantId: string,
   data: Record<string, unknown>,
+  organizationId?: string | null,
 ): Promise<{ id: string } | null> {
   const where: Prisma.fee_structuresWhereInput = {
     tenant_id: tenantId,
+    ...(organizationId !== undefined
+      ? { organization_id: organizationId }
+      : {}),
     academic_year_id: data.academic_year_id as string,
     name: data.name as string,
     category: data.category as string,
@@ -39,9 +43,13 @@ export async function findExistingFeeStructure(
 export function buildFeeStructureCreateData(
   tenantId: string,
   data: Record<string, unknown>,
+  organizationId?: string | null,
 ): Prisma.fee_structuresUncheckedCreateInput {
   return {
     tenant_id: tenantId,
+    ...(organizationId !== undefined
+      ? { organization_id: organizationId }
+      : {}),
     academic_year_id: data.academic_year_id as string,
     name: data.name as string,
     category: data.category as string,

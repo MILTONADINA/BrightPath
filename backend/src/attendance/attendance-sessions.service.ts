@@ -9,6 +9,11 @@ import {
   AttendanceWeeklySummary,
   computeWeeklySummary,
 } from './attendance-weekly-summary.helper';
+import { attendanceRecordReadWhere } from './attendance-read-scope.helper';
+import {
+  getAttendanceSession,
+  listAttendanceSessions,
+} from './attendance-session-read.helper';
 /**
  * Portal read/write view over attendance_records (one row per class+date, with
  * per-student attendance_entries as a status array; there is no separate
@@ -55,30 +60,24 @@ export class AttendanceSessionsService {
   async listSessions(
     userId: string,
     limit = 20,
+    roles: string[] = [],
   ): Promise<AttendanceSessionView[]> {
     const tenantId = await this.resolveTenant(userId);
-    const take = Math.min(Math.max(limit, 1), 100);
-    const records = await this.prisma.attendance_records.findMany({
-      where: { tenant_id: tenantId },
-      take,
-      orderBy: { date: 'desc' },
-      include: {
-        classes: { select: { id: true, name: true } },
-        attendance_entries: { select: { status: true } },
-      },
-    });
+    return listAttendanceSessions(this.prisma, tenantId, userId, limit, roles);
+  }
 
-    const markerNames = await this.loadMarkerNames(
+  async getSession(
+    userId: string,
+    sessionId: string,
+    roles: string[] = [],
+  ): Promise<AttendanceSessionView> {
+    const tenantId = await this.resolveTenant(userId);
+    return getAttendanceSession(
+      this.prisma,
       tenantId,
-      Array.from(new Set(records.map((r) => r.marked_by))),
-    );
-
-    return records.map((r) =>
-      mapAttendanceSessionView(
-        r,
-        r.classes ? { id: r.classes.id, name: r.classes.name } : null,
-        markerNames.get(r.marked_by) ?? null,
-      ),
+      userId,
+      sessionId,
+      roles,
     );
   }
 
@@ -176,7 +175,15 @@ export class AttendanceSessionsService {
    * service keeps room under the 200-line service cap for the tenant-day guard
    * createSession now runs; behaviour is byte-for-byte the same.
    */
-  async weeklySummary(userId: string): Promise<AttendanceWeeklySummary> {
-    return computeWeeklySummary(this.prisma, await this.resolveTenant(userId));
+  async weeklySummary(
+    userId: string,
+    roles: string[] = [],
+  ): Promise<AttendanceWeeklySummary> {
+    const tenantId = await this.resolveTenant(userId);
+    return computeWeeklySummary(
+      this.prisma,
+      tenantId,
+      await attendanceRecordReadWhere(this.prisma, tenantId, userId, roles),
+    );
   }
 }

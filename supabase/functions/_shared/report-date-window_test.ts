@@ -71,11 +71,11 @@ Deno.test("get-attendance-report bounds its window before reading rows", async (
     new URL("../get-attendance-report/index.ts", import.meta.url),
   );
   const validation = src.indexOf("parseReportDateWindow(");
-  const read = src.indexOf("fetchAllPaginatedRows(");
+  const read = src.indexOf("fetchAllStableKeysetRows(");
   assert(validation >= 0, "the window must be validated, not merely present");
   assert(
     read > validation,
-    "the window must be bounded BEFORE the exhaustive read runs",
+    "the window must be bounded BEFORE the stable exhaustive read runs",
   );
   assert(
     !/const\s+startDate\s*=\s*body\./.test(src) &&

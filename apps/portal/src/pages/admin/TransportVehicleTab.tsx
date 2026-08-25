@@ -25,6 +25,7 @@ interface RouteFormDialogProps {
   onSubmit: () => void;
   onCancel: () => void;
   isSubmitting: boolean;
+  currency?: string;
 }
 
 export function RouteFormDialog({
@@ -36,6 +37,7 @@ export function RouteFormDialog({
   onSubmit,
   onCancel,
   isSubmitting,
+  currency,
 }: RouteFormDialogProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -128,7 +130,7 @@ export function RouteFormDialog({
             </Box>
           </Box>
           <Box sx={{ display: 'grid', gap: 1 }}>
-            <Label htmlFor="fee">Monthly Fee (KES)</Label>
+            <Label htmlFor="fee">Monthly Fee ({currency ?? "currency unavailable"})</Label>
             {/* INV-MONEY-002: keep the typed TEXT. `parseInt(...) || 0` both
                 truncated every cent an admin entered and sent a JSON number,
                 which CreateRouteDto/@IsExactMoney now rejects with a 400. */}

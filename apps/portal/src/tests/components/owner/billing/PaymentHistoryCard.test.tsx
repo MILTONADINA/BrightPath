@@ -46,7 +46,7 @@ const mockPayments: Array<Payment & { currency: string }> = [
   {
     id: 'pay1',
     invoice_id: 'inv1',
-    amount: 10000,
+    amount: '10000.00',
     currency: 'GHS',
     payment_method: 'mpesa',
     reference: 'REF-001',
@@ -63,7 +63,7 @@ const mockPayments: Array<Payment & { currency: string }> = [
   {
     id: 'pay2',
     invoice_id: 'inv2',
-    amount: 5000,
+    amount: '5000.00',
     currency: 'GHS',
     payment_method: 'bank_transfer',
     reference: 'REF-002',
@@ -136,5 +136,22 @@ describe('PaymentHistoryCard', () => {
     const { getByText } = wrap(<PaymentHistoryCard payments={mockPayments} />);
     expect(getByText('TXN-123')).toBeTruthy();
     expect(getByText('-')).toBeTruthy();
+  });
+
+  it('renders the canonical subscription-payment fields without a lossy cast', () => {
+    const { getAllByText, getByText } = wrap(<PaymentHistoryCard payments={[{
+      id: 'subscription-payment-1',
+      amount: '25.00',
+      currency: 'USD',
+      method: 'card',
+      status: 'completed',
+      transaction_id: 'SUB-TXN-1',
+      processed_at: '2024-03-05T12:00:00Z',
+      created_at: '2024-03-04T12:00:00Z',
+    }]} />);
+
+    expect(getAllByText('SUB-TXN-1')).toHaveLength(2);
+    expect(getByText('Card')).toBeTruthy();
+    expect(getByText('Mar 05, 2024')).toBeTruthy();
   });
 });

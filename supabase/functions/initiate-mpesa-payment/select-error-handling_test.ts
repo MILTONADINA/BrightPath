@@ -65,7 +65,7 @@ for (const initiator of initiators) {
 
   Deno.test(`${initiator}: role read error is not fabricated as Forbidden`, () => {
     const roleBindingAt = source.indexOf("const { data: callerRoles");
-    const allowlistAt = source.indexOf("const FIN_ROLES", roleBindingAt);
+    const allowlistAt = source.indexOf("const hasFinanceRole", roleBindingAt);
     const segment = source.slice(roleBindingAt, allowlistAt);
 
     assert(roleBindingAt >= 0 && allowlistAt > roleBindingAt);

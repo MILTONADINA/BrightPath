@@ -13,9 +13,22 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const accessibilityState = vi.hoisted(() => ({
+  preferences: {
+    high_contrast: false,
+    large_text: false,
+    reduce_motion: false,
+    focus_indicators: false,
+    keyboard_navigation: false,
+  },
+  updatePreference: vi.fn(),
+}));
 vi.mock('@/hooks/useAccessibility', () => ({
-  useAccessibility: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  AccessibilityPreferences: vi.fn()
+  useAccessibility: () => ({
+    preferences: accessibilityState.preferences,
+    updatePreference: accessibilityState.updatePreference,
+    isUpdating: false,
+  }),
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -27,7 +40,23 @@ vi.mock('@/components/ui/label', () => ({
 }));
 
 vi.mock('@/components/ui/switch', () => ({
-  Switch: ({ children, ...props }: any) => <div data-testid="switch" {...props}>{children}</div>
+  Switch: ({ id, checked, onCheckedChange, disabled }: any) => (
+    <button
+      data-testid={id}
+      data-checked={String(checked)}
+      disabled={disabled}
+      onClick={() => onCheckedChange?.(!checked)}
+    />
+  ),
+}));
+
+vi.mock('@/components/ui/sheet', () => ({
+  Sheet: ({ children }: any) => <div>{children}</div>,
+  SheetTrigger: ({ children }: any) => <div>{children}</div>,
+  SheetContent: ({ children }: any) => <div>{children}</div>,
+  SheetHeader: ({ children }: any) => <div>{children}</div>,
+  SheetTitle: ({ children }: any) => <div>{children}</div>,
+  SheetDescription: ({ children }: any) => <div>{children}</div>,
 }));
 
 import { AccessibilityMenu } from '@/components/accessibility/AccessibilityMenu';
@@ -41,5 +70,11 @@ describe('AccessibilityMenu', () => {
   it('renders AccessibilityMenu without crashing', () => {
     const { container } = wrap(<AccessibilityMenu />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a persisted false focus preference as off and omits the inert keyboard switch', () => {
+    const { getByTestId, queryByText } = wrap(<AccessibilityMenu />);
+    expect(getByTestId('focus-indicators')).toHaveAttribute('data-checked', 'false');
+    expect(queryByText('Keyboard Navigation')).toBeNull();
   });
 });

@@ -19,6 +19,7 @@ import {
   PENDING_MIGRATION,
   requireAppliedSchema,
 } from '../common/pending-schema.helper';
+import { findActivitySessionPage } from './activities-sessions-page.helper';
 
 export type { SessionCreateInput, SessionUpdateInput };
 
@@ -91,6 +92,8 @@ export class ActivitiesSessionsService {
       fromDate?: Date;
       toDate?: Date;
       upcoming?: boolean;
+      page?: number;
+      limit?: number;
     },
   ) {
     const where: Prisma.activity_sessionsWhereInput = { tenant_id: tenantId };
@@ -108,20 +111,17 @@ export class ActivitiesSessionsService {
       if (filters?.toDate) where.session_date.lte = filters.toDate;
     }
 
-    const rows = await this.appliedOnly(() =>
-      this.prisma.activity_sessions.findMany({
+    const page = await this.appliedOnly(() =>
+      findActivitySessionPage(
+        this.prisma,
         where,
-        include: {
-          extra_curricular_activities: true,
-          activity_session_attendance: { orderBy: { student_id: 'asc' } },
-        },
-        orderBy: { session_date: 'asc' },
-        take: 100,
-      }),
+        filters?.page ?? 1,
+        filters?.limit ?? 25,
+      ),
     );
     // Emit both the real columns and the portal's wire vocabulary so the list
     // view renders start_time/end_time/notes/status instead of blank cells.
-    return rows.map(toSessionResponse);
+    return { ...page, data: page.data.map(toSessionResponse) };
   }
 
   async updateSession(id: string, tenantId: string, input: SessionUpdateInput) {

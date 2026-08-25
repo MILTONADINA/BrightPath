@@ -101,6 +101,111 @@ describe('evaluatePermissionCheck', () => {
       ).toBe(true);
     });
 
+    it('normalizes aliases and expands strict role implications', () => {
+      expect(
+        evaluatePermissionCheck(['SCHOOL_ADMIN'], {
+          action: 'delete',
+          entityType: 'anything_at_all',
+        }),
+      ).toBe(true);
+      expect(
+        evaluatePermissionCheck(['class_teacher'], {
+          action: 'create',
+          entityType: 'grades',
+        }),
+      ).toBe(true);
+    });
+
+    it.each(['teacher', 'hod', 'class_teacher'])(
+      'allows the supported %s AI message-drafting preflight',
+      (role) => {
+        expect(
+          evaluatePermissionCheck([role], {
+            action: 'create',
+            entityType: 'ai_messages',
+          }),
+        ).toBe(true);
+      },
+    );
+
+    it('keeps AI drafting exact: no delete and no neighboring AI resource', () => {
+      expect(
+        evaluatePermissionCheck(['teacher'], {
+          action: 'delete',
+          entityType: 'ai_messages',
+        }),
+      ).toBe(false);
+      expect(
+        evaluatePermissionCheck(['teacher'], {
+          action: 'create',
+          entityType: 'ai_homework',
+        }),
+      ).toBe(false);
+    });
+
+    it.each([
+      ['bursar', 'create', 'payment_reminder'],
+      ['finance', 'create', 'invoices'],
+      ['finance_officer', 'update', 'fee_structures'],
+      ['parent', 'create', 'payments'],
+      ['student', 'create', 'payments'],
+      ['nurse', 'create', 'clinic_visits'],
+      ['lab_technician', 'create', 'lab_maintenance'],
+      ['technician', 'update', 'lab_equipment'],
+    ])(
+      'allows the production %s workflow: %s %s',
+      (role, action, entityType) => {
+        expect(evaluatePermissionCheck([role], { action, entityType })).toBe(
+          true,
+        );
+      },
+    );
+
+    it('keeps specialist grants resource- and action-specific', () => {
+      expect(
+        evaluatePermissionCheck(['nurse'], {
+          action: 'delete',
+          entityType: 'clinic_visits',
+        }),
+      ).toBe(false);
+      expect(
+        evaluatePermissionCheck(['parent'], {
+          action: 'update',
+          entityType: 'payments',
+        }),
+      ).toBe(false);
+      expect(
+        evaluatePermissionCheck(['lab_technician'], {
+          action: 'create',
+          entityType: 'grades',
+        }),
+      ).toBe(false);
+    });
+
+    it.each(['deputy_academics', 'director_of_studies'])(
+      'allows %s exact grade/report preflights without blanket admin authority',
+      (role) => {
+        expect(
+          evaluatePermissionCheck([role], {
+            action: 'update',
+            entityType: 'grades',
+          }),
+        ).toBe(true);
+        expect(
+          evaluatePermissionCheck([role], {
+            action: 'create',
+            entityType: 'report_cards',
+          }),
+        ).toBe(true);
+        expect(
+          evaluatePermissionCheck([role], {
+            action: 'delete',
+            entityType: 'students',
+          }),
+        ).toBe(false);
+      },
+    );
+
     it('teacher may not delete, and may not touch an unrelated resource', () => {
       expect(
         evaluatePermissionCheck(['teacher'], {

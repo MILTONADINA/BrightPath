@@ -26,6 +26,7 @@ import { Roles } from '../auth/roles.decorator';
 import { DISCIPLINE_MANAGE_ROLES } from './disciplinary-access';
 import {
   CreateHearingDto,
+  DisciplinaryHearingsQueryDto,
   UpdateHearingDto,
   RecordHearingOutcomeDto,
 } from './dto/disciplinary.dto';
@@ -57,19 +58,16 @@ export class DisciplinaryHearingsController {
   @ApiResponse({ status: 200, description: 'List of hearings' })
   findHearings(
     @Req() req: Request,
-    // uuid filter column — 400 a malformed value instead of 500ing in Prisma.
-    @Query('incidentId', new ParseUUIDPipe({ optional: true }))
-    incidentId?: string,
-    @Query('studentId') studentId?: string,
-    @Query('status') status?: string,
-    @Query('upcoming') upcoming?: string,
+    @Query() query: DisciplinaryHearingsQueryDto = {},
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.disciplinaryService.findHearings(tenantId, {
-      incidentId,
-      studentId,
-      status,
-      upcoming: upcoming === 'true',
+      incidentId: query.incidentId,
+      studentId: query.studentId,
+      status: query.status,
+      upcoming: query.upcoming ?? false,
+      ...(query.page !== undefined ? { page: query.page } : {}),
+      ...(query.limit !== undefined ? { limit: query.limit } : {}),
     });
   }
 

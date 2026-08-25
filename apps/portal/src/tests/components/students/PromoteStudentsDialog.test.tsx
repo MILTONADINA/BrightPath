@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -19,9 +19,29 @@ vi.mock('@/lib/production-logger', () => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));
 
-vi.mock('@/hooks/useBulkOperations', () => ({
-  useBulkPromoteStudents: () => ({ mutateAsync: vi.fn(), isPending: false }),
+const promoteMutation = vi.hoisted(() => ({
+  mutateAsync: vi.fn(),
+  reset: vi.fn(),
 }));
+
+vi.mock('@/hooks/useBulkOperations', async () => {
+  const ReactActual = await vi.importActual<typeof import('react')>('react');
+  return {
+    useBulkPromoteStudents: () => {
+      const [data, setData] = ReactActual.useState<any>();
+      return {
+        mutateAsync: async (...args: unknown[]) => {
+          const result = await promoteMutation.mutateAsync(...args);
+          setData(result);
+          return result;
+        },
+        data,
+        reset: promoteMutation.reset,
+        isPending: false,
+      };
+    },
+  };
+});
 
 const academic = vi.hoisted(() => ({ years: [] as any[] }));
 vi.mock('@/hooks/useAcademicData', () => ({
@@ -57,15 +77,24 @@ vi.mock('@/components/ui/label', () => ({
   Label: ({ children, htmlFor }: any) => <label htmlFor={htmlFor}>{children}</label>,
 }));
 
-vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, value, onValueChange }: any) => (
-    <div data-value={value} data-testid="select">{children}</div>
-  ),
-  SelectTrigger: ({ children }: any) => <div>{children}</div>,
-  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
-  SelectContent: ({ children }: any) => <div>{children}</div>,
-  SelectItem: ({ children, value }: any) => <div data-value={value}>{children}</div>,
-}));
+vi.mock('@/components/ui/select', async () => {
+  const ReactActual = await vi.importActual<typeof import('react')>('react');
+  const SelectContext = ReactActual.createContext<((value: string) => void) | undefined>(undefined);
+  return {
+    Select: ({ children, value, onValueChange }: any) => (
+      <SelectContext.Provider value={onValueChange}>
+        <div data-value={value} data-testid="select">{children}</div>
+      </SelectContext.Provider>
+    ),
+    SelectTrigger: ({ children }: any) => <div>{children}</div>,
+    SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+    SelectContent: ({ children }: any) => <div>{children}</div>,
+    SelectItem: ({ children, value }: any) => {
+      const onValueChange = ReactActual.useContext(SelectContext);
+      return <button type="button" data-value={value} onClick={() => onValueChange?.(value)}>{children}</button>;
+    },
+  };
+});
 
 vi.mock('@/components/ui/badge', () => ({
   Badge: ({ children, variant }: any) => <span data-variant={variant}>{children}</span>,
@@ -98,6 +127,7 @@ const defaultProps = {
 describe('PromoteStudentsDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    promoteMutation.mutateAsync.mockResolvedValue({ success: 0, failed: 0, outcomes: [] });
     academic.years = [
       { id: 'yr1', name: '2024/2025', is_current: true, start_date: '2024-01-01' },
       { id: 'yr2', name: '2025/2026', is_current: false, start_date: '2025-01-01' },
@@ -187,5 +217,29 @@ describe('PromoteStudentsDialog', () => {
     const { container } = wrap(<PromoteStudentsDialog {...defaultProps} />);
     expect(container.querySelector('[data-value="yr2"]')?.textContent).not.toContain('(Next Year)');
     expect(container.querySelector('[data-value="yr3"]')?.textContent).toContain('(Next Year)');
+  });
+
+  it('keeps the failed enrollment selected and the dialog open after partial promotion', async () => {
+    promoteMutation.mutateAsync.mockResolvedValueOnce({
+      success: 1,
+      failed: 1,
+      outcomes: [
+        { requestedId: 'e1', status: 'succeeded' },
+        { requestedId: 'e2', status: 'failed', reason: 'Capacity reached' },
+      ],
+    });
+    const onOpenChange = vi.fn();
+    const { container } = wrap(
+      <PromoteStudentsDialog {...defaultProps} onOpenChange={onOpenChange} />,
+    );
+
+    fireEvent.click(container.querySelector('[data-value="yr2"]')!);
+    fireEvent.click(container.querySelector('[data-value="sec2"]')!);
+    fireEvent.click(screen.getByText('Promote 2 Students'));
+
+    await waitFor(() => expect(screen.getByText('Partial completion')).toBeTruthy());
+    expect(screen.getByText(/e2: Capacity reached/)).toBeTruthy();
+    expect(screen.getByText('Promote 1 Students')).toBeTruthy();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
 });

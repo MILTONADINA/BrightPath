@@ -27,38 +27,32 @@ class PaymentApi {
   /// backend resolves the authenticated caller's own children (parentScopeUserId)
   /// rather than passing a literal the DB can never match.
   ///
-  /// The backend `status` filter is an exact-equality match, so each payable
-  /// state is requested separately. This moves the filter ahead of the
+  /// The backend accepts a comma-separated status set and evaluates it in one
+  /// database query. This moves the filter ahead of the
   /// backend's `take: 100`; otherwise 100 newer settled rows can hide older
   /// debt. Because the response has no completeness metadata, a page that
   /// reaches that cap is rejected instead of being presented as a complete
   /// balance (INV-TRUTH-004).
   Future<List<Invoice>> getStudentInvoices(String studentId) async {
-    final pages = await Future.wait([
-      for (final status in payableInvoiceStatuses)
-        _getInvoicesForStatus(studentId, status),
-    ]);
-    return [
-      for (final rows in pages)
-        ...rows.map(Invoice.fromJson).where(isOutstandingInvoice),
-    ];
+    final rows = await _getInvoicesForStatuses(studentId);
+    return rows.map(Invoice.fromJson).where(isOutstandingInvoice).toList();
   }
 
-  Future<List<Map<String, dynamic>>> _getInvoicesForStatus(
+  Future<List<Map<String, dynamic>>> _getInvoicesForStatuses(
     String studentId,
-    String status,
   ) async {
+    final statuses = payableInvoiceStatuses.join(',');
     final response = await _api.get<dynamic>(
       '/financial/invoices',
       queryParameters: {
         if (studentId.isNotEmpty && studentId != 'current')
           'studentId': studentId,
-        'status': status,
+        'status': statuses,
       },
     );
     final rows = parseStrictDataList(
       response.data,
-      responseName: '$status invoice response',
+      responseName: 'Outstanding invoice response',
     );
     if (rows.length >= _invoiceServerCap) {
       throw StateError(

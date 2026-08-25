@@ -48,10 +48,20 @@ describe('CreateClinicVisitDto', () => {
         weight: 42.5,
         referred_to: 'City Hospital',
         return_to_class: false,
-        attended_by: STUDENT,
         notes: 'n',
       }),
     ).toEqual([]);
+  });
+
+  it('rejects attended_by because the authenticated caller is stamped server-side', async () => {
+    expect(
+      await errorsFor({
+        student_id: STUDENT,
+        complaint: 'Headache',
+        visit_date: '2026-06-04',
+        attended_by: STUDENT,
+      }),
+    ).toContain('attended_by');
   });
 
   it('requires student_id to be a UUID', async () => {

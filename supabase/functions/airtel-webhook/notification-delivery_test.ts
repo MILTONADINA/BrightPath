@@ -17,27 +17,30 @@ const IDS = {
   invoice: "70000000-0000-4000-8000-000000000007",
 };
 
-function client() {
+function client(studentProfileId: string | null = null) {
   return new MobileMoneyNotificationTestClient(
     {
       id: IDS.payment,
       payment_reference: IDS.reference,
       status: "pending",
-      amount: 731.25,
+      payment_method: "airtel",
+      amount: "731.25",
+      currency: "KES",
       student_id: IDS.student,
       // The canonical backend MoMo initiator currently leaves guardian_id null,
       // so exercise the tenant-scoped student_guardians fallback used in prod.
       guardian_id: null,
+      processed_by: null,
       tenant_id: IDS.tenant,
       invoice_id: IDS.invoice,
       metadata: { regression_tag: "airtel-row-content-v1" },
     },
     IDS.guardianUser,
-    IDS.studentProfile,
+    studentProfileId,
   );
 }
 
-function request(status = "SUCCESS") {
+function request(status = "SUCCESS", amount = 731.25) {
   return new Request("https://example.test/airtel-webhook", {
     method: "POST",
     headers: { authorization: "Bearer airtel-test-secret" },
@@ -45,7 +48,7 @@ function request(status = "SUCCESS") {
       transaction: {
         id: IDS.reference,
         status,
-        amount: 731.25,
+        amount,
         airtel_money_id: "airtel-provider-receipt-tagged",
       },
     }),
@@ -71,7 +74,7 @@ Deno.test("Airtel persists one canonical notification for the guardian user", as
   assertEquals(row.subject, "Payment Received");
   assertEquals(
     row.body,
-    "Airtel Money payment of 731.25 received successfully.",
+    "Airtel Money payment of KES 731.25 received successfully.",
   );
   assertEquals(row.type, "payment");
   assertEquals(row.channel, "in_app");
@@ -79,6 +82,7 @@ Deno.test("Airtel persists one canonical notification for the guardian user", as
   assertEquals(row.metadata, {
     payment_id: IDS.payment,
     provider: "airtel",
+    currency: "KES",
   });
   assertEquals(Object.keys(row).sort(), [
     "body",
@@ -94,6 +98,30 @@ Deno.test("Airtel persists one canonical notification for the guardian user", as
   assert(typeof row.id === "string" && row.id !== IDS.payment);
 });
 
+Deno.test("an adult student payer receives the receipt without a guardian link", async () => {
+  const db = client(IDS.studentProfile);
+  db.payment.guardian_id = null;
+  db.payment.processed_by = null;
+
+  const response = await handleAirtelWebhook(request(), deps(db));
+
+  assertEquals(response.status, 200);
+  assertEquals(db.notifications.length, 1);
+  assertEquals(db.notifications[0].recipient_id, IDS.studentProfile);
+});
+
+Deno.test("Airtel cannot resolve a same-reference payment owned by another provider", async () => {
+  const db = client();
+  db.payment.payment_method = "mtn";
+
+  const response = await handleAirtelWebhook(request("FAILED"), deps(db));
+
+  assertEquals(response.status, 200);
+  assertEquals(db.payment.status, "pending");
+  assertEquals(db.rpcCalls.length, 0);
+  assertEquals(db.notifications.length, 0);
+});
+
 Deno.test("Airtel duplicate delivery does not double-insert", async () => {
   const db = client();
   assertEquals((await handleAirtelWebhook(request(), deps(db))).status, 200);
@@ -103,6 +131,23 @@ Deno.test("Airtel duplicate delivery does not double-insert", async () => {
   assertEquals(db.notificationInsertAttempts, 2);
   assertEquals(db.rpcCalls.length, 1);
   assertEquals(db.notifications[0].recipient_id, IDS.guardianUser);
+});
+
+Deno.test("Airtel mismatch quarantine never emits a success receipt on redelivery", async () => {
+  const db = client();
+  assertEquals(
+    (await handleAirtelWebhook(request("SUCCESS", 731.26), deps(db))).status,
+    200,
+  );
+  assertEquals(db.notifications.length, 0);
+  assertEquals(db.payment.invoice_id, null);
+  assertEquals(db.payment.metadata.needs_review, true);
+
+  assertEquals(
+    (await handleAirtelWebhook(request("SUCCESS", 731.26), deps(db))).status,
+    200,
+  );
+  assertEquals(db.notifications.length, 0);
 });
 
 Deno.test("Airtel transient notification failure is not acknowledged and recovers on retry", async () => {

@@ -57,9 +57,22 @@ raise SystemExit(int(os.environ.get('FAKE_EXIT', '0')))
             encoding="utf-8",
         )
         fake.chmod(0o755)
+        self.verify_marker = self.root / "central-verify.marker"
+        verifier = self.root / "central-verifier.sh"
+        verifier.write_text(
+            """#!/bin/sh
+printf 'verified\\n' > "$FIX_WAVE_VERIFY_MARKER"
+exit "${FAKE_VERIFY_EXIT:-0}"
+""",
+            encoding="utf-8",
+        )
+        verifier.chmod(0o755)
         self.environment = {
             **os.environ,
             "PATH": f"{fake_bin}{os.pathsep}{os.environ['PATH']}",
+            "FIX_WAVE_TEST_MODE": "1",
+            "FIX_WAVE_TEST_VERIFIER": str(verifier),
+            "FIX_WAVE_VERIFY_MARKER": str(self.verify_marker),
         }
         self.valid_result = json.dumps(
             {
@@ -115,6 +128,19 @@ raise SystemExit(int(os.environ.get('FAKE_EXIT', '0')))
         self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
         second = self.run_dispatcher(FAKE_RESULT="partial prose", FAKE_EXIT="9")
         self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+
+    def test_central_verification_is_required_before_complete(self) -> None:
+        passed = self.run_dispatcher(FAKE_RESULT=self.valid_result)
+        self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
+        self.assertTrue(self.verify_marker.is_file())
+
+        self.verify_marker.unlink()
+        failed = self.run_dispatcher(
+            FAKE_RESULT=self.valid_result,
+            FAKE_VERIFY_EXIT="8",
+        )
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertNotIn("FIX WAVE DISPATCH COMPLETE", failed.stdout)
 
 
 if __name__ == "__main__":

@@ -68,6 +68,7 @@ export async function scopeAssessmentToCaller(
     class_section_id?: string | null;
     class_id?: string | null;
     term_id?: string | null;
+    course_id?: string | null;
   },
 ): Promise<{ tenantId: string; classSectionId: string | null | undefined }> {
   const profile = await prisma.profiles.findUnique({
@@ -99,6 +100,12 @@ export async function scopeAssessmentToCaller(
   );
   await assertRefOwned('term', refs.term_id, (id) =>
     prisma.terms.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    }),
+  );
+  await assertRefOwned('course', refs.course_id, (id) =>
+    prisma.courses.findFirst({
       where: { id, tenant_id: tenantId },
       select: { id: true },
     }),
@@ -174,6 +181,7 @@ export async function assertAssessmentRefsInTenant(
     subject_id?: string | null;
     class_section_id?: string | null;
     term_id?: string | null;
+    course_id?: string | null;
   },
 ): Promise<void> {
   await assertRefOwned('subject', refs.subject_id, (id) =>
@@ -197,6 +205,12 @@ export async function assertAssessmentRefsInTenant(
       select: { id: true },
     }),
   );
+  await assertRefOwned('course', refs.course_id, (id) =>
+    prisma.courses.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { id: true },
+    }),
+  );
 }
 
 /**
@@ -213,6 +227,7 @@ export async function authorizeAssessmentUpdate(
     subject_id?: string | null;
     class_section_id?: string | null;
     term_id?: string | null;
+    course_id?: string | null;
   },
   caller?: AssessmentCaller,
 ): Promise<{ classSectionId: string | null | undefined }> {
@@ -284,10 +299,13 @@ export async function dedupeOrCreateAssessment(
     type?: string | null;
     weight?: number | null;
     max_marks?: number | null;
+    passing_marks?: number | null;
     due_date?: string | null;
+    date?: string | null;
     status?: string | null;
     subject_id?: string | null;
     term_id?: string | null;
+    course_id?: string | null;
   },
   include?: Prisma.assessmentsInclude,
 ) {
@@ -300,6 +318,9 @@ export async function dedupeOrCreateAssessment(
   };
   const dueDate = data.due_date
     ? await resolveTenantCalendarDateInput(prisma, tenantId, data.due_date)
+    : null;
+  const assessmentDate = data.date
+    ? await resolveTenantCalendarDateInput(prisma, tenantId, data.date)
     : null;
   return prisma.$transaction(async (tx) => {
     await lockAssessmentNaturalKey(tx, naturalKey);
@@ -318,10 +339,13 @@ export async function dedupeOrCreateAssessment(
         type: data.type ?? 'exam',
         weight: data.weight,
         max_marks: data.max_marks ?? 100,
+        passing_marks: data.passing_marks,
         due_date: dueDate,
+        date: assessmentDate,
         status: clampCreateAssessmentStatus(data.status),
         is_published: clampCreateAssessmentStatus(data.status) === 'published',
         subject_id: data.subject_id,
+        course_id: data.course_id,
         class_section_id: classSectionId,
         term_id: data.term_id,
         updated_at: new Date(),

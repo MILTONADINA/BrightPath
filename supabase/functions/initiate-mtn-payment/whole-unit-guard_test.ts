@@ -26,12 +26,37 @@ type ProviderCall = {
   url: string;
   init?: RequestInit;
 };
+type DatabaseUpdate = {
+  table: string;
+  values: Record<string, unknown>;
+  filters: Array<[string, unknown]>;
+};
+type HarnessOptions = {
+  roleRows?: Array<{ role: string }>;
+  invoiceReads?: QueryResult[];
+  paymentReads?: QueryResult[];
+  tokenBody?: string;
+};
 
-function query(result: QueryResult) {
+function query(
+  result: QueryResult,
+  table: string,
+  updates: DatabaseUpdate[],
+) {
   const chain: Record<string, unknown> = {};
-  for (const method of ["select", "eq", "is", "maybeSingle"]) {
+  let update: DatabaseUpdate | undefined;
+  for (const method of ["select", "is", "maybeSingle", "insert"]) {
     chain[method] = () => chain;
   }
+  chain.eq = (column: string, value: unknown) => {
+    update?.filters.push([column, value]);
+    return chain;
+  };
+  chain.update = (values: Record<string, unknown>) => {
+    update = { table, values, filters: [] };
+    updates.push(update);
+    return chain;
+  };
   chain.then = (
     resolve: (value: QueryResult) => unknown,
     reject: (reason: unknown) => unknown,
@@ -39,24 +64,31 @@ function query(result: QueryResult) {
   return chain;
 }
 
-function fakeSupabase(totalAmount: string) {
+function fakeSupabase(
+  totalAmount: string,
+  options: HarnessOptions,
+  updates: DatabaseUpdate[],
+) {
+  const invoice = {
+    total_amount: totalAmount,
+    currency: "UGX",
+    status: "sent",
+  };
   const results: Record<string, QueryResult[]> = {
     profiles: [{ data: { tenant_id: TENANT_ID }, error: null }],
-    user_roles: [{ data: [{ role: "finance" }], error: null }],
-    subscription_invoices: [
-      {
-        data: { total_amount: totalAmount, currency: "UGX", status: "sent" },
-        error: null,
-      },
-      {
-        data: { total_amount: totalAmount, currency: "UGX", status: "sent" },
-        error: null,
-      },
+    user_roles: [{
+      data: options.roleRows ?? [{ role: "finance" }],
+      error: null,
+    }],
+    subscription_invoices: options.invoiceReads ?? [
+      { data: invoice, error: null },
+      { data: invoice, error: null },
     ],
-    subscription_payments: [
+    subscription_payments: options.paymentReads ?? [
       { data: [], error: null },
       { data: [], error: null },
     ],
+    idempotency_keys: [{ data: null, error: null }],
   };
   return {
     auth: {
@@ -69,7 +101,7 @@ function fakeSupabase(totalAmount: string) {
     from: (table: string) => {
       const result = results[table]?.shift();
       if (!result) throw new Error(`Unexpected Supabase access: ${table}`);
-      return query(result);
+      return query(result, table, updates);
     },
   };
 }
@@ -91,10 +123,11 @@ function request() {
   });
 }
 
-function harness(totalAmount: string) {
+function harness(totalAmount: string, options: HarnessOptions = {}) {
   const reserveAmounts: unknown[] = [];
   const providerCalls: ProviderCall[] = [];
-  const client = fakeSupabase(totalAmount);
+  const updates: DatabaseUpdate[] = [];
+  const client = fakeSupabase(totalAmount, options, updates);
   const env: Record<string, string> = {
     SUPABASE_URL: "https://mtn.test.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "mtn-service-role-tagged",
@@ -129,16 +162,19 @@ function harness(totalAmount: string) {
       providerCalls.push({ url, init });
       if (url.endsWith("/collection/token/")) {
         return Promise.resolve(
-          new Response(JSON.stringify({ access_token: "mtn-access" }), {
-            status: 200,
-          }),
+          new Response(
+            options.tokenBody ?? JSON.stringify({ access_token: "mtn-access" }),
+            {
+              status: 200,
+            },
+          ),
         );
       }
       return Promise.resolve(new Response(null, { status: 202 }));
     }) as typeof fetch,
   } satisfies Partial<MtnPaymentHandlerDependencies>;
 
-  return { dependencies, providerCalls, reserveAmounts };
+  return { dependencies, providerCalls, reserveAmounts, updates };
 }
 
 Deno.test("INV-VERIFY-001: MTN rejects a fractional ledger balance before reservation or HTTP", async () => {
@@ -172,7 +208,7 @@ Deno.test("INV-SEC-003: MTN sends a whole-unit balance exactly as stored", async
 
   assertEquals(response.status, 200);
   assertEquals(body.success, true);
-  assertEquals(reserveAmounts, [100]);
+  assertEquals(reserveAmounts, ["100.00"]);
   assertEquals(providerCalls.length, 2);
   const requestToPay = providerCalls.find((call) =>
     call.url.endsWith("/collection/v1_0/requesttopay")
@@ -180,4 +216,108 @@ Deno.test("INV-SEC-003: MTN sends a whole-unit balance exactly as stored", async
   assertExists(requestToPay);
   const providerBody = JSON.parse(String(requestToPay.init?.body));
   assertEquals(providerBody.amount, "100");
+});
+
+Deno.test("INV-AUTHZ-003: MTN rejects a non-finance caller before reservation or provider dispatch", async () => {
+  const { dependencies, providerCalls, reserveAmounts, updates } = harness(
+    "100.00",
+    { roleRows: [{ role: "teacher" }] },
+  );
+
+  const response = await handleInitiateMtnPayment(request(), dependencies);
+
+  assertEquals(response.status, 403);
+  assertEquals(reserveAmounts, []);
+  assertEquals(providerCalls, []);
+  assertEquals(updates, []);
+});
+
+Deno.test("INV-CONC-003: MTN retires a stale reservation and never dispatches a changed balance", async () => {
+  const { dependencies, providerCalls, reserveAmounts, updates } = harness(
+    "100.00",
+    {
+      paymentReads: [
+        { data: [], error: null },
+        { data: [{ amount: "10.00" }], error: null },
+        { data: [{ id: "mtn-reservation-tagged" }], error: null },
+      ],
+    },
+  );
+
+  const response = await handleInitiateMtnPayment(request(), dependencies);
+  const body = await response.json();
+
+  assertEquals(response.status, 409);
+  assertEquals(body.code, "PAYMENT_BALANCE_CHANGED");
+  assertEquals(reserveAmounts, ["100.00"]);
+  assertEquals(providerCalls, []);
+  assertEquals(updates.length, 1);
+  assertEquals(updates[0].table, "subscription_payments");
+  assertEquals(updates[0].values.status, "failed");
+  assertEquals(updates[0].filters, [
+    ["id", "mtn-reservation-tagged"],
+    ["tenant_id", TENANT_ID],
+    ["payment_reference", updates[0].filters[2][1]],
+    ["status", "pending"],
+  ]);
+  assertEquals(typeof updates[0].filters[2][1], "string");
+});
+
+Deno.test("INV-TRUTH-001: MTN rejects terminal invoices before reservation", async () => {
+  const { dependencies, providerCalls, reserveAmounts } = harness("100.00", {
+    invoiceReads: [{
+      data: { total_amount: "100.00", currency: "UGX", status: "paid" },
+      error: null,
+    }],
+  });
+
+  const response = await handleInitiateMtnPayment(request(), dependencies);
+  const body = await response.json();
+
+  assertEquals(response.status, 409);
+  assertEquals(body.code, "INVOICE_NOT_PAYABLE");
+  assertEquals(reserveAmounts, []);
+  assertEquals(providerCalls, []);
+});
+
+Deno.test("INV-MONEY-001: MTN rejects a non-UGX invoice before reservation", async () => {
+  const { dependencies, providerCalls, reserveAmounts } = harness("100.00", {
+    invoiceReads: [{
+      data: { total_amount: "100.00", currency: "USD", status: "sent" },
+      error: null,
+    }],
+    paymentReads: [{ data: [], error: null }],
+  });
+
+  const response = await handleInitiateMtnPayment(request(), dependencies);
+  const body = await response.json();
+
+  assertEquals(response.status, 400);
+  assertEquals(body.code, "CURRENCY_NOT_SUPPORTED");
+  assertEquals(reserveAmounts, []);
+  assertEquals(providerCalls, []);
+});
+
+Deno.test("INV-CONC-003: MTN retires a reservation when the token body is invalid JSON", async () => {
+  const { dependencies, providerCalls, reserveAmounts, updates } = harness(
+    "100.00",
+    {
+      tokenBody: "<html>gateway error</html>",
+      paymentReads: [
+        { data: [], error: null },
+        { data: [], error: null },
+        { data: [{ id: "mtn-reservation-tagged" }], error: null },
+      ],
+    },
+  );
+
+  const response = await handleInitiateMtnPayment(request(), dependencies);
+
+  assertEquals(response.status, 500);
+  assertEquals(reserveAmounts, ["100.00"]);
+  assertEquals(providerCalls.length, 1);
+  assertEquals(updates.length, 1);
+  assertEquals(updates[0].values.status, "failed");
+  assertEquals(updates[0].filters[0], ["id", "mtn-reservation-tagged"]);
+  assertEquals(updates[0].filters.at(-1), ["status", "pending"]);
 });

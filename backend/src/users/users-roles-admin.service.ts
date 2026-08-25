@@ -6,7 +6,6 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeRole, APP_ROLES } from '../auth/app-roles';
 import {
-  resolveActorRoleRows,
   scopeFromRoleRows,
   organizationRecordScopeWhere,
 } from '../common/organization-scope.helper';
@@ -15,6 +14,7 @@ import {
   replaceUserRoleSet,
   UserAccountProfilePatch,
 } from './user-role-set-replacement.helper';
+import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
 
 /**
  * Tenant-scoped role-mutation helpers for the admin user/role management UI.
@@ -80,11 +80,13 @@ export class UsersRolesAdminService {
     const scopeWhere = actorUserId
       ? organizationRecordScopeWhere(
           scopeFromRoleRows(
-            await resolveActorRoleRows(this.prisma, tenant, actorUserId),
+            await resolveUserRoleAdminRows(this.prisma, tenant, actorUserId),
           ),
         )
       : {};
     return this.prisma.user_roles.findMany({
+      // prisma-scan-allow-unbounded: one user's finite role universe; a prefix
+      // is not a truthful authorization inventory.
       where: { user_id: userId, tenant_id: tenant, ...scopeWhere },
       select: {
         id: true,
@@ -92,7 +94,6 @@ export class UsersRolesAdminService {
         tenant_id: true,
         organization_id: true,
       },
-      take: 100,
     });
   }
 
@@ -105,6 +106,7 @@ export class UsersRolesAdminService {
     role: string,
     tenantId?: string,
     actorUserId?: string,
+    organizationId?: string,
   ) {
     const tenant = this.assertTenant(tenantId);
     const requestedRole = this.assertValidRole(role);
@@ -113,6 +115,7 @@ export class UsersRolesAdminService {
       targetUserId: userId,
       requestedRole,
       actorUserId: actorUserId ?? '',
+      organizationId,
     });
   }
 
@@ -125,6 +128,7 @@ export class UsersRolesAdminService {
     roles: string[],
     tenantId?: string,
     actorUserId?: string,
+    organizationId?: string,
   ) {
     const tenant = this.assertTenant(tenantId);
     const desired = Array.from(
@@ -136,6 +140,7 @@ export class UsersRolesAdminService {
       userId,
       actorUserId: actorUserId ?? '',
       desired,
+      organizationId,
     });
     return result.roles;
   }
@@ -146,6 +151,7 @@ export class UsersRolesAdminService {
     profile: UserAccountProfilePatch,
     tenantId?: string,
     actorUserId?: string,
+    organizationId?: string,
   ) {
     const tenant = this.assertTenant(tenantId);
     const desired = [
@@ -157,6 +163,7 @@ export class UsersRolesAdminService {
       userId,
       actorUserId: actorUserId ?? '',
       desired,
+      organizationId,
       profile,
     });
   }

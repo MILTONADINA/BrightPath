@@ -6,6 +6,7 @@ import { backendApi } from '../backendApi';
 import { toExactMoneyString } from '@/lib/exact-money';
 import { mapRouteRow, mapRouteRows } from './route-row-mapper';
 import type { RawRouteWireRow, RouteRow } from './route-row-mapper';
+import { fetchAllTransportRouteRows } from '../transport-route-pages';
 
 // ============================================
 // Types
@@ -55,7 +56,7 @@ export interface TransportTrip {
 }
 
 export interface FuelLog {
-  id: string; tenant_id: string; vehicle_id: string; date: string; liters: number; cost: number;
+  id: string; tenant_id: string; vehicle_id: string; date: string; liters: number; cost: string;
   odometer_reading?: number | null; fuel_type?: string | null; station?: string | null;
   receipt_number?: string | null; recorded_by?: string | null; notes?: string | null;
   created_at: string; vehicle?: Vehicle;
@@ -75,7 +76,9 @@ export interface TransportOfficerStats { totalVehicles: number; activeRoutes: nu
 // Both route reads go through mapRouteRow(s): TransportRoutesService includes the
 // stops relation under its Prisma name `route_stops`, not the `stops` this
 // interface declares — see route-row-mapper.ts for the duplicate-stops symptom.
-export async function fetchTransportRoutes(_tenantId?: string): Promise<RouteRow[]> { const { data } = await backendApi.get<RawRouteWireRow[]>('/transport/routes'); return mapRouteRows(data); }
+export async function fetchTransportRoutes(_tenantId?: string): Promise<RouteRow[]> {
+  return mapRouteRows(await fetchAllTransportRouteRows<RawRouteWireRow>());
+}
 export async function fetchTransportRoute(routeId: string): Promise<RouteRow> { const { data } = await backendApi.get<RawRouteWireRow>(`/transport/routes/${routeId}`); return mapRouteRow(data); }
 /**
  * Build a CreateRouteDto-only body. The form carries legacy `vehicle_number` /
@@ -90,7 +93,7 @@ export async function fetchTransportRoute(routeId: string): Promise<RouteRow> { 
  * number (the legacy `fee_amount` key) is converted losslessly or refused.
  */
 export async function createTransportRoute(
-  input: CreateRouteInput & { vehicle_number?: string; fee_amount?: number | string },
+  input: CreateRouteInput & { vehicle_number?: string; fee_amount?: string },
   _tenantId?: string
 ): Promise<TransportRoute> {
   const { vehicle_number, fee_amount, vehicle_registration, monthly_fee, ...rest } = input;

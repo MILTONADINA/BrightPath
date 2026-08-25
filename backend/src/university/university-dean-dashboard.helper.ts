@@ -1,4 +1,5 @@
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
 import {
   courseDepartmentScopeWhere,
   departmentScopeWhere,
@@ -60,7 +61,7 @@ export async function deanStats(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
-  roles: string[],
+  roles: readonly string[] | readonly ActorRoleRow[],
 ) {
   const scope = await resolveUniversityLeaderScope(
     prisma,
@@ -124,7 +125,7 @@ export async function deanDepartments(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
-  roles: string[],
+  roles: readonly string[] | readonly ActorRoleRow[],
 ) {
   const scope = await resolveUniversityLeaderScope(
     prisma,
@@ -143,7 +144,7 @@ export async function deanSections(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
-  roles: string[],
+  roles: readonly string[] | readonly ActorRoleRow[],
 ) {
   const scope = await resolveUniversityLeaderScope(
     prisma,
@@ -151,13 +152,53 @@ export async function deanSections(
     userId,
     roles,
   );
-  return prisma.course_sections.findMany({
-    where: { tenant_id: tenantId, ...sectionDepartmentScopeWhere(scope) },
-    include: {
-      university_courses: { select: { name: true, code: true } },
-      users: { select: { email: true } },
-    },
-    take: 10,
-    orderBy: { created_at: 'desc' },
+  const currentYear = await prisma.academic_years.findFirst({
+    where: { tenant_id: tenantId, is_current: true },
+    select: { id: true, name: true },
   });
+  if (!currentYear) return { items: [], total: 0, period: null };
+
+  const currentSemester = await prisma.semesters.findFirst({
+    where: {
+      tenant_id: tenantId,
+      academic_year_id: currentYear.id,
+      is_current: true,
+    },
+    select: { semester_name: true, semester_number: true },
+  });
+  if (!currentSemester) return { items: [], total: 0, period: null };
+
+  const semesterValues = [
+    currentSemester.semester_name,
+    String(currentSemester.semester_number),
+  ];
+  const where = {
+    tenant_id: tenantId,
+    academic_year_id: currentYear.id,
+    semester: { in: semesterValues },
+    status: { in: ['open', 'active'] },
+    ...sectionDepartmentScopeWhere(scope),
+  };
+  const [items, total] = await Promise.all([
+    prisma.course_sections.findMany({
+      where,
+      include: {
+        university_courses: { select: { name: true, code: true } },
+        users: { select: { email: true } },
+      },
+      take: 10,
+      orderBy: { created_at: 'desc' },
+    }),
+    prisma.course_sections.count({ where }),
+  ]);
+  return {
+    items,
+    total,
+    period: {
+      academicYearId: currentYear.id,
+      academicYearName: currentYear.name,
+      semesterName: currentSemester.semester_name,
+      semesterNumber: currentSemester.semester_number,
+    },
+  };
 }

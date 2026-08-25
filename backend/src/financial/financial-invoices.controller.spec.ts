@@ -24,10 +24,15 @@ describe('FinancialInvoicesController', () => {
   let controller: FinancialInvoicesController;
   let financial: Record<string, jest.Mock>;
 
+  const SCHOOL_SCOPE = {
+    tenantWide: false,
+    organizationIds: ['school-1'],
+  };
   const req = (overrides: Record<string, unknown> = {}) =>
     ({
       user: { sub: 'user-1', tenant_id: 'tenant-1', ...overrides },
       userRoles: ['admin'],
+      organizationScope: SCHOOL_SCOPE,
     }) as any;
 
   beforeEach(async () => {
@@ -64,6 +69,7 @@ describe('FinancialInvoicesController', () => {
         'tenant-1',
         'user-1',
         body,
+        SCHOOL_SCOPE,
       );
       expect(result).toEqual({ id: 'inv-1' });
     });
@@ -81,6 +87,7 @@ describe('FinancialInvoicesController', () => {
         'tenant-1',
         'user-1',
         body,
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -131,12 +138,14 @@ describe('FinancialInvoicesController', () => {
       const studentReq = {
         user: { sub: 'stu-1', tenant_id: 'tenant-1' },
         userRoles: ['student'],
+        organizationScope: SCHOOL_SCOPE,
       } as any;
       controller.findAllInvoices(studentReq);
       expect(financial.findAllInvoices).toHaveBeenCalledWith(
         'tenant-1',
         { studentId: undefined, status: undefined },
         'stu-1',
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -149,6 +158,7 @@ describe('FinancialInvoicesController', () => {
         'tenant-1',
         { studentId: 'stu-1', status: 'unpaid' },
         undefined,
+        SCHOOL_SCOPE,
       );
     });
 
@@ -158,6 +168,7 @@ describe('FinancialInvoicesController', () => {
         'tenant-1',
         { studentId: undefined, status: undefined },
         undefined,
+        SCHOOL_SCOPE,
       );
     });
 
@@ -166,12 +177,14 @@ describe('FinancialInvoicesController', () => {
       const parentReq = {
         user: { sub: 'parent-1', tenant_id: 'tenant-1' },
         userRoles: ['parent'],
+        organizationScope: SCHOOL_SCOPE,
       } as any;
       controller.findAllInvoices(parentReq);
       expect(financial.findAllInvoices).toHaveBeenCalledWith(
         'tenant-1',
         { studentId: undefined, status: undefined },
         'parent-1',
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -184,6 +197,7 @@ describe('FinancialInvoicesController', () => {
         'tenant-1',
         'inv-1',
         undefined,
+        SCHOOL_SCOPE,
       );
       expect(result).toEqual({ id: 'inv-1' });
     });
@@ -195,12 +209,14 @@ describe('FinancialInvoicesController', () => {
       const parentReq = {
         user: { sub: 'parent-1', tenant_id: 'tenant-1' },
         userRoles: ['parent'],
+        organizationScope: SCHOOL_SCOPE,
       } as any;
       controller.findOneInvoice(parentReq, 'inv-1');
       expect(financial.findOneInvoice).toHaveBeenCalledWith(
         'tenant-1',
         'inv-1',
         'parent-1',
+        SCHOOL_SCOPE,
       );
     });
   });
@@ -216,6 +232,7 @@ describe('FinancialInvoicesController', () => {
         'tenant-1',
         'inv-1',
         body,
+        SCHOOL_SCOPE,
       );
       expect(result).toEqual({ id: 'inv-1', status: 'paid' });
     });
@@ -408,6 +425,7 @@ describe('FinancialInvoicesController', () => {
         'tenant-1',
         'user-1',
         validated,
+        SCHOOL_SCOPE,
       );
     });
   });

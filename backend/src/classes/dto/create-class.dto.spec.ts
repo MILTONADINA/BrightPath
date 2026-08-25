@@ -18,23 +18,39 @@ describe('CreateClassDto', () => {
     expect(errors).toHaveLength(0);
   });
 
-  it('accepts a name of exactly 100 characters (matches classes.name VarChar(100))', async () => {
+  it('accepts an 89-character name that leaves room for the derived section suffix', async () => {
     const dto = plainToInstance(CreateClassDto, {
       ...base,
-      name: 'a'.repeat(100),
+      name: 'a'.repeat(89),
     });
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
 
-  it('rejects a name of 101 characters before it reaches Postgres', async () => {
+  it('rejects a 90-character name before the derived section write', async () => {
     const dto = plainToInstance(CreateClassDto, {
       ...base,
-      name: 'a'.repeat(101),
+      name: 'a'.repeat(90),
     });
     const errors = await validate(dto);
     expect(errors.length).toBeGreaterThan(0);
     expect(errors[0].constraints).toHaveProperty('maxLength');
+  });
+
+  it('accepts a 48-character code and rejects 49 before appending -A', async () => {
+    const accepted = plainToInstance(CreateClassDto, {
+      ...base,
+      code: 'c'.repeat(48),
+    });
+    const rejected = plainToInstance(CreateClassDto, {
+      ...base,
+      code: 'c'.repeat(49),
+    });
+    expect(await validate(accepted)).toHaveLength(0);
+    expect(
+      (await validate(rejected)).find((error) => error.property === 'code')
+        ?.constraints,
+    ).toHaveProperty('maxLength');
   });
 
   it('rejects an empty name', async () => {

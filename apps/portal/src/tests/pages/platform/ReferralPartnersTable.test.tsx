@@ -47,8 +47,8 @@ const samplePartners = [
     currency: 'USD',
     total_referrals: 20,
     successful_conversions: 15,
-    total_earned: 75000,
-    pending_payout: 10000,
+    total_earned: '75000.00',
+    pending_payout: '10000.00',
   },
   {
     id: 'partner-2',
@@ -59,8 +59,8 @@ const samplePartners = [
     currency: null,
     total_referrals: 5,
     successful_conversions: 3,
-    total_earned: 15000,
-    pending_payout: 0,
+    total_earned: '15000.00',
+    pending_payout: '0.00',
   },
 ];
 

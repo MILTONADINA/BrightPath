@@ -14,7 +14,8 @@ part 'create_reservation_dto.g.dart';
 /// * [bookId] - Book ID to reserve
 /// * [studentId] - Student ID making the reservation
 @BuiltValue()
-abstract class CreateReservationDto implements Built<CreateReservationDto, CreateReservationDtoBuilder> {
+abstract class CreateReservationDto
+    implements Built<CreateReservationDto, CreateReservationDtoBuilder> {
   /// Book ID to reserve
   @BuiltValueField(wireName: r'bookId')
   String get bookId;
@@ -25,18 +26,24 @@ abstract class CreateReservationDto implements Built<CreateReservationDto, Creat
 
   CreateReservationDto._();
 
-  factory CreateReservationDto([void updates(CreateReservationDtoBuilder b)]) = _$CreateReservationDto;
+  factory CreateReservationDto([void updates(CreateReservationDtoBuilder b)]) =
+      _$CreateReservationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateReservationDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateReservationDto> get serializer => _$CreateReservationDtoSerializer();
+  static Serializer<CreateReservationDto> get serializer =>
+      _$CreateReservationDtoSerializer();
 }
 
-class _$CreateReservationDtoSerializer implements PrimitiveSerializer<CreateReservationDto> {
+class _$CreateReservationDtoSerializer
+    implements PrimitiveSerializer<CreateReservationDto> {
   @override
-  final Iterable<Type> types = const [CreateReservationDto, _$CreateReservationDto];
+  final Iterable<Type> types = const [
+    CreateReservationDto,
+    _$CreateReservationDto,
+  ];
 
   @override
   final String wireName = r'CreateReservationDto';
@@ -64,7 +71,11 @@ class _$CreateReservationDtoSerializer implements PrimitiveSerializer<CreateRese
     CreateReservationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -80,17 +91,21 @@ class _$CreateReservationDtoSerializer implements PrimitiveSerializer<CreateRese
       final value = serializedList[i + 1];
       switch (key) {
         case r'bookId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.bookId = valueDes;
           break;
         case r'studentId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         default:
@@ -121,4 +136,3 @@ class _$CreateReservationDtoSerializer implements PrimitiveSerializer<CreateRese
     return result.build();
   }
 }
-

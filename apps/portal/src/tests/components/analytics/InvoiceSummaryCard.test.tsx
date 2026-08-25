@@ -62,10 +62,12 @@ const collection = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const showing = (over: Record<string, unknown> = {}) =>
+  const showing = (over: Record<string, unknown> = {}) =>
   useFeeCollectionMock.mockReturnValue({
     data: collection(over),
     isLoading: false,
+    error: null,
+    refetch: vi.fn(),
   });
 
 describe('InvoiceSummaryCard', () => {
@@ -74,13 +76,13 @@ describe('InvoiceSummaryCard', () => {
   });
 
   it('renders a loading skeleton while fetching', () => {
-    useFeeCollectionMock.mockReturnValue({ data: undefined, isLoading: true });
+    useFeeCollectionMock.mockReturnValue({ data: undefined, isLoading: true, error: null, refetch: vi.fn() });
     wrap(<InvoiceSummaryCard />);
     expect(screen.getByTestId('skeleton')).toBeTruthy();
   });
 
   it('renders an empty state when there is no collection data', () => {
-    useFeeCollectionMock.mockReturnValue({ data: null, isLoading: false });
+    useFeeCollectionMock.mockReturnValue({ data: null, isLoading: false, error: null, refetch: vi.fn() });
     wrap(<InvoiceSummaryCard />);
     expect(screen.getByText(/Start generating invoices/i)).toBeTruthy();
   });
@@ -96,6 +98,8 @@ describe('InvoiceSummaryCard', () => {
         statusBreakdown: { paid: 600, pending: 400, overdue: 0 },
       },
       isLoading: false,
+      error: null,
+      refetch: vi.fn(),
     });
     wrap(<InvoiceSummaryCard />);
     expect(screen.getByText('Paid')).toBeTruthy();
@@ -123,5 +127,17 @@ describe('InvoiceSummaryCard', () => {
     showing({ statusBreakdown: { paid: 1, pending: 2, overdue: null } });
     const { queryByText } = wrap(<InvoiceSummaryCard />);
     expect(queryByText('Overdue')).toBeNull();
+  });
+
+  it('renders a failure instead of the new-tenant empty state', () => {
+    useFeeCollectionMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('invoice summary failed'),
+      refetch: vi.fn(),
+    });
+    wrap(<InvoiceSummaryCard />);
+    expect(screen.getByText('Invoice summary unavailable')).toBeInTheDocument();
+    expect(screen.queryByText(/Start generating invoices/i)).toBeNull();
   });
 });

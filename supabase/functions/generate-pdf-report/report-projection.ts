@@ -16,6 +16,10 @@ import {
   getRoleLevel,
   MAX_INVITER_LEVEL,
 } from "../_shared/invitation-roles.ts";
+import {
+  decimalMinorUnits,
+  type DecimalMoneyString,
+} from "../_shared/exact-money.ts";
 
 /**
  * Fail-closed report-privilege gate. Only management-tier-or-above accounts
@@ -46,7 +50,7 @@ export function anyRolePrivileged(
 export type SafeStudentRow = { admission_number: string; name: string };
 export type SafeFeeRow = {
   student: string;
-  amount: number;
+  amount: DecimalMoneyString;
   currency: string;
   date: string;
 };
@@ -59,9 +63,9 @@ export type SafeGradeRow = { student: string; subject: string; grade: string };
 export type SafeFinancialSummary = {
   currency: string;
   total_invoices: number;
-  total_amount: number;
-  total_paid: number;
-  outstanding: number;
+  total_amount: string;
+  total_paid: string;
+  outstanding: string;
 };
 export type SafeReportData =
   | SafeStudentRow[]
@@ -87,16 +91,23 @@ function studentName(ref: StudentRef): string {
   return `${ref.first_name ?? ""} ${ref.last_name ?? ""}`.trim() || "Unknown";
 }
 
-function moneyCents(value: unknown): number {
-  const amount = Number(value ?? 0);
-  return Number.isFinite(amount) ? Math.round(amount * 100) : 0;
+function moneyCents(value: unknown): bigint {
+  return decimalMinorUnits(value) ?? 0n;
+}
+
+function formatMoneyCents(value: bigint): string {
+  const sign = value < 0n ? "-" : "";
+  const absolute = value < 0n ? -value : value;
+  return `${sign}${absolute / 100n}.${
+    String(absolute % 100n).padStart(2, "0")
+  }`;
 }
 
 function netCompletedPaymentAmount(row: {
   amount?: unknown;
   metadata?: unknown;
-}): number {
-  const captured = Math.max(moneyCents(row.amount), 0);
+}): DecimalMoneyString {
+  const captured = moneyCents(row.amount) > 0n ? moneyCents(row.amount) : 0n;
   const metadata = typeof row.metadata === "object" && row.metadata !== null &&
       !Array.isArray(row.metadata)
     ? row.metadata as Record<string, unknown>
@@ -104,12 +115,15 @@ function netCompletedPaymentAmount(row: {
   const refundCents = [
     metadata.refunded_amount,
     metadata.manual_refunded_amount,
-  ].reduce(
-    (sum, value) =>
-      sum + (typeof value === "number" ? Math.max(moneyCents(value), 0) : 0),
-    0,
+  ].reduce<bigint>(
+    (sum, value) => {
+      const cents = moneyCents(value);
+      return sum + (cents > 0n ? cents : 0n);
+    },
+    0n,
   );
-  return Math.max(captured - Math.min(captured, refundCents), 0) / 100;
+  const net = captured - (captured < refundCents ? captured : refundCents);
+  return formatMoneyCents(net);
 }
 
 function currencyCode(value: unknown): string {
@@ -122,7 +136,7 @@ function currencyCode(value: unknown): string {
 function summarizeFinancialRows(rows: unknown[]): SafeFinancialSummary[] {
   const summaries = new Map<
     string,
-    { totalCents: number; paidCents: number; count: number }
+    { totalCents: bigint; paidCents: bigint; count: number }
   >();
   for (const raw of rows) {
     const row = raw as {
@@ -138,8 +152,8 @@ function summarizeFinancialRows(rows: unknown[]): SafeFinancialSummary[] {
     ) continue;
     const currency = currencyCode(row.currency);
     const summary = summaries.get(currency) ?? {
-      totalCents: 0,
-      paidCents: 0,
+      totalCents: 0n,
+      paidCents: 0n,
       count: 0,
     };
     summary.count += 1;
@@ -152,9 +166,9 @@ function summarizeFinancialRows(rows: unknown[]): SafeFinancialSummary[] {
     .map(([currency, summary]) => ({
       currency,
       total_invoices: summary.count,
-      total_amount: summary.totalCents / 100,
-      total_paid: summary.paidCents / 100,
-      outstanding: (summary.totalCents - summary.paidCents) / 100,
+      total_amount: formatMoneyCents(summary.totalCents),
+      total_paid: formatMoneyCents(summary.paidCents),
+      outstanding: formatMoneyCents(summary.totalCents - summary.paidCents),
     }));
 }
 
@@ -251,19 +265,19 @@ export function toSafeReportData(type: string, raw: unknown): SafeReportData {
     }
     case "financial": {
       if (Array.isArray(raw)) return summarizeFinancialRows(raw);
-      const s = (raw as SafeFinancialSummary | null) ?? {
+      const s = (raw as Record<string, unknown> | null) ?? {
         currency: "UNSPECIFIED",
         total_invoices: 0,
-        total_amount: 0,
-        total_paid: 0,
-        outstanding: 0,
+        total_amount: "0.00",
+        total_paid: "0.00",
+        outstanding: "0.00",
       };
       return [{
         currency: currencyCode(s.currency),
         total_invoices: Number(s.total_invoices) || 0,
-        total_amount: Number(s.total_amount) || 0,
-        total_paid: Number(s.total_paid) || 0,
-        outstanding: Number(s.outstanding) || 0,
+        total_amount: formatMoneyCents(moneyCents(s.total_amount)),
+        total_paid: formatMoneyCents(moneyCents(s.total_paid)),
+        outstanding: formatMoneyCents(moneyCents(s.outstanding)),
       }];
     }
     default:

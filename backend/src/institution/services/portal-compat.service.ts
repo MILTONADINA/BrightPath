@@ -33,7 +33,7 @@ export class PortalCompatService {
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
     const staff = await this.prisma.staff.findFirst({
-      where: { user_id: userId },
+      where: { user_id: userId, tenant_id: profile.tenant_id },
       select: { id: true },
     });
     return { tenantId: profile.tenant_id, staffId: staff?.id ?? null };

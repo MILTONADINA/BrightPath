@@ -36,5 +36,6 @@ describe('PlatformSystemCards', () => {
   it('renders PlatformSystemCards without crashing', () => {
     const { container } = wrap(<PlatformSystemCards onNavigate={undefined as any} />);
     expect(container).toBeTruthy();
+    expect(container.textContent).not.toContain('Error Monitoring');
   });
 });

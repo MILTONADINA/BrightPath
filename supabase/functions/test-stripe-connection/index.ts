@@ -8,6 +8,7 @@ import {
   serviceClient,
   verifyUser,
 } from "../_shared/test-connection-auth.ts";
+import { stripeConnectionFailureResponse } from "./failure-response.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -86,15 +87,11 @@ serve(async (req: Request) => {
     );
   } catch (error) {
     console.error("Stripe test error:", error);
+    const failure = stripeConnectionFailureResponse(error);
     return new Response(
-      JSON.stringify({
-        success: false,
-        configured: true,
-        message: "Stripe connection failed",
-        error: "Connection test failed",
-      }),
+      JSON.stringify(failure.body),
       {
-        status: 200,
+        status: failure.status,
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",

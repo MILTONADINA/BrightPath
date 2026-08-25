@@ -4,6 +4,7 @@
  */
 
 import { useQuery } from "@tanstack/react-query";
+import { exactMoneyRatioPercent } from '@/lib/exact-money';
 import { useAuth } from "@/contexts/AuthContext";
 import { useSchoolStats } from "@/hooks/useSchoolStats";
 import { useStaffStats } from "@/hooks/useStaff";
@@ -112,10 +113,9 @@ export function usePrincipalDashboard() {
   const attendanceRate = attendanceUnavailable ? null : (attendanceStats.attendanceRate ?? null);
   const attendancePresent = attendanceUnavailable ? null : (attendanceStats.present ?? null);
   const attendanceAbsent = attendanceUnavailable ? null : (attendanceStats.absent ?? null);
-  const feeCollectionRate =
-    feeStats && feeStats.totalInvoiced > 0
-      ? (feeStats.totalCollected / feeStats.totalInvoiced) * 100
-      : 0;
+  const feeCollectionRate = feeStats
+    ? exactMoneyRatioPercent(feeStats.totalCollected, feeStats.totalInvoiced) ?? 0
+    : 0;
   const pendingCount = approvalsError ? null :
     (pendingApprovals?.assessments ?? 0) +
     (pendingApprovals?.expenses ?? 0) +

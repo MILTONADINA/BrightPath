@@ -21,7 +21,7 @@ const mockState = vi.hoisted(() => ({ recentStudents: [] as any[], error: null a
 const registrarQuery = (data: unknown) => ({ data, isLoading: false, error: mockState.error, refetch: vi.fn() });
 
 vi.mock('@/hooks/useUniversity', () => ({
-  useRegistrarStats: () => registrarQuery({ totalStudents: 1500, activeEnrollments: 1200, pendingApplications: 50, transcriptRequests: 10 }),
+  useRegistrarStats: () => registrarQuery({ totalStudents: 1500, activeEnrollments: 1200, pendingApplications: null, transcriptRequests: 10 }),
   useRecentStudents: () => registrarQuery(mockState.recentStudents),
   useTranscriptRequests: () => registrarQuery([]),
 }));
@@ -91,6 +91,15 @@ describe('RegistrarDashboard', () => {
     const { getAllByTestId } = wrap(<RegistrarDashboard />);
     const cards = getAllByTestId('card');
     expect(cards.length).toBeGreaterThan(0);
+  });
+
+  it('renders inbound admissions as unavailable when the domain has no source', () => {
+    wrap(<RegistrarDashboard />);
+    const pendingCard = screen.getByText('Pending Admissions').closest(
+      '[data-testid="card"]',
+    );
+    expect(pendingCard).toHaveTextContent('Unavailable');
+    expect(pendingCard).not.toHaveTextContent(/^0$/);
   });
 
   it('renders tabs', () => {

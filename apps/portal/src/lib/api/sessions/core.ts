@@ -7,6 +7,7 @@
 
 import axios from 'axios';
 import { backendApi } from '../backendApi';
+import { fetchAllRows } from '../pagination';
 
 // ============================================
 // Types
@@ -51,27 +52,19 @@ export interface SecurityEvent {
 // ============================================
 
 export async function fetchUserSessions(userId: string): Promise<UserSession[]> {
-  const sessions: UserSession[] = [];
-  const seenCursors = new Set<string>();
-  let cursor: string | undefined;
-
-  do {
+  return fetchAllRows<UserSession>(async (cursor) => {
     const { data } = await backendApi.get<UserSessionPage>(
       `/security/sessions/${userId}`,
       { params: { limit: 100, ...(cursor ? { cursor } : {}) } },
     );
-    sessions.push(...data.items);
-    if (!data.pageInfo.hasMore) return sessions;
-
-    const nextCursor = data.pageInfo.nextCursor;
-    if (!nextCursor || seenCursors.has(nextCursor)) {
-      throw new Error('Session inventory pagination did not advance');
-    }
-    seenCursors.add(nextCursor);
-    cursor = nextCursor;
-  } while (cursor);
-
-  return sessions;
+    return {
+      data: data.items,
+      meta: {
+        hasMore: data.pageInfo.hasMore,
+        nextCursor: data.pageInfo.nextCursor,
+      },
+    };
+  }, { resource: 'Session inventory' });
 }
 
 export async function terminateSession(sessionId: string): Promise<void> {
@@ -161,24 +154,83 @@ export interface APIKey {
   key_prefix: string;
   permissions: string[];
   rate_limit: number;
-  expires_at?: string;
-  last_used_at?: string;
+  expires_at?: string | null;
+  last_used_at?: string | null;
   is_active: boolean;
+  status: 'active' | 'expired' | 'revoked';
   created_at: string;
 }
 
-export async function fetchAPIKeys(): Promise<APIKey[]> {
+export interface APIKeyEnforcement {
+  authenticates_requests: boolean;
+  scopes_enforced: boolean;
+  rate_limit_enforced: boolean;
+  expiry_enforced: boolean;
+  notes: string[];
+}
+
+export interface APIKeyCreateResponse {
+  key: APIKey;
+  secret: string;
+  enforcement: APIKeyEnforcement;
+}
+
+interface APIKeyPage {
+  items: APIKey[];
+  total: number;
+  pageInfo: { hasMore: boolean; nextCursor: string | null };
+  enforcement: APIKeyEnforcement;
+}
+
+export interface APIKeyInventory {
+  keys: APIKey[];
+  enforcement: APIKeyEnforcement | null;
+}
+
+export function canIssueAPIKeys(
+  enforcement: APIKeyEnforcement | null | undefined,
+): boolean {
+  return Boolean(
+    enforcement?.authenticates_requests &&
+    enforcement.scopes_enforced &&
+    enforcement.rate_limit_enforced &&
+    enforcement.expiry_enforced,
+  );
+}
+
+export async function fetchAPIKeyInventory(): Promise<APIKeyInventory> {
   try {
-    const { data } = await backendApi.get<APIKey[]>('/security/api-keys');
-    return Array.isArray(data) ? data : [];
+    let enforcement: APIKeyEnforcement | null = null;
+    const keys = await fetchAllRows<APIKey>(async (cursor) => {
+      const { data } = await backendApi.get<APIKeyPage>('/security/api-keys', {
+        params: { limit: 100, ...(cursor ? { cursor } : {}) },
+      });
+      if (!data.enforcement) {
+        throw new Error('API-key enforcement status is missing from the server response');
+      }
+      enforcement ??= data.enforcement;
+      return {
+        data: data.items,
+        meta: {
+          hasMore: data.pageInfo.hasMore,
+          nextCursor: data.pageInfo.nextCursor,
+        },
+      };
+    }, { resource: 'API-key inventory' });
+    return { keys, enforcement };
   } catch (error) {
-    // Tenant API-key management is not yet implemented on the backend;
-    // degrade to an empty list so the page renders an empty state.
+    // A legacy backend with no management route cannot issue a usable key.
+    // Preserve the explicit unknown enforcement state instead of pretending
+    // that an empty list means authenticated API-key access is available.
     if (axios.isAxiosError(error) && error.response?.status === 404) {
-      return [];
+      return { keys: [], enforcement: null };
     }
     throw error;
   }
+}
+
+export async function fetchAPIKeys(): Promise<APIKey[]> {
+  return (await fetchAPIKeyInventory()).keys;
 }
 
 export async function createAPIKey(params: {
@@ -186,8 +238,8 @@ export async function createAPIKey(params: {
   permissions: string[];
   rate_limit?: number;
   expires_at?: string;
-}): Promise<{ key: APIKey; secret: string }> {
-  const { data } = await backendApi.post<{ key: APIKey; secret: string }>(
+}): Promise<APIKeyCreateResponse> {
+  const { data } = await backendApi.post<APIKeyCreateResponse>(
     '/security/api-keys',
     params
   );

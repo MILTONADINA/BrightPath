@@ -60,7 +60,11 @@ export default function GradeScaleSnapshotPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Pass Mark</CardTitle>
             <GradeIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedGrades.length > 0 ? `${typedGrades[typedGrades.length - 1]?.min_score}%` : "-"}</Box></CardContent>
+          <CardContent>
+            <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'text.secondary' }}>
+              Unavailable
+            </Box>
+          </CardContent>
         </Card>
       </Box>
 

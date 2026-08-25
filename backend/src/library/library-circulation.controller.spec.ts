@@ -4,6 +4,13 @@ import { LibraryService } from './library.service';
 import { LibraryCirculationService } from './library-circulation.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { BadRequestException, ParseEnumPipe } from '@nestjs/common';
+import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
+import { DECORATORS } from '@nestjs/swagger';
+import {
+  LibraryBorrowerType,
+  LibraryBorrowingStatus,
+} from './library-query.enums';
 
 describe('LibraryCirculationController', () => {
   let controller: LibraryCirculationController;
@@ -65,6 +72,9 @@ describe('LibraryCirculationController', () => {
         dueDate: '2026-05-01',
       };
       expect(controller.borrowBook(dto, req)).resolves.toEqual({ id: 'br1' });
+      expect(mockService.borrowBook).toHaveBeenCalledWith(
+        expect.objectContaining({ dueDate: '2026-05-01' }),
+      );
     });
 
     it('should return a book', () => {
@@ -93,6 +103,44 @@ describe('LibraryCirculationController', () => {
         status: 'borrowed',
       });
       expect(result).toEqual([]);
+    });
+
+    const enumPipes = (): ParseEnumPipe[] => {
+      const args = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        LibraryCirculationController,
+        'findBorrowings',
+      ) as Record<string, { pipes?: unknown[] }> | undefined;
+      return Object.values(args ?? {})
+        .flatMap((entry) => entry.pipes ?? [])
+        .filter((pipe): pipe is ParseEnumPipe => pipe instanceof ParseEnumPipe);
+    };
+
+    it('rejects borrowerType/status values outside the published enums', async () => {
+      const pipes = enumPipes();
+      expect(pipes).toHaveLength(2);
+      for (const pipe of pipes) {
+        await expect(
+          pipe.transform('invented', { type: 'query' }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        await expect(
+          pipe.transform(undefined, { type: 'query' }),
+        ).resolves.toBeUndefined();
+      }
+    });
+
+    it('publishes the same borrowerType/status enums enforced at runtime', () => {
+      const parameters = Reflect.getMetadata(
+        DECORATORS.API_PARAMETERS,
+        LibraryCirculationController.prototype.findBorrowings,
+      ) as Array<{ name: string; schema?: { enum?: string[] } }>;
+      const byName = new Map(parameters.map((entry) => [entry.name, entry]));
+      expect(byName.get('borrowerType')?.schema?.enum).toEqual(
+        Object.values(LibraryBorrowerType),
+      );
+      expect(byName.get('status')?.schema?.enum).toEqual(
+        Object.values(LibraryBorrowingStatus),
+      );
     });
   });
 

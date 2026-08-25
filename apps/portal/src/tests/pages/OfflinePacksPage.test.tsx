@@ -18,7 +18,7 @@ const mockPacksRefetch = vi.fn();
 
 vi.mock('@/hooks/useOfflinePacks', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
-  const hookReturn = { packs: [], isLoading: false, downloadPack: vi.fn(), mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false };
+  const hookReturn = { packs: [], isLoading: false, canDownload: false, downloadPack: vi.fn(), mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false };
   const mocked: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(mod)) {
     mocked[key] = typeof val === 'function' && key.startsWith('use')

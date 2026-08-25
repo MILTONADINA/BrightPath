@@ -2,7 +2,7 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   assertScopeCoversOrganization,
-  resolveActorOrganizationScope,
+  resolveActorCapabilityOrganizationScope,
 } from './organization-scope.helper';
 
 /**
@@ -28,6 +28,7 @@ export async function assertOrganizationInTenant(
   tenantId: string,
   organizationId: string | null | undefined,
   actorUserId: string,
+  capabilityRoles: readonly string[],
 ): Promise<void> {
   if (!actorUserId) {
     throw new ForbiddenException(
@@ -44,10 +45,11 @@ export async function assertOrganizationInTenant(
   // school. When the caller is named, the org FK must also be covered by a role
   // row of THEIRS — otherwise a school-A librarian/admin stamps rows into, or
   // reads rows out of, school B on school-A authority.
-  const scope = await resolveActorOrganizationScope(
+  const scope = await resolveActorCapabilityOrganizationScope(
     prisma,
     tenantId,
     actorUserId,
+    capabilityRoles,
   );
   assertScopeCoversOrganization(scope, organizationId, 'that school');
 }
@@ -64,7 +66,8 @@ export async function assertOrganizationAccessibleToActor(
   prisma: PrismaService,
   tenantId: string,
   actorUserId: string,
-  organizationId?: string | null,
+  organizationId: string | null | undefined,
+  capabilityRoles: readonly string[],
 ): Promise<void> {
   if (!actorUserId) {
     throw new ForbiddenException(
@@ -76,6 +79,7 @@ export async function assertOrganizationAccessibleToActor(
     tenantId,
     organizationId,
     actorUserId,
+    capabilityRoles,
   );
 }
 
@@ -89,15 +93,17 @@ export async function assertOrganizationAccessibleToActor(
  *  - tenant-wide caller in a single-organization tenant → that organization;
  *  - anything ambiguous → refuse, rather than invent a school for the row.
  */
-export async function resolveActorOrganizationId(
+export async function resolveActorCapabilityOrganizationId(
   prisma: PrismaService,
   tenantId: string,
   actorUserId: string,
+  capabilityRoles: readonly string[],
 ): Promise<string> {
-  const scope = await resolveActorOrganizationScope(
+  const scope = await resolveActorCapabilityOrganizationScope(
     prisma,
     tenantId,
     actorUserId,
+    capabilityRoles,
   );
   if (!scope.tenantWide && scope.organizationIds.length === 1) {
     const organizationId = scope.organizationIds[0];

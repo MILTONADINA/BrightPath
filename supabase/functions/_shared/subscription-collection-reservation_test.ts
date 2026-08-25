@@ -54,7 +54,7 @@ function reservationOptions(
     lockStore: new MemoryLockStore(),
     tenantId: "tenant-a",
     invoiceId: "invoice-a",
-    amount: 725,
+    amount: "725.00",
     currency: "KES",
     paymentMethod: "mpesa",
     paymentReference: "reference-a",
@@ -136,7 +136,7 @@ Deno.test("an existing pending attempt blocks another provider without inserting
   const pending: SubscriptionCollectionInsert[] = [{
     invoice_id: "invoice-a",
     tenant_id: "tenant-a",
-    amount: 725,
+    amount: "725.00",
     currency: "KES",
     payment_method: "airtel_money",
     payment_reference: "airtel-live-reference",
@@ -182,7 +182,7 @@ Deno.test("each legitimate mobile-money provider can reserve the first attempt",
     assertEquals(pending.length, 1);
     assertEquals(pending[0].payment_method, paymentMethod);
     assertEquals(pending[0].currency, currency);
-    assertEquals(pending[0].amount, 725);
+    assertEquals(pending[0].amount, "725.00");
     assertEquals(pending[0].payment_reference, paymentReference);
   }
 });
@@ -304,7 +304,7 @@ Deno.test("a committed reservation with a lost insert response is recovered exac
   assertEquals(pending[0], {
     invoice_id: "invoice-a",
     tenant_id: "tenant-a",
-    amount: 725,
+    amount: "725.00",
     currency: "KES",
     payment_method: "mpesa",
     payment_reference: "reference-a",
@@ -511,7 +511,7 @@ Deno.test("the database unique winner cleanly blocks a second isolate before pro
   assertEquals(pending[0], {
     invoice_id: "invoice-a",
     tenant_id: "tenant-a",
-    amount: 725,
+    amount: "725.00",
     currency: "KES",
     payment_method: pending[0].payment_method,
     payment_reference: authorizedProviderCalls[0],

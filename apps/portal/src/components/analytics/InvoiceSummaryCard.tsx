@@ -5,15 +5,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useFeeCollection } from "@/hooks/useAdvancedAnalytics";
 import { formatCurrency as formatMoneyByCode } from "@/lib/utils";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 type BadgeVariant = "default" | "secondary" | "destructive" | "outline";
 
 export function InvoiceSummaryCard() {
-  const { data: collection, isLoading } = useFeeCollection();
+  const { data: collection, isLoading, error, refetch } = useFeeCollection();
   const { formatCurrency: formatTenantMoney } = useTenantConfig();
   // See FeeCollectionCard: never the one-argument formatCurrency on money the
   // server summed — its default is KES.
-  const money = (amount: number, code?: string | null) =>
+  const money = (amount: unknown, code?: string | null) =>
     code ? formatMoneyByCode(amount, code) : formatTenantMoney(amount);
 
   if (isLoading) {
@@ -24,6 +25,17 @@ export function InvoiceSummaryCard() {
         </CardHeader>
         <CardContent>
           <Skeleton sx={{ height: '160px', width: '100%' }} />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <CardHeader><CardTitle>Invoice Summary</CardTitle></CardHeader>
+        <CardContent>
+          <ErrorState error={error} title="Invoice summary unavailable" retry={() => void refetch()} />
         </CardContent>
       </Card>
     );
@@ -44,7 +56,7 @@ export function InvoiceSummaryCard() {
     );
   }
 
-  const summary: Array<{ status: string; amount: number; color: BadgeVariant }> = [
+  const summary: Array<{ status: string; amount: unknown; color: BadgeVariant }> = [
     { status: "Paid", amount: collection.statusBreakdown.paid, color: "default" },
     { status: "Pending", amount: collection.statusBreakdown.pending, color: "secondary" },
     // Omitted, not zeroed, when the server could not state it.

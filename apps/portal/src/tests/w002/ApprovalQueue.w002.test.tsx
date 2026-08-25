@@ -53,7 +53,8 @@ describe("W002 approval evidence", () => {
     expect(screen.getByText("W002-TAGGED-BODY <img src=x onerror=alert(1)>")).toBeInTheDocument();
     expect(screen.getByText(/W002-TAGGED-REQUESTER/)).toBeInTheDocument();
     expect(screen.getByText(/W002-TAGGED-REASON/)).toBeInTheDocument();
-    expect(screen.getByText(/46/)).toBeInTheDocument();
+    expect(screen.getByText(/Resolved at send time/)).toBeInTheDocument();
+    expect(screen.queryByText(/46/)).not.toBeInTheDocument();
     expect(screen.getByText(/W002-TAGGED-EXPIRY/)).toBeInTheDocument();
     expect(container.querySelector("img")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Approve" }));

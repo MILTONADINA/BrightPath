@@ -7,6 +7,7 @@ import { MessageResponseDto } from './dto/message-response.dto';
 import { MessagesConversationsService } from './messages-conversations.service';
 import { durableMessageAttachments } from './messages-attachment.helper';
 import { loadConversationRecipientIds } from './messages-participant-read.helper';
+import { ConversationSendPolicyService } from './conversation-send-policy.service';
 
 @Injectable()
 export class MessagesSendService {
@@ -16,6 +17,7 @@ export class MessagesSendService {
     private readonly prisma: PrismaService,
     private readonly notificationService: NotificationService,
     private readonly conversationsService: MessagesConversationsService,
+    private readonly sendPolicy: ConversationSendPolicyService,
   ) {}
 
   async sendMessage(
@@ -57,6 +59,10 @@ export class MessagesSendService {
         return this.conversationsService.toMessageResponse(existing, tenantId);
       }
     }
+
+    // INV-AUTHZ-014: every route converges here before a new message insert.
+    // Conversation membership is delivery intent, not recipient authority.
+    await this.sendPolicy.assertCanSend(dto.conversationId, senderId, tenantId);
 
     const attachments = await durableMessageAttachments(
       this.prisma,

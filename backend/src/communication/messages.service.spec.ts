@@ -101,6 +101,10 @@ describe('Communication MessagesService', () => {
       );
 
       expect(result).toEqual({ id: 'msg-1', subject: 'Hello' });
+      expect(mockPrismaService.profiles.findUnique).toHaveBeenCalledWith({
+        where: { id: 'sender-1' },
+        select: { id: true, tenant_id: true },
+      });
       expect(mockPrismaService.messages.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({

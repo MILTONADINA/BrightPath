@@ -31,8 +31,6 @@ export class OwnerService {
     return this.schoolsSvc.findOrganizationSchools(organizationId, tenantId);
   }
 
-  // ========== NETWORK STATS ==========
-
   getNetworkStats(tenantId: string) {
     return this.networkSvc.getNetworkStats(tenantId);
   }
@@ -46,8 +44,6 @@ export class OwnerService {
   findSchoolById(schoolId: string, tenantId: string) {
     return this.schoolsSvc.findSchoolById(schoolId, tenantId);
   }
-
-  // ========== SUBSCRIPTION ==========
 
   getNetworkSubscription(tenantId: string) {
     return this.networkSvc.getNetworkSubscription(tenantId);
@@ -147,23 +143,24 @@ export class OwnerService {
       tenantId,
     );
   }
-  // ========== ANALYTICS ==========
   getSchoolComparison(
     tenantId: string,
     dateRange?: { start: string; end: string },
+    actorUserId?: string,
   ) {
-    return this.analyticsSvc.getSchoolComparison(tenantId, dateRange);
+    return this.analyticsSvc.getSchoolComparison(
+      tenantId,
+      dateRange,
+      actorUserId,
+    );
   }
 
   getSharedResources(_tenantId: string): unknown[] {
     return [];
   }
-  // ========== OWNER CONTEXT ==========
   getOwnerContext(userId: string, tenantId?: string) {
     return this.contextSvc.getOwnerContext(userId, tenantId);
   }
-
-  // ========== DASHBOARD ==========
 
   getDashboardSchools(
     tenantId: string,
@@ -183,16 +180,17 @@ export class OwnerService {
     return this.dashboardSvc.getDashboardMetrics(tenantId);
   }
 
-  // ========== ANALYTICS AGGREGATED REPORT ==========
-
   getAggregatedReport(
     tenantId: string,
     dateRange?: { start: string; end: string },
+    actorUserId?: string,
   ) {
-    return this.aggregatedReportSvc.getAggregatedReport(tenantId, dateRange);
+    return this.aggregatedReportSvc.getAggregatedReport(
+      tenantId,
+      dateRange,
+      actorUserId,
+    );
   }
-
-  // ========== SCHOOLS WITH PRINCIPALS ==========
 
   getSchoolsWithPrincipals(tenantId: string) {
     return this.dashboardSvc.getSchoolsWithPrincipals(tenantId);

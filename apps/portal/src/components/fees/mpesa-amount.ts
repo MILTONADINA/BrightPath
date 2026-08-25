@@ -13,13 +13,15 @@
  * refuse a fractional entry. The portal was the divergent surface, so these
  * mirror the Dart semantics rather than inventing new ones.
  */
+import { signedMoneyMinorUnits } from '@/lib/exact-money';
 
 /** Amount to pre-fill: the largest whole shilling that does not exceed the balance. */
-export function defaultMpesaAmount(balance: number | null | undefined): string {
-  if (typeof balance !== 'number' || !Number.isFinite(balance) || balance < 1) {
+export function defaultMpesaAmount(balance: unknown): string {
+  const balanceMinor = signedMoneyMinorUnits(balance);
+  if (balanceMinor === null || balanceMinor < 100n) {
     return '';
   }
-  return String(Math.floor(balance));
+  return String(balanceMinor / 100n);
 }
 
 export type MpesaAmountIssue =
@@ -36,15 +38,18 @@ export type MpesaAmountIssue =
  */
 export function mpesaAmountIssue(
   raw: string,
-  balance: number | null | undefined,
+  balance: unknown,
 ): MpesaAmountIssue | null {
-  const amount = Number(raw);
-  if (!raw.trim() || !Number.isFinite(amount) || amount <= 0) return 'invalid';
-  if (!Number.isInteger(amount)) return 'fractional';
-  if (amount < 1) return 'below-minimum';
-  if (typeof balance === 'number' && Number.isFinite(balance) && amount > balance) {
+  const value = raw.trim();
+  if (!value || !/^\d+(?:\.\d+)?$/.test(value)) return 'invalid';
+  if (!/^\d+$/.test(value)) return 'fractional';
+  const wholeShillings = BigInt(value);
+  if (wholeShillings === 0n) return 'invalid';
+  const balanceMinor = signedMoneyMinorUnits(balance);
+  if (balanceMinor !== null && wholeShillings * 100n > balanceMinor) {
     return 'above-balance';
   }
+  if (wholeShillings > BigInt(Number.MAX_SAFE_INTEGER)) return 'invalid';
   return null;
 }
 
@@ -71,7 +76,7 @@ export const MPESA_AMOUNT_MESSAGES: Record<MpesaAmountIssue, string> = {
  */
 export function resolveMpesaAmount(
   raw: string,
-  balance: number | null | undefined,
+  balance: unknown,
   report: (description: string) => void,
 ): number | null {
   const issue = mpesaAmountIssue(raw, balance);
@@ -79,5 +84,6 @@ export function resolveMpesaAmount(
     report(MPESA_AMOUNT_MESSAGES[issue]);
     return null;
   }
-  return Number(raw);
+  // Daraja's validated request contract is a whole-shilling safe integer.
+  return Number(BigInt(raw.trim()));
 }

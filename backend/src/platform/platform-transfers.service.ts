@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { decidePrincipalTransfer } from '../organization/principal-transfer-transition.helper';
 import { TransferRequestStatusFilter } from './dto/transfer-requests-query.dto';
 import { listPlatformTransferRequests } from './platform-transfer-list.helper';
+import { PRINCIPAL_TRANSFER_REQUESTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 @Injectable()
 export class PlatformTransfersService {
@@ -28,6 +29,7 @@ export class PlatformTransfersService {
   ) {
     const request = await this.prisma.principal_transfer_requests.findUnique({
       where: { id: requestId },
+      omit: PRINCIPAL_TRANSFER_REQUESTS_UNAPPLIED_OMIT,
     });
 
     if (!request) {

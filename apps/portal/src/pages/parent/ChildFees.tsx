@@ -237,7 +237,7 @@ const ChildFees = () => {
           </Box>
 
           <InvoicesTable invoices={invoices} isLoading={invoicesLoading} childName={selectedChild?.name} />
-          <PaymentHistoryTable payments={payments} isLoading={paymentsLoading} />
+          <PaymentHistoryTable payments={payments} isLoading={paymentsLoading} studentId={selectedChildId} />
         </>
       )}
     </Box>

@@ -44,14 +44,14 @@ const mockInvoice: BillingInvoice & { currency: string } = {
   invoice_number: 'INV-2024-001',
   billing_period_start: '2024-01-01',
   billing_period_end: '2024-01-31',
-  total_amount: 15000,
-  paid_amount: 0,
+  total_amount: '15000.00',
+  paid_amount: '0.00',
   status: 'pending',
   due_date: '2024-02-15',
   paid_at: null,
   created_at: '2024-01-05T10:00:00Z',
   updated_at: '2024-01-05T10:00:00Z',
-  base_amount: 15000,
+  base_amount: '15000.00',
   currency: 'UGX',
   tenant_name: 'Acme School',
   plan_name: 'Professional Plan',
@@ -158,5 +158,29 @@ describe('InvoicePreviewDialog', () => {
     );
     expect(getAllByText('USh 15,000').length).toBeGreaterThan(0);
     expect(queryByText(/KSh/)).toBeNull();
+  });
+
+  it('uses a neutral tax caption when the invoice carries no payer tax snapshot', () => {
+    const invoice = { ...mockInvoice, tax_amount: '500.00' };
+    const { getByText, queryByText } = wrap(
+      <InvoicePreviewDialog invoice={invoice} organization={mockOrganization} open={true} onOpenChange={vi.fn()} />
+    );
+
+    expect(getByText('Tax')).toBeTruthy();
+    expect(queryByText(/VAT \(16%\)/)).toBeNull();
+  });
+
+  it('renders the payer tax type and rate stamped on the invoice', () => {
+    const invoice = {
+      ...mockInvoice,
+      tax_amount: '500.00',
+      tax_snapshot: { enabled: true, type: 'gst', rate: '18.00' },
+    };
+    const { getByText, queryByText } = wrap(
+      <InvoicePreviewDialog invoice={invoice} organization={mockOrganization} open={true} onOpenChange={vi.fn()} />
+    );
+
+    expect(getByText('Tax (GST 18%)')).toBeTruthy();
+    expect(queryByText(/VAT \(16%\)/)).toBeNull();
   });
 });

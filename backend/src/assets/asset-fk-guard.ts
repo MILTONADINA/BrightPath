@@ -78,6 +78,7 @@ export async function assertAssetFksInTenant(
   prisma: PrismaService,
   tenantId: string,
   fks: AssetFkInput,
+  expectedOrganizationId?: string,
 ): Promise<void> {
   const checks: Promise<void>[] = [];
   const requireRow = (found: Promise<{ id: string } | null>, message: string) =>
@@ -106,7 +107,14 @@ export async function assertAssetFksInTenant(
   if (fks.assigned_to)
     requireRow(
       prisma.staff.findFirst({
-        where: { id: fks.assigned_to, tenant_id: tenantId, deleted_at: null },
+        where: {
+          id: fks.assigned_to,
+          tenant_id: tenantId,
+          deleted_at: null,
+          ...(expectedOrganizationId
+            ? { organization_id: expectedOrganizationId }
+            : {}),
+        },
         select: { id: true },
       }),
       'Staff member not found',

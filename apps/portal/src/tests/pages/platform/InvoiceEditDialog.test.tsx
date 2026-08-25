@@ -50,11 +50,11 @@ const sampleInvoice: Invoice = {
   tenant_id: 'tenant-1',
   tenant_name: 'Test School',
   invoice_number: 'INV-00001',
-  amount: 50000,
+  amount: '50000.00',
   currency: 'KES',
   status: 'pending',
   due_date: '2026-05-01',
-  items: [{ description: 'Subscription', amount: 50000 }],
+  items: [{ description: 'Subscription', amount: '50000.00' }],
 };
 
 describe('InvoiceEditDialog', () => {

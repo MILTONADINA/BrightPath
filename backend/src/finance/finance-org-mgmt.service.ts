@@ -9,6 +9,10 @@ import { BillingContactDto } from './dto/billing-contact.dto';
 import { AssignInstitutionDto } from './dto/assign-institution.dto';
 import { loadAllOrganizationTenantLinks } from './finance-org-links.helper';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import {
+  type ActorOrganizationScope,
+  assertScopeCoversOrganization,
+} from '../common/organization-scope.helper';
 
 /**
  * Organization billing-contact + institution-grouping management. Billing
@@ -29,7 +33,15 @@ export class FinanceOrgMgmtService {
   }
 
   /** Billing contact ({name,email,phone}) for an org in the caller's tenant. */
-  async getBillingContact(userId: string, orgId: string) {
+  async getBillingContact(
+    userId: string,
+    orgId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    if (!actorScope) {
+      throw new ForbiddenException('Billing-contact school scope is required');
+    }
+    assertScopeCoversOrganization(actorScope, orgId, 'that school');
     const t = await this.tenant(userId);
     if (!t) return null;
     const org = await this.prisma.organizations.findFirst({
@@ -49,7 +61,12 @@ export class FinanceOrgMgmtService {
     userId: string,
     orgId: string,
     dto: BillingContactDto,
+    actorScope?: ActorOrganizationScope,
   ) {
+    if (!actorScope) {
+      throw new ForbiddenException('Billing-contact school scope is required');
+    }
+    assertScopeCoversOrganization(actorScope, orgId, 'that school');
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     const { count } = await this.prisma.organizations.updateMany({

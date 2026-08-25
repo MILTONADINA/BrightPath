@@ -22,12 +22,11 @@ const analytics = vi.hoisted(() => ({
     error: null as unknown,
     refetch: vi.fn(),
   },
-  engagement: { data: [] as any[], isLoading: false, error: null as unknown, refetch: vi.fn() },
+  engagement: { data: { logins: 45, assignmentSubmissions: 20, period: '30d' } as any, isLoading: false, error: null as unknown, refetch: vi.fn() },
 }));
 
 vi.mock('@/hooks/useOnboardingAnalytics', () => ({
   useOnboardingFunnelData: () => analytics.funnel,
-  useActiveUserMetrics: () => ({ dau: 45, wau: 210, mau: 850 }),
   useEngagementMetrics: () => analytics.engagement,
 }));
 
@@ -90,7 +89,7 @@ describe('OnboardingAnalytics', () => {
       isLoading: false,
       error: null,
     });
-    Object.assign(analytics.engagement, { data: [], isLoading: false, error: null });
+    Object.assign(analytics.engagement, { data: { logins: 45, assignmentSubmissions: 20, period: '30d' }, isLoading: false, error: null });
   });
 
   it('renders page header', () => {
@@ -103,14 +102,14 @@ describe('OnboardingAnalytics', () => {
     expect(screen.getByText('Started Onboarding')).toBeTruthy();
     expect(screen.getByText('Completion Rate')).toBeTruthy();
     expect(screen.getByText('Avg. Completion Time')).toBeTruthy();
-    expect(screen.getByText('Active Users')).toBeTruthy();
+    expect(screen.getByText('Tracked Events')).toBeTruthy();
   });
 
-  it('renders DAU/WAU/MAU cards', () => {
+  it('renders the measured engagement summary', () => {
     render(<OnboardingAnalytics />, { wrapper: Wrapper });
-    expect(screen.getByText('DAU (Daily Active)')).toBeTruthy();
-    expect(screen.getByText('WAU (Weekly Active)')).toBeTruthy();
-    expect(screen.getByText('MAU (Monthly Active)')).toBeTruthy();
+    expect(screen.getByText('Login Events')).toBeTruthy();
+    expect(screen.getByText('Assignment Submissions')).toBeTruthy();
+    expect(screen.getByText('Reporting Window')).toBeTruthy();
   });
 
   it('renders total started count from data', () => {

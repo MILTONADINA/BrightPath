@@ -10,7 +10,10 @@ describe('AnalyticsActivityController', () => {
   let controller: AnalyticsActivityController;
 
   const mockService = { getTenantFeed: jest.fn() };
-  const mockUser = { userId: 'user-1' };
+  const tenantWideReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  } as never;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -37,22 +40,58 @@ describe('AnalyticsActivityController', () => {
     const feed = [{ id: 'log-1' }];
     mockService.getTenantFeed.mockResolvedValue(feed);
 
-    const result = await controller.getActivityFeed(mockUser, {
-      limit: 5,
-      offset: 10,
-    });
+    const result = await controller.getActivityFeed(
+      { limit: 5, offset: 10 },
+      tenantWideReq,
+    );
 
-    expect(mockService.getTenantFeed).toHaveBeenCalledWith('user-1', 5, 10);
+    expect(mockService.getTenantFeed).toHaveBeenCalledWith(
+      'tenant-1',
+      5,
+      10,
+      undefined,
+      undefined,
+    );
     expect(result).toBe(feed);
   });
 
   it('applies defaults when query params are absent', async () => {
     mockService.getTenantFeed.mockResolvedValue([]);
 
-    const result = await controller.getActivityFeed(mockUser, {});
+    const result = await controller.getActivityFeed({}, tenantWideReq);
 
-    expect(mockService.getTenantFeed).toHaveBeenCalledWith('user-1', 20, 0);
+    expect(mockService.getTenantFeed).toHaveBeenCalledWith(
+      'tenant-1',
+      20,
+      0,
+      undefined,
+      undefined,
+    );
     expect(result).toEqual([]);
+  });
+
+  it('forwards the server-side search term', async () => {
+    mockService.getTenantFeed.mockResolvedValue({ data: [], meta: {} });
+    await controller.getActivityFeed({ search: 'fees' }, tenantWideReq);
+    expect(mockService.getTenantFeed).toHaveBeenCalledWith(
+      'tenant-1',
+      20,
+      0,
+      'fees',
+      undefined,
+    );
+  });
+
+  it('forwards a canonical action category for pre-pagination filtering', async () => {
+    mockService.getTenantFeed.mockResolvedValue({ data: [], meta: {} });
+    await controller.getActivityFeed({ category: 'payments' }, tenantWideReq);
+    expect(mockService.getTenantFeed).toHaveBeenCalledWith(
+      'tenant-1',
+      20,
+      0,
+      undefined,
+      'payments',
+    );
   });
 
   it('propagates a tagged feed outage through the API boundary', async () => {
@@ -60,9 +99,24 @@ describe('AnalyticsActivityController', () => {
       new Error('activity API unavailable R101'),
     );
 
-    await expect(controller.getActivityFeed(mockUser, {})).rejects.toThrow(
+    await expect(controller.getActivityFeed({}, tenantWideReq)).rejects.toThrow(
       'activity API unavailable R101',
     );
+  });
+
+  it('rejects a school-scoped leader before reading raw audit changes', async () => {
+    const schoolReq = {
+      user: { sub: 'user-1', tenant_id: 'tenant-1' },
+      organizationScope: {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      },
+    } as never;
+
+    await expect(controller.getActivityFeed({}, schoolReq)).rejects.toThrow(
+      /tenant-wide authority/i,
+    );
+    expect(mockService.getTenantFeed).not.toHaveBeenCalled();
   });
 
   it('restricts the tenant-wide feed to leadership (excludes TEACHER)', () => {

@@ -54,6 +54,13 @@ const WRITE_ROLES = [
 export class GradesAcademicStandingController {
   constructor(private readonly service: GradesAcademicStandingService) {}
 
+  @Get('me/gpa')
+  @Roles(UserRole.STUDENT)
+  @ApiOperation({ summary: "The authenticated student's stored GPA records" })
+  myGpaRecords(@Req() req: AuthenticatedRequest) {
+    return this.service.myGpaRecords(req.user.sub);
+  }
+
   @Get('students/:studentId/gpa')
   @Roles(...READ_ROLES)
   @UseGuards(ParentChildGuard)

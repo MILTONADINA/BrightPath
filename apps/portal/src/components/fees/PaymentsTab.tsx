@@ -19,9 +19,19 @@ import { PaymentExportDialog } from "./PaymentExportDialog";
 import { Box } from "@mui/material";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function PaymentsTab() {
-  const { data: payments, isLoading } = usePayments();
+  const {
+    data: payments,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = usePayments();
   const navigate = useNavigate();
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
 
@@ -76,6 +86,8 @@ export function PaymentsTab() {
       <CardContent>
         {isLoading ? (
           <div>Loading...</div>
+        ) : isError ? (
+          <ErrorState error={error} retry={() => { void refetch(); }} retryLabel="Retry payments" />
         ) : !payments || payments.length === 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
             <CreditCardIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
@@ -109,7 +121,7 @@ export function PaymentsTab() {
                   <TableCell>
                     {payment.students?.id ? (
                       <Button
-                        variant="text"
+                        variant="ghost"
                         onClick={() => navigate(`/students/${payment.students.id}/details`)}
                         sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
                       >
@@ -138,6 +150,17 @@ export function PaymentsTab() {
               ))}
             </TableBody>
           </Table>
+        )}
+        {hasNextPage && !isError && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
+            <Button
+              variant="outline"
+              onClick={() => { void fetchNextPage(); }}
+              disabled={isFetchingNextPage}
+            >
+              {isFetchingNextPage ? "Loading older payments..." : "Load older payments"}
+            </Button>
+          </Box>
         )}
       </CardContent>
     </Card>

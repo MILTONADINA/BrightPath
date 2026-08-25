@@ -20,7 +20,7 @@ const { mockRemoveChannel, mockChannelFn, mockChannel } = vi.hoisted(() => {
   return { mockRemoveChannel, mockChannelFn, mockChannel };
 });
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     channel: mockChannelFn,
     removeChannel: mockRemoveChannel,

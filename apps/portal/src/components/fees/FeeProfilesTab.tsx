@@ -50,13 +50,13 @@ export function FeeProfilesTab() {
     }
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     try {
       if (!feeProfiles || feeProfiles.length === 0) {
         toast.error("No fee profiles to export");
         return;
       }
-      exportFeeProfiles(feeProfiles);
+      await exportFeeProfiles(feeProfiles);
       toast.success(`Exported ${feeProfiles.length} fee profiles`);
     } catch {
       toast.error("Failed to export fee profiles");
@@ -114,8 +114,8 @@ export function FeeProfilesTab() {
                 <TableRow>
                   <TableHead>Name</TableHead>
                   <TableHead>Amount</TableHead>
-                  <TableHead>Class</TableHead>
-                  <TableHead>Term</TableHead>
+                  <TableHead>Grade</TableHead>
+                  <TableHead>Billing Frequency</TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
                 </TableRow>
@@ -125,8 +125,12 @@ export function FeeProfilesTab() {
                   <TableRow key={profile.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{profile.name}</TableCell>
                     <TableCell>{formatFeeAggregate(profile.amount, feeCurrency)}</TableCell>
-                    <TableCell>All Classes</TableCell>
-                    <TableCell>All Terms</TableCell>
+                    <TableCell>
+                      {profile.grade_levels?.name || (profile.grade_level_id ? "—" : "All grades")}
+                    </TableCell>
+                    <TableCell sx={{ textTransform: "capitalize" }}>
+                      {profile.billing_frequency.replace(/_/g, " ")}
+                    </TableCell>
                     <TableCell>
                       <Badge variant={profile.is_mandatory ? "default" : "secondary"}>
                         {profile.is_mandatory ? "Mandatory" : "Optional"}

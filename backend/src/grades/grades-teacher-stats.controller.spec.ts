@@ -14,7 +14,10 @@ describe('GradesTeacherStatsController', () => {
 
   const mockStats = { getAssessmentStats: jest.fn() };
   const mockPerf = { getClassPerformance: jest.fn() };
-  const mockResolver = { isSameStaff: jest.fn() };
+  const mockResolver = {
+    isSameStaff: jest.fn(),
+    assertCrossTeacherScope: jest.fn(),
+  };
 
   const makeReq = (
     tenantId?: string,
@@ -67,7 +70,12 @@ describe('GradesTeacherStatsController', () => {
       makeReq('t-1'),
     );
 
-    // Privileged role => no self-scope resolver call
+    // Leadership must still be paired to the target teacher's school.
+    expect(mockResolver.assertCrossTeacherScope).toHaveBeenCalledWith(
+      'user-1',
+      'teacher-1',
+      't-1',
+    );
     expect(mockResolver.isSameStaff).not.toHaveBeenCalled();
     expect(mockStats.getAssessmentStats).toHaveBeenCalledWith(
       'teacher-1',
@@ -101,6 +109,7 @@ describe('GradesTeacherStatsController', () => {
     );
 
     expect(mockResolver.isSameStaff).not.toHaveBeenCalled();
+    expect(mockResolver.assertCrossTeacherScope).toHaveBeenCalled();
     expect(mockPerf.getClassPerformance).toHaveBeenCalledWith(
       'teacher-1',
       't-1',
@@ -177,7 +186,22 @@ describe('GradesTeacherStatsController', () => {
       );
 
       expect(mockResolver.isSameStaff).not.toHaveBeenCalled();
+      expect(mockResolver.assertCrossTeacherScope).toHaveBeenCalledTimes(2);
       expect(mockStats.getAssessmentStats).toHaveBeenCalledTimes(2);
+    });
+
+    it('denies a leadership role that does not cover the target teacher school', async () => {
+      mockResolver.assertCrossTeacherScope.mockRejectedValueOnce(
+        new ForbiddenException('outside school scope'),
+      );
+
+      await expect(
+        controller.getAssessmentStats(
+          'teacher-b',
+          makeReq('t-1', undefined, [APP_ROLES.PRINCIPAL], 'principal-a'),
+        ),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(mockStats.getAssessmentStats).not.toHaveBeenCalled();
     });
   });
 });

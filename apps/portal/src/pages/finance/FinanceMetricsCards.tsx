@@ -7,11 +7,11 @@ import { formatFeeAggregate } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 
 interface FinanceMetricsCardsProps {
-  totalCollected: number;
-  totalPending: number;
+  totalCollected: string;
+  totalPending: string;
   pendingCount: number;
   collectionRate: number;
-  totalInvoiced: number;
+  totalInvoiced: string;
   /**
    * ISO-4217 unit /finance/summary narrowed its aggregate to. The server names
    * it precisely so a consumer does not have to guess — and a guessed symbol
@@ -30,7 +30,7 @@ export function FinanceMetricsCards({
   totalInvoiced,
   currency,
 }: FinanceMetricsCardsProps) {
-  const money = (amount: number) =>
+  const money = (amount: unknown) =>
     formatFeeAggregate(
       amount,
       currency ? { kind: "single", currency } : { kind: "unavailable" },

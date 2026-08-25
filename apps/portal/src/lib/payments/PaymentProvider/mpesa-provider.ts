@@ -12,6 +12,7 @@ import type {
   PaymentStatusResponse,
   WebhookPayload
 } from "../types";
+import { exactMoneyMinorUnits, normalizeExactMoney } from "@/lib/exact-money";
 
 export class MPesaProvider implements PaymentProvider {
   name = "mpesa";
@@ -38,11 +39,19 @@ export class MPesaProvider implements PaymentProvider {
   async initiate(request: PaymentInitiateRequest): Promise<PaymentInitiateResponse> {
     try {
       const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
+      const amountMinor = exactMoneyMinorUnits(request.amount);
+      const wholeShillings = amountMinor === null ? null : amountMinor / 100n;
+      if (
+        amountMinor === null || amountMinor <= 0n || amountMinor % 100n !== 0n ||
+        wholeShillings === null || wholeShillings > BigInt(Number.MAX_SAFE_INTEGER)
+      ) {
+        throw new InitiationError("M-Pesa amount must be a safe whole-shilling value", this.name);
+      }
 
       const { data } = await backendApi.post('/finance/mpesa/initiate', {
         invoice_id: request.reference,
         phone_number: request.phoneNumber || "",
-        amount: request.amount,
+        amount: Number(wholeShillings),
       }, {
         headers: { "idempotency-key": idempotencyKey },
       });
@@ -65,7 +74,7 @@ export class MPesaProvider implements PaymentProvider {
     try {
       const { data: payment } = await backendApi.get<{
         status: string;
-        amount?: number;
+        amount?: string;
         paid_at?: string;
         metadata?: Record<string, unknown>;
       }>(`/payments/status/${transactionId}`);
@@ -113,14 +122,14 @@ export class MPesaProvider implements PaymentProvider {
         throw new WebhookError(`Payment failed with ResultCode: ${stkCallback.ResultCode}`, this.name);
       }
 
-      let amount = 0;
+      let amount = "0.00";
       let _phoneNumber = "";
       let _mpesaReceiptNumber = "";
       let transactionDate = "";
 
       if (stkCallback.CallbackMetadata?.Item) {
         stkCallback.CallbackMetadata.Item.forEach((item) => {
-          if (item.Name === "Amount") amount = Number(item.Value);
+          if (item.Name === "Amount") amount = normalizeExactMoney(item.Value) ?? "0.00";
           if (item.Name === "MpesaReceiptNumber") _mpesaReceiptNumber = String(item.Value);
           if (item.Name === "PhoneNumber") _phoneNumber = String(item.Value);
           if (item.Name === "TransactionDate") transactionDate = String(item.Value);

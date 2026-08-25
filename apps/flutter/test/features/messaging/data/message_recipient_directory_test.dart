@@ -36,9 +36,9 @@ class _DirectoryRepo implements MessagesRepository {
   Object? error;
 
   @override
-  Future<List<MessageRecipient>> availableRecipients() async {
+  Future<CappedListResult<MessageRecipient>> availableRecipientsPage() async {
     if (error case final Object value) throw value;
-    return recipients;
+    return CappedListResult(items: recipients, mayBeTruncated: false);
   }
 
   @override

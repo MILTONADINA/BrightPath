@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  countPasswordSpecialCharacters,
+  PASSWORD_MIN_LENGTH,
+} from "./auth/password-schema";
 
 export interface PasswordPolicyConfig {
   minLength: number;
@@ -12,7 +16,7 @@ export interface PasswordPolicyConfig {
 }
 
 const DEFAULT_POLICY: PasswordPolicyConfig = {
-  minLength: 8,
+  minLength: PASSWORD_MIN_LENGTH,
   requireUppercase: true,
   requireLowercase: true,
   requireNumbers: true,
@@ -65,8 +69,7 @@ export function createPasswordSchema(
   schema = schema.refine(
     (password) => {
       if (!config.requireSpecialChars) return true;
-      const specialChars = password.match(/[!@#$%^&*(),.?":{}|<>]/g);
-      return specialChars && specialChars.length >= (config.minSpecialChars || 1);
+      return countPasswordSpecialCharacters(password) >= (config.minSpecialChars || 1);
     },
     { 
       message: `Password must contain at least ${config.minSpecialChars || 1} special character(s)` 

@@ -1,18 +1,19 @@
 // supabase/functions/send-email-ses/index.ts
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
-import { SESClient, SendEmailCommand } from "npm:@aws-sdk/client-ses";
+import { SendEmailCommand, SESClient } from "npm:@aws-sdk/client-ses";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
 import {
   buildDeliveryReplayIdentity,
   completeDeliveryReplay,
-  deliveryReplayResponse,
   DeliveryIdempotencyError,
+  deliveryReplayResponse,
   requireDeliveryIdempotencyKey,
   reserveDeliveryReplay,
 } from "../_shared/delivery-idempotency.ts";
 import { authorizeServiceSendCaller } from "../_shared/send-auth.ts";
+import { definiteSesRejection } from "../send-email/provider-rejection.ts";
 
 interface EmailRequest {
   to: string[];
@@ -29,7 +30,9 @@ interface EmailRequest {
 serve(async (req) => {
   // Handle CORS preflight
   if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders(req.headers.get("origin")) });
+    return new Response(null, {
+      headers: corsHeaders(req.headers.get("origin")),
+    });
   }
 
   try {
@@ -48,8 +51,11 @@ serve(async (req) => {
         JSON.stringify({ success: false, error: auth.error }),
         {
           status: auth.status,
-          headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
-        }
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
       );
     }
     const body: EmailRequest = await req.json();
@@ -75,8 +81,7 @@ serve(async (req) => {
     // SECURITY (R16-08): never let a USER caller choose the From address
     // (sender spoofing). Only the trusted service-role caller may override the
     // sender; every other caller is pinned to the server-configured FROM_EMAIL.
-    const fromEmail =
-      body.from || Deno.env.get("FROM_EMAIL") ||
+    const fromEmail = body.from || Deno.env.get("FROM_EMAIL") ||
       "noreply@brightpath.edu";
 
     // Build email parameters
@@ -97,10 +102,12 @@ serve(async (req) => {
             Data: body.htmlContent,
             Charset: "UTF-8",
           },
-          Text: body.textContent ? {
-            Data: body.textContent,
-            Charset: "UTF-8",
-          } : undefined,
+          Text: body.textContent
+            ? {
+              Data: body.textContent,
+              Charset: "UTF-8",
+            }
+            : undefined,
         },
       },
       ReplyToAddresses: body.replyTo ? [body.replyTo] : undefined,
@@ -126,12 +133,35 @@ serve(async (req) => {
     if (replay) {
       return new Response(JSON.stringify(replay.body), {
         status: replay.status,
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
       });
     }
 
     // Send email
-    const result = await client.send(command);
+    let result;
+    try {
+      result = await client.send(command);
+    } catch (error) {
+      const rejection = definiteSesRejection(error);
+      if (!rejection) throw error;
+      await completeDeliveryReplay(
+        replayDb,
+        replayIdentity,
+        "/send-email-ses",
+        rejection.status,
+        rejection.body,
+      );
+      return new Response(JSON.stringify(rejection.body), {
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
+        status: rejection.status,
+      });
+    }
     const responseBody = {
       success: true,
       messageId: result.MessageId,
@@ -146,9 +176,12 @@ serve(async (req) => {
     return new Response(
       JSON.stringify(responseBody),
       {
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
         status: 200,
-      }
+      },
     );
   } catch (error) {
     console.error("[SES] Error sending email:", error);
@@ -163,9 +196,12 @@ serve(async (req) => {
           : "Failed to send email",
       }),
       {
-        headers: { ...corsHeaders(req.headers.get("origin")), "Content-Type": "application/json" },
+        headers: {
+          ...corsHeaders(req.headers.get("origin")),
+          "Content-Type": "application/json",
+        },
         status,
-      }
+      },
     );
   }
 });

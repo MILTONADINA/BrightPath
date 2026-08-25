@@ -67,7 +67,7 @@ export class AirtelMoneyGateway implements PaymentGateway {
         const { data: payment } = await backendApi.get<{
             id: string;
             status: string;
-            amount: number;
+            amount: string;
             payment_reference: string | null;
             [key: string]: unknown;
         }>(`/finance/payments/${transactionId}`);

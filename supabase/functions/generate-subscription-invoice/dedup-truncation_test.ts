@@ -47,7 +47,7 @@ function openInvoice(id: string, planInstanceId: string) {
     billing_period_start: PERIOD_START,
     billing_period_end: PERIOD_END,
     status: "pending",
-    line_items: [{ plan_instance_id: planInstanceId, amount: 10 }],
+    line_items: [{ plan_instance_id: planInstanceId, amount: "10.00" }],
   };
 }
 

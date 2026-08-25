@@ -47,6 +47,8 @@ export class GradesReportsController {
     UserRole.TEACHER,
     UserRole.ADMIN,
     UserRole.PRINCIPAL,
+    UserRole.DEPUTY_ACADEMICS,
+    UserRole.DIRECTOR_OF_STUDIES,
     UserRole.PARENT,
     UserRole.STUDENT,
   )
@@ -77,7 +79,14 @@ export class GradesReportsController {
   }
 
   @Get('transcript/:studentId')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD)
+  @Roles(
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.DEPUTY_ACADEMICS,
+    UserRole.DIRECTOR_OF_STUDIES,
+    UserRole.HOD,
+    UserRole.EXAM_OFFICER,
+  )
   @ApiOperation({
     summary: 'Generate a full academic transcript for a student',
   })
@@ -87,7 +96,10 @@ export class GradesReportsController {
     @Req() req: AuthenticatedRequest,
   ) {
     const tenantId = req.user.tenant_id || '';
-    return this.gradesService.generateTranscript(studentId, tenantId);
+    return this.gradesService.generateTranscript(studentId, tenantId, {
+      userId: req.user.sub,
+      roles: req.authorizedRoles ?? req.userRoles ?? [],
+    });
   }
 
   @Get('statistics')
@@ -98,6 +110,8 @@ export class GradesReportsController {
     UserRole.PRINCIPAL,
     UserRole.HOD,
     UserRole.EXAM_OFFICER,
+    UserRole.DEPUTY_ACADEMICS,
+    UserRole.DIRECTOR_OF_STUDIES,
   )
   @ApiOperation({
     summary:
@@ -113,6 +127,10 @@ export class GradesReportsController {
       query.classId ?? '',
       query.subjectId ?? '',
       query.assessmentId ?? '',
+      {
+        userId: req.user.sub,
+        roles: req.authorizedRoles ?? req.userRoles ?? [],
+      },
     );
   }
 }

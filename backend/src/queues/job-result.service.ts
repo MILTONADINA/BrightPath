@@ -12,6 +12,7 @@ import {
 } from './report-delivery-result';
 import { AppRole } from '../auth/app-roles';
 import { assertReportCardClassAccess } from '../academic/report-cards/report-card-class-authz.helper';
+import { publicQueueFailureMessage } from './queue-public-error.helper';
 
 export interface ReportJobResult {
   jobId: string;
@@ -78,7 +79,10 @@ export class JobResultService {
         jobId: row.id,
         status: row.status,
         result: null,
-        error: row.status === 'failed' ? row.last_error : null,
+        error:
+          row.status === 'failed'
+            ? publicQueueFailureMessage(row.last_error)
+            : null,
       };
     }
 

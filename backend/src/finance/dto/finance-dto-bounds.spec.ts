@@ -8,6 +8,7 @@ import { FinanceCreateFeeStructureDto } from './create-fee-structure.dto';
 import {
   CreateFeeProfileDto,
   CreateTenantInvoiceDto,
+  RecordSubscriptionPaymentDto,
 } from './finance-writes.dto';
 import { CreatePaymentPlanDto } from './create-payment-plan.dto';
 import { FinanceUpdateFeeStructureDto } from './update-fee-structure.dto';
@@ -189,6 +190,7 @@ describe('finance DTO money bounds (F-018)', () => {
         amount: value,
         description: 'Subscription',
         due_date: '2026-07-15',
+        clientRequestId: UUID,
       });
       const errors = await validate(dto);
       return errors.some((e) => e.property === 'amount');
@@ -208,6 +210,29 @@ describe('finance DTO money bounds (F-018)', () => {
 
     it('accepts a normal amount', async () => {
       expect(await invoiceErrors('100.00')).toBe(false);
+    });
+  });
+
+  describe('subscription-write operation identity and methods', () => {
+    it('requires one client request UUID per tenant-invoice intent', async () => {
+      const missing = plainToInstance(CreateTenantInvoiceDto, {
+        amount: '100.00',
+        description: 'Subscription',
+        due_date: '2026-07-15',
+      });
+      expect((await validate(missing)).map((e) => e.property)).toContain(
+        'clientRequestId',
+      );
+    });
+
+    it('requires a stable transaction id and rejects arbitrary methods', async () => {
+      const dto = plainToInstance(RecordSubscriptionPaymentDto, {
+        amount: '100.00',
+        method: 'invented_wallet',
+      });
+      const properties = (await validate(dto)).map((e) => e.property);
+      expect(properties).toContain('method');
+      expect(properties).toContain('transactionId');
     });
   });
 
@@ -280,13 +305,12 @@ describe('finance DTO money bounds (F-018)', () => {
       expect(await statusErrors('hacked')).toBe(true);
     });
 
-    it('accepts every DB-CHECK-permitted status', async () => {
+    it('accepts every correction status that is safe on generic PATCH', async () => {
       for (const s of [
         'pending',
         'completed',
         'failed',
         'cancelled',
-        'refunded',
         'verified',
       ]) {
         expect(await statusErrors(s)).toBe(false);
@@ -294,7 +318,7 @@ describe('finance DTO money bounds (F-018)', () => {
     });
 
     it('rejects values the DB CHECK forbids (would 500 on write)', async () => {
-      for (const s of ['paid', 'rejected', 'flagged', 'success']) {
+      for (const s of ['paid', 'rejected', 'flagged', 'refunded', 'success']) {
         expect(await statusErrors(s)).toBe(true);
       }
     });

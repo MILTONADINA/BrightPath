@@ -14,6 +14,10 @@ export interface RoleAwareRequest {
   user?: { sub?: string; tenant_id?: string };
   userRoles?: string[];
   authorizedRoles?: string[];
+  authorizedRoleRows?: Array<{
+    role: string;
+    organization_id?: string | null;
+  }>;
 }
 
 /**
@@ -40,5 +44,15 @@ export function routeOwnerContext(
   return ownerContext({
     user: req.user,
     userRoles: req.authorizedRoles ?? req.userRoles,
+    authorizedRoleRows: req.authorizedRoleRows,
   });
+}
+
+/** Preserve legacy string callers while production routes carry full scope. */
+export function normalizeLogbookOwner(
+  owner: AttachmentOwnershipContext | string,
+): AttachmentOwnershipContext {
+  return typeof owner === 'string'
+    ? { userId: '', userRoles: [], tenantId: owner }
+    : owner;
 }

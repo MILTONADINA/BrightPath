@@ -1,4 +1,5 @@
 import { backendApi } from '../backendApi';
+import { fetchAllNumberedRows as fetchAllBoundedNumberedRows } from '../pagination';
 
 interface NumberedPageMeta {
   total?: number;
@@ -17,11 +18,8 @@ export async function fetchAllNumberedRows<T>(
   path: string,
   params: Record<string, unknown> = {},
 ): Promise<T[]> {
-  const rows: T[] = [];
   const limit = 100;
-  let page = 1;
-
-  while (true) {
+  return fetchAllBoundedNumberedRows<T>(async (page) => {
     const response = await backendApi.get<NumberedPageBody<T>>(path, {
       params: { ...params, page, limit },
     });
@@ -29,19 +27,17 @@ export async function fetchAllNumberedRows<T>(
 
     // Preserve compatibility with endpoints that truthfully return a complete,
     // unpaginated array. Without metadata there is no safe next-page signal.
-    if (Array.isArray(body)) return [...rows, ...body];
+    if (Array.isArray(body)) return { data: body, meta: { hasMore: false } };
 
     const pageRows = body?.data ?? [];
-    rows.push(...pageRows);
     const meta = body?.meta;
     const hasMore = meta?.hasMore ?? (
       typeof meta?.total === 'number' &&
       page * (meta.limit ?? limit) < meta.total
     );
-    if (!hasMore) return rows;
-    if (pageRows.length === 0) {
-      throw new Error(`Paginated ${path} response claimed more rows but returned an empty page`);
-    }
-    page += 1;
-  }
+    return {
+      data: pageRows,
+      meta: meta ? { ...meta, hasMore } : undefined,
+    };
+  }, { resource: `Paginated ${path}` });
 }

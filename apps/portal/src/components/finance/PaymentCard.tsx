@@ -12,7 +12,7 @@ import { formatDbDate } from "@/lib/db-calendar-date";
 interface PaymentCardProps {
   payment: {
     id: string;
-    amount: number;
+    amount: string;
     currency?: string;
     method: string;
     payment_date?: string;

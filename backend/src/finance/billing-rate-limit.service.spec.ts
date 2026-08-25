@@ -32,17 +32,18 @@ describe('BillingRateLimitService', () => {
   });
 
   describe('checkRateLimit', () => {
-    it('allows when no tenantId (early return)', async () => {
-      const r = await service.checkRateLimit(undefined, {
-        operation: 'export',
-        count: 5,
-      } as any);
-      expect(r).toEqual({ allowed: true });
+    it('fails closed when no tenantId is present', async () => {
+      await expect(
+        service.checkRateLimit(undefined, {
+          operation: 'export',
+          count: 5,
+        } as any),
+      ).rejects.toThrow(ForbiddenException);
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('allows when usage + count is within the limit', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ current_value: 10 }]);
+      prisma.$queryRaw.mockResolvedValue([{ current_value: 10n }]);
       const r = await service.checkRateLimit('t1', {
         operation: 'bulk_import',
         count: 5,
@@ -51,7 +52,7 @@ describe('BillingRateLimitService', () => {
     });
 
     it('rejects when usage + count exceeds the limit', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ current_value: 49 }]);
+      prisma.$queryRaw.mockResolvedValue([{ current_value: 49n }]);
       const r: any = await service.checkRateLimit('t1', {
         operation: 'export',
         count: 2,
@@ -78,18 +79,17 @@ describe('BillingRateLimitService', () => {
       expect(r).toEqual({ allowed: true, available: 50, limit: 50 });
     });
 
-    it('marks the result degraded on DB errors (allows open, but visibly)', async () => {
+    it('fails closed on DB errors', async () => {
       const logSpy = jest
         .spyOn((service as any).logger, 'error')
         .mockImplementation(() => undefined);
       prisma.$queryRaw.mockRejectedValue(new Error('db down'));
-      const r: any = await service.checkRateLimit('t1', {
-        operation: 'export',
-        count: 1,
-      } as any);
-      expect(r).toMatchObject({ allowed: true, limit: 50, degraded: true });
-      expect(r.reason).toContain('could not be verified');
-      // a genuine under-quota allow must stay distinguishable
+      await expect(
+        service.checkRateLimit('t1', {
+          operation: 'export',
+          count: 1,
+        } as any),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
       expect(logSpy).toHaveBeenCalledWith(
         expect.stringContaining('tenant=t1'),
         expect.anything(),
@@ -97,7 +97,7 @@ describe('BillingRateLimitService', () => {
     });
 
     it('never marks a genuine under-quota allow as degraded', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ current_value: 10 }]);
+      prisma.$queryRaw.mockResolvedValue([{ current_value: 10n }]);
       const r: any = await service.checkRateLimit('t1', {
         operation: 'export',
         count: 1,
@@ -105,13 +105,25 @@ describe('BillingRateLimitService', () => {
       expect(r.degraded).toBeUndefined();
     });
 
-    it('handles a non-Error rejection (logs the raw value)', async () => {
+    it('fails closed on a non-Error rejection too', async () => {
       prisma.$queryRaw.mockRejectedValue('raw string error');
-      const r: any = await service.checkRateLimit('t1', {
+      await expect(
+        service.checkRateLimit('t1', {
+          operation: 'export',
+          count: 1,
+        } as any),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    });
+
+    it('compares a BIGINT counter without number coercion', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { current_value: 9_007_199_254_740_993n },
+      ]);
+      const result = await service.checkRateLimit('t1', {
         operation: 'export',
         count: 1,
       } as any);
-      expect(r).toMatchObject({ allowed: true, limit: 50, degraded: true });
+      expect(result).toMatchObject({ allowed: false, available: 0, limit: 50 });
     });
   });
 
@@ -170,8 +182,8 @@ describe('BillingRateLimitService', () => {
           .filter((value: unknown): value is Date => value instanceof Date)
           .map((value: Date) => value.toISOString());
         expect(dates).toEqual([
-          '2026-09-01T00:00:00.000Z',
-          '2026-10-01T00:00:00.000Z',
+          '2026-08-31T21:00:00.000Z',
+          '2026-09-30T21:00:00.000Z',
         ]);
       } finally {
         jest.useRealTimers();
@@ -180,13 +192,14 @@ describe('BillingRateLimitService', () => {
   });
 
   describe('getUsageStats', () => {
-    it('returns "unlimited" stats when no tenantId', async () => {
-      const r = await service.getUsageStats(undefined, 'export');
-      expect(r.unlimited).toBe(true);
+    it('fails closed when no tenantId is present', async () => {
+      await expect(service.getUsageStats(undefined, 'export')).rejects.toThrow(
+        ForbiddenException,
+      );
     });
 
     it('returns current/limit/percent when usage exists', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ current_value: 25 }]);
+      prisma.$queryRaw.mockResolvedValue([{ current_value: 25n }]);
       const r = await service.getUsageStats('t1', 'export');
       expect(r).toEqual({
         current: 25,
@@ -226,6 +239,15 @@ describe('BillingRateLimitService', () => {
 
     it('handles a non-Error rejection', async () => {
       prisma.$queryRaw.mockRejectedValue('raw string error');
+      await expect(
+        service.getUsageStats('t1', 'export'),
+      ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    });
+
+    it('rejects a BIGINT that cannot be represented safely in the response', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { current_value: 9_007_199_254_740_993n },
+      ]);
       await expect(
         service.getUsageStats('t1', 'export'),
       ).rejects.toBeInstanceOf(ServiceUnavailableException);

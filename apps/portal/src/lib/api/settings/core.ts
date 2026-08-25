@@ -97,8 +97,8 @@ export interface PlanInstance {
   tenant_id: string;
   status: string;
   cadence: string;
-  monthly_price: number;
-  annual_price?: number;
+  monthly_price: string;
+  annual_price?: string;
   /**
    * The tenant's billing currency (`tenants.currency`). `plan_definitions` has
    * no currency column, which is why the plan card used to print a "KES"

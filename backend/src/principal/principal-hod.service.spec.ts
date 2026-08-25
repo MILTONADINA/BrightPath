@@ -17,19 +17,23 @@ describe('PrincipalHodService', () => {
   const service = new PrincipalHodService(prisma as never);
   const assign = jest.mocked(assignPrincipalHod);
   const loadOrphans = jest.mocked(loadOrphanedHods);
+  const actorScope = {
+    tenantWide: false,
+    organizationIds: ['school-W012'],
+  };
 
   beforeEach(() => jest.clearAllMocks());
 
   it('rejects assignment without tenant context', async () => {
     await expect(
-      service.assignHod('', 'dept-W012', 'hod-W012', 'actor-W012'),
+      service.assignHod('', 'dept-W012', 'hod-W012', 'actor-W012', actorScope),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(assign).not.toHaveBeenCalled();
   });
 
   it('rejects assignment without an auditable actor', async () => {
     await expect(
-      service.assignHod('tenant-W012', 'dept-W012', 'hod-W012', ''),
+      service.assignHod('tenant-W012', 'dept-W012', 'hod-W012', '', actorScope),
     ).rejects.toThrow('Actor context required');
     expect(assign).not.toHaveBeenCalled();
   });
@@ -45,6 +49,7 @@ describe('PrincipalHodService', () => {
         'dept-W012',
         'hod-W012',
         'actor-W012',
+        actorScope,
         'succession-W012',
       ),
     ).resolves.toEqual({ id: 'assignment-W012' });
@@ -53,6 +58,7 @@ describe('PrincipalHodService', () => {
       departmentId: 'dept-W012',
       userId: 'hod-W012',
       actorUserId: 'actor-W012',
+      actorScope,
       reason: 'succession-W012',
       localDate: '2026-06-16',
     });
@@ -69,10 +75,17 @@ describe('PrincipalHodService', () => {
     loadOrphans.mockResolvedValue(page);
 
     await expect(
-      service.orphanedHods('tenant-W012', { limit: 75 }),
+      service.orphanedHods(
+        'tenant-W012',
+        { tenantWide: false, organizationIds: ['school-W012'] },
+        { limit: 75 },
+      ),
     ).resolves.toEqual(page);
-    expect(loadOrphans).toHaveBeenCalledWith(prisma, 'tenant-W012', {
-      limit: 75,
-    });
+    expect(loadOrphans).toHaveBeenCalledWith(
+      prisma,
+      'tenant-W012',
+      { tenantWide: false, organizationIds: ['school-W012'] },
+      { limit: 75 },
+    );
   });
 });

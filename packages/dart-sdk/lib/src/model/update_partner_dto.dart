@@ -11,16 +11,17 @@ part 'update_partner_dto.g.dart';
 /// UpdatePartnerDto
 ///
 /// Properties:
-/// * [companyName] 
-/// * [industrySector] 
-/// * [contactPerson] 
-/// * [contactEmail] 
-/// * [contactPhone] 
-/// * [city] 
-/// * [maxAttachmentSlots] 
-/// * [isActive] 
+/// * [companyName]
+/// * [industrySector]
+/// * [contactPerson]
+/// * [contactEmail]
+/// * [contactPhone]
+/// * [city]
+/// * [maxAttachmentSlots]
+/// * [isActive]
 @BuiltValue()
-abstract class UpdatePartnerDto implements Built<UpdatePartnerDto, UpdatePartnerDtoBuilder> {
+abstract class UpdatePartnerDto
+    implements Built<UpdatePartnerDto, UpdatePartnerDtoBuilder> {
   @BuiltValueField(wireName: r'company_name')
   String? get companyName;
 
@@ -47,16 +48,19 @@ abstract class UpdatePartnerDto implements Built<UpdatePartnerDto, UpdatePartner
 
   UpdatePartnerDto._();
 
-  factory UpdatePartnerDto([void updates(UpdatePartnerDtoBuilder b)]) = _$UpdatePartnerDto;
+  factory UpdatePartnerDto([void updates(UpdatePartnerDtoBuilder b)]) =
+      _$UpdatePartnerDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdatePartnerDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdatePartnerDto> get serializer => _$UpdatePartnerDtoSerializer();
+  static Serializer<UpdatePartnerDto> get serializer =>
+      _$UpdatePartnerDtoSerializer();
 }
 
-class _$UpdatePartnerDtoSerializer implements PrimitiveSerializer<UpdatePartnerDto> {
+class _$UpdatePartnerDtoSerializer
+    implements PrimitiveSerializer<UpdatePartnerDto> {
   @override
   final Iterable<Type> types = const [UpdatePartnerDto, _$UpdatePartnerDto];
 
@@ -132,7 +136,11 @@ class _$UpdatePartnerDtoSerializer implements PrimitiveSerializer<UpdatePartnerD
     UpdatePartnerDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -148,59 +156,72 @@ class _$UpdatePartnerDtoSerializer implements PrimitiveSerializer<UpdatePartnerD
       final value = serializedList[i + 1];
       switch (key) {
         case r'company_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.companyName = valueDes;
           break;
         case r'industry_sector':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.industrySector = valueDes;
           break;
         case r'contact_person':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.contactPerson = valueDes;
           break;
         case r'contact_email':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.contactEmail = valueDes;
           break;
         case r'contact_phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.contactPhone = valueDes;
           break;
         case r'city':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.city = valueDes;
           break;
         case r'max_attachment_slots':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.maxAttachmentSlots = valueDes;
           break;
         case r'is_active':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isActive = valueDes;
           break;
         default:
@@ -231,4 +252,3 @@ class _$UpdatePartnerDtoSerializer implements PrimitiveSerializer<UpdatePartnerD
     return result.build();
   }
 }
-

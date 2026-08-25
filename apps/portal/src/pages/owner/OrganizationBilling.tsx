@@ -31,6 +31,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import { downloadFile } from "@/lib/utils/download";
 import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatCurrency } from "@/lib/utils";
 
 const INVOICE_KEY = ["owner-billing-invoices"] as const;
 const METHOD_KEY = ["owner-billing-payment-methods"] as const;
@@ -38,13 +39,8 @@ const methodLabel = (type: PaymentMethod["type"]) =>
   ({ card: "Card", bank_transfer: "Bank transfer", mpesa: "M-Pesa" })[type];
 const titleCase = (value: string) => value ? value[0].toUpperCase() + value.slice(1) : "No active plan";
 
-function formatMoney(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount);
-  } catch {
-    return `${currency} ${amount.toLocaleString()}`;
-  }
-}
+const formatMoney = (amount: unknown, currency: string): string =>
+  formatCurrency(amount, currency);
 
 export default function OrganizationBilling() {
   const queryClient = useQueryClient();

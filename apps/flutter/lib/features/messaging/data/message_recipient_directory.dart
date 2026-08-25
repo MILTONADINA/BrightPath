@@ -17,14 +17,17 @@ class MessageRecipientDirectory {
     required String tenantId,
     required String userId,
     required List<MessageRecipient> recipients,
+    bool mayBeTruncated = false,
+    String? organizationId,
   }) =>
       _dao.upsertFromApi([
         CachedMessagesCompanion(
-          id: Value(_cacheId(tenantId, userId)),
+          id: Value(_cacheId(tenantId, userId, organizationId)),
           data: Value(
             jsonEncode({
               '_brightpath_recipient_directory': true,
               'read': true,
+              'may_be_truncated': mayBeTruncated,
               'recipients': [
                 for (final recipient in recipients) recipient.toJson(),
               ],
@@ -38,8 +41,21 @@ class MessageRecipientDirectory {
   Future<List<MessageRecipient>?> read({
     required String tenantId,
     required String userId,
+    String? organizationId,
+  }) async =>
+      (await readSnapshot(
+        tenantId: tenantId,
+        userId: userId,
+        organizationId: organizationId,
+      ))
+          ?.recipients;
+
+  Future<RecipientDirectorySnapshot?> readSnapshot({
+    required String tenantId,
+    required String userId,
+    String? organizationId,
   }) async {
-    final id = _cacheId(tenantId, userId);
+    final id = _cacheId(tenantId, userId, organizationId);
     final records = await _dao.getAllForTenant(tenantId);
     final matches = records.where((record) => record.id == id);
     if (matches.isEmpty) return null;
@@ -51,16 +67,31 @@ class MessageRecipientDirectory {
       }
       final raw = envelope['recipients'];
       if (raw is! List) return null;
-      return raw
+      final recipients = raw
           .whereType<Map<String, dynamic>>()
           .map(MessageRecipient.fromJson)
           .toList();
+      return RecipientDirectorySnapshot(
+        recipients: recipients,
+        mayBeTruncated: envelope['may_be_truncated'] == true,
+      );
     } catch (_) {
       return null;
     }
   }
 }
 
-String _cacheId(String tenantId, String userId) =>
+class RecipientDirectorySnapshot {
+  const RecipientDirectorySnapshot({
+    required this.recipients,
+    required this.mayBeTruncated,
+  });
+
+  final List<MessageRecipient> recipients;
+  final bool mayBeTruncated;
+}
+
+String _cacheId(String tenantId, String userId, String? organizationId) =>
     'recipient-directory|${Uri.encodeComponent(tenantId)}|'
-    '${Uri.encodeComponent(userId)}';
+    '${Uri.encodeComponent(userId)}|'
+    '${Uri.encodeComponent(organizationId ?? 'no-organization')}';

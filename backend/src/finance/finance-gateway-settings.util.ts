@@ -36,6 +36,26 @@ export function hasGatewaySecrets(config: Record<string, unknown>): boolean {
   );
 }
 
+const REQUIRED_GATEWAY_FIELDS: Record<string, readonly string[]> = {
+  mpesa: ['consumer_key', 'consumer_secret', 'business_shortcode', 'passkey'],
+  stripe: ['publishable_key', 'secret_key'],
+  mtn: ['api_key', 'collection_url', 'currency'],
+  airtel: ['api_key', 'collection_url', 'currency'],
+};
+
+/** Provider-specific charge readiness; one secret is never a complete setup. */
+export function isGatewayReady(
+  gateway: string,
+  config: Record<string, unknown>,
+): boolean {
+  const required = REQUIRED_GATEWAY_FIELDS[gateway];
+  if (!required) return hasGatewaySecrets(config);
+  return required.every(
+    (field) =>
+      typeof config[field] === 'string' && config[field].trim().length > 0,
+  );
+}
+
 /**
  * Overlay only the provided (non-empty) fields onto the existing secret blob, so
  * a save that omits/blanks a secret PRESERVES the previously stored value rather
@@ -64,7 +84,7 @@ export function safeGatewayView(
 ): Record<string, unknown> {
   const safe: Record<string, unknown> = {
     is_enabled: row.is_active ?? false,
-    is_configured: hasGatewaySecrets(config),
+    is_configured: isGatewayReady(gateway, config),
   };
   if (gateway === 'mpesa') {
     safe.is_sandbox = row.test_mode ?? true;

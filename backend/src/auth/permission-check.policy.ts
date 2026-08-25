@@ -13,18 +13,24 @@
  * booting Nest, and so the controller stays under its 150-line cap.
  */
 
+import {
+  expandRoleImplications,
+  normalizeRole,
+  type AppRole,
+} from './app-roles';
+
 /** Roles that are allowed everything (evaluated before any resource rule). */
-const ADMIN_ROLES = [
+export const PERMISSION_ADMIN_ROLES = [
   'platform_admin',
-  'super_admin',
   'admin',
   'owner',
   'principal',
-];
+] as const;
 
 const TEACHER_ROLES = ['teacher', 'hod'];
 const TEACHER_ACTIONS = ['read', 'create', 'update'];
 const TEACHER_RESOURCES = ['grades', 'attendance', 'assessments'];
+const AI_DRAFT_ROLES = ['teacher', 'hod'];
 
 /**
  * Hostel-management roles: wardens/matrons run the boarding-allocation
@@ -37,6 +43,48 @@ const HOSTEL_ROLES = ['warden', 'matron'];
 const HOSTEL_ACTIONS = ['read', 'create', 'update'];
 
 const LIBRARY_ROLES = ['librarian'];
+
+/**
+ * Exact specialist grants mirrored from the production controller allowlists.
+ * This endpoint is only a client preflight; the destination controller still
+ * performs the authoritative object and organization check. Exact matching is
+ * intentional so a neighbouring resource never inherits a grant.
+ */
+const SPECIALIST_GRANTS: Readonly<
+  Partial<Record<AppRole, Readonly<Record<string, readonly string[]>>>>
+> = {
+  bursar: {
+    payments: ['read', 'create', 'update'],
+    payment_reminder: ['create'],
+    email_receipts: ['create'],
+  },
+  finance: {
+    invoices: ['read', 'create', 'update', 'delete'],
+    payments: ['read', 'create', 'update'],
+    fee_structures: ['read', 'create', 'update', 'delete'],
+    payment_reminder: ['create'],
+    email_receipts: ['create'],
+  },
+  parent: { payments: ['create'] },
+  student: { payments: ['create'] },
+  nurse: { clinic_visits: ['read', 'create', 'update'] },
+  lab_technician: {
+    lab_equipment: ['read', 'update'],
+    lab_maintenance: ['read', 'create', 'update'],
+  },
+  technician: {
+    lab_equipment: ['read', 'update'],
+    lab_maintenance: ['read', 'create', 'update'],
+  },
+  deputy_academics: {
+    grades: ['read', 'update'],
+    report_cards: ['create'],
+  },
+  director_of_studies: {
+    grades: ['read', 'update'],
+    report_cards: ['create'],
+  },
+};
 
 /**
  * Resource-scoped librarian grants.
@@ -61,9 +109,17 @@ export interface PermissionCheckRequest {
   entityType?: string;
 }
 
-/** True when any of the caller's raw role strings is in `allowed`. */
-function hasAnyRole(roles: readonly string[], allowed: readonly string[]) {
-  return roles.some((role) => allowed.includes(role || ''));
+function effectiveRoles(roles: readonly string[]): AppRole[] {
+  return expandRoleImplications(
+    roles
+      .map((role) => normalizeRole(role))
+      .filter((role): role is AppRole => role !== null),
+  );
+}
+
+/** True when any normalized/effective caller role is in `allowed`. */
+function hasAnyRole(roles: readonly AppRole[], allowed: readonly string[]) {
+  return roles.some((role) => allowed.includes(role));
 }
 
 function librarianMayAct(request: PermissionCheckRequest): boolean {
@@ -81,14 +137,23 @@ export function evaluatePermissionCheck(
   roles: readonly string[],
   request: PermissionCheckRequest,
 ): boolean {
-  if (hasAnyRole(roles, ADMIN_ROLES)) return true;
+  const effective = effectiveRoles(roles);
+  if (hasAnyRole(effective, PERMISSION_ADMIN_ROLES)) return true;
 
   // entityType is sent as a separate field by the portal; fall back to the
   // action string for callers that fold the resource into the action.
   const resourceHint = `${request.action} ${request.entityType ?? ''}`;
 
   if (
-    hasAnyRole(roles, TEACHER_ROLES) &&
+    hasAnyRole(effective, AI_DRAFT_ROLES) &&
+    request.action === 'create' &&
+    request.entityType === 'ai_messages'
+  ) {
+    return true;
+  }
+
+  if (
+    hasAnyRole(effective, TEACHER_ROLES) &&
     TEACHER_ACTIONS.some((a) => resourceHint.includes(a)) &&
     TEACHER_RESOURCES.some((r) => resourceHint.includes(r))
   ) {
@@ -96,21 +161,24 @@ export function evaluatePermissionCheck(
   }
 
   if (
-    hasAnyRole(roles, HOSTEL_ROLES) &&
+    hasAnyRole(effective, HOSTEL_ROLES) &&
     HOSTEL_ACTIONS.some((a) => request.action.includes(a)) &&
     resourceHint.includes('boarding_allocation')
   ) {
     return true;
   }
 
-  if (hasAnyRole(roles, LIBRARY_ROLES) && librarianMayAct(request)) {
+  if (hasAnyRole(effective, LIBRARY_ROLES) && librarianMayAct(request)) {
     return true;
   }
 
-  return false;
+  if (!request.entityType) return false;
+  return effective.some((role) =>
+    SPECIALIST_GRANTS[role]?.[request.entityType!]?.includes(request.action),
+  );
 }
 
 /** True when the caller may evaluate a DIFFERENT user's permissions. */
 export function callerMayEvaluateOthers(roles: readonly string[]): boolean {
-  return hasAnyRole(roles, ADMIN_ROLES);
+  return hasAnyRole(effectiveRoles(roles), PERMISSION_ADMIN_ROLES);
 }

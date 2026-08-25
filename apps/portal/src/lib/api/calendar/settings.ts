@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllRawEventAttendees } from '../events.attendees';
 import type { CalendarEvent } from './events';
 
 // ============================================
@@ -44,7 +45,7 @@ export interface EventAttendee {
 }
 
 export async function fetchEventAttendees(eventId: string, _tenantId?: string): Promise<EventAttendee[]> {
-  const { data } = await backendApi.get<EventAttendee[]>(`/calendar/events/${eventId}/attendees`); return data;
+  return (await fetchAllRawEventAttendees(eventId)) as EventAttendee[];
 }
 
 export async function addEventAttendees(eventId: string, _tenantId: string, attendees: Omit<EventAttendee, 'id' | 'event_id' | 'tenant_id' | 'created_at' | 'updated_at'>[]): Promise<EventAttendee[]> {

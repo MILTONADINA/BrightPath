@@ -6,6 +6,8 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
+import { CLASSES_READ_ROLES } from './classes-policy.roles';
 
 export interface ClassSectionsPageQuery {
   page?: number;
@@ -34,11 +36,24 @@ export async function listClassSectionsPage(
     select: { tenant_id: true },
   });
   if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+  const scope = await resolveActorCapabilityOrganizationScope(
+    prisma,
+    profile.tenant_id,
+    userId,
+    CLASSES_READ_ROLES,
+  );
 
   const limit = Math.min(Math.max(1, query.limit ?? 100), 100);
   const where: Prisma.class_sectionsWhereInput = {
     tenant_id: profile.tenant_id,
     is_active: true,
+    ...(scope.tenantWide
+      ? {}
+      : {
+          classes: {
+            is: { organization_id: { in: scope.organizationIds } },
+          },
+        }),
   };
   const orderBy: Prisma.class_sectionsOrderByWithRelationInput[] = [
     { created_at: 'desc' },

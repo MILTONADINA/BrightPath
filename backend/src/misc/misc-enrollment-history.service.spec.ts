@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { MiscEnrollmentHistoryService } from './misc-enrollment-history.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ForbiddenException } from '@nestjs/common';
 
 /**
  * The R77-03 double-click short-circuits (`if (dup) return dup`) inside
@@ -56,6 +57,7 @@ describe('MiscEnrollmentHistoryService (idempotency short-circuits)', () => {
   });
 
   const tx = {
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 'locked-target' }]),
     enrollment_history: {
       updateMany: jest.fn<(a: WriteArgs) => Promise<{ count: number }>>(),
       create:
@@ -70,11 +72,22 @@ describe('MiscEnrollmentHistoryService (idempotency short-circuits)', () => {
         jest.fn<(a: ReadArgs) => Promise<{ tenant_id: string } | null>>(),
     },
     students: {
-      findFirst: jest.fn<(a: ReadArgs) => Promise<{ id: string } | null>>(),
+      findFirst:
+        jest.fn<
+          (
+            a: ReadArgs,
+          ) => Promise<{ id: string; organization_id: string } | null>
+        >(),
     },
     classes: {
-      findFirst: jest.fn<(a: ReadArgs) => Promise<{ id: string } | null>>(),
+      findFirst:
+        jest.fn<
+          (
+            a: ReadArgs,
+          ) => Promise<{ id: string; organization_id: string } | null>
+        >(),
     },
+    user_roles: { findMany: jest.fn() },
     $transaction: jest.fn((cb: (t: typeof tx) => unknown) => cb(tx)),
   };
 
@@ -93,11 +106,21 @@ describe('MiscEnrollmentHistoryService (idempotency short-circuits)', () => {
     jest.useFakeTimers().setSystemTime(NOW);
     // Happy-path preconditions; each test overrides only what it exercises.
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't1' });
-    prisma.students.findFirst.mockResolvedValue({ id: 's1' });
-    prisma.classes.findFirst.mockResolvedValue({ id: 'class-in-tenant' });
+    prisma.students.findFirst.mockResolvedValue({
+      id: 's1',
+      organization_id: 'school-a',
+    });
+    prisma.classes.findFirst.mockResolvedValue({
+      id: 'class-in-tenant',
+      organization_id: 'school-a',
+    });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'registrar', organization_id: 'school-a' },
+    ]);
     tx.enrollment_history.updateMany.mockResolvedValue({ count: 1 });
     tx.enrollment_history.create.mockResolvedValue(row({ id: 'eh-created' }));
     tx.enrollment_history.findFirst.mockResolvedValue(null);
+    tx.$queryRaw.mockResolvedValue([{ id: 'locked-target' }]);
   });
 
   afterEach(() => jest.useRealTimers());
@@ -201,8 +224,89 @@ describe('MiscEnrollmentHistoryService (idempotency short-circuits)', () => {
 
       expect(prisma.classes.findFirst).toHaveBeenCalledWith({
         where: { id: 'c2', tenant_id: 't1' },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
+    });
+
+    it('rejects a class outside the organization of the same registrar role row', async () => {
+      prisma.classes.findFirst.mockImplementation(async ({ where }) => ({
+        id: where.id as string,
+        organization_id: where.id === 'c2' ? 'school-b' : 'school-a',
+      }));
+
+      await expect(service.transfer('u1', transferDto)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(tx.enrollment_history.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('does not let an unrelated teacher row donate its school to an admin write', async () => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'admin', organization_id: 'school-a' },
+        { role: 'teacher', organization_id: 'school-b' },
+      ]);
+      prisma.students.findFirst.mockResolvedValue({
+        id: 's1',
+        organization_id: 'school-b',
+      });
+      prisma.classes.findFirst.mockResolvedValue({
+        id: 'class-in-tenant',
+        organization_id: 'school-b',
+      });
+
+      await expect(service.transfer('u1', transferDto)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(tx.enrollment_history.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects a cross-school placement even for a tenant-wide registrar', async () => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'registrar', organization_id: null },
+      ]);
+      prisma.classes.findFirst.mockImplementation(async ({ where }) => ({
+        id: where.id as string,
+        organization_id: where.id === 'c2' ? 'school-b' : 'school-a',
+      }));
+
+      await expect(service.transfer('u1', transferDto)).rejects.toThrow(
+        'cannot cross school boundaries',
+      );
+      expect(tx.enrollment_history.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('preserves a tenant-wide registrar grant for same-school targets', async () => {
+      prisma.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'registrar', organization_id: null },
+      ]);
+      prisma.students.findFirst.mockResolvedValue({
+        id: 's1',
+        organization_id: 'school-b',
+      });
+      prisma.classes.findFirst.mockResolvedValue({
+        id: 'class-in-tenant',
+        organization_id: 'school-b',
+      });
+
+      await expect(service.transfer('u1', transferDto)).resolves.toBeDefined();
+      expect(tx.enrollment_history.updateMany).toHaveBeenCalled();
+    });
+
+    it('locks the student and every class at the authorized organization before writing', async () => {
+      await service.transfer('u1', transferDto);
+
+      expect(tx.$queryRaw).toHaveBeenCalledTimes(3);
+      const locks = tx.$queryRaw.mock.calls.map(([sql]) => ({
+        text: sql.strings.join(''),
+        values: sql.values,
+      }));
+      expect(locks[0].text).toContain('s.organization_id =');
+      expect(locks[0].values).toContain('school-a');
+      expect(
+        locks
+          .slice(1)
+          .every((lock) => lock.text.includes('c.organization_id =')),
+      ).toBe(true);
     });
   });
 
@@ -270,6 +374,32 @@ describe('MiscEnrollmentHistoryService (idempotency short-circuits)', () => {
         is_repeat: true,
         enrolled_at: NOW,
       });
+    });
+  });
+
+  describe('organization-scoped reads', () => {
+    it('rejects school-B student history for a school-A registrar', async () => {
+      prisma.students.findFirst.mockResolvedValue({
+        id: 's-b',
+        organization_id: 'school-b',
+      });
+
+      await expect(
+        service.historyForStudent('u1', 's-b'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects school-B class history for a school-A registrar', async () => {
+      prisma.classes.findFirst.mockResolvedValue({
+        id: 'c-b',
+        organization_id: 'school-b',
+      });
+
+      await expect(service.historyForClass('u1', 'c-b')).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });
 });

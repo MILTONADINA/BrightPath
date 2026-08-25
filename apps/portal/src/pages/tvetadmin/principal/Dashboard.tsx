@@ -34,7 +34,13 @@ export default function TVETPrincipalDashboard() {
   const tenantId = getCurrentTenantId() ?? undefined;
   const [activeTab, setActiveTab] = useState("overview");
 
-  const canReadPrincipalStats = hasAnyRole?.(["admin", "principal"]) ?? false;
+  const canReadPrincipalStats = hasAnyRole?.([
+    "admin",
+    "principal",
+    "tvet_principal",
+    "tvet_deputy",
+    "tvet_registrar",
+  ]) ?? false;
   const statsQuery = useTVETPrincipalStats(canReadPrincipalStats ? tenantId : undefined);
   const tradesQuery = useTVETTrades(tenantId);
   const partnersQuery = useTVETPartners(tenantId);

@@ -11,15 +11,9 @@ import { completeOverpaymentReconciliation } from './reconciliation-overpayment-
 import { createOverpaymentCreditNote } from './reconciliation-overpayment-credit.helper';
 import { Prisma } from '@prisma/client';
 import { alreadyReconciledResult } from './reconciliation-results.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 
-/**
- * Payment-to-invoice matching and overpayment orchestration engine.
- *
- * Extracted from {@link ReconciliationService} (Q-10) so the parent stays a
- * thin facade. Runs the full reconcilePayment strategy ladder inside a single
- * Prisma transaction: exact match → multi-invoice match → partial match →
- * overpayment (with auto credit note) → flag for manual review.
- */
 @Injectable()
 export class ReconciliationEngineService {
   private readonly logger = new Logger(ReconciliationEngineService.name);
@@ -33,6 +27,7 @@ export class ReconciliationEngineService {
   async reconcilePayment(
     paymentId: string,
     tenantId: string,
+    actorScope?: ActorOrganizationScope,
   ): Promise<ReconciliationResult> {
     return this.prisma.$transaction(async (tx) => {
       const payment = await tx.payments.findFirst({
@@ -42,6 +37,7 @@ export class ReconciliationEngineService {
           status: 'completed',
           invoice_id: null,
           deleted_at: null,
+          ...paymentOrganizationWhere(actorScope),
         },
       });
 
@@ -52,6 +48,7 @@ export class ReconciliationEngineService {
       const candidates = await this.matching.findCandidateInvoicesTx(
         tx,
         payment,
+        actorScope,
       );
 
       if (candidates.length === 0) {
@@ -83,6 +80,7 @@ export class ReconciliationEngineService {
           tenantId,
           tx,
           { amount: payment.amount, currency: payment.currency },
+          actorScope,
         );
         if (!applied) {
           return alreadyReconciledResult(payment.id);
@@ -96,7 +94,6 @@ export class ReconciliationEngineService {
         };
       }
 
-      // The multi-invoice apply joins this transaction.
       const multiMatch = await this.matching.tryMultipleInvoiceMatch(
         tx,
         payment,
@@ -105,17 +102,21 @@ export class ReconciliationEngineService {
       );
       if (multiMatch) return multiMatch;
 
-      // Keep the partial apply in this transaction.
       const applyFn = (
         pid: string,
         iid: string,
         amt: Prisma.Decimal.Value,
         tid: string,
       ) =>
-        this.matching.applyPaymentToInvoice(pid, iid, amt, tid, tx, {
-          amount: payment.amount,
-          currency: payment.currency,
-        });
+        this.matching.applyPaymentToInvoice(
+          pid,
+          iid,
+          amt,
+          tid,
+          tx,
+          { amount: payment.amount, currency: payment.currency },
+          actorScope,
+        );
 
       const partialMatch = await this.matching.tryPartialMatch(
         payment,
@@ -141,6 +142,7 @@ export class ReconciliationEngineService {
           tenantId,
           tx,
           { amount: payment.amount, currency: payment.currency },
+          actorScope,
         );
         if (!applied) {
           return alreadyReconciledResult(payment.id);

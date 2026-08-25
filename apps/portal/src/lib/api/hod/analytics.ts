@@ -144,6 +144,10 @@ export interface DelegationStaffOption {
   profiles: { full_name: string; email: string };
 }
 
+/** Mirrors CreateDelegationDto/OpenAPI; only permissions with a live guard. */
+export const HOD_DELEGATION_PERMISSIONS = ['verify_grades'] as const;
+export type HodDelegationPermission = (typeof HOD_DELEGATION_PERMISSIONS)[number];
+
 export async function fetchDepartmentStaffForDelegation(
   departmentId: string
 ): Promise<DelegationStaffOption[]> {
@@ -156,7 +160,7 @@ export async function fetchDepartmentStaffForDelegation(
 export async function createDelegationSimple(input: {
   departmentId: string;
   delegateId: string;
-  permission: string;
+  permission: HodDelegationPermission;
   expiresAt?: string | null;
   notes?: string | null;
 }): Promise<void> {

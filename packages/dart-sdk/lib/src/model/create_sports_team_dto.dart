@@ -16,7 +16,8 @@ part 'create_sports_team_dto.g.dart';
 /// * [category] - Category (e.g., U14, U16, Open)
 /// * [coachId] - Coach user ID
 @BuiltValue()
-abstract class CreateSportsTeamDto implements Built<CreateSportsTeamDto, CreateSportsTeamDtoBuilder> {
+abstract class CreateSportsTeamDto
+    implements Built<CreateSportsTeamDto, CreateSportsTeamDtoBuilder> {
   /// Team name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -35,18 +36,24 @@ abstract class CreateSportsTeamDto implements Built<CreateSportsTeamDto, CreateS
 
   CreateSportsTeamDto._();
 
-  factory CreateSportsTeamDto([void updates(CreateSportsTeamDtoBuilder b)]) = _$CreateSportsTeamDto;
+  factory CreateSportsTeamDto([void updates(CreateSportsTeamDtoBuilder b)]) =
+      _$CreateSportsTeamDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateSportsTeamDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateSportsTeamDto> get serializer => _$CreateSportsTeamDtoSerializer();
+  static Serializer<CreateSportsTeamDto> get serializer =>
+      _$CreateSportsTeamDtoSerializer();
 }
 
-class _$CreateSportsTeamDtoSerializer implements PrimitiveSerializer<CreateSportsTeamDto> {
+class _$CreateSportsTeamDtoSerializer
+    implements PrimitiveSerializer<CreateSportsTeamDto> {
   @override
-  final Iterable<Type> types = const [CreateSportsTeamDto, _$CreateSportsTeamDto];
+  final Iterable<Type> types = const [
+    CreateSportsTeamDto,
+    _$CreateSportsTeamDto,
+  ];
 
   @override
   final String wireName = r'CreateSportsTeamDto';
@@ -88,7 +95,11 @@ class _$CreateSportsTeamDtoSerializer implements PrimitiveSerializer<CreateSport
     CreateSportsTeamDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -104,31 +115,39 @@ class _$CreateSportsTeamDtoSerializer implements PrimitiveSerializer<CreateSport
       final value = serializedList[i + 1];
       switch (key) {
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'sport':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.sport = valueDes;
           break;
         case r'category':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.category = valueDes;
           break;
         case r'coach_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.coachId = valueDes;
           break;
         default:
@@ -159,4 +178,3 @@ class _$CreateSportsTeamDtoSerializer implements PrimitiveSerializer<CreateSport
     return result.build();
   }
 }
-

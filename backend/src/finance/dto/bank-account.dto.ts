@@ -6,6 +6,7 @@ import {
   IsBoolean,
   MaxLength,
 } from 'class-validator';
+import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
 
 export class CreateBankAccountDto {
   @ApiProperty()
@@ -40,8 +41,7 @@ export class CreateBankAccountDto {
 
   @ApiPropertyOptional({ example: 'KES' })
   @IsOptional()
-  @IsString()
-  @MaxLength(10)
+  @IsCanonicalCurrencyCode()
   currency?: string;
 
   @ApiPropertyOptional()
@@ -92,8 +92,7 @@ export class UpdateBankAccountDto {
 
   @ApiPropertyOptional({ example: 'KES' })
   @IsOptional()
-  @IsString()
-  @MaxLength(10)
+  @IsCanonicalCurrencyCode()
   currency?: string;
 
   @ApiPropertyOptional()

@@ -1,84 +1,78 @@
 import {
   Injectable,
-  ForbiddenException,
   NotFoundException,
   ConflictException,
   BadRequestException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../../common/organization-scope.helper';
 import { JoinClubDto, LeaveClubDto } from '../dto/institution.dto';
-import { resolveOwnedStudentId } from './jss-clubs-fk-guard';
+import {
+  assertClubStudentOrganization,
+  resolveJssActorContext,
+  resolveOwnedStudentId,
+} from './jss-clubs-fk-guard';
 import { resolveTenantLocalDate } from '../../common/tenant-timezone.util';
 
-/**
- * Club-membership writes (join / leave). Split out of JssClubsService so each
- * file stays under the backend god-file line limit and so the horizontal-IDOR
- * guard for the STUDENT-callable routes lives next to the mutation it protects.
- *
- * Both POST routes (`/institution/junior-secondary/clubs/join` and `.../leave`)
- * are `@Roles(... STUDENT)` with no ParentChildGuard, and the DTO `student_id`
- * is client-supplied. `resolveOwnedStudentId` enforces that a parent/student-only
- * caller can only act on their own (or their child's) `students` row, closing the
- * cross-student write IDOR while leaving staff callers unrestricted.
- */
+/** Organization- and relationship-scoped club membership writes. */
 @Injectable()
 export class JssClubMembershipService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async joinClub(userId: string, data: JoinClubDto) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+  async joinClub(
+    userId: string,
+    data: JoinClubDto,
+    suppliedScope?: ActorOrganizationScope,
+  ) {
+    const actor = await resolveJssActorContext(
+      this.prisma,
+      userId,
+      suppliedScope,
+      ['admin', 'teacher', 'student'],
+    );
 
     const clubId = data.club_id;
 
     const club = await this.prisma.student_clubs.findFirst({
-      where: { id: clubId, tenant_id: profile.tenant_id },
+      where: { id: clubId, tenant_id: actor.tenantId },
+      select: { id: true, organization_id: true, max_members: true },
     });
     if (!club) throw new NotFoundException('Club not found');
 
-    // Horizontal-IDOR guard: a STUDENT/PARENT may only enroll their own (or
-    // their child's) student row, never a classmate's id.
     const studentId = await resolveOwnedStudentId(
       this.prisma,
       userId,
-      profile.tenant_id,
+      actor.tenantId,
       data.student_id,
+    );
+    await assertClubStudentOrganization(
+      this.prisma,
+      actor.tenantId,
+      studentId,
+      club.organization_id,
+      actor.scope,
     );
 
     const existing = await this.prisma.club_memberships.findFirst({
       where: {
         club_id: clubId,
         student_id: studentId,
-        tenant_id: profile.tenant_id,
+        tenant_id: actor.tenantId,
         is_active: { not: false },
       },
     });
     if (existing) throw new ConflictException('Already a member');
 
-    const tenantId = profile.tenant_id;
-    // @db.Date column: store the tenant-local calendar date at UTC-midnight, not
-    // the raw UTC instant (which truncates to the UTC day = off-by-one east of UTC).
+    const tenantId = actor.tenantId;
+    // @db.Date: resolve the tenant-local day once before the transaction.
     const joinedDate = new Date(
       await resolveTenantLocalDate(this.prisma, tenantId),
     );
 
-    // R86-05: enforce student_clubs.max_members atomically when configured. The
-    // capacity recount and the create MUST share one $transaction, otherwise two
-    // concurrent joins for the last slot both read count < max and both insert —
-    // over-filling the club (the @@unique on (club_id, student_id, academic_year_id)
-    // does NOT bound the total count). Serializable isolation forces one racing
-    // tx to abort, so the in-tx recount is authoritative. Mirrors
-    // boarding-allocations.allocateBed (R7-24). When max_members is null, no cap.
+    // INV-CONC-001: lock, duplicate re-check, capacity count and insert share
+    // one transaction; NULL academic_year_id does not give useful uniqueness.
     if (club.max_members == null) {
-      // No capacity cap, but the duplicate-guard still races: the @@unique on
-      // (club_id, student_id, academic_year_id) is defeated because this create
-      // never sets academic_year_id (NULLs are distinct in a unique index), so
-      // two concurrent joins both pass the findFirst above and both insert.
-      // Serialize on (club, student) with a tx-scoped advisory lock; the second
-      // caller blocks, re-checks, and gets the ConflictException.
       return this.prisma.$transaction(async (tx) => {
         await tx.$executeRaw(
           Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${`club-join:${clubId}:${studentId}`}))`,
@@ -144,20 +138,24 @@ export class JssClubMembershipService {
     );
   }
 
-  async leaveClub(userId: string, data: LeaveClubDto) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-    });
-    if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
+  async leaveClub(
+    userId: string,
+    data: LeaveClubDto,
+    suppliedScope?: ActorOrganizationScope,
+  ) {
+    const actor = await resolveJssActorContext(
+      this.prisma,
+      userId,
+      suppliedScope,
+      ['admin', 'teacher', 'student'],
+    );
 
     const clubId = data.club_id;
 
-    // Horizontal-IDOR guard: a STUDENT/PARENT may only remove their own (or
-    // their child's) membership, never a classmate's id.
     const studentId = await resolveOwnedStudentId(
       this.prisma,
       userId,
-      profile.tenant_id,
+      actor.tenantId,
       data.student_id,
     );
 
@@ -165,17 +163,28 @@ export class JssClubMembershipService {
       where: {
         club_id: clubId,
         student_id: studentId,
-        tenant_id: profile.tenant_id,
+        tenant_id: actor.tenantId,
         is_active: { not: false },
+      },
+      select: {
+        id: true,
+        student_clubs: { select: { organization_id: true } },
       },
     });
     if (!membership) throw new NotFoundException('Membership not found');
+    await assertClubStudentOrganization(
+      this.prisma,
+      actor.tenantId,
+      studentId,
+      membership.student_clubs.organization_id,
+      actor.scope,
+    );
 
     const leftDate = new Date(
-      await resolveTenantLocalDate(this.prisma, profile.tenant_id),
+      await resolveTenantLocalDate(this.prisma, actor.tenantId),
     );
     return this.prisma.club_memberships.updateMany({
-      where: { id: membership.id, tenant_id: profile.tenant_id },
+      where: { id: membership.id, tenant_id: actor.tenantId },
       data: { is_active: false, left_date: leftDate },
     });
   }

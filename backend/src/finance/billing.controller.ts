@@ -21,8 +21,13 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { SkipSubscription } from '../common/decorators/skip-subscription.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { IncrementUsageDto } from './dto/billing.dto';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { RoleScopedRequest } from '../auth/roles.guard';
 import { tenantLocalMonthInstantBounds } from '../common/tenant-timezone.util';
+import { requireTenantWideBillingAuthority } from './billing-tenant-wide.guard';
+import {
+  readBillingUsageSummary,
+  readCurrentBillingUsage,
+} from './billing-usage-query.helper';
 
 /** Handles usage tracking endpoints. */
 @ApiTags('Finance - Billing')
@@ -41,25 +46,20 @@ export class BillingController {
   @ApiResponse({ status: 200, description: 'Current usage value returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async getCurrentUsage(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('featureKey') featureKey?: string,
   ) {
-    const effectiveTenantId = req.user.tenant_id;
-    if (!effectiveTenantId || !featureKey) return { current_value: 0 };
+    const effectiveTenantId = requireTenantWideBillingAuthority(req);
+    if (!featureKey) return { current_value: 0 };
 
     try {
-      const result = await this.prisma.$queryRaw<
-        Array<{ current_value: number }>
-      >`
-        SELECT current_value FROM usage_counters
-        WHERE tenant_id = ${effectiveTenantId}
-        AND counter_key = ${featureKey}
-        AND period_start <= NOW()
-        AND NOW() < period_end
-        ORDER BY period_start DESC
-        LIMIT 1
-      `;
-      return { current_value: result?.[0]?.current_value ?? 0 };
+      return {
+        current_value: await readCurrentBillingUsage(
+          this.prisma,
+          effectiveTenantId,
+          featureKey,
+        ),
+      };
     } catch (error) {
       this.logger.error(
         'getCurrentUsage failed',
@@ -78,18 +78,14 @@ export class BillingController {
   @ApiResponse({ status: 201, description: 'Usage counter incremented' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async incrementUsage(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() data: IncrementUsageDto,
   ) {
     // SECURITY (R6-05): tenant is derived SOLELY from the authenticated JWT.
     // The body `tenantId` is intentionally ignored — trusting it allowed a
     // tenant-scoped ADMIN to mass-assign a write into another tenant's
     // usage_counters (cross-tenant counter poisoning that gates billing/quota).
-    const effectiveTenantId = req.user.tenant_id;
-    // envelope: intentional 200 — portal usageTracking.incrementUsage branches
-    // on the 200+success:false body shape (apps/portal/src/lib/features/
-    // usageTracking.ts); usage metering is non-critical and must not throw.
-    if (!effectiveTenantId) return { success: false, error: 'No tenant ID' };
+    const effectiveTenantId = requireTenantWideBillingAuthority(req);
 
     try {
       const { periodStart, periodEnd } = await tenantLocalMonthInstantBounds(
@@ -122,19 +118,14 @@ export class BillingController {
   @ApiOperation({ summary: 'Get usage summary for the current tenant' })
   @ApiResponse({ status: 200, description: 'Usage summary returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getUsageSummary(@Request() req: AuthenticatedRequest) {
-    const effectiveTenantId = req.user.tenant_id;
-    if (!effectiveTenantId) return [];
+  async getUsageSummary(@Request() req: RoleScopedRequest) {
+    const effectiveTenantId = requireTenantWideBillingAuthority(req);
 
     try {
-      const counters = await this.prisma.$queryRaw<
-        Array<{ counter_key: string; current_value: number }>
-      >`
-        SELECT counter_key, current_value FROM usage_counters
-        WHERE tenant_id = ${effectiveTenantId}
-        AND period_start <= NOW()
-        AND NOW() < period_end
-      `;
+      const counters = await readBillingUsageSummary(
+        this.prisma,
+        effectiveTenantId,
+      );
       return counters;
     } catch (error) {
       this.logger.error(

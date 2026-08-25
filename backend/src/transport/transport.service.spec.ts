@@ -18,7 +18,7 @@ describe('TransportService', () => {
       create: jest.fn(),
       update: jest.fn(),
       deleteMany: jest.fn(),
-      count: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
     transport_drivers: {
       findMany: jest.fn(),
@@ -35,7 +35,7 @@ describe('TransportService', () => {
       create: jest.fn(),
       update: jest.fn(),
       deleteMany: jest.fn(),
-      count: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
     },
     route_stops: {
       findMany: jest.fn(),
@@ -225,7 +225,7 @@ describe('TransportService', () => {
       const vehicles = [{ id: 'v-1', vehicle_registration: 'KAA 123A' }];
       mockPrismaService.transport_vehicles.findMany.mockResolvedValue(vehicles);
 
-      const result = await service.findAllVehicles('tenant-1');
+      const result = await service.findAllVehicles('tenant-1', 'actor-1');
 
       // Each row carries the derived service_due flag (no such column exists).
       expect(result).toEqual([{ ...vehicles[0], service_due: false }]);
@@ -241,7 +241,9 @@ describe('TransportService', () => {
     it('should apply status filter', async () => {
       mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
 
-      await service.findAllVehicles('tenant-1', { status: 'active' });
+      await service.findAllVehicles('tenant-1', 'actor-1', {
+        status: 'active',
+      });
 
       expect(
         mockPrismaService.transport_vehicles.findMany,
@@ -255,7 +257,9 @@ describe('TransportService', () => {
     it('should apply search filter with OR conditions', async () => {
       mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
 
-      await service.findAllVehicles('tenant-1', { search: 'Toyota' });
+      await service.findAllVehicles('tenant-1', 'actor-1', {
+        search: 'Toyota',
+      });
 
       expect(
         mockPrismaService.transport_vehicles.findMany,
@@ -269,7 +273,7 @@ describe('TransportService', () => {
     it('projects only non-PII driver columns (no national_id/dob/emergency_contact)', async () => {
       mockPrismaService.transport_vehicles.findMany.mockResolvedValue([]);
 
-      await service.findAllVehicles('tenant-1');
+      await service.findAllVehicles('tenant-1', 'actor-1');
 
       const arg =
         mockPrismaService.transport_vehicles.findMany.mock.calls[0][0];
@@ -495,10 +499,14 @@ describe('TransportService', () => {
     it('should return drivers for a tenant', async () => {
       const drivers = [{ id: 'd-1', first_name: 'John' }];
       mockPrismaService.transport_drivers.findMany.mockResolvedValue(drivers);
+      mockPrismaService.transport_drivers.count.mockResolvedValue(101);
 
-      const result = await service.findAllDrivers('tenant-1');
+      const result = await service.findAllDrivers('tenant-1', 'actor-1');
 
-      expect(result).toEqual(drivers);
+      expect(result).toEqual({
+        items: drivers,
+        meta: { page: 1, limit: 50, total: 101, hasMore: true },
+      });
       expect(mockPrismaService.transport_drivers.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 'tenant-1' },
@@ -508,7 +516,10 @@ describe('TransportService', () => {
 
     it('should apply status filter', async () => {
       mockPrismaService.transport_drivers.findMany.mockResolvedValue([]);
-      await service.findAllDrivers('tenant-1', { status: 'active' });
+      mockPrismaService.transport_drivers.count.mockResolvedValue(0);
+      await service.findAllDrivers('tenant-1', 'actor-1', {
+        status: 'active',
+      });
       expect(mockPrismaService.transport_drivers.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ status: 'active' }),
@@ -518,8 +529,11 @@ describe('TransportService', () => {
 
     it('should apply search filter with OR conditions', async () => {
       mockPrismaService.transport_drivers.findMany.mockResolvedValue([]);
+      mockPrismaService.transport_drivers.count.mockResolvedValue(0);
 
-      await service.findAllDrivers('tenant-1', { search: 'John' });
+      await service.findAllDrivers('tenant-1', 'actor-1', {
+        search: 'John',
+      });
 
       expect(mockPrismaService.transport_drivers.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -709,16 +723,20 @@ describe('TransportService', () => {
     it('should return routes for a tenant', async () => {
       const routes = [{ id: 'r-1', route_name: 'Route A' }];
       mockPrismaService.transport_routes.findMany.mockResolvedValue(routes);
+      mockPrismaService.transport_routes.count.mockResolvedValueOnce(1);
 
-      const result = await service.findAllRoutes('tenant-1');
+      const result = await service.findAllRoutes('tenant-1', 'actor-1');
 
-      expect(result).toEqual(routes);
+      expect(result).toEqual({
+        data: routes,
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      });
     });
 
     it('should filter by active status', async () => {
       mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
 
-      await service.findAllRoutes('tenant-1', { active: true });
+      await service.findAllRoutes('tenant-1', 'actor-1', { active: true });
 
       expect(mockPrismaService.transport_routes.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -730,7 +748,7 @@ describe('TransportService', () => {
     it('should filter by vehicle registration', async () => {
       mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
 
-      await service.findAllRoutes('tenant-1', {
+      await service.findAllRoutes('tenant-1', 'actor-1', {
         vehicleRegistration: 'KAA 123A',
       });
 
@@ -1254,7 +1272,7 @@ describe('TransportService', () => {
         currency: 'UGX',
       });
 
-      const result = await service.getTransportStats('tenant-1');
+      const result = await service.getTransportStats('tenant-1', 'actor-1');
 
       // The three keys the portal tiles bind — totalStops / totalStudents /
       // monthlyRevenue — used to be absent from this body entirely.

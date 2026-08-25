@@ -39,9 +39,14 @@ describe('CalendarController', () => {
   };
 
   const mockUser = { id: 'user-1', sub: 'user-1' };
+  const mockRoleRequest = {
+    user: mockUser,
+    organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
+  };
   const mockUpdateRequest = {
     user: mockUser,
     authorizedRoles: ['teacher'],
+    organizationScope: mockRoleRequest.organizationScope,
   };
 
   beforeEach(async () => {
@@ -135,6 +140,7 @@ describe('CalendarController', () => {
           title: 'Parent Meeting',
           tenantId: 'tenant-1',
         }),
+        'user-1',
       );
     });
 
@@ -148,6 +154,7 @@ describe('CalendarController', () => {
       await controller.createEvent(dto as any, mockUser);
       expect(mockCalendarService.createEvent).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'event' }),
+        'user-1',
       );
     });
 
@@ -167,6 +174,7 @@ describe('CalendarController', () => {
             custom: true,
           }),
         }),
+        'user-1',
       );
     });
 
@@ -243,7 +251,11 @@ describe('CalendarController', () => {
         'ev-1',
         'tenant-1',
         expect.any(Object),
-        { userId: 'user-1', roles: ['teacher'] },
+        {
+          userId: 'user-1',
+          roles: ['teacher'],
+          organizationScope: mockRoleRequest.organizationScope,
+        },
       );
     });
 
@@ -279,11 +291,15 @@ describe('CalendarController', () => {
   describe('deleteEvent', () => {
     it('should delete a calendar event and return success', async () => {
       mockCalendarService.deleteEvent.mockResolvedValue(undefined);
-      const result = await controller.deleteEvent('ev-1', mockUser);
+      const result = await controller.deleteEvent(
+        'ev-1',
+        mockRoleRequest as any,
+      );
       expect(result).toEqual({ success: true });
       expect(mockCalendarService.deleteEvent).toHaveBeenCalledWith(
         'ev-1',
         'tenant-1',
+        mockRoleRequest.organizationScope,
       );
     });
   });
@@ -329,7 +345,7 @@ describe('CalendarController', () => {
       mockCalendarService.getEvents.mockResolvedValue([]);
       mockCalendarService.exportToICal.mockResolvedValue('BEGIN:VCALENDAR');
       await controller.exportToICal(
-        mockUser,
+        mockRoleRequest as any,
         {
           startDate: '2026-09-01T00:00:00-01:00',
           endDate: '2026-09-30T23:00:00-01:00',
@@ -360,7 +376,7 @@ describe('CalendarController', () => {
       });
       const result = await controller.createAcademicYearCalendar(
         dto as any,
-        mockUser,
+        mockRoleRequest as any,
       );
       expect(result).toEqual({ id: 'ay-1' });
       expect(
@@ -374,6 +390,7 @@ describe('CalendarController', () => {
           ]),
           holidays: [],
         }),
+        'user-1',
       );
     });
 
@@ -386,12 +403,16 @@ describe('CalendarController', () => {
       mockCalendarService.createAcademicYearCalendar.mockResolvedValue({
         id: 'ay-2',
       });
-      await controller.createAcademicYearCalendar(dto as any, mockUser);
+      await controller.createAcademicYearCalendar(
+        dto as any,
+        mockRoleRequest as any,
+      );
       expect(
         mockCalendarService.createAcademicYearCalendar,
       ).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ terms: [], holidays: [] }),
+        'user-1',
       );
     });
 
@@ -410,7 +431,7 @@ describe('CalendarController', () => {
             },
           ],
         } as any,
-        mockUser,
+        mockRoleRequest as any,
       );
       const academic =
         mockCalendarService.createAcademicYearCalendar.mock.calls[0][1];
@@ -431,13 +452,18 @@ describe('CalendarController', () => {
         attendees: ['user-2', 'user-3'],
       };
       mockCalendarService.checkConflicts.mockResolvedValue({ conflicts: [] });
-      const result = await controller.checkConflicts(dto as any, mockUser);
+      const result = await controller.checkConflicts(
+        dto as any,
+        mockRoleRequest as any,
+      );
       expect(result).toEqual({ conflicts: [] });
       expect(mockCalendarService.checkConflicts).toHaveBeenCalledWith(
         'tenant-1',
         expect.any(Date),
         expect.any(Date),
         ['user-2', 'user-3'],
+        'user-1',
+        ['admin', 'principal', 'teacher', 'hod'],
       );
     });
 
@@ -449,7 +475,7 @@ describe('CalendarController', () => {
           endDate: '2026-03-25T11:00:00+03:00',
           attendees: [],
         } as any,
-        mockUser,
+        mockRoleRequest as any,
       );
       const call = mockCalendarService.checkConflicts.mock.calls[0];
       expect(call[1].toISOString()).toBe('2026-03-25T00:00:00.000Z');

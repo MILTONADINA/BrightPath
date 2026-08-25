@@ -57,8 +57,8 @@ const sampleInvoices = [
   {
     id: 'inv-1',
     invoice_number: 'INV-001',
-    total_amount: 10000,
-    paid_amount: 5000,
+    total_amount: '10000.00',
+    paid_amount: '5000.00',
     currency: 'NGN',
     status: 'pending',
     due_date: '2026-05-01',
@@ -68,8 +68,8 @@ const sampleInvoices = [
   {
     id: 'inv-2',
     invoice_number: 'INV-002',
-    total_amount: 8000,
-    paid_amount: 8000,
+    total_amount: '8000.00',
+    paid_amount: '8000.00',
     currency: 'NGN',
     status: 'paid',
     due_date: '2026-03-01',
@@ -81,7 +81,7 @@ const sampleInvoices = [
 const samplePayments = [
   {
     id: 'pay-1',
-    amount: 5000,
+    amount: '5000.00',
     currency: 'NGN',
     method: 'mpesa',
     status: 'completed',

@@ -15,8 +15,25 @@ async function fixture(source, dependencies = { 'react-router-dom': '7.18.2' }) 
   await writeFile(resolve(portal, 'package.json'), JSON.stringify({ dependencies }));
   await writeFile(resolve(portal, 'vite.config.ts'), 'export default {};\n');
   await writeFile(resolve(portal, 'src/App.tsx'), source);
+  await Promise.all(
+    Array.from({ length: 2499 }, (_, index) =>
+      writeFile(resolve(portal, `src/floor-${index}.ts`), 'export {};\n'),
+    ),
+  );
   return spawnSync(process.execPath, [guard, root], { encoding: 'utf8' });
 }
+
+test('rejects a source walk below its non-vacuity floor', async () => {
+  const root = await mkdtemp(resolve(tmpdir(), 'brightpath-rsc-empty-'));
+  const portal = resolve(root, 'apps/portal');
+  await mkdir(resolve(portal, 'src'), { recursive: true });
+  await writeFile(resolve(portal, 'package.json'), JSON.stringify({ dependencies: {} }));
+  await writeFile(resolve(portal, 'vite.config.ts'), 'export default {};\n');
+  await writeFile(resolve(portal, 'src/App.tsx'), 'export {};\n');
+  const result = spawnSync(process.execPath, [guard, root], { encoding: 'utf8' });
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /scanned only 1 portal source files/);
+});
 
 test('accepts the portal declarative SPA router surface', async () => {
   const result = await fixture("import { BrowserRouter } from 'react-router-dom';\n");

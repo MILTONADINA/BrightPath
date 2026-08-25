@@ -13,7 +13,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -45,19 +44,6 @@ export function AttendanceSessionsTab() {
     if (deleteConfirmation.id) {
       await deleteAttendance(deleteConfirmation.id);
       setDeleteConfirmation({ open: false, id: null });
-    }
-  };
-
-  const getTypeColor = (type: string) => {
-    switch (type) {
-      case "daily":
-        return "default";
-      case "lesson":
-        return "secondary";
-      case "event":
-        return "outline";
-      default:
-        return "secondary";
     }
   };
 
@@ -99,7 +85,6 @@ export function AttendanceSessionsTab() {
                 <TableRow>
                   <TableHead>Date</TableHead>
                   <TableHead>Class</TableHead>
-                  <TableHead>Type</TableHead>
                   <TableHead>Present</TableHead>
                   <TableHead>Absent</TableHead>
                   <TableHead>Late</TableHead>
@@ -115,7 +100,6 @@ export function AttendanceSessionsTab() {
                   const absent = entries.filter(e => e.status === 'absent').length;
                   const late = entries.filter(e => e.status === 'late').length;
                   const rate = total > 0 ? (present / total) * 100 : 0;
-                  const sessionType = "daily"; // Defaulting as type is not yet in backend response for sessions? check schema.
 
                   return (
                     <TableRow key={session.id}>
@@ -123,11 +107,6 @@ export function AttendanceSessionsTab() {
                         {formatDbDate(session.date, "MMM d, yyyy")}
                       </TableCell>
                       <TableCell>{session.classes?.name || "N/A"}</TableCell>
-                      <TableCell>
-                        <Badge variant={getTypeColor(sessionType)}>
-                          {sessionType}
-                        </Badge>
-                      </TableCell>
                       <TableCell sx={{ color: 'success.main' }}>
                         {present}
                       </TableCell>
@@ -143,13 +122,7 @@ export function AttendanceSessionsTab() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            onClick={() => {
-                              if (session.class_id) {
-                                navigate(
-                                  `/attendance/mark/${session.class_id}?date=${session.date}&type=${sessionType}`
-                                );
-                              }
-                            }}
+                            onClick={() => navigate(`/attendance/session/${session.id}`)}
                             sx={{ height: { md: 36 }, width: { md: 36 } }}
                             aria-label="View attendance session"
                           >

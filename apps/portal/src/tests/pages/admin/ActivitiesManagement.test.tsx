@@ -51,13 +51,22 @@ vi.mock('@/components/shared/ErrorState', () => ({
 vi.mock('@/hooks/useActivities', () => ({
   useActivities: () => ({ data: activities.rows, isLoading: false, error: reads.error, refetch: reads.refetch }),
   useActivitiesStats: () => ({ data: reads.stats, isLoading: false, error: reads.error, refetch: reads.refetch }),
-  useActivityParticipation: () => ({ data: [], isLoading: false, error: reads.error, refetch: reads.refetch }),
+  useActivityParticipation: () => ({
+    data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } },
+    isLoading: false,
+    error: reads.error,
+    refetch: reads.refetch,
+  }),
   useDeleteActivity: () => ({ mutateAsync: vi.fn(), isPending: false }),
   useUnenrollFromActivity: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 vi.mock('@/pages/admin/ActivitiesTable', () => ({
-  ActivitiesTable: (props: any) => <div data-testid="ActivitiesTable">{props.children || 'ActivitiesTable'}</div>,
+  ActivitiesTable: (props: any) => (
+    <div data-testid="ActivitiesTable">
+      {props.activities?.map((activity: any) => <span key={activity.id}>{activity.activity_name}</span>)}
+    </div>
+  ),
   ParticipantsPanel: (props: any) => <div data-testid="ParticipantsPanel">{props.children || 'ParticipantsPanel'}</div>
 }));
 
@@ -93,12 +102,15 @@ describe('ActivitiesManagementPage', () => {
   });
 
   it('REGRESSION: renders tenant-wide totals, not the first 25 list rows', () => {
-    activities.rows = Array.from({ length: 25 }, (_, index) => ({
-      id: `activity-${index}`,
-      activity_name: `Activity ${index}`,
-      activity_type: 'club',
-      status: 'active',
-    }));
+    activities.rows = {
+      data: Array.from({ length: 25 }, (_, index) => ({
+        id: `activity-${index}`,
+        activity_name: `Activity ${index}`,
+        activity_type: 'club',
+        status: 'active',
+      })),
+      meta: { total: 40, page: 1, limit: 25, hasMore: true },
+    };
     reads.stats = {
       totalActivities: 40,
       activeActivities: 37,
@@ -119,7 +131,7 @@ describe('ActivitiesManagementPage', () => {
   });
 
   it('reads zero only when the authoritative aggregate is zero', () => {
-    activities.rows = [];
+    activities.rows = { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } };
     reads.stats = {
       totalActivities: 0,
       activeActivities: 0,
@@ -131,5 +143,24 @@ describe('ActivitiesManagementPage', () => {
     };
     wrap(<ActivitiesManagementPage />);
     expect(within(tile('Total Participants')).getByText('0')).toBeTruthy();
+  });
+
+  it('keeps an activity after the first page reachable for management', () => {
+    activities.rows = {
+      data: [{ id: 'activity-026', activity_name: 'Row 26 Activity', activity_type: 'club', status: 'active' }],
+      meta: { total: 26, page: 2, limit: 25, hasMore: false },
+    };
+    reads.stats = {
+      totalActivities: 26,
+      activeActivities: 26,
+      totalParticipation: 0,
+      totalSessions: 0,
+      upcomingSessions: 0,
+      totalHouses: 0,
+      activitiesByType: [{ activity_type: 'club', _count: 26 }],
+    };
+    wrap(<ActivitiesManagementPage />);
+    expect(screen.getByText('Row 26 Activity')).toBeTruthy();
+    expect(screen.getByText(/26 matching activities/)).toBeTruthy();
   });
 });

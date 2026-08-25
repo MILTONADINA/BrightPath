@@ -33,7 +33,7 @@ describe('LmsAssignmentsController', () => {
     service.create.mockResolvedValue({ id: 'a1' });
     const dto = { title: 'HW', description: 'do it' } as any;
     const out = await controller.create(dto, req);
-    expect(service.create).toHaveBeenCalledWith('u1', dto);
+    expect(service.create).toHaveBeenCalledWith('u1', dto, []);
     expect(out).toEqual({ id: 'a1' });
   });
 
@@ -41,7 +41,7 @@ describe('LmsAssignmentsController', () => {
     service.update.mockResolvedValue({ id: 'a1' });
     const dto = { is_published: false } as any;
     await controller.update('a1', dto, req);
-    expect(service.update).toHaveBeenCalledWith('u1', 'a1', dto, req.userRoles);
+    expect(service.update).toHaveBeenCalledWith('u1', 'a1', dto, []);
   });
 
   it('delegates mySubmission with subject and assignment id', async () => {

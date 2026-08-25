@@ -6,12 +6,18 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { createSupabaseIdentifierLockStore } from "../_shared/identifier-rate-limit.ts";
 import { paymentPrecheckUnavailable } from "../_shared/payment-precheck.ts";
 import {
+  decimalMinorUnits,
+  positiveWholeProviderUnits,
+} from "../_shared/exact-money.ts";
+import { hasSubscriptionCollectionRole } from "../_shared/subscription-payment-roles.ts";
+import {
   requireExactSubscriptionReservationWrite,
   reserveSubscriptionCollection as productionReserveSubscriptionCollection,
 } from "../_shared/subscription-collection-reservation.ts";
 import { wholeUnitAmountRejection } from "../_shared/provider-whole-unit-amount.ts";
 import { isMtnSupportedCurrency } from "./currency-guard.ts";
 import {
+  computeOutstandingBalance,
   reservationRevalidationFailure,
   revalidateReservedOutstanding,
 } from "../initiate-mpesa-payment/outstanding-revalidation.ts";
@@ -24,7 +30,6 @@ import {
 
 interface MtnRequest {
   phone_number: string;
-  amount: number;
   invoice_id: string;
   reference?: string;
 }
@@ -157,10 +162,7 @@ export const handleInitiateMtnPayment = async (
         corsHeaders(req.headers.get("origin")),
       );
     }
-    const FIN_ROLES = ["owner", "admin", "finance", "bursar", "platform_admin"];
-    const hasFinanceRole = (callerRoles ?? []).some((r) =>
-      FIN_ROLES.includes(String(r?.role ?? "").toLowerCase())
-    );
+    const hasFinanceRole = hasSubscriptionCollectionRole(callerRoles);
     if (!hasFinanceRole) {
       return new Response(JSON.stringify({ error: "Forbidden" }), {
         status: 403,
@@ -261,13 +263,22 @@ export const handleInitiateMtnPayment = async (
         },
       );
     }
-    const alreadyPaid = (priorPaid ?? []).reduce(
-      (sum: number, r: { amount: number | string }) => sum + Number(r.amount),
-      0,
+    const outstandingAmount = computeOutstandingBalance(
+      invoice.total_amount,
+      priorPaid,
     );
-    const amount =
-      Math.round((Number(invoice.total_amount) - alreadyPaid) * 100) / 100;
-    if (amount <= 0) {
+    if (outstandingAmount === null) {
+      return paymentPrecheckUnavailable(
+        corsHeaders(req.headers.get("origin")),
+      );
+    }
+    const outstandingMinor = decimalMinorUnits(outstandingAmount);
+    if (outstandingMinor === null) {
+      return paymentPrecheckUnavailable(
+        corsHeaders(req.headers.get("origin")),
+      );
+    }
+    if (outstandingMinor <= 0n) {
       return new Response(
         JSON.stringify({
           error: "Invoice is already fully paid",
@@ -316,8 +327,9 @@ export const handleInitiateMtnPayment = async (
     // Reject a fractional balance until an explicit rounding adjustment exists;
     // never settle a different amount than the row stores. Mirrors
     // initiate-mpesa-payment/whole-kes.ts.
+    const providerAmount = positiveWholeProviderUnits(outstandingAmount);
     const wholeUnitRejection = wholeUnitAmountRejection(
-      amount,
+      providerAmount,
       "UGX",
       "MTN Mobile Money",
     );
@@ -379,7 +391,7 @@ export const handleInitiateMtnPayment = async (
       lockStore: createSupabaseIdentifierLockStore(supabase),
       tenantId: userTenantId,
       invoiceId: invoice_id,
-      amount: amount,
+      amount: outstandingAmount,
       currency: "UGX",
       paymentMethod: "mtn_mobile_money",
       paymentReference: externalId,
@@ -440,6 +452,46 @@ export const handleInitiateMtnPayment = async (
       );
     };
 
+    // INV-TENANCY-007: idempotency_keys.key is globally unique across tenants
+    // and across the fee/subscription ledgers. Persist the callback provenance
+    // before dispatch so mtn-webhook resolves exactly this tenant/table/id
+    // rather than searching every tenant by an unconstrained reference.
+    const correlationKey = `provider-correlation:mtn:${externalId}`;
+    const { error: correlationError } = await supabase
+      .from("idempotency_keys")
+      .insert({
+        key: correlationKey,
+        tenant_id: userTenantId,
+        method: "CALLBACK",
+        path: "/payment-provider/mtn/callback",
+        response: {
+          __providerCorrelation: true,
+          provider: "mtn",
+          tenantId: userTenantId,
+          paymentTable: "subscription_payments",
+          paymentId: reservedPayment.id,
+        },
+        expires_at: new Date(
+          Date.now() + 90 * 24 * 60 * 60 * 1000,
+        ).toISOString(),
+      });
+    if (correlationError) {
+      await retireDefiniteFailure("MTN callback correlation reservation failed");
+      return new Response(
+        JSON.stringify({
+          error: "Could not reserve callback correlation; no payment was sent",
+          code: "PAYMENT_PRECHECK_FAILED",
+        }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
     // Close the settle-between-read-and-reserve window BEFORE the request-to-pay.
     // invoice/status and the completed coverage above were read outside the
     // per-invoice lock, so a webhook settlement committing in between frees the
@@ -448,7 +500,7 @@ export const handleInitiateMtnPayment = async (
     // completed-payments filter MUST mirror the pre-read above so the two sums
     // are comparable.
     const revalidation = await revalidateReservedOutstanding({
-      expectedOutstanding: amount,
+      expectedOutstanding: outstandingAmount,
       isSupportedCurrency: isMtnSupportedCurrency,
       readInvoice: () =>
         supabase
@@ -461,6 +513,7 @@ export const handleInitiateMtnPayment = async (
         supabase
           .from("subscription_payments")
           .select("amount")
+          .eq("tenant_id", userTenantId)
           .eq("invoice_id", invoice_id)
           .eq("status", "completed"),
     });
@@ -487,14 +540,14 @@ export const handleInitiateMtnPayment = async (
     try {
       response = await sendMtnRequestToPay(fetch, providerConfig, {
         externalId,
-        amount: amount,
+        amount: providerAmount!,
         phoneNumber: formattedPhone,
         payerMessage: reference || "School Fee Payment",
         payeeNote: `Invoice ${invoice_id.substring(0, 8)}`,
       });
     } catch (error) {
       if (
-        error instanceof MtnProviderRequestError &&
+        !(error instanceof MtnProviderRequestError) ||
         !error.collectionMayExist
       ) {
         await retireDefiniteFailure("MTN pre-collection request failed");
@@ -505,8 +558,14 @@ export const handleInitiateMtnPayment = async (
     }
 
     if (!response.ok && response.status !== 202) {
-      const errorData = await response.text();
       await retireDefiniteFailure("MTN request-to-pay was rejected");
+      let errorData = `HTTP ${response.status}`;
+      try {
+        errorData = await response.text();
+      } catch {
+        // The reservation is already retired. A broken diagnostic body must
+        // not turn a definite provider rejection into a stranded live slot.
+      }
       throw new Error(`MTN API error: ${errorData}`);
     }
 

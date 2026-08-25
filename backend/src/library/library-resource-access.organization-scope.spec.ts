@@ -68,22 +68,26 @@ describe('shared-resource access — organization scope', () => {
     ]);
 
     const where = (await buildResourceListWhere(prisma, ctx)) as {
-      AND: Record<string, unknown>[];
+      OR: Record<string, unknown>[];
     };
 
-    expect(where.AND).toContainEqual({
+    expect(where.OR).toContainEqual({ is_published: true });
+    expect(where.OR).toContainEqual({
+      created_by: 'u1',
+      AND: [
+        {
+          OR: [
+            { organization_id: { in: ['school-a'] } },
+            { organization_id: null },
+          ],
+        },
+      ],
+    });
+    expect(where.OR).toContainEqual({
       OR: [
         { organization_id: { in: ['school-a'] } },
         { organization_id: null },
       ],
-    });
-    // Drafts are admitted only inside the school they actually manage.
-    const readable = where.AND[where.AND.length - 1] as {
-      OR: Record<string, unknown>[];
-    };
-    expect(readable.OR).toContainEqual({ is_published: true });
-    expect(readable.OR).toContainEqual({
-      organization_id: { in: ['school-a'] },
     });
   });
 

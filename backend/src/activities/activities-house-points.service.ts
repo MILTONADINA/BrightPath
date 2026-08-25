@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
@@ -8,6 +8,15 @@ import {
 } from '../common/keyset-pagination.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import {
+  ACTIVITIES_HOUSE_POINTS_WRITE_ROLES,
+  ACTIVITIES_HOUSE_READ_ROLES,
+} from './activities-house-policy.roles';
+import {
+  assertHouseScope,
+  assertHouseStudentScope,
+  resolveHouseScope,
+} from './activities-house-scope.helper';
 
 @Injectable()
 export class ActivitiesHousePointsService {
@@ -27,25 +36,23 @@ export class ActivitiesHousePointsService {
   private async assertHousePointsRefsInTenant(
     data: Prisma.house_pointsUncheckedCreateInput,
   ) {
-    const house = await this.prisma.houses.findFirst({
-      where: {
-        id: data.house_id,
-        tenant_id: data.tenant_id,
-      },
-      select: { id: true },
-    });
-    if (!house) throw new NotFoundException('House not found');
-
     if (data.student_id) {
-      const student = await this.prisma.students.findFirst({
-        where: {
-          id: data.student_id,
-          tenant_id: data.tenant_id,
-          deleted_at: null,
-        },
-        select: { id: true },
-      });
-      if (!student) throw new NotFoundException('Student not found');
+      await assertHouseStudentScope(
+        this.prisma,
+        data.tenant_id,
+        data.awarded_by,
+        data.house_id,
+        data.student_id,
+        ACTIVITIES_HOUSE_POINTS_WRITE_ROLES,
+      );
+    } else {
+      await assertHouseScope(
+        this.prisma,
+        data.tenant_id,
+        data.awarded_by,
+        data.house_id,
+        ACTIVITIES_HOUSE_POINTS_WRITE_ROLES,
+      );
     }
   }
 
@@ -109,8 +116,24 @@ export class ActivitiesHousePointsService {
     });
   }
 
-  async getHousePointsLeaderboard(tenantId: string, _academicYearId?: string) {
-    const where: Prisma.house_pointsWhereInput = { tenant_id: tenantId };
+  async getHousePointsLeaderboard(
+    tenantId: string,
+    actorUserId: string,
+    _academicYearId?: string,
+  ) {
+    const scope = await resolveHouseScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      ACTIVITIES_HOUSE_READ_ROLES,
+    );
+    const houseScope = scope.tenantWide
+      ? {}
+      : { organization_id: { in: scope.organizationIds } };
+    const where: Prisma.house_pointsWhereInput = {
+      tenant_id: tenantId,
+      ...(scope.tenantWide ? {} : { houses: houseScope }),
+    };
 
     const points = await this.prisma.house_points.groupBy({
       by: ['house_id'],
@@ -125,7 +148,7 @@ export class ActivitiesHousePointsService {
         await this.prisma.houses.findMany({
           // INV-TRUTH-004: points are joined and sorted after this read, so a
           // full house page is not a complete leaderboard candidate set.
-          where: { tenant_id: tenantId },
+          where: { tenant_id: tenantId, ...houseScope },
           orderBy: { id: 'asc' },
           take: 100,
           ...createdAtCursorArgs(houseCursor),
@@ -151,7 +174,18 @@ export class ActivitiesHousePointsService {
     );
   }
 
-  async getHousePointsHistory(houseId: string, tenantId: string) {
+  async getHousePointsHistory(
+    houseId: string,
+    tenantId: string,
+    actorUserId: string,
+  ) {
+    await assertHouseScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      houseId,
+      ACTIVITIES_HOUSE_POINTS_WRITE_ROLES,
+    );
     // PII clamp: the points-history feed renders only the student name/admission
     // — NEVER project date_of_birth / national_id / guardian_* / address.
     return this.prisma.house_points.findMany({

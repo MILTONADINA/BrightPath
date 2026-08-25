@@ -2,8 +2,8 @@ const operationIds = new Map<string, string>();
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-function operationKey(paymentId: string, amount: number): string {
-  return `brightpath:stripe-refund:${paymentId}:${amount.toString()}`;
+function operationKey(paymentId: string, amount: string): string {
+  return `brightpath:stripe-refund:${paymentId}:${amount}`;
 }
 
 function readStored(key: string): string | null {
@@ -23,7 +23,7 @@ function readStored(key: string): string | null {
 
 export function stripeRefundOperationId(
   paymentId: string,
-  amount: number,
+  amount: string,
 ): string {
   const key = operationKey(paymentId, amount);
   const existing = readStored(key);
@@ -40,7 +40,7 @@ export function stripeRefundOperationId(
 
 export function completeStripeRefundOperation(
   paymentId: string,
-  amount: number,
+  amount: string,
 ): void {
   const key = operationKey(paymentId, amount);
   operationIds.delete(key);

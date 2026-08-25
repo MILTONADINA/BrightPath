@@ -12,13 +12,11 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAlumni, useAlumniEvents, useAlumniStats } from "@/hooks/useAlumni";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
 import Box from "@mui/material/Box";
-import { formatCurrency } from "@/lib/utils";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import type { AlumniOverview } from "@/hooks/useAlumni";
 
@@ -26,7 +24,7 @@ import type { AlumniOverview } from "@/hooks/useAlumni";
 // derives it — the employer is the joined alumni_employment company_name, which
 // lib/api/alumni-mapper exposes as current_company.
 interface Alumni { id: string; full_name?: string | null; current_email?: string | null; graduation_year: number; alumni_employment?: { job_title?: string | null }[]; current_occupation?: string | null; current_company?: string | null; status?: string | null; }
-interface Event { id: string; title: string; event_date: string; event_type?: string; location?: string; }
+interface Event { id: string; title: string; event_date: string; location?: string; }
 
 export default function AlumniManager() {
   const { data: alumni, isLoading: alumniLoading, error: alumniError, refetch: refetchAlumni } = useAlumni();
@@ -58,7 +56,7 @@ export default function AlumniManager() {
     totalAlumni: 0,
     activeAlumni: 0,
     totalContributions: 0,
-    totalContributionAmount: 0,
+    totalContributionAmount: "0.00",
     contributionCurrency: null,
     mixedCurrency: false,
     contributionAmountsByCurrency: [],
@@ -77,9 +75,9 @@ export default function AlumniManager() {
         ? buckets.map((b) => formatStoredFeeMoney(b.amount, b.currency)).join(" + ")
         : "Amount unavailable";
     }
-    return formatCurrency(
+    return formatStoredFeeMoney(
       typedStats.totalContributionAmount,
-      typedStats.contributionCurrency ?? "KES",
+      typedStats.contributionCurrency,
     );
   };
 
@@ -157,13 +155,12 @@ export default function AlumniManager() {
             <CardContent>
               {typedEvents.length > 0 ? (
                 <Table>
-                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Title</TableHead><TableHead>Type</TableHead><TableHead>Location</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>Title</TableHead><TableHead>Location</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {typedEvents.slice(0, 20).map((event) => (
                       <TableRow key={event.id}>
                         <TableCell>{formatDbDate(event.event_date, "MMM d, yyyy")}</TableCell>
                         <TableCell sx={{ fontWeight: 500 }}>{event.title}</TableCell>
-                        <TableCell><Badge variant="outline">{event.event_type || "General"}</Badge></TableCell>
                         <TableCell>{event.location || "-"}</TableCell>
                       </TableRow>
                     ))}

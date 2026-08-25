@@ -2,12 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AppRole } from '../auth/app-roles';
-import {
-  hasTenantMaterialAccess,
-  materialAudienceWhere,
-  resolveMaterialAudienceForCaller,
-  resolveMaterialClassIdsForCaller,
-} from './lms-material-access.helper';
+import { materialAccessWhereForCaller } from './lms-material-access.helper';
 import {
   MATERIAL_DETAIL_CAP,
   MATERIAL_PAGE_CAP,
@@ -18,47 +13,34 @@ import {
 // Re-exported so existing importers (lms.controller) keep their import path.
 export type { CourseMaterialWithDetails };
 
-const STUDENT_VISIBLE = ['students_only', 'public'] as const;
-
 @Injectable()
 export class LmsMaterialsQueryService {
   constructor(private readonly prisma: PrismaService) {}
 
-  // Staff get the full tenant view; students/parents only get published
-  // material for classes they're enrolled in. Optional classId filters both.
+  // Staff authority is limited to the schools carried by its authorizing role
+  // rows; students/parents only get published enrolled material. A dual-role
+  // caller receives the union without either branch widening the other.
   async listDetailed(params: {
     tenantId: string;
     userId: string | undefined;
     userRoles: AppRole[];
     classId?: string;
+    staffCapabilityRoles?: readonly string[];
   }): Promise<CourseMaterialWithDetails[]> {
-    const { tenantId, userId, userRoles, classId } = params;
-    const isStaff = hasTenantMaterialAccess(userRoles);
-
+    const { tenantId, userId, userRoles, classId, staffCapabilityRoles } =
+      params;
     const where: Prisma.course_materialsWhereInput = { tenant_id: tenantId };
-    let allowedClassIds: string[] | null = null;
-
-    if (!isStaff) {
-      const audience = await resolveMaterialAudienceForCaller(
-        this.prisma,
-        userId,
-        tenantId,
-        userRoles,
-      );
-      const audienceWhere = audience ? materialAudienceWhere(audience) : [];
-      if (!audience || audienceWhere.length === 0) {
-        return [];
-      }
-      allowedClassIds = audience.classIds;
-      where.visibility = { in: [...STUDENT_VISIBLE] };
-      where.OR = audienceWhere;
-    }
+    const access = await materialAccessWhereForCaller(
+      this.prisma,
+      userId,
+      tenantId,
+      userRoles,
+      staffCapabilityRoles,
+    );
+    if (access.length === 0) return [];
+    where.AND = [{ OR: access }];
 
     if (classId) {
-      if (allowedClassIds && !allowedClassIds.includes(classId)) {
-        // Student requested a class they are not enrolled in.
-        return [];
-      }
       where.class_id = classId;
     }
 
@@ -99,32 +81,29 @@ export class LmsMaterialsQueryService {
     }));
   }
 
-  // Raw rows for one class, gated for non-staff (enrolled + published only).
+  // Raw rows for one class, gated by the caller's paired staff/learner scopes.
   async listRawForClass(params: {
     tenantId: string;
     userId: string | undefined;
     userRoles: AppRole[];
     classId: string;
+    staffCapabilityRoles?: readonly string[];
   }) {
-    const { tenantId, userId, userRoles, classId } = params;
-    const isStaff = hasTenantMaterialAccess(userRoles);
+    const { tenantId, userId, userRoles, classId, staffCapabilityRoles } =
+      params;
     const where: Prisma.course_materialsWhereInput = {
       tenant_id: tenantId,
       class_id: classId,
     };
-    if (!isStaff) {
-      const allowed =
-        (await resolveMaterialClassIdsForCaller(
-          this.prisma,
-          userId,
-          tenantId,
-          userRoles,
-        )) ?? [];
-      if (!allowed.includes(classId)) {
-        return [];
-      }
-      where.visibility = { in: [...STUDENT_VISIBLE] };
-    }
+    const access = await materialAccessWhereForCaller(
+      this.prisma,
+      userId,
+      tenantId,
+      userRoles,
+      staffCapabilityRoles,
+    );
+    if (access.length === 0) return [];
+    where.AND = [{ OR: access }];
     const rows = await this.prisma.course_materials.findMany({
       where,
       orderBy: [{ display_order: 'asc' }, { created_at: 'desc' }],
@@ -140,27 +119,23 @@ export class LmsMaterialsQueryService {
     userId: string | undefined;
     userRoles: AppRole[];
     courseIds: string[];
+    staffCapabilityRoles?: readonly string[];
   }) {
-    const { tenantId, userId, userRoles, courseIds } = params;
-    const isStaff = hasTenantMaterialAccess(userRoles);
+    const { tenantId, userId, userRoles, courseIds, staffCapabilityRoles } =
+      params;
     const where: Prisma.course_materialsWhereInput = {
       tenant_id: tenantId,
       course_id: { in: courseIds },
     };
-    if (!isStaff) {
-      const audience = await resolveMaterialAudienceForCaller(
-        this.prisma,
-        userId,
-        tenantId,
-        userRoles,
-      );
-      const allowed = audience ? materialAudienceWhere(audience) : [];
-      if (allowed.length === 0) {
-        return [];
-      }
-      where.visibility = { in: [...STUDENT_VISIBLE] };
-      where.OR = allowed;
-    }
+    const access = await materialAccessWhereForCaller(
+      this.prisma,
+      userId,
+      tenantId,
+      userRoles,
+      staffCapabilityRoles,
+    );
+    if (access.length === 0) return [];
+    where.AND = [{ OR: access }];
     const rows = await this.prisma.course_materials.findMany({
       where,
       orderBy: [{ course_id: 'asc' }, { display_order: 'asc' }],

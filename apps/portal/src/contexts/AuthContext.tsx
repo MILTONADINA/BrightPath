@@ -1,18 +1,17 @@
 /**
  * Authentication Flow (audited 2026-03-28)
  *
- * 1. User submits email/username + password on /auth page
- * 2. If username, resolves to email via backendApi.get('/auth/resolve-username/:username')
- * 3. Calls supabase.auth.signInWithPassword({ email, password })
- * 4. Supabase returns a Session (JWT stored in Supabase's own managed storage —
+ * 1. User submits email + password on /auth page
+ * 2. Calls supabase.auth.signInWithPassword({ email, password })
+ * 3. Supabase returns a Session (JWT stored in Supabase's own managed storage —
  *    NOT raw localStorage. Supabase JS SDK handles token persistence internally.)
- * 5. onAuthStateChange fires → fetchUserData(userId) called
- * 6. fetchUserData calls backendApi.get('/users/me/profile') and backendApi.get('/auth/roles')
+ * 4. onAuthStateChange fires → fetchUserData(userId) called
+ * 5. fetchUserData calls backendApi.get('/users/me/profile') and backendApi.get('/auth/roles')
  *    — both use the JWT (no userId in URL); interceptor attaches token automatically
- * 7. On 401 response, backend-api-client.ts refreshes the session via
+ * 6. On 401 response, backend-api-client.ts refreshes the session via
  *    supabase.auth.refreshSession() and retries the request once
- * 8. Profile + roles are set in React state, isLoading becomes false
- * 9. ProtectedRoute renders the dashboard
+ * 7. Profile + roles are set in React state, isLoading becomes false
+ * 8. ProtectedRoute renders the dashboard
  */
 import {
   createContext,
@@ -23,7 +22,7 @@ import {
 } from "react";
 import { User, Session } from "@supabase/supabase-js";
 import { useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { RateLimiter } from "@/lib/rate-limiter";
 import { prodConsole } from "@/lib/production-logger";
 import { useNavigate } from "react-router-dom";
@@ -31,6 +30,7 @@ import { useNavigate } from "react-router-dom";
 import type { Profile, UserRole, TenantSetupData, AuthContextType } from "./auth-types";
 import { checkHasRole, checkHasAnyRole, checkHasPermission } from "./auth-utils";
 import { useProfileManager } from "./useProfileManager";
+import { clearRolesCache } from "./useProfileManager.roles";
 import { useSessionManager } from "./useSessionManager";
 import { signUpUser, signInUser, signOutUser } from "./auth-helpers";
 import { trackEvent } from "@/lib/posthog";
@@ -134,11 +134,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let userId = user?.id;
 
     if (!userId) {
-      const { data: sessionData } = await supabase.auth.getSession();
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
       userId = sessionData?.session?.user?.id;
     }
 
     if (userId) {
+      // An explicit refresh must bypass a previously successful cache so role
+      // changes and recovery after a transient roles outage are observable now.
+      clearRolesCache(userId);
       setIsLoading(true);
       await fetchUserData(userId);
     }

@@ -14,6 +14,7 @@ describe('Payment cleanup ledger coverage', () => {
 
   it('loads the payment tenant merchant config before querying its provider', async () => {
     const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([{ id: staleFeePayment.id }]),
       payments: { findMany: jest.fn().mockResolvedValue([staleFeePayment]) },
       subscription_payments: { findMany: jest.fn().mockResolvedValue([]) },
     };
@@ -66,6 +67,7 @@ describe('Payment cleanup ledger coverage', () => {
       },
     };
     const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
       payments: { findMany: jest.fn().mockResolvedValue([]) },
       subscription_payments: {
         findMany: jest.fn().mockResolvedValue([

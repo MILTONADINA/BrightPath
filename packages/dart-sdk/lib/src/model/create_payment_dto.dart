@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -14,7 +15,7 @@ part 'create_payment_dto.g.dart';
 /// * [receiptNumber] - Unique receipt number
 /// * [studentId] - Student UUID
 /// * [invoiceId] - Associated invoice UUID
-/// * [amount] - Payment amount
+/// * [amount] - Payment amount (minimum 1, maximum 10,000,000)
 /// * [paymentMethod] - Payment method
 /// * [paymentReference] - External payment reference
 /// * [phoneNumber] - Phone number for mobile payments
@@ -22,7 +23,8 @@ part 'create_payment_dto.g.dart';
 /// * [status] - Payment status
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class CreatePaymentDto implements Built<CreatePaymentDto, CreatePaymentDtoBuilder> {
+abstract class CreatePaymentDto
+    implements Built<CreatePaymentDto, CreatePaymentDtoBuilder> {
   /// Unique receipt number
   @BuiltValueField(wireName: r'receipt_number')
   String get receiptNumber;
@@ -35,9 +37,9 @@ abstract class CreatePaymentDto implements Built<CreatePaymentDto, CreatePayment
   @BuiltValueField(wireName: r'invoice_id')
   String? get invoiceId;
 
-  /// Payment amount
+  /// Payment amount (minimum 1, maximum 10,000,000)
   @BuiltValueField(wireName: r'amount')
-  num get amount;
+  String get amount;
 
   /// Payment method
   @BuiltValueField(wireName: r'payment_method')
@@ -57,7 +59,8 @@ abstract class CreatePaymentDto implements Built<CreatePaymentDto, CreatePayment
 
   /// Payment status
   @BuiltValueField(wireName: r'status')
-  String? get status;
+  CreatePaymentDtoStatusEnum? get status;
+  // enum statusEnum {  pending,  completed,  failed,  cancelled,  verified,  };
 
   /// Additional notes
   @BuiltValueField(wireName: r'notes')
@@ -65,16 +68,19 @@ abstract class CreatePaymentDto implements Built<CreatePaymentDto, CreatePayment
 
   CreatePaymentDto._();
 
-  factory CreatePaymentDto([void updates(CreatePaymentDtoBuilder b)]) = _$CreatePaymentDto;
+  factory CreatePaymentDto([void updates(CreatePaymentDtoBuilder b)]) =
+      _$CreatePaymentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreatePaymentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreatePaymentDto> get serializer => _$CreatePaymentDtoSerializer();
+  static Serializer<CreatePaymentDto> get serializer =>
+      _$CreatePaymentDtoSerializer();
 }
 
-class _$CreatePaymentDtoSerializer implements PrimitiveSerializer<CreatePaymentDto> {
+class _$CreatePaymentDtoSerializer
+    implements PrimitiveSerializer<CreatePaymentDto> {
   @override
   final Iterable<Type> types = const [CreatePaymentDto, _$CreatePaymentDto];
 
@@ -106,7 +112,7 @@ class _$CreatePaymentDtoSerializer implements PrimitiveSerializer<CreatePaymentD
     yield r'amount';
     yield serializers.serialize(
       object.amount,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(String),
     );
     yield r'payment_method';
     yield serializers.serialize(
@@ -136,7 +142,7 @@ class _$CreatePaymentDtoSerializer implements PrimitiveSerializer<CreatePaymentD
       yield r'status';
       yield serializers.serialize(
         object.status,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(CreatePaymentDtoStatusEnum),
       );
     }
     if (object.notes != null) {
@@ -154,7 +160,11 @@ class _$CreatePaymentDtoSerializer implements PrimitiveSerializer<CreatePaymentD
     CreatePaymentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -170,73 +180,93 @@ class _$CreatePaymentDtoSerializer implements PrimitiveSerializer<CreatePaymentD
       final value = serializedList[i + 1];
       switch (key) {
         case r'receipt_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.receiptNumber = valueDes;
           break;
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'invoice_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.invoiceId = valueDes;
           break;
         case r'amount':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.amount = valueDes;
           break;
         case r'payment_method':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.paymentMethod = valueDes;
           break;
         case r'payment_reference':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.paymentReference = valueDes;
           break;
         case r'phone_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.phoneNumber = valueDes;
           break;
         case r'payment_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.paymentDate = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(CreatePaymentDtoStatusEnum),
+                  )
+                  as CreatePaymentDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -268,3 +298,39 @@ class _$CreatePaymentDtoSerializer implements PrimitiveSerializer<CreatePaymentD
   }
 }
 
+class CreatePaymentDtoStatusEnum extends EnumClass {
+  /// Payment status
+  @BuiltValueEnumConst(wireName: r'pending')
+  static const CreatePaymentDtoStatusEnum pending =
+      _$createPaymentDtoStatusEnum_pending;
+
+  /// Payment status
+  @BuiltValueEnumConst(wireName: r'completed')
+  static const CreatePaymentDtoStatusEnum completed =
+      _$createPaymentDtoStatusEnum_completed;
+
+  /// Payment status
+  @BuiltValueEnumConst(wireName: r'failed')
+  static const CreatePaymentDtoStatusEnum failed =
+      _$createPaymentDtoStatusEnum_failed;
+
+  /// Payment status
+  @BuiltValueEnumConst(wireName: r'cancelled')
+  static const CreatePaymentDtoStatusEnum cancelled =
+      _$createPaymentDtoStatusEnum_cancelled;
+
+  /// Payment status
+  @BuiltValueEnumConst(wireName: r'verified')
+  static const CreatePaymentDtoStatusEnum verified =
+      _$createPaymentDtoStatusEnum_verified;
+
+  static Serializer<CreatePaymentDtoStatusEnum> get serializer =>
+      _$createPaymentDtoStatusEnumSerializer;
+
+  const CreatePaymentDtoStatusEnum._(String name) : super(name);
+
+  static BuiltSet<CreatePaymentDtoStatusEnum> get values =>
+      _$createPaymentDtoStatusEnumValues;
+  static CreatePaymentDtoStatusEnum valueOf(String name) =>
+      _$createPaymentDtoStatusEnumValueOf(name);
+}

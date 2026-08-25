@@ -8,7 +8,7 @@ import {
   HttpCode,
   HttpStatus,
   Logger,
-  NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -19,12 +19,16 @@ import {
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
-import { assertCourseMaterialOwner } from '../academic/course-material-ownership.helper';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { removeMaterialStorageObject } from './lms-material-object-delete.helper';
+import { LMS_MATERIAL_AUTHOR_ROLES } from './lms-access-roles';
+import {
+  authorizeLmsMaterialTarget,
+  lmsMaterialIdentityWhere,
+} from './lms-material-authorization.helper';
 
 /**
  * LmsMaterialsController — write/management operations on course materials.
@@ -64,53 +68,36 @@ export class LmsMaterialsController {
   }
 
   /**
-   * Resolve a course material owned by the caller's tenant or throw 404.
-   */
-  private async getOwnedMaterial(
-    materialId: string,
-    tenantId: string,
-    userId?: string,
-    roles?: string[],
-  ) {
-    const material = await this.prisma.course_materials.findFirst({
-      where: { id: materialId, tenant_id: tenantId },
-    });
-    if (!material) {
-      throw new NotFoundException('Course material not found');
-    }
-    // Object-level authz: a plain teacher may only mutate their own upload
-    // (shared with the academic course-materials route — same table).
-    assertCourseMaterialOwner(material.uploaded_by, userId, roles);
-    return material;
-  }
-
-  /**
    * DELETE /api/v1/lms/materials/:id
    * Permanently removes a course material. Scoped to the caller's tenant.
    */
   @Delete('materials/:id')
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
+  @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Delete a course material' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Course material deleted' })
   @ApiResponse({ status: 404, description: 'Course material not found' })
   async deleteMaterial(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ): Promise<{ id: string; deleted: true }> {
     const tenantId = req.user?.tenant_id ?? '';
-    const material = await this.getOwnedMaterial(
-      id,
+    const material = await authorizeLmsMaterialTarget(this.prisma, {
+      materialId: id,
       tenantId,
-      req.user?.sub,
-      req.userRoles,
-    );
+      userId: req.user?.sub ?? '',
+      authorizedRoleRows: req.authorizedRoleRows ?? [],
+      requireOwner: true,
+    });
     // Bytes first: once the row is gone nothing points at the public object.
     await this.purgeObject(material.file_url, tenantId, id);
-    await this.prisma.course_materials.deleteMany({
-      where: { id, tenant_id: tenantId },
+    const deleted = await this.prisma.course_materials.deleteMany({
+      where: lmsMaterialIdentityWhere(material),
     });
+    if (deleted.count !== 1) {
+      throw new ConflictException('Course material scope changed');
+    }
     return { id, deleted: true };
   }
 
@@ -121,29 +108,36 @@ export class LmsMaterialsController {
    */
   @Delete('materials/:id/file')
   @HttpCode(HttpStatus.OK)
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.HOD, UserRole.PRINCIPAL)
+  @Roles(...LMS_MATERIAL_AUTHOR_ROLES)
   @ApiOperation({ summary: 'Remove the file attached to a course material' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Material file removed' })
   @ApiResponse({ status: 404, description: 'Course material not found' })
   async deleteMaterialFile(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ): Promise<{ id: string; file_url: null }> {
     const tenantId = req.user?.tenant_id ?? '';
     // Clearing file_url without purging is the same leak: pointer erased,
     // public object still serving.
-    const material = await this.getOwnedMaterial(
-      id,
+    const material = await authorizeLmsMaterialTarget(this.prisma, {
+      materialId: id,
       tenantId,
-      req.user?.sub,
-      req.userRoles,
-    );
+      userId: req.user?.sub ?? '',
+      authorizedRoleRows: req.authorizedRoleRows ?? [],
+      requireOwner: true,
+    });
     await this.purgeObject(material.file_url, tenantId, id);
-    await this.prisma.course_materials.update({
-      where: { id },
+    const changed = await this.prisma.course_materials.updateMany({
+      where: {
+        ...lmsMaterialIdentityWhere(material),
+        file_url: material.file_url,
+      },
       data: { file_url: null, updated_at: new Date() },
     });
+    if (changed.count !== 1) {
+      throw new ConflictException('Course material scope changed');
+    }
     return { id, file_url: null };
   }
 }

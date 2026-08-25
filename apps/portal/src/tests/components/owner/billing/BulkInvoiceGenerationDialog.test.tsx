@@ -205,4 +205,35 @@ describe('BulkInvoiceGenerationDialog', () => {
     expect(container.textContent).not.toContain('KES 0');
     expect(container.textContent).not.toContain('Unknown');
   });
+
+  it('uses canonical cycle aliases and refuses to guess a price for unknown cycles', async () => {
+    const definition = {
+      id: 'pd-1',
+      name: 'Growth',
+      monthly_price: '125.50',
+      yearly_price: '1250.00',
+    };
+    ownerApi.fetchActivePlanInstances.mockResolvedValueOnce([
+      {
+        id: 'pi-year', tenant_id: 'tenant-1', billing_cycle: 'year',
+        tenant: { id: 'tenant-1', name: 'Year School' },
+        plan_definition: definition,
+      },
+      {
+        id: 'pi-unknown', tenant_id: 'tenant-2', billing_cycle: 'fortnightly',
+        tenant: { id: 'tenant-2', name: 'Unknown Cycle School' },
+        plan_definition: definition,
+      },
+    ]);
+
+    const { findByText, container } = wrap(
+      <BulkInvoiceGenerationDialog open={true} onOpenChange={vi.fn()} />
+    );
+
+    expect(await findByText('Year School')).toBeTruthy();
+    expect(await findByText('Unknown Cycle School')).toBeTruthy();
+    expect(container.textContent).toContain('$1,250.00');
+    expect(container.textContent).toContain('Price unavailable');
+    expect(container.textContent).not.toContain('$125.50');
+  });
 });

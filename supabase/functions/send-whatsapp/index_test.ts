@@ -206,9 +206,22 @@ Deno.test("R97-34: confirmed tracking writes gate provider dispatch and success"
   );
 
   assert(
-    src.includes("if (!deliveryLogWriteConfirmed(mappingWrite))") &&
+    src.includes("persistAcceptedWhatsAppMapping(supabase") &&
+      src.includes('mapping !== "mapped"') &&
       src.includes("delivery tracking failed"),
     "a missing or failed real-WAMID mapping must make the response unsuccessful",
+  );
+});
+
+Deno.test("accepted sends with unresolved WAMID mapping keep the replay open", () => {
+  const gate = src.indexOf("if (acceptedMappingInDoubt)");
+  const completion = src.indexOf("await completeDeliveryReplay(", gate);
+  assert(
+    gate >= 0 && completion > gate &&
+      src.slice(gate, completion).includes("in_doubt: true") &&
+      src.slice(gate, completion).includes("status: 503") &&
+      src.slice(gate, completion).includes("return new Response"),
+    "an accepted-but-unmapped WAMID must not complete its replay",
   );
 });
 

@@ -84,7 +84,7 @@ const defaultProps = {
   onOpenChange: vi.fn(),
   invoiceId: 'inv-1',
   studentName: 'Jane Doe',
-  totalAmount: 10000,
+  totalAmount: '10000.00',
   currency: 'NGN',
 };
 

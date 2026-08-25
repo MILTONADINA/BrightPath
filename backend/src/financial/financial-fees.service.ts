@@ -2,18 +2,22 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { updateInvoiceWithPaidCas } from './invoice-update.helper';
 import { createFinancialInvoiceSerialized } from './invoice-create.helper';
-import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
-// prettier-ignore
-import { findExistingFeeStructure, buildFeeStructureCreateData } from './fee-structure-dedup.helper';
 import { childStudentIds } from './financial-child-scope.helper';
-import { buildFeeStructureUpdateData } from './fee-structure-update.helper';
 import {
   withRecomputedBalance,
   withRecomputedBalances,
 } from './invoice-balance.helper';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { Prisma } from '@prisma/client';
-import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import { invoiceStatusFilter } from '../finance/invoice-status-filter.util';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  createLegacyFeeStructure,
+  deleteLegacyFeeStructure,
+  listLegacyFeeStructures,
+  updateLegacyFeeStructure,
+} from './financial-fee-structure-ops.helper';
+import { invoiceOrganizationWhere } from '../finance/finance-organization-scope.helper';
 
 @Injectable()
 export class FinancialFeesService {
@@ -21,63 +25,33 @@ export class FinancialFeesService {
 
   // ===================== FEE STRUCTURES =====================
 
-  async createFeeStructure(tenantId: string, data: Record<string, unknown>) {
-    // R43-01: validate client academic_year_id/grade_level_id are in-tenant before write.
-    await assertFeeStructureFksInTenant(this.prisma, tenantId, {
-      academic_year_id: data.academic_year_id as string | undefined,
-      grade_level_id: data.grade_level_id as string | undefined,
-    });
-    return withNaturalKeyLock(
-      this.prisma,
-      'fee-structure',
-      [
-        tenantId,
-        data.academic_year_id,
-        data.grade_level_id ?? null,
-        data.name,
-        data.category,
-      ],
-      async (tx) => {
-        const existing = await findExistingFeeStructure(tx, tenantId, data);
-        if (existing) return existing;
-        return tx.fee_structures.create({
-          data: buildFeeStructureCreateData(tenantId, data),
-        });
-      },
-    );
+  async createFeeStructure(
+    tenantId: string,
+    data: Record<string, unknown>,
+    scope?: ActorOrganizationScope,
+  ) {
+    return createLegacyFeeStructure(this.prisma, tenantId, data, scope);
   }
 
-  async findAllFeeStructures(tenantId: string) {
-    return this.prisma.fee_structures.findMany({
-      where: { tenant_id: tenantId, is_active: true, deleted_at: null },
-      take: 100,
-      orderBy: { created_at: 'desc' },
-      include: { grade_levels: true, academic_years: true },
-    });
+  async findAllFeeStructures(tenantId: string, scope?: ActorOrganizationScope) {
+    return listLegacyFeeStructures(this.prisma, tenantId, scope);
   }
 
   async updateFeeStructure(
     tenantId: string,
     id: string,
     data: Record<string, unknown>,
+    scope?: ActorOrganizationScope,
   ) {
-    // R43-01: a PATCH re-pointing academic_year_id/grade_level_id must revalidate the FKs are in-tenant (only present fields checked).
-    await assertFeeStructureFksInTenant(this.prisma, tenantId, {
-      academic_year_id: data.academic_year_id as string | undefined,
-      grade_level_id: data.grade_level_id as string | undefined,
-    });
-    // R55-sib: explicit allowlist (no raw `{...data}` spread) — drift fails tsc.
-    return this.prisma.fee_structures.updateMany({
-      where: { id, tenant_id: tenantId },
-      data: buildFeeStructureUpdateData(data),
-    });
+    return updateLegacyFeeStructure(this.prisma, tenantId, id, data, scope);
   }
 
-  async deleteFeeStructure(tenantId: string, id: string) {
-    return this.prisma.fee_structures.updateMany({
-      where: { id, tenant_id: tenantId },
-      data: { is_active: false, updated_at: new Date() },
-    });
+  async deleteFeeStructure(
+    tenantId: string,
+    id: string,
+    scope?: ActorOrganizationScope,
+  ) {
+    return deleteLegacyFeeStructure(this.prisma, tenantId, id, scope);
   }
 
   // ===================== INVOICES =====================
@@ -88,12 +62,14 @@ export class FinancialFeesService {
     tenantId: string,
     userId: string,
     data: Record<string, unknown>,
+    scope?: ActorOrganizationScope,
   ) {
     return createFinancialInvoiceSerialized(
       this.prisma,
       tenantId,
       userId,
       data,
+      scope,
     );
   }
 
@@ -104,13 +80,17 @@ export class FinancialFeesService {
     // the linked children — otherwise omitting studentId would expose EVERY
     // student's invoices in the tenant.
     parentScopeUserId?: string,
+    scope?: ActorOrganizationScope,
   ) {
     const where: Prisma.invoicesWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
+      ...invoiceOrganizationWhere(scope),
     };
     if (query.studentId) where.student_id = query.studentId;
-    if (query.status) where.status = query.status;
+    if (typeof query.status === 'string' && query.status) {
+      where.status = invoiceStatusFilter(query.status);
+    }
     if (parentScopeUserId) {
       const childIds = await childStudentIds(
         this.prisma,
@@ -140,9 +120,15 @@ export class FinancialFeesService {
     tenantId: string,
     id: string,
     parentScopeUserId?: string,
+    scope?: ActorOrganizationScope,
   ) {
     const invoice = await this.prisma.invoices.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...invoiceOrganizationWhere(scope),
+      },
       include: {
         students: { select: STUDENT_IDENTITY_SELECT },
         invoiceItems: true,
@@ -168,9 +154,10 @@ export class FinancialFeesService {
     tenantId: string,
     id: string,
     data: Record<string, unknown>,
+    scope?: ActorOrganizationScope,
   ) {
     // R18-03: the paid amount maps to the real `amount_paid` column (Decimal),
     // not the non-existent `paid_amount`; the helper also recomputes status.
-    return updateInvoiceWithPaidCas(this.prisma, tenantId, id, data);
+    return updateInvoiceWithPaidCas(this.prisma, tenantId, id, data, scope);
   }
 }

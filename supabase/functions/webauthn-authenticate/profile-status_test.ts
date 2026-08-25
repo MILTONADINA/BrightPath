@@ -7,19 +7,26 @@ const sources = await Promise.all([
   "../webauthn-verify-auth/index.ts",
 ].map((path) => Deno.readTextFile(new URL(path, import.meta.url))));
 
-Deno.test("every passkey ceremony rejects a disabled profile", () => {
-  for (const source of sources) {
-    assert(source.includes("isDisabledProfileStatus"));
-    assert(source.includes('error: "Account is not active"'));
-  }
+Deno.test("authenticated passkey ceremonies enforce current principal state", () => {
+  const [, register, verify, verifyAuth] = sources;
+  assert(register.includes("resolveCallerTenant(req)"));
+  assert(verify.includes("resolveCallerTenant(req)"));
+  assert(verifyAuth.includes("isDisabledProfileStatus"));
+  assert(verifyAuth.includes('error: "Account is not active"'));
+});
+
+Deno.test("pre-login options do not disclose unknown or disabled account state", () => {
+  const [authenticate] = sources;
+  assert(authenticate.includes("activeProfile"));
+  assert(authenticate.includes("allowCredentials,"));
+  assert(!authenticate.includes('error: "Account is not active"'));
 });
 
 Deno.test("registration and authentication option reads surface resolved query errors", () => {
   const [authenticate, register, , verifyAuth] = sources;
-  assert(authenticate.includes("error: profileError"));
-  assert(register.includes("error: profileError"));
-  assert(register.includes("error: credentialsError"));
+  assert(authenticate.includes("if (result.error) throw result.error"));
   assert(register.includes("if (credentialsError)"));
+  assert(register.includes('error: "Credential lookup unavailable"'));
   assert(verifyAuth.includes("if (credError)"));
   assert(
     verifyAuth.indexOf("if (credError)") <

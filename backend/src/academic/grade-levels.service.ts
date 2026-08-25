@@ -9,8 +9,23 @@ import { assertOrganizationInTenant } from '../common/organization-tenant-guard'
 import { deleteGradeLevelSafely } from './academic-delete-guard';
 import {
   organizationRecordScopeWhere,
-  resolveActorOrganizationScope,
+  assertScopeCoversOrganization,
+  resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
+import { PaginationQueryDto } from '../common/dto/pagination.dto';
+import { toIdCursorPage } from '../common/id-cursor-page.helper';
+
+const GRADE_LEVEL_READ_ROLES = [
+  'admin',
+  'principal',
+  'teacher',
+  'hod',
+  'parent',
+  'student',
+  'finance',
+  'exam_officer',
+  'owner',
+] as const;
 
 @Injectable()
 export class GradeLevelsService {
@@ -35,6 +50,7 @@ export class GradeLevelsService {
       user.tenant_id,
       data.organization_id,
       userId,
+      ['admin'],
     );
 
     return this.prisma.grade_levels.create({
@@ -45,7 +61,7 @@ export class GradeLevelsService {
     });
   }
 
-  async findAll(userId: string) {
+  async findAll(userId: string, query: PaginationQueryDto = {}) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -57,26 +73,44 @@ export class GradeLevelsService {
       );
     }
 
-    const scope = await resolveActorOrganizationScope(
+    const scope = await resolveActorCapabilityOrganizationScope(
       this.prisma,
       user.tenant_id,
       userId,
+      GRADE_LEVEL_READ_ROLES,
     );
-    return this.prisma.grade_levels.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-        ...organizationRecordScopeWhere(scope),
-      },
-      orderBy: {
-        level: 'asc',
-      },
-      take: 100,
-    });
+    const limit = Math.min(Math.max(query.limit ?? 100, 1), 100);
+    const baseWhere: Prisma.grade_levelsWhereInput = {
+      tenant_id: user.tenant_id,
+      ...organizationRecordScopeWhere(scope),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.grade_levels.findMany({
+        where: {
+          ...baseWhere,
+          ...(query.after ? { id: { gt: query.after } } : {}),
+        },
+        orderBy: { id: 'asc' },
+        take: limit + 1,
+      }),
+      this.prisma.grade_levels.count({ where: baseWhere }),
+    ]);
+    return toIdCursorPage(rows, limit, total);
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(id: string, tenantId: string, actorUserId: string) {
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      GRADE_LEVEL_READ_ROLES,
+    );
     const gradeLevel = await this.prisma.grade_levels.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...organizationRecordScopeWhere(scope),
+      },
     });
     if (!gradeLevel) {
       throw new NotFoundException('Grade level not found');
@@ -90,7 +124,21 @@ export class GradeLevelsService {
     data: Prisma.grade_levelsUncheckedUpdateInput,
     actorUserId: string,
   ) {
-    const existing = await this.findOne(id, tenantId);
+    const existing = await this.prisma.grade_levels.findFirst({
+      where: { id, tenant_id: tenantId },
+    });
+    if (!existing) throw new NotFoundException('Grade level not found');
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      ['admin'],
+    );
+    assertScopeCoversOrganization(
+      scope,
+      existing.organization_id,
+      'the grade-level school',
+    );
     // A re-pointed organization must remain inside the actor's school scope.
     await assertOrganizationInTenant(
       this.prisma,
@@ -99,12 +147,28 @@ export class GradeLevelsService {
         ? data.organization_id
         : existing.organization_id,
       actorUserId,
+      ['admin'],
     );
     return this.prisma.grade_levels.update({ where: { id }, data });
   }
 
-  async remove(id: string, tenantId: string) {
-    await this.findOne(id, tenantId);
+  async remove(id: string, tenantId: string, actorUserId: string) {
+    const existing = await this.prisma.grade_levels.findFirst({
+      where: { id, tenant_id: tenantId },
+      select: { organization_id: true },
+    });
+    if (!existing) throw new NotFoundException('Grade level not found');
+    const scope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      ['admin'],
+    );
+    assertScopeCoversOrganization(
+      scope,
+      existing.organization_id,
+      'the grade-level school',
+    );
     return deleteGradeLevelSafely(this.prisma, id, tenantId);
   }
 }

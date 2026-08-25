@@ -67,7 +67,7 @@ describe('InvitationsManagementService', () => {
       await service.list('tenant-1', 'pending');
       expect(mockPrisma.user_invitations_v2.findMany).toHaveBeenCalledWith({
         where: { tenant_id: 'tenant-1', status: 'pending' },
-        omit: { invitation_token: true },
+        omit: { school_id: true, invitation_token: true },
         orderBy: { created_at: 'desc' },
         take: 100,
       });
@@ -88,6 +88,11 @@ describe('InvitationsManagementService', () => {
       );
 
       const result = await service.resend('inv-1', 'tenant-1', 'admin-1');
+
+      expect(mockPrisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 'tenant-1' },
+        omit: { school_id: true },
+      });
 
       const updateArg =
         mockPrisma.user_invitations_v2.updateMany.mock.calls[0][0];
@@ -274,6 +279,10 @@ describe('InvitationsManagementService', () => {
         'tenant-1',
         'owner-1',
       );
+      expect(mockPrisma.user_invitations_v2.findFirst).toHaveBeenCalledWith({
+        where: { id: 'inv-1', tenant_id: 'tenant-1' },
+        omit: { school_id: true },
+      });
       expect(mockPrisma.user_invitations_v2.updateMany).toHaveBeenCalledWith({
         where: {
           id: 'inv-1',

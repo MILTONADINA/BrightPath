@@ -1,5 +1,6 @@
-import { IsOptional, Matches } from 'class-validator';
+import { IsDateString, IsOptional, Matches } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { IsDateOnOrAfter } from '../../common/is-date-on-or-after.decorator';
 
 /**
  * Optional reporting window for GET /finance/analytics/payments.
@@ -24,6 +25,10 @@ export class PaymentAnalyticsQueryDto {
     example: '2026-03-01',
   })
   @IsOptional()
+  @IsDateString(
+    { strict: true, strictSeparator: true },
+    { message: 'from must be a valid calendar date' },
+  )
   @Matches(/^\d{4}-\d{2}-\d{2}$/, {
     message: 'from must be a calendar date in YYYY-MM-DD form',
   })
@@ -34,8 +39,13 @@ export class PaymentAnalyticsQueryDto {
     example: '2026-03-31',
   })
   @IsOptional()
+  @IsDateString(
+    { strict: true, strictSeparator: true },
+    { message: 'to must be a valid calendar date' },
+  )
   @Matches(/^\d{4}-\d{2}-\d{2}$/, {
     message: 'to must be a calendar date in YYYY-MM-DD form',
   })
+  @IsDateOnOrAfter('from', { message: 'to must be on or after from' })
   to?: string;
 }

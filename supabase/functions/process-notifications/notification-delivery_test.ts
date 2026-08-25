@@ -3,41 +3,59 @@ import {
   assertStringIncludes,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
-  emailDeliveryFailure,
+  emailDeliveryOutcome,
   notificationEmailIdempotencyKey,
 } from "./notification-delivery.ts";
 
-Deno.test("email delivery requires an explicit child success", () => {
+Deno.test("email delivery requires an explicit child success", async () => {
   assertEquals(
-    emailDeliveryFailure({
+    await emailDeliveryOutcome({
       data: { success: true, id: "delivery-tag-103" },
       error: null,
     }),
-    null,
+    { kind: "ok", detail: null },
   );
   assertEquals(
-    emailDeliveryFailure({
+    await emailDeliveryOutcome({
       data: { success: false, error: "provider-rejected-tag-107" },
       error: null,
     }),
-    "provider-rejected-tag-107",
+    { kind: "retryable", detail: "provider-rejected-tag-107" },
   );
   assertEquals(
-    emailDeliveryFailure({ data: null, error: null }),
-    "send-email returned no delivery confirmation",
+    await emailDeliveryOutcome({ data: null, error: null }),
+    {
+      kind: "retryable",
+      detail: "send-email returned no delivery confirmation",
+    },
   );
   assertEquals(
-    emailDeliveryFailure(null),
-    "send-email returned no delivery result",
+    await emailDeliveryOutcome(null),
+    { kind: "retryable", detail: "send-email returned no delivery result" },
   );
 });
 
-Deno.test("resolved supabase invocation errors are treated as delivery failures", () => {
-  const failure = emailDeliveryFailure({
+Deno.test("resolved supabase invocation errors are treated as delivery failures", async () => {
+  const failure = await emailDeliveryOutcome({
     data: { success: true },
     error: { message: "functions-http-error-tag-109" },
   });
-  assertStringIncludes(failure!, "functions-http-error-tag-109");
+  assertEquals(failure.kind, "retryable");
+  assertStringIncludes(failure.detail!, "functions-http-error-tag-109");
+});
+
+Deno.test("a child sender's 503 in_doubt response is terminal uncertainty", async () => {
+  const context = new Response(
+    JSON.stringify({ success: false, in_doubt: true }),
+    { status: 503, headers: { "content-type": "application/json" } },
+  );
+  assertEquals(
+    await emailDeliveryOutcome({ data: null, error: { context } }),
+    {
+      kind: "in_doubt",
+      detail: "send-email delivery outcome is unresolved",
+    },
+  );
 });
 
 Deno.test("batch email identities are stable per item and distinct across items", () => {

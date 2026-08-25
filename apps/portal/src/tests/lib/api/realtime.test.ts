@@ -2,7 +2,7 @@
  * Tests for lib/api/realtime.ts
  *
  * Note: realtime.ts uses Supabase client directly (not backendApi).
- * It is mocked via '@/integrations/supabase/client'.
+ * It is mocked via '@/lib/auth/supabase-client'.
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
@@ -12,7 +12,7 @@ const mockOn = vi.fn();
 const mockChannel = vi.fn();
 const mockRemoveChannel = vi.fn();
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     channel: (...args: unknown[]) => mockChannel(...args),
     removeChannel: (...args: unknown[]) => mockRemoveChannel(...args),

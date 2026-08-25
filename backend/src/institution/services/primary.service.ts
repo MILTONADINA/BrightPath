@@ -1,7 +1,6 @@
 import { Injectable, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { assertStudentInTenant } from '../../counseling/counseling.helpers';
-import { computeSubjectExtremes } from './kcpe-stats.util';
 import { STUDENT_IDENTITY_SELECT } from './student-identity-select';
 import { assertModuleInTenant } from './secondary-university-idor-guard';
 import { createOrReturnByClientId } from './client-idempotency.helper';
@@ -12,6 +11,7 @@ import {
   resolveCallerStudentId,
   resolveProgressStudentId,
 } from './primary-student-resolve.helper';
+import { queryKcpeStats } from './kcpe-stats-query.helper';
 
 @Injectable()
 export class PrimaryService {
@@ -103,43 +103,16 @@ export class PrimaryService {
     });
   }
 
-  async getStats(userId: string) {
+  async getStats(userId: string, studentId?: string) {
     const profile = await this.prisma.profiles.findUnique({
       where: { id: userId },
     });
     if (!profile?.tenant_id) throw new ForbiddenException('Tenant not found');
 
-    const totalModules = await this.prisma.kcpe_prep_modules.count({
-      where: { tenant_id: profile.tenant_id },
-    });
-    const progress = await this.prisma.kcpe_student_progress.aggregate({
-      where: { tenant_id: profile.tenant_id },
-      _avg: { score: true },
-      _count: true,
-    });
-
-    // Derive top/weakest subject from per-subject average scores over the FULL
-    // set (no row cap) — GROUP BY module subject in SQL, then pick the
-    // highest/lowest average. A capped findMany would rank an arbitrary sample.
-    const subjectAverages = await this.prisma.$queryRaw<
-      { subject: string; avg_score: number | null }[]
-    >`
-      SELECT m.subject AS subject, AVG(p.score) AS avg_score
-      FROM kcpe_student_progress p
-      JOIN kcpe_prep_modules m ON m.id = p.module_id
-      WHERE p.tenant_id = ${profile.tenant_id}::uuid AND p.score IS NOT NULL
-      GROUP BY m.subject
-    `;
-    const { topSubject, weakestSubject } =
-      computeSubjectExtremes(subjectAverages);
-
-    return {
-      averageScore: Number(progress._avg.score || 0),
-      modulesCompleted: progress._count,
-      totalModules,
-      topSubject,
-      weakestSubject,
-    };
+    if (studentId) {
+      await assertStudentInTenant(this.prisma, profile.tenant_id, studentId);
+    }
+    return queryKcpeStats(this.prisma, profile.tenant_id, studentId);
   }
 
   async getReadingLevels(userId: string, _classId?: string) {
@@ -176,7 +149,7 @@ export class PrimaryService {
     // Map DTO field names onto columns (guards Invalid Date).
     const f = mapReadingAssessmentFields(data);
     // assessed_by is derived server-side (never client-supplied).
-    const staff = await this.prisma.staff.findFirst({ where: { user_id: userId } }); // prettier-ignore
+    const staff = await this.prisma.staff.findFirst({ where: { user_id: userId, tenant_id: tenantId } }); // prettier-ignore
     const id = data.id as string;
     return createOrReturnByClientId(
       () => this.prisma.reading_levels.create({ data: {

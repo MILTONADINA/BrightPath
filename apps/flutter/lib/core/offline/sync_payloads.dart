@@ -32,6 +32,7 @@ class SyncPayloads {
   /// marks travel in the `entries` array and are upserted into
   /// `attendance_entries` server-side. An offline submission is 'submitted'.
   static const attendanceStatusSubmitted = 'submitted';
+  static const attendanceReplayEntryLimit = 500;
 
   /// Deterministic UUIDv5 so re-saving the same (class, date) offline reuses the
   /// same server `id` → one attendance_record per class/day and the backend
@@ -59,6 +60,13 @@ class SyncPayloads {
     String? status = attendanceStatusSubmitted,
     String? baseUpdatedAt,
   }) {
+    if (studentStatuses.length > attendanceReplayEntryLimit) {
+      throw ArgumentError.value(
+        studentStatuses.length,
+        'studentStatuses',
+        'exceeds replay limit $attendanceReplayEntryLimit',
+      );
+    }
     final id = recordId ??
         stableAttendanceRecordId(
           classId: classId,

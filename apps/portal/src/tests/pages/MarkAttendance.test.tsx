@@ -9,6 +9,7 @@ const attendanceFixture = vi.hoisted(() => ({
   records: [] as any[],
   enrollments: [] as any[],
   enrollmentsError: null as unknown,
+  attendanceError: null as unknown,
   tableProps: null as any,
 }));
 
@@ -22,7 +23,7 @@ vi.mock('react-router-dom', async () => {
 });
 
 vi.mock('@/hooks/useAttendance', () => ({
-  useAttendance: () => ({ attendanceRecords: attendanceFixture.records, createAttendanceSession: vi.fn(), bulkUpsertAttendance: vi.fn(), isMarking: false, isUpserting: false })
+  useAttendance: () => ({ attendanceRecords: attendanceFixture.records, createAttendanceSession: vi.fn(), bulkUpsertAttendance: vi.fn(), isMarking: false, isUpserting: false, isLoading: false, error: attendanceFixture.attendanceError, refetch: vi.fn() })
 }));
 
 vi.mock('@/hooks/useEnrollments', () => ({
@@ -75,7 +76,7 @@ vi.mock('@/components/ui/alert', () => ({
 }));
 
 vi.mock('@/components/attendance/ConflictResolutionDialog', () => ({
-  ConflictResolutionDialog: ({ children, ...props }: any) => <div data-testid="conflictresolutiondialog" {...props}>{children}</div>
+  ConflictResolutionDialog: ({ children, onResolve: _onResolve, conflictData: _conflictData, ...props }: any) => <div data-testid="conflictresolutiondialog" {...props}>{children}</div>
 }));
 
 vi.mock('@/pages/MarkAttendanceTable', () => ({
@@ -99,6 +100,7 @@ describe('MarkAttendance', () => {
     attendanceFixture.records = [];
     attendanceFixture.enrollments = [];
     attendanceFixture.enrollmentsError = null;
+    attendanceFixture.attendanceError = null;
     attendanceFixture.tableProps = null;
   });
 
@@ -138,6 +140,43 @@ describe('MarkAttendance', () => {
     expect(queryByText(/No students enrolled in this class/i)).toBeNull();
     // No register to submit from.
     expect(attendanceFixture.tableProps).toBeNull();
+  });
+
+  it('blocks the register when existing attendance cannot be read', () => {
+    attendanceFixture.classId = 'class-1';
+    attendanceFixture.enrollments = [{ student_id: 'student-1' }];
+    attendanceFixture.attendanceError = new Error('attendance service unavailable');
+
+    const { getByText, queryByText } = wrap(<MarkAttendance />);
+
+    expect(getByText(/existing marks are unknown/i)).toBeTruthy();
+    expect(getByText(/Retry loading attendance/i)).toBeTruthy();
+    expect(queryByText(/Save Attendance/i)).toBeNull();
+    expect(attendanceFixture.tableProps).toBeNull();
+  });
+
+  it('hydrates a missing server mark as visibly unmarked, never present', async () => {
+    attendanceFixture.classId = 'class-1';
+    attendanceFixture.enrollments = [
+      { student_id: 'student-1', class_sections: { name: 'Blue' } },
+      { student_id: 'student-2', class_sections: { name: 'Blue' } },
+    ];
+    attendanceFixture.records = [{
+      id: 'record-1',
+      class_id: 'class-1',
+      date: '2026-08-10T00:00:00.000Z',
+      updated_at: '2026-08-10T08:00:00.000Z',
+      attendance_entries: [{ student_id: 'student-1', status: 'absent' }],
+    }];
+
+    const { getByText } = wrap(<MarkAttendance />);
+
+    await waitFor(() => {
+      expect(attendanceFixture.tableProps.attendance['student-1'].status).toBe('absent');
+      expect(attendanceFixture.tableProps.attendance['student-2'].status).toBe('unmarked');
+      expect(capturedConflictOptions.current.studentIds).toEqual(['student-1', 'student-2']);
+    });
+    expect(getByText(/1 student is not marked/i)).toBeTruthy();
   });
 
   it('reuses and hydrates a canonical existing class/date attendance record', async () => {

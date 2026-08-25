@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { FinanceBankService } from './finance-bank.service';
 import * as invoiceHelper from './finance-gateway-invoice.helper';
 import * as idempotency from './pending-payment-idempotency.helper';
@@ -11,6 +15,9 @@ jest.mock('./finance-gateway-invoice.helper', () => ({
 }));
 jest.mock('./pending-payment-idempotency.helper', () => ({
   findRecentPendingPayment: jest.fn(),
+  releaseInvoicePaymentAttempt: jest.fn(),
+  reserveInvoicePaymentAttempt: jest.fn(),
+  waitForWinningPendingPayment: jest.fn(),
 }));
 jest.mock('../common/tenant-timezone.util', () => ({
   resolveTenantLocalDate: jest.fn(),
@@ -31,6 +38,12 @@ describe('FinanceBankService', () => {
     invoiceHelper.assertCallerLinkedToInvoiceStudent as jest.Mock;
   const findRecentPendingPayment =
     idempotency.findRecentPendingPayment as jest.Mock;
+  const releaseInvoicePaymentAttempt =
+    idempotency.releaseInvoicePaymentAttempt as jest.Mock;
+  const reserveInvoicePaymentAttempt =
+    idempotency.reserveInvoicePaymentAttempt as jest.Mock;
+  const waitForWinningPendingPayment =
+    idempotency.waitForWinningPendingPayment as jest.Mock;
   const resolveTenantLocalDate = tz.resolveTenantLocalDate as jest.Mock;
 
   const dto = {
@@ -47,10 +60,18 @@ describe('FinanceBankService', () => {
       studentId: 'student-9',
       balance: 800,
       currency: 'KES',
+      organizationId: 'school-1',
     });
     isValidChargeAmount.mockReturnValue(true);
     assertLinked.mockResolvedValue(undefined);
     findRecentPendingPayment.mockResolvedValue(null);
+    reserveInvoicePaymentAttempt.mockResolvedValue({
+      key: 'attempt-key',
+      token: 'attempt-token',
+      tenantId: 'tenant-1',
+    });
+    waitForWinningPendingPayment.mockResolvedValue(null);
+    releaseInvoicePaymentAttempt.mockResolvedValue(undefined);
     resolveTenantLocalDate.mockResolvedValue(new Date('2026-07-14'));
     prisma.payments.create.mockResolvedValue({ id: 'pay-1' });
   });
@@ -106,6 +127,16 @@ describe('FinanceBankService', () => {
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
+  it('checks foreign-family authority before evaluating the protected balance', async () => {
+    const forbidden = new Error('foreign family');
+    assertLinked.mockRejectedValue(forbidden);
+    isValidChargeAmount.mockReturnValue(false);
+
+    await expect(service.bankInitiate('u1', dto)).rejects.toBe(forbidden);
+    expect(isValidChargeAmount).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
   it('short-circuits to an existing pending row (idempotent)', async () => {
     findRecentPendingPayment.mockResolvedValue({
       id: 'existing',
@@ -113,7 +144,73 @@ describe('FinanceBankService', () => {
     });
     const res = await service.bankInitiate('u1', dto);
     expect(res).toEqual({ id: 'existing' });
+    expect(reserveInvoicePaymentAttempt).toHaveBeenCalledTimes(1);
+    expect(
+      reserveInvoicePaymentAttempt.mock.invocationCallOrder[0],
+    ).toBeLessThan(findRecentPendingPayment.mock.invocationCallOrder[0]);
+    expect(releaseInvoicePaymentAttempt).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('returns the winning row when two bank initiations race', async () => {
+    let publishWinner!: (payment: { id: string }) => void;
+    const winnerVisible = new Promise<{ id: string }>((resolve) => {
+      publishWinner = resolve;
+    });
+    reserveInvoicePaymentAttempt
+      .mockResolvedValueOnce({
+        key: 'attempt-key',
+        token: 'winner-token',
+        tenantId: 'tenant-1',
+      })
+      .mockResolvedValueOnce(null);
+    waitForWinningPendingPayment.mockImplementation(() => winnerVisible);
+    prisma.payments.create.mockImplementation(async () => {
+      const payment = { id: 'pay-winner' };
+      publishWinner(payment);
+      return payment;
+    });
+
+    const [winner, loser] = await Promise.all([
+      service.bankInitiate('u1', dto),
+      service.bankInitiate('u1', dto),
+    ]);
+
+    expect(winner).toEqual({ id: 'pay-winner' });
+    expect(loser).toEqual({ id: 'pay-winner' });
+    expect(prisma.payments.create).toHaveBeenCalledTimes(1);
+    expect(releaseInvoicePaymentAttempt).not.toHaveBeenCalled();
+  });
+
+  it('preserves another gateway reservation and fails closed without its bank row', async () => {
+    reserveInvoicePaymentAttempt.mockResolvedValue(null);
+
+    await expect(service.bankInitiate('u1', dto)).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+
+    expect(waitForWinningPendingPayment).toHaveBeenCalledWith(
+      prisma,
+      expect.objectContaining({
+        invoiceId: INV,
+        paymentMethod: 'bank_transfer',
+      }),
+    );
+    expect(releaseInvoicePaymentAttempt).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('releases only its owned reservation when the local write fails', async () => {
+    const error = new Error('write failed');
+    prisma.payments.create.mockRejectedValue(error);
+
+    await expect(service.bankInitiate('u1', dto)).rejects.toBe(error);
+
+    expect(releaseInvoicePaymentAttempt).toHaveBeenCalledWith(
+      prisma,
+      expect.objectContaining({ token: 'attempt-token' }),
+      'bank_transfer',
+    );
   });
 
   it('writes a pending bank_transfer row anchored to the invoice + derived student', async () => {
@@ -128,6 +225,7 @@ describe('FinanceBankService', () => {
       tenant_id: 'tenant-1', // JWT tenant, NOT the client body
       invoice_id: INV,
       student_id: 'student-9', // derived from invoice
+      organization_id: 'school-1', // derived from that same invoice
       amount: 500,
       payment_method: 'bank_transfer',
       status: 'pending',
@@ -137,5 +235,6 @@ describe('FinanceBankService', () => {
     expect(data.payment_reference).toMatch(/^BANK-/);
     expect(data.receipt_number).toBe(data.payment_reference);
     expect(data.payment_date).toBeInstanceOf(Date);
+    expect(releaseInvoicePaymentAttempt).not.toHaveBeenCalled();
   });
 });

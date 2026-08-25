@@ -1,10 +1,11 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { persistMtnPaymentNotification } from "./payment-notification.ts";
-import { timingSafeEqual } from "../_shared/constant-time.ts";
+import { isCreditedFeePayment } from "./notification-eligibility.ts";
 import {
   type MobileMoneyNotificationPayment,
   notificationFailureStatus,
+  paymentNotificationId,
 } from "../_shared/mobile-money-payment-notification.ts";
 import {
   hasAuthenticatedAmountMismatch,
@@ -12,9 +13,16 @@ import {
   transitionPaymentState,
 } from "../_shared/mobile-money-payment-state.ts";
 import {
+  type MobileMoneySettlementClient,
   settleMobileMoneyFeePayment,
   settleMobileMoneySubscriptionPayment,
 } from "../_shared/mobile-money-settlement.ts";
+import { createCanonicalMobileMoneySettlementClient } from "../_shared/canonical-mobile-money-settlement.ts";
+import type { DecimalMoneyString } from "../_shared/exact-money.ts";
+import {
+  type MtnAuthoritativeStatus,
+  queryAuthoritativeMtnStatus,
+} from "./provider-status.ts";
 
 // Webhooks are server-to-server — no CORS headers are needed or sent.
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -25,12 +33,32 @@ interface MTNCallback {
   status: string;
   reason?: string;
   financialTransactionId?: string;
-  amount?: number | string;
+  amount?: unknown;
+}
+
+interface MtnCorrelation {
+  __providerCorrelation: true;
+  provider: "mtn";
+  tenantId: string;
+  paymentTable: "payments" | "subscription_payments";
+  paymentId: string;
+}
+
+function validMtnCorrelation(value: unknown): value is MtnCorrelation {
+  if (!value || typeof value !== "object") return false;
+  const row = value as Record<string, unknown>;
+  return row.__providerCorrelation === true && row.provider === "mtn" &&
+    typeof row.tenantId === "string" && typeof row.paymentId === "string" &&
+    (row.paymentTable === "payments" ||
+      row.paymentTable === "subscription_payments");
 }
 
 export interface MtnWebhookDependencies {
   supabase?: any;
-  webhookSecret?: string;
+  settlementClient?: MobileMoneySettlementClient;
+  verifyProviderStatus?: (
+    referenceId: string,
+  ) => Promise<MtnAuthoritativeStatus>;
 }
 
 async function persistNotificationOrRespond(
@@ -58,8 +86,8 @@ export const handleMtnWebhook = async (
   req: Request,
   dependencies: MtnWebhookDependencies = {},
 ) => {
-  // Webhooks accept POST only — no OPTIONS preflight needed.
-  if (req.method !== "POST") {
+  // MTN documents PUT callbacks and recommends allowing PUT and POST.
+  if (req.method !== "POST" && req.method !== "PUT") {
     return new Response(JSON.stringify({ error: "Method Not Allowed" }), {
       status: 405,
       headers: JSON_HEADERS,
@@ -67,43 +95,19 @@ export const handleMtnWebhook = async (
   }
 
   try {
-    // --- Webhook secret validation ---
-    // MTN sends a pre-shared token in the Authorization or X-Callback-Token header.
-    // Reject requests without a valid token to prevent spoofed callbacks.
-    const webhookSecret = dependencies.webhookSecret ??
-      Deno.env.get("MTN_WEBHOOK_SECRET");
-    if (webhookSecret) {
-      const authHeader = req.headers.get("authorization") ||
-        req.headers.get("x-callback-token") || "";
-      const token = authHeader.replace(/^Bearer\s+/i, "");
-      if (!timingSafeEqual(token, webhookSecret)) {
-        console.warn("[MTN Webhook] REJECTED — invalid webhook secret");
-        return new Response(JSON.stringify({ error: "Forbidden" }), {
-          status: 401,
-          headers: JSON_HEADERS,
-        });
-      }
-    } else {
-      console.error(
-        "[MTN Webhook] MTN_WEBHOOK_SECRET not configured — rejecting all requests",
-      );
-      return new Response(
-        JSON.stringify({ error: "Webhook secret not configured" }),
-        {
-          status: 503,
-          headers: JSON_HEADERS,
-        },
-      );
-    }
-
     const supabase = dependencies.supabase ?? createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
+    const settlementClient = dependencies.settlementClient ??
+      (dependencies.supabase as MobileMoneySettlementClient | undefined) ??
+      createCanonicalMobileMoneySettlementClient({
+        backendUrl: Deno.env.get("BACKEND_URL") ?? "",
+        serviceRoleKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      });
 
-    const data: MTNCallback = await req.json();
-    const referenceId = data.referenceId || data.externalId;
-    const status = data.status;
+    const callback: MTNCallback = await req.json();
+    const referenceId = callback.referenceId || callback.externalId;
 
     if (!referenceId) {
       return new Response(JSON.stringify({ message: "Missing reference ID" }), {
@@ -111,6 +115,52 @@ export const handleMtnWebhook = async (
         headers: JSON_HEADERS,
       });
     }
+
+    // INV-TENANCY-007: resolve one globally unique server-authored provenance
+    // record before reading either money ledger. Never search service-role data
+    // across all tenants using only MTN's reference string.
+    const { data: correlationRow, error: correlationError } = await supabase
+      .from("idempotency_keys")
+      .select("tenant_id, response")
+      .eq("key", `provider-correlation:mtn:${referenceId}`)
+      .maybeSingle();
+    const correlation = correlationRow?.response;
+    if (
+      correlationError || !validMtnCorrelation(correlation) ||
+      correlationRow.tenant_id !== correlation.tenantId
+    ) {
+      console.error(
+        "[MTN Webhook] Missing or invalid callback provenance:",
+        referenceId,
+        correlationError,
+      );
+      return new Response(
+        JSON.stringify({ error: "MTN callback correlation is unavailable" }),
+        { status: 503, headers: JSON_HEADERS },
+      );
+    }
+
+    // MTN does not send an application-defined shared secret. Authenticate the
+    // event by re-reading this exact X-Reference-Id through server-held MoMo
+    // credentials and use only that authoritative provider state below.
+    let data: MtnAuthoritativeStatus;
+    try {
+      data = await (dependencies.verifyProviderStatus
+        ? dependencies.verifyProviderStatus(referenceId)
+        : queryAuthoritativeMtnStatus(referenceId, {
+          MTN_SUBSCRIPTION_KEY: Deno.env.get("MTN_SUBSCRIPTION_KEY"),
+          MTN_API_USER: Deno.env.get("MTN_API_USER"),
+          MTN_API_KEY: Deno.env.get("MTN_API_KEY"),
+          MTN_ENVIRONMENT: Deno.env.get("MTN_ENVIRONMENT"),
+        }));
+    } catch (error) {
+      console.error("[MTN Webhook] Authoritative status query failed:", error);
+      return new Response(
+        JSON.stringify({ error: "MTN payment status could not be verified" }),
+        { status: 503, headers: JSON_HEADERS },
+      );
+    }
+    const status = data.status;
 
     // This endpoint reconciles BOTH the student-fee `payments` table (created
     // by the backend /finance gateway path) and the owner-subscription
@@ -121,28 +171,37 @@ export const handleMtnWebhook = async (
     // --- Idempotency check (both tables) ---
     // If this transaction is already terminal, return 200 immediately.
     const { data: existingPayment, error: existingPaymentError } =
-      await supabase
+      correlation.paymentTable === "payments"
+        ? await supabase
         .from("payments")
         .select(
-          "id, status, amount, student_id, guardian_id, tenant_id, invoice_id, metadata",
+          "id, status, amount, currency, student_id, guardian_id, processed_by, tenant_id, invoice_id, metadata",
         )
+        .eq("id", correlation.paymentId)
+        .eq("tenant_id", correlation.tenantId)
         .eq("payment_reference", referenceId)
+        .eq("payment_method", "mtn")
         .in("status", ["completed", "failed"])
-        .maybeSingle();
+        .maybeSingle()
+        : { data: null, error: null };
     if (existingPaymentError) {
       throw new Error(
         `Fee payment idempotency lookup failed: ${existingPaymentError.message}`,
       );
     }
 
-    const { data: existingSub, error: existingSubError } = existingPayment
-      ? { data: null, error: null }
-      : await supabase
+    const { data: existingSub, error: existingSubError } =
+      correlation.paymentTable === "subscription_payments"
+        ? await supabase
         .from("subscription_payments")
         .select("id, status")
+        .eq("id", correlation.paymentId)
+        .eq("tenant_id", correlation.tenantId)
         .eq("payment_reference", referenceId)
+        .eq("payment_method", "mtn_mobile_money")
         .in("status", ["completed", "failed", "refund_required"])
-        .maybeSingle();
+        .maybeSingle()
+        : { data: null, error: null };
     if (existingSubError) {
       throw new Error(
         `Subscription payment idempotency lookup failed: ${existingSubError.message}`,
@@ -150,9 +209,7 @@ export const handleMtnWebhook = async (
     }
 
     if (existingPayment || existingSub) {
-      if (
-        existingPayment?.status === "completed" && status === "SUCCESSFUL"
-      ) {
+      if (status === "SUCCESSFUL" && isCreditedFeePayment(existingPayment)) {
         const notificationFailure = await persistNotificationOrRespond(
           supabase,
           existingPayment,
@@ -171,14 +228,20 @@ export const handleMtnWebhook = async (
     }
 
     // Find pending student-fee payment
-    const { data: pendingPayment, error: pendingPaymentError } = await supabase
-      .from("payments")
-      .select(
-        "id, payment_reference, status, metadata, invoice_id, amount, student_id, guardian_id, tenant_id",
-      )
-      .eq("payment_reference", referenceId)
-      .eq("status", "pending")
-      .maybeSingle();
+    const { data: pendingPayment, error: pendingPaymentError } =
+      correlation.paymentTable === "payments"
+        ? await supabase
+          .from("payments")
+          .select(
+            "id, payment_reference, status, metadata, invoice_id, amount, currency, student_id, guardian_id, processed_by, tenant_id",
+          )
+          .eq("id", correlation.paymentId)
+          .eq("tenant_id", correlation.tenantId)
+          .eq("payment_reference", referenceId)
+          .eq("payment_method", "mtn")
+          .eq("status", "pending")
+          .maybeSingle()
+        : { data: null, error: null };
     if (pendingPaymentError) {
       throw new Error(
         `Pending fee payment lookup failed: ${pendingPaymentError.message}`,
@@ -186,14 +249,18 @@ export const handleMtnWebhook = async (
     }
 
     // Fall back to a pending owner-subscription payment.
-    const { data: pendingSub, error: pendingSubError } = pendingPayment
-      ? { data: null, error: null }
-      : await supabase
+    const { data: pendingSub, error: pendingSubError } =
+      correlation.paymentTable === "subscription_payments"
+        ? await supabase
         .from("subscription_payments")
         .select("id, payment_reference, status, invoice_id, amount, tenant_id")
+        .eq("id", correlation.paymentId)
+        .eq("tenant_id", correlation.tenantId)
         .eq("payment_reference", referenceId)
+        .eq("payment_method", "mtn_mobile_money")
         .eq("status", "pending")
-        .maybeSingle();
+        .maybeSingle()
+        : { data: null, error: null };
     if (pendingSubError) {
       throw new Error(
         `Pending subscription payment lookup failed: ${pendingSubError.message}`,
@@ -208,9 +275,10 @@ export const handleMtnWebhook = async (
         data.amount,
         data.reason,
         data.financialTransactionId,
+        settlementClient,
       );
       if (!reconciled) {
-        // The transactional settlement RPC failed and PostgreSQL rolled every
+        // The canonical backend transaction failed and PostgreSQL rolled every
         // write back. Return 5xx so MTN retries the still-pending hand-off.
         return new Response(
           JSON.stringify({ error: "Subscription invoice update failed" }),
@@ -233,7 +301,8 @@ export const handleMtnWebhook = async (
 
     if (status === "SUCCESSFUL") {
       // --- Amount validation ---
-      // Verify the callback amount matches the pending payment amount (within 0.01 tolerance).
+      // Exact minor-unit equality is mandatory. Missing, malformed, or even
+      // one-cent-different provider amounts are quarantined for review.
       const callbackAmount = data.amount;
       if (
         hasAuthenticatedAmountMismatch(pendingPayment.amount, callbackAmount)
@@ -282,13 +351,19 @@ export const handleMtnWebhook = async (
       // the payment remains pending and no fallible network compensation can
       // strand it as completed beside an uncredited invoice.
       const transactionDate = new Date().toISOString();
-      const settlement = await settleMobileMoneyFeePayment(supabase, {
+      const receiptNotificationId = await paymentNotificationId(
+        "mtn",
+        pendingPayment.id,
+      );
+      const settlement = await settleMobileMoneyFeePayment(settlementClient, {
         paymentId: pendingPayment.id,
         tenantId: pendingPayment.tenant_id,
         metadata: {
           ...(pendingPayment.metadata as Record<string, unknown> || {}),
           financialTransactionId: data.financialTransactionId,
           transactionDate,
+          receipt_notification_id: receiptNotificationId,
+          receipt_provider: "mtn",
         },
         processedAt: transactionDate,
       });
@@ -308,18 +383,49 @@ export const handleMtnWebhook = async (
       // lock and committed the settlement. The deterministic notification
       // insert below is still required: the winner may have lost its response
       // after settlement, and a replay is how delivery recovers.
+      let paymentForNotification = {
+        ...pendingPayment,
+        status: "completed",
+      };
       if (settlement.state === "unchanged") {
         console.info(
           "[MTN Webhook] Concurrent processing detected for:",
           referenceId,
         );
+        const { data: settledPayment, error: settledPaymentError } =
+          await supabase
+            .from("payments")
+            .select(
+              "id, status, amount, currency, student_id, guardian_id, processed_by, tenant_id, invoice_id, metadata",
+            )
+            .eq("id", pendingPayment.id)
+            .eq("tenant_id", pendingPayment.tenant_id)
+            .maybeSingle();
+        if (settledPaymentError) {
+          return new Response(
+            JSON.stringify({ error: "Payment reconciliation read failed" }),
+            { status: 500, headers: JSON_HEADERS },
+          );
+        }
+        if (!isCreditedFeePayment(settledPayment)) {
+          return new Response(
+            JSON.stringify({ message: "Already processed" }),
+            {
+              status: 200,
+              headers: JSON_HEADERS,
+            },
+          );
+        }
+        paymentForNotification = settledPayment;
       }
 
-      const notificationFailure = await persistNotificationOrRespond(
-        supabase,
-        pendingPayment,
-      );
-      if (notificationFailure) return notificationFailure;
+      if (isCreditedFeePayment(paymentForNotification)) {
+        const notificationFailure = await persistNotificationOrRespond(
+          supabase,
+          paymentForNotification,
+        );
+        if (notificationFailure) return notificationFailure;
+      }
     } else if (["FAILED", "REJECTED"].includes(String(status).toUpperCase())) {
       // Mark payment as failed (only if still pending — optimistic lock)
       const failure = await transitionPaymentState(supabase, {
@@ -385,13 +491,14 @@ export async function reconcileSubscription(
   pendingSub: {
     id: string;
     invoice_id: string | null;
-    amount: number;
+    amount: DecimalMoneyString;
     tenant_id: string;
   },
   status: string,
-  callbackAmount: number | string | undefined,
+  callbackAmount: unknown,
   _reason: string | undefined,
   providerReference?: string,
+  settlementClient: MobileMoneySettlementClient = supabase,
 ): Promise<boolean> {
   if (status === "SUCCESSFUL") {
     // Amount validation (defence-in-depth).
@@ -427,11 +534,14 @@ export async function reconcileSubscription(
 
     // Claim the payment and mark its invoice paid in one database transaction.
     // A failed/missing invoice aborts the statement, leaving the payment pending.
-    const completed = await settleMobileMoneySubscriptionPayment(supabase, {
-      paymentId: pendingSub.id,
-      tenantId: pendingSub.tenant_id,
-      processedAt: new Date().toISOString(),
-    });
+    const completed = await settleMobileMoneySubscriptionPayment(
+      settlementClient,
+      {
+        paymentId: pendingSub.id,
+        tenantId: pendingSub.tenant_id,
+        processedAt: new Date().toISOString(),
+      },
+    );
 
     if (completed.state === "retryable-error") {
       console.error(

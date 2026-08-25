@@ -1,11 +1,17 @@
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { APP_ROLES, type AppRole } from '../../auth/app-roles';
+import {
+  assertScopeCoversOrganization,
+  resolveActorCapabilityOrganizationScope,
+} from '../../common/organization-scope.helper';
 import { PrismaService } from '../../prisma/prisma.service';
 
-const TENANT_WIDE = new Set<AppRole>([
+const PRIVILEGED_REPORT_ROLES = new Set<AppRole>([
   APP_ROLES.ADMIN,
   APP_ROLES.SCHOOL_ADMIN,
   APP_ROLES.PRINCIPAL,
+  APP_ROLES.DEPUTY_ACADEMICS,
+  APP_ROLES.DIRECTOR_OF_STUDIES,
 ]);
 
 const LEARNER_RELATION_ROLES = new Set<AppRole>([
@@ -27,36 +33,63 @@ export async function assertReportCardStudentAccess(
   userId: string,
   roles: AppRole[],
 ): Promise<void> {
-  if (roles.some((role) => TENANT_WIDE.has(role))) return;
+  const student = await prisma.students.findFirst({
+    where: {
+      id: studentId,
+      tenant_id: tenantId,
+      deleted_at: null,
+    },
+    select: { id: true, profile_id: true, organization_id: true },
+  });
+  if (!student) throw new NotFoundException('Student not found');
+
+  const privilegedRoles = roles.filter((role) =>
+    PRIVILEGED_REPORT_ROLES.has(role),
+  );
+  if (privilegedRoles.length > 0) {
+    const scope = await resolveActorCapabilityOrganizationScope(
+      prisma,
+      tenantId,
+      userId,
+      privilegedRoles,
+    );
+    assertScopeCoversOrganization(
+      scope,
+      student.organization_id,
+      'that student school',
+    );
+    return;
+  }
 
   if (roles.some((role) => LEARNER_RELATION_ROLES.has(role))) {
-    const [self, guardian] = await Promise.all([
-      prisma.students.findFirst({
-        where: {
-          id: studentId,
-          tenant_id: tenantId,
-          profile_id: userId,
-          deleted_at: null,
+    const self = student.profile_id === userId;
+    const guardian = await prisma.guardians.findFirst({
+      where: {
+        user_id: userId,
+        tenant_id: tenantId,
+        student_guardians: {
+          some: { student_id: studentId, tenant_id: tenantId },
         },
-        select: { id: true },
-      }),
-      prisma.guardians.findFirst({
-        where: {
-          user_id: userId,
-          tenant_id: tenantId,
-          student_guardians: {
-            some: { student_id: studentId, tenant_id: tenantId },
-          },
-        },
-        select: { id: true },
-      }),
-    ]);
+      },
+      select: { id: true },
+    });
     if (self || guardian) return;
   }
 
   if (!roles.includes(APP_ROLES.TEACHER)) {
     throw new ForbiddenException('You cannot access this report card');
   }
+  const teacherScope = await resolveActorCapabilityOrganizationScope(
+    prisma,
+    tenantId,
+    userId,
+    [APP_ROLES.TEACHER],
+  );
+  assertScopeCoversOrganization(
+    teacherScope,
+    student.organization_id,
+    'that student school',
+  );
   // Resolve the authorizing class through the term's ACADEMIC YEAR, not through
   // student_enrollments.term_id.
   //
@@ -103,6 +136,7 @@ export async function assertReportCardStudentAccess(
     enrollment.class_section_id,
     userId,
     roles,
+    termId,
   );
 }
 
@@ -113,16 +147,50 @@ export async function assertReportCardClassAccess(
   classSectionId: string,
   userId: string,
   roles: AppRole[],
+  termId?: string,
 ): Promise<void> {
   const section = await prisma.class_sections.findFirst({
     where: { id: classSectionId, tenant_id: tenantId },
-    select: { id: true, class_id: true, class_teacher_id: true },
+    select: {
+      id: true,
+      class_id: true,
+      class_teacher_id: true,
+      classes: { select: { organization_id: true } },
+      programs: { select: { organization_id: true } },
+    },
   });
   if (!section) throw new NotFoundException('Class section not found');
-  if (roles.some((role) => TENANT_WIDE.has(role))) return;
+  const organizationId =
+    section.classes?.organization_id ??
+    section.programs?.organization_id ??
+    null;
+  const privilegedRoles = roles.filter((role) =>
+    PRIVILEGED_REPORT_ROLES.has(role),
+  );
+  if (privilegedRoles.length > 0) {
+    const scope = await resolveActorCapabilityOrganizationScope(
+      prisma,
+      tenantId,
+      userId,
+      privilegedRoles,
+    );
+    assertScopeCoversOrganization(scope, organizationId, 'that class school');
+    return;
+  }
   if (!roles.includes(APP_ROLES.TEACHER)) {
     throw new ForbiddenException('You cannot access class report cards');
   }
+  const teacherScope = await resolveActorCapabilityOrganizationScope(
+    prisma,
+    tenantId,
+    userId,
+    [APP_ROLES.TEACHER],
+  );
+  assertScopeCoversOrganization(
+    teacherScope,
+    organizationId,
+    'that class school',
+  );
 
   const staff = await prisma.staff.findFirst({
     where: {
@@ -133,36 +201,58 @@ export async function assertReportCardClassAccess(
     select: { id: true },
   });
   if (staff && section.class_teacher_id === staff.id) return;
-  const [parentClass, timetable, subject] = await Promise.all([
-    staff && section.class_id
-      ? prisma.classes.findFirst({
-          where: { id: section.class_id, tenant_id: tenantId },
-          select: { class_teacher_id: true },
-        })
-      : null,
-    staff
-      ? prisma.timetable_entries.findFirst({
-          where: {
-            tenant_id: tenantId,
-            class_section_id: classSectionId,
-            teacher_id: staff.id,
-          },
-          select: { id: true },
-        })
-      : null,
-    prisma.class_subjects.findFirst({
-      where: {
-        tenant_id: tenantId,
-        class_section_id: classSectionId,
-        teacher_id: userId,
-      },
-      select: { id: true },
-    }),
-  ]);
+  const assignmentTerm = termId
+    ? await prisma.terms.findFirst({
+        where: { id: termId, tenant_id: tenantId },
+        select: { academic_year_id: true },
+      })
+    : null;
+  const [parentClass, timetable, subject, canonicalAssignment] =
+    await Promise.all([
+      staff && section.class_id
+        ? prisma.classes.findFirst({
+            where: { id: section.class_id, tenant_id: tenantId },
+            select: { class_teacher_id: true },
+          })
+        : null,
+      staff
+        ? prisma.timetable_entries.findFirst({
+            where: {
+              tenant_id: tenantId,
+              class_section_id: classSectionId,
+              teacher_id: staff.id,
+            },
+            select: { id: true },
+          })
+        : null,
+      prisma.class_subjects.findFirst({
+        where: {
+          tenant_id: tenantId,
+          class_section_id: classSectionId,
+          teacher_id: userId,
+        },
+        select: { id: true },
+      }),
+      section.class_id && (!termId || assignmentTerm)
+        ? prisma.subject_assignments.findFirst({
+            where: {
+              tenant_id: tenantId,
+              teacher_user_id: userId,
+              class_id: section.class_id,
+              is_active: { not: false },
+              ...(assignmentTerm
+                ? { academic_year_id: assignmentTerm.academic_year_id }
+                : {}),
+            },
+            select: { id: true },
+          })
+        : null,
+    ]);
   if (
     (staff && parentClass?.class_teacher_id === staff.id) ||
     timetable ||
-    subject
+    subject ||
+    canonicalAssignment
   ) {
     return;
   }

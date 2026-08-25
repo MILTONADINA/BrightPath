@@ -9,7 +9,7 @@ export type { SecurityAuditEvent as SecurityEvent } from "@/lib/api/sessions";
 
 export function useSecurityEvents(filters?: {
   // Real backend severity vocabulary (see SecurityEvent.severity in lib/api/security).
-  // Only used as a query-key discriminator here; severity filtering is client-side.
+  // Forwarded to the backend so filtering occurs before each bounded page read.
   severity?: "low" | "medium" | "high" | "critical";
   resolved?: boolean;
 }) {
@@ -19,9 +19,10 @@ export function useSecurityEvents(filters?: {
 
   const { data: events, isLoading, error } = useQuery({
     queryKey: ["security-events", filters],
-    // The list endpoint returns recent tenant-scoped events; severity/resolved
-    // filtering is applied client-side in the consuming page.
-    queryFn: async () => sessionsApi.fetchSecurityAuditEvents(),
+    queryFn: async () => sessionsApi.fetchAllSecurityAuditEvents({
+      resolved: filters?.resolved,
+      severity: filters?.severity,
+    }),
   });
 
   const createEvent = useMutation({

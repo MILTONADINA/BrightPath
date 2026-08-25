@@ -90,7 +90,7 @@ export interface TopTenantData {
 export interface OutstandingData {
   tenant_id: string;
   tenant_name: string;
-  amount: number;
+  amount: string;
   /** Currency `amount` is denominated in after any server-side conversion. */
   currency: string;
   byCurrency: CurrencyBucket[];

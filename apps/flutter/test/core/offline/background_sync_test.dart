@@ -7,10 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/auth/app_secure_storage.dart';
 import 'package:brightpath/core/auth/sync_session_fence.dart';
+import 'package:brightpath/core/database/app_database.dart' hide SyncOperation;
 import 'package:brightpath/core/offline/background_sync.dart';
 import 'package:brightpath/core/offline/sync_queue.dart';
 import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
 import 'package:brightpath/core/offline/sync_replay_actions.dart';
+import 'package:drift/native.dart';
 
 import '../../helpers/fake_secure_storage.dart';
 
@@ -166,6 +168,9 @@ SyncOperation _incidentOp() => SyncOperation(
     );
 
 void main() {
+  Future<AppDatabase> openMemoryDatabase() async =>
+      AppDatabase(NativeDatabase.memory());
+
   test('shared iOS keychain policy supports locked-device background reads',
       () {
     expect(
@@ -177,7 +182,10 @@ void main() {
   test('credential-unavailable background task is reported as failed',
       () async {
     expect(
-      await runBackgroundSyncTask(storage: _CredentialUnavailableStorage()),
+      await runBackgroundSyncTask(
+        storage: _CredentialUnavailableStorage(),
+        databaseFactory: openMemoryDatabase,
+      ),
       isFalse,
     );
   });
@@ -185,7 +193,10 @@ void main() {
   test('an unmigrated legacy session is not reported as an empty success',
       () async {
     expect(
-      await runBackgroundSyncTask(storage: _LegacyOnlyStorage()),
+      await runBackgroundSyncTask(
+        storage: _LegacyOnlyStorage(),
+        databaseFactory: openMemoryDatabase,
+      ),
       isFalse,
     );
   });
@@ -200,7 +211,13 @@ void main() {
       ..seed(syncTenantIdKey, 'tenant-1');
 
     expect(IsolateNameServer.lookupPortByName(lockName), isNull);
-    expect(await runBackgroundSyncTask(storage: storage), isTrue);
+    expect(
+      await runBackgroundSyncTask(
+        storage: storage,
+        databaseFactory: openMemoryDatabase,
+      ),
+      isTrue,
+    );
     expect(
       IsolateNameServer.lookupPortByName(lockName),
       isNull,
@@ -217,7 +234,13 @@ void main() {
       ..seed(syncUserIdKey, 'user-1')
       ..seed(syncTenantIdKey, 'tenant-1');
 
-    expect(await runBackgroundSyncTask(storage: storage), isFalse);
+    expect(
+      await runBackgroundSyncTask(
+        storage: storage,
+        databaseFactory: openMemoryDatabase,
+      ),
+      isFalse,
+    );
     expect(IsolateNameServer.lookupPortByName(lockName), isNull);
   });
 
@@ -333,7 +356,7 @@ void main() {
 
     expect(processed, 1);
     expect(api.posts, contains('/conversations'));
-    expect(queue.all, isEmpty);
+    expect(queue.all.single.status, SyncStatus.committed);
   });
 
   test('background flush replays an offline security incident', () async {
@@ -348,7 +371,7 @@ void main() {
 
     expect(processed, 1);
     expect(api.posts, contains('/security-ops/incidents'));
-    expect(queue.all, isEmpty);
+    expect(queue.all.single.status, SyncStatus.committed);
   });
 
   test('runQueueFlush honours an explicitly supplied uploadReplay', () async {

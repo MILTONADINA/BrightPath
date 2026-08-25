@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { backendApi } from "@/lib/api/backendApi";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";

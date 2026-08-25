@@ -20,10 +20,9 @@ import { formatCurrency } from "@/lib/utils";
 import { CardPaymentForm, MpesaPaymentForm } from "./PaymentMethodForms";
 
 /**
- * Platform subscription billing is KES-denominated: initializeStripe() raises
- * the PaymentIntent with `currency: "kes"` explicitly. Naming it once keeps the
- * charge and its label from drifting apart the way the card form's hardcoded
- * "KES" did on the tenant fee path, where the unit comes from the invoice.
+ * Platform subscription catalog prices are KES-denominated. The payment
+ * functions derive both amount and currency from the server-owned invoice;
+ * this constant is presentation-only.
  */
 const SUBSCRIPTION_CURRENCY = "KES";
 
@@ -103,7 +102,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
     const invoiceId = invoiceData?.invoice?.id;
     if (invoiceId) {
       let mpesaData: { CheckoutRequestID?: string } | null = null;
-      try { mpesaData = await initiateMpesaPayment({ invoiceId, phoneNumber: phone, amount: Math.ceil(amount) }, `${Date.now()}-${Math.random().toString(36).substring(7)}`); } catch { /* handled below */ }
+      try { mpesaData = await initiateMpesaPayment({ invoiceId, phoneNumber: phone }, `${Date.now()}-${Math.random().toString(36).substring(7)}`); } catch { /* handled below */ }
 
       if (!mpesaData?.CheckoutRequestID) {
         toast({ title: "Subscription Created", description: "Subscription created but payment initiation failed. You can complete payment later." });
@@ -137,7 +136,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
 
     let stripeData: { client_secret?: string } | null = null;
     let stripeErr: Error | null = null;
-    try { stripeData = await createStripePaymentIntent({ amount: Math.ceil(amount * 100), currency: SUBSCRIPTION_CURRENCY.toLowerCase(), invoice_id: invoiceData.invoice.id }); } catch (err) { stripeErr = err instanceof Error ? err : new Error(String(err)); }
+    try { stripeData = await createStripePaymentIntent({ invoice_id: invoiceData.invoice.id }); } catch (err) { stripeErr = err instanceof Error ? err : new Error(String(err)); }
 
     if (stripeErr || !stripeData?.client_secret) {
       toast({ title: "Payment Gateway Not Configured", description: "Stripe is not configured. Subscription created but payment must be completed later." });
@@ -164,7 +163,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
       const invoiceData = await generateSubscriptionInvoice({ planInstanceId: planId, billingPeriodStart: new Date().toISOString(), billingPeriodEnd: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() });
       if (!invoiceData?.invoice?.id) throw new Error("Failed to generate invoice");
 
-      const paymentIntentData = await createStripePaymentIntent({ invoiceId: invoiceData.invoice.id, amount: Math.ceil(amount * 100), currency: SUBSCRIPTION_CURRENCY.toLowerCase(), description: `${planDetails?.name} subscription` });
+      const paymentIntentData = await createStripePaymentIntent({ invoiceId: invoiceData.invoice.id, description: `${planDetails?.name} subscription` });
       if (!paymentIntentData?.client_secret) throw new Error("Failed to create payment intent");
 
       setStripeClientSecret(paymentIntentData.client_secret);
@@ -176,7 +175,7 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
     } finally {
       setStripeInitializing(false);
     }
-  }, [amount, planDetails?.name, planId, toast]);
+  }, [planDetails?.name, planId, toast]);
 
   useEffect(() => {
     if (paymentMethod === "card" && planDetails) initializeStripe();
@@ -213,9 +212,8 @@ export function PaymentStep({ onNext, onBack, planId, planDetails }: PaymentStep
               stripeInitializing={stripeInitializing}
               stripeError={stripeError}
               amount={amount}
-              // initializeStripe() raises this intent with `currency: "kes"`
-              // explicitly (subscription billing is KES-denominated), so this
-              // is the unit the charge is in — not a display guess.
+              // Subscription catalog prices are KES-denominated. Collection
+              // still derives its authoritative unit from the invoice.
               currency={SUBSCRIPTION_CURRENCY}
               onSuccess={() => { toast({ title: "Payment Successful", description: "Your subscription has been activated!" }); setTimeout(() => onNext(), 1500); }}
               onError={(error) => { toast({ title: "Payment Failed", description: error, variant: "destructive" }); }}

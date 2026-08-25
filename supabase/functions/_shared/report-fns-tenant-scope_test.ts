@@ -70,9 +70,16 @@ Deno.test("class-perf: assessment enrichment is not filtered by term_id = academ
     "get-class-performance must not filter assessments.term_id against the academic_year_id (different id space)",
   );
   // The assessments lookup must remain bounded by the graded assessment ids.
+  const assessmentRead = src.slice(
+    src.indexOf("const assessments ="),
+    src.indexOf("const assessmentMap"),
+  );
   assert(
-    /\.in\(\s*["']id["']\s*,\s*assessmentIds\s*\)/.test(src),
-    "get-class-performance assessments lookup must stay scoped to in(assessmentIds)",
+    /fetchAllStableKeysetRowsByIdBatches\(\s*assessmentIds/.test(
+      assessmentRead,
+    ) &&
+      /\.in\(\s*["']id["']\s*,\s*batchIds\s*\)/.test(assessmentRead),
+    "get-class-performance assessments lookup must batch and scope every page to the graded assessment ids",
   );
 });
 
@@ -146,6 +153,9 @@ Deno.test("generate-student-report queries grades against the real schema (asses
   const helpers = await Deno.readTextFile(
     new URL("generate-student-report/report-helpers.ts", functionsDir),
   );
+  const gradeEntries = await Deno.readTextFile(
+    new URL("generate-student-report/grade-entries.ts", functionsDir),
+  );
   const currentEnrollment = await Deno.readTextFile(
     new URL("generate-student-report/current-enrollment.ts", functionsDir),
   );
@@ -170,8 +180,9 @@ Deno.test("generate-student-report queries grades against the real schema (asses
     "must embed the real `assessments` relation via assessment_id",
   );
   assert(
-    /\.eq\(\s*["']term_id["']\s*,\s*termId\s*\)/.test(src),
-    "must filter on the direct grades.term_id column when a termId is given",
+    /studentGradePage\([\s\S]{0,180}\.from\(\s*["']grades["']\s*\)[\s\S]{0,180}termId/
+      .test(src),
+    "must route the grades query and optional term through the tested studentGradePage contract",
   );
   assert(
     /calculateAcademicAverages\(grades\)/.test(src),
@@ -186,14 +197,15 @@ Deno.test("generate-student-report queries grades against the real schema (asses
 
   // The grades read error must no longer be swallowed.
   assert(
-    /const\s*\{\s*data:\s*grades,\s*error:\s*gradesError\s*\}/.test(src),
+    /try\s*\{[\s\S]{0,160}await fetchAllStudentGrades\(/.test(src) &&
+      /catch\s*\(gradesError\)/.test(src),
     "must surface the grades query error instead of ignoring it",
   );
 
   // grades HAS a nullable `deleted_at` column — the read must exclude
   // soft-deleted rows so a purged grade never skews the report averages.
   assert(
-    /\.is\(\s*["']deleted_at["']\s*,\s*null\s*\)/.test(src),
+    /\.is\(\s*["']deleted_at["']\s*,\s*null\s*\)/.test(gradeEntries),
     "grades query must filter out soft-deleted rows via .is('deleted_at', null)",
   );
 

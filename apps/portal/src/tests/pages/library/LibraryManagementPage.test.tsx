@@ -20,7 +20,10 @@ vi.mock('@/hooks/useLibrary', () => ({
 }));
 
 vi.mock('@/hooks/useTenantConfig', () => ({
-  useTenantConfig: () => ({ locale: { timezone: 'Africa/Nairobi' } }),
+  useTenantConfig: () => ({
+    locale: { timezone: 'Africa/Nairobi' },
+    formatCurrency: (amount: number) => `ETB ${amount}`,
+  }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({

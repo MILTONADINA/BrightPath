@@ -44,7 +44,12 @@ vi.mock('sonner', () => ({
   }),
 }));
 
-import { useGenerateReceiptPDF, useSendReceiptEmail, useGenerateInvoicePDF, generateInvoiceHTML } from '@/hooks/usePdf';
+import {
+  useGenerateReceiptPDF,
+  useSendReceiptEmail,
+  useGenerateInvoicePDF,
+  generateInvoiceHTML,
+} from '@/hooks/usePdf';
 import { toast } from 'sonner';
 
 function createWrapper() {
@@ -72,10 +77,7 @@ describe('usePdf hooks', () => {
       result.current.mutate({ paymentId: 'p1' });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(window.open).toHaveBeenCalledWith(
-        'data:application/pdf;base64,receipt',
-        '_blank'
-      );
+      expect(window.open).toHaveBeenCalledWith('data:application/pdf;base64,receipt', '_blank');
       expect(toast.success).toHaveBeenCalledWith('Receipt PDF generated successfully');
     });
 
@@ -85,9 +87,7 @@ describe('usePdf hooks', () => {
     // covered while the hook ALSO passed a second argument to a one-argument
     // function, silently dropping it.
     it('calls the API with the payment id alone — there is no second argument', async () => {
-      mockGenerateReceiptPDF.mockResolvedValueOnce(
-        'https://example.com/receipt.pdf',
-      );
+      mockGenerateReceiptPDF.mockResolvedValueOnce('https://example.com/receipt.pdf');
 
       const { result } = renderHook(() => useGenerateReceiptPDF(), { wrapper: createWrapper() });
 
@@ -108,9 +108,7 @@ describe('usePdf hooks', () => {
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(window.open).not.toHaveBeenCalled();
-      expect(toast.error).toHaveBeenCalledWith(
-        'Receipt PDF could not be generated',
-      );
+      expect(toast.error).toHaveBeenCalledWith('Receipt PDF could not be generated');
     });
 
     it('shows error toast on failure', async () => {
@@ -209,34 +207,30 @@ describe('usePdf hooks', () => {
       expect(window.open).toHaveBeenCalledWith(dataUrl, '_blank');
     });
 
-    it('falls back to HTML when the edge function returns an empty URL', async () => {
+    it('reports failure when the edge function returns an empty URL', async () => {
       mockFetchInvoiceForPDF.mockResolvedValueOnce(mockInvoice);
       mockGenerateInvoicePDFViaEdge.mockResolvedValueOnce('');
 
-      const mockUrl = 'blob:http://localhost/empty-url-fallback';
-      vi.spyOn(URL, 'createObjectURL').mockReturnValueOnce(mockUrl);
-
       const { result } = renderHook(() => useGenerateInvoicePDF(), { wrapper: createWrapper() });
 
       result.current.mutate('inv1');
 
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(window.open).toHaveBeenCalledWith(mockUrl, '_blank');
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(window.open).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('No PDF URL returned'));
     });
 
-    it('falls back to HTML when edge PDF fails', async () => {
+    it('reports failure when edge PDF generation fails', async () => {
       mockFetchInvoiceForPDF.mockResolvedValueOnce(mockInvoice);
       mockGenerateInvoicePDFViaEdge.mockRejectedValueOnce(new Error('Edge function failed'));
 
-      const mockUrl = 'blob:http://localhost/fallback';
-      vi.spyOn(URL, 'createObjectURL').mockReturnValueOnce(mockUrl);
-
       const { result } = renderHook(() => useGenerateInvoicePDF(), { wrapper: createWrapper() });
 
       result.current.mutate('inv1');
 
-      await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(window.open).toHaveBeenCalledWith(mockUrl, '_blank');
+      await waitFor(() => expect(result.current.isError).toBe(true));
+      expect(window.open).not.toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Edge function failed'));
     });
 
     it('shows error when fetch invoice fails', async () => {
@@ -265,9 +259,7 @@ describe('usePdf hooks', () => {
         profiles: { full_name: '<img src=x onerror=alert(document.cookie)>' },
         admission_number: '"><svg/onload=alert(2)>',
       },
-      invoiceItems: [
-        { description: '<iframe src=javascript:alert(3)>', amount: 5000 },
-      ],
+      invoiceItems: [{ description: '<iframe src=javascript:alert(3)>', amount: 5000 }],
     };
 
     it('escapes the student name so no raw <img onerror> tag is emitted', () => {

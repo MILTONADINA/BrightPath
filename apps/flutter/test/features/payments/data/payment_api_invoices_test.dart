@@ -10,11 +10,20 @@ FakeApiClient _invoiceApi({
   dynamic overdue = const <dynamic>[],
 }) =>
     FakeApiClient(
-      getHandler: (path, query) => switch (query?['status']) {
-        'pending' => pending,
-        'partial' => partial,
-        'overdue' => overdue,
-        _ => const <dynamic>[],
+      getHandler: (path, query) {
+        if (query?['status'] != 'pending,partial,overdue') {
+          return const <dynamic>[];
+        }
+        final supplied = [pending, partial, overdue]
+            .where((value) => value is! List || value.isNotEmpty)
+            .toList();
+        if (supplied.length == 1 && supplied.single is! List) {
+          return supplied.single;
+        }
+        return <dynamic>[
+          for (final value in [pending, partial, overdue])
+            if (value is List) ...value,
+        ];
       },
     );
 
@@ -119,7 +128,7 @@ void main() {
               (index) => invoiceJson(id: 'paid-$index', status: 'paid'),
             );
           }
-          if (status == 'overdue') {
+          if (status == 'pending,partial,overdue') {
             return [
               invoiceJson(
                 id: 'older-overdue-debt',
@@ -137,7 +146,7 @@ void main() {
       expect(invoices.map((invoice) => invoice.id), ['older-overdue-debt']);
       expect(
         fakeApi.getCalls.map((call) => call.queryParameters?['status']).toSet(),
-        {'pending', 'partial', 'overdue'},
+        {'pending,partial,overdue'},
       );
       expect(
         fakeApi.getCalls.every(

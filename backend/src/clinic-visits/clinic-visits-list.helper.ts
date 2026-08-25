@@ -1,5 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { createHash } from 'node:crypto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { clinicStudentScopeWhere } from './clinic-visit-organization-scope.helper';
 
 export interface ClinicVisitFilters {
   studentId?: string;
@@ -28,11 +31,16 @@ export async function listClinicVisits(
   prisma: PrismaService,
   tenantId: string,
   filters: ClinicVisitFilters = {},
+  organizationScope: ActorOrganizationScope = {
+    tenantWide: false,
+    organizationIds: [],
+  },
 ) {
   const { page = 1, limit = 100 } = filters;
   const where: Prisma.clinic_visitsWhereInput = {
     tenant_id: tenantId,
     deleted_at: null,
+    ...(await clinicStudentScopeWhere(prisma, tenantId, organizationScope)),
   };
   if (filters.studentId) where.student_id = filters.studentId;
   if (filters.attendedBy) where.attended_by = filters.attendedBy;
@@ -47,17 +55,45 @@ export async function listClinicVisits(
     };
   }
 
-  const [rows, total] = await Promise.all([
-    prisma.clinic_visits.findMany({
-      where,
-      skip: (page - 1) * limit,
-      take: limit,
-      orderBy: [{ visit_date: 'desc' }, { visit_time: 'desc' }, { id: 'desc' }],
-    }),
-    prisma.clinic_visits.count({ where }),
-  ]);
+  // The page rows and their generation marker must describe one database
+  // snapshot. Labelling an old row page with a newer count/version would let a
+  // client join two generations while every token still appeared equal.
+  const [rows, total, newestMutation] = await prisma.$transaction(
+    async (tx) =>
+      Promise.all([
+        tx.clinic_visits.findMany({
+          where,
+          skip: (page - 1) * limit,
+          take: limit,
+          orderBy: [
+            { visit_date: 'desc' },
+            { visit_time: 'desc' },
+            { id: 'desc' },
+          ],
+        }),
+        tx.clinic_visits.count({ where }),
+        tx.clinic_visits.findFirst({
+          where,
+          select: { id: true, updated_at: true },
+          orderBy: [{ updated_at: 'desc' }, { id: 'desc' }],
+        }),
+      ]),
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
+  const snapshotVersion = createHash('sha256')
+    .update(
+      `${total}:${newestMutation?.updated_at?.toISOString() ?? ''}:` +
+        `${newestMutation?.id ?? ''}`,
+    )
+    .digest('hex');
   return {
     data: rows.map(clinicVisitResponse),
-    meta: { total, page, limit, hasMore: page * limit < total },
+    meta: {
+      total,
+      page,
+      limit,
+      hasMore: page * limit < total,
+      snapshotVersion,
+    },
   };
 }

@@ -336,7 +336,7 @@ describe('PostgresThrottlerStorage', () => {
       'DELETE FROM public.idempotency_keys',
     );
     const idempotencySql = String(executeRaw.mock.calls[1][0].strings.join(''));
-    expect(idempotencySql).toContain('status_code = 200');
+    expect(idempotencySql).toContain('status_code IS NOT NULL');
     expect(idempotencySql).toContain('__idempotencyPending');
     expect(idempotencySql).toContain('__idempotencyIndeterminate');
   });

@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CustomPlanBuilder } from "@/components/pricing/CustomPlanBuilder";
 import { STANDALONE_BASE_PRICES } from "@/lib/pricing/constants";
+import { PLAN_CATALOG_CURRENCY } from '@/lib/platform-billing';
+import { formatCurrency } from '@/lib/utils';
 import Box from "@mui/material/Box";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
@@ -121,7 +123,7 @@ export const IndexPricing = ({
                             <Box component="h4" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>{plan.name}</Box>
                             <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.5 }}>
                               <Box component="span" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
-                                {standalonePrice === 0 ? "Free" : `KES ${standalonePrice.toLocaleString()}`}
+                                {standalonePrice === 0 ? "Free" : formatCurrency(standalonePrice, PLAN_CATALOG_CURRENCY)}
                               </Box>
                               {standalonePrice > 0 && (
                                 <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>/month</Box>
@@ -203,7 +205,7 @@ export const IndexPricing = ({
                             <Box component="h4" sx={{ fontSize: '1.125rem', fontWeight: 600, mb: 1 }}>{plan.name}</Box>
                             <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.5 }}>
                               <Box component="span" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
-                                {groupPrice === 0 ? "Contact Sales" : `KES ${groupPrice.toLocaleString()}`}
+                                {groupPrice === 0 ? "Contact Sales" : formatCurrency(groupPrice, PLAN_CATALOG_CURRENCY)}
                               </Box>
                               {groupPrice > 0 && (
                                 <Box component="span" sx={{ color: 'text.secondary', fontSize: '0.875rem' }}>/month</Box>

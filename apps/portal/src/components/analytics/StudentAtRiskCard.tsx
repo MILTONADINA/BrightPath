@@ -14,13 +14,23 @@ import { useStudentsAtRisk } from "@/hooks/useAdvancedAnalytics";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import type { StudentAtRisk } from "@/types/analytics";
 import { useNavigate } from "react-router-dom";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function StudentAtRiskCard() {
   const navigate = useNavigate();
-  const { data, isLoading } = useStudentsAtRisk();
+  const { data, isLoading, error, refetch } = useStudentsAtRisk();
   const atRiskStudents = (data ?? []) as StudentAtRisk[];
 
   if (isLoading) return <LoadingSpinner />;
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="At-risk students unavailable"
+        retry={() => void refetch()}
+      />
+    );
+  }
   if (atRiskStudents.length === 0) {
     return (
       <Card>

@@ -15,14 +15,36 @@ import { Badge } from '@/components/ui/badge';
 import { formatStoredFeeMoney } from '@/lib/fee-currency';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { messBillPeriod, messBillStudentName } from './mess-bill-row';
+import { ErrorState } from '@/components/shared/ErrorState';
+import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 
 export function TertiaryHostelTab() {
-    const { data: hostels } = useUniversityHostels();
-    const { data: messBills } = useMessBills();
+    const hostelsQuery = useUniversityHostels();
+    const messBillsQuery = useMessBills();
+    const { data: hostels } = hostelsQuery;
+    const { data: messBills } = messBillsQuery;
     // mess_bills has no currency column, so the tenant's configured unit is
     // the honest label — not the "KES" literal this table used to print.
     const { currency } = useTenantConfig();
     const tenantCurrency = currency.code;
+
+    if (hostelsQuery.isLoading || messBillsQuery.isLoading) {
+        return <LoadingSpinner text="Loading hostel records..." />;
+    }
+
+    const readError = hostelsQuery.error ?? messBillsQuery.error;
+    if (readError) {
+        return (
+            <ErrorState
+                error={readError}
+                title="Hostel records unavailable"
+                retry={() => void Promise.all([
+                    hostelsQuery.refetch(),
+                    messBillsQuery.refetch(),
+                ])}
+            />
+        );
+    }
 
     return (
         <Box sx={{ display: 'grid', gap: 3 }}>

@@ -5,7 +5,7 @@
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
 import { handlePaymentError, InitiationError, VerificationError, WebhookError } from "../errors";
-import { toExactMoneyString } from "@/lib/exact-money";
+import { normalizeExactMoney, toExactMoneyString } from "@/lib/exact-money";
 import type {
   PaymentProvider,
   PaymentInitiateRequest,
@@ -51,7 +51,7 @@ export class AirtelMoneyProvider implements PaymentProvider {
   async getStatus(transactionId: string): Promise<PaymentStatusResponse> {
     try {
       const { data: payment } = await backendApi.get<{
-        status: string; amount?: number; paid_at?: string; metadata?: Record<string, unknown>;
+        status: string; amount?: string; paid_at?: string; metadata?: Record<string, unknown>;
       }>(`/payments/status/${transactionId}`);
 
       if (!payment) throw new VerificationError("Payment not found", this.name);
@@ -84,7 +84,7 @@ export class AirtelMoneyProvider implements PaymentProvider {
 
       return {
         provider: this.name, transactionId: data.transaction.id, status,
-        amount: Number(data.transaction.amount || "0"), currency: data.transaction.currency || "UGX",
+        amount: normalizeExactMoney(data.transaction.amount || "0") ?? "0.00", currency: data.transaction.currency || "UGX",
         reference: data.transaction.airtel_money_id || data.transaction.id, timestamp: new Date().toISOString(), raw: payload,
       };
     } catch (error) {

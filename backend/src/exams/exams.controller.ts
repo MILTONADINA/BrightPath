@@ -15,6 +15,7 @@ import {
   ApiResponse,
   ApiParam,
   ApiBearerAuth,
+  ApiQuery,
 } from '@nestjs/swagger';
 import { ExamsService } from './exams.service';
 import { ExamsSeatingService } from './exams-seating.service';
@@ -105,6 +106,12 @@ export class ExamsController {
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get seating assignment for a specific student' })
   @ApiParam({ name: 'studentId', format: 'uuid' })
+  @ApiQuery({
+    name: 'exam_session_id',
+    required: false,
+    type: String,
+    format: 'uuid',
+  })
   @ApiResponse({
     status: 403,
     description: 'Parent not linked to this student',

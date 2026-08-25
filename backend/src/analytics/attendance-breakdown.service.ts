@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
+import { AnalyticsAccessContext } from './analytics-access-scope.helper';
 
 export interface AttendanceBreakdownSlice {
   status: string;
@@ -36,13 +37,30 @@ export class AttendanceBreakdownService {
     private readonly dashboard: StatsDashboardService,
   ) {}
 
-  async getAttendanceBreakdown(userId: string): Promise<AttendanceBreakdown> {
-    const tenantId = await this.dashboard.getTenantId(userId);
+  async getAttendanceBreakdown(
+    userId: string,
+    context?: AnalyticsAccessContext,
+  ): Promise<AttendanceBreakdown> {
+    const tenantId =
+      context?.tenantId ?? (await this.dashboard.getTenantId(userId));
     if (!tenantId) return { total: 0, slices: [] };
 
     const grouped = await this.prisma.attendance_entries.groupBy({
       by: ['status'],
-      where: { tenant_id: tenantId },
+      where: {
+        tenant_id: tenantId,
+        ...(context && !context.organizationScope.tenantWide
+          ? {
+              attendance_records: {
+                classes: {
+                  organization_id: {
+                    in: context.organizationScope.organizationIds,
+                  },
+                },
+              },
+            }
+          : {}),
+      },
       _count: { _all: true },
     });
 

@@ -23,14 +23,59 @@ describe('NotificationDeviceTokensService tenant isolation (INV-TENANCY-001)', (
     service = new NotificationDeviceTokensService(prisma as never);
   });
 
-  it('binds tenant_id to eviction and registration UPDATE predicates', async () => {
+  it('binds tenant_id to every registration UPDATE predicate', async () => {
     await service.registerDeviceToken('user-a', 'token-a', 'android');
 
-    expect(prisma.$executeRaw).toHaveBeenCalledTimes(2);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     for (const [statement] of prisma.$executeRaw.mock.calls) {
       expect(statement.strings.join('')).toContain('WHERE tenant_id =');
       expect(statement.values).toContain(tenantId);
     }
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+    expect(prisma.$queryRaw.mock.calls[1][0].strings.join('')).toContain(
+      "settings->'tokens' @>",
+    );
+  });
+
+  it('evicts a shared physical token from an owner in another tenant', async () => {
+    const foreignTenant = '22222222-2222-4222-8222-222222222222';
+    let foreignTokens = ['shared-token'];
+    prisma.$queryRaw.mockImplementation(async (statement: any) => {
+      const sql = statement.strings.join('');
+      if (sql.includes('pg_advisory_xact_lock')) return [{ locked: true }];
+      return foreignTokens.includes('shared-token')
+        ? [
+            {
+              id: '33333333-3333-4333-8333-333333333333',
+              tenant_id: foreignTenant,
+              setting_category: 'device_tokens_foreign-user',
+            },
+          ]
+        : [];
+    });
+    prisma.$executeRaw.mockImplementation(async (statement: any) => {
+      const sql = statement.strings.join('');
+      if (
+        sql.includes('WHERE id =') &&
+        statement.values.includes(foreignTenant)
+      ) {
+        foreignTokens = foreignTokens.filter(
+          (token) => token !== 'shared-token',
+        );
+      }
+      return 1;
+    });
+
+    await service.registerDeviceToken('user-a', 'shared-token', 'android');
+
+    expect(foreignTokens).toEqual([]);
+    const foreignUpdate = prisma.$executeRaw.mock.calls.find(
+      ([statement]: any[]) =>
+        statement.strings.join('').includes('WHERE id =') &&
+        statement.values.includes(foreignTenant),
+    );
+    expect(foreignUpdate).toBeDefined();
+    expect(foreignUpdate?.[0].values).toContain(foreignTenant);
   });
 
   it('reads only the row belonging to the user current tenant', async () => {

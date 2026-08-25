@@ -1,8 +1,19 @@
-import { missingSettlementContract } from "../_shared/missing-database-contract.ts";
-import { stripeAmountToDecimal } from "../_shared/stripe-amount.ts";
+import type { CanonicalStripeSettlementClient } from "../_shared/canonical-stripe-settlement.ts";
+import {
+  stripeAmountToDecimal,
+  type StripeMinorUnitAmount,
+} from "../_shared/stripe-amount.ts";
+import {
+  type DecimalMoneyString,
+  providerInteger,
+} from "../_shared/exact-money.ts";
 
 // deno-lint-ignore no-explicit-any
-export type StripeFinancialDb = { from(table: string): any; rpc: any };
+export type StripeFinancialDb = { from(table: string): any };
+export type StripeFinancialEffectClient = Pick<
+  CanonicalStripeSettlementClient,
+  "applyFinancialEffect"
+>;
 
 export type StripeFinancialDomain = "fee" | "subscription";
 
@@ -10,12 +21,12 @@ export type StripeFinancialTarget = {
   domain: StripeFinancialDomain;
   id: string;
   tenantId: string;
-  amount: number | string;
+  amount: DecimalMoneyString;
   currency: string | null;
   status: string;
 };
 
-export type StripeFinancialRpcResult = {
+export type StripeFinancialEffectResult = {
   outcome: "applied" | "unchanged";
   payment_status: string;
   invoice_status: string | null;
@@ -63,7 +74,7 @@ export interface StripeLifecycleGateway {
 }
 
 export type ActiveChargeRefundSnapshot = {
-  minorAmount: number;
+  minorAmount: StripeMinorUnitAmount;
   decimalAmount: string;
   currency: string;
 };
@@ -82,11 +93,15 @@ function expandedId(value: unknown): string | null {
   return null;
 }
 
-function checkedMinorAmount(value: unknown, context: string): number {
-  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
+function checkedMinorAmount(
+  value: unknown,
+  context: string,
+): StripeMinorUnitAmount {
+  const integer = providerInteger(value);
+  if (integer === null) {
     throw new Error(`${context} must be a non-negative Stripe integer`);
   }
-  return value;
+  return integer;
 }
 
 function checkedCurrency(value: unknown, context: string): string {
@@ -155,8 +170,8 @@ export async function resolveStripeFinancialTarget(
   return await readTableTarget(db, "subscription_payments", paymentIntentId);
 }
 
-export async function applyStripeFinancialRpc(
-  db: StripeFinancialDb,
+export async function applyStripeFinancialEffect(
+  client: StripeFinancialEffectClient,
   input: {
     target: StripeFinancialTarget;
     eventId: string;
@@ -168,43 +183,26 @@ export async function applyStripeFinancialRpc(
     providerStatus: string | null;
     failureReason?: string | null;
   },
-): Promise<StripeFinancialRpcResult> {
-  const { data, error } = await db.rpc("apply_stripe_financial_effect", {
-    p_payment_domain: input.target.domain,
-    p_payment_id: input.target.id,
-    p_tenant_id: input.target.tenantId,
-    p_event_id: input.eventId,
-    p_effect_type: input.effectType,
-    p_effect_id: input.effectId,
-    p_original_amount: input.originalAmount,
-    p_refunded_amount: input.refundedAmount,
-    p_dispute_amount: input.disputeAmount,
-    p_provider_status: input.providerStatus,
-    p_failure_reason: input.failureReason ?? null,
+): Promise<StripeFinancialEffectResult> {
+  const data = await client.applyFinancialEffect({
+    payment_domain: input.target.domain,
+    payment_id: input.target.id,
+    tenant_id: input.target.tenantId,
+    event_id: input.eventId,
+    effect_type: input.effectType,
+    effect_id: input.effectId,
+    original_amount: input.originalAmount,
+    refunded_amount: input.refundedAmount,
+    dispute_amount: input.disputeAmount,
+    provider_status: input.providerStatus,
+    failure_reason: input.failureReason ?? null,
   });
-  if (error) {
-    // Refunds and disputes are booked through this one atomic effect subledger;
-    // there is deliberately no non-atomic fallback, because a partially applied
-    // refund is worse than an unapplied one. When the RPC is absent from this
-    // database the refusal stands, and now names the migration that would make
-    // the ledger writable (INV-CONTRACT-008).
-    throw missingSettlementContract(
-      error,
-      "apply_stripe_financial_effect",
-      `${input.target.domain} payment ${input.target.id}`,
-    ) ??
-      new Error(
-        `atomic Stripe financial effect failed for ${input.target.id}: ${
-          (error as { message?: string }).message ?? String(error)
-        }`,
-      );
-  }
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error(
       `atomic Stripe financial effect returned no state for ${input.target.id}`,
     );
   }
-  return data as StripeFinancialRpcResult;
+  return data as StripeFinancialEffectResult;
 }
 
 export async function activeStripeChargeRefundSnapshot(
@@ -251,7 +249,7 @@ export async function activeStripeChargeRefundSnapshot(
   }
 
   return {
-    minorAmount: total,
+    minorAmount: checkedMinorAmount(total, `Stripe charge ${chargeId} total`),
     decimalAmount: stripeAmountToDecimal(total, currency),
     currency,
   };
@@ -307,21 +305,30 @@ function requireTargetCurrency(
 export function disputeTargetMinorAmount(
   eventType: string,
   providerStatus: string,
-  disputedMinorAmount: number,
-): number {
-  if (eventType === "charge.dispute.funds_reinstated") return 0;
+  value: unknown,
+): StripeMinorUnitAmount {
+  const disputedMinorAmount = checkedMinorAmount(
+    value,
+    "Stripe dispute amount",
+  );
+  if (eventType === "charge.dispute.funds_reinstated") {
+    return checkedMinorAmount(0, "Stripe reinstatement amount");
+  }
   if (eventType === "charge.dispute.funds_withdrawn") {
     return disputedMinorAmount;
   }
   if (providerStatus === "won" || providerStatus === "warning_closed") {
-    return 0;
+    return checkedMinorAmount(0, "Stripe won-dispute amount");
   }
-  if (providerStatus.startsWith("warning_")) return 0;
+  if (providerStatus.startsWith("warning_")) {
+    return checkedMinorAmount(0, "Stripe warning-dispute amount");
+  }
   return disputedMinorAmount;
 }
 
 async function processRefundFailure(
   db: StripeFinancialDb,
+  effectClient: StripeFinancialEffectClient,
   gateway: StripeLifecycleGateway,
   refund: RefundLike,
   eventId: string,
@@ -361,7 +368,7 @@ async function processRefundFailure(
     chargeId,
     currency,
   );
-  await applyStripeFinancialRpc(db, {
+  await applyStripeFinancialEffect(effectClient, {
     target,
     eventId,
     effectType: "refund_failure",
@@ -379,6 +386,7 @@ async function processRefundFailure(
 
 async function processDispute(
   db: StripeFinancialDb,
+  effectClient: StripeFinancialEffectClient,
   gateway: StripeLifecycleGateway,
   eventType: string,
   dispute: DisputeLike,
@@ -421,7 +429,7 @@ async function processDispute(
   );
   requireTargetCurrency(target, currency);
   const targetMinor = disputeTargetMinorAmount(eventType, status, amount);
-  await applyStripeFinancialRpc(db, {
+  await applyStripeFinancialEffect(effectClient, {
     target,
     eventId,
     effectType: "dispute",
@@ -444,12 +452,20 @@ export async function processStripeFinancialLifecycleEvent(
   db: StripeFinancialDb,
   gateway: StripeLifecycleGateway,
   event: { id: string; type: string; data: { object: unknown } },
+  effectClient: StripeFinancialEffectClient =
+    db as unknown as StripeFinancialEffectClient,
 ): Promise<StripeLifecycleResult> {
   switch (event.type) {
     case "charge.refund.updated": {
       const refund = event.data.object as RefundLike;
       if (refund.status !== "failed") return "handled-no-effect";
-      return await processRefundFailure(db, gateway, refund, event.id);
+      return await processRefundFailure(
+        db,
+        effectClient,
+        gateway,
+        refund,
+        event.id,
+      );
     }
     case "charge.dispute.created":
     case "charge.dispute.updated":
@@ -458,6 +474,7 @@ export async function processStripeFinancialLifecycleEvent(
     case "charge.dispute.funds_reinstated":
       return await processDispute(
         db,
+        effectClient,
         gateway,
         event.type,
         event.data.object as DisputeLike,

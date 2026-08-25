@@ -19,7 +19,13 @@ describe('StudentsController', () => {
   };
 
   const mockReqSub = (sub = 'user-1', tenantId = 'tenant-1') =>
-    ({ user: { sub, tenant_id: tenantId } }) as any;
+    ({
+      user: { sub, tenant_id: tenantId },
+      organizationScope: {
+        tenantWide: false,
+        organizationIds: ['organization-1'],
+      },
+    }) as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -128,6 +134,7 @@ describe('StudentsController', () => {
         's1',
         data,
         'user-1',
+        { tenantWide: false, organizationIds: ['organization-1'] },
       );
     });
   });

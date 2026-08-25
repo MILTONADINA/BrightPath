@@ -14,15 +14,20 @@ class GradeScaleCache {
   final GradesDao _dao;
   final String _tenantId;
   final String _userId;
+  final String? _organizationId;
 
   const GradeScaleCache(
     this._dao, {
     required String tenantId,
     required String userId,
+    String? organizationId,
   })  : _tenantId = tenantId,
-        _userId = userId;
+        _userId = userId,
+        _organizationId = organizationId;
 
-  String get _scope => 'grade-entry:$_userId:grading-scale';
+  String get _scope =>
+      'grade-entry:$_userId:${_organizationId ?? 'no-organization'}:'
+      'grading-scale';
 
   Future<void> write(List<GradeScaleBand> bands) => _dao.replaceForScope(
         _tenantId,
@@ -70,5 +75,6 @@ final gradeScaleCacheProvider = Provider<GradeScaleCache?>((ref) {
     ref.watch(gradesDaoProvider),
     tenantId: tenantId,
     userId: userId,
+    organizationId: auth.organizationId,
   );
 });

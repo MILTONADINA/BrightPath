@@ -15,7 +15,7 @@ import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { resolveParentScope } from './financial-child-scope.helper';
 import { CreateInvoiceDto, UpdateInvoiceDto } from './financial-invoice.dto';
@@ -39,13 +39,14 @@ export class FinancialInvoicesController {
   @ApiOperation({ summary: 'Create an invoice' })
   @Roles('admin', 'bursar')
   createInvoice(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() body: CreateInvoiceDto,
   ) {
     return this.financialService.createInvoice(
       req.user.tenant_id ?? '',
       req.user.sub,
       body as unknown as Record<string, unknown>,
+      req.organizationScope,
     );
   }
 
@@ -60,7 +61,7 @@ export class FinancialInvoicesController {
   @Roles('admin', 'bursar', 'principal', 'parent', 'student')
   @UseGuards(ParentChildGuard)
   findAllInvoices(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query('studentId') studentId?: string,
     @Query('status') status?: string,
   ) {
@@ -68,6 +69,7 @@ export class FinancialInvoicesController {
       req.user.tenant_id ?? '',
       { studentId, status },
       resolveParentScope(req),
+      req.organizationScope,
     );
   }
 
@@ -79,13 +81,14 @@ export class FinancialInvoicesController {
   // for an invoice outside the caller's family, so this is not an IDOR oracle.
   @Roles('admin', 'bursar', 'principal', 'parent', 'student')
   findOneInvoice(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.financialService.findOneInvoice(
       req.user.tenant_id ?? '',
       id,
       resolveParentScope(req),
+      req.organizationScope,
     );
   }
 
@@ -93,7 +96,7 @@ export class FinancialInvoicesController {
   @ApiOperation({ summary: 'Update an invoice' })
   @Roles('admin', 'bursar')
   updateInvoice(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateInvoiceDto,
   ) {
@@ -101,6 +104,7 @@ export class FinancialInvoicesController {
       req.user.tenant_id ?? '',
       id,
       body as unknown as Record<string, unknown>,
+      req.organizationScope,
     );
   }
 }

@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
@@ -11,6 +10,7 @@ import {
 } from './finance-gateway-invoice.helper';
 import { exactStripeChargeAmount } from './stripe-currency-amount.helper';
 import {
+  closeProviderCancelledStripeAttempt,
   releaseInvoicePaymentAttempt,
   reserveInvoicePaymentAttempt,
   stripeDuplicatePendingPaymentRef,
@@ -18,7 +18,7 @@ import {
 import { fetchStripePendingIntent } from './stripe-pending-intent.helper';
 import { createStripePendingPayment } from './stripe-pending-payment.helper';
 import { StripeIntentResult } from './stripe-intent-result';
-
+import { requestStripePaymentIntent } from './stripe-payment-intent-request.helper';
 /**
  * Stripe student-fee PaymentIntent creation. Split out of
  * FinanceGatewayPaymentsService (Q-10 god-file limit). The charge amount is
@@ -34,7 +34,6 @@ export class FinanceGatewayStripeService {
     private readonly prisma: PrismaService,
     private readonly gateways: FinanceGatewaySettingsService,
   ) {}
-
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -58,9 +57,7 @@ export class FinanceGatewayStripeService {
     // tenant gateway row. Fail before creating money-moving provider state.
     if (!t || !cfg?.is_enabled || !publishableKey || !secretKey) return empty;
     const ctx = await resolveChargeContext(this.prisma, t, dto.invoiceId);
-    if (!ctx || !isValidChargeAmount(dto.amount, ctx.balance)) return empty;
-    const charge = exactStripeChargeAmount(String(dto.amount), ctx.currency);
-    if (!charge) return empty;
+    if (!ctx) return empty;
     // R16-02: a PARENT/STUDENT-only caller must be LINKED to the invoice's
     // student (derived, never client-supplied) — otherwise a parent could create
     // a PaymentIntent against / probe another family's same-tenant invoice. Staff
@@ -72,10 +69,12 @@ export class FinanceGatewayStripeService {
       ctx,
       authorizedRoles,
     );
+    // A foreign family must not distinguish valid/invalid balance or currency
+    // spellings for an invoice it cannot access.
+    if (!isValidChargeAmount(dto.amount, ctx.balance)) return empty;
+    const charge = exactStripeChargeAmount(String(dto.amount), ctx.currency);
+    if (!charge) return empty;
 
-    // R77-02 idempotency: short-circuit a double-click/replay to a recent
-    // still-pending stripe row by re-fetching its PaymentIntent (same
-    // client_secret) so the client confirms the original rather than a 2nd one.
     const dupRef = await stripeDuplicatePendingPaymentRef(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,
@@ -87,6 +86,13 @@ export class FinanceGatewayStripeService {
         secretKey,
         dupRef.reference,
         this.logger,
+        () =>
+          closeProviderCancelledStripeAttempt(this.prisma, {
+            tenantId: t,
+            invoiceId: dto.invoiceId,
+            paymentId: dupRef.paymentId,
+            paymentIntentId: dupRef.reference,
+          }),
       );
       if (existing) {
         return {
@@ -101,6 +107,7 @@ export class FinanceGatewayStripeService {
       tenantId: t,
       invoiceId: dto.invoiceId,
       paymentMethod: 'stripe',
+      amount: dto.amount,
       nowMs: Date.now(),
     });
     if (!reservation) return empty;
@@ -109,34 +116,16 @@ export class FinanceGatewayStripeService {
     // failure here means NO money was moved and NO intent exists, so returning
     // empty is safe — but we log it (the previous bare `catch {}` made gateway
     // outages on a money path completely invisible to operators / Sentry).
-    let paymentIntentId = '';
-    let clientSecret = '';
+    let paymentIntentId: string;
+    let clientSecret: string;
     try {
-      const body = new URLSearchParams({
-        // Currency-aware Stripe API conversion. True zero-decimal currencies
-        // remain whole-unit integers; UGX uses Stripe's x100 compatibility
-        // representation even though the ledger accepts whole UGX only.
-        amount: String(charge.minorUnit),
+      ({ paymentIntentId, clientSecret } = await requestStripePaymentIntent({
+        secretKey,
+        reservationToken: reservation.token,
+        invoiceId: dto.invoiceId,
         currency: ctx.currency,
-        // snake_case key: the stripe-webhook reads metadata.invoice_id to mark
-        // the invoice paid. camelCase 'invoiceId' would silently no-op there.
-        'metadata[invoice_id]': dto.invoiceId,
-      });
-      const res = await axios.post(
-        'https://api.stripe.com/v1/payment_intents',
-        body.toString(),
-        {
-          headers: {
-            Authorization: `Bearer ${secretKey}`,
-            'Content-Type': 'application/x-www-form-urlencoded',
-            'Idempotency-Key': reservation.token,
-          },
-          timeout: 15000,
-        },
-      );
-      const data = res.data as { client_secret?: string; id?: string };
-      paymentIntentId = data.id ?? '';
-      clientSecret = data.client_secret ?? '';
+        minorUnit: charge.minorUnit,
+      }));
     } catch (err) {
       this.logger.error(
         `Stripe PaymentIntent creation failed for invoice ${dto.invoiceId} (tenant ${t}): ${(err as Error)?.message ?? err}`,
@@ -168,6 +157,7 @@ export class FinanceGatewayStripeService {
         tenantId: t,
         invoiceId: dto.invoiceId,
         studentId: ctx.studentId,
+        organizationId: ctx.organizationId,
         amount: charge.majorUnit,
         reference: paymentIntentId,
         currency: ctx.currency,

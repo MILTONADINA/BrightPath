@@ -6,7 +6,7 @@
  */
 import { createAuthenticatedApiClient } from '@brightpath/shared/api';
 import { toast } from 'sonner';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import { getConfig } from '../config';
 import { prodConsole } from '@/lib/production-logger';
 
@@ -27,12 +27,18 @@ if (!baseURL && isProd) {
 const finalBaseURL = baseURL;
 
 async function getSupabaseAccessToken(requestConfig: { url?: string }) {
-    let { data: { session } } = await supabase.auth.getSession();
+    const {
+        data: initialSessionData,
+        error: sessionError,
+    } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    let session = initialSessionData.session;
 
     // If no session, try refreshing - this handles timing issues during page load
     if (!session) {
         prodConsole.warn('[BackendAPI] No session found, attempting refresh...');
         const refreshResult = await supabase.auth.refreshSession();
+        if (refreshResult.error) throw refreshResult.error;
         session = refreshResult.data.session;
     }
 
@@ -44,7 +50,8 @@ async function getSupabaseAccessToken(requestConfig: { url?: string }) {
 
 async function refreshSupabaseAccessToken() {
     const { data: { session }, error: refreshError } = await supabase.auth.refreshSession();
-    return session && !refreshError ? session.access_token : null;
+    if (refreshError) throw refreshError;
+    return session?.access_token ?? null;
 }
 
 function redirectToMfa(): void {
@@ -73,7 +80,6 @@ export const backendApi = createAuthenticatedApiClient({
     refreshAccessToken: refreshSupabaseAccessToken,
     events: {
         accessTokenError: (error) => {
-            // Do not block the request; let the backend enforce auth.
             prodConsole.warn('[BackendAPI] Failed to get session:', error);
         },
         unauthorized: () => {
@@ -111,6 +117,16 @@ backendApi.interceptors.request.use((requestConfig) => {
     const method = (requestConfig.method ?? 'get').toLowerCase();
     if (!NETWORK_RETRYABLE_READ_METHODS.has(method)) {
         requestConfig.__coldStartRetry = true;
+    }
+    const impersonationToken = typeof sessionStorage === 'undefined'
+        ? null
+        : sessionStorage.getItem('impersonation_token');
+    if (impersonationToken) {
+        if (typeof requestConfig.headers.set === 'function') {
+            requestConfig.headers.set('X-Impersonation-Token', impersonationToken);
+        } else {
+            requestConfig.headers['X-Impersonation-Token'] = impersonationToken;
+        }
     }
     return requestConfig;
 });

@@ -87,6 +87,7 @@ export default function TransportManagement() {
           setEditingRouteId(null);
         }}
         isSubmitting={createRoute.isPending || updateRoute.isPending}
+        currency={stats?.currency}
       />
 
       {/* Assign Students Dialog */}

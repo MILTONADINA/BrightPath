@@ -20,6 +20,7 @@ extension ConversationMessagesLoad on ConversationMessagesController {
         loadToken: token,
         metadata: metadata,
       );
+      await _committedAcknowledge?.call(result.data);
       if (_disposed) return;
       _contiguousHistoryIds.addAll(result.data.map((message) => message.id));
       _nextCursor = result.nextCursor;

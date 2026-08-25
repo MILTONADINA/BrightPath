@@ -3,7 +3,7 @@
  *
  * Guards the API-drift fix where fetchPTConversationMessages was repointed from
  * the never-routed GET /conversations/parent-teacher/:id/messages (404) to the
- * canonical GET /conversations/:id/messages. That route returns the generic
+ * canonical paginated GET /messages route. That route returns the generic
  * camelCase MessageResponseDto (sender.id / content / createdAt), NOT the
  * snake_case PTConversationMessage the thread UI reads (sender_id / message /
  * created_at). Only `backendApi` is mocked here — the real hook + real mapper +
@@ -93,31 +93,37 @@ describe('MessageThread — real hook + mapper render path', () => {
   });
 
   it('renders message bodies + own/other alignment from the generic camelCase DTO', async () => {
-    // Exactly what GET /conversations/:id/messages returns (MessageResponseDto[]).
+    // Exactly what GET /messages returns (a paginated MessageResponseDto list).
     mockGet.mockResolvedValue({
-      data: [
-        {
-          id: 'm1',
-          conversationId: 'conv1',
-          sender: { id: 'u1', displayName: 'Me' },
-          content: 'Hello there',
-          createdAt: '2026-04-11T09:00:00Z',
-        },
-        {
-          id: 'm2',
-          conversationId: 'conv1',
-          sender: { id: 'u2', displayName: 'Parent' },
-          content: 'How are you?',
-          createdAt: '2026-04-11T09:05:00Z',
-        },
-      ],
+      data: {
+        data: [
+          {
+            id: 'm1',
+            conversationId: 'conv1',
+            sender: { id: 'u1', displayName: 'Me' },
+            content: 'Hello there',
+            createdAt: '2026-04-11T09:00:00Z',
+          },
+          {
+            id: 'm2',
+            conversationId: 'conv1',
+            sender: { id: 'u2', displayName: 'Parent' },
+            content: 'How are you?',
+            createdAt: '2026-04-11T09:05:00Z',
+          },
+        ],
+        hasMore: false,
+        nextCursor: null,
+      },
     });
 
     wrap(<MessageThread conversationId="conv1" />);
 
     // The hook hit the REAL (existing) backend route, not the 404 PT route.
     await waitFor(() =>
-      expect(mockGet).toHaveBeenCalledWith('/conversations/conv1/messages')
+      expect(mockGet).toHaveBeenCalledWith('/messages', {
+        params: { conversationId: 'conv1', limit: 50 },
+      })
     );
 
     // content → message: the bubble bodies render (would be blank without the mapper).

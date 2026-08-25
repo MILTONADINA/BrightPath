@@ -20,6 +20,7 @@ import tempfile
 REPO_ROOT = Path(__file__).resolve().parents[1]
 failures: list[str] = []
 scanned_files: set[str] = set()
+ci_comprehensive_scenarios = 0
 
 
 def read(relative_path: str) -> str:
@@ -157,6 +158,9 @@ EXPECTED_BRANCH_CHECKS = (
     "No unbounded Prisma queries",
     "sast-semgrep",
     "Secret & Credential Scanning",
+    "Enforcement machinery",
+    "Build & Test Backend",
+    "workflow-guards",
 )
 
 
@@ -475,6 +479,16 @@ def check_branch_protection_workflow() -> None:
 
 def check_ts2304_guard() -> None:
     workflow = read(".github/workflows/ci-comprehensive.yml")
+    typecheck_step = indented_block(
+        workflow,
+        "      - name: Run TypeScript type check",
+        6,
+    )
+    typecheck_script = run_script(typecheck_step)
+    if typecheck_script.strip() != "bash scripts/portal-typecheck-ratchet.sh":
+        failures.append(
+            "ci-comprehensive.yml: typecheck job must run the real portal ratchet"
+        )
     step = indented_block(
         workflow,
         "      - name: Guard against TS2304 regressions (undefined identifiers)",
@@ -697,6 +711,120 @@ def check_bundle_workflow() -> None:
             failures.append("bundle-size.yml: oversized marketing bundle passes")
 
 
+def check_ci_comprehensive_fail_closed() -> None:
+    """Execute the comprehensive workflow's duplicated budget/audit boundaries."""
+    global ci_comprehensive_scenarios
+
+    workflow = read(".github/workflows/ci-comprehensive.yml")
+    bundle_step = indented_block(
+        workflow, "      - name: Check bundle size", 6
+    )
+    bundle_script = run_script(bundle_step)
+    for marker in (
+        "set -euo pipefail",
+        "[ ! -d apps/portal/dist ]",
+        "BUNDLE_SIZE=$(du -sb -- apps/portal/dist | cut -f1)",
+        "''|*[!0-9]*)",
+    ):
+        if marker not in bundle_script:
+            failures.append(
+                f"ci-comprehensive.yml: bundle gate is missing {marker}"
+            )
+    if bundle_script:
+        with tempfile.TemporaryDirectory(
+            prefix="brightpath-comprehensive-bundle-"
+        ) as temp:
+            fixture = Path(temp)
+
+            def run_bundle(fake_du: str) -> subprocess.CompletedProcess[str]:
+                global ci_comprehensive_scenarios
+                ci_comprehensive_scenarios += 1
+                return run_with_fake(
+                    bundle_script,
+                    "du",
+                    fake_du,
+                    cwd=fixture,
+                )
+
+            missing = run_bundle(
+                "#!/bin/sh\nprintf '42\\tapps/portal/dist\\n'\n"
+            )
+            if missing.returncode == 0:
+                failures.append(
+                    "ci-comprehensive.yml: missing portal bundle passes"
+                )
+
+            (fixture / "apps/portal/dist").mkdir(parents=True)
+            valid = run_bundle(
+                "#!/bin/sh\nprintf '42\\tapps/portal/dist\\n'\n"
+            )
+            if valid.returncode != 0:
+                failures.append(
+                    "ci-comprehensive.yml: valid portal bundle fails"
+                )
+
+            du_failure = run_bundle("#!/bin/sh\nexit 71\n")
+            if du_failure.returncode == 0:
+                failures.append(
+                    "ci-comprehensive.yml: failing byte measurement passes"
+                )
+
+            malformed = run_bundle(
+                "#!/bin/sh\nprintf 'unknown\\tapps/portal/dist\\n'\n"
+            )
+            if malformed.returncode == 0:
+                failures.append(
+                    "ci-comprehensive.yml: malformed byte measurement passes"
+                )
+
+            oversized = run_bundle(
+                "#!/bin/sh\nprintf '20000001\\tapps/portal/dist\\n'\n"
+            )
+            if oversized.returncode == 0:
+                failures.append(
+                    "ci-comprehensive.yml: oversized portal bundle passes"
+                )
+
+    audit_step = indented_block(
+        workflow, "      - name: Run pnpm audit", 6
+    )
+    audit_script = run_script(audit_step)
+    if "pnpm audit --audit-level=critical" not in audit_script:
+        failures.append(
+            "ci-comprehensive.yml: blocking workspace audit is missing"
+        )
+    if "||" in audit_script or "continue-on-error:" in audit_step:
+        failures.append(
+            "ci-comprehensive.yml: workspace audit masks failures"
+        )
+    if audit_script:
+        for fake_body, should_pass, label in (
+            ("#!/bin/sh\nexit 47\n", False, "failing audit"),
+            ("#!/bin/sh\nexit 0\n", True, "clean audit"),
+        ):
+            ci_comprehensive_scenarios += 1
+            result = run_with_fake(
+                audit_script,
+                "pnpm",
+                fake_body,
+                cwd=REPO_ROOT,
+            )
+            if (result.returncode == 0) != should_pass:
+                failures.append(
+                    f"ci-comprehensive.yml: {label} has exit {result.returncode}"
+                )
+
+    aggregate = indented_block(workflow, "  all-checks-passed:", 2)
+    if not re.search(r"^\s*needs:.*\bsecurity-audit\b", aggregate, re.MULTILINE):
+        failures.append(
+            "ci-comprehensive.yml: aggregate omits the security-audit job"
+        )
+    if "needs.security-audit.result" not in aggregate:
+        failures.append(
+            "ci-comprehensive.yml: aggregate does not reject a failed security audit"
+        )
+
+
 def check_zap_workflow() -> None:
     workflow = read(".github/workflows/zap-scan.yml")
     target_step = indented_block(workflow, "      - name: Determine target URL", 6)
@@ -846,6 +974,30 @@ exit 0
         )
 
 
+def check_openapi_freshness_proof_floor() -> None:
+    workflow_name = "code-quality-gates.yml"
+    workflow = read(f".github/workflows/{workflow_name}")
+    step = indented_block(
+        workflow,
+        "      - name: Prove the freshness guard fails closed",
+        6,
+    )
+    script = run_script(step)
+    if not script:
+        failures.append(f"{workflow_name}: OpenAPI proof step is missing")
+        return
+
+    fake_node = """#!/bin/sh
+printf 'TAP version 13\\n1..2\\n# tests 2\\n# pass 2\\n# fail 0\\n'
+exit 0
+"""
+    shrunk = run_with_fake(script, "node", fake_node, cwd=REPO_ROOT)
+    if shrunk.returncode == 0:
+        failures.append(
+            f"{workflow_name}: OpenAPI proof accepted a suite below its 3-test floor"
+        )
+
+
 def require_scan_floor(minimum: int, label: str) -> None:
     if len(scanned_files) < minimum:
         failures.append(
@@ -876,9 +1028,16 @@ def main() -> int:
     check_portal_web_vitals_command()
     check_trigger_contracts()
     check_bundle_workflow()
+    check_ci_comprehensive_fail_closed()
     check_zap_workflow()
     check_workflow_guard_proof_floors()
+    check_openapi_freshness_proof_floor()
     check_branch_protection_workflow()
+    if ci_comprehensive_scenarios < 7:
+        failures.append(
+            "ci-comprehensive.yml: exercised only "
+            f"{ci_comprehensive_scenarios} fail/pass scenarios (floor 7)"
+        )
     require_scan_floor(10, "verification workflow gate")
     if failures:
         for failure in failures:
@@ -886,7 +1045,8 @@ def main() -> int:
         return 1
     print(
         "PASS: verification workflow commands, triggers, bundle gates, and "
-        f"branch protection ({len(scanned_files)} files scanned)"
+        f"branch protection ({len(scanned_files)} files scanned; "
+        f"{ci_comprehensive_scenarios} comprehensive fail/pass scenarios)"
     )
     return 0
 

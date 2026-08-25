@@ -1,242 +1,130 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { supabase } from '@/integrations/supabase/client';
+import { describe, expect, it } from 'vitest';
+import {
+  computeFullName,
+  studentSchema,
+  type StudentFormData,
+} from '@/lib/validations/student';
 
-// Mock Supabase client
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    from: vi.fn(),
-  },
-}));
+function yearsAgo(years: number): Date {
+  const date = new Date();
+  date.setFullYear(date.getFullYear() - years);
+  return date;
+}
 
-vi.mock('@/contexts/AuthContext', () => ({
-  useAuth: () => ({
-    profile: { tenant_id: 'tenant1', school_id: 'school1' },
-    user: { id: 'user1' },
-  }),
-}));
+function validStudent(overrides: Partial<StudentFormData> = {}): StudentFormData {
+  return {
+    first_name: 'Amina',
+    middle_name: '',
+    last_name: 'Kamau',
+    preferred_name: '',
+    email: 'amina@example.com',
+    phone: '+254 712 345 678',
+    date_of_birth: yearsAgo(12),
+    gender: 'female',
+    nationality: 'KE',
+    national_id: '',
+    special_needs: '',
+    admission_number: 'ADM-2025-001',
+    admission_date: yearsAgo(1),
+    guardian_title: 'Mrs',
+    guardian_first_name: 'Wanjiku',
+    guardian_last_name: 'Kamau',
+    guardian_phone: '+254 722 345 678',
+    guardian_phone_secondary: '',
+    guardian_email: 'wanjiku@example.com',
+    guardian_address: '',
+    guardian_occupation: '',
+    guardian_employer: '',
+    guardian_relationship: 'mother',
+    known_allergies: '',
+    current_medications: '',
+    medical_conditions: '',
+    disabilities: '',
+    insurance_provider: '',
+    insurance_policy_number: '',
+    emergency_medical_contact: '',
+    special_dietary_requirements: '',
+    ...overrides,
+  };
+}
 
-describe('useStudents Hook', () => {
-  let queryClient: QueryClient;
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    queryClient = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
-  });
-
-
-  const wrapper = ({ children }: { children: React.ReactNode }) => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+function issuesFor(field: keyof StudentFormData, value: unknown) {
+  const result = studentSchema.safeParse(
+    validStudent({ [field]: value } as Partial<StudentFormData>),
   );
+  return result.success
+    ? []
+    : result.error.issues.filter((issue) => issue.path[0] === field);
+}
 
-  describe('Student Data Fetching', () => {
-    it('should fetch students with correct filters', () => {
-      const mockSupabase = {
-        select: vi.fn().mockReturnThis(),
-        eq: vi.fn().mockReturnThis(),
-        order: vi.fn().mockResolvedValue({
-          data: [
-            { id: 'student1', first_name: 'John', last_name: 'Doe', admission_number: 'ADM001' },
-            { id: 'student2', first_name: 'Jane', last_name: 'Smith', admission_number: 'ADM002' },
-          ],
-          error: null,
-        }),
-      };
-
-      vi.mocked(supabase.from).mockReturnValue(mockSupabase as ReturnType<typeof supabase.from>);
-
-      // Test setup
-      expect(mockSupabase.select).toBeDefined();
-      expect(mockSupabase.eq).toBeDefined();
-    });
-
-    it('should filter students by class', () => {
-      const students = [
-        { id: '1', class_id: 'class1', name: 'Student 1' },
-        { id: '2', class_id: 'class2', name: 'Student 2' },
-        { id: '3', class_id: 'class1', name: 'Student 3' },
-      ];
-
-      const filteredStudents = students.filter(s => s.class_id === 'class1');
-      expect(filteredStudents).toHaveLength(2);
-    });
-
-    it('should search students by name', () => {
-      const students = [
-        { id: '1', first_name: 'John', last_name: 'Doe' },
-        { id: '2', first_name: 'Jane', last_name: 'Smith' },
-        { id: '3', first_name: 'Johnny', last_name: 'Bravo' },
-      ];
-
-      const searchTerm = 'john';
-      const filteredStudents = students.filter(s =>
-        s.first_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        s.last_name.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-
-      expect(filteredStudents).toHaveLength(2);
-    });
+describe('student product validation', () => {
+  it('accepts a complete valid student record', () => {
+    expect(studentSchema.safeParse(validStudent()).success).toBe(true);
   });
 
-  describe('Student Validation', () => {
-    it('should validate admission number format', () => {
-      const admissionNumber = 'ADM-2025-001';
-      const isValid = /^[A-Z0-9-]+$/.test(admissionNumber);
-
-      expect(isValid).toBe(true);
-    });
-
-    it('should validate email format', () => {
-      const email = 'student@example.com';
-      const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-
-      expect(isValid).toBe(true);
-    });
-
-    it('should reject invalid email', () => {
-      const email = 'invalid-email';
-      const isValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-
-      expect(isValid).toBe(false);
-    });
-
-    it('should validate date of birth', () => {
-      const dob = '2010-01-15';
-      const dobDate = new Date(dob);
-      const age = Math.floor((Date.now() - dobDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
-
-      expect(age).toBeGreaterThan(5);
-      expect(age).toBeLessThan(25);
-    });
-
-    it('should validate gender values', () => {
-      const validGenders = ['male', 'female', 'other', 'prefer_not_to_say'];
-      const gender = 'male';
-
-      expect(validGenders).toContain(gender);
-    });
+  it('accepts the documented admission-number format', () => {
+    expect(issuesFor('admission_number', 'ADM-2025-001')).toHaveLength(0);
   });
 
-  describe('Student Enrollment', () => {
-    it('should check if student is enrolled in course', () => {
-      const enrollments = [
-        { student_id: 'student1', course_id: 'course1', status: 'active' },
-        { student_id: 'student1', course_id: 'course2', status: 'active' },
-      ];
-
-      const isEnrolled = enrollments.some(
-        e => e.student_id === 'student1' && e.course_id === 'course1' && e.status === 'active'
-      );
-
-      expect(isEnrolled).toBe(true);
-    });
-
-    it('should handle inactive enrollments', () => {
-      const enrollments = [
-        { student_id: 'student1', course_id: 'course1', status: 'inactive' },
-      ];
-
-      const isActivelyEnrolled = enrollments.some(
-        e => e.student_id === 'student1' && e.course_id === 'course1' && e.status === 'active'
-      );
-
-      expect(isActivelyEnrolled).toBe(false);
-    });
-
-    it('should count student enrollments', () => {
-      const enrollments = [
-        { student_id: 'student1', course_id: 'course1' },
-        { student_id: 'student1', course_id: 'course2' },
-        { student_id: 'student1', course_id: 'course3' },
-      ];
-
-      const count = enrollments.filter(e => e.student_id === 'student1').length;
-      expect(count).toBe(3);
-    });
+  it('rejects lowercase admission numbers', () => {
+    expect(issuesFor('admission_number', 'adm-2025-001')).not.toHaveLength(0);
   });
 
-  describe('Student Data Access Control', () => {
-    it('should allow teacher to view their students', () => {
-      const teacherId = 'teacher1';
-      const studentCourses = [
-        { student_id: 'student1', course_id: 'course1', teacher_id: 'teacher1' },
-        { student_id: 'student2', course_id: 'course1', teacher_id: 'teacher1' },
-      ];
-
-      const accessibleStudents = studentCourses
-        .filter(sc => sc.teacher_id === teacherId)
-        .map(sc => sc.student_id);
-
-      expect(accessibleStudents).toContain('student1');
-      expect(accessibleStudents).toContain('student2');
-    });
-
-    it('should allow parent to view only their children', () => {
-      const parentId = 'parent1';
-      const studentParentLinks = [
-        { student_id: 'student1', parent_id: 'parent1' },
-        { student_id: 'student2', parent_id: 'parent2' },
-      ];
-
-      const accessibleStudents = studentParentLinks
-        .filter(spl => spl.parent_id === parentId)
-        .map(spl => spl.student_id);
-
-      expect(accessibleStudents).toContain('student1');
-      expect(accessibleStudents).not.toContain('student2');
-    });
-
-    it('should allow student to view only themselves', () => {
-      const currentStudentId = 'student1';
-      const requestedStudentId = 'student2';
-      const canView = currentStudentId === requestedStudentId;
-
-      expect(canView).toBe(false);
-    });
+  it('accepts a valid student email', () => {
+    expect(issuesFor('email', 'student@example.com')).toHaveLength(0);
   });
 
-  describe('Bulk Operations', () => {
-    it('should validate bulk student import data', () => {
-      const importData = [
-        { admission_number: 'ADM001', first_name: 'John', last_name: 'Doe' },
-        { admission_number: 'ADM002', first_name: 'Jane', last_name: 'Smith' },
-      ];
+  it('rejects an invalid student email', () => {
+    expect(issuesFor('email', 'invalid-email')).not.toHaveLength(0);
+  });
 
-      const isValid = importData.every(
-        student => student.admission_number && student.first_name && student.last_name
-      );
+  it('accepts every gender represented by the product schema', () => {
+    for (const gender of ['male', 'female', 'other'] as const) {
+      expect(issuesFor('gender', gender)).toHaveLength(0);
+    }
+  });
 
-      expect(isValid).toBe(true);
-    });
+  it('rejects a gender outside the product schema', () => {
+    expect(issuesFor('gender', 'prefer_not_to_say')).not.toHaveLength(0);
+  });
 
-    it('should detect duplicate admission numbers', () => {
-      const students = ['ADM001', 'ADM002', 'ADM001', 'ADM003'];
-      const duplicates = students.filter((item, index) => students.indexOf(item) !== index);
+  it('rejects a future date of birth', () => {
+    expect(issuesFor('date_of_birth', new Date(Date.now() + 86_400_000))).not.toHaveLength(0);
+  });
 
-      expect(duplicates).toContain('ADM001');
-      expect(duplicates).toHaveLength(1);
-    });
+  it('rejects students younger than three', () => {
+    expect(issuesFor('date_of_birth', yearsAgo(2))).not.toHaveLength(0);
+  });
 
-    it('should batch students for import', () => {
-      const students = Array.from({ length: 250 }, (_, i) => ({ id: `student${i}` }));
-      const batchSize = 100;
-      const batches = [];
+  it('rejects students older than twenty-five', () => {
+    expect(issuesFor('date_of_birth', yearsAgo(27))).not.toHaveLength(0);
+  });
 
-      for (let i = 0; i < students.length; i += batchSize) {
-        batches.push(students.slice(i, i + batchSize));
-      }
+  it('accepts an ISO alpha-2 nationality', () => {
+    expect(issuesFor('nationality', 'NG')).toHaveLength(0);
+  });
 
-      expect(batches).toHaveLength(3);
-      expect(batches[0]).toHaveLength(100);
-      expect(batches[1]).toHaveLength(100);
-      expect(batches[2]).toHaveLength(50);
-    });
+  it('rejects a lowercase nationality', () => {
+    expect(issuesFor('nationality', 'ke')).not.toHaveLength(0);
+  });
+
+  it('accepts an African international guardian phone number', () => {
+    expect(issuesFor('guardian_phone', '+233 24 123 4567')).toHaveLength(0);
+  });
+
+  it('rejects a guardian phone number containing letters', () => {
+    expect(issuesFor('guardian_phone', '+254 CALL-ME')).not.toHaveLength(0);
+  });
+
+  it('computes a full name with the middle name', () => {
+    expect(computeFullName(validStudent({ middle_name: 'Njeri' }))).toBe('Amina Njeri Kamau');
+  });
+
+  it('does not leave extra spaces when the middle name is absent', () => {
+    expect(computeFullName(validStudent({ middle_name: '' }))).toBe('Amina Kamau');
+  });
+
+  it('rejects a first name longer than the product maximum', () => {
+    expect(issuesFor('first_name', 'A'.repeat(101))).not.toHaveLength(0);
   });
 });
-

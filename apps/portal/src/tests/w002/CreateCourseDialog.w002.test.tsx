@@ -8,6 +8,7 @@ vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ hasRole: (role: string) => role === mocks.role }),
 }));
 vi.mock("@/lib/backend-api", () => ({ backendApi: { get: mocks.get, post: mocks.post } }));
+vi.mock("@/lib/api/backendApi", () => ({ backendApi: { get: mocks.get, post: mocks.post } }));
 vi.mock("@/components/ui/dialog", () => ({
   Dialog: ({ children, open }: any) => open ? <div>{children}</div> : null,
   DialogContent: ({ children }: any) => <div>{children}</div>,
@@ -41,7 +42,12 @@ function renderDialog() {
 describe("W002 course create authority", () => {
   beforeEach(() => {
     mocks.role = "principal";
-    mocks.get.mockReset().mockResolvedValue({ data: [{ id: "w002-program", program_name: "W002 Program" }] });
+    mocks.get.mockReset().mockResolvedValue({
+      data: {
+        data: [{ id: "w002-program", program_name: "W002 Program" }],
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      },
+    });
     mocks.post.mockReset();
   });
 

@@ -105,6 +105,12 @@ describe('DepartmentChairDashboard', () => {
     expect(container).toBeTruthy();
   });
 
+  it('labels the semester selector only for the new section it controls', () => {
+    wrap(<DepartmentChairDashboard />);
+    expect(screen.getByText('New section semester')).toBeTruthy();
+    expect(screen.getByLabelText('New section semester')).toBeTruthy();
+  });
+
   it('renders a query failure instead of zero cards or empty lists', () => {
     dashboardState.error = new Error('department stats offline');
     wrap(<DepartmentChairDashboard />);

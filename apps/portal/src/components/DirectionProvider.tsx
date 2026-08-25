@@ -6,6 +6,8 @@ import { prefixer } from "stylis";
 import rtlPlugin from "stylis-plugin-rtl";
 import i18n from "@/i18n/config";
 import { createAppTheme } from "@/theme/muiTheme";
+import { fetchTenantConfigTable } from "@/lib/api/tenant";
+import type { TenantBranding } from "@/theme/muiTheme";
 
 /**
  * RTL-aware theme provider (audit F-029).
@@ -33,6 +35,25 @@ const rtlCache = createCache({
 
 export function DirectionProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<string>(i18n.language || "en");
+  const [tenantBranding, setTenantBranding] = useState<TenantBranding>();
+
+  useEffect(() => {
+    let active = true;
+    void fetchTenantConfigTable()
+      .then((config: unknown) => {
+        if (!active || !config || typeof config !== "object") return;
+        const stored = config as Record<string, unknown>;
+        setTenantBranding({
+          primaryColor: typeof stored.primary_color === "string" ? stored.primary_color : undefined,
+          secondaryColor: typeof stored.secondary_color === "string" ? stored.secondary_color : undefined,
+        });
+      })
+      .catch(() => {
+        // Authentication/bootstrap errors retain the neutral theme; they are
+        // surfaced by the owning auth route rather than fabricated as branding.
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const onChange = (lng: string) => setLanguage(lng);
@@ -50,8 +71,8 @@ export function DirectionProvider({ children }: { children: ReactNode }) {
   }, [direction, language]);
 
   const theme = useMemo(
-    () => createAppTheme("light", undefined, direction),
-    [direction],
+    () => createAppTheme("light", tenantBranding, direction),
+    [direction, tenantBranding],
   );
 
   const cache = direction === "rtl" ? rtlCache : ltrCache;

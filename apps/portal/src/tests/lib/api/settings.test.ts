@@ -561,10 +561,9 @@ describe('Settings API', () => {
       expect(res?.summaries_enabled).toBe(true);
     });
 
-    it('should return null on error', async () => {
+    it('propagates read errors instead of treating them as an absent row', async () => {
       mockGet.mockRejectedValue(new Error('fail'));
-      const res = await fetchAISettingsDetailed();
-      expect(res).toBeNull();
+      await expect(fetchAISettingsDetailed()).rejects.toThrow('fail');
     });
   });
 

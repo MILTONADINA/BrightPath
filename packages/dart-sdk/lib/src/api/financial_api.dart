@@ -9,6 +9,12 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/create_fee_structure_dto.dart';
+import 'package:brightpath_api/src/model/create_invoice_dto.dart';
+import 'package:brightpath_api/src/model/initiate_mpesa_payment_dto.dart';
+import 'package:brightpath_api/src/model/record_payment_dto.dart';
+import 'package:brightpath_api/src/model/update_fee_structure_dto.dart';
+import 'package:brightpath_api/src/model/update_invoice_dto.dart';
 
 class FinancialApi {
   final Dio _dio;
@@ -220,7 +226,7 @@ class FinancialApi {
   ///
   ///
   /// Parameters:
-  /// * [body]
+  /// * [initiateMpesaPaymentDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -231,7 +237,7 @@ class FinancialApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financialControllerInitiateMpesaPayment({
-    required JsonObject body,
+    required InitiateMpesaPaymentDto initiateMpesaPaymentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -256,7 +262,11 @@ class FinancialApi {
     dynamic _bodyData;
 
     try {
-      _bodyData = body;
+      const _type = FullType(InitiateMpesaPaymentDto);
+      _bodyData = _serializers.serialize(
+        initiateMpesaPaymentDto,
+        specifiedType: _type,
+      );
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _options.compose(_dio.options, _path),
@@ -282,7 +292,7 @@ class FinancialApi {
   ///
   ///
   /// Parameters:
-  /// * [jsonObject]
+  /// * [recordPaymentDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -293,7 +303,7 @@ class FinancialApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financialControllerRecordPayment({
-    required JsonObject jsonObject,
+    required RecordPaymentDto recordPaymentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -318,8 +328,11 @@ class FinancialApi {
     dynamic _bodyData;
 
     try {
-      const _type = FullType(JsonObject);
-      _bodyData = _serializers.serialize(jsonObject, specifiedType: _type);
+      const _type = FullType(RecordPaymentDto);
+      _bodyData = _serializers.serialize(
+        recordPaymentDto,
+        specifiedType: _type,
+      );
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _options.compose(_dio.options, _path),
@@ -345,7 +358,7 @@ class FinancialApi {
   ///
   ///
   /// Parameters:
-  /// * [body]
+  /// * [createFeeStructureDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -356,7 +369,7 @@ class FinancialApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financialFeeStructuresControllerCreateFeeStructure({
-    required JsonObject body,
+    required CreateFeeStructureDto createFeeStructureDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -381,7 +394,11 @@ class FinancialApi {
     dynamic _bodyData;
 
     try {
-      _bodyData = body;
+      const _type = FullType(CreateFeeStructureDto);
+      _bodyData = _serializers.serialize(
+        createFeeStructureDto,
+        specifiedType: _type,
+      );
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _options.compose(_dio.options, _path),
@@ -505,7 +522,7 @@ class FinancialApi {
   ///
   /// Parameters:
   /// * [id]
-  /// * [body]
+  /// * [updateFeeStructureDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -517,7 +534,7 @@ class FinancialApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financialFeeStructuresControllerUpdateFeeStructure({
     required String id,
-    required JsonObject body,
+    required UpdateFeeStructureDto updateFeeStructureDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -547,7 +564,11 @@ class FinancialApi {
     dynamic _bodyData;
 
     try {
-      _bodyData = body;
+      const _type = FullType(UpdateFeeStructureDto);
+      _bodyData = _serializers.serialize(
+        updateFeeStructureDto,
+        specifiedType: _type,
+      );
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _options.compose(_dio.options, _path),
@@ -573,7 +594,7 @@ class FinancialApi {
   ///
   ///
   /// Parameters:
-  /// * [body]
+  /// * [createInvoiceDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -584,7 +605,7 @@ class FinancialApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financialInvoicesControllerCreateInvoice({
-    required JsonObject body,
+    required CreateInvoiceDto createInvoiceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -609,7 +630,11 @@ class FinancialApi {
     dynamic _bodyData;
 
     try {
-      _bodyData = body;
+      const _type = FullType(CreateInvoiceDto);
+      _bodyData = _serializers.serialize(
+        createInvoiceDto,
+        specifiedType: _type,
+      );
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _options.compose(_dio.options, _path),
@@ -751,7 +776,7 @@ class FinancialApi {
   ///
   /// Parameters:
   /// * [id]
-  /// * [body]
+  /// * [updateInvoiceDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -763,7 +788,7 @@ class FinancialApi {
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financialInvoicesControllerUpdateInvoice({
     required String id,
-    required JsonObject body,
+    required UpdateInvoiceDto updateInvoiceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -793,7 +818,11 @@ class FinancialApi {
     dynamic _bodyData;
 
     try {
-      _bodyData = body;
+      const _type = FullType(UpdateInvoiceDto);
+      _bodyData = _serializers.serialize(
+        updateInvoiceDto,
+        specifiedType: _type,
+      );
     } catch (error, stackTrace) {
       throw DioException(
         requestOptions: _options.compose(_dio.options, _path),

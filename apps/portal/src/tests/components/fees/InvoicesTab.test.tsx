@@ -110,7 +110,7 @@ describe('InvoicesTab', () => {
 
     expect(manualPaymentProps.last).toBeTruthy();
     // The 10,000 remainder prevents an already-paid 40,000 from being charged again.
-    expect(manualPaymentProps.last.outstandingAmount).toBe(10000);
+    expect(manualPaymentProps.last.outstandingAmount).toBe('10000.00');
     expect(manualPaymentProps.last.invoiceId).toBe('inv-1');
     expect(manualPaymentProps.last.studentId).toBe('s1');
     expect(manualPaymentProps.last.currency).toBe('NGN');

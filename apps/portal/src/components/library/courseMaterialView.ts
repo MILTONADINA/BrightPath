@@ -10,18 +10,15 @@
  * Every backend field is mapped explicitly here, once, so the table renders
  * from a typed shape instead of guessing at property names.
  */
-import type { CourseMaterialWithDetails } from "@/lib/api/lms";
+import {
+  COURSE_MATERIAL_TYPES,
+  type CourseMaterialWithDetails,
+  type CourseMaterialType,
+} from "@/lib/api/lms";
 
-export const MATERIAL_TYPE_KEYS = [
-  "document",
-  "video",
-  "audio",
-  "image",
-  "link",
-  "other",
-] as const;
+export const MATERIAL_TYPE_KEYS = COURSE_MATERIAL_TYPES;
 
-export type MaterialTypeKey = (typeof MATERIAL_TYPE_KEYS)[number];
+export type MaterialTypeKey = CourseMaterialType;
 
 export const MATERIAL_TYPE_LABELS: Record<MaterialTypeKey, string> = {
   document: "Document",

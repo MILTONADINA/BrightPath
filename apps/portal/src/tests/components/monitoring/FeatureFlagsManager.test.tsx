@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // surfaces the R16-09 operator-precedence regression: the empty-state must
 // render when `flags` is `undefined`, not only when it is an explicit `[]`.
 const flagsState = vi.hoisted(() => ({
-  current: { flags: undefined as unknown, isLoading: true, toggleFlag: vi.fn(), createFlag: vi.fn() },
+  current: { flags: undefined as unknown, isLoading: true, error: null as Error | null, refetch: vi.fn(), toggleFlag: vi.fn(), createFlag: vi.fn() },
 }));
 
 vi.mock('react-router-dom', async () => {
@@ -23,6 +23,12 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 vi.mock('@/hooks/useTenantFeatureFlags', () => ({
   useTenantFeatureFlags: () => flagsState.current,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ error, retry }: { error: Error; retry: () => void }) => (
+    <button onClick={retry}>{error.message}</button>
+  ),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -46,7 +52,7 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('FeatureFlagsManager', () => {
   beforeEach(() => {
-    flagsState.current = { flags: undefined, isLoading: true, toggleFlag: vi.fn(), createFlag: vi.fn() };
+    flagsState.current = { flags: undefined, isLoading: true, error: null, refetch: vi.fn(), toggleFlag: vi.fn(), createFlag: vi.fn() };
   });
 
   it('renders FeatureFlagsManager without crashing', () => {
@@ -61,13 +67,13 @@ describe('FeatureFlagsManager', () => {
   // error), the buggy form short-circuits to the boolean `true` and React
   // renders nothing, suppressing the empty-state on the live /monitoring page.
   it('renders the empty-state when flags is undefined (not loading)', () => {
-    flagsState.current = { flags: undefined, isLoading: false, toggleFlag: vi.fn(), createFlag: vi.fn() };
+    flagsState.current = { flags: undefined, isLoading: false, error: null, refetch: vi.fn(), toggleFlag: vi.fn(), createFlag: vi.fn() };
     wrap(<FeatureFlagsManager />);
     expect(screen.getByText('No feature flags configured')).toBeTruthy();
   });
 
   it('renders the empty-state when flags is an empty array', () => {
-    flagsState.current = { flags: [], isLoading: false, toggleFlag: vi.fn(), createFlag: vi.fn() };
+    flagsState.current = { flags: [], isLoading: false, error: null, refetch: vi.fn(), toggleFlag: vi.fn(), createFlag: vi.fn() };
     wrap(<FeatureFlagsManager />);
     expect(screen.getByText('No feature flags configured')).toBeTruthy();
   });
@@ -76,10 +82,22 @@ describe('FeatureFlagsManager', () => {
     flagsState.current = {
       flags: [{ id: 'f1', feature_key: 'beta', is_enabled: true, rollout_percentage: 50 }],
       isLoading: false,
+      error: null,
+      refetch: vi.fn(),
       toggleFlag: vi.fn(),
       createFlag: vi.fn(),
     };
     wrap(<FeatureFlagsManager />);
     expect(screen.queryByText('No feature flags configured')).toBeNull();
+  });
+
+  it('renders a retryable failure instead of the configured-empty state', () => {
+    const refetch = vi.fn();
+    flagsState.current = { flags: undefined, isLoading: false, error: new Error('flags unavailable'), refetch, toggleFlag: vi.fn(), createFlag: vi.fn() };
+    wrap(<FeatureFlagsManager />);
+    expect(screen.getByText('flags unavailable')).toBeTruthy();
+    expect(screen.queryByText('No feature flags configured')).toBeNull();
+    screen.getByText('flags unavailable').click();
+    expect(refetch).toHaveBeenCalled();
   });
 });

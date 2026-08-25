@@ -58,6 +58,10 @@ describe('PortalCompatService', () => {
     });
 
     const arg = mockPrisma.daily_activity_reports.upsert.mock.calls[0][0];
+    expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+      where: { user_id: 'u-1', tenant_id: 't-1' },
+      select: { id: true },
+    });
     expect(arg.create.tenant_id).toBe('t-1');
     expect(arg.create.student_id).toBe('s-1');
     expect(arg.create.created_by).toBe('staff-1');

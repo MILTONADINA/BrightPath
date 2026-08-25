@@ -39,7 +39,13 @@ extension SyncQueueScopedOps on SyncQueueManager {
     return _mutate((q) {
       SyncQueueStateMutations.recoverStaleClaims(q, now);
       SyncRateLimitMutations.rebaseClockRollback(q, now);
-      return q.where((op) => op.status == SyncStatus.pending).toList();
+      return q
+          .where(
+            (op) =>
+                op.status == SyncStatus.pending ||
+                op.status == SyncStatus.indeterminate,
+          )
+          .toList();
     });
   }
 
@@ -48,6 +54,23 @@ extension SyncQueueScopedOps on SyncQueueManager {
 
   Future<void> markCompleted(String id) =>
       _mutate((q) => SyncQueueStateMutations.markCompleted(q, id));
+
+  /// The canonical effect exists, but this durable payload remains the local
+  /// read-model handoff until an authoritative fetch observes the same identity.
+  Future<void> markCommitted(String id) =>
+      _mutate((q) => SyncQueueStateMutations.markCommitted(q, id));
+
+  Future<void> beginIndeterminateReconciliation(
+    String id,
+    String replacementId,
+  ) =>
+      _mutate(
+        (q) => SyncQueueStateMutations.beginIndeterminateReconciliation(
+          q,
+          id,
+          replacementId,
+        ),
+      );
 
   /// Preserve retry budget and pause only operations that can hit the backend
   /// throttler [bucket] that returned 429.
@@ -88,7 +111,15 @@ extension SyncQueueScopedOps on SyncQueueManager {
   /// F-007 recovery: resurrect failed ops to pending (clean counter) for the
   /// banner's "Tap to retry". Returns the count.
   Future<int> requeueFailed({String? userId, String? tenantId}) => _mutate(
-        (q) => SyncQueueStateMutations.requeueFailed(
+        (q) => SyncFailedQueueMutations.requeue(
+          q,
+          userId: userId,
+          tenantId: tenantId,
+        ),
+      );
+
+  Future<int> discardFailed({String? userId, String? tenantId}) => _mutate(
+        (q) => SyncFailedQueueMutations.discard(
           q,
           userId: userId,
           tenantId: tenantId,

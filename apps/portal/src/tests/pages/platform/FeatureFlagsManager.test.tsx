@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,10 +13,18 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const flagMocks = vi.hoisted(() => ({ getAll: vi.fn(), toggle: vi.fn() }));
+
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 vi.mock('@/lib/featureFlags', () => ({
-  featureFlags: vi.fn()
+  featureFlags: flagMocks
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, message, retry }: any) => (
+    <div><h2>{title}</h2><p>{message}</p><button onClick={retry}>Retry</button></div>
+  ),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -41,14 +49,30 @@ vi.mock('@/components/ui/badge', () => ({
 
 import FeatureFlagsManager from '@/pages/platform/FeatureFlagsManager';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) => {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+};
 
 describe('FeatureFlagsManager', () => {
-  it('renders without crashing', () => {
-    const { container } = wrap(<FeatureFlagsManager />);
-    expect(container).toBeTruthy();
+  beforeEach(() => vi.clearAllMocks());
+
+  it('renders a genuine successful empty inventory', async () => {
+    flagMocks.getAll.mockResolvedValue([]);
+    wrap(<FeatureFlagsManager />);
+    expect(await screen.findByText('No feature flags configured.')).toBeTruthy();
+    expect(screen.queryByText('Feature flags unavailable')).toBeNull();
+  });
+
+  it('renders the read error and retries instead of showing an empty inventory', async () => {
+    flagMocks.getAll.mockRejectedValueOnce(new Error('both endpoints failed')).mockResolvedValueOnce([]);
+    wrap(<FeatureFlagsManager />);
+
+    expect(await screen.findByText('Feature flags unavailable')).toBeTruthy();
+    expect(screen.queryByText('No feature flags configured.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    await waitFor(() => expect(flagMocks.getAll).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('No feature flags configured.')).toBeTruthy();
   });
 });

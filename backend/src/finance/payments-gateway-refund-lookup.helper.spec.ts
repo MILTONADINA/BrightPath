@@ -44,6 +44,32 @@ describe('findStripeRefundPayment', () => {
     expect(where.amount).toBeUndefined();
   });
 
+  it('resolves the opaque refund target inside the authorizing school', async () => {
+    const findFirst = jest.fn().mockResolvedValue(null);
+    const prisma = { payments: { findFirst } };
+
+    await findStripeRefundPayment(
+      prisma as never,
+      'tenant-1',
+      { transactionId: 'payment-1' },
+      { tenantWide: false, organizationIds: ['school-a'] },
+    );
+
+    expect(findFirst.mock.calls[0][0].where.AND).toEqual([
+      {
+        OR: [
+          { organization_id: { in: ['school-a'] } },
+          {
+            organization_id: null,
+            students: {
+              is: { organization_id: { in: ['school-a'] } },
+            },
+          },
+        ],
+      },
+    ]);
+  });
+
   it('rejects a corrupt cross-tenant invoice relation instead of trusting its currency', async () => {
     const findFirst = jest.fn().mockResolvedValue({
       id: 'payment-1',

@@ -29,13 +29,13 @@ const {
   mockAutoMatchPayments,
 } = vi.hoisted(() => ({
   mockFetchUnmatchedPayments: vi.fn().mockResolvedValue([
-    { id: 'p1', amount: 5000, reference: 'REF001' },
+    { id: 'p1', amount: '5000.00', reference: 'REF001' },
   ]),
   mockFetchUnpaidInvoices: vi.fn().mockResolvedValue([
-    { id: 'inv1', amount: 5000, student_id: 's1' },
+    { id: 'inv1', amount: '5000.00', student_id: 's1' },
   ]),
   mockFetchStudentInvoices: vi.fn().mockResolvedValue([
-    { id: 'inv2', amount: 3000 },
+    { id: 'inv2', amount: '3000.00' },
   ]),
   mockMatchPaymentToInvoice: vi.fn().mockResolvedValue({ matched: true }),
   mockAutoMatchPayments: vi.fn().mockResolvedValue(3),
@@ -73,12 +73,12 @@ describe('useReconciliation hooks', () => {
     } as never);
     // Restore mocks after clearAllMocks
     mockFetchUnmatchedPayments.mockResolvedValue([
-      { id: 'p1', amount: 5000, reference: 'REF001' },
+      { id: 'p1', amount: '5000.00', reference: 'REF001' },
     ]);
     mockFetchUnpaidInvoices.mockResolvedValue([
-      { id: 'inv1', amount: 5000, student_id: 's1' },
+      { id: 'inv1', amount: '5000.00', student_id: 's1' },
     ]);
-    mockFetchStudentInvoices.mockResolvedValue([{ id: 'inv2', amount: 3000 }]);
+    mockFetchStudentInvoices.mockResolvedValue([{ id: 'inv2', amount: '3000.00' }]);
     mockMatchPaymentToInvoice.mockResolvedValue({ matched: true });
     mockAutoMatchPayments.mockResolvedValue(3);
   });
@@ -178,20 +178,16 @@ describe('useReconciliation hooks', () => {
         result.current.mutate({
           paymentId: 'p1',
           invoiceId: 'inv1',
-          paymentAmount: 5000,
-          invoiceTotalAmount: 5000,
-          invoiceAmountPaid: 0,
+          paymentAmount: '5000.00',
+          invoiceTotalAmount: '5000.00',
+          invoiceAmountPaid: '0.00',
         });
       });
 
       await act(async () => {});
       expect(mockMatchPaymentToInvoice).toHaveBeenCalledWith(
-        'tenant-abc',
         'p1',
         'inv1',
-        5000,
-        5000,
-        0
       );
     });
 
@@ -204,9 +200,9 @@ describe('useReconciliation hooks', () => {
         result.current.mutate({
           paymentId: 'p1',
           invoiceId: 'inv1',
-          paymentAmount: 5000,
-          invoiceTotalAmount: 5000,
-          invoiceAmountPaid: 0,
+          paymentAmount: '5000.00',
+          invoiceTotalAmount: '5000.00',
+          invoiceAmountPaid: '0.00',
         });
       });
 
@@ -227,9 +223,9 @@ describe('useReconciliation hooks', () => {
         result.current.mutate({
           paymentId: 'p1',
           invoiceId: 'inv1',
-          paymentAmount: 5000,
-          invoiceTotalAmount: 5000,
-          invoiceAmountPaid: 0,
+          paymentAmount: '5000.00',
+          invoiceTotalAmount: '5000.00',
+          invoiceAmountPaid: '0.00',
         });
       });
 

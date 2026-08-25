@@ -53,6 +53,10 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],
+      // Instrument the complete production surface, including files no test
+      // imports. Without include, Vitest/V8 silently omits untouched files and
+      // coverage can improve merely because the denominator shrank.
+      include: ['src/**/*.{ts,tsx}'],
       exclude: [
         'node_modules/',
         'src/tests/',

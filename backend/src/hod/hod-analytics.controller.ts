@@ -14,9 +14,8 @@ import {
 } from '@nestjs/swagger';
 import { HodAnalyticsService } from './hod-analytics.service';
 import { HodDepartmentStaffService } from './hod-department-staff.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
 const READ_ROLES = [UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.HOD] as const;
@@ -38,9 +37,14 @@ export class HodAnalyticsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   coursesDetailed(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.analytics.coursesDetailed(req.user.sub, id, req.userRoles);
+    return this.analytics.coursesDetailed(
+      req.user.sub,
+      id,
+      req.userRoles,
+      req.authorizedRoleRows ?? [],
+    );
   }
 
   @Get('department/:id/courses/list')
@@ -49,9 +53,14 @@ export class HodAnalyticsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   coursesList(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.analytics.coursesList(req.user.sub, id, req.userRoles);
+    return this.analytics.coursesList(
+      req.user.sub,
+      id,
+      req.userRoles,
+      req.authorizedRoleRows ?? [],
+    );
   }
 
   @Get('department/:id/analytics/coverage')
@@ -60,9 +69,14 @@ export class HodAnalyticsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   coverage(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.analytics.coverage(req.user.sub, id, req.userRoles);
+    return this.analytics.coverage(
+      req.user.sub,
+      id,
+      req.userRoles,
+      req.authorizedRoleRows ?? [],
+    );
   }
 
   @Get('department/:id/staff/assignments')
@@ -73,9 +87,14 @@ export class HodAnalyticsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   staffAssignments(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.staff.assignments(req.user.sub, id, req.userRoles);
+    return this.staff.assignments(
+      req.user.sub,
+      id,
+      req.userRoles,
+      req.authorizedRoleRows ?? [],
+    );
   }
 
   @Get('department/:id/staff/delegation-options')
@@ -84,9 +103,14 @@ export class HodAnalyticsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   delegationOptions(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.staff.delegationOptions(req.user.sub, id, req.userRoles);
+    return this.staff.delegationOptions(
+      req.user.sub,
+      id,
+      req.userRoles,
+      req.authorizedRoleRows ?? [],
+    );
   }
 
   @Get('department/:id/staff/members')
@@ -95,8 +119,13 @@ export class HodAnalyticsController {
   @ApiParam({ name: 'id', format: 'uuid' })
   staffMembers(
     @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.staff.members(req.user.sub, id, req.userRoles);
+    return this.staff.members(
+      req.user.sub,
+      id,
+      req.userRoles,
+      req.authorizedRoleRows ?? [],
+    );
   }
 }

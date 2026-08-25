@@ -24,7 +24,7 @@ interface SchoolComparison {
   school_name: string;
   student_count: number;
   staff_count: number;
-  total_revenue: number | null;
+  total_revenue: string | null;
   currency?: string | null;
   collection_rate: number | null;
   attendance_rate: number | null;

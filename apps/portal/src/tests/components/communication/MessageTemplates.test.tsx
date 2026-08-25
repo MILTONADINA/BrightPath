@@ -108,4 +108,10 @@ describe('MessageTemplates', () => {
     await waitFor(() => expect(fetchMessageTemplates).toHaveBeenCalled());
     expect(screen.queryByText('Grade Release')).toBeNull();
   });
+
+  it('renders a retryable failure instead of an empty template collection', async () => {
+    fetchMessageTemplates.mockRejectedValue(new Error('template read failed'));
+    wrap(<MessageTemplates />);
+    expect(await screen.findByText('Message templates unavailable')).toBeInTheDocument();
+  });
 });

@@ -14,9 +14,10 @@ import { PrincipalHodService } from './principal-hod.service';
 import { PrincipalAssignHodDto } from './dto/assign-hod.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
-type AuthedReq = Request & { user?: { sub?: string; tenant_id?: string } };
+type AuthedReq = Request & RoleScopedRequest;
 
 /**
  * HOD assignment write endpoint for the principal "HOD Audit & Migration" tool.
@@ -55,6 +56,7 @@ export class PrincipalHodController {
       dto.department_id,
       dto.hod_id,
       req.user?.sub ?? '',
+      req.organizationScope,
       dto.reason,
     );
   }

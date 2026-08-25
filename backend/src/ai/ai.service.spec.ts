@@ -48,6 +48,14 @@ describe('AiService', () => {
     // guarded UPDATE (rows affected = the verdict) before the provider call,
     // and recordInvocation only tallies the feature afterwards.
     $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest
+      .fn()
+      .mockResolvedValue([
+        { entitled: true, limit_value: null, reserved: true },
+      ]),
+    $transaction: jest.fn((operation: (tx: unknown) => unknown) =>
+      operation(mockPrisma),
+    ),
     // Legacy counter home — the insert violated a live FK on every call, so the
     // cap never fired. Kept mocked so a regression back to it is visible.
     resource_usage_logs: {
@@ -66,6 +74,9 @@ describe('AiService', () => {
     // path proceeds. jest.clearAllMocks() clears calls, not implementations,
     // so this must be re-stated for every test that overrides it.
     mockPrisma.$executeRaw.mockResolvedValue(1);
+    mockPrisma.$queryRaw.mockResolvedValue([
+      { entitled: true, limit_value: null, reserved: true },
+    ]);
     mockPrisma.resource_usage_logs.count.mockResolvedValue(0);
     mockPrisma.resource_usage_logs.create.mockResolvedValue({ id: 'u1' });
   });
@@ -306,6 +317,42 @@ describe('AiService', () => {
       });
       await service.translate(tenantId, 'Hello', 'en', 'sw');
       expect(mockCreate).toHaveBeenCalled();
+    });
+
+    it('denies an active plan with no authoritative AI grant before provider spend', async () => {
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue(null);
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { entitled: false, limit_value: null, reserved: false },
+      ]);
+
+      await expect(
+        service.suggestMessage(tenantId, 'event', 'parent', 'announcement'),
+      ).rejects.toMatchObject({
+        response: { code: 'AI_PLAN_NOT_ENTITLED' },
+      });
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
+    });
+
+    it('denies an exhausted canonical plan quota before provider spend', async () => {
+      mockPrisma.tenant_settings.findFirst.mockResolvedValue(null);
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { entitled: true, limit_value: 25, reserved: false },
+      ]);
+
+      await expect(
+        service.generateHomework(tenantId, {
+          subject: 'Math',
+          topic: 'Algebra',
+          gradeLevel: 'Grade 8',
+          difficulty: 'medium',
+        }),
+      ).rejects.toMatchObject({
+        status: HttpStatus.TOO_MANY_REQUESTS,
+        response: { code: 'AI_PLAN_QUOTA_REACHED' },
+      });
+      expect(mockCreate).not.toHaveBeenCalled();
+      expect(mockPrisma.$executeRaw).not.toHaveBeenCalled();
     });
 
     // CONTRACT CHANGE (was: "skips the toggle check when tenantId is empty").

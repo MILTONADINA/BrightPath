@@ -122,9 +122,13 @@ describe('GdprErasureService', () => {
       service.requestDataErasure('outsider-user', null, tenantId),
     ).rejects.toThrow('User not found in this tenant');
 
-    // Nothing may be written before membership is established.
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+    // The membership check runs inside the same transaction as the writes so
+    // authority cannot change between validation and erasure. Entering the
+    // transaction is not itself a write; no mutation or completion audit may
+    // occur when the subject is outside the tenant.
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
+    expect(prisma.security_audit_events.create).not.toHaveBeenCalled();
   });
 
   it('anonymizes the students row itself (child + guardian PII) inside the erasure transaction', async () => {

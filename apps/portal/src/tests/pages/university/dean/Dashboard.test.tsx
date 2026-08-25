@@ -38,7 +38,15 @@ const deanState = vi.hoisted(() => ({
 vi.mock('@/hooks/useUniversity', () => ({
   useDeanStats: () => ({ data: deanState.stats, isLoading: false, error: deanState.statsError, refetch: deanState.refetchStats }),
   useDeanDepartments: () => ({ data: deanState.departments, error: deanState.departmentsError, refetch: deanState.refetchDepartments }),
-  useDeanCourseSections: () => ({ data: [], error: deanState.sectionsError, refetch: deanState.refetchSections }),
+  useDeanCourseSections: () => ({
+    data: {
+      items: [],
+      total: 0,
+      period: { academicYearId: 'ay-1', academicYearName: '2026/27', semesterName: 'Semester 2', semesterNumber: 2 },
+    },
+    error: deanState.sectionsError,
+    refetch: deanState.refetchSections,
+  }),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -116,6 +124,13 @@ describe('DeanDashboard', () => {
   it('renders tabs', () => {
     const { getByTestId } = wrap(<DeanDashboard />);
     expect(getByTestId('tabs')).toBeTruthy();
+  });
+
+  it('does not fabricate an empty approval queue without an authoritative source', () => {
+    const { getAllByText, queryByText } = wrap(<DeanDashboard />);
+    expect(getAllByText(/approval queue unavailable/i).length).toBeGreaterThan(0);
+    expect(queryByText(/all caught up/i)).toBeNull();
+    expect(queryByText(/no pending approvals/i)).toBeNull();
   });
 
   it('offers a real department-directory action for each overview row', () => {

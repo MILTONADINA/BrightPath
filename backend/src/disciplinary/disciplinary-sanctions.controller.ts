@@ -29,6 +29,7 @@ import {
 } from './disciplinary-access';
 import {
   CreateSanctionDto,
+  DisciplinarySanctionsQueryDto,
   UpdateSanctionDto,
   CompleteSanctionDto,
 } from './dto/disciplinary.dto';
@@ -64,19 +65,17 @@ export class DisciplinarySanctionsController {
   @ApiResponse({ status: 200, description: 'List of sanctions' })
   findSanctions(
     @Req() req: Request,
-    @Query('studentId') studentId?: string,
-    @Query('incidentId') incidentId?: string,
-    @Query('type') type?: string,
-    @Query('status') status?: string,
-    @Query('active') active?: string,
+    @Query() query: DisciplinarySanctionsQueryDto = {},
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.disciplinaryService.findSanctions(tenantId, {
-      studentId,
-      incidentId,
-      type,
-      status,
-      active: active === 'true',
+      studentId: query.studentId,
+      incidentId: query.incidentId,
+      type: query.type,
+      status: query.status,
+      active: query.active ?? false,
+      ...(query.page !== undefined ? { page: query.page } : {}),
+      ...(query.limit !== undefined ? { limit: query.limit } : {}),
     });
   }
 

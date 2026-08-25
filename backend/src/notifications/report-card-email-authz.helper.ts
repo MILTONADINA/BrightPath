@@ -59,6 +59,15 @@ export async function assertReportCardStudentAccess(
     throw new ForbiddenException('You cannot send student report cards');
   }
 
+  const staff = await prisma.staff.findFirst({
+    where: {
+      tenant_id: tenantId,
+      deleted_at: null,
+      OR: [{ user_id: userId }, { profile_id: userId }],
+    },
+    select: { id: true },
+  });
+
   const enrollments = await prisma.student_enrollments.findMany({
     // INV-TRUTH-004: teacher authorization must inspect every active enrolment;
     // a cap before the homeroom check/section Set could hide the assigned
@@ -77,8 +86,9 @@ export async function assertReportCardStudentAccess(
     // history is authoritative for the teacher-assignment decision.
   });
   if (
+    staff &&
     enrollments.some(
-      (enrollment) => enrollment.class_sections.class_teacher_id === userId,
+      (enrollment) => enrollment.class_sections.class_teacher_id === staff.id,
     )
   ) {
     return;
@@ -90,10 +100,6 @@ export async function assertReportCardStudentAccess(
     throw new ForbiddenException('You can only send reports for your students');
   }
 
-  const staff = await prisma.staff.findFirst({
-    where: { user_id: userId, tenant_id: tenantId, deleted_at: null },
-    select: { id: true },
-  });
   const timetableAssignment = staff
     ? await prisma.timetable_entries.findFirst({
         where: {

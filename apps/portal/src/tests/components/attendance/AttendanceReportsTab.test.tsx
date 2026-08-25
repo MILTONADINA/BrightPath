@@ -103,6 +103,15 @@ describe('AttendanceReportsTab', () => {
     const rows = exportToExcelMock.mock.calls[0][0];
     expect(rows[0]['Total Records']).toBe(100);
     expect(rows[0]['Attendance Rate (%)']).toBe(80);
+    expect(rows[0]).not.toHaveProperty('Start Date');
+    expect(rows[0]).not.toHaveProperty('End Date');
     await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
+  });
+
+  it('does not advertise date controls that cannot scope the statistics query', () => {
+    classStatsData = null;
+    wrap(<AttendanceReportsTab />);
+    expect(screen.queryByText('Start Date')).toBeNull();
+    expect(screen.queryByText('End Date')).toBeNull();
   });
 });

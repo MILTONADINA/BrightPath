@@ -1,4 +1,4 @@
-import { ForbiddenException, Logger } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
@@ -19,23 +19,21 @@ import {
  * R76-b): the @Roles(HOD) gate is tenant-wide, so a Science HOD could act on
  * History academic data (verify/release, AND — the R76 finding — directly edit
  * grades/assessments, mark attendance) via a direct API call. The portal's
- * isHODOfDepartment check is client-side only. There is NO schema path
- * subject -> department, so department authority is derived from what EXISTS:
+ * isHODOfDepartment check is client-side only. The canonical target relation is
+ * the tenant-scoped subjects.department_id foreign key:
  *
  *   caller's headships  = active hod_assignments (tenant-local-day range)
  *                         ∪ departments.head_of_department_id == caller staff.id
  *                         ∪ trade_departments.hod_id == caller user id (TVET)
- *   subject's depts      = subject_id -> staff_subject_assignments
- *                          -> staff (not deleted) -> staff_departments (left_at NULL)
+ *   subject's dept       = subjects.department_id
  *
  * Policy (enforce what is derivable, audit what is not):
  *  - tenant-wide privileged roles (admin/principal/owner/...) bypass;
  *  - an HOD with NO active headship anywhere is refused (a JWT role with no
  *    backing assignment is the role-cache-poisoning shape);
- *  - subject maps to >=1 department and NONE is the caller's -> refused;
- *  - subject missing/unmapped -> ALLOWED, but the caller's audit hook fires so
- *    cross-department action on unmapped subjects is visible. Failing closed
- *    would brick schools that never populate staff_subject_assignments.
+ *  - the subject's canonical department is outside the caller's -> refused;
+ *  - subject missing/unmapped -> refused because an unknown relationship is
+ *    not authority to mutate or transition academic records.
  */
 
 const HOD_DEPT_ROLES = ['hod', 'hod_tvet'];
@@ -151,41 +149,17 @@ async function resolveHeadshipDeptIds(
   return ids;
 }
 
-/** Departments a subject belongs to, via its assigned (non-deleted) teachers. */
+/** Resolve the subject's canonical, tenant-scoped department relationship. */
 async function resolveSubjectDeptIds(
   prisma: PrismaService,
   tenantId: string,
   subjectId: string,
 ): Promise<string[]> {
-  const teacherRows = await completeIdScan((cursorArgs, take) =>
-    prisma.staff_subject_assignments.findMany({
-      ...cursorArgs,
-      where: {
-        tenant_id: tenantId,
-        subject_id: subjectId,
-        staff: { deleted_at: null },
-      },
-      select: { id: true, staff_id: true, created_at: true },
-      orderBy: { id: 'asc' },
-      take,
-    }),
-  );
-  const staffIds = [...new Set(teacherRows.map((t) => t.staff_id))];
-  if (staffIds.length === 0) return [];
-  const deptRows = await completeIdScan((cursorArgs, take) =>
-    prisma.staff_departments.findMany({
-      ...cursorArgs,
-      where: {
-        tenant_id: tenantId,
-        staff_id: { in: staffIds },
-        left_at: null,
-      },
-      select: { id: true, department_id: true, created_at: true },
-      orderBy: { id: 'asc' },
-      take,
-    }),
-  );
-  return [...new Set(deptRows.map((d) => d.department_id))];
+  const subject = await prisma.subjects.findFirst({
+    where: { id: subjectId, tenant_id: tenantId },
+    select: { department_id: true },
+  });
+  return subject?.department_id ? [subject.department_id] : [];
 }
 
 /**
@@ -199,10 +173,6 @@ export async function assertHodOwnsSubject(
     tenantId: string;
     subjectId: string | null;
     roles?: string[];
-    onUnmappedAllow?: (info: {
-      subjectId: string | null;
-      headshipDeptIds: string[];
-    }) => Promise<void>;
   },
 ): Promise<void> {
   const { userId, tenantId, subjectId, roles } = params;
@@ -220,11 +190,9 @@ export async function assertHodOwnsSubject(
     : [];
 
   if (mappedDeptIds.length === 0) {
-    await params.onUnmappedAllow?.({
-      subjectId,
-      headshipDeptIds: [...headshipIds],
-    });
-    return;
+    throw new ForbiddenException(
+      'This action requires a mapped subject department',
+    );
   }
   if (!mappedDeptIds.some((d) => headshipIds.has(d))) {
     throw new ForbiddenException(
@@ -245,11 +213,6 @@ export async function assertHodDepartmentAuthority(
     tenantId: string;
     assessmentId: string;
     roles?: string[];
-    onUnmappedAllow?: (info: {
-      assessmentId: string;
-      subjectId: string | null;
-      headshipDeptIds: string[];
-    }) => Promise<void>;
   },
 ): Promise<void> {
   const { userId, tenantId, assessmentId, roles } = params;
@@ -263,48 +226,13 @@ export async function assertHodDepartmentAuthority(
     tenantId,
     subjectId: assessment?.subject_id ?? null,
     roles,
-    onUnmappedAllow: params.onUnmappedAllow
-      ? (info) => params.onUnmappedAllow!({ assessmentId, ...info })
-      : undefined,
   });
 }
 
-/**
- * Swallow-and-log audit writer for the unmapped-allow surface (record throws).
- * `actionNoun` is the stable singular resource in the action string (e.g.
- * `assessment`), decoupled from `resourceType` (the table name).
- */
-function auditUnmappedAllow(
-  audit: Pick<AuditService, 'record'>,
-  tenantId: string,
-  userId: string,
-  resourceType: string,
-  resourceId: string,
-  actionNoun: string,
-  action: string,
-) {
-  return async (info: Record<string, unknown>) => {
-    try {
-      await audit.record({
-        tenantId,
-        userId,
-        action: `${actionNoun}.${action}.unmapped_department_allow`,
-        resourceType,
-        resourceId,
-        changes: info,
-      });
-    } catch (e) {
-      new Logger('HodDepartmentGuard').error(
-        `unmapped-allow audit write failed: ${(e as Error)?.message ?? e}`,
-      );
-    }
-  };
-}
-
-/** Assessment status transition with the unmapped-allow recorded to audit_logs. */
+/** Assessment status transition bound to the canonical subject department. */
 export async function assertHodAuthorityAudited(
   prisma: PrismaService,
-  audit: Pick<AuditService, 'record'>,
+  _audit: Pick<AuditService, 'record'>,
   params: {
     userId: string;
     tenantId: string;
@@ -313,32 +241,23 @@ export async function assertHodAuthorityAudited(
     action: string;
   },
 ): Promise<void> {
-  const { userId, tenantId, assessmentId, roles, action } = params;
+  const { userId, tenantId, assessmentId, roles } = params;
   return assertHodDepartmentAuthority(prisma, {
     userId,
     tenantId,
     assessmentId,
     roles,
-    onUnmappedAllow: auditUnmappedAllow(
-      audit,
-      tenantId,
-      userId,
-      'assessments',
-      assessmentId,
-      'assessment',
-      action,
-    ),
   });
 }
 
 /**
- * Subject-based binding with the unmapped-allow recorded to audit_logs — for
- * grade/assessment mutations that only have a subject id (not an assessment id).
- * `actionNoun` defaults to the singular of resourceType when omitted.
+ * Subject-based binding for grade/assessment mutations that only have a subject
+ * id (not an assessment id). The legacy audit metadata remains in the call
+ * contract while callers migrate, but an unmapped relationship is now denied.
  */
 export async function assertHodSubjectAuthorityAudited(
   prisma: PrismaService,
-  audit: Pick<AuditService, 'record'>,
+  _audit: Pick<AuditService, 'record'>,
   params: {
     userId: string;
     tenantId: string;
@@ -350,29 +269,11 @@ export async function assertHodSubjectAuthorityAudited(
     actionNoun: string;
   },
 ): Promise<void> {
-  const {
-    userId,
-    tenantId,
-    subjectId,
-    roles,
-    action,
-    resourceType,
-    resourceId,
-    actionNoun,
-  } = params;
+  const { userId, tenantId, subjectId, roles } = params;
   return assertHodOwnsSubject(prisma, {
     userId,
     tenantId,
     subjectId,
     roles,
-    onUnmappedAllow: auditUnmappedAllow(
-      audit,
-      tenantId,
-      userId,
-      resourceType,
-      resourceId,
-      actionNoun,
-      action,
-    ),
   });
 }

@@ -5,6 +5,10 @@ import { sameCurrencyWhere } from '../finance/reconciliation-currency';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadAllOwnerSchools } from './owner-complete-read.helper';
 import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
+import {
+  ownerOrganizationWhere,
+  resolveOwnerAnalyticsScope,
+} from './owner-analytics-organization-scope.helper';
 
 @Injectable()
 export class OwnerAnalyticsService {
@@ -97,18 +101,31 @@ export class OwnerAnalyticsService {
   async getSchoolComparison(
     tenantId: string,
     _dateRange?: { start: string; end: string },
+    actorUserId?: string,
   ) {
-    const schools = await loadAllOwnerSchools(this.prisma, tenantId);
+    const scope = await resolveOwnerAnalyticsScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+    );
+    const organizationWhere = ownerOrganizationWhere(scope);
+    const schools = await loadAllOwnerSchools(
+      this.prisma,
+      tenantId,
+      undefined,
+      undefined,
+      scope.tenantWide ? undefined : scope.organizationIds,
+    );
 
     const [studentCounts, staffCounts] = await Promise.all([
       this.prisma.students.groupBy({
         by: ['organization_id'],
-        where: { tenant_id: tenantId, deleted_at: null },
+        where: { tenant_id: tenantId, deleted_at: null, ...organizationWhere },
         _count: { id: true },
       }),
       this.prisma.staff.groupBy({
         by: ['organization_id'],
-        where: { tenant_id: tenantId, deleted_at: null },
+        where: { tenant_id: tenantId, deleted_at: null, ...organizationWhere },
         _count: { id: true },
       }),
     ]);

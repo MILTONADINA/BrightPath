@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ForbiddenException,
+  ConflictException,
   NotFoundException,
   NotImplementedException,
 } from '@nestjs/common';
@@ -16,6 +17,7 @@ const row = {
   account_number: '123',
   bank_name: 'KCB',
   branch_code: '01',
+  currency: 'KES',
   is_primary: true,
   created_at: null,
 };
@@ -29,7 +31,9 @@ describe('FinanceBankAccountsService', () => {
       findFirst: jest.Mock;
       create: jest.Mock;
       updateMany: jest.Mock;
+      count: jest.Mock;
     };
+    $executeRaw: jest.Mock;
     $transaction: jest.Mock;
   };
 
@@ -41,7 +45,9 @@ describe('FinanceBankAccountsService', () => {
         findFirst: jest.fn().mockResolvedValue(row),
         create: jest.fn().mockResolvedValue(row),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        count: jest.fn().mockResolvedValue(1),
       },
+      $executeRaw: jest.fn().mockResolvedValue(1),
       // Interactive transaction: hand the callback the same mocked client so the
       // create/update bodies run for real (an inert $transaction mock would make
       // every assertion below vacuous).
@@ -64,6 +70,7 @@ describe('FinanceBankAccountsService', () => {
       id: 'b-1',
       bank_code: '01',
       is_primary: true,
+      currency: 'KES',
       balance: null,
       balance_available: false,
       balance_source: 'unavailable',
@@ -202,6 +209,13 @@ describe('FinanceBankAccountsService', () => {
       id: { not: 'b-1' },
       is_primary: true,
     });
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.$executeRaw.mock.calls[0][0].strings.join(' ')).toContain(
+      'pg_advisory_xact_lock',
+    );
+    expect(prisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      prisma.bank_accounts.updateMany.mock.invocationCallOrder[0],
+    );
   });
 
   it('update leaves other accounts alone when is_primary is not claimed', async () => {
@@ -243,9 +257,12 @@ describe('FinanceBankAccountsService', () => {
     expect(demote).toBeDefined();
     expect(demote[0].where).toEqual({
       tenant_id: T,
-      id: { not: 'b-1' },
       is_primary: true,
     });
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(
+      prisma.bank_accounts.updateMany.mock.invocationCallOrder[0],
+    ).toBeLessThan(prisma.bank_accounts.create.mock.invocationCallOrder[0]);
   });
 
   it('create does not touch other accounts when the new account is not primary', async () => {
@@ -255,6 +272,41 @@ describe('FinanceBankAccountsService', () => {
       bank_name: 'KCB',
       is_primary: false,
     } as any);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
     expect(prisma.bank_accounts.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects a 501st account under the serialized tenant catalogue lock', async () => {
+    prisma.bank_accounts.count.mockResolvedValueOnce(500);
+    await expect(
+      service.create(U, {
+        account_name: 'Overflow',
+        account_number: '501',
+        bank_name: 'KCB',
+      }),
+    ).rejects.toThrow(ConflictException);
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.bank_accounts.create).not.toHaveBeenCalled();
+  });
+
+  it('fails explicitly instead of presenting a capped legacy inventory as complete', async () => {
+    prisma.bank_accounts.findMany.mockResolvedValueOnce(
+      Array.from({ length: 501 }, (_, index) => ({
+        ...row,
+        id: `bank-${index}`,
+      })),
+    );
+    await expect(service.list(U)).rejects.toThrow(ConflictException);
+    expect(prisma.bank_accounts.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 501 }),
+    );
+  });
+
+  it('round-trips the stored bank-account denomination', async () => {
+    prisma.bank_accounts.findMany.mockResolvedValueOnce([
+      { ...row, currency: 'NGN' },
+    ]);
+    const result = await service.list(U);
+    expect(result[0].currency).toBe('NGN');
   });
 });

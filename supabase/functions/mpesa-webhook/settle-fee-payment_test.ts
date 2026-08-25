@@ -38,10 +38,7 @@ import {
   settleFeePayment,
 } from "./index.ts";
 
-type RpcCall = {
-  fn: string;
-  args: Record<string, unknown>;
-};
+type SettlementCall = Record<string, unknown>;
 
 type UpdateCall = {
   table: string;
@@ -64,8 +61,12 @@ function fakeClient(
     error: null,
   },
   latestStatus: string | null = "completed",
-): { client: FeeSettlementClient; rpcCalls: RpcCall[]; updates: UpdateCall[] } {
-  const rpcCalls: RpcCall[] = [];
+): {
+  client: FeeSettlementClient;
+  rpcCalls: SettlementCall[];
+  updates: UpdateCall[];
+} {
+  const rpcCalls: SettlementCall[] = [];
   const updates: UpdateCall[] = [];
 
   const client: FeeSettlementClient = {
@@ -112,8 +113,8 @@ function fakeClient(
       };
     },
     // deno-lint-ignore require-await
-    async rpc(fn, args) {
-      rpcCalls.push({ fn, args });
+    async settleMobileMoney(args) {
+      rpcCalls.push(args);
       return settlementResult;
     },
   };
@@ -132,7 +133,7 @@ function pending(
     status: "pending",
     tenant_id: TENANT,
     invoice_id: INVOICE,
-    amount: 150.5,
+    amount: "150.50",
     ...overrides,
   };
 }
@@ -160,13 +161,13 @@ Deno.test("R8-14: winning claim settles through the tenant-scoped transaction", 
   assertEquals(updates[0].values.status, undefined);
   assertEquals(updates[0].values.receipt_number, "QGR7ABCXYZ");
   // The database reads the canonical stored amount; no callback/client amount
-  // crosses the RPC boundary.
+  // crosses the canonical settlement boundary.
   assertEquals(rpcCalls.length, 1);
-  assertEquals(rpcCalls[0].fn, "settle_mobile_money_fee_payment");
-  assertEquals(rpcCalls[0].args.p_payment_id, "pay-1");
-  assertEquals(rpcCalls[0].args.p_tenant_id, TENANT);
-  assertEquals(rpcCalls[0].args.p_amount, undefined);
-  assertEquals(rpcCalls[0].args.p_metadata, { initiated_by: "portal" });
+  assertEquals(rpcCalls[0].kind, "fee");
+  assertEquals(rpcCalls[0].payment_id, "pay-1");
+  assertEquals(rpcCalls[0].tenant_id, TENANT);
+  assertEquals(rpcCalls[0].amount, undefined);
+  assertEquals(rpcCalls[0].metadata, { initiated_by: "portal" });
 });
 
 Deno.test("late fee success uses the terminal-aware atomic settlement path", async () => {
@@ -182,9 +183,9 @@ Deno.test("late fee success uses the terminal-aware atomic settlement path", asy
 
   assertEquals(result, "claimed-and-credited");
   assertEquals(rpcCalls.length, 1);
-  assertEquals(rpcCalls[0].fn, "settle_mobile_money_fee_payment");
-  assertEquals(rpcCalls[0].args.p_payment_id, "pay-1");
-  assertEquals(rpcCalls[0].args.p_tenant_id, TENANT);
+  assertEquals(rpcCalls[0].kind, "fee");
+  assertEquals(rpcCalls[0].payment_id, "pay-1");
+  assertEquals(rpcCalls[0].tenant_id, TENANT);
 });
 
 Deno.test("R8-14: concurrent/replayed callback that wins NO claim does NOT double-credit", async () => {
@@ -201,7 +202,7 @@ Deno.test("R8-14: concurrent/replayed callback that wins NO claim does NOT doubl
   );
 
   assertEquals(result, "already-processed");
-  // The core invariant: NO credit RPC on the replay — amount_paid stays correct.
+  // The core invariant: NO settlement call on replay — amount_paid stays correct.
   assertEquals(rpcCalls.length, 0);
 });
 
@@ -240,7 +241,7 @@ Deno.test("R8-14: two callbacks for the same payment credit the invoice exactly 
 
   assertEquals(r1, "claimed-and-credited");
   assertEquals(r2, "already-processed");
-  // Net effect across both deliveries: exactly ONE credit RPC.
+  // Net effect across both deliveries: exactly ONE settlement transaction.
   assertEquals(first.rpcCalls.length + second.rpcCalls.length, 1);
 });
 
@@ -272,7 +273,7 @@ Deno.test("R8-14: an unlinked payment settles without direct invoice credit", as
 
   assertEquals(result, "claimed");
   assertEquals(rpcCalls.length, 1);
-  assertEquals(rpcCalls[0].fn, "settle_mobile_money_fee_payment");
+  assertEquals(rpcCalls[0].kind, "fee");
 });
 
 Deno.test("R8-14: a missing tenant fails closed before every write", async () => {
@@ -310,7 +311,7 @@ Deno.test("R8-14: a success without receipt remains pending", async () => {
   assertEquals(updates.length, 0);
 });
 
-Deno.test("R8-14: stored Decimal amount never crosses the RPC boundary", async () => {
+Deno.test("R8-14: stored Decimal amount never crosses the transport boundary", async () => {
   const { client, rpcCalls } = fakeClient(true);
 
   await settleFeePayment(
@@ -321,8 +322,8 @@ Deno.test("R8-14: stored Decimal amount never crosses the RPC boundary", async (
     true,
   );
 
-  assertEquals(rpcCalls[0].fn, "settle_mobile_money_fee_payment");
-  assertEquals(rpcCalls[0].args.p_amount, undefined);
+  assertEquals(rpcCalls[0].kind, "fee");
+  assertEquals(rpcCalls[0].amount, undefined);
 });
 
 Deno.test("a resolved atomic-settlement error leaves the fee pending for retry", async () => {

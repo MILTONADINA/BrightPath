@@ -6,23 +6,27 @@ import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 
 // Re-export types from API
-export type { APIKey } from "@/lib/api/sessions";
+export type { APIKey, APIKeyCreateResponse } from "@/lib/api/sessions";
 
 export function useAPIKeys() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { profile } = useAuth();
 
-  const { data: apiKeys, isLoading, error, refetch } = useQuery({
+  const { data: inventory, isLoading, error, refetch } = useQuery({
     queryKey: ["api-keys"],
-    queryFn: async () => {
-      return sessionsApi.fetchAPIKeys();
-    },
+    queryFn: sessionsApi.fetchAPIKeyInventory,
   });
+  const apiKeys = inventory?.keys;
+  const enforcement = inventory?.enforcement ?? null;
+  const issuanceAvailable = sessionsApi.canIssueAPIKeys(enforcement);
 
   const createAPIKey = useMutation({
     mutationFn: async (params: { name: string; permissions: string[]; rate_limit?: number; expires_at?: string }) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
+      if (!issuanceAvailable) {
+        throw new Error("API-key issuance is unavailable until request authentication and policy enforcement are implemented");
+      }
 
       await requirePermission(profile.id, "create", "api_keys");
 
@@ -38,7 +42,7 @@ export function useAPIKeys() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["api-keys"] });
-      toast({ title: "API Key Created", description: "Save the key securely, it won't be shown again" });
+      toast({ title: "API Key Created" });
     },
     onError: (error: Error) => {
       toast({ title: "Error creating API key", description: error.message, variant: "destructive" });
@@ -70,5 +74,17 @@ export function useAPIKeys() {
     },
   });
 
-  return { apiKeys, isLoading, error, refetch, createAPIKey: createAPIKey.mutate, revokeAPIKey: revokeAPIKey.mutate };
+  return {
+    apiKeys,
+    isLoading,
+    error,
+    refetch,
+    enforcement,
+    issuanceAvailable,
+    createAPIKey: createAPIKey.mutateAsync,
+    // Callers that rotate a key must be able to await revocation before the
+    // replacement is created. Returning `mutate` here makes `await` resolve
+    // immediately and races the two writes.
+    revokeAPIKey: revokeAPIKey.mutateAsync,
+  };
 }

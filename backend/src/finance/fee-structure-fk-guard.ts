@@ -1,5 +1,10 @@
 import { NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+
+type FeeStructureFkReader = Pick<
+  Prisma.TransactionClient,
+  'academic_years' | 'grade_levels'
+>;
 
 /**
  * R41-03: validate the client-supplied FKs on a `fee_structures` write
@@ -27,9 +32,10 @@ export interface FeeStructureFkInput {
 }
 
 export async function assertFeeStructureFksInTenant(
-  prisma: PrismaService,
+  prisma: FeeStructureFkReader,
   tenantId: string,
   fks: FeeStructureFkInput,
+  organizationId?: string | null,
 ): Promise<void> {
   const checks: Promise<void>[] = [];
   const requireRow = (found: Promise<{ id: string } | null>, message: string) =>
@@ -50,7 +56,13 @@ export async function assertFeeStructureFksInTenant(
   if (fks.grade_level_id)
     requireRow(
       prisma.grade_levels.findFirst({
-        where: { id: fks.grade_level_id, tenant_id: tenantId },
+        where: {
+          id: fks.grade_level_id,
+          tenant_id: tenantId,
+          ...(organizationId !== undefined
+            ? { organization_id: organizationId }
+            : {}),
+        },
         select: { id: true },
       }),
       'Grade level not found',

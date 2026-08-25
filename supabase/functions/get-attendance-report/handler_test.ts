@@ -20,8 +20,11 @@ function query(result: QueryResult) {
       "eq",
       "is",
       "gte",
+      "gt",
       "lte",
+      "or",
       "order",
+      "limit",
       "range",
       "maybeSingle",
     ]
@@ -44,6 +47,40 @@ function query(result: QueryResult) {
     }
     return chain;
   };
+  chain.gt = (column: string, value: unknown) => {
+    if (Array.isArray(currentResult.data)) {
+      currentResult = {
+        ...currentResult,
+        data: currentResult.data.filter((row) =>
+          typeof row === "object" && row !== null && column in row &&
+          String((row as Record<string, unknown>)[column]) > String(value)
+        ),
+      };
+    }
+    return chain;
+  };
+  chain.order = (column: string, options: { ascending?: boolean }) => {
+    if (Array.isArray(currentResult.data)) {
+      const direction = options?.ascending === false ? -1 : 1;
+      currentResult = {
+        ...currentResult,
+        data: [...currentResult.data].sort((left, right) =>
+          direction * String((left as Record<string, unknown>)[column])
+            .localeCompare(String((right as Record<string, unknown>)[column]))
+        ),
+      };
+    }
+    return chain;
+  };
+  chain.limit = (count: number) => {
+    if (Array.isArray(currentResult.data)) {
+      currentResult = {
+        ...currentResult,
+        data: currentResult.data.slice(0, count),
+      };
+    }
+    return chain;
+  };
   chain.then = (resolve: (value: QueryResult) => unknown) =>
     Promise.resolve(currentResult).then(resolve);
   return chain;
@@ -53,7 +90,8 @@ function clientFor(results: Record<string, QueryResult[]>, log: string[] = []) {
   return {
     from: (table: string) => {
       log.push(table);
-      const result = results[table]?.shift();
+      const queue = results[table];
+      const result = queue?.length === 1 ? queue[0] : queue?.shift();
       if (!result) throw new Error(`Unexpected table read: ${table}`);
       return query(result);
     },
@@ -104,6 +142,7 @@ function rosterFixtures(): Record<string, QueryResult[]> {
   return {
     student_enrollments: [{
       data: [{
+        id: "enrollment-complete",
         student_id: "student-complete",
         students: { profile_id: "profile-complete" },
       }],
@@ -114,11 +153,31 @@ function rosterFixtures(): Record<string, QueryResult[]> {
       error: null,
     }],
     attendance_entries: [{
-      data: [{ student_id: "student-complete", status: "present" }],
+      data: [{
+        id: "attendance-complete",
+        student_id: "student-complete",
+        status: "present",
+      }],
       error: null,
     }],
   };
 }
+
+Deno.test("role lookup outage is unavailable, never a fabricated denial", async () => {
+  const reads: string[] = [];
+  const response = await handler({
+    user_roles: [{
+      data: null,
+      error: { message: "TAGGED_ROLES_OUTAGE" },
+    }],
+  }, reads)(request());
+  const body = await response.json();
+
+  assertEquals(response.status, 503);
+  assertObjectMatch(body, { success: false });
+  assert(body.error.includes("retry"));
+  assertEquals(reads, ["user_roles"]);
+});
 
 Deno.test("profile query failure returns 500 and no attendance artifact", async () => {
   const response = await handler({
@@ -168,6 +227,7 @@ Deno.test("successfully absent profile row remains an explicit N/A", async () =>
   const response = await handler({
     student_enrollments: [{
       data: [{
+        id: "enrollment-optional-profile",
         student_id: "student-optional-profile",
         students: { profile_id: "profile-not-found" },
       }],
@@ -175,7 +235,11 @@ Deno.test("successfully absent profile row remains an explicit N/A", async () =>
     }],
     profiles: [{ data: [], error: null }],
     attendance_entries: [{
-      data: [{ student_id: "student-optional-profile", status: "absent" }],
+      data: [{
+        id: "attendance-optional-profile",
+        student_id: "student-optional-profile",
+        status: "absent",
+      }],
       error: null,
     }],
   })(request());
@@ -204,6 +268,7 @@ Deno.test("fully enriched attendance report preserves tagged identity and totals
   const response = await handler({
     student_enrollments: [{
       data: [{
+        id: "enrollment-complete",
         student_id: "student-complete",
         students: { profile_id: "profile-complete" },
       }],
@@ -214,7 +279,11 @@ Deno.test("fully enriched attendance report preserves tagged identity and totals
       error: null,
     }],
     attendance_entries: [{
-      data: [{ student_id: "student-complete", status: "present" }],
+      data: [{
+        id: "attendance-complete",
+        student_id: "student-complete",
+        status: "present",
+      }],
       error: null,
     }],
   })(request());
@@ -237,21 +306,25 @@ Deno.test("REGRESSION: attendance roster excludes withdrawn and transferred enro
     student_enrollments: [{
       data: [
         {
+          id: "enrollment-1",
           student_id: "student-enrolled",
           status: "enrolled",
           students: { profile_id: "profile-enrolled" },
         },
         {
+          id: "enrollment-2",
           student_id: "student-legacy-active",
           status: "active",
           students: { profile_id: "profile-legacy-active" },
         },
         {
+          id: "enrollment-3",
           student_id: "student-withdrawn",
           status: "withdrawn",
           students: { profile_id: "profile-withdrawn" },
         },
         {
+          id: "enrollment-4",
           student_id: "student-transferred",
           status: "transferred",
           students: { profile_id: "profile-transferred" },
@@ -446,23 +519,20 @@ Deno.test("REGRESSION: every high-ranked non-attendance role gets 403 with no st
   }
 });
 
-Deno.test("PRESERVATION: a tenant-wide dean still receives the full report", async () => {
+Deno.test("REGRESSION: a tenant-wide dean has no blanket class authority", async () => {
+  const log: string[] = [];
   const response = await handler({
     user_roles: [{
       data: [{ role: "dean", organization_id: null }],
       error: null,
     }],
     ...rosterFixtures(),
-  })(request());
+  }, log)(request());
   const body = await response.json();
 
-  assertEquals(response.status, 200);
-  assertEquals(body.success, true);
-  assert(
-    body.data.studentStats.length > 0,
-    "an attendance-mandated academic head must still receive the roster",
-  );
-  assertEquals(body.data.studentStats[0].studentName, "Tagged Learner");
+  assertEquals(response.status, 403);
+  assertEquals("data" in body, false);
+  assertEquals(log.includes("student_enrollments"), false);
 });
 
 Deno.test("PRESERVATION: a bursar who ALSO holds principal in the section's org still succeeds", async () => {

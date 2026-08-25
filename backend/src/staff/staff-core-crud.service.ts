@@ -6,6 +6,12 @@ import { UpdateStaffDto } from './dto/update-staff.dto';
 import { buildStaffUpdateData } from './staff-update.helper';
 import { offboardStaffWithRoleCeiling } from './staff-offboarding-authorization.helper';
 import { STAFF_RECORD_INCLUDE } from './staff-record-include';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  NO_STAFF_ORGANIZATION_SCOPE,
+  staffOrganizationScopeWhere,
+} from './staff-organization-scope.helper';
+import { updateActiveStaffAtomically } from './staff-atomic-update.helper';
 
 /** findAll/findOne/update/remove/getStats split from StaffCoreService. */
 @Injectable()
@@ -15,12 +21,16 @@ export class StaffCoreCrudService {
     @Inject('SUPABASE_CLIENT') private supabase: SupabaseClient,
   ) {}
 
-  async getStats(tenantId: string, organizationId?: string) {
+  async getStats(
+    tenantId: string,
+    organizationId?: string,
+    organizationScope: ActorOrganizationScope = NO_STAFF_ORGANIZATION_SCOPE,
+  ) {
     const where: Prisma.staffWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
+      ...staffOrganizationScopeWhere(organizationScope, organizationId),
     };
-    if (organizationId) where.organization_id = organizationId;
 
     // "Teaching" = the linked user has a subject_assignments row (what the
     // writer populates; teacher_user_id → staff.user_id). Counted DB-side over
@@ -75,6 +85,7 @@ export class StaffCoreCrudService {
     search?: string;
     page?: number;
     limit?: number;
+    organizationScope?: ActorOrganizationScope;
   }) {
     const {
       tenantId,
@@ -86,13 +97,14 @@ export class StaffCoreCrudService {
       search,
       page = 1,
       limit = 50,
+      organizationScope = NO_STAFF_ORGANIZATION_SCOPE,
     } = params;
     const where: Prisma.staffWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
+      ...staffOrganizationScopeWhere(organizationScope, organizationId),
     };
 
-    if (organizationId) where.organization_id = organizationId;
     if (employmentType) where.employee_type = employmentType;
     if (employmentStatus) where.employment_status = employmentStatus;
     if (department) where.department = department;
@@ -129,39 +141,45 @@ export class StaffCoreCrudService {
     return { data, meta: { total, page, limit } };
   }
 
-  async findOne(id: string, tenantId: string) {
+  async findOne(
+    id: string,
+    tenantId: string,
+    organizationScope: ActorOrganizationScope = NO_STAFF_ORGANIZATION_SCOPE,
+  ) {
     return this.prisma.staff.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...staffOrganizationScopeWhere(organizationScope),
+      },
       include: STAFF_RECORD_INCLUDE,
     });
   }
 
-  async update(id: string, tenantId: string, dto: UpdateStaffDto) {
+  async update(
+    id: string,
+    tenantId: string,
+    dto: UpdateStaffDto,
+    organizationScope: ActorOrganizationScope = NO_STAFF_ORGANIZATION_SCOPE,
+  ) {
     if (dto.employment_status === 'terminated') {
       throw new BadRequestException(
         'Terminate staff through DELETE /staff/:id so identity access is revoked',
       );
     }
-    const existing = await this.prisma.staff.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
-    });
-    if (!existing) throw new BadRequestException('Staff member not found');
     // Explicit allowlist mapped to REAL `staff` columns — never spread the DTO
     // raw into prisma.staff.update (mirrors ClinicVisitsService.update).
-    const data = buildStaffUpdateData(dto);
-    return this.prisma.staff.update({ where: { id }, data });
+    return updateActiveStaffAtomically(
+      this.prisma,
+      id,
+      tenantId,
+      organizationScope,
+      buildStaffUpdateData(dto),
+    );
   }
 
-  /**
-   * Offboard a staff member: tombstone the HR row AND revoke their identity.
-   *
-   * We never hard-delete — the staff model carries onDelete: Cascade FKs to
-   * leave records and other HR/payroll history. The tenant-scoped findFirst
-   * (deleted_at: null) enforces tenant isolation and makes the operation
-   * idempotent (a 400 on an already-deleted row, no existence leak). The
-   * revocation cascade — roles, profile status, sessions, homeroom, teaching
-   * assignments, Supabase ban — lives in staff-offboarding.helper.ts.
-   */
+  /** Tombstone the HR row and revoke identity without erasing history. */
   async remove(id: string, tenantId: string, actorUserId: string) {
     const existing = await this.prisma.staff.findFirst({
       where: { id, tenant_id: tenantId, deleted_at: null },

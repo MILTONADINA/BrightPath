@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.navigate }));
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: mocks.toast }) }));
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       onAuthStateChange: vi.fn((callback: (event: string, session: unknown) => void) => {

@@ -21,9 +21,10 @@ import {
 } from '@nestjs/swagger';
 import { TermsService } from './academic/terms.service';
 import { SupabaseGuard } from './auth/supabase.guard';
-import { RolesGuard } from './auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from './auth/roles.guard';
 import { Roles, UserRole } from './auth/roles.decorator';
 import { CreateTermDto, UpdateTermDto } from './academic/dto/academic.dto';
+import { assertTenantWideOrganizationScope } from './common/organization-scope.helper';
 
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
@@ -38,11 +39,12 @@ export class AcademicTermsController {
   @ApiOperation({ summary: 'Create a new term' })
   @ApiResponse({ status: 201, description: 'Term created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  createTerm(@Body() data: CreateTermDto, @Request() req: Express.Request) {
+  createTerm(@Body() data: CreateTermDto, @Request() req: RoleScopedRequest) {
+    assertTenantWideOrganizationScope(req.organizationScope);
     // tenant_id is the caller's JWT tenant — never a body-supplied value.
     return this.termsService.create({
       ...data,
-      tenant_id: req.user!.tenant_id || '',
+      tenant_id: req.user.tenant_id || '',
     });
   }
 
@@ -106,9 +108,10 @@ export class AcademicTermsController {
   updateTerm(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateTermDto,
-    @Request() req: Express.Request,
+    @Request() req: RoleScopedRequest,
   ) {
-    return this.termsService.update(id, req.user!.tenant_id || '', data);
+    assertTenantWideOrganizationScope(req.organizationScope);
+    return this.termsService.update(id, req.user.tenant_id || '', data);
   }
 
   @Delete('terms/:id')
@@ -118,8 +121,9 @@ export class AcademicTermsController {
   @ApiResponse({ status: 200, description: 'Term deleted' })
   removeTerm(
     @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: Express.Request,
+    @Request() req: RoleScopedRequest,
   ) {
-    return this.termsService.remove(id, req.user!.tenant_id || '');
+    assertTenantWideOrganizationScope(req.organizationScope);
+    return this.termsService.remove(id, req.user.tenant_id || '');
   }
 }

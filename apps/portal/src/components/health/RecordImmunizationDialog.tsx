@@ -28,6 +28,7 @@ import { useStudents } from '@/hooks/queries/useStudents';
 import { toast } from 'sonner';
 import { Box } from "@mui/material";
 import { localCalendarDate } from './local-calendar-date';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 interface RecordImmunizationDialogProps {
     open: boolean;
@@ -49,7 +50,8 @@ export function RecordImmunizationDialog({ open, onOpenChange }: RecordImmunizat
     });
 
     const recordMutation = useRecordImmunization();
-    const { data: students } = useStudents();
+    const studentsQuery = useStudents();
+    const { data: students } = studentsQuery;
 
     const handleSubmit = async () => {
         // R67: surface backend rejections. Without a catch, a failed vaccine
@@ -87,6 +89,14 @@ export function RecordImmunizationDialog({ open, onOpenChange }: RecordImmunizat
                 </DialogHeader>
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                    {studentsQuery.isLoading && <Box role="status">Loading students…</Box>}
+                    {studentsQuery.error && (
+                        <ErrorState
+                            error={studentsQuery.error}
+                            title="Student directory unavailable"
+                            retry={() => void studentsQuery.refetch()}
+                        />
+                    )}
                     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                         <Label htmlFor="immunization-student">Student *</Label>
                         <Select
@@ -97,6 +107,9 @@ export function RecordImmunizationDialog({ open, onOpenChange }: RecordImmunizat
                                 <SelectValue placeholder="Select student" />
                             </SelectTrigger>
                             <SelectContent>
+                                {!studentsQuery.isLoading && !studentsQuery.error && students?.length === 0 && (
+                                    <SelectItem value="__none" disabled>No students found</SelectItem>
+                                )}
                                 {students?.map((student) => (
                                     <SelectItem key={student.id} value={student.id}>
                                         {student.first_name} {student.last_name}
@@ -210,6 +223,8 @@ export function RecordImmunizationDialog({ open, onOpenChange }: RecordImmunizat
                             !formData.student_id ||
                             !formData.vaccine_name ||
                             !formData.administration_date
+                            || studentsQuery.isLoading
+                            || !!studentsQuery.error
                         }
                     >
                         {recordMutation.isPending ? 'Recording…' : 'Record Immunization'}

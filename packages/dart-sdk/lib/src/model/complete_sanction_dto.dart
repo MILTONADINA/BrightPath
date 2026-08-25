@@ -13,25 +13,32 @@ part 'complete_sanction_dto.g.dart';
 /// Properties:
 /// * [notes] - Completion notes
 @BuiltValue()
-abstract class CompleteSanctionDto implements Built<CompleteSanctionDto, CompleteSanctionDtoBuilder> {
+abstract class CompleteSanctionDto
+    implements Built<CompleteSanctionDto, CompleteSanctionDtoBuilder> {
   /// Completion notes
   @BuiltValueField(wireName: r'notes')
   String? get notes;
 
   CompleteSanctionDto._();
 
-  factory CompleteSanctionDto([void updates(CompleteSanctionDtoBuilder b)]) = _$CompleteSanctionDto;
+  factory CompleteSanctionDto([void updates(CompleteSanctionDtoBuilder b)]) =
+      _$CompleteSanctionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CompleteSanctionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CompleteSanctionDto> get serializer => _$CompleteSanctionDtoSerializer();
+  static Serializer<CompleteSanctionDto> get serializer =>
+      _$CompleteSanctionDtoSerializer();
 }
 
-class _$CompleteSanctionDtoSerializer implements PrimitiveSerializer<CompleteSanctionDto> {
+class _$CompleteSanctionDtoSerializer
+    implements PrimitiveSerializer<CompleteSanctionDto> {
   @override
-  final Iterable<Type> types = const [CompleteSanctionDto, _$CompleteSanctionDto];
+  final Iterable<Type> types = const [
+    CompleteSanctionDto,
+    _$CompleteSanctionDto,
+  ];
 
   @override
   final String wireName = r'CompleteSanctionDto';
@@ -56,7 +63,11 @@ class _$CompleteSanctionDtoSerializer implements PrimitiveSerializer<CompleteSan
     CompleteSanctionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -72,10 +83,12 @@ class _$CompleteSanctionDtoSerializer implements PrimitiveSerializer<CompleteSan
       final value = serializedList[i + 1];
       switch (key) {
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -106,4 +119,3 @@ class _$CompleteSanctionDtoSerializer implements PrimitiveSerializer<CompleteSan
     return result.build();
   }
 }
-

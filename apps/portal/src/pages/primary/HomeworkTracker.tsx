@@ -28,7 +28,7 @@ import { formatDbDate } from '@/lib/db-calendar-date';
 import { calendarDayDistance, isPastDueDay, tenantToday } from '@/lib/date/tenant-day';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 
-function addCalendarDays(day: string, amount: number): string {
+function addCalendarDays(day: string, amount: number): string { // justified: amount is a calendar-day count, not money.
   const value = new Date(`${day}T00:00:00.000Z`);
   value.setUTCDate(value.getUTCDate() + amount);
   return value.toISOString().slice(0, 10);

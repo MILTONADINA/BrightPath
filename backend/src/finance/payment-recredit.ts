@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { creditRequired } from './required-invoice-credit.helper';
 import { assertNoOverCollection } from './payments-invoice-guards';
@@ -13,6 +17,12 @@ import {
   readOverpaymentCorrectionAllocation,
   reverseOverpaymentForCorrection,
 } from './payment-overpayment-correction.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  invoiceOrganizationWhere,
+  paymentOrganizationSql,
+  paymentOrganizationWhere,
+} from './finance-organization-scope.helper';
 
 type Tx = Prisma.TransactionClient;
 type InvoiceAllocation = {
@@ -73,6 +83,8 @@ export async function applyPaymentUpdate(
   tenantId: string,
   id: string,
   data: Prisma.paymentsUncheckedUpdateInput,
+  expectedStatus?: string | null,
+  actorScope?: ActorOrganizationScope,
 ) {
   // Serialize corrections to one payment before reading its OLD contribution.
   // Without this lock, two transactions can both reverse the same stale amount
@@ -80,10 +92,18 @@ export async function applyPaymentUpdate(
   // the sole surviving payment amount. The caller always runs this helper in a
   // transaction, so the row lock is held until the ledger update commits.
   await tx.$queryRaw(
-    Prisma.sql`SELECT id FROM payments WHERE id = ${id}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`,
+    Prisma.sql`SELECT p.id FROM payments p
+      WHERE p.id = ${id}::uuid AND p.tenant_id = ${tenantId}::uuid
+      ${paymentOrganizationSql(actorScope)}
+      FOR UPDATE`,
   );
   const existing = await tx.payments.findFirst({
-    where: { id, tenant_id: tenantId },
+    where: {
+      id,
+      tenant_id: tenantId,
+      deleted_at: null,
+      ...paymentOrganizationWhere(actorScope),
+    },
     select: {
       amount: true,
       status: true,
@@ -94,6 +114,11 @@ export async function applyPaymentUpdate(
     },
   });
   if (!existing) throw new NotFoundException('Payment not found');
+  if (expectedStatus !== undefined && existing.status !== expectedStatus) {
+    throw new ConflictException(
+      `Receipt changed to ${existing.status ?? 'unavailable'} while updating`,
+    );
+  }
 
   // The id stays the same; resolve the OLD and NEW (invoice, amount, status).
   const oldInvoiceId = existing.invoice_id ?? null;
@@ -150,6 +175,18 @@ export async function applyPaymentUpdate(
     newAmount,
   });
   if (ledgerShapeChanged) {
+    if (oldInvoiceId) {
+      const sourceInvoice = await tx.invoices.findFirst({
+        where: {
+          id: oldInvoiceId,
+          tenant_id: tenantId,
+          deleted_at: null,
+          ...invoiceOrganizationWhere(actorScope),
+        },
+        select: { id: true },
+      });
+      if (!sourceInvoice) throw new NotFoundException('Invoice not found');
+    }
     const processedRefund = await tx.refunds.findFirst({
       where: {
         tenant_id: tenantId,
@@ -181,7 +218,12 @@ export async function applyPaymentUpdate(
   // role bypasses RLS, so any provided cross-tenant FK must be verified here.
   if (newInvoiceId && newInvoiceId !== oldInvoiceId) {
     const target = await tx.invoices.findFirst({
-      where: { id: newInvoiceId, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id: newInvoiceId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...invoiceOrganizationWhere(actorScope),
+      },
       select: { id: true, student_id: true, currency: true, status: true },
     });
     if (!target) throw new NotFoundException('Invoice not found');
@@ -234,7 +276,11 @@ export async function applyPaymentUpdate(
   // past total. Rounded to cents to match creditInvoice's accounting.
   if (ledgerShapeChanged && newCredits && newInvoiceId && !useAllocations) {
     const target = await tx.invoices.findFirst({
-      where: { id: newInvoiceId, tenant_id: tenantId },
+      where: {
+        id: newInvoiceId,
+        tenant_id: tenantId,
+        ...invoiceOrganizationWhere(actorScope),
+      },
       select: { amount_paid: true, total_amount: true },
     });
     if (target) {

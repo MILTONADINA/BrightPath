@@ -1,79 +1,94 @@
 /** Financial API — Payments, Gateways & Mobile Money */
 
-import { backendApi } from '../backend-api-client';
-import { fetchAllRows } from '../pagination';
-import { toExactMoneyString } from '@/lib/exact-money';
+import { backendApi } from "../backend-api-client";
+import axios from "axios";
+import { fetchAllRows } from "../pagination";
+import { toExactMoneyString } from "@/lib/exact-money";
 import type {
-  Payment, RecordPaymentInput,
-  DuplicatePaymentResult, PaymentPlanWithDetails, PaymentHistoryItem,
+  Payment,
+  RecordPaymentInput,
+  DuplicatePaymentResult,
+  PaymentPlanWithDetails,
   PaymentPlan,
-} from './types';
+} from "./types";
+import { fetchAllPaymentRows, type PaymentListParams } from "./payment-pages";
+export { fetchPaymentsPage } from "./payment-pages";
+export {
+  fetchPaymentHistoryForTimeline,
+  fetchPaymentsByInvoiceIds,
+} from "./payment-history-helper";
+export type { PaymentHistoryPage } from "./payment-history-helper";
 
 /**
  * Record a payment
  */
-export async function recordPayment(input: RecordPaymentInput, _userId: string) {
-    const { data } = await backendApi.post<Payment>('/finance/payments', input);
-    return data;
+export async function recordPayment(
+  input: RecordPaymentInput,
+  _userId: string,
+) {
+  const { data } = await backendApi.post<Payment>("/finance/payments", input);
+  return data;
 }
 
 /**
  * Fetch payments for a student
  */
 export async function fetchStudentPayments(studentId: string) {
-    const { data } = await backendApi.get<Payment[]>('/finance/payments', {
-        params: { student_id: studentId }
-    });
-    return data;
+  return fetchAllPaymentRows({ student_id: studentId });
 }
 
 // Fetch single payment by ID
 export async function getPaymentById(id: string): Promise<Payment | null> {
   try {
-    const { data } = await backendApi.get<Payment>(`/finance/payments/${id}`);
+    const { data } = await backendApi.get<Payment>(
+      `/finance/payer/payments/${id}`,
+    );
     return data;
-  } catch {
-    return null;
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response?.status === 404)
+      return null;
+    throw error;
   }
 }
 
-export async function fetchPayments(params?: {
-  status?: string;
-  // Backend reads @Query('method') / @Query('student_id'); send those names.
-  method?: string;
-  student_id?: string;
-  // Legacy/optional filters accepted for caller compatibility. The backend
-  // payments-list DTO only honors status / method / student_id, so map the
-  // common camelCase studentId alias and drop the rest before sending to avoid
-  // a forbidNonWhitelisted 400.
-  studentId?: string;
-  startDate?: string;
-  endDate?: string;
-}) {
-  const query: Record<string, string> = {};
-  if (params?.status) query.status = params.status;
-  if (params?.method) query.method = params.method;
-  const studentId = params?.student_id ?? params?.studentId;
-  if (studentId) query.student_id = studentId;
-  const { data } = await backendApi.get('/finance/payments', { params: query });
-  return data;
+export function fetchPayments(params?: PaymentListParams) {
+  return fetchAllPaymentRows(params);
 }
 
 export async function recordPaymentFromHook(input: RecordPaymentInput) {
-  const { data } = await backendApi.post('/finance/payments', input);
+  const { data } = await backendApi.post("/finance/payments", input);
   return data;
 }
 
-export async function fetchPaymentsForExport(params?: { fromDate?: string; toDate?: string }) {
-  return fetchAllRows<Payment>((after) =>
-    backendApi.get<Payment[]>('/finance/payments/export-page', {
-      params: {
-        ...(params?.fromDate ? { start_date: params.fromDate } : {}),
-        ...(params?.toDate ? { end_date: params.toDate } : {}),
-        limit: 100,
-        ...(after ? { after } : {}),
-      },
-    })
+export type PaymentExportRow = Payment & {
+  students?: {
+    id: string;
+    first_name: string | null;
+    last_name: string | null;
+    admission_number: string | null;
+  } | null;
+  invoices?: { invoice_number: string } | null;
+};
+
+export async function fetchPaymentsForExport(params?: {
+  fromDate?: string;
+  toDate?: string;
+  status?: string;
+  method?: string;
+}) {
+  return fetchAllRows<PaymentExportRow>(
+    (after) =>
+      backendApi.get<PaymentExportRow[]>("/finance/payments/export-page", {
+        params: {
+          ...(params?.fromDate ? { start_date: params.fromDate } : {}),
+          ...(params?.toDate ? { end_date: params.toDate } : {}),
+          ...(params?.status ? { status: params.status } : {}),
+          ...(params?.method ? { method: params.method } : {}),
+          limit: 100,
+          ...(after ? { after } : {}),
+        },
+      }),
+    { resource: "Payment export" },
   );
 }
 
@@ -83,14 +98,21 @@ export async function fetchPaymentById(id: string) {
 }
 
 /** PATCH body for UpdatePaymentDto — `amount` is @IsExactMoney, so a STRING. */
-export type UpdatePaymentInput = Partial<Omit<Payment, 'amount'>> & { amount?: string };
+export type UpdatePaymentInput = Partial<Omit<Payment, "amount">> & {
+  amount?: string;
+};
 export async function updatePayment(id: string, input: UpdatePaymentInput) {
-  const { data } = await backendApi.patch<Payment>(`/finance/payments/${id}`, input);
+  const { data } = await backendApi.patch<Payment>(
+    `/finance/payments/${id}`,
+    input,
+  );
   return data;
 }
 
 export async function getPaymentsByInvoice(invoiceId: string) {
-  const { data } = await backendApi.get(`/finance/invoices/${invoiceId}/payments`);
+  const { data } = await backendApi.get(
+    `/finance/invoices/${invoiceId}/payments`,
+  );
   return data;
 }
 
@@ -100,23 +122,28 @@ export async function createPendingPayment(input: {
   amount: string;
   paymentIntentId: string;
 }): Promise<string> {
-  const { data } = await backendApi.post<{ paymentId: string }>('/finance/payments/pending', input);
+  const { data } = await backendApi.post<{ paymentId: string }>(
+    "/finance/payments/pending",
+    input,
+  );
   return data.paymentId;
-}
-
-/**
- * Fetch payments by invoice IDs
- */
-export async function fetchPaymentsByInvoiceIds(invoiceIds: string[]) {
-  const { data } = await backendApi.get('/finance/payments/by-invoices', {
-    params: { invoiceIds: invoiceIds.join(',') },
-  });
-  return data;
 }
 
 // PDF & Email
 export async function generateReceiptPDF(paymentId: string): Promise<string> {
-  const { data } = await backendApi.post<{ url: string }>('/finance/receipts/pdf', { paymentId });
+  const { data } = await backendApi.get<{ url: string }>(
+    `/finance/payer/payments/${paymentId}/receipt`,
+  );
+  return data.url;
+}
+
+export async function generateStudentReceiptPDF(
+  studentId: string,
+  paymentId: string,
+): Promise<string> {
+  const { data } = await backendApi.get<{ url: string }>(
+    `/finance/students/${studentId}/payments/${paymentId}/receipt-pdf`,
+  );
   return data.url;
 }
 
@@ -130,7 +157,7 @@ export async function sendReceiptEmail(
   recipientEmail: string,
 ): Promise<ReceiptEmailDeliveryResult> {
   const { data } = await backendApi.post<ReceiptEmailDeliveryResult>(
-    '/finance/receipts/email',
+    "/finance/receipts/email",
     { paymentId, recipientEmail },
   );
   return data;
@@ -139,17 +166,17 @@ export async function sendReceiptEmail(
 // Receipt Verification
 export async function verifyReceipt(
   receiptId: string,
-  input: { status: string; notes: string; verifiedBy?: string }
+  input: { status: string; notes: string; verifiedBy?: string },
 ): Promise<void> {
   await backendApi.patch(`/finance/receipts/${receiptId}/verify`, input);
 }
 
 export async function verifyReceiptUniquenessViaBackend(
-  receiptNumber: string
+  receiptNumber: string,
 ): Promise<boolean> {
   const { data } = await backendApi.post<{ unique: boolean }>(
-    '/finance/payments/verify-receipt',
-    { receipt_number: receiptNumber }
+    "/finance/payments/verify-receipt",
+    { receipt_number: receiptNumber },
   );
   return data.unique;
 }
@@ -163,11 +190,11 @@ export async function verifyReceiptUniquenessViaBackend(
 // rejection rather than read silence as an all-clear.
 export async function checkDuplicatePayment(
   transactionId: string,
-  paymentMethod: string
+  paymentMethod: string,
 ): Promise<DuplicatePaymentResult | null> {
   const { data } = await backendApi.get<DuplicatePaymentResult | null>(
-    '/finance/payments/check-duplicate',
-    { params: { transactionId, paymentMethod } }
+    "/finance/payments/check-duplicate",
+    { params: { transactionId, paymentMethod } },
   );
   return data ?? null;
 }
@@ -175,50 +202,27 @@ export async function checkDuplicatePayment(
 // Gateway initiations (exact-decimal-string money) live in their own module
 // so this file stays under the 300-line portal cap; re-exported for callers
 // that import from `@/lib/api/financial`.
-export * from './payment-initiations';
+export * from "./payment-initiations";
 
 // Payment Plans
-export async function fetchPaymentPlansWithDetails(): Promise<PaymentPlanWithDetails[]> {
+export async function fetchPaymentPlansWithDetails(): Promise<
+  PaymentPlanWithDetails[]
+> {
   const { data } = await backendApi.get<PaymentPlanWithDetails[]>(
-    '/finance/payment-plans/detailed'
+    "/finance/payment-plans/detailed",
   );
   return data;
 }
 
-export async function fetchPaymentHistoryForTimeline(params: {
-  studentId?: string;
-  invoiceId?: string;
-  limit?: number;
-}): Promise<PaymentHistoryItem[]> {
-  // The timeline is a PARENT/STUDENT surface, so it reads the student-scoped
-  // route guarded by ParentChildGuard (NOT the admin-only /finance/payments
-  // list, which 403s a parent). The old /finance/payments/history path had no
-  // backend controller and always 404'd → empty timeline for real payers.
-  if (params.studentId) {
-    const query: Record<string, string | number> = {};
-    if (params.invoiceId) query.invoiceId = params.invoiceId;
-    if (params.limit) query.limit = params.limit;
-    const { data } = await backendApi.get<unknown>(
-      `/finance/students/${params.studentId}/payments`,
-      { params: query }
-    );
-    // INV-CONTRACT-004: the shared transport unwraps `{success,data}` here, so
-    // only the resulting row array is valid; reject a raw envelope/other shape.
-    if (!Array.isArray(data)) throw new Error('Invalid payment-history response');
-    return data as PaymentHistoryItem[];
-  }
-  // Invoice-only lookups fall back to the parent-accessible by-invoices route.
-  if (params.invoiceId) {
-    const rows = await fetchPaymentsByInvoiceIds([params.invoiceId]);
-    return Array.isArray(rows) ? (rows as PaymentHistoryItem[]) : [];
-  }
-  return [];
-}
-
-export async function fetchPaymentPlans(studentId?: string): Promise<PaymentPlan[]> {
-  const { data } = await backendApi.get<PaymentPlan[]>('/finance/payment-plans', {
-    params: studentId ? { studentId } : undefined,
-  });
+export async function fetchPaymentPlans(
+  studentId?: string,
+): Promise<PaymentPlan[]> {
+  const { data } = await backendApi.get<PaymentPlan[]>(
+    "/finance/payment-plans",
+    {
+      params: studentId ? { studentId } : undefined,
+    },
+  );
   return data;
 }
 
@@ -238,25 +242,28 @@ export interface CreatePaymentPlanInput {
 }
 
 export async function createPaymentPlan(
-  plan: CreatePaymentPlanInput
+  plan: CreatePaymentPlanInput,
 ): Promise<PaymentPlan> {
-  const { data } = await backendApi.post<PaymentPlan>('/finance/payment-plans', {
-    ...plan,
-    totalAmount: toExactMoneyString(plan.totalAmount, 'totalAmount'),
-  });
+  const { data } = await backendApi.post<PaymentPlan>(
+    "/finance/payment-plans",
+    {
+      ...plan,
+      totalAmount: toExactMoneyString(plan.totalAmount, "totalAmount"),
+    },
+  );
   return data;
 }
 
 export async function updatePaymentPlanProgress(
   planId: string,
   installmentIndex: number,
-  status: 'paid'
+  status: "paid",
 ): Promise<PaymentPlan> {
   const { data } = await backendApi.patch<PaymentPlan>(
     `/finance/payment-plans/${planId}/installments/${installmentIndex}`,
-    { status }
+    { status },
   );
   return data;
 }
 
-export * from './payment-analytics';
+export * from "./payment-analytics";

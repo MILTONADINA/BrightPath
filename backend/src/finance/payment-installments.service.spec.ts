@@ -15,6 +15,7 @@ describe('PaymentInstallmentsService', () => {
       findMany: jest.fn(),
       findFirst: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
     },
     payment_installments: {
       findFirst: jest.fn(),
@@ -74,10 +75,12 @@ describe('PaymentInstallmentsService', () => {
       Promise.resolve(data),
     );
     mockPrisma.invoices.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.payment_plans.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.invoices.findFirst.mockResolvedValue({
-      amount_paid: 500,
+      amount_paid: 0,
       total_amount: 500,
       currency: 'KES',
+      status: 'pending',
     });
     mockPrisma.$transaction.mockImplementation((cb) => cb(mockTx));
   });
@@ -282,7 +285,7 @@ describe('PaymentInstallmentsService', () => {
       const lockQuery = mockTx.$queryRaw.mock.calls[0][0];
       const lockSql = lockQuery.strings.join('');
       expect(lockSql).toMatch(/FROM public\.payment_plans/i);
-      expect(lockSql).toMatch(/WHERE id = [\s\S]*tenant_id =/i);
+      expect(lockSql).toMatch(/WHERE p\.id = [\s\S]*p\.tenant_id =/i);
       expect(lockSql).toMatch(/deleted_at IS NULL[\s\S]*FOR UPDATE/i);
       expect(lockQuery.values).toEqual(['plan-1', tenantId]);
       expect(mockTx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
@@ -320,11 +323,15 @@ describe('PaymentInstallmentsService', () => {
 
       expect(mockPrisma.payment_installments.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'inst-1', tenant_id: tenantId },
+          where: {
+            id: 'inst-1',
+            tenant_id: tenantId,
+            payment_plan_id: 'plan-1',
+          },
           data: expect.objectContaining({ status: 'paid' }),
         }),
       );
-      expect(mockPrisma.payment_plans.update).toHaveBeenCalledWith(
+      expect(mockPrisma.payment_plans.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ status: 'completed' }),
         }),
@@ -355,7 +362,7 @@ describe('PaymentInstallmentsService', () => {
 
       await service.markInstallmentPaid(userId, 'plan-1', 'inst-1');
 
-      expect(mockPrisma.payment_plans.update).not.toHaveBeenCalled();
+      expect(mockPrisma.payment_plans.updateMany).not.toHaveBeenCalled();
     });
 
     it('keeps the original paid_date and repairs its completed plan when an already-paid installment is retried', async () => {
@@ -380,7 +387,7 @@ describe('PaymentInstallmentsService', () => {
       expect(mockPrisma.payment_installments.update).not.toHaveBeenCalled();
       expect(mockPrisma.payments.create).not.toHaveBeenCalled();
       expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
-      expect(mockPrisma.payment_plans.update).toHaveBeenCalledWith(
+      expect(mockPrisma.payment_plans.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'plan-1', tenant_id: tenantId },
           data: expect.objectContaining({ status: 'completed' }),
@@ -410,7 +417,7 @@ describe('PaymentInstallmentsService', () => {
 
       expect(result.status).toBe('paid');
       expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
-      expect(mockPrisma.payment_plans.update).not.toHaveBeenCalled();
+      expect(mockPrisma.payment_plans.updateMany).not.toHaveBeenCalled();
       expect(mockPrisma.payments.create).not.toHaveBeenCalled();
       expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
     });

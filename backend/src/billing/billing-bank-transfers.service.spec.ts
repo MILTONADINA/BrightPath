@@ -10,29 +10,49 @@ import { PrismaService } from '../prisma/prisma.service';
 
 const U = 'user-1';
 const T = 'tenant-1';
+const PAYMENT = '11111111-1111-4111-8111-111111111111';
+const ACCOUNT = '22222222-2222-4222-8222-222222222222';
 
 describe('BillingBankTransfersService', () => {
   let service: BillingBankTransfersService;
-  let prisma: {
-    profiles: { findUnique: jest.Mock };
-    bank_transfer_requests: {
-      findFirst: jest.Mock;
-      findMany: jest.Mock;
-      updateMany: jest.Mock;
-    };
-    payment_events: { create: jest.Mock };
-  };
+  let prisma: any;
+
+  const pending = (overrides: Record<string, unknown> = {}) => ({
+    id: PAYMENT,
+    invoice_id: 'invoice-1',
+    amount: new Prisma.Decimal('1500.50'),
+    currency: 'KES',
+    payment_reference: 'BANK-REF-1',
+    status: 'pending',
+    notes: 'payer note',
+    metadata: { bank_account_id: ACCOUNT },
+    created_at: new Date('2026-01-02T03:04:05.000Z'),
+    invoices: { invoice_number: 'INV-001' },
+    ...overrides,
+  });
 
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
-      bank_transfer_requests: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'bt-1' }),
+      payments: {
+        findFirst: jest.fn().mockResolvedValue(pending()),
         findMany: jest.fn().mockResolvedValue([]),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      bank_accounts: { findMany: jest.fn().mockResolvedValue([]) },
+      invoices: {
+        findFirst: jest.fn().mockResolvedValue({
+          amount_paid: new Prisma.Decimal('1500.50'),
+          total_amount: new Prisma.Decimal('1500.50'),
+        }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       payment_events: { create: jest.fn().mockResolvedValue({ id: 'pe-1' }) },
     };
+    prisma.$queryRaw = jest.fn().mockResolvedValue([{ id: PAYMENT }]);
+    prisma.$transaction = jest.fn(async (callback: (tx: any) => unknown) =>
+      callback(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         BillingBankTransfersService,
@@ -44,151 +64,183 @@ describe('BillingBankTransfersService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('list scopes to tenant, orders newest-first, and projects rows', async () => {
-    const created = new Date('2026-01-02T03:04:05.000Z');
-    prisma.bank_transfer_requests.findMany.mockResolvedValueOnce([
+  it('lists the canonical payer payment with exact money and real evidence', async () => {
+    prisma.payments.findMany.mockResolvedValueOnce([pending()]);
+    prisma.bank_accounts.findMany.mockResolvedValueOnce([
       {
-        id: 'bt-1',
-        amount: new Prisma.Decimal('1500.50'),
-        status: 'instructions_sent',
-        reason: 'pending review',
-        created_at: created,
+        id: ACCOUNT,
+        bank_name: 'KCB',
+        account_name: 'BrightPath School',
+        account_number: '001122',
       },
     ]);
-    const res = await service.list(U);
-    const arg = prisma.bank_transfer_requests.findMany.mock.calls[0][0];
-    expect(arg.where).toEqual({ tenant_id: T });
-    expect(arg.orderBy).toEqual({ created_at: 'desc' });
-    expect(res[0]).toMatchObject({
-      id: 'bt-1',
-      reference_number: 'bt-1',
-      amount: 1500.5,
-      status: 'instructions_sent',
-      verification_notes: 'pending review',
-      created_at: created.toISOString(),
-    });
-  });
 
-  it('list applies the status filter when supplied', async () => {
-    await service.list(U, 'verified');
-    expect(
-      prisma.bank_transfer_requests.findMany.mock.calls[0][0].where,
-    ).toEqual({ tenant_id: T, status: 'verified' });
-  });
-
-  it('list defaults amount/status and nulls reason safely', async () => {
-    prisma.bank_transfer_requests.findMany.mockResolvedValueOnce([
-      {
-        id: 'bt-2',
-        amount: null,
-        status: null,
-        reason: null,
-        created_at: null,
-      },
-    ]);
-    const res = await service.list(U);
-    expect(res[0]).toMatchObject({
-      amount: 0,
-      status: 'pending',
-      created_at: '',
-      verification_notes: undefined,
-    });
-  });
-
-  it('verify stamps status + reviewer scoped to tenant', async () => {
-    prisma.bank_transfer_requests.findFirst
-      .mockResolvedValueOnce({ id: 'bt-1' })
-      .mockResolvedValueOnce({ id: 'bt-1', status: 'verified' });
-    const res = await service.review(U, 'bt-1', 'verify', { notes: 'ok' });
-    expect(
-      prisma.bank_transfer_requests.findFirst.mock.calls[0][0].where,
-    ).toEqual({ id: 'bt-1', tenant_id: T });
-    const data = prisma.bank_transfer_requests.updateMany.mock.calls[0][0].data;
-    expect(data.status).toBe('verified');
-    expect(data.approved_by).toBe(U);
-    expect(data.reason).toBe('ok');
-    expect(res.status).toBe('verified');
-  });
-
-  it('reject maps to rejected status', async () => {
-    await service.review(U, 'bt-1', 'reject', {});
-    expect(
-      prisma.bank_transfer_requests.updateMany.mock.calls[0][0].data.status,
-    ).toBe('rejected');
-  });
-
-  it('review guards the write to still-pending rows (compare-and-set)', async () => {
-    await service.review(U, 'bt-1', 'verify', {});
-    expect(
-      prisma.bank_transfer_requests.updateMany.mock.calls[0][0].where,
-    ).toEqual({ id: 'bt-1', tenant_id: T, status: 'pending' });
-  });
-
-  it('review 409s an already-reviewed row and does not overwrite it', async () => {
-    // CAS matched no pending row → a terminal state cannot be re-flipped.
-    prisma.bank_transfer_requests.updateMany.mockResolvedValueOnce({
-      count: 0,
-    });
-    await expect(service.review(U, 'bt-1', 'reject', {})).rejects.toThrow(
-      ConflictException,
+    const result = await service.list(U, { limit: 50 });
+    expect(prisma.payments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: T,
+          payment_method: 'bank_transfer',
+          deleted_at: null,
+        }),
+        take: 51,
+      }),
     );
-    // No re-read (which would represent returning a mutated row) happened.
-    expect(prisma.bank_transfer_requests.findFirst).toHaveBeenCalledTimes(1);
+    expect(result.data[0]).toEqual(
+      expect.objectContaining({
+        id: PAYMENT,
+        reference_number: 'BANK-REF-1',
+        amount: '1500.50',
+        currency: 'KES',
+        invoice_number: 'INV-001',
+        submitted_notes: 'payer note',
+        destination_account: expect.objectContaining({ bank_name: 'KCB' }),
+      }),
+    );
   });
 
-  it('review 404s a foreign-tenant request', async () => {
-    prisma.bank_transfer_requests.findFirst.mockResolvedValueOnce(null);
-    await expect(service.review(U, 'bt-x', 'verify', {})).rejects.toThrow(
+  it('returns cursor metadata and scopes server search/status', async () => {
+    prisma.payments.findMany.mockResolvedValueOnce([
+      pending({ id: PAYMENT }),
+      pending({ id: '33333333-3333-4333-8333-333333333333' }),
+    ]);
+    const result = await service.list(U, {
+      status: 'pending',
+      search: ' INV-001 ',
+      cursor: '44444444-4444-4444-8444-444444444444',
+      limit: 1,
+    });
+    const query = prisma.payments.findMany.mock.calls[0][0];
+    expect(query.where).toEqual(
+      expect.objectContaining({ tenant_id: T, status: 'pending' }),
+    );
+    expect(query.where.OR).toHaveLength(2);
+    expect(query.cursor).toEqual({
+      id: '44444444-4444-4444-8444-444444444444',
+    });
+    expect(query.skip).toBe(1);
+    expect(result).toMatchObject({
+      data: [{ id: PAYMENT }],
+      meta: { has_more: true, next_cursor: PAYMENT },
+    });
+  });
+
+  it('does not query a malformed destination-account id', async () => {
+    prisma.payments.findMany.mockResolvedValueOnce([
+      pending({ metadata: { bank_account_id: 'not-a-uuid' } }),
+    ]);
+    const result = await service.list(U, { limit: 50 });
+    expect(prisma.bank_accounts.findMany).not.toHaveBeenCalled();
+    expect(result.data[0].destination_account).toBeNull();
+  });
+
+  it('verifies inside one transaction, credits the invoice, and audits exact data', async () => {
+    const result = await service.review(U, PAYMENT, 'verify', {
+      notes: 'seen',
+    });
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.payments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: PAYMENT,
+          tenant_id: T,
+          payment_method: 'bank_transfer',
+        }),
+      }),
+    );
+    expect(prisma.payments.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: 'completed' }),
+      }),
+    );
+    expect(prisma.invoices.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { amount_paid: { increment: expect.any(Prisma.Decimal) } },
+      }),
+    );
+    expect(prisma.payment_events.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: T,
+        created_by: U,
+        amount: expect.any(Prisma.Decimal),
+        currency: 'KES',
+        status: 'completed',
+        transaction_id: 'BANK-REF-1',
+        description: 'seen',
+      }),
+    });
+    expect(result).toEqual({ id: PAYMENT, status: 'completed' });
+  });
+
+  it('rejects with a guarded payment transition and no invoice credit', async () => {
+    const result = await service.review(U, PAYMENT, 'reject', {
+      notes: 'no match',
+    });
+    expect(prisma.payments.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ status: 'pending', tenant_id: T }),
+        data: expect.objectContaining({ status: 'failed' }),
+      }),
+    );
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    expect(prisma.payment_events.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        status: 'failed',
+        description: 'no match',
+      }),
+    });
+    expect(result).toEqual({ id: PAYMENT, status: 'failed' });
+  });
+
+  it('surfaces audit failure from the same transaction callback', async () => {
+    prisma.payment_events.create.mockRejectedValueOnce(new Error('audit down'));
+    await expect(
+      service.review(U, PAYMENT, 'reject', { notes: 'no match' }),
+    ).rejects.toThrow('audit down');
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not enumerate a payment outside the caller tenant', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce(null);
+    await expect(service.review(U, PAYMENT, 'verify', {})).rejects.toThrow(
       NotFoundException,
     );
-    expect(prisma.bank_transfer_requests.updateMany).not.toHaveBeenCalled();
+    expect(prisma.payments.updateMany).not.toHaveBeenCalled();
+    expect(prisma.payment_events.create).not.toHaveBeenCalled();
   });
 
-  it('logPaymentEvent stores money as Decimal with tenant + creator from JWT', async () => {
+  it.each([
+    ['completed', {}],
+    ['failed', {}],
+    ['pending', { currency: null }],
+  ])('refuses an unreviewable %s payment', async (status, extra) => {
+    prisma.payments.findFirst.mockResolvedValueOnce(
+      pending({ status, ...extra }),
+    );
+    await expect(service.review(U, PAYMENT, 'verify', {})).rejects.toThrow(
+      ConflictException,
+    );
+    expect(prisma.payment_events.create).not.toHaveBeenCalled();
+  });
+
+  it('stores standalone event money from its exact string DTO', async () => {
     await service.logPaymentEvent(U, {
       payment_type: 'subscription',
       payment_method: 'bank_transfer',
-      amount: 1500.5,
+      amount: '1500.50',
       currency: 'KES',
       status: 'completed',
       transaction_id: 'REF1',
     });
     const data = prisma.payment_events.create.mock.calls[0][0].data;
-    expect(data.tenant_id).toBe(T);
-    expect(data.created_by).toBe(U);
     expect(data.amount).toBeInstanceOf(Prisma.Decimal);
-    expect(data.amount.toString()).toBe('1500.5');
-  });
-
-  it('logPaymentEvent nulls transaction_id and description when omitted', async () => {
-    await service.logPaymentEvent(U, {
-      payment_type: 'subscription',
-      payment_method: 'mpesa',
-      amount: 100,
-      currency: 'KES',
-      status: 'pending',
-    });
-    const data = prisma.payment_events.create.mock.calls[0][0].data;
-    expect(data.transaction_id).toBeNull();
-    expect(data.description).toBeNull();
-  });
-
-  it('review omits reason when no notes supplied', async () => {
-    await service.review(U, 'bt-1', 'verify', {});
-    const data = prisma.bank_transfer_requests.updateMany.mock.calls[0][0].data;
-    expect(data.reason).toBeUndefined();
+    expect(data.amount.toFixed(2)).toBe('1500.50');
   });
 
   it('throws Forbidden without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
-    await expect(
-      service.logPaymentEvent(U, {
-        payment_type: 'subscription',
-        payment_method: 'bank_transfer',
-        amount: 1,
-        currency: 'KES',
-        status: 'completed',
-      }),
-    ).rejects.toThrow(ForbiddenException);
+    await expect(service.list(U, { limit: 50 })).rejects.toThrow(
+      ForbiddenException,
+    );
   });
 });

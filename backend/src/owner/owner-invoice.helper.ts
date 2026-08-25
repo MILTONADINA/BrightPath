@@ -13,6 +13,7 @@ import {
   type TaxConfig,
 } from '../organization/organization-tax-config.helper';
 import { tenantLocalMonthBounds } from '../common/tenant-timezone.util';
+import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 /**
  * Helpers for owner subscription-invoice generation, factored out of
@@ -323,6 +324,7 @@ export async function runGenerateOverageInvoice(
         periodStart,
         periodEnd,
       }),
+      omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
     });
     if (existing) return existing;
 
@@ -338,6 +340,7 @@ export async function runGenerateOverageInvoice(
         status: 'draft',
         line_items: items as unknown as Prisma.InputJsonValue,
       },
+      omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
     });
   });
 }

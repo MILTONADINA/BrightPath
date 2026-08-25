@@ -30,7 +30,7 @@ interface ConsentDialogProps {
   studentName: string;
   currentConsents: ConsentRecordWithStudent[];
   consentTypes: ConsentType[];
-  onSubmit: (consents: { student_id: string; consent_type: string; granted: boolean }[]) => void;
+  onSubmit: (consents: { student_id: string; consent_type: string; granted: boolean }[]) => Promise<void>;
   isLoading: boolean;
 }
 
@@ -59,14 +59,14 @@ export function ConsentDialog({
     }
   }, [open, studentId, currentConsents, consentTypes]);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!studentId) return;
     const data = consentTypes.map((ct) => ({
       student_id: studentId,
       consent_type: ct.key,
       granted: consents[ct.key] ?? false,
     }));
-    onSubmit(data);
+    await onSubmit(data);
     onOpenChange(false);
   };
 
@@ -105,7 +105,7 @@ export function ConsentDialog({
         )}
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={isLoading || requiredMissing.length > 0}>
+          <Button onClick={() => void handleSubmit()} disabled={isLoading || requiredMissing.length > 0}>
             {isLoading ? "Saving..." : "Save Preferences"}
           </Button>
         </DialogFooter>

@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { prodConsole } from "@/lib/production-logger";
 import { backendApi } from "@/lib/api/backendApi";
 import { normalizeRoles } from "./auth-utils";
@@ -78,14 +78,16 @@ export async function fetchRolesWithRetry(
   // token we refuse to fetch (return no roles, do NOT cache) so the next auth
   // event re-fetches with the correct token rather than poisoning the cache.
   let resolvedToken: string | undefined = accessToken;
+  let sessionLookupError: Error | null = null;
   if (!resolvedToken) {
     try {
-      const { data: sess } = await supabase.auth.getSession();
+      const { data: sess, error } = await supabase.auth.getSession();
+      if (error) throw error;
       if (sess.session?.user?.id === userId) {
         resolvedToken = sess.session.access_token;
       }
-    } catch {
-      /* getSession unavailable — handled below */
+    } catch (error) {
+      sessionLookupError = error instanceof Error ? error : new Error(String(error));
     }
   }
   if (!resolvedToken) {
@@ -93,7 +95,7 @@ export async function fetchRolesWithRetry(
       '[AuthContext] No session token matching user; skipping role fetch to avoid cross-user cache poisoning:',
       userId,
     );
-    return { data: [], error: null };
+    return { data: [], error: sessionLookupError };
   }
 
   let rolesData: { role: string }[] | null = null;

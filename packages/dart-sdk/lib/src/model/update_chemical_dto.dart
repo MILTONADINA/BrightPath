@@ -21,7 +21,8 @@ part 'update_chemical_dto.g.dart';
 /// * [expiryDate] - Expiry date
 /// * [notes] - Notes
 @BuiltValue()
-abstract class UpdateChemicalDto implements Built<UpdateChemicalDto, UpdateChemicalDtoBuilder> {
+abstract class UpdateChemicalDto
+    implements Built<UpdateChemicalDto, UpdateChemicalDtoBuilder> {
   /// Chemical name
   @BuiltValueField(wireName: r'name')
   String? get name;
@@ -60,16 +61,19 @@ abstract class UpdateChemicalDto implements Built<UpdateChemicalDto, UpdateChemi
 
   UpdateChemicalDto._();
 
-  factory UpdateChemicalDto([void updates(UpdateChemicalDtoBuilder b)]) = _$UpdateChemicalDto;
+  factory UpdateChemicalDto([void updates(UpdateChemicalDtoBuilder b)]) =
+      _$UpdateChemicalDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateChemicalDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateChemicalDto> get serializer => _$UpdateChemicalDtoSerializer();
+  static Serializer<UpdateChemicalDto> get serializer =>
+      _$UpdateChemicalDtoSerializer();
 }
 
-class _$UpdateChemicalDtoSerializer implements PrimitiveSerializer<UpdateChemicalDto> {
+class _$UpdateChemicalDtoSerializer
+    implements PrimitiveSerializer<UpdateChemicalDto> {
   @override
   final Iterable<Type> types = const [UpdateChemicalDto, _$UpdateChemicalDto];
 
@@ -152,7 +156,11 @@ class _$UpdateChemicalDtoSerializer implements PrimitiveSerializer<UpdateChemica
     UpdateChemicalDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -168,66 +176,81 @@ class _$UpdateChemicalDtoSerializer implements PrimitiveSerializer<UpdateChemica
       final value = serializedList[i + 1];
       switch (key) {
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'formula':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.formula = valueDes;
           break;
         case r'category':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.category = valueDes;
           break;
         case r'quantity':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.quantity = valueDes;
           break;
         case r'unit':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.unit = valueDes;
           break;
         case r'location':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.location = valueDes;
           break;
         case r'hazard_class':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.hazardClass = valueDes;
           break;
         case r'expiry_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.expiryDate = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -258,4 +281,3 @@ class _$UpdateChemicalDtoSerializer implements PrimitiveSerializer<UpdateChemica
     return result.build();
   }
 }
-

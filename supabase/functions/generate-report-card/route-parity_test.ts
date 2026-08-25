@@ -29,6 +29,7 @@ import {
   assertEquals,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
+  hasReportCardOwnershipRole,
   hasReportCardRouteStaffAccess,
   hasReportCardStaffAccess,
   REPORT_CARD_ROUTE_STAFF_ROLES,
@@ -171,6 +172,31 @@ Deno.test("fail-closed: no roles / null rows / unknown roles are denied", () => 
       role,
     );
   }
+});
+
+Deno.test("ownership relationships do not substitute for parent/student capability", () => {
+  assertEquals(
+    hasReportCardOwnershipRole([{ role: "finance" }], "parent"),
+    false,
+  );
+  assertEquals(
+    hasReportCardOwnershipRole([{ role: "unknown" }], "student"),
+    false,
+  );
+  assertEquals(
+    hasReportCardOwnershipRole([{ role: "PARENT" }], "parent"),
+    true,
+  );
+  assertEquals(
+    hasReportCardOwnershipRole([{ role: "student" }], "student"),
+    true,
+  );
+  assert(
+    src.includes(
+      'hasReportCardOwnershipRole(callerRoles, "student")',
+    ) && src.includes('hasReportCardOwnershipRole(callerRoles, "parent")'),
+    "self and guardian fallbacks must retain the canonical role half",
+  );
 });
 
 Deno.test("the broad academic-records set is NOT collapsed into the route set", () => {

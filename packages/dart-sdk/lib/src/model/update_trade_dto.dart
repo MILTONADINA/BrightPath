@@ -11,13 +11,14 @@ part 'update_trade_dto.g.dart';
 /// UpdateTradeDto
 ///
 /// Properties:
-/// * [name] 
-/// * [code] 
-/// * [tradeCategory] 
-/// * [description] 
-/// * [isActive] 
+/// * [name]
+/// * [code]
+/// * [tradeCategory]
+/// * [description]
+/// * [isActive]
 @BuiltValue()
-abstract class UpdateTradeDto implements Built<UpdateTradeDto, UpdateTradeDtoBuilder> {
+abstract class UpdateTradeDto
+    implements Built<UpdateTradeDto, UpdateTradeDtoBuilder> {
   @BuiltValueField(wireName: r'name')
   String? get name;
 
@@ -35,16 +36,19 @@ abstract class UpdateTradeDto implements Built<UpdateTradeDto, UpdateTradeDtoBui
 
   UpdateTradeDto._();
 
-  factory UpdateTradeDto([void updates(UpdateTradeDtoBuilder b)]) = _$UpdateTradeDto;
+  factory UpdateTradeDto([void updates(UpdateTradeDtoBuilder b)]) =
+      _$UpdateTradeDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateTradeDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateTradeDto> get serializer => _$UpdateTradeDtoSerializer();
+  static Serializer<UpdateTradeDto> get serializer =>
+      _$UpdateTradeDtoSerializer();
 }
 
-class _$UpdateTradeDtoSerializer implements PrimitiveSerializer<UpdateTradeDto> {
+class _$UpdateTradeDtoSerializer
+    implements PrimitiveSerializer<UpdateTradeDto> {
   @override
   final Iterable<Type> types = const [UpdateTradeDto, _$UpdateTradeDto];
 
@@ -99,7 +103,11 @@ class _$UpdateTradeDtoSerializer implements PrimitiveSerializer<UpdateTradeDto> 
     UpdateTradeDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -115,38 +123,48 @@ class _$UpdateTradeDtoSerializer implements PrimitiveSerializer<UpdateTradeDto> 
       final value = serializedList[i + 1];
       switch (key) {
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'code':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.code = valueDes;
           break;
         case r'trade_category':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.tradeCategory = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'is_active':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isActive = valueDes;
           break;
         default:
@@ -177,4 +195,3 @@ class _$UpdateTradeDtoSerializer implements PrimitiveSerializer<UpdateTradeDto> 
     return result.build();
   }
 }
-

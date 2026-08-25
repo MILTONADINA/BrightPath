@@ -1,5 +1,6 @@
 import {
   hasGatewaySecrets,
+  isGatewayReady,
   mergeGatewaySecrets,
   safeGatewayView,
 } from './finance-gateway-settings.util';
@@ -16,6 +17,29 @@ describe('finance-gateway-settings.util', () => {
       expect(hasGatewaySecrets({ consumer_secret: '' })).toBe(false);
       expect(hasGatewaySecrets({ secret_key: 123 })).toBe(false);
       expect(hasGatewaySecrets({ business_shortcode: '174379' })).toBe(false);
+    });
+  });
+
+  describe('isGatewayReady', () => {
+    it('requires the complete provider-specific credential bundle', () => {
+      expect(isGatewayReady('mpesa', { consumer_secret: 'only-one' })).toBe(
+        false,
+      );
+      expect(
+        isGatewayReady('mpesa', {
+          consumer_key: 'key',
+          consumer_secret: 'secret',
+          business_shortcode: '174379',
+          passkey: 'passkey',
+        }),
+      ).toBe(true);
+      expect(isGatewayReady('stripe', { secret_key: 'secret' })).toBe(false);
+      expect(
+        isGatewayReady('stripe', {
+          publishable_key: 'public',
+          secret_key: 'secret',
+        }),
+      ).toBe(true);
     });
   });
 
@@ -39,7 +63,12 @@ describe('finance-gateway-settings.util', () => {
     it('mpesa: exposes enablement + sandbox + shortcode, never secrets', () => {
       const view = safeGatewayView(
         'mpesa',
-        { consumer_secret: 'cs', business_shortcode: '174379' },
+        {
+          consumer_key: 'ck',
+          consumer_secret: 'cs',
+          business_shortcode: '174379',
+          passkey: 'pk',
+        },
         { is_active: true, test_mode: false },
       );
       expect(view).toEqual({

@@ -34,43 +34,94 @@ function repoRelative(absPath) {
   return anchored ? anchored[1] : null;
 }
 
-function classify(absPath) {
+function codeOnly(source) {
+  const out = [...source];
+  let state = 'code';
+  let quote = '';
+  let regexClass = false;
+  for (let index = 0; index < source.length; index += 1) {
+    const char = source[index];
+    const next = source[index + 1] ?? '';
+    if (state === 'code') {
+      if (char === '/' && next === '/') {
+        out[index] = out[index + 1] = ' ';
+        index += 1;
+        state = 'line-comment';
+      } else if (char === '/' && next === '*') {
+        out[index] = out[index + 1] = ' ';
+        index += 1;
+        state = 'block-comment';
+      } else if (char === '/' && /(?:^|[=(:,[!&|?{};]|=>|\b(?:return|case|throw|yield))\s*$/.test(source.slice(0, index))) {
+        out[index] = ' ';
+        state = 'regex';
+        regexClass = false;
+      } else if (char === "'" || char === '"' || char === '`') {
+        quote = char;
+        out[index] = ' ';
+        state = 'string';
+      }
+    } else if (state === 'line-comment') {
+      if (char === '\n') state = 'code';
+      else out[index] = ' ';
+    } else if (state === 'block-comment') {
+      if (char === '*' && next === '/') {
+        out[index] = out[index + 1] = ' ';
+        index += 1;
+        state = 'code';
+      } else if (char !== '\n') out[index] = ' ';
+    } else if (state === 'regex') {
+      if (char === '\\') {
+        out[index] = ' ';
+        if (index + 1 < source.length) out[++index] = ' ';
+      } else if (char === '[') {
+        regexClass = true;
+        out[index] = ' ';
+      } else if (char === ']') {
+        regexClass = false;
+        out[index] = ' ';
+      } else if (char === '/' && !regexClass) {
+        out[index] = ' ';
+        state = 'code';
+      } else if (char !== '\n') out[index] = ' ';
+    } else if (char === '\\') {
+      out[index] = ' ';
+      if (index + 1 < source.length) out[++index] = ' ';
+    } else if (char === quote) {
+      out[index] = ' ';
+      state = 'code';
+    } else if (char !== '\n') out[index] = ' ';
+  }
+  return out.join('');
+}
+
+function hasControllerDecorator(source) {
+  return /@\s*Controller\s*\(/.test(codeOnly(source));
+}
+
+function classify(absPath, source = '') {
   const rel = repoRelative(absPath);
   if (!rel) return null;
 
   if (rel.startsWith('backend/src/')) {
     if (rel.endsWith('.spec.ts') || rel.endsWith('.test.ts') || rel.endsWith('.d.ts')) return null;
     if (rel.endsWith('.service.ts')) return { surface: 'backend service', limit: 200 };
-    if (rel.endsWith('.controller.ts')) return { surface: 'backend controller', limit: 150 };
+    if (hasControllerDecorator(source)) return { surface: 'backend controller', limit: 150 };
     return null;
   }
 
   if (rel.startsWith('apps/portal/src/')) {
-    if (!/\.(ts|tsx)$/.test(rel)) return null;
-    if (/\.(test|spec)\.[tj]sx?$/.test(rel) || rel.includes('/tests/')) return null;
+    if (/\.(test|spec)\./.test(rel) || rel.includes('/tests/')) return null;
     const subpath = rel.slice('apps/portal/src/'.length);
     const skip = [
       'types/database.types.ts',
       'integrations/supabase/types.ts',
-      'lib/rbac/roles.ts',
-      'lib/rbac-constants.ts',
-      'lib/i18n-error-messages.ts',
-      'lib/constants/countries.ts',
-      'types/database.ts',
-      'types/common.ts',
-      'types/models/index.ts',
-      'lib/features/featureRegistry.ts',
-      'lib/features/planMatrix.ts',
-      'lib/error-messages.ts',
-      'lib/templates/csv-templates.ts',
     ];
     if (skip.includes(subpath)) return null;
     return { surface: 'portal file', limit: 300 };
   }
 
   if (rel.startsWith('apps/flutter/lib/')) {
-    if (!rel.endsWith('.dart')) return null;
-    if (rel.endsWith('.g.dart') || rel.endsWith('.freezed.dart')) return null;
+    if (rel.endsWith('.g.dart')) return null;
     if (rel.startsWith('apps/flutter/lib/l10n/app_localizations')) return null;
     return { surface: 'Flutter lib', limit: 200 };
   }
@@ -118,12 +169,23 @@ const filePath = input.file_path || input.path;
 if (!filePath) process.exit(0);
 
 const abs = resolve(filePath);
-const cls = classify(abs);
-if (!cls) process.exit(0);
-
 const exists = existsSync(abs) && statSync(abs).isFile();
 const current = exists ? readFileSync(abs, 'utf8') : '';
 const currentLines = countLines(current);
+
+let proposed = current;
+if (toolName === 'Write') {
+  proposed = input.content ?? '';
+} else if (toolName === 'Edit') {
+  const oldString = input.old_string ?? '';
+  const newString = input.new_string ?? '';
+  proposed = input.replace_all
+    ? current.split(oldString).join(newString)
+    : current.replace(oldString, newString);
+}
+const currentClass = classify(abs, current);
+const cls = classify(abs, proposed);
+if (!cls) process.exit(0);
 
 if (toolName === 'Write') {
   const newLines = countLines(input.content ?? '');
@@ -145,14 +207,14 @@ if (toolName === 'Edit') {
   const delta = (newLines - oldLines) * occurrences;
   const projected = currentLines + delta;
 
-  if (currentLines > cls.limit && delta > 0) {
+  if (currentClass && currentLines > cls.limit && delta > 0) {
     block(
       `Refusing Edit: ${repoRelative(abs) ?? abs} is already ${currentLines} lines ` +
         `(${cls.surface} limit ${cls.limit}) and the edit would grow it to ${projected}. ` +
         `Shrinking edits are allowed.`,
     );
   }
-  if (projected > cls.limit && currentLines <= cls.limit) {
+  if (projected > cls.limit && (!currentClass || currentLines <= cls.limit)) {
     block(
       `Refusing Edit: ${repoRelative(abs) ?? abs} is currently ${currentLines} lines; ` +
         `the edit would push it to ${projected} (${cls.surface} limit ${cls.limit}).`,

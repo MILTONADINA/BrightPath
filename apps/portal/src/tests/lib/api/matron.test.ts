@@ -53,7 +53,7 @@ describe('api/matron', () => {
       expect(result.dormitories).toBe(4);
       expect(result.students).toBe(120);
       expect(result.welfareIssues).toBe(3);
-      expect(result.incidents).toBe(0);
+      expect(result.incidents).toBeNull();
     });
 
     it('does NOT read the nonexistent totalAllocations field', async () => {
@@ -125,7 +125,9 @@ describe('api/matron', () => {
     });
 
     it('returns records array', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'wr1', destination: 'health', reason: 'Fever', status: 'pending' }] });
+      mockGet.mockResolvedValue({
+        data: [{ id: 'wr1', destination: 'health', reason: 'Fever', status: 'pending' }],
+      });
       const result = await fetchWelfareRecords(TENANT);
       expect(result).toHaveLength(1);
     });
@@ -151,7 +153,7 @@ describe('api/matron', () => {
       const [rec] = await fetchWelfareRecords(TENANT);
       expect(rec.type).toBe('health');
       expect(rec.description).toBe('Persistent fever');
-      expect(rec.priority).toBe('medium');
+      expect(rec.priority).toBeNull();
       expect(rec.students?.first_name).toBe('Ama');
       // pending is an OUTSTANDING request → must gate the Resolve button on.
       expect(rec.status).toBe('open');
@@ -169,12 +171,7 @@ describe('api/matron', () => {
         ],
       });
       const result = await fetchWelfareRecords(TENANT);
-      expect(result.map((r) => r.status)).toEqual([
-        'open',
-        'in_progress',
-        'resolved',
-        'resolved',
-      ]);
+      expect(result.map((r) => r.status)).toEqual(['open', 'in_progress', 'resolved', 'resolved']);
     });
   });
 
@@ -191,10 +188,7 @@ describe('api/matron', () => {
     it('does not PATCH the nonexistent exeats route', async () => {
       mockPost.mockResolvedValue({ data: { id: 'wr1' } });
       await updateWelfareStatus('wr1', 'in_progress');
-      expect(mockPatch).not.toHaveBeenCalledWith(
-        '/boarding/exeats/wr1',
-        expect.anything()
-      );
+      expect(mockPatch).not.toHaveBeenCalledWith('/boarding/exeats/wr1', expect.anything());
     });
   });
 
@@ -271,9 +265,7 @@ describe('api/matron', () => {
       expect(result[0].first_name).toBe('Bob');
       expect(result[0].last_name).toBe('Osei');
       expect(result[0].admission_number).toBe('ADM001');
-      expect(result[0].boarding_allocations?.[0]?.boarding_houses?.name).toBe(
-        'Nyota House'
-      );
+      expect(result[0].boarding_allocations?.[0]?.boarding_houses?.name).toBe('Nyota House');
     });
   });
 });

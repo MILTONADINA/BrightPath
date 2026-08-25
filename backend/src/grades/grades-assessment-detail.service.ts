@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { GradesAssessmentsService } from './grades-assessments.service';
+import {
+  assertAssessmentReadable,
+  type AssessmentReadCaller,
+} from '../assessments/assessment-read.helper';
 
 /**
  * GradesAssessmentDetailService — enriches a single assessment with the
@@ -20,7 +24,14 @@ export class GradesAssessmentDetailService {
    * grade_count/average_score. Throws GRADE_ASSESSMENT_NOT_FOUND (via the
    * assessments service) when the id/tenant pair has no match.
    */
-  async getAssessmentDetailWithStats(id: string, tenantId: string) {
+  async getAssessmentDetailWithStats(
+    id: string,
+    tenantId: string,
+    caller?: AssessmentReadCaller,
+  ) {
+    if (caller) {
+      await assertAssessmentReadable(this.prisma, id, tenantId, caller);
+    }
     const assessment = await this.prisma.assessments.findFirst({
       where: { id, tenant_id: tenantId },
       include: {
@@ -43,6 +54,10 @@ export class GradesAssessmentDetailService {
       term_name: terms?.name,
       grade_count: stats.count,
       average_score: stats.average,
+      // Canonical backend aggregate consumed by the assessment-detail UI.
+      // Keep this nested shape intact so clients never re-derive pass/fail
+      // from a capped score page or a private passing-mark default.
+      statistics: stats,
     };
   }
 }

@@ -21,12 +21,13 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchBehaviorIncidents, type BehaviorIncident } from "@/lib/api/behavior";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function BehaviorTrackingTab() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const { profile } = useAuth();
 
-  const { data: records = [], isLoading } = useQuery({
+  const { data: records = [], isLoading, error, refetch } = useQuery({
     queryKey: ["behavior-incidents", profile?.tenant_id],
     queryFn: () => fetchBehaviorIncidents({}),
     enabled: !!profile?.tenant_id
@@ -62,6 +63,16 @@ export function BehaviorTrackingTab() {
 
   if (isLoading) {
     return <Box sx={{ p: 4, textAlign: 'center' }}>Loading behavior records...</Box>;
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Behavior records unavailable"
+        retry={() => void refetch()}
+      />
+    );
   }
 
   return (
@@ -173,10 +184,12 @@ export function BehaviorTrackingTab() {
                   <TableCell>
                     <Box>
                       <Box component="p" sx={{ fontWeight: 500 }}>
-                        Student
+                        {[record.students?.first_name, record.students?.last_name]
+                          .filter(Boolean)
+                          .join(" ") || "Student name unavailable"}
                       </Box>
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-                        {record.student_id.substring(0, 8)}...
+                        {record.students?.admission_number || "Admission number unavailable"}
                       </Box>
                     </Box>
                   </TableCell>
@@ -193,7 +206,11 @@ export function BehaviorTrackingTab() {
                   <TableCell>
                      <Box component="span" sx={{ color: 'text.secondary' }}>-</Box>
                   </TableCell>
-                  <TableCell>{record.reported_by.substring(0, 8)}...</TableCell>
+                  <TableCell>
+                    {[record.users?.first_name, record.users?.last_name]
+                      .filter(Boolean)
+                      .join(" ") || "Reporter name unavailable"}
+                  </TableCell>
                   <TableCell>{formatDbDate(record.incident_date, "P")}</TableCell>
                 </TableRow>
               ))}

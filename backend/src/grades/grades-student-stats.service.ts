@@ -4,6 +4,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { GradesCrudService } from './grades-crud.service';
 import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
 import { loadStudentStatsInputs } from './grades-student-stats-read.helper';
+import {
+  assertStudentGradeAccess,
+  type GradeReadCaller,
+} from './grades-read-authorization.helper';
 const pct = (g: {
   percentage: unknown;
   marks_obtained: unknown;
@@ -77,9 +81,13 @@ export class GradesStudentStatsService {
     studentId: string,
     termId?: string,
     learnerOnly = false,
+    caller?: GradeReadCaller,
   ): Promise<StudentStatsResult> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return GradesStudentStatsService.empty();
+    if (caller) {
+      await assertStudentGradeAccess(this.prisma, tenantId, studentId, caller);
+    }
 
     const where: Prisma.gradesWhereInput = {
       deleted_at: null,

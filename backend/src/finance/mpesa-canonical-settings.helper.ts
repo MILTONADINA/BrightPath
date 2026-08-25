@@ -2,9 +2,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import {
   decryptGatewaySettings,
-  hasGatewaySecrets,
+  isGatewayReady,
   mergeGatewaySecrets,
 } from './finance-gateway-settings.util';
+import { ConflictException } from '@nestjs/common';
 
 export interface MpesaIntegrationInput {
   consumer_key: string;
@@ -84,7 +85,7 @@ function integrationView(
     shortcode: config.business_shortcode as string | undefined,
     environment: row.test_mode === false ? 'production' : 'sandbox',
     is_enabled: row.is_active ?? false,
-    is_configured: hasGatewaySecrets(config),
+    is_configured: isGatewayReady('mpesa', config),
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -130,13 +131,31 @@ export async function upsertCanonicalMpesaIntegration(
         : (existing?.test_mode ?? true),
     updated_at: new Date(),
   };
-  const saved = existing
-    ? await prisma.payment_gateway_settings.update({
-        where: { id: existing.id },
-        data,
-      })
-    : await prisma.payment_gateway_settings.create({
+  let saved: GatewayRow;
+  if (existing) {
+    const updated = await prisma.payment_gateway_settings.updateMany({
+      where: { id: existing.id, updated_at: existing.updated_at ?? null },
+      data,
+    });
+    if (updated.count !== 1) {
+      throw new ConflictException(
+        'M-Pesa settings changed while you were editing. Reload and retry.',
+      );
+    }
+    saved = (await prisma.payment_gateway_settings.findFirst({
+      where: { id: existing.id, tenant_id: tenantId, gateway: 'mpesa' },
+    })) as GatewayRow;
+  } else {
+    try {
+      saved = await prisma.payment_gateway_settings.create({
         data: { tenant_id: tenantId, gateway: 'mpesa', ...data },
       });
+    } catch (error) {
+      if ((error as { code?: string })?.code !== 'P2002') throw error;
+      throw new ConflictException(
+        'M-Pesa settings changed while you were editing. Reload and retry.',
+      );
+    }
+  }
   return integrationView(encryption, saved);
 }

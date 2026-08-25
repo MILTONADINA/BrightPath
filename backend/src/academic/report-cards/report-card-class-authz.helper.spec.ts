@@ -30,10 +30,12 @@ describe('assertReportCardClassAccess', () => {
     classes: { findFirst: jest.Mock };
     timetable_entries: { findFirst: jest.Mock };
     class_subjects: { findFirst: jest.Mock };
+    subject_assignments: { findFirst: jest.Mock };
     student_enrollments: { findFirst: jest.Mock };
     terms: { findFirst: jest.Mock };
     students: { findFirst: jest.Mock };
     guardians: { findFirst: jest.Mock };
+    user_roles: { findMany: jest.Mock };
   };
 
   const makePrisma = (over: Partial<Record<keyof Mock, unknown>> = {}) =>
@@ -43,6 +45,8 @@ describe('assertReportCardClassAccess', () => {
           id: SECTION,
           class_id: PARENT_CLASS,
           class_teacher_id: 'staff-somebody-else',
+          classes: { organization_id: 'org-a' },
+          programs: null,
         }),
       },
       staff: { findFirst: jest.fn().mockResolvedValue({ id: STAFF }) },
@@ -53,6 +57,7 @@ describe('assertReportCardClassAccess', () => {
       },
       timetable_entries: { findFirst: jest.fn().mockResolvedValue(null) },
       class_subjects: { findFirst: jest.fn().mockResolvedValue(null) },
+      subject_assignments: { findFirst: jest.fn().mockResolvedValue(null) },
       student_enrollments: {
         // Behaves like the real table: rows exist, and term_id is NULL on every
         // one of them because no enrollment writer sets it. A query that
@@ -69,8 +74,22 @@ describe('assertReportCardClassAccess', () => {
       terms: {
         findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'ay-1' }),
       },
-      students: { findFirst: jest.fn().mockResolvedValue(null) },
+      students: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'student-1',
+          profile_id: null,
+          organization_id: 'org-a',
+        }),
+      },
       guardians: { findFirst: jest.fn().mockResolvedValue(null) },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'admin', organization_id: null },
+          { role: 'school_admin', organization_id: null },
+          { role: 'principal', organization_id: null },
+          { role: 'teacher', organization_id: null },
+        ]),
+      },
       ...over,
     }) as unknown as PrismaService & Mock;
 
@@ -117,6 +136,51 @@ describe('assertReportCardClassAccess', () => {
       ).not.toHaveBeenCalled();
     },
   );
+
+  it.each([APP_ROLES.DEPUTY_ACADEMICS, APP_ROLES.DIRECTOR_OF_STUDIES])(
+    'allows same-school academic specialist %s without teaching assignment',
+    async (role) => {
+      const prisma = makePrisma({
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ role, organization_id: 'org-a' }]),
+        },
+      });
+
+      await expect(call(prisma, [role as AppRole])).resolves.toBeUndefined();
+    },
+  );
+
+  it('denies an academic specialist whose role row belongs to another school', async () => {
+    const prisma = makePrisma({
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { role: APP_ROLES.DEPUTY_ACADEMICS, organization_id: 'org-b' },
+          ]),
+      },
+    });
+
+    await expect(
+      call(prisma, [APP_ROLES.DEPUTY_ACADEMICS as AppRole]),
+    ).rejects.toThrow(/not scoped to that class school/i);
+  });
+
+  it('denies an admin whose authorizing row belongs to another school', async () => {
+    const prisma = makePrisma({
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: 'org-b' }]),
+      },
+    });
+
+    await expect(call(prisma, [APP_ROLES.ADMIN as AppRole])).rejects.toThrow(
+      /not scoped to that class school/i,
+    );
+  });
 
   it('forbids a non-teaching role outright', async () => {
     const prisma = makePrisma();
@@ -205,6 +269,37 @@ describe('assertReportCardClassAccess', () => {
         }),
       }),
     );
+  });
+
+  it('recognizes the canonical subject-assignment writer', async () => {
+    const prisma = makePrisma({
+      subject_assignments: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'assignment-1' }),
+      },
+    });
+
+    await expect(
+      assertReportCardClassAccess(
+        prisma,
+        TENANT,
+        SECTION,
+        USER,
+        [APP_ROLES.TEACHER as AppRole],
+        'term-1',
+      ),
+    ).resolves.toBeUndefined();
+    expect(
+      (prisma as unknown as Mock).subject_assignments.findFirst,
+    ).toHaveBeenCalledWith({
+      where: {
+        tenant_id: TENANT,
+        teacher_user_id: USER,
+        class_id: PARENT_CLASS,
+        is_active: { not: false },
+        academic_year_id: 'ay-1',
+      },
+      select: { id: true },
+    });
   });
 
   it('forbids a teacher with no relationship to the section', async () => {
@@ -391,12 +486,42 @@ describe('assertReportCardClassAccess', () => {
     it('preserves a student reading their own report', async () => {
       const prisma = makePrisma({
         students: {
-          findFirst: jest.fn().mockResolvedValue({ id: 'student-1' }),
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'student-1',
+            profile_id: USER,
+            organization_id: 'org-a',
+          }),
         },
       });
       await expect(
         studentCall(prisma, [APP_ROLES.STUDENT as AppRole]),
       ).resolves.toBeUndefined();
+    });
+
+    it('denies a school-A principal requesting a school-B student', async () => {
+      const prisma = makePrisma({
+        students: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'student-1',
+            profile_id: null,
+            organization_id: 'org-b',
+          }),
+        },
+        user_roles: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([
+              { role: 'principal', organization_id: 'org-a' },
+            ]),
+        },
+      });
+
+      await expect(
+        studentCall(prisma, [APP_ROLES.PRINCIPAL as AppRole]),
+      ).rejects.toThrow(/not scoped to that student school/i);
+      expect(
+        (prisma as unknown as Mock).student_enrollments.findFirst,
+      ).not.toHaveBeenCalled();
     });
   });
 });

@@ -29,10 +29,15 @@ describe('ReconciliationMatchingService', () => {
         // Claim-on-apply: by default the payment is unclaimed (count 1).
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      idempotency_keys: {
+        create: jest.fn().mockResolvedValue({}),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       $transaction: jest.fn().mockImplementation(async (cb: any) =>
         cb({
           payments: prisma.payments,
           invoices: prisma.invoices,
+          idempotency_keys: prisma.idempotency_keys,
         }),
       ),
     };
@@ -75,7 +80,10 @@ describe('ReconciliationMatchingService', () => {
           // No payment currency -> the SCHEMA default, which is KES
           // (invoices.currency is `String? @default("KES")`), not USD. This
           // previously asserted USD, i.e. it pinned the bug in place.
-          OR: [{ currency: 'KES' }, { currency: null }],
+          OR: [
+            { currency: { equals: 'KES', mode: 'insensitive' } },
+            { currency: null },
+          ],
         },
         orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
         take: 500,
@@ -103,7 +111,10 @@ describe('ReconciliationMatchingService', () => {
           // schema default, so an exact match excluded exactly those rows and a
           // KES payment could never settle them — while a USD payment DID match
           // them and would have settled a KES invoice.
-          OR: [{ currency: 'KES' }, { currency: null }],
+          OR: [
+            { currency: { equals: 'KES', mode: 'insensitive' } },
+            { currency: null },
+          ],
         },
         orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
         take: 500,
@@ -123,7 +134,9 @@ describe('ReconciliationMatchingService', () => {
       });
       expect(tx.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ currency: 'USD' }),
+          where: expect.objectContaining({
+            currency: { equals: 'USD', mode: 'insensitive' },
+          }),
         }),
       );
       const where = tx.invoices.findMany.mock.calls[0][0].where;
@@ -184,6 +197,10 @@ describe('ReconciliationMatchingService', () => {
     ) => {
       const paid: Record<string, number> = { ...startPaid };
       return {
+        idempotency_keys: {
+          create: jest.fn().mockResolvedValue({}),
+          deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+        },
         payments: {
           updateMany: jest.fn().mockResolvedValue({ count: claimCount }),
           // metadata.invoice_allocations recording (read-existing + update).

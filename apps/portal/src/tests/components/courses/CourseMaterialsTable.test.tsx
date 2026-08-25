@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { render, fireEvent, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -68,9 +68,20 @@ beforeEach(() => {
 
 describe('CourseMaterialsTable', () => {
   it('renders CourseMaterialsTable without crashing', () => {
-    useCourseMaterialsMock.mockReturnValue({ data: null, isLoading: true, error: null });
+    useCourseMaterialsMock.mockReturnValue({ data: null, isLoading: true, error: null, refetch: vi.fn() });
     const { container } = wrap(<CourseMaterialsTable searchQuery={undefined as any} />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a retryable failure instead of an empty materials table', () => {
+    useCourseMaterialsMock.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      error: new Error('materials unavailable'),
+      refetch: vi.fn(),
+    });
+    wrap(<CourseMaterialsTable searchQuery="" />);
+    expect(screen.getByText('Course materials unavailable')).toBeInTheDocument();
   });
 
   it('renders derived file name, formatted size and status from the real fields', () => {

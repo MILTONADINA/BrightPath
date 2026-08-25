@@ -7,8 +7,9 @@ import {
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import {
   organizationRecordScopeWhere,
-  resolveActorOrganizationScope,
+  resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
+import { CALENDAR_EVENT_READ_ROLES } from './calendar-event-policy.roles';
 
 const CALENDAR_EVENT_PAGE_SIZE = 200;
 
@@ -19,6 +20,7 @@ export async function loadCompleteCalendarEventRows(
   prisma: PrismaService,
   where: Prisma.calendar_eventsWhereInput,
   actorUserId?: string,
+  capabilityRoles: readonly string[] = CALENDAR_EVENT_READ_ROLES,
 ): Promise<CalendarEventRow[]> {
   const tenantId =
     typeof where.tenant_id === 'string' ? where.tenant_id : undefined;
@@ -29,10 +31,11 @@ export async function loadCompleteCalendarEventRows(
     ? {
         ...where,
         ...organizationRecordScopeWhere(
-          await resolveActorOrganizationScope(
+          await resolveActorCapabilityOrganizationScope(
             prisma,
             tenantId ?? '',
             actorUserId,
+            capabilityRoles,
           ),
         ),
       }

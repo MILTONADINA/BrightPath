@@ -81,7 +81,7 @@ async function drainTable(
     table === 'idempotency_keys'
       ? Prisma.sql`
           AND (
-            status_code = 200
+            status_code IS NOT NULL
             OR (
               status_code IS NULL
               AND response IS NOT NULL

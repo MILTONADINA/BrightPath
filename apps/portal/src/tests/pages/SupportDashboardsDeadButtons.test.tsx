@@ -157,6 +157,7 @@ vi.mock('@/hooks/useTvet', () => ({
 vi.mock('@/hooks/useTenantConfig', () => ({
   useTenantConfig: () => ({
     config: null,
+    locale: { timezone: 'Africa/Nairobi' },
     isLoading: false,
     formatCurrency: (amount: number) => `KSh ${amount.toLocaleString()}`,
   }),

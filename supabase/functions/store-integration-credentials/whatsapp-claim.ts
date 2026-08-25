@@ -27,7 +27,10 @@
 //      does not own (uniqueness alone cannot see that). A Meta outage is 503 and
 //      nothing is written; a 4xx is a rejection.
 
+import { fetchAllPaginatedRows } from "../_shared/paginated-read.ts";
+
 const GRAPH_API_VERSION = "v18.0";
+export const LEGACY_WHATSAPP_CLAIM_PAGE_SIZE = 100;
 
 export type ClaimVerdict =
   | { ok: true }
@@ -36,6 +39,19 @@ export type ClaimVerdict =
 /** Reduce to bare digits — mirrors whatsapp-webhook's legacy JSON comparison. */
 export function normalizePhone(phone: unknown): string {
   return typeof phone === "string" ? phone.replace(/\D/g, "") : "";
+}
+
+export function fetchAllLegacyWhatsAppClaims<T>(
+  loadPage: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  return fetchAllPaginatedRows(
+    loadPage,
+    LEGACY_WHATSAPP_CLAIM_PAGE_SIZE,
+    "Legacy WhatsApp tenant-claim scan",
+  );
 }
 
 /**
@@ -77,18 +93,24 @@ export async function checkPhoneNumberIdClaim(
   const target = normalizePhone(phoneNumberId);
   if (!target) return { ok: true };
 
-  const { data: tenants, error: tenantsError } = await supabase
-    .from("tenants")
-    .select("id, settings")
-    .contains("settings", { whatsapp: {} });
-  if (tenantsError) {
+  let tenants: Array<{ id: string; settings: unknown }>;
+  try {
+    tenants = await fetchAllLegacyWhatsAppClaims((from, to) =>
+      supabase
+        .from("tenants")
+        .select("id, settings")
+        .contains("settings", { whatsapp: {} })
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
+  } catch {
     return {
       ok: false,
       error: "Unable to verify WhatsApp number ownership",
       status: 503,
     };
   }
-  for (const t of (tenants ?? []) as { id: string; settings: unknown }[]) {
+  for (const t of tenants) {
     if (t.id === tenantId) continue;
     const stored = normalizePhone(
       (t.settings as { whatsapp?: { phone_number_id?: unknown } })?.whatsapp
@@ -154,8 +176,7 @@ export async function verifyMetaPhoneNumberOwnership(
   if (!response.ok) {
     return {
       ok: false,
-      error:
-        "The WhatsApp access token does not own this phone number id",
+      error: "The WhatsApp access token does not own this phone number id",
       status: 403,
     };
   }
@@ -169,8 +190,7 @@ export async function verifyMetaPhoneNumberOwnership(
   if (!payload || String(payload.id ?? "") !== phoneNumberId) {
     return {
       ok: false,
-      error:
-        "The WhatsApp access token does not own this phone number id",
+      error: "The WhatsApp access token does not own this phone number id",
       status: 403,
     };
   }

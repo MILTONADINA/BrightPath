@@ -7,8 +7,8 @@ import {
   assertCanVerifyGrades,
   assertDepartmentPermission,
   HodCaller,
-  isPrivilegedDeptRole,
 } from './hod-headship';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
 import {
   createDepartmentAnnouncement,
   listDepartmentAnnouncements,
@@ -49,7 +49,7 @@ export class HodGradesService {
     // head — symmetric with verifyGrades / assertCanVerifyGrades. Without this,
     // any HOD heading one department could read every unverified grade (and
     // student PII) across all departments in the tenant.
-    if (caller && !isPrivilegedDeptRole(caller.roles)) {
+    if (caller) {
       await assertDepartmentPermission(
         this.prisma,
         departmentId,
@@ -57,33 +57,27 @@ export class HodGradesService {
         caller.userId,
         caller.roles,
         'verify_grades',
+        caller.roleRows ?? [],
       );
-      return requireHodAppliedSchema('HOD grade verification', () =>
-        findPendingGradesPage(
-          this.prisma,
-          {
-            deleted_at: null,
-            tenant_id: tenantId,
-            verified_at: null,
-            subjects: { is: { department_id: departmentId } },
-          },
-          page,
-        ),
-      );
+    } else {
+      const dept = await findAppliedHodDepartment(this.prisma, {
+        id: departmentId,
+        tenant_id: tenantId,
+      });
+      if (!dept) throw new NotFoundException('Department not found');
     }
 
-    // Privileged (or internal, callerless) path: validate department exists and
-    // return school-wide pending grades.
-    const dept = await findAppliedHodDepartment(this.prisma, {
-      id: departmentId,
-      tenant_id: tenantId,
-    });
-    if (!dept) throw new NotFoundException('Department not found');
-
-    return findPendingGradesPage(
-      this.prisma,
-      { deleted_at: null, tenant_id: tenantId, verified_at: null },
-      page,
+    return requireHodAppliedSchema('HOD grade verification', () =>
+      findPendingGradesPage(
+        this.prisma,
+        {
+          deleted_at: null,
+          tenant_id: tenantId,
+          verified_at: null,
+          subjects: { is: { department_id: departmentId } },
+        },
+        page,
+      ),
     );
   }
 
@@ -92,15 +86,17 @@ export class HodGradesService {
     verifierId: string,
     tenantId: string,
     roles?: string[],
+    roleRows: readonly ActorRoleRow[] = [],
   ) {
     // Object-level auth: ADMIN/PRINCIPAL keep school-wide scope, but a plain HOD
     // may only verify grades whose subject sits in a department they head.
-    await assertCanVerifyGrades(
+    const departmentIds = await assertCanVerifyGrades(
       this.prisma,
       gradeIds,
       tenantId,
       verifierId,
       roles,
+      roleRows,
     );
 
     // CAS: only stamp still-UNVERIFIED grades. Verification provenance is
@@ -115,6 +111,7 @@ export class HodGradesService {
         tenant_id: tenantId,
         deleted_at: null,
         verified_at: null,
+        subjects: { is: { department_id: { in: departmentIds } } },
       },
       data: { verified_at: new Date(), verified_by: verifierId },
     });
@@ -178,9 +175,16 @@ export class HodGradesService {
           is_active: true,
         },
       }),
-      this.prisma.grades.count({
-        where: { deleted_at: null, tenant_id: tenantId, verified_at: null },
-      }),
+      requireHodAppliedSchema('HOD department stats', () =>
+        this.prisma.grades.count({
+          where: {
+            deleted_at: null,
+            tenant_id: tenantId,
+            verified_at: null,
+            subjects: { is: { department_id: departmentId } },
+          },
+        }),
+      ),
     ]);
 
     return {

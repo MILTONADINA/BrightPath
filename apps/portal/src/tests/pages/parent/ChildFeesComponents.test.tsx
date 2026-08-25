@@ -89,8 +89,8 @@ describe('InvoicesTable', () => {
       invoice_number: 'INV-001',
       description: 'Term 1 Fees',
       due_date: '2025-03-01',
-      total_amount: 5000,
-      paid_amount: 2500,
+      total_amount: '5000.00',
+      paid_amount: '2500.00',
       status: 'partial',
       terms: { name: 'Term 1' },
       academic_years: { name: '2025' }
@@ -108,8 +108,8 @@ describe('InvoicesTable', () => {
       invoice_number: 'INV-001',
       description: 'Term 1 Fees',
       due_date: '2025-03-01',
-      total_amount: 5000,
-      paid_amount: 2000,
+      total_amount: '5000.00',
+      paid_amount: '2000.00',
       // GET /finance/students/:id/invoices selects no columns — it `include`s
       // relations — so every invoice scalar, currency among them, is on the
       // wire. The fixture states it because the real payload does.
@@ -139,8 +139,8 @@ describe('InvoicesTable', () => {
     const invoices = [{
       id: 'inv-ngn',
       invoice_number: 'INV-NGN',
-      total_amount: 5000,
-      paid_amount: 2000,
+      total_amount: '5000.00',
+      paid_amount: '2000.00',
       currency: 'NGN',
       status: 'partial',
     }];
@@ -157,8 +157,8 @@ describe('InvoicesTable', () => {
     const invoices = [{
       id: 'inv-legacy',
       invoice_number: 'INV-LEGACY',
-      total_amount: 100,
-      paid_amount: 0,
+      total_amount: '100.00',
+      paid_amount: '0.00',
       currency: null,
       status: 'pending',
     }];
@@ -174,8 +174,8 @@ describe('InvoicesTable', () => {
     const invoices = [{
       id: 'inv-nofield',
       invoice_number: 'INV-NOFIELD',
-      total_amount: 100,
-      paid_amount: 0,
+      total_amount: '100.00',
+      paid_amount: '0.00',
       status: 'pending',
     }];
     const { getAllByText, queryByText } = wrap(
@@ -188,17 +188,17 @@ describe('InvoicesTable', () => {
 
 describe('PaymentHistoryTable', () => {
   it('renders without crashing', () => {
-    const { container } = wrap(<PaymentHistoryTable isLoading={false} />);
+    const { container } = wrap(<PaymentHistoryTable studentId="stu-1" isLoading={false} />);
     expect(container).toBeTruthy();
   });
 
   it('shows skeletons when loading', () => {
-    const { getAllByTestId } = wrap(<PaymentHistoryTable isLoading={true} />);
+    const { getAllByTestId } = wrap(<PaymentHistoryTable studentId="stu-1" isLoading={true} />);
     expect(getAllByTestId('skeleton').length).toBeGreaterThan(0);
   });
 
   it('shows empty alert when no payments', () => {
-    const { getByTestId } = wrap(<PaymentHistoryTable isLoading={false} payments={[]} />);
+    const { getByTestId } = wrap(<PaymentHistoryTable studentId="stu-1" isLoading={false} payments={[]} />);
     expect(getByTestId('alert')).toBeTruthy();
   });
 
@@ -209,13 +209,13 @@ describe('PaymentHistoryTable', () => {
       created_at: '2025-02-15',
       payment_method: 'mpesa',
       payment_reference: 'REF123',
-      amount: 2500,
+      amount: '2500.00',
       // payments.currency is its own column, not the invoice's.
       currency: 'KES',
       status: 'completed',
       invoices: { invoice_number: 'INV-001', notes: 'Term 1' }
     }];
-    const { getByTestId } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
+    const { getByTestId } = wrap(<PaymentHistoryTable studentId="stu-1" isLoading={false} payments={payments} />);
     expect(getByTestId('table')).toBeTruthy();
   });
 
@@ -228,11 +228,11 @@ describe('PaymentHistoryTable', () => {
       created_at: '2025-05-30',
       payment_method: 'mpesa',
       payment_reference: 'REF123',
-      amount: 2500,
+      amount: '2500.00',
       status: 'completed',
       invoices: { invoice_number: 'INV-001', notes: 'Term 1 tuition' }
     }];
-    const { getByText, queryByText } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
+    const { getByText, queryByText } = wrap(<PaymentHistoryTable studentId="stu-1" isLoading={false} payments={payments} />);
     expect(getByText('Feb 15, 2025')).toBeTruthy();
     expect(queryByText('May 30, 2025')).toBeNull();
     expect(getByText('Term 1 tuition')).toBeTruthy();
@@ -252,10 +252,10 @@ describe('PaymentHistoryTable', () => {
         payment_date: '2025-02-15T00:00:00.000Z',
         created_at: '2025-02-16T04:00:00.000Z',
         payment_method: 'mpesa',
-        amount: 2500,
+        amount: '2500.00',
         status: 'completed',
       }];
-      const { getByText, queryByText } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
+      const { getByText, queryByText } = wrap(<PaymentHistoryTable studentId="stu-1" isLoading={false} payments={payments} />);
       expect(getByText('Feb 15, 2025')).toBeTruthy();
       expect(queryByText('Feb 14, 2025')).toBeNull();
     } finally {
@@ -276,10 +276,10 @@ describe('PaymentHistoryTable', () => {
         id: 'p3',
         created_at: '2025-05-30T09:15:00.000Z', // 12:15 on 30 May in Nairobi
         payment_method: 'mpesa',
-        amount: 2500,
+        amount: '2500.00',
         status: 'completed',
       }];
-      const { getByText } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
+      const { getByText } = wrap(<PaymentHistoryTable studentId="stu-1" isLoading={false} payments={payments} />);
       expect(getByText('May 30, 2025')).toBeTruthy();
     } finally {
       process.env.TZ = previousTimezone;
@@ -296,16 +296,16 @@ describe('PaymentHistoryTable', () => {
       created_at: '2025-02-15',
       payment_method: 'mpesa',
       payment_reference: 'REF123',
-      amount: 2500,
+      amount: '2500.00',
       status: 'completed',
       invoices: { invoice_number: 'INV-001', notes: 'Term 1' }
     }];
-    const { getAllByTestId } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
+    const { getAllByTestId } = wrap(<PaymentHistoryTable studentId="stu-1" isLoading={false} payments={payments} />);
     const receiptButtons = getAllByTestId('button');
     const completedBtn = receiptButtons[receiptButtons.length - 1];
     expect((completedBtn as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(completedBtn);
-    expect(receiptMutate).toHaveBeenCalledWith({ paymentId: 'p1' });
+    expect(receiptMutate).toHaveBeenCalledWith({ paymentId: 'p1', studentId: 'stu-1' });
   });
 
   // Receipts are only valid for completed payments — the button is disabled and
@@ -316,10 +316,10 @@ describe('PaymentHistoryTable', () => {
       id: 'p2',
       created_at: '2025-02-15',
       payment_method: 'mpesa',
-      amount: 2500,
+      amount: '2500.00',
       status: 'pending',
     }];
-    const { getAllByTestId } = wrap(<PaymentHistoryTable isLoading={false} payments={payments} />);
+    const { getAllByTestId } = wrap(<PaymentHistoryTable studentId="stu-1" isLoading={false} payments={payments} />);
     const receiptButtons = getAllByTestId('button');
     const pendingBtn = receiptButtons[receiptButtons.length - 1];
     expect((pendingBtn as HTMLButtonElement).disabled).toBe(true);

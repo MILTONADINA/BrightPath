@@ -172,6 +172,17 @@ describe('ClinicVisits', () => {
     expect(queryByTestId('errorstate')).toBeNull();
   });
 
+  it('labels the unfiltered dataset as history and renders each visit date', () => {
+    h.visits.data = [{
+      id: 'visit-1', student_id: 'student-1', visit_date: '2026-08-22',
+      visit_time: '09:15:00', complaint: 'Headache', status: 'discharged',
+    }];
+    const { getByText, queryByText } = wrap(<ClinicVisits />);
+    expect(getByText('Visit History')).toBeTruthy();
+    expect(getByText('Aug 22, 2026')).toBeTruthy();
+    expect(queryByText('Daily Log')).toBeNull();
+  });
+
   it('stamps the visit day and wall clock from the same tenant-zone instant', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-08-21T22:30:00.000Z'));

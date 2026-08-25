@@ -192,6 +192,10 @@ function fkFaithfulClient(seed: Seed = {}) {
     },
     auth: {
       admin: {
+        updateUserById(userId: string) {
+          log.push(`auth:disable:${userId}`);
+          return Promise.resolve({ error: null });
+        },
         deleteUser(userId: string) {
           log.push(`auth:delete:${userId}`);
           if (!authUsers.has(userId)) {
@@ -298,9 +302,15 @@ Deno.test("REGRESSION: the staff rollback now completes against the real FKs", a
   const staffDelete = log.findIndex((entry) =>
     entry.startsWith("staff:delete:")
   );
+  const authDisable = log.indexOf(`auth:disable:${USER}`);
   const authDelete = log.indexOf(`auth:delete:${USER}`);
   assert(staffDelete >= 0, `no staff delete in ${JSON.stringify(log)}`);
+  assert(authDisable >= 0, `no auth disable in ${JSON.stringify(log)}`);
   assert(authDelete >= 0, `no auth delete in ${JSON.stringify(log)}`);
+  assert(
+    authDisable < staffDelete,
+    `auth must be non-loginable before staff deletion: ${JSON.stringify(log)}`,
+  );
   assert(
     staffDelete < authDelete,
     `staff must be deleted before auth: ${JSON.stringify(log)}`,
@@ -329,32 +339,18 @@ Deno.test("REGRESSION: the staff rollback now completes against the real FKs", a
   );
 });
 
-Deno.test("REGRESSION: index.ts routes every staff rollback through the FK-ordered wrapper", async () => {
+Deno.test("REGRESSION: index.ts leaves staff Auth and rollback to the canonical backend", async () => {
   const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  const start = src.indexOf("async function importStaff(");
+  const end = src.indexOf("async function importParent(", start);
+  const staff = src.slice(start, end);
   assert(
-    src.includes("rollbackProvisionedUserWithStaff"),
-    "index.ts must import the FK-ordered staff rollback wrapper",
+    staff.includes('"staff"') &&
+      staff.includes("invokeCanonicalProvisioning("),
+    "the staff row must use the backend-authoritative transaction",
   );
-
-  // Every rollback call site whose resource object declares `staff: true` must
-  // be the wrapper. A revert to the plain helper re-introduces the ordering bug.
-  const sites = [
-    ...src.matchAll(/rollbackProvisionedUser(\w*)\(supabase,\s*\{([^}]*)\}/g),
-  ];
-  assert(sites.length > 0, "there must be rollback sites to check");
-  const staffSites = sites.filter((site) => /\bstaff:\s*true/.test(site[2]));
-  assertEquals(
-    staffSites.length,
-    1,
-    `expected exactly one staff rollback site, got ${staffSites.length}`,
-  );
-  for (const site of staffSites) {
-    assertEquals(
-      site[1],
-      "WithStaff",
-      `unwrapped staff rollback site: rollbackProvisionedUser${site[1]}(`,
-    );
-  }
+  assert(!staff.includes("auth.admin.createUser"));
+  assert(!/\.from\("staff"\)\s*\.insert\(/.test(staff));
 });
 
 Deno.test("REGRESSION: a staff row outside the caller's tenant is never deleted, and the failure is loud", async () => {

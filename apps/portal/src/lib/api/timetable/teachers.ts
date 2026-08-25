@@ -5,6 +5,7 @@
 import { backendApi } from '../backendApi';
 import type { TimetableEntryWithDetails } from './entries';
 import { dayNumberToName } from './entries';
+import { fetchAllSubjectRows } from '../subject-pages';
 
 // ============================================
 // Teacher Course/Subject Assignment
@@ -13,7 +14,7 @@ import { dayNumberToName } from './entries';
 export interface Subject { id: string; name: string; code: string; category: string | null; }
 export interface ClassWithGrade { id: string; name: string; code: string | null; grade_levels: { name: string } | null; }
 
-export async function fetchAvailableSubjects(_tenantId?: string): Promise<Subject[]> { const { data } = await backendApi.get<Subject[]>('/academic/subjects'); return data; }
+export async function fetchAvailableSubjects(_tenantId?: string): Promise<Subject[]> { return fetchAllSubjectRows<Subject>(); }
 // GET /classes is paginated; unwrap the `{ data, meta }` envelope so the teacher
 // course-assignment Select receives an array, not the envelope object.
 export async function fetchAvailableClasses(_tenantId?: string): Promise<ClassWithGrade[]> { const { data } = await backendApi.get<ClassWithGrade[] | { data?: ClassWithGrade[] }>('/classes'); return Array.isArray(data) ? data : (data?.data ?? []); }

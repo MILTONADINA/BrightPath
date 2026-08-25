@@ -10,6 +10,8 @@
 // every student/staff row stamped with school A — possibly an inactive one — and
 // no error anywhere. The service-role client bypasses RLS, so an explicit,
 // caller-authorized organization id is the only scoping that exists here.
+
+import { canInviteRole } from "../_shared/invitation-roles.ts";
 //
 // THE CONTRACT NOW:
 //   * An explicit organizationId is looked up by (id, tenant_id) — a foreign
@@ -24,7 +26,13 @@
 
 export interface OrganizationRow {
   id?: unknown;
+  name?: unknown;
   is_active?: unknown;
+}
+
+export interface ImportOrganizationOption {
+  id: string;
+  name: string;
 }
 
 /** A `user_roles` row for the caller inside their tenant. */
@@ -97,6 +105,53 @@ function sameId(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase();
 }
 
+export function importOrganizationOptions(
+  organizations: readonly OrganizationRow[],
+  callerRoles: CallerRoleRow[] | null | undefined,
+): ImportOrganizationOption[] {
+  const scope = callerOrganizationScope(callerRoles);
+  return organizations
+    .filter(isActive)
+    .map((organization) => {
+      const id = trimmedString(organization.id);
+      if (!id) return null;
+      if (
+        !scope.tenantWide &&
+        !scope.organizationIds.some((candidate) => sameId(candidate, id))
+      ) return null;
+      return {
+        id,
+        name: trimmedString(organization.name) ?? id,
+      };
+    })
+    .filter((option): option is ImportOrganizationOption => option !== null)
+    .sort((left, right) => left.name.localeCompare(right.name));
+}
+
+export async function listImportOrganizationOptions(
+  client: OrganizationScopeClient,
+  args: {
+    tenantId: string;
+    callerRoles: CallerRoleRow[] | null | undefined;
+  },
+): Promise<{ organizations: ImportOrganizationOption[]; hasMore: boolean }> {
+  const { data, error } = await client
+    .from("organizations")
+    .select("id, name, is_active")
+    .eq("tenant_id", args.tenantId)
+    .limit(TENANT_ORGANIZATION_SCAN_LIMIT);
+  if (error) throw new Error(readErrorMessage(error));
+  const rows = Array.isArray(data) ? data as OrganizationRow[] : [];
+  const hasMore = rows.length >= TENANT_ORGANIZATION_SCAN_LIMIT;
+  return {
+    organizations: importOrganizationOptions(
+      rows.slice(0, TENANT_ORGANIZATION_MAX_CANDIDATES),
+      args.callerRoles,
+    ),
+    hasMore,
+  };
+}
+
 /**
  * Read the caller's intended organization out of the raw request envelope. The
  * portal posts a flat envelope; the legacy shape nests under `options`. Absent
@@ -125,6 +180,12 @@ export function callerOrganizationScope(
   let tenantWide = false;
   const organizationIds: string[] = [];
   for (const row of rows ?? []) {
+    const role = trimmedString(row?.role);
+    // Capability and organization scope must come from the SAME role row. An
+    // admin@A row plus a teacher@B membership cannot lend account-provisioning
+    // authority to B, and a tenant-wide end-user row cannot widen an org-bound
+    // administrator.
+    if (!role || !canInviteRole(role, "student").ok) continue;
     const id = trimmedString(row?.organization_id);
     if (id === null) {
       tenantWide = true;

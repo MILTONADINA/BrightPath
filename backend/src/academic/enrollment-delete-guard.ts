@@ -2,6 +2,7 @@ import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
+import { assertStudentCourseEnrollmentScope } from './student-course-enrollment-scope.helper';
 
 /**
  * DELETE /academic/subjects/enrollments/:id hard-deletes the row.
@@ -91,6 +92,8 @@ export async function deleteEnrollmentWithLock(
   prisma: PrismaService,
   enrollmentId: string,
   tenantId: string,
+  userId: string,
+  capabilityRoles: readonly string[],
 ): Promise<{ id: string }> {
   return deleteParentWithLockedGuard(
     prisma,
@@ -99,6 +102,18 @@ export async function deleteEnrollmentWithLock(
     tenantId,
     () => new NotFoundException('Course enrollment not found'),
     async (tx) => {
+      // The organization authorization is part of the same row-locked
+      // transaction as the academic-history guard and delete. Keeping it here
+      // prevents a caller's capability row or the enrollment's student-school
+      // relationship changing between an unlocked authorization read and the
+      // irreversible mutation.
+      await assertStudentCourseEnrollmentScope(
+        tx,
+        tenantId,
+        userId,
+        enrollmentId,
+        capabilityRoles,
+      );
       await assertEnrollmentIsUngraded(tx, enrollmentId, tenantId);
       // Tenant scope is already proven by the FOR UPDATE lookup above, which
       // filters on tenant_id and 404s when it misses.

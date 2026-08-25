@@ -6,6 +6,7 @@ import {
   attendanceOrganizationSqlFilter,
   resolveAttendanceScope,
 } from './attendance-organization-scope.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 type AttendanceTrendAggregate = {
   date: Date;
@@ -23,7 +24,7 @@ type AttendanceTrendAggregate = {
 export class AttendanceTrendsService {
   constructor(private prisma: PrismaService) {}
 
-  async getTrends(userId: string, days = 7) {
+  async getTrends(userId: string, days = 7, scope?: ActorOrganizationScope) {
     // INV-TENANCY-003: the portal documents this as "school-wide attendance
     // trends for a date range", but the aggregate grouped every register in the
     // TENANT by date — a school-A day at 100% was blended with school-B
@@ -33,6 +34,7 @@ export class AttendanceTrendsService {
       this.prisma,
       userId,
       'Tenant not found',
+      scope,
     );
 
     // attendance_records.date is @db.Date (date-only), so both SQL bounds and

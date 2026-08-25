@@ -1,5 +1,6 @@
--- W008: make subject ownership, delegation identity and department
--- announcement recipients explicit instead of overloading category/JSON/tenant.
+-- W008: make subject ownership, delegation identity, announcement school
+-- ownership, and department recipients explicit instead of overloading
+-- category/JSON/tenant.
 
 ALTER TABLE public.subjects
   ADD COLUMN IF NOT EXISTS department_id uuid
@@ -81,8 +82,17 @@ ALTER TABLE public.announcements
   ADD COLUMN IF NOT EXISTS department_id uuid
   REFERENCES public.departments(id) ON DELETE RESTRICT;
 
+-- Historical NULL rows stay unavailable: authorship/current roles cannot
+-- prove which school owned them. New rows are stamped by server-held scope.
+ALTER TABLE public.announcements
+  ADD COLUMN IF NOT EXISTS organization_id uuid
+  REFERENCES public.organizations(id) ON DELETE RESTRICT;
+
 CREATE INDEX IF NOT EXISTS idx_announcements_tenant_department
   ON public.announcements (tenant_id, department_id);
+
+CREATE INDEX IF NOT EXISTS idx_announcements_tenant_organization_created
+  ON public.announcements (tenant_id, organization_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS public.announcement_department_recipients (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

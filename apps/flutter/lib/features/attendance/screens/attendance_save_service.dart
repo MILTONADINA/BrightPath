@@ -5,13 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/auth/auth_service.dart';
 import '../../../core/offline/connectivity_monitor.dart';
-import '../../../core/offline/sync_attendance_commit.dart';
 import '../../../core/offline/sync_enqueue.dart';
 import '../../../core/offline/sync_owner_capture.dart';
+import '../../../core/offline/sync_queue.dart' show SyncOperation;
 import '../../../core/offline/sync_retry_policy.dart';
 import 'attendance_models.dart';
 import 'attendance_offline_save.dart';
-import 'attendance_online_save.dart';
 import 'attendance_save_result.dart';
 import 'attendance_save_guard.dart';
 
@@ -22,6 +21,10 @@ export 'attendance_save_result.dart';
 
 /// Posts an arbitrary JSON body to a path on [ApiClient].
 typedef ApiPost = Future<void> Function(String path, Map<String, dynamic> body);
+typedef AttendancePostWithResponse = Future<Object?> Function(
+  String path,
+  Map<String, dynamic> body,
+);
 
 /// Returns true when the device currently has network connectivity.
 typedef IsOnline = bool Function();
@@ -51,7 +54,7 @@ String _requireLoadedCalendarDay(String value) {
 /// The previous `WidgetRef`-direct version forced every test to pump a
 /// widget tree just to verify save logic.
 class AttendanceSaveService {
-  final AttendanceBulkPost _apiPost;
+  final AttendancePostWithResponse _apiPost;
   final IsOnline _isOnline;
   final AttendanceEnqueue _enqueueSync;
   final TenantIdProvider _tenantIdProvider;
@@ -79,7 +82,7 @@ class AttendanceSaveService {
     required TenantIdProvider tenantIdProvider,
     required String loadedCalendarDay,
     UserIdProvider? userIdProvider,
-    AttendanceBulkPost? apiPostWithResponse,
+    AttendancePostWithResponse? apiPostWithResponse,
   })  : _apiPost = apiPostWithResponse ??
             ((path, body) async {
               await apiPost(path, body);
@@ -91,7 +94,7 @@ class AttendanceSaveService {
         _userIdProvider = userIdProvider ?? (() => null),
         _loadedCalendarDay = _requireLoadedCalendarDay(loadedCalendarDay);
 
-  static AttendanceBulkPost _apiPostFromRef(WidgetRef ref) {
+  static AttendancePostWithResponse _apiPostFromRef(WidgetRef ref) {
     final api = ref.read(apiClientProvider);
     return (path, body) async =>
         (await api.post<dynamic>(path, data: body)).data;
@@ -131,49 +134,35 @@ class AttendanceSaveService {
       for (final student in students)
         student.id: _normalizeAttendanceStatus(attendance[student.id]),
     };
-    final idsByStatus = <String, List<String>>{};
-    for (final entry in studentStatuses.entries) {
-      idsByStatus.putIfAbsent(entry.value, () => []).add(entry.key);
-    }
-
-    AttendanceReplayAnchor? replayAnchor;
-    if (_isOnline()) {
-      final attempt = await postAttendanceBatches(
-        post: _apiPost,
-        classId: classId,
-        date: dateStr,
-        idsByStatus: idsByStatus,
-      );
-      if (attempt.completed) {
-        return const AttendanceSaveResult(success: true);
-      }
-      final error = attempt.error!;
-      if (!(error is DioException &&
-          SyncRetryPolicy.isConnectivityError(error))) {
-        return AttendanceSaveResult(success: false, errorMessage: '$error');
-      }
-      if (attempt.hasUnanchoredPartialCommit) {
-        return const AttendanceSaveResult(
-          success: false,
-          errorMessage: 'Some attendance reached the school before the '
-              'connection dropped. Reconnect and reload this class.',
-        );
-      }
-      replayAnchor = attempt.replayAnchor;
-    }
+    late final SyncOperation operation;
     try {
-      await enqueueAttendanceOffline(
-        enqueue: _enqueueSync,
+      operation = buildAttendanceOfflineOperation(
         classId: classId,
         date: dateStr,
         statuses: studentStatuses,
         baseUpdatedAt: baseUpdatedAt,
         owner: owner,
-        replayAnchor: replayAnchor,
       );
+    } on StateError catch (error) {
+      return AttendanceSaveResult(success: false, errorMessage: error.message);
+    }
+    if (_isOnline()) {
+      try {
+        // One server transaction owns the full roster. Status-bucket requests
+        // could interleave and commit a hybrid roster submitted by no teacher.
+        await _apiPost('/sync/record/attendance_records', operation.data);
+        return const AttendanceSaveResult(success: true);
+      } on Object catch (error) {
+        if (!(error is DioException &&
+            SyncRetryPolicy.isConnectivityError(error))) {
+          return AttendanceSaveResult(success: false, errorMessage: '$error');
+        }
+      }
+    }
+    try {
+      await _enqueueSync(operation);
       return const AttendanceSaveResult(success: true, savedOffline: true);
     } catch (qe) {
-      // Queue-full StateError carries the actionable guidance — surface it.
       return AttendanceSaveResult(
         success: false,
         errorMessage: qe is StateError ? qe.message : '$qe',

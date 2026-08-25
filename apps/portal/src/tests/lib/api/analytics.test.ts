@@ -149,10 +149,10 @@ describe('api/analytics', () => {
   });
 
   it('fetchEngagementMetrics calls GET /analytics/engagement/metrics', async () => {
-    mockGet.mockResolvedValue({ data: [{ date: '2026-01-01', active_users: 100 }] });
+    mockGet.mockResolvedValue({ data: { logins: 100, assignmentSubmissions: 25, period: '30d' } });
     const result = await fetchEngagementMetrics(14);
-    expect(mockGet).toHaveBeenCalledWith('/analytics/engagement/metrics', { params: { days: 14 } });
-    expect(result[0].active_users).toBe(100);
+    expect(mockGet).toHaveBeenCalledWith('/analytics/engagement/metrics');
+    expect(result.logins).toBe(100);
   });
 
   // ---- School Statistics ----

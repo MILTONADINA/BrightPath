@@ -61,7 +61,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const invoke = vi.fn();
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     functions: { invoke: (...args: unknown[]) => invoke(...args) },
     auth: { getUser: vi.fn() },
@@ -111,6 +111,7 @@ describe('bulk import — portal → edge function request contract', () => {
       rows: ROWS,
       idempotencyKey: 'sha256-of-the-uploaded-file',
       mapping: { 'Full Name': 'full_name', 'Adm No': 'admission_number' },
+      organizationId: '11111111-1111-4111-8111-111111111111',
     });
 
     const [name, options] = invoke.mock.calls[0] as [string, { body: Record<string, unknown> }];
@@ -127,6 +128,7 @@ describe('bulk import — portal → edge function request contract', () => {
       'Full Name': 'full_name',
       'Adm No': 'admission_number',
     });
+    expect(options.body.organizationId).toBe('11111111-1111-4111-8111-111111111111');
   });
 });
 

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -6,8 +6,8 @@ import * as tenantApi from '@/lib/api/tenant';
 
 vi.mock('@/lib/api/tenant', () => ({
   fetchSupportedLocales: vi.fn().mockResolvedValue([
-    { locale_code: 'en', name: 'English', is_default: true },
-    { locale_code: 'fr', name: 'French', is_default: false },
+    { id: 'en', locale_code: 'en', locale_name: 'English', is_default: true },
+    { id: 'fr', locale_code: 'fr', locale_name: 'French', is_default: false },
   ]),
   fetchUserLocalePreference: vi.fn().mockResolvedValue({
     locale_code: 'en',
@@ -50,6 +50,18 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useLocale', () => {
+  beforeEach(() => {
+    vi.mocked(tenantApi.fetchSupportedLocales).mockResolvedValue([
+      { id: 'en', tenant_id: 't1', locale_code: 'en', locale_name: 'English', is_default: true, is_active: true, created_at: '2026-01-01' },
+      { id: 'fr', tenant_id: 't1', locale_code: 'fr', locale_name: 'French', is_default: false, is_active: true, created_at: '2026-01-01' },
+    ]);
+    vi.mocked(tenantApi.fetchUserLocalePreference).mockResolvedValue({
+      id: 'pref-1', user_id: 'u1', tenant_id: 't1', locale_code: 'en',
+      timezone: 'UTC', date_format: 'DD/MM/YYYY', time_format: '12h',
+      created_at: '2026-01-01', updated_at: '2026-01-01',
+    });
+  });
+
   it('returns expected shape', () => {
     const { result } = renderHook(() => useLocale(), { wrapper });
     expect(result.current).toBeDefined();
@@ -66,10 +78,9 @@ describe('useLocale', () => {
     expect(Array.isArray(result.current.supportedLocales)).toBe(true);
   });
 
-  it('currentLocale defaults to "en" when no preference loaded yet', () => {
+  it('does not claim a locale before the preference read succeeds', () => {
     const { result } = renderHook(() => useLocale(), { wrapper });
-    expect(typeof result.current.currentLocale).toBe('string');
-    expect(result.current.currentLocale.length).toBeGreaterThan(0);
+    expect(result.current.currentLocale).toBeUndefined();
   });
 
   it('updatePreference is a function', () => {
@@ -92,5 +103,18 @@ describe('useLocale', () => {
     const { result } = renderHook(() => useLocale(), { wrapper });
     await waitFor(() => expect(result.current.error).not.toBeNull());
     expect(result.current.error).toBeInstanceOf(Error);
+    expect(result.current.currentLocale).toBeUndefined();
+  });
+
+  it('applies the tenant default only after a successful null preference response', async () => {
+    vi.mocked(tenantApi.fetchUserLocalePreference).mockResolvedValueOnce(null);
+
+    const { result } = renderHook(() => useLocale(), { wrapper });
+
+    expect(result.current.currentLocale).toBeUndefined();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.error).toBeNull();
+    expect(result.current.userPreference).toBeNull();
+    expect(result.current.currentLocale).toBe('en');
   });
 });

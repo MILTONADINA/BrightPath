@@ -9,6 +9,10 @@ import { assertActivePrincipalMember } from '../common/principal-transfer-member
 import { PrismaService } from '../prisma/prisma.service';
 import { PrincipalTransferRequestDto } from './dto/principal-transfer-request.dto';
 import { resolveTransferablePrincipalAssignment } from '../auth/principal-transfer-role.helper';
+import {
+  PENDING_MIGRATION,
+  requireAppliedSchema,
+} from '../common/pending-schema.helper';
 
 /** Create one tenant-safe, idempotent owner principal-transfer request. */
 export async function createOwnerPrincipalTransferRequest(
@@ -71,31 +75,47 @@ export async function createOwnerPrincipalTransferRequest(
   // Idempotency: a double-submit must not open competing pending approvals
   // for the same school/source pair.
   // If one already awaits approval, return it instead of creating a second.
-  const existingPending = await prisma.principal_transfer_requests.findFirst({
-    where: {
-      tenant_id: tenantId,
-      school_id: school.id,
-      from_principal_id: fromPrincipalId,
-      status: { in: ['pending', 'scheduled'] },
-    },
-  });
-  if (existingPending) return existingPending;
-
-  try {
-    return await prisma.principal_transfer_requests.create({
-      data: {
-        tenant_id: tenantId,
-        school_id: school.id,
-        from_principal_id: fromPrincipalId,
-        to_principal_id: dto.requestedPrincipalId,
-        reason: dto.reason ?? 'Owner-initiated transfer',
-        effective_date: dto.effectiveDate
-          ? new Date(dto.effectiveDate)
-          : new Date(),
-        status: 'pending',
-      },
-    });
-  } catch (error) {
+  return requireAppliedSchema(
+    'Principal transfer scheduling',
+    PENDING_MIGRATION.SCHEDULE_PRINCIPAL_TRANSFERS,
+    () =>
+      prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRaw(Prisma.sql`
+            SELECT pg_advisory_xact_lock(
+              hashtextextended(
+                ${`${tenantId}:${school.id}:${fromPrincipalId}`},
+                0
+              )
+            )
+          `);
+          const existingPending =
+            await tx.principal_transfer_requests.findFirst({
+              where: {
+                tenant_id: tenantId,
+                school_id: school.id,
+                from_principal_id: fromPrincipalId,
+                status: { in: ['pending', 'scheduled'] },
+              },
+            });
+          if (existingPending) return existingPending;
+          return tx.principal_transfer_requests.create({
+            data: {
+              tenant_id: tenantId,
+              school_id: school.id,
+              from_principal_id: fromPrincipalId,
+              to_principal_id: dto.requestedPrincipalId,
+              reason: dto.reason ?? 'Owner-initiated transfer',
+              effective_date: dto.effectiveDate
+                ? new Date(dto.effectiveDate)
+                : new Date(),
+              status: 'pending',
+            },
+          });
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      ),
+  ).catch(async (error) => {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === 'P2002'
@@ -103,6 +123,7 @@ export async function createOwnerPrincipalTransferRequest(
       const winner = await prisma.principal_transfer_requests.findFirst({
         where: {
           tenant_id: tenantId,
+          school_id: school.id,
           from_principal_id: fromPrincipalId,
           status: { in: ['pending', 'scheduled'] },
         },
@@ -111,5 +132,5 @@ export async function createOwnerPrincipalTransferRequest(
       throw new ConflictException('A principal transfer is already pending');
     }
     throw error;
-  }
+  });
 }

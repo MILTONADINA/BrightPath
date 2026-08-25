@@ -4,6 +4,10 @@ import {
   calculateLetterGrade,
   loadGradeRanges,
 } from '../grades/grades-scale.helper';
+import {
+  AnalyticsAccessContext,
+  analyticsOrganizationSql,
+} from './analytics-access-scope.helper';
 
 /**
  * Grade distribution, bucketed DB-side, lettered by the ONE canonical ladder.
@@ -51,12 +55,16 @@ export async function computeGradeDistribution(
   prisma: PrismaService,
   tenantId: string,
   filters?: { subjectId?: string; classId?: string },
+  context?: AnalyticsAccessContext,
 ): Promise<GradeDistributionRow[]> {
   const subjectFilter = filters?.subjectId
     ? Prisma.sql`AND subject_id = ${filters.subjectId}::uuid`
     : Prisma.empty;
   const classFilter = filters?.classId
     ? Prisma.sql`AND class_section_id = ${filters.classId}::uuid`
+    : Prisma.empty;
+  const organizationFilter = context
+    ? analyticsOrganizationSql(context.organizationScope, 's.organization_id')
     : Prisma.empty;
 
   const [rows, ranges] = await Promise.all([
@@ -71,9 +79,11 @@ export async function computeGradeDistribution(
                ELSE coalesce(percentage, 0)
              END AS pct_bucket,
              COUNT(*)::int AS count
-      FROM grades
-      WHERE tenant_id = ${tenantId}::uuid AND deleted_at IS NULL
+      FROM grades g
+      JOIN students s ON s.id = g.student_id AND s.tenant_id = g.tenant_id
+      WHERE g.tenant_id = ${tenantId}::uuid AND g.deleted_at IS NULL
         ${subjectFilter} ${classFilter}
+        ${organizationFilter}
       GROUP BY 1, 2
     `),
     loadGradeRanges(prisma, tenantId),

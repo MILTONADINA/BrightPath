@@ -27,6 +27,7 @@ export const BROADCAST_DEDUP_WINDOW_MS = 60_000;
 
 export interface BroadcastClaimKey {
   tenantId: string;
+  organizationId: string;
   broadcastType: string;
   /** Audience fingerprint, persisted on `subject` (see audienceKey). */
   audience: string;
@@ -48,6 +49,7 @@ export function recentBroadcastWhere(
 ): Prisma.broadcast_logsWhereInput {
   return {
     tenant_id: key.tenantId,
+    organization_id: key.organizationId,
     broadcast_type: key.broadcastType,
     subject: key.audience,
     content: key.content,
@@ -65,6 +67,7 @@ export function recentBroadcastWhere(
 function claimLockKey(key: BroadcastClaimKey): string {
   return `communication-broadcast:${JSON.stringify([
     key.tenantId,
+    key.organizationId,
     key.broadcastType,
     key.audience,
     key.content,
@@ -122,6 +125,7 @@ export async function claimBroadcastLog(
     const log = await tx.broadcast_logs.create({
       data: {
         tenant_id: key.tenantId,
+        organization_id: key.organizationId,
         broadcast_type: key.broadcastType,
         subject: key.audience,
         content: key.content,

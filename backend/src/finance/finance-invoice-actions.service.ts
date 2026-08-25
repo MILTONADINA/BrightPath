@@ -14,6 +14,9 @@ import { emitReceiptAudit } from './receipt-audit.util';
 import { sendResolvedInvoiceReminder } from './finance-reminder-delivery.helper';
 import { applyInvoiceCancel } from './invoice-cancel-guard';
 import { completeReceipt } from './receipt-completion.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { paymentOrganizationWhere } from './finance-organization-scope.helper';
+import { voidInvoiceWithAudit } from './invoice-void.helper';
 
 /**
  * Per-invoice / per-receipt lifecycle actions that the portal hits as discrete
@@ -38,38 +41,44 @@ export class FinanceInvoiceActionsService {
   }
 
   /** Set an invoice to cancelled (used by the subscription-cancel flow). */
-  async cancelInvoice(userId: string, invoiceId: string) {
+  async cancelInvoice(
+    userId: string,
+    invoiceId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     // Guard: only a cancellable, unpaid invoice may be cancelled (409 else).
-    await applyInvoiceCancel(this.prisma, t, invoiceId, {
-      status: 'cancelled',
-      updated_at: new Date(),
-    });
+    await applyInvoiceCancel(
+      this.prisma,
+      t,
+      invoiceId,
+      {
+        status: 'cancelled',
+        updated_at: new Date(),
+      },
+      actorScope,
+    );
     return { success: true, id: invoiceId, status: 'cancelled' };
   }
 
-  /**
-   * Void / write off an invoice. The void reason (metadata) is folded into the
-   * notes column because invoices has no JSON metadata field.
-   */
-  async voidInvoice(userId: string, invoiceId: string, dto: VoidInvoiceDto) {
+  /** Void an invoice and persist its authoritative audit atomically. */
+  async voidInvoice(
+    userId: string,
+    invoiceId: string,
+    dto: VoidInvoiceDto,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const reason =
-      dto.metadata && typeof dto.metadata.voided_reason === 'string'
-        ? dto.metadata.voided_reason
-        : undefined;
-    // Void's ONLY coherent outcome is 'cancelled' — never client-supplied, so a
-    // void can't forge a money-bearing status (paid/partial) on an unpaid invoice.
-    const data: { status: string; updated_at: Date; notes?: string } = {
-      status: 'cancelled',
-      updated_at: new Date(),
-    };
-    if (reason) data.notes = `Voided: ${reason}`;
-    // Guard: a paid/terminal invoice cannot be voided (409); missing → 404.
-    await applyInvoiceCancel(this.prisma, t, invoiceId, data);
-    return { success: true, id: invoiceId, status: data.status };
+    return voidInvoiceWithAudit(
+      this.prisma,
+      t,
+      userId,
+      invoiceId,
+      dto,
+      actorScope,
+    );
   }
 
   /**
@@ -90,6 +99,7 @@ export class FinanceInvoiceActionsService {
     invoiceId: string,
     dto: SendInvoiceReminderDto,
     requestIdempotencyKey?: string,
+    actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
@@ -100,6 +110,7 @@ export class FinanceInvoiceActionsService {
       invoiceId,
       dto,
       requestIdempotencyKey,
+      actorScope,
     );
   }
 
@@ -114,34 +125,39 @@ export class FinanceInvoiceActionsService {
     userId: string,
     receiptId: string,
     dto: VerifyReceiptStatusDto,
+    actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     return this.prisma.$transaction(async (tx) => {
-      // Prior state drives exactly-once crediting on a →'completed' transition,
-      // re-credit avoidance on re-verify (R4-18), and the audit reversed flag.
-      const receipt = await tx.payments.findFirst({
-        where: { id: receiptId, tenant_id: t, deleted_at: null },
-        select: { invoice_id: true, status: true, amount: true },
-      });
-      if (!receipt) throw new NotFoundException('Receipt not found');
-
       const notesPatch = dto.notes !== undefined ? { notes: dto.notes } : {};
       const ax = { audit: this.audit, t, userId, receiptId };
-
       if (dto.status === 'completed') {
-        const changed = await completeReceipt(
+        const result = await completeReceipt(
           tx,
           t,
           receiptId,
-          receipt,
           notesPatch,
+          actorScope,
         );
-        if (changed) {
-          emitReceiptAudit(ax, receipt.status, 'completed');
+        if (result.changed) {
+          emitReceiptAudit(ax, result.previousStatus, 'completed');
         }
         return { success: true, id: receiptId, status: 'completed' };
       }
+
+      // Prior state drives exactly-once crediting on a →'completed' transition,
+      // re-credit avoidance on re-verify (R4-18), and the audit reversed flag.
+      const receipt = await tx.payments.findFirst({
+        where: {
+          id: receiptId,
+          tenant_id: t,
+          deleted_at: null,
+          ...paymentOrganizationWhere(actorScope),
+        },
+        select: { invoice_id: true, status: true, amount: true },
+      });
+      if (!receipt) throw new NotFoundException('Receipt not found');
 
       // Non-money statuses never credit going IN, but a money-received receipt
       // can be downgraded here (chargeback / bounced cheque / fraud);

@@ -143,7 +143,20 @@ describe('SyncUpsertService', () => {
       },
     };
     prisma = {
-      classes: { findFirst: jest.fn().mockResolvedValue({ id: U.class }) },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: U.class,
+          class_teacher_id: null,
+          organization_id: 'organization-1',
+        }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { role: 'teacher', organization_id: 'organization-1' },
+          ]),
+      },
       students: { findFirst: jest.fn().mockResolvedValue({ id: U.student }) },
       // assertCanMarkClass resolves the caller's STAFF row before comparing it
       // to class_teacher_id, because class_teacher_id holds a staff.id (see
@@ -351,7 +364,7 @@ describe('SyncUpsertService', () => {
       date: new Date('2026-06-02T00:00:00.000Z'),
       status: 'draft',
       notes: 'old',
-      updated_at: new Date('2026-05-01T00:00:00Z'), // older than base → no conflict
+      updated_at: new Date(PAST),
     });
     const res = await service.upsert(
       'attendance_records',
@@ -368,6 +381,7 @@ describe('SyncUpsertService', () => {
           tenant_id: TENANT,
           class_id: U.class,
           date: new Date('2026-06-02T00:00:00.000Z'),
+          updated_at: new Date(PAST),
         }),
       }),
     );
@@ -790,7 +804,7 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.create).not.toHaveBeenCalled();
   });
 
-  it('preserves a corrected grade when a response-lost CREATE replays', async () => {
+  it('rejects a response-lost CREATE replay after a server correction', async () => {
     const committedAt = new Date('2026-06-02T09:00:00.000Z');
     const correctedAt = new Date('2026-06-02T09:20:00.000Z');
     let stored: Record<string, any> | null = null;
@@ -831,13 +845,9 @@ describe('SyncUpsertService', () => {
     };
     tx.grades.update.mockClear();
 
-    const replay = await service.upsert(
-      'grades',
-      createPayload,
-      USER,
-      TENANT,
-      TEACHER,
-    );
+    await expect(
+      service.upsert('grades', createPayload, USER, TENANT, TEACHER),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_CONFLICT });
 
     expect(stored).toMatchObject({
       marks_obtained: 94,
@@ -850,12 +860,6 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.findFirst).toHaveBeenCalledTimes(3);
     expect(tx.grades.update).toHaveBeenCalledTimes(0);
     expect(tx.grades.create).toHaveBeenCalledTimes(1);
-    expect(replay).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: correctedAt.toISOString(),
-      created: false,
-    });
   });
 
   it('persists the teacher values when Keep my changes sends overwrite intent', async () => {
@@ -996,7 +1000,7 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.update).toHaveBeenCalledTimes(0);
   });
 
-  it('keeps an old queued grade payload with neither sentinel a strict no-op', async () => {
+  it('rejects an old queued grade payload with neither sentinel', async () => {
     const correctedAt = new Date('2026-06-02T12:00:00.000Z');
     const stored = existingGrade({
       entered_by: USER,
@@ -1008,24 +1012,26 @@ describe('SyncUpsertService', () => {
     });
     tx.grades.findFirst.mockResolvedValue(stored);
 
-    const result = await service.upsert(
-      'grades',
-      {
-        id: U.id,
-        student_id: U.student,
-        subject_id: U.subject,
-        assessment_id: U.assessment,
-        class_section_id: U.section,
-        term_id: U.term,
-        marks_obtained: 52,
-        max_marks: 100,
-        letter_grade: 'C',
-        remarks: 'OLD-QUEUE-STALE-CONTENT',
-      },
-      USER,
-      TENANT,
-      TEACHER,
-    );
+    await expect(
+      service.upsert(
+        'grades',
+        {
+          id: U.id,
+          student_id: U.student,
+          subject_id: U.subject,
+          assessment_id: U.assessment,
+          class_section_id: U.section,
+          term_id: U.term,
+          marks_obtained: 52,
+          max_marks: 100,
+          letter_grade: 'C',
+          remarks: 'OLD-QUEUE-STALE-CONTENT',
+        },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_CONFLICT });
 
     expect(stored).toMatchObject({
       marks_obtained: 95,
@@ -1036,12 +1042,6 @@ describe('SyncUpsertService', () => {
     expect(tx.grades.findFirst).toHaveBeenCalledTimes(1);
     expect(tx.grades.update).toHaveBeenCalledTimes(0);
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
-    expect(result).toEqual({
-      success: true,
-      id: U.id,
-      server_updated_at: correctedAt.toISOString(),
-      created: false,
-    });
   });
 
   it('rejects an id collision with a different immutable grade identity', async () => {
@@ -1182,7 +1182,7 @@ describe('SyncUpsertService', () => {
     });
   });
 
-  it('keeps a live natural-key collision unchanged when a no-base create has a different id', async () => {
+  it('retains a conflict when a no-base natural-key collision has a different effect', async () => {
     const correctedAt = new Date('2026-06-03T12:30:00.000Z');
     tx.grades.findFirst.mockResolvedValueOnce(null).mockResolvedValueOnce(
       existingGrade({
@@ -1196,28 +1196,55 @@ describe('SyncUpsertService', () => {
       }),
     );
 
-    const res = await service.upsert(
-      'grades',
-      {
-        ...gradeRaw(),
-        id: U.student2,
-        marks_obtained: 55,
-        letter_grade: 'C',
-        remarks: 'stale-competing-create',
-        _base_updated_at: undefined,
-      },
-      USER,
-      TENANT,
-      TEACHER,
+    await expect(
+      service.upsert(
+        'grades',
+        {
+          ...gradeRaw(),
+          id: U.student2,
+          marks_obtained: 55,
+          letter_grade: 'C',
+          remarks: 'stale-competing-create',
+          _base_updated_at: undefined,
+        },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_CONFLICT });
+    expect(tx.grades.findFirst).toHaveBeenCalledTimes(2);
+    expect(tx.grades.update).toHaveBeenCalledTimes(0);
+    expect(tx.grades.create).toHaveBeenCalledTimes(0);
+  });
+
+  it('retains a conflict when a same-ID create replay has different marks', async () => {
+    tx.grades.findFirst.mockResolvedValueOnce(
+      existingGrade({
+        entered_by: USER,
+        marks_obtained: 96,
+        max_marks: 100,
+        letter_grade: 'A',
+        remarks: 'committed-response-lost-create',
+        deleted_at: null,
+      }),
     );
 
-    expect(res).toEqual({
-      success: true,
-      id: 'live-natural-key-grade',
-      server_updated_at: correctedAt.toISOString(),
-      created: false,
-    });
-    expect(tx.grades.findFirst).toHaveBeenCalledTimes(2);
+    await expect(
+      service.upsert(
+        'grades',
+        {
+          ...gradeRaw(),
+          marks_obtained: 55,
+          letter_grade: 'C',
+          remarks: 'later-distinct-successor',
+          _base_updated_at: undefined,
+          _client_intent: 'create',
+        },
+        USER,
+        TENANT,
+        TEACHER,
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.SYNC_CONFLICT });
     expect(tx.grades.update).toHaveBeenCalledTimes(0);
     expect(tx.grades.create).toHaveBeenCalledTimes(0);
   });

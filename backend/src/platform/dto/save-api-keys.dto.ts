@@ -47,7 +47,11 @@ export class ApiKeyItemDto {
   @IsOptional()
   permissions?: string[];
 
-  @ApiPropertyOptional({ description: 'Last time the key was used (ISO 8601)' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Last time the key was used (ISO 8601)',
+  })
   @IsString()
   @IsOptional()
   last_used_at?: string | null;
@@ -57,7 +61,11 @@ export class ApiKeyItemDto {
   @IsOptional()
   created_at?: string;
 
-  @ApiPropertyOptional({ description: 'Expiry timestamp (ISO 8601)' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Expiry timestamp (ISO 8601)',
+  })
   @IsString()
   @IsOptional()
   expires_at?: string | null;

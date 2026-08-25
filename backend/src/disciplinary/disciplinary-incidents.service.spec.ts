@@ -22,6 +22,7 @@ describe('DisciplinaryIncidentsService (direct branch coverage)', () => {
       create: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn(),
+      count: jest.fn(),
     },
     students: {
       findFirst: jest.fn(),
@@ -47,6 +48,7 @@ describe('DisciplinaryIncidentsService (direct branch coverage)', () => {
     service = module.get<DisciplinaryIncidentsService>(
       DisciplinaryIncidentsService,
     );
+    prisma.behavior_incidents.count.mockResolvedValue(0);
   });
 
   afterEach(() => jest.clearAllMocks());

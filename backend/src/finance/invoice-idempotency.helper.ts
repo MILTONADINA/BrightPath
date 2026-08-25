@@ -89,6 +89,7 @@ export async function assertInvoiceFksInTenant(
   academicYearId: string,
   termId?: string,
   items?: Array<{ fee_profile_id?: string }>,
+  studentOrganizationId?: string | null,
 ): Promise<void> {
   const academicYear = await prisma.academic_years.findFirst({
     where: { id: academicYearId, tenant_id: tenantId },
@@ -99,7 +100,11 @@ export async function assertInvoiceFksInTenant(
   }
   if (termId) {
     const term = await prisma.terms.findFirst({
-      where: { id: termId, tenant_id: tenantId },
+      where: {
+        id: termId,
+        tenant_id: tenantId,
+        academic_year_id: academicYearId,
+      },
       select: { id: true },
     });
     if (!term) {
@@ -123,10 +128,22 @@ export async function assertInvoiceFksInTenant(
         is_active: true,
         deleted_at: null,
       },
-      select: { id: true },
+      select: {
+        id: true,
+        academic_year_id: true,
+        organization_id: true,
+      },
       take: feeIds.length,
     });
-    if (fees.length !== feeIds.length) {
+    if (
+      fees.length !== feeIds.length ||
+      fees.some(
+        (fee) =>
+          fee.academic_year_id !== academicYearId ||
+          (fee.organization_id !== null &&
+            fee.organization_id !== studentOrganizationId),
+      )
+    ) {
       throw new NotFoundException('Fee structure not found');
     }
   }

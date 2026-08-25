@@ -124,6 +124,7 @@ export class ExamTimetableSlotsController {
     UserRole.ADMIN,
     UserRole.TEACHER,
     UserRole.EXAM_OFFICER,
+    UserRole.PRINCIPAL,
     UserRole.STUDENT,
   )
   // ParentChildGuard forces a STUDENT caller to own the body studentId (read

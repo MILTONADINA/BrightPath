@@ -73,6 +73,12 @@ class _OtherNurseAuth extends AuthNotifier {
 /// These tests assert the terminal outcome, so retry is switched off.
 Duration? _noRetry(int retryCount, Object error) => null;
 
+DioException _offlineError() => DioException(
+      requestOptions: RequestOptions(path: '/clinic-visits'),
+      type: DioExceptionType.connectionError,
+      message: 'offline',
+    );
+
 /// Registers [container] for disposal and returns it (the `Override` type is
 /// not part of flutter_riverpod's public surface, so the overrides list stays
 /// at the call site).
@@ -189,7 +195,7 @@ void main() {
 
     test('retains this nurse\'s queued visit when the API is offline',
         () async {
-      final client = CannedGetApiClient()..throwOnGet = StateError('offline');
+      final client = CannedGetApiClient()..throwOnGet = _offlineError();
       final queue = SyncQueueManager(
         storage: FakeSecureStorage(),
         lock: InMemorySyncQueueLock(),
@@ -233,7 +239,7 @@ void main() {
 
     test('a queued visit remains in offline history after queue completion',
         () async {
-      final client = CannedGetApiClient()..throwOnGet = StateError('offline');
+      final client = CannedGetApiClient()..throwOnGet = _offlineError();
       final queue = SyncQueueManager(
         storage: FakeSecureStorage(),
         lock: InMemorySyncQueueLock(),
@@ -285,7 +291,7 @@ void main() {
     });
 
     test('cached medical history is not shared with another account', () async {
-      final client = CannedGetApiClient()..throwOnGet = StateError('offline');
+      final client = CannedGetApiClient()..throwOnGet = _offlineError();
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       await db.clinicVisitsDao.upsertAll([
@@ -294,7 +300,7 @@ void main() {
           data: '{"id":"visit-private","student_id":"student-1",'
               '"complaint":"Private note"}',
           tenantId: 'tenant-1',
-          userId: 'nurse-1',
+          userId: 'nurse-1@no-organization',
           syncedAt: DateTime.utc(2026, 7, 31),
         ),
       ]);
@@ -327,7 +333,7 @@ void main() {
       await expectLater(
         containerFor(_OtherNurseAuth.new).read(clinicVisitsProvider.future),
         throwsA(
-          isA<StateError>().having((e) => e.message, 'message', 'offline'),
+          isA<DioException>(),
         ),
       );
     });

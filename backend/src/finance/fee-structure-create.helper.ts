@@ -1,43 +1,90 @@
+import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
+import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
+import { resolveFeeStructureCreateOrganization } from './fee-structure-organization-scope.helper';
+
+function normalized(value: string): string {
+  return value.trim();
+}
+
+function isIdenticalEffect(
+  existing: {
+    amount: unknown;
+    billing_frequency: string;
+    is_mandatory: boolean;
+    is_active: boolean;
+  },
+  dto: FinanceCreateFeeStructureDto,
+): boolean {
+  return (
+    new Prisma.Decimal(existing.amount as Prisma.Decimal.Value).equals(
+      dto.amount,
+    ) &&
+    existing.billing_frequency === normalized(dto.billing_frequency) &&
+    existing.is_mandatory === (dto.is_mandatory ?? true) &&
+    existing.is_active === (dto.is_active ?? true)
+  );
+}
 
 /** INV-CONC-001: serialize both the duplicate lookup and its resulting write. */
 export function createFinanceFeeStructureSerialized(
   prisma: PrismaService,
   tenantId: string,
   dto: FinanceCreateFeeStructureDto,
+  scope?: ActorOrganizationScope,
 ) {
   return withNaturalKeyLock(
     prisma,
-    'fee-structure',
-    [
-      tenantId,
-      dto.academic_year_id,
-      dto.grade_level_id ?? null,
-      dto.name,
-      dto.category,
-    ],
+    'fee-structure-catalog',
+    [tenantId],
     async (tx: Prisma.TransactionClient) => {
+      const organizationId = await resolveFeeStructureCreateOrganization(
+        tx,
+        tenantId,
+        scope,
+        dto.organization_id,
+      );
+      await assertFeeStructureFksInTenant(
+        tx,
+        tenantId,
+        {
+          academic_year_id: dto.academic_year_id,
+          grade_level_id: dto.grade_level_id,
+        },
+        organizationId,
+      );
+      const name = normalized(dto.name);
+      const category = normalized(dto.category);
+      const billingFrequency = normalized(dto.billing_frequency);
       const existing = await tx.fee_structures.findFirst({
         where: {
           tenant_id: tenantId,
+          organization_id: organizationId,
           academic_year_id: dto.academic_year_id,
           grade_level_id: dto.grade_level_id ?? null,
-          name: dto.name,
-          category: dto.category,
+          name: { equals: name, mode: 'insensitive' },
+          category: { equals: category, mode: 'insensitive' },
         },
       });
-      if (existing?.is_active && existing.deleted_at == null) return existing;
+      if (existing?.is_active && existing.deleted_at == null) {
+        if (isIdenticalEffect(existing, dto)) return existing;
+        throw new ConflictException(
+          'That fee identity already exists with different billing terms',
+        );
+      }
       if (existing) {
         return tx.fee_structures.update({
           where: { id: existing.id, tenant_id: tenantId },
           data: {
-            name: dto.name,
-            category: dto.category,
+            organization_id: organizationId,
+            name,
+            category,
             amount: dto.amount,
-            billing_frequency: dto.billing_frequency,
+            billing_frequency: billingFrequency,
             academic_year_id: dto.academic_year_id,
             grade_level_id: dto.grade_level_id ?? null,
             is_mandatory: dto.is_mandatory ?? true,
@@ -49,10 +96,11 @@ export function createFinanceFeeStructureSerialized(
       return tx.fee_structures.create({
         data: {
           tenant_id: tenantId,
-          name: dto.name,
-          category: dto.category,
+          organization_id: organizationId,
+          name,
+          category,
           amount: dto.amount,
-          billing_frequency: dto.billing_frequency,
+          billing_frequency: billingFrequency,
           academic_year_id: dto.academic_year_id,
           grade_level_id: dto.grade_level_id ?? null,
           is_mandatory: dto.is_mandatory ?? true,

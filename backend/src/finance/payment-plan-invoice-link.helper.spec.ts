@@ -17,16 +17,34 @@ describe('resolvePlanInvoiceId', () => {
   const INVOICE = 'invoice-1';
 
   const CURRENCY = 'KES';
+  const PLAN_TOTAL = '100.00';
 
-  const txWith = (invoice: unknown) =>
-    ({
-      invoices: { findFirst: jest.fn().mockResolvedValue(invoice) },
-    }) as unknown as Prisma.TransactionClient;
+  const txWith = (invoice: Record<string, unknown> | null) => {
+    const row = invoice
+      ? {
+          status: 'pending',
+          total_amount: '100.00',
+          amount_paid: '0.00',
+          ...invoice,
+        }
+      : null;
+    return {
+      $queryRaw: jest.fn().mockResolvedValue(row ? [{ id: row.id }] : []),
+      invoices: { findFirst: jest.fn().mockResolvedValue(row) },
+    } as unknown as Prisma.TransactionClient;
+  };
 
   it('returns null when the plan is a standalone arrangement', async () => {
     const tx = txWith(null);
     await expect(
-      resolvePlanInvoiceId(tx, TENANT, STUDENT, undefined, CURRENCY),
+      resolvePlanInvoiceId(
+        tx,
+        TENANT,
+        STUDENT,
+        undefined,
+        CURRENCY,
+        PLAN_TOTAL,
+      ),
     ).resolves.toBeNull();
     // No id supplied means no lookup at all.
     expect(tx.invoices.findFirst).not.toHaveBeenCalled();
@@ -35,7 +53,7 @@ describe('resolvePlanInvoiceId', () => {
   it('returns the id when the invoice belongs to this tenant and student', async () => {
     const tx = txWith({ id: INVOICE, currency: CURRENCY });
     await expect(
-      resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, CURRENCY),
+      resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, CURRENCY, PLAN_TOTAL),
     ).resolves.toBe(INVOICE);
   });
 
@@ -44,7 +62,14 @@ describe('resolvePlanInvoiceId', () => {
     // thing stopping a caller linking their plan to another family's invoice
     // and crediting it down by settling their own installments.
     const tx = txWith({ id: INVOICE, currency: CURRENCY });
-    await resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, CURRENCY);
+    await resolvePlanInvoiceId(
+      tx,
+      TENANT,
+      STUDENT,
+      INVOICE,
+      CURRENCY,
+      PLAN_TOTAL,
+    );
 
     expect(tx.invoices.findFirst).toHaveBeenCalledWith({
       where: {
@@ -53,7 +78,13 @@ describe('resolvePlanInvoiceId', () => {
         student_id: STUDENT,
         deleted_at: null,
       },
-      select: { id: true, currency: true },
+      select: {
+        id: true,
+        currency: true,
+        status: true,
+        total_amount: true,
+        amount_paid: true,
+      },
     });
   });
 
@@ -66,6 +97,7 @@ describe('resolvePlanInvoiceId', () => {
         STUDENT,
         'someone-elses-invoice',
         CURRENCY,
+        PLAN_TOTAL,
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
@@ -77,21 +109,44 @@ describe('resolvePlanInvoiceId', () => {
     // instead of a rejected request.
     const tx = txWith({ id: INVOICE, currency: 'USD' });
     await expect(
-      resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, 'KES'),
+      resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, 'KES', PLAN_TOTAL),
     ).rejects.toThrow(/does not match invoice/);
   });
 
   it('compares currency case-insensitively rather than rejecting kes vs KES', async () => {
     const tx = txWith({ id: INVOICE, currency: 'kes' });
     await expect(
-      resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, 'KES'),
+      resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, 'KES', PLAN_TOTAL),
     ).resolves.toBe(INVOICE);
   });
 
   it('treats a null invoice currency as the KES default, matching settlement', async () => {
     const tx = txWith({ id: INVOICE, currency: null });
     await expect(
-      resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, 'KES'),
+      resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, 'KES', PLAN_TOTAL),
     ).resolves.toBe(INVOICE);
+  });
+
+  it('rejects a positive plan linked to a zero-total invoice', async () => {
+    const tx = txWith({
+      id: INVOICE,
+      currency: CURRENCY,
+      total_amount: '0.00',
+    });
+    await expect(
+      resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, CURRENCY, PLAN_TOTAL),
+    ).rejects.toThrow(/outstanding balance 0\.00/);
+  });
+
+  it('rejects a plan larger than the exact remaining invoice obligation', async () => {
+    const tx = txWith({
+      id: INVOICE,
+      currency: CURRENCY,
+      total_amount: '100.00',
+      amount_paid: '40.00',
+    });
+    await expect(
+      resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, CURRENCY, '60.01'),
+    ).rejects.toThrow(/no greater than/);
   });
 });

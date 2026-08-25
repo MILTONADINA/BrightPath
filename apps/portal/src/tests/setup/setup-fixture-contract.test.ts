@@ -9,7 +9,7 @@
  * not derive identity-provider decisions or tenant/role claims from credentials.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 
 describe('global fixture contract (INV-VERIFY-023)', () => {
   beforeEach(() => {

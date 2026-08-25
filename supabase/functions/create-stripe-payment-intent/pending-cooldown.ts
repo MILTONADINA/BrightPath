@@ -1,6 +1,10 @@
 import {
   stripeSubscriptionReservationKey,
 } from "./subscription-collection-lifecycle.ts";
+import {
+  canonicalDecimalMoney,
+  type DecimalMoneyString,
+} from "../_shared/exact-money.ts";
 
 // Guard: block a card charge while another subscription_payments row for the
 // same invoice is still 'pending'.
@@ -48,7 +52,7 @@ export type StripeIntentRetryDecision =
   | { kind: "replay"; response: unknown; statusCode: number };
 
 export interface ExpectedStripePayment {
-  amount: number;
+  amount: DecimalMoneyString;
   currency: string;
 }
 
@@ -175,10 +179,9 @@ export function evaluateStripeIntentRetry(
       rows[0] !== null
     ? rows[0] as Record<string, unknown>
     : null;
-  const pendingAmount = Number(soleRow?.amount);
+  const pendingAmount = canonicalDecimalMoney(soleRow?.amount);
   const matchesExpectedPayment = expectedPayment &&
-    Number.isFinite(pendingAmount) &&
-    Math.abs(pendingAmount - expectedPayment.amount) < 0.000001 &&
+    pendingAmount === expectedPayment.amount &&
     typeof soleRow?.currency === "string" &&
     soleRow.currency.toLowerCase() === expectedPayment.currency.toLowerCase();
   const localReservationKey = typeof soleRow?.payment_reference === "string"

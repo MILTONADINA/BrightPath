@@ -51,7 +51,12 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
   const studentList = students ?? [];
   const noStudents = !studentsLoading && !studentsFailed && studentList.length === 0;
   const normalizedBookSearch = bookSearch.trim();
-  const { data: books } = useLibraryBooks({
+  const {
+    data: books,
+    isLoading: booksLoading,
+    isError: booksFailed,
+    refetch: refetchBooks,
+  } = useLibraryBooks({
     available: true,
     ...(normalizedBookSearch ? { search: normalizedBookSearch } : {}),
   });
@@ -64,6 +69,10 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
     }
     if (studentsFailed) {
       toast.error("Student list failed to load. Reload the page before issuing a book.");
+      return;
+    }
+    if (booksFailed || booksLoading) {
+      toast.error("Available books are not ready. Retry the catalogue before issuing.");
       return;
     }
     if (!studentId || !bookId) {
@@ -147,18 +156,35 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
               value={bookSearch}
               onChange={(event) => setBookSearch(event.target.value)}
             />
-            <Select value={bookId} onValueChange={setBookId}>
-              <SelectTrigger id="book">
-                <SelectValue placeholder="Select book" />
-              </SelectTrigger>
-              <SelectContent>
-                {books?.map((book) => (
-                  <SelectItem key={book.id} value={book.id}>
-                    {book.title}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {booksFailed ? (
+              <Alert severity="error" action={
+                <Button type="button" size="sm" onClick={() => void refetchBooks()}>
+                  Retry
+                </Button>
+              }>
+                Available books could not be loaded.
+              </Alert>
+            ) : (
+              <>
+                <Select value={bookId} onValueChange={setBookId} disabled={booksLoading}>
+                  <SelectTrigger id="book">
+                    <SelectValue placeholder={booksLoading ? "Loading books..." : "Select book"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {books?.map((book) => (
+                      <SelectItem key={book.id} value={book.id}>
+                        {book.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {!booksLoading && books?.length === 0 && (
+                  <Typography variant="body2" sx={{ color: "text.secondary" }}>
+                    No available books match this search.
+                  </Typography>
+                )}
+              </>
+            )}
           </Box>
 
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -169,7 +195,7 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
                   variant="outline"
                 >
                   <CalendarTodayIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                  {dueDate ? format(dueDate, "PPP") : <span>Pick a date</span>}
+                  {dueDate ? format(dueDate, "PPP") : <Box component="span">Pick a date</Box>}
                 </Button>
               </PopoverTrigger>
               <PopoverContent sx={{ width: 'auto', p: 0 }}>
@@ -187,10 +213,10 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
           <Box sx={{ borderRadius: 2, bgcolor: 'grey.100', p: 2, fontSize: '0.875rem' }}>
             <Box component="p" sx={{ fontWeight: 500, mb: 1 }}>Borrowing Guidelines:</Box>
             <Box component="ul" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, color: 'text.secondary' }}>
-              <li>• Textbooks: Maximum 2 weeks</li>
-              <li>• Literature: Maximum 3 weeks</li>
-              <li>• Reference books: Library use only</li>
-              <li>• Late returns incur fines</li>
+              <Box component="li">Textbooks: Maximum 2 weeks</Box>
+              <Box component="li">Literature: Maximum 3 weeks</Box>
+              <Box component="li">Reference books: Library use only</Box>
+              <Box component="li">Late returns incur fines</Box>
             </Box>
           </Box>
         </Box>
@@ -199,7 +225,7 @@ export function IssueBookDialog({ open, onOpenChange }: IssueBookDialogProps) {
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleIssue} disabled={borrowBook.isPending || studentsFailed || configLoading}>
+          <Button onClick={handleIssue} disabled={borrowBook.isPending || studentsFailed || booksFailed || booksLoading || configLoading}>
             {borrowBook.isPending ? "Issuing..." : "Issue Book"}
           </Button>
         </DialogFooter>

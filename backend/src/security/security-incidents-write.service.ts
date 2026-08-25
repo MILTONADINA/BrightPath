@@ -2,9 +2,12 @@ import {
   Injectable,
   ForbiddenException,
   NotFoundException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpdateSecurityIncidentDto } from './dto/security-extras.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { assertSecurityPrincipalInScope } from '../security-ops/security-record-scope.helper';
 
 const TERMINAL_STATUSES = ['resolved', 'closed'];
 
@@ -32,15 +35,22 @@ export class SecurityIncidentsWriteService {
     callerId: string,
     incidentId: string,
     dto: UpdateSecurityIncidentDto,
+    scope?: ActorOrganizationScope,
   ) {
     const tenantId = await this.tenantOf(callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
 
     const existing = await this.prisma.security_incidents.findFirst({
       where: { id: incidentId, tenant_id: tenantId },
-      select: { id: true, resolved_at: true },
+      select: { id: true, resolved_at: true, reported_by: true },
     });
     if (!existing) throw new NotFoundException('Incident not found');
+    await assertSecurityPrincipalInScope(
+      this.prisma,
+      tenantId,
+      existing.reported_by,
+      scope,
+    );
 
     const data: Record<string, unknown> = { updated_at: new Date() };
     if (dto.title !== undefined) data.title = dto.title;
@@ -56,8 +66,26 @@ export class SecurityIncidentsWriteService {
       // state; clear it if it is reopened.
       if (TERMINAL_STATUSES.includes(dto.status)) {
         if (!existing.resolved_at) {
-          data.resolved_at = new Date();
-          data.resolved_by = callerId;
+          const claimed = await this.prisma.security_incidents.updateMany({
+            where: {
+              id: incidentId,
+              tenant_id: tenantId,
+              resolved_at: null,
+            },
+            data: {
+              ...data,
+              resolved_at: new Date(),
+              resolved_by: callerId,
+            },
+          });
+          if (claimed.count !== 1) {
+            throw new ConflictException(
+              'Incident was resolved concurrently; the first resolver is preserved',
+            );
+          }
+          return this.prisma.security_incidents.findFirst({
+            where: { id: incidentId, tenant_id: tenantId },
+          });
         }
       } else {
         data.resolved_at = null;

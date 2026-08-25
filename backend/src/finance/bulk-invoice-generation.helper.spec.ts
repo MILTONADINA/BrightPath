@@ -11,14 +11,29 @@ const dto = {
 function prismaWith(overrides: Record<string, unknown> = {}) {
   return {
     tenants: {
-      findUnique: jest.fn().mockResolvedValue({ timezone: 'Africa/Nairobi' }),
+      findUnique: jest
+        .fn()
+        .mockResolvedValue({ timezone: 'Africa/Nairobi', currency: 'KES' }),
     },
-    fee_structures: {
+    academic_years: {
+      findFirst: jest.fn().mockResolvedValue({ id: 'year-1' }),
+    },
+    terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term-1' }) },
+    students: {
       findMany: jest
         .fn()
-        .mockResolvedValue([
-          { id: 'fee-1', name: 'Tuition', amount: '300.00' },
-        ]),
+        .mockResolvedValue([{ id: 'student-1', organization_id: 'school-1' }]),
+    },
+    fee_structures: {
+      findMany: jest.fn().mockResolvedValue([
+        {
+          id: 'fee-1',
+          name: 'Tuition',
+          amount: '300.00',
+          academic_year_id: 'year-1',
+          organization_id: null,
+        },
+      ]),
     },
     invoices: {
       findMany: jest.fn().mockResolvedValue([]),
@@ -38,6 +53,8 @@ describe('bulkGenerateInvoices R122 contract', () => {
         findMany: jest.fn().mockResolvedValue([
           {
             id: 'invoice-1',
+            subtotal: '250.00',
+            discount_amount: '0.00',
             total_amount: '250.00',
             amount_paid: '0.00',
             status: 'pending',
@@ -63,6 +80,7 @@ describe('bulkGenerateInvoices R122 contract', () => {
       tenantId: 'tenant-1',
       dto,
       stamp: Date.parse('2026-08-21T22:30:00.000Z'),
+      authorizedRoleRows: [{ role: 'admin', organization_id: null }],
       warn: jest.fn(),
     });
 
@@ -97,6 +115,7 @@ describe('bulkGenerateInvoices R122 contract', () => {
       dto,
       // 22:30 UTC is already the next school day in Nairobi.
       stamp: Date.parse('2026-08-21T22:30:00.000Z'),
+      authorizedRoleRows: [{ role: 'admin', organization_id: null }],
       warn: jest.fn(),
     });
 
@@ -104,6 +123,10 @@ describe('bulkGenerateInvoices R122 contract', () => {
     expect(create).toHaveBeenCalledWith(
       'user-1',
       expect.objectContaining({ issue_date: '2026-08-22' }),
+      expect.objectContaining({
+        authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+        currency: 'KES',
+      }),
     );
   });
 
@@ -116,6 +139,8 @@ describe('bulkGenerateInvoices R122 contract', () => {
         findMany: jest.fn().mockResolvedValue([
           {
             id: 'invoice-1',
+            subtotal: '200.00',
+            discount_amount: '0.00',
             total_amount: '200.00',
             amount_paid: '0.00',
             status: 'pending',
@@ -133,6 +158,7 @@ describe('bulkGenerateInvoices R122 contract', () => {
       tenantId: 'tenant-1',
       dto,
       stamp: Date.parse('2026-08-21T22:30:00.000Z'),
+      authorizedRoleRows: [{ role: 'admin', organization_id: null }],
       warn,
     });
 
@@ -146,6 +172,68 @@ describe('bulkGenerateInvoices R122 contract', () => {
     expect(JSON.stringify(result)).not.toContain('foreign-tenant');
     expect(warn).toHaveBeenCalledWith(
       'Bulk invoice generation failed for student student-1',
+    );
+  });
+
+  it('retains an existing discount when selected fee prices are regenerated', async () => {
+    const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+    const prisma = prismaWith({
+      invoices: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'invoice-discounted',
+            subtotal: '100.00',
+            discount_amount: '10.00',
+            total_amount: '90.00',
+            amount_paid: '0.00',
+            status: 'pending',
+            currency: 'KES',
+            invoiceItems: [{ fee_structure_id: 'fee-1', amount: '100.00' }],
+          },
+        ]),
+      },
+      fee_structures: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'fee-1',
+            name: 'Tuition',
+            amount: '120.00',
+            academic_year_id: 'year-1',
+            organization_id: null,
+          },
+        ]),
+      },
+      $transaction: jest.fn(async (work) =>
+        work({
+          invoices: { updateMany },
+          invoice_items: {
+            deleteMany: jest.fn(),
+            createMany: jest.fn(),
+          },
+        }),
+      ),
+    });
+
+    await bulkGenerateInvoices({
+      prisma,
+      invoices: { create: jest.fn() } as never,
+      userId: 'user-1',
+      tenantId: 'tenant-1',
+      dto,
+      stamp: Date.parse('2026-08-21T22:30:00.000Z'),
+      authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+      warn: jest.fn(),
+    });
+
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ discount_amount: '10.00' }),
+        data: expect.objectContaining({
+          subtotal: '120.00',
+          total_amount: '110.00',
+          balance: '110.00',
+        }),
+      }),
     );
   });
 });

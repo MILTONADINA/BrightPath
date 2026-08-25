@@ -13,25 +13,34 @@ part 'assign_driver_to_vehicle_dto.g.dart';
 /// Properties:
 /// * [vehicleId] - Vehicle ID to assign
 @BuiltValue()
-abstract class AssignDriverToVehicleDto implements Built<AssignDriverToVehicleDto, AssignDriverToVehicleDtoBuilder> {
+abstract class AssignDriverToVehicleDto
+    implements
+        Built<AssignDriverToVehicleDto, AssignDriverToVehicleDtoBuilder> {
   /// Vehicle ID to assign
   @BuiltValueField(wireName: r'vehicleId')
   String get vehicleId;
 
   AssignDriverToVehicleDto._();
 
-  factory AssignDriverToVehicleDto([void updates(AssignDriverToVehicleDtoBuilder b)]) = _$AssignDriverToVehicleDto;
+  factory AssignDriverToVehicleDto([
+    void updates(AssignDriverToVehicleDtoBuilder b),
+  ]) = _$AssignDriverToVehicleDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AssignDriverToVehicleDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AssignDriverToVehicleDto> get serializer => _$AssignDriverToVehicleDtoSerializer();
+  static Serializer<AssignDriverToVehicleDto> get serializer =>
+      _$AssignDriverToVehicleDtoSerializer();
 }
 
-class _$AssignDriverToVehicleDtoSerializer implements PrimitiveSerializer<AssignDriverToVehicleDto> {
+class _$AssignDriverToVehicleDtoSerializer
+    implements PrimitiveSerializer<AssignDriverToVehicleDto> {
   @override
-  final Iterable<Type> types = const [AssignDriverToVehicleDto, _$AssignDriverToVehicleDto];
+  final Iterable<Type> types = const [
+    AssignDriverToVehicleDto,
+    _$AssignDriverToVehicleDto,
+  ];
 
   @override
   final String wireName = r'AssignDriverToVehicleDto';
@@ -54,7 +63,11 @@ class _$AssignDriverToVehicleDtoSerializer implements PrimitiveSerializer<Assign
     AssignDriverToVehicleDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -70,10 +83,12 @@ class _$AssignDriverToVehicleDtoSerializer implements PrimitiveSerializer<Assign
       final value = serializedList[i + 1];
       switch (key) {
         case r'vehicleId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.vehicleId = valueDes;
           break;
         default:
@@ -104,4 +119,3 @@ class _$AssignDriverToVehicleDtoSerializer implements PrimitiveSerializer<Assign
     return result.build();
   }
 }
-

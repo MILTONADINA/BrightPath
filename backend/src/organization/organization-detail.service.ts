@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-
+import {
+  assertScopeCoversOrganization,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
 export interface DetailedTenantConfig {
   id: string | null;
   tenant_id: string | null;
@@ -58,8 +61,7 @@ export class OrganizationDetailService {
     return profile?.tenant_id ?? null;
   }
 
-  /**
-   * Detailed tenant config: the tenant's localization columns flattened with the
+  /** Detailed tenant config: the tenant's localization columns flattened with the
    * branding/config persisted under `tenants.settings.config`. Empty defaults
    * for tenant-less callers so settings screens render without throwing.
    */
@@ -129,6 +131,10 @@ export class OrganizationDetailService {
     userId: string,
     schoolId: string,
     jwtTenantId?: string,
+    organizationScope: ActorOrganizationScope = {
+      tenantWide: false,
+      organizationIds: [],
+    },
   ): Promise<SchoolParentInfo[]> {
     const tenantId = await this.resolveTenant(userId, jwtTenantId);
     if (!tenantId) return [];
@@ -138,6 +144,11 @@ export class OrganizationDetailService {
       select: { organization_id: true },
     });
     if (!school?.organization_id) return [];
+    assertScopeCoversOrganization(
+      organizationScope,
+      school.organization_id,
+      'that school',
+    );
 
     const studentScope = {
       where: {

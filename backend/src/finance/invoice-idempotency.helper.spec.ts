@@ -168,7 +168,11 @@ describe('finance invoice idempotency helper (R72-13)', () => {
       ).rejects.toThrow(new NotFoundException('Term not found'));
 
       expect(termFindFirst).toHaveBeenCalledWith({
-        where: { id: 'term-of-tenant-2', tenant_id: 'tenant-1' },
+        where: {
+          id: 'term-of-tenant-2',
+          tenant_id: 'tenant-1',
+          academic_year_id: 'year-1',
+        },
         select: { id: true },
       });
       expect(feeFindMany).not.toHaveBeenCalled();
@@ -188,7 +192,18 @@ describe('finance invoice idempotency helper (R72-13)', () => {
     it('accepts in-tenant FKs and looks up each distinct fee id once, tenant-scoped and active-only', async () => {
       academicYearFindFirst.mockResolvedValue({ id: 'year-1' });
       termFindFirst.mockResolvedValue({ id: 'term-1' });
-      feeFindMany.mockResolvedValue([{ id: 'fee-1' }, { id: 'fee-2' }]);
+      feeFindMany.mockResolvedValue([
+        {
+          id: 'fee-1',
+          academic_year_id: 'year-1',
+          organization_id: null,
+        },
+        {
+          id: 'fee-2',
+          academic_year_id: 'year-1',
+          organization_id: null,
+        },
+      ]);
 
       await expect(
         assertInvoiceFksInTenant(prisma, 'tenant-1', 'year-1', 'term-1', items),
@@ -203,7 +218,11 @@ describe('finance invoice idempotency helper (R72-13)', () => {
           is_active: true,
           deleted_at: null,
         },
-        select: { id: true },
+        select: {
+          id: true,
+          academic_year_id: true,
+          organization_id: true,
+        },
         take: 2,
       });
     });

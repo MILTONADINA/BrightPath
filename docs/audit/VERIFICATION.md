@@ -22,10 +22,11 @@ Last calibrated: 2026-06-11 (measured on `audit/launch-final` @ c0de1682; supers
 | B2 | Lint (zero-warning) | `cd backend && npm run lint:ci` | exit 0 |
 | B3 | Full unit suite + coverage ⏱ | `node scripts/canonical-backend-verification.mjs run` | owned clean Docker environment; 0 failed/skipped suites/tests; ≥99/99/99/80; writes a receipt bound to HEAD, tracked state, and non-ignored untracked backend inputs |
 | B4 | Receipt still current | `node scripts/canonical-backend-verification.mjs check` immediately before reporting, after all tracked edits/commits | `CANONICAL_BACKEND_RECEIPT CURRENT`; otherwise rerun B3 |
-| B5 | Local CI gates (28) | `bash scripts/ci-local-gates.sh` | `GATES: ALL PASS` |
+| B5 | Local CI gates (61 declared sections) | `bash scripts/ci-local-gates.sh` | `GATES: ALL PASS` |
 | B6 | Build | `cd backend && npm run build` | exit 0, `dist/main.js` exists |
 | B7 | Prisma schema valid | `cd backend && npx prisma validate` | "schema … is valid" |
 | B8 | OpenAPI freshness | `cd backend && npm run swagger:export && git diff --stat backend/openapi.json` | no unexpected drift after regen |
+| B9 | Generated Dart contracts ⏱ | `bash scripts/mobile-dart-sdk.sh --check && node --test packages/dart-sdk/tool/contract_surface.test.mjs && bash packages/dart-sdk/tool/regenerate_contract_apis.sh --check` | both declared SDK surfaces match `backend/openapi.json`; legacy output reports every API tag and the complete generated model/source counts |
 
 ## 2. Portal (React/Vite)
 
@@ -79,6 +80,13 @@ cd apps/flutter && awk '
 > justification (`// justified:` / register entry).
 
 ```bash
+# Mandatory corpus preflight for every zero-list below. A missing tree or a
+# broken glob is a failure, never a zero result.
+test "$(find backend/src -type f -name '*.ts' | wc -l | tr -d ' ')" -ge 3000
+test "$(find apps/portal/src -type f \( -name '*.ts' -o -name '*.tsx' \) | wc -l | tr -d ' ')" -ge 4500
+test "$(find apps/marketing/src -type f \( -name '*.ts' -o -name '*.tsx' \) | wc -l | tr -d ' ')" -ge 20
+test "$(find apps/flutter/lib -type f -name '*.dart' | wc -l | tr -d ' ')" -ge 300
+
 # Z1 — raw supabase.from( CALLS in client code (architectural law #1)
 grep -rE 'supabase\.from\(' apps/portal/src apps/marketing/src apps/flutter/lib \
   | grep -vE '^\s*//|^[^:]+:\s*(//|\*|/\*)|tests?/' | wc -l                    # expect 0
@@ -101,21 +109,10 @@ grep -rE '\bas any\b' backend/src apps/portal/src --include='*.ts' --include='*.
 # Z5 — unguarded console.log in portal source
 grep -rE 'console\.log' apps/portal/src | grep -vE '\.test\.|tests/' | wc -l   # target 0 (baseline 18)
 
-# Z6 — God files (run the CI gate verbatim — the `god-files` job in
-#   .github/workflows/code-quality-gates.yml, steps at L40/L46/L52/L64).
-#   backend services ≤200, controllers ≤150, portal ≤300 (skip_list per the
-#   workflow), flutter lib ≤200. There is NO python extractor in scripts/ —
-#   run the four awk/grep steps below (mirrors the workflow) or push and
-#   observe the gate.                                                          # expect: 4/4 steps pass (empty output)
-#   Backend services ≤200:
-#     find backend/src -name '*.service.ts' -not -name '*.spec.ts' -exec wc -l {} \; | awk '$1 > 200 {print}'
-#   Backend controllers ≤150:
-#     find backend/src -name '*.controller.ts' -not -name '*.spec.ts' -exec wc -l {} \; | awk '$1 > 150 {print}'
-#   Portal ≤300 (skip_list = generated types / constants / role maps — see workflow L55):
-#     find apps/portal/src -name '*.ts' -o -name '*.tsx' | grep -vE 'test|spec' | xargs wc -l \
-#       | awk '$1 > 300 {print $2}' | grep -Ev "$skip_list"
-#   Flutter lib ≤200:
-#     find apps/flutter/lib -name '*.dart' -not -name '*.g.dart' -not -name '*.freezed.dart' -exec wc -l {} \; | awk '$1 > 200 {print}'
+# Z6 — God files. This is the semantic, corpus-floored gate used by CI: it
+# recognizes route owners even when their filename is nonstandard and rejects
+# a missing surface before evaluating line caps.
+python3 scripts/code-quality-subgates.py god-files                            # expect PASS
 
 # Z7 — secrets in tree
 gitleaks detect --source . --no-banner 2>&1 | tail -2                          # expect "no leaks found"

@@ -40,6 +40,7 @@ export function FacultyList() {
   const [formErrors, setFormErrors] = useState<FormErrors>({});
 
   const tenantId = profile?.tenant_id;
+  const organizationId = profile?.organization_id ?? profile?.school_id;
   const canMutateFaculties = hasRole("admin");
 
   const { data: faculties = [], isLoading, isError, error } = useQuery({
@@ -53,7 +54,13 @@ export function FacultyList() {
     retry: 2
   });
 
-  const { data: potentialDeans = [] } = useQuery({
+  const {
+    data: potentialDeans = [],
+    isError: isPotentialDeansError,
+    error: potentialDeansError,
+    isFetching: isFetchingPotentialDeans,
+    refetch: refetchPotentialDeans,
+  } = useQuery({
     queryKey: ["potential-deans", tenantId],
     queryFn: async () => {
       if (!tenantId) return [];
@@ -82,8 +89,9 @@ export function FacultyList() {
 
   const createMutation = useMutation({
     mutationFn: async (data: FacultyFormData) => {
-      if (!tenantId) throw new Error("No tenant context");
+      if (!tenantId || !organizationId) throw new Error("No school context");
       const payload: CreateFacultyPayload = {
+        organization_id: organizationId,
         faculty_name: data.name.trim(),
         faculty_code: data.code.trim().toUpperCase(),
         ...(data.dean_id ? { dean_id: data.dean_id } : {})
@@ -200,6 +208,9 @@ export function FacultyList() {
           <FacultyFormDialog
             isOpen={isDialogOpen} onClose={closeDialog} editingFaculty={editingFaculty}
             formData={formData} formErrors={formErrors} potentialDeans={potentialDeans}
+            potentialDeansError={isPotentialDeansError ? potentialDeansError : null}
+            isFetchingPotentialDeans={isFetchingPotentialDeans}
+            onRetryPotentialDeans={() => { void refetchPotentialDeans(); }}
             isMutating={isMutating} onSubmit={handleSubmit} onInputChange={handleInputChange}
             onOpenCreate={openCreate}
           />

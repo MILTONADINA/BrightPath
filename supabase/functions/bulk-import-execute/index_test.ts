@@ -54,57 +54,39 @@ Deno.test("REGRESSION: write imports require a durable idempotency key", () => {
   );
 });
 
-Deno.test("importStaff mirrors the account into public.users", () => {
-  // The pre-fix source never wrote to public.users, so the staff FK was always
-  // violated. The fix must insert into `users`.
-  assert(
-    /\.from\("users"\)\s*\.insert\(/.test(importStaffSrc),
-    "importStaff must insert the account into public.users",
-  );
-});
-
-Deno.test("public.users mirror uses the auth user id and NOT-NULL columns", () => {
-  const insertIdx = importStaffSrc.search(/\.from\("users"\)\s*\.insert\(/);
-  assert(insertIdx >= 0, "users insert must exist");
-  const insertBlock = importStaffSrc.slice(insertIdx, insertIdx + 400);
-  // id must be the auth user id so the staff.user_id FK resolves.
-  assert(
-    /id:\s*authUser\.user\.id/.test(insertBlock),
-    "users.id must be the newly-created auth user id",
-  );
-  // public.users NOT-NULL columns without a default: email/first_name/last_name.
-  assert(insertBlock.includes("email"), "users insert must supply email");
-  assert(
-    insertBlock.includes("first_name"),
-    "users insert must supply the NOT-NULL first_name",
-  );
-  assert(
-    insertBlock.includes("last_name"),
-    "users insert must supply the NOT-NULL last_name",
-  );
-});
-
-Deno.test("public.users mirror is written BEFORE the staff insert", () => {
-  const usersIdx = importStaffSrc.search(/\.from\("users"\)\s*\.insert\(/);
-  const staffIdx = importStaffSrc.search(/\.from\("staff"\)\s*\.insert\(/);
-  assert(usersIdx >= 0 && staffIdx >= 0, "both inserts must exist");
-  assert(
-    usersIdx < staffIdx,
-    "the public.users mirror must precede the staff insert (FK dependency)",
-  );
-});
-
-Deno.test("first_name never resorts to null (NOT-NULL column)", () => {
-  // resolvePersonName may return firstName=null for a last-name-only row; the
-  // fix must fall back so the NOT-NULL first_name column is always satisfied.
+Deno.test("importStaff delegates identity and relational writes to NestJS", () => {
+  assert(importStaffSrc.includes('"staff"'));
+  assert(importStaffSrc.includes("invokeCanonicalProvisioning("));
   assertFalse(
-    /first_name:\s*firstName\s*,/.test(importStaffSrc),
-    "first_name must have a non-null fallback (firstName ?? fullName)",
+    /\.from\("(?:profiles|users|user_roles|staff)"\)\s*\.insert\(/.test(
+      importStaffSrc,
+    ),
+    "Edge must not reproduce the backend staff transaction",
   );
-  assert(
-    /first_name:\s*firstName\s*\?\?\s*fullName/.test(importStaffSrc),
-    "first_name must fall back to the display name",
+  assertFalse(
+    importStaffSrc.includes("auth.admin.createUser"),
+    "Edge must not provision Auth outside the canonical staff saga",
   );
+});
+
+Deno.test("canonical staff payload preserves required identity and HR fields", () => {
+  for (
+    const field of [
+      "fullName",
+      "email",
+      "role: targetRole",
+      "organizationId",
+      "phone",
+      "hireDate",
+      "dateOfBirth",
+      "gender",
+    ]
+  ) {
+    assert(
+      importStaffSrc.includes(field),
+      `staff payload must include ${field}`,
+    );
+  }
 });
 
 Deno.test("import audit write targets the real audit_logs table", () => {
@@ -167,26 +149,11 @@ Deno.test("F1147: the caller's organization scope is actually selected", () => {
   );
 });
 
-Deno.test("F1147: imported staff profile + role carry the resolved organization", () => {
-  const profileIdx = importStaffSrc.search(
-    /\.from\("profiles"\)\s*\.insert\(/,
+Deno.test("F1147: canonical staff request carries the resolved organization", () => {
+  assert(
+    /organizationId\s*,/.test(importStaffSrc),
+    "the authenticated backend contract must receive the resolved organization",
   );
-  const roleIdx = importStaffSrc.search(
-    /\.from\("user_roles"\)\s*\.insert\(/,
-  );
-  assert(profileIdx >= 0 && roleIdx >= 0, "both inserts must exist");
-  for (
-    const [name, idx] of [["profiles", profileIdx], [
-      "user_roles",
-      roleIdx,
-    ]] as const
-  ) {
-    const block = importStaffSrc.slice(idx, idx + 320);
-    assert(
-      /organization_id:\s*organizationId/.test(block),
-      `the ${name} insert must stamp the resolved organization_id`,
-    );
-  }
 });
 
 Deno.test("audit_logs insert supplies every NOT-NULL column", () => {
@@ -197,8 +164,10 @@ Deno.test("audit_logs insert supplies every NOT-NULL column", () => {
   assert(/action:\s*"bulk_import"/.test(block), "must supply action");
   assert(/resource_type:\s*type/.test(block), "must supply resource_type");
   assert(
-    /status:\s*results\.failed\s*===\s*0/.test(block),
-    "must supply a success/partial status derived from the tally",
+    /status:\s*results\.reconciliation_required\.length\s*>\s*0/.test(
+      block,
+    ) && block.includes('"pending_reconciliation"'),
+    "must preserve a pending reconciliation status in the audit tally",
   );
   // The per-import tally is carried in the `changes` JSON column.
   assert(

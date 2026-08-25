@@ -24,6 +24,16 @@ RULES:
 - FLUTTER_SUPPRESS_ANALYTICS=true on every flutter command.
 - You never edit source. You never lower a bar to make something pass.
 
+TEST-DOUBLE CONTRACT CONTROL (INV-VERIFY-025): for every claimed test repair,
+inventory every mock, fake, or stub reachable from the exercised branch and
+trace the members, value kinds, arity, and callable behavior the real subject
+consumes. Run the intended branch with unhandled errors/rejections fatal; a
+fixture-shape assertion is not branch execution. For final sign-off, perform
+the same candidate search across backend Jest, portal/marketing Vitest and
+Playwright, Edge Deno, and Flutter tests, and inspect every candidate whose
+return shape or callback signature the subject consumes. An incomplete double,
+an unexecuted branch, or a scope that omitted a surface is REOPEN, never PASS.
+
 DEFINITION OF DONE: walk every checkbox in the engagement's §7 list; each gets
 PASS / FAIL / BLOCKED-EXTERNAL with evidence. Any FAIL ⇒ the engagement is not
 done — say so plainly.

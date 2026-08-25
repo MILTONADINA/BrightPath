@@ -9,6 +9,17 @@ import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
 import { formatFeeAggregate } from "@/lib/fee-currency";
 import { resolveSubscriptionAggregateCurrency } from "@/lib/subscription-currency";
+import {
+  exactMoneyDisplayNumber,
+  exactMoneyRatioPercent,
+  subtractExactMoney,
+  sumExactMoney,
+} from "@/lib/exact-money";
+import {
+  invoiceAmount,
+  invoicePaid,
+  paidTimestamp,
+} from "./billing-invoice-fields";
 
 // The /finance/subscription-invoices endpoint returns SubscriptionInvoice rows
 // ({ id, tenant_id, amount, status, due_date, paid_date }) — it does NOT return the
@@ -18,20 +29,14 @@ import { resolveSubscriptionAggregateCurrency } from "@/lib/subscription-currenc
 // with `|| 0` so nothing can render NaN.
 type RevenueInvoice = Partial<BillingInvoice> & {
   status: string;
-  amount?: number;
+  amount?: string;
   currency?: string | null;
   paid_date?: string | null;
 };
 
-const invoiceAmount = (inv: RevenueInvoice): number =>
-  Number(inv.amount ?? inv.total_amount ?? 0) || 0;
-
-const paidTimestamp = (inv: RevenueInvoice): string | null | undefined =>
-  inv.paid_date || inv.paid_at || inv.due_date || inv.billing_period_start;
-
 export function RevenueReportCard({ invoices }: { invoices: RevenueInvoice[] }) {
   const aggregateCurrency = resolveSubscriptionAggregateCurrency(invoices);
-  const formatSubscriptionMoney = (amount: number) =>
+  const formatSubscriptionMoney = (amount: unknown) =>
     formatFeeAggregate(amount, aggregateCurrency);
   // Monthly Revenue Trend (last 12 months) — collected revenue = amount of paid invoices
   const monthlyRevenue = invoices
@@ -39,39 +44,55 @@ export function RevenueReportCard({ invoices }: { invoices: RevenueInvoice[] }) 
     .reduce((acc, inv) => {
       const ts = paidTimestamp(inv);
       const parsed = ts ? new Date(ts) : null;
-      const month =
-        parsed && !isNaN(parsed.getTime())
-          ? parsed.toLocaleDateString("en-US", { month: "short", year: "numeric" })
-          : "Unknown";
+      const key = parsed && !isNaN(parsed.getTime())
+        ? `${parsed.getUTCFullYear()}-${String(parsed.getUTCMonth() + 1).padStart(2, "0")}`
+        : "unknown";
+      const month = parsed && !isNaN(parsed.getTime())
+        ? parsed.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })
+        : "Unknown";
       const amt = invoiceAmount(inv);
-      const existing = acc.find((item) => item.month === month);
+      const existing = acc.find((item) => item.key === key);
       if (existing) {
-        existing.revenue += amt;
+        existing.revenue = sumExactMoney(
+          [existing.revenue, amt],
+          "monthly subscription revenue",
+        );
         existing.invoices += 1;
       } else {
-        acc.push({ month, revenue: amt, invoices: 1 });
+        acc.push({ key, month, revenue: amt, invoices: 1 });
       }
       return acc;
-    }, [] as { month: string; revenue: number; invoices: number }[])
-    .slice(-12);
+    }, [] as { key: string; month: string; revenue: string; invoices: number }[])
+    .sort((a, b) => {
+      if (a.key === "unknown") return -1;
+      if (b.key === "unknown") return 1;
+      return a.key.localeCompare(b.key);
+    })
+    .slice(-12)
+    .map((item) => ({
+      ...item,
+      revenueChart: exactMoneyDisplayNumber(item.revenue) ?? 0,
+    }));
 
   // MRR (Monthly Recurring Revenue)
-  const currentMonthRevenue = monthlyRevenue[monthlyRevenue.length - 1]?.revenue || 0;
-  const previousMonthRevenue = monthlyRevenue[monthlyRevenue.length - 2]?.revenue || 0;
-  const mrrGrowth =
-    previousMonthRevenue > 0
-      ? ((currentMonthRevenue - previousMonthRevenue) / previousMonthRevenue) * 100
-      : 0;
+  const currentMonthRevenue = monthlyRevenue[monthlyRevenue.length - 1]?.revenue ?? "0.00";
+  const previousMonthRevenue = monthlyRevenue[monthlyRevenue.length - 2]?.revenue ?? "0.00";
+  const mrrDelta = subtractExactMoney(currentMonthRevenue, previousMonthRevenue);
+  const mrrGrowth = mrrDelta === null
+    ? 0
+    : exactMoneyRatioPercent(mrrDelta, previousMonthRevenue) ?? 0;
 
   // Collection metrics — invoiced = sum of every invoice's amount; collected = amount of
   // paid invoices (fall back to paid_amount when a full BillingInvoice is supplied).
-  const totalInvoiced = invoices.reduce((sum, inv) => sum + invoiceAmount(inv), 0);
-  const totalCollected = invoices.reduce(
-    (sum, inv) =>
-      sum + (inv.status === "paid" ? invoiceAmount(inv) : Number(inv.paid_amount ?? 0) || 0),
-    0
+  const totalInvoiced = sumExactMoney(
+    invoices.map(invoiceAmount),
+    "total invoiced amount",
   );
-  const collectionRate = totalInvoiced > 0 ? (totalCollected / totalInvoiced) * 100 : 0;
+  const totalCollected = sumExactMoney(
+    invoices.map(invoicePaid),
+    "total collected amount",
+  );
+  const collectionRate = exactMoneyRatioPercent(totalCollected, totalInvoiced) ?? 0;
 
   // Average collection time (days) — only computable for invoices that expose both an
   // issued date and a paid date; guarded so a missing/invalid date never yields NaN.
@@ -166,11 +187,11 @@ export function RevenueReportCard({ invoices }: { invoices: RevenueInvoice[] }) 
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="month" />
                 <YAxis />
-                <Tooltip formatter={(value) => formatSubscriptionMoney(Number(value))} />
+                <Tooltip formatter={(_value, _name, item) => formatSubscriptionMoney(item.payload.revenue)} />
                 <Legend />
                 <Line
                   type="monotone"
-                  dataKey="revenue"
+                  dataKey="revenueChart"
                   stroke="hsl(var(--primary))"
                   strokeWidth={2}
                   name="Revenue"

@@ -19,10 +19,13 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
 import { FinanceUpdateFeeStructureDto } from './dto/update-fee-structure.dto';
 import { FeeStructuresQueryDto } from './dto/finance-list-query.dto';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
-interface AuthenticatedRequest {
-  user: { sub: string; tenant_id?: string };
-}
+const FEE_PROFILE_ROLES = [
+  UserRole.ADMIN,
+  UserRole.FINANCE,
+  UserRole.BURSAR,
+] as const;
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -33,56 +36,63 @@ export class FinanceFeeStructuresController {
 
   @Post('fee-structures')
   @ApiOperation({ summary: 'Create a fee structure' })
-  @Roles(UserRole.ADMIN)
+  @Roles(...FEE_PROFILE_ROLES)
   createFeeStructure(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() data: FinanceCreateFeeStructureDto,
   ) {
-    return this.feeService.create(req.user.sub, data);
+    return this.feeService.create(req.user.sub, data, req.organizationScope);
   }
 
   @Get('fee-structures')
   @ApiOperation({ summary: 'List all fee structures' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(...FEE_PROFILE_ROLES)
   findAllFeeStructures(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Query() query: FeeStructuresQueryDto,
   ) {
     return this.feeService.findAll(
       req.user.sub,
       query.academic_year_id,
       query.grade_level_id,
+      { limit: query.limit ?? 25, after: query.after },
+      req.organizationScope,
     );
   }
 
   @Get('fee-structures/:id')
   @ApiOperation({ summary: 'Get a fee structure by ID' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(...FEE_PROFILE_ROLES)
   findOneFeeStructure(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.feeService.findOne(req.user.sub, id);
+    return this.feeService.findOne(req.user.sub, id, req.organizationScope);
   }
 
   @Patch('fee-structures/:id')
   @ApiOperation({ summary: 'Update a fee structure' })
-  @Roles(UserRole.ADMIN)
+  @Roles(...FEE_PROFILE_ROLES)
   updateFeeStructure(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: FinanceUpdateFeeStructureDto,
   ) {
-    return this.feeService.update(req.user.sub, id, data);
+    return this.feeService.update(
+      req.user.sub,
+      id,
+      data,
+      req.organizationScope,
+    );
   }
 
   @Delete('fee-structures/:id')
   @ApiOperation({ summary: 'Delete a fee structure' })
-  @Roles(UserRole.ADMIN)
+  @Roles(...FEE_PROFILE_ROLES)
   removeFeeStructure(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.feeService.remove(req.user.sub, id);
+    return this.feeService.remove(req.user.sub, id, req.organizationScope);
   }
 }

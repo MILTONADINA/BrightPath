@@ -1,13 +1,6 @@
-// The canonical backend gate must test the dependency tree the repository
-// declares — not whatever a persistent Docker volume happens to hold.
-//
-// `/app/node_modules` is the named volume bp_nm, mounted OVER the bind-mounted
-// checkout. Nothing installed into it: the command ran straight to
-// `npm run test:cov`, whose only pre-hook is `prisma generate`. So the modules
-// under test came from a tree derived from no tracked file, with no freshness
-// gate, and the receipt — bound to exact HEAD and tracked state — had no field
-// that could describe it. Bump a dependency and the local gate certifies a tree
-// that CI (`npm ci --workspaces=false`) never runs.
+// The canonical run must own an empty dependency tree, install it from the
+// exact lockfile, and never share a writable node_modules volume with focused
+// developer tests or another canonical run.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -17,11 +10,18 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { computeDependencyFingerprint, DEPENDENCY_STAMP } from './canonical-backend-verification.mjs';
+import { computeDependencyFingerprint } from './canonical-backend-verification.mjs';
 
 const SCRIPT = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   'canonical-backend-verification.mjs',
+);
+const COVERAGE_WRAPPER = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  'backend',
+  'scripts',
+  'test-with-coverage.js',
 );
 
 const FAKE_DOCKER = `#!/usr/bin/env node
@@ -99,25 +99,49 @@ function expectedFingerprint(root, { lockfile = '{"lockfileVersion":3,"packages"
   return hash.digest('hex');
 }
 
-test('the canonical run installs from the lockfile when the volume does not match it', async (t) => {
+test('the canonical coverage command collects integration specs', async () => {
+  const wrapper = await readFile(COVERAGE_WRAPPER, 'utf8');
+  assert.doesNotMatch(wrapper, /testPathIgnorePatterns=.*integration/);
+});
+
+test('the canonical run installs from the lockfile into a fresh anonymous volume', async (t) => {
   const fx = await fixture(t);
   assert.equal(run(fx).status, 0);
   const args = JSON.parse(await readFile(fx.argsPath, 'utf8'));
 
-  // The volume is still mounted — the point is that it is no longer trusted.
-  assert.ok(args.includes('type=volume,src=bp_nm,dst=/app/node_modules'));
+  assert.ok(args.includes('type=volume,dst=/app/node_modules'));
   const command = args[args.length - 1];
   assert.equal(args[args.length - 2], '-c');
   assert.match(command, /npm ci --workspaces=false --include-workspace-root=false/);
-  assert.match(command, new RegExp(`stamp=${DEPENDENCY_STAMP.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+  assert.doesNotMatch(command, /brightpath-deps-fingerprint|if \[ ! -f/);
   assert.ok(
     command.indexOf('npm ci') < command.indexOf('npm run test:cov'),
     'the install must precede the suite',
+  );
+  assert.ok(
+    command.indexOf('npx prisma generate') < command.indexOf('npm run test:cov'),
+    'Prisma generation must be an explicit canonical pre-step',
+  );
+  assert.equal(
+    command.match(/npx prisma generate/g)?.length,
+    1,
+    'the canonical command must own exactly one explicit generation step',
   );
   assert.match(command, /^set -eu/, 'a failed install must abort before any test runs');
   assert.ok(
     args.includes(`BP_DEPS_FINGERPRINT=${expectedFingerprint(fx.root)}`),
     'the container must be told which dependency tree the checkout declares',
+  );
+});
+
+test('the canonical run never mounts the shared writable dependency volume', async (t) => {
+  const fx = await fixture(t);
+  assert.equal(run(fx).status, 0);
+  const args = JSON.parse(await readFile(fx.argsPath, 'utf8'));
+  assert.equal(args.some((arg) => /src=bp_nm(?:,|$)/.test(arg)), false);
+  assert.equal(
+    args.filter((arg) => arg === 'type=volume,dst=/app/node_modules').length,
+    1,
   );
 });
 

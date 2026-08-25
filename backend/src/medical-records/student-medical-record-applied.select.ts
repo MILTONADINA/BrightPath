@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import type { UpdateMedicalRecordDto } from './dto/update-medical-record.dto';
 
 /**
  * INV-CONTRACT-008 — projection of `student_medical_records` restricted to the
@@ -40,3 +41,42 @@ export const STUDENT_MEDICAL_RECORD_APPLIED_SELECT = {
   created_at: true,
   updated_at: true,
 } as const satisfies Prisma.student_medical_recordsSelect;
+
+/** Remove the desired-only version marker before any applied-schema write. */
+export function appliedMedicalRecordWrite<T extends Record<string, unknown>>(
+  value: T,
+): Omit<T, 'encryption_version'> {
+  const { encryption_version: _pendingVersion, ...applied } = value;
+  return applied;
+}
+
+/** Build the mutable applied-schema payload before field encryption. */
+export function buildAppliedMedicalRecordUpdate(
+  updateDto: UpdateMedicalRecordDto,
+): Prisma.student_medical_recordsUpdateManyMutationInput {
+  const data: Prisma.student_medical_recordsUpdateManyMutationInput = {
+    updated_at: new Date(),
+  };
+
+  const scalarFields = [
+    'blood_group',
+    'genotype',
+    'known_allergies',
+    'current_medications',
+    'medical_conditions',
+    'disabilities',
+    'insurance_provider',
+    'insurance_policy_number',
+    'emergency_medical_contact',
+    'special_dietary_requirements',
+  ] as const;
+  for (const field of scalarFields) {
+    if (updateDto[field] !== undefined) data[field] = updateDto[field];
+  }
+  if (updateDto.immunization_status !== undefined) {
+    data.immunization_status = JSON.parse(
+      JSON.stringify(updateDto.immunization_status),
+    ) as Prisma.InputJsonValue;
+  }
+  return data;
+}

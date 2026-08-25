@@ -13,7 +13,12 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const mockGet = vi.fn().mockResolvedValue({ data: [] });
+const mockGet = vi.fn().mockResolvedValue({
+  data: {
+    data: [],
+    meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+  },
+});
 vi.mock('@/lib/api/backendApi', () => ({
   backendApi: { get: (...args: unknown[]) => mockGet(...args) }
 }));
@@ -61,17 +66,20 @@ describe('AuditLogs', () => {
   it('renders the security_audit_events shape (event_type/severity/description), not action/entity_type', async () => {
     mockGet.mockClear();
     mockGet.mockResolvedValueOnce({
-      data: [
-        {
-          id: 'e1',
-          event_type: 'login_failed',
-          severity: 'high',
-          description: 'Invalid password',
-          user_id: 'u9',
-          ip_address: '10.0.0.1',
-          created_at: '2026-07-10T00:00:00.000Z',
-        },
-      ],
+      data: {
+        data: [
+          {
+            id: 'e1',
+            event_type: 'login_failed',
+            severity: 'high',
+            description: 'Invalid password',
+            user_id: 'u9',
+            ip_address: '10.0.0.1',
+            created_at: '2026-07-10T00:00:00.000Z',
+          },
+        ],
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      },
     });
     const freshQc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { findByText } = render(

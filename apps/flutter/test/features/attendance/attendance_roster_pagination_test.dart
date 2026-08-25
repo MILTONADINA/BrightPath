@@ -12,6 +12,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/core/api/api_client.dart';
+import 'package:brightpath/core/api/snapshot_materialization_limit.dart';
 import 'package:brightpath/core/database/app_database.dart';
 import 'package:brightpath/features/attendance/data/attendance_roster_cache.dart';
 import 'package:brightpath/features/attendance/data/attendance_roster_loader.dart';
@@ -79,7 +80,11 @@ class _PagedRosterApi extends ApiClient {
   }
 }
 
-Future<AttendanceRosterLoad> _load(_PagedRosterApi api, AppDatabase db) =>
+Future<AttendanceRosterLoad> _load(
+  _PagedRosterApi api,
+  AppDatabase db, {
+  int? maxRows,
+}) =>
     loadAttendanceRoster(
       api: api,
       dao: db.studentsDao,
@@ -87,6 +92,7 @@ Future<AttendanceRosterLoad> _load(_PagedRosterApi api, AppDatabase db) =>
       tenantId: 'tenant-1',
       classId: 'class-1',
       calendarDay: _calendarDay,
+      maxRows: maxRows ?? defaultSnapshotMaterializationMaxRows,
     );
 
 void main() {
@@ -136,5 +142,34 @@ void main() {
 
     expect(load.students, hasLength(30));
     expect(api.studentQueries, hasLength(1));
+  });
+
+  test('accepts an attendance roster exactly at its ceiling', () async {
+    final load = await _load(
+      _PagedRosterApi(totalStudents: 100),
+      db,
+      maxRows: 100,
+    );
+
+    expect(load.students, hasLength(100));
+  });
+
+  test('fails before caching an attendance roster over its ceiling', () async {
+    await expectLater(
+      _load(_PagedRosterApi(totalStudents: 101), db, maxRows: 100),
+      throwsA(
+        isA<SnapshotMaterializationLimitExceeded>()
+            .having((error) => error.maxRows, 'maxRows', 100)
+            .having((error) => error.attemptedRows, 'attemptedRows', 101),
+      ),
+    );
+    expect(
+      await readCachedAttendanceRoster(
+        db.studentsDao,
+        'tenant-1',
+        'class-1',
+      ),
+      isEmpty,
+    );
   });
 }

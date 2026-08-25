@@ -14,6 +14,7 @@ const mockCreateInvoice = vi.fn();
 let mockIsCreating = false;
 let mockInvoiceCurrency: string | undefined = 'KES';
 let mockInvoiceCurrencyError: Error | null = null;
+let mockTenantTimezone = 'Africa/Nairobi';
 vi.mock('@/hooks/useFees', () => ({
   useCreateInvoice: () => ({
     mutate: mockCreateInvoice,
@@ -56,6 +57,13 @@ vi.mock('@/hooks/useInvoiceCurrency', () => ({
   }),
 }));
 
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: mockTenantTimezone },
+    isLoading: false,
+  }),
+}));
+
 vi.mock('@/components/fees/InvoiceNotificationOptions', () => ({
   InvoiceNotificationOptions: () => React.createElement('div', { 'data-testid': 'notification-options' }),
 }));
@@ -76,6 +84,7 @@ describe('CreateInvoiceDialog', () => {
     mockIsCreating = false;
     mockInvoiceCurrency = 'KES';
     mockInvoiceCurrencyError = null;
+    mockTenantTimezone = 'Africa/Nairobi';
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
@@ -203,17 +212,19 @@ describe('CreateInvoiceDialog', () => {
   });
 
   it('submits a CreateInvoiceWithItemsDto-shaped payload (invoice_number/academic_year_id/issue_date/notes, no top-level description)', () => {
-    // invoices.issue_date is `@db.Date` and the create DTO validates it as a
-    // date-only @IsDateString, so the payload must carry the LOCAL calendar
-    // day. Pin the zone: the instant below is 2026-08-10 in Nairobi but still
-    // 2026-08-09 in UTC, and without pinning this expectation silently depends
-    // on the runner's own zone (it failed on America/Chicago and on UTC CI).
-    process.env.TZ = 'Africa/Nairobi';
+    // invoices.issue_date is `@db.Date`: the tenant's calendar day is
+    // authoritative even when the operator's device is in another zone.
+    process.env.TZ = 'America/New_York';
+    mockTenantTimezone = 'Africa/Nairobi';
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-08-10T00:30:00+03:00'));
-    // Proves the assertion below discriminates local formatting from
-    // toISOString().slice(0, 10) rather than agreeing with both.
+    // Both UTC and the device still read D-1, so only tenant-zone conversion
+    // can produce the expected issue date below.
     expect(new Date().toISOString().slice(0, 10)).toBe('2026-08-09');
+    expect(new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/New_York',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+    }).format(new Date())).toBe('2026-08-09');
     renderDialog();
     // Select student (first trigger) and term (second trigger).
     fireEvent.mouseDown(screen.getByText('Select student'));

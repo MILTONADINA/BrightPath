@@ -1,11 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { Request } from 'express';
+import { ForbiddenException } from '@nestjs/common';
 import { FinanceBankAccountsController } from './finance-bank-accounts.controller';
 import { FinanceBankAccountsService } from './finance-bank-accounts.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 
-const req = { user: { sub: 'u-1' } } as unknown as Request;
+const req = {
+  user: { sub: 'u-1' },
+  organizationScope: { tenantWide: true, organizationIds: [] },
+} as unknown as RoleScopedRequest;
 
 describe('FinanceBankAccountsController', () => {
   let controller: FinanceBankAccountsController;
@@ -58,7 +61,31 @@ describe('FinanceBankAccountsController', () => {
   });
 
   it('falls back to empty sub when JWT has none', async () => {
-    await controller.list({ user: {} } as unknown as Request);
+    await controller.list({
+      user: {},
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as unknown as RoleScopedRequest);
     expect(svc.list).toHaveBeenCalledWith('');
+  });
+
+  it('rejects every tenant-global bank operation for a school-scoped role row', async () => {
+    const schoolRequest = {
+      user: { sub: 'u-1' },
+      organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
+    } as unknown as RoleScopedRequest;
+
+    for (const operation of [
+      () => controller.list(schoolRequest),
+      () => controller.create(schoolRequest, { account_name: 'A' } as any),
+      () => controller.getOne(schoolRequest, 'bank-1'),
+      () => controller.update(schoolRequest, 'bank-1', {}),
+      () => controller.sync(schoolRequest, 'bank-1'),
+      () => controller.transactions(schoolRequest, 'bank-1'),
+    ]) {
+      expect(operation).toThrow(ForbiddenException);
+    }
+    expect(svc.list).not.toHaveBeenCalled();
+    expect(svc.create).not.toHaveBeenCalled();
+    expect(svc.update).not.toHaveBeenCalled();
   });
 });

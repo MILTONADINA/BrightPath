@@ -1,5 +1,6 @@
 import 'package:brightpath/core/api/api_client.dart';
 import 'package:brightpath/core/offline/sync_payloads_field_ops.dart';
+import 'package:brightpath/core/offline/sync_queue.dart' show SyncStatus;
 import 'package:brightpath/core/offline/sync_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -71,7 +72,7 @@ void main() {
       'diagnosis': 'Migraine corrected by nurse B',
       'status': 'discharged',
     });
-    expect(queue.all, isEmpty);
+    expect(queue.all.single.status, SyncStatus.committed);
   });
 
   test('[R101 clinic preservation] a genuinely offline create replays once',
@@ -97,7 +98,7 @@ void main() {
     expect(api.visits[_visitId]!['student_id'], _studentId);
     expect(api.visits[_visitId]!['complaint'], 'Offline tagged complaint');
     expect(api.visits[_visitId]!['diagnosis'], 'Offline tagged diagnosis');
-    expect(queue.all, isEmpty);
+    expect(queue.all.single.status, SyncStatus.committed);
   });
 
   test('[R101 clinic preservation] a versioned edit uses generic conflict sync',
@@ -125,7 +126,9 @@ void main() {
     expect(api.posts.single.path, '/sync/record/clinic_visits');
     expect(api.visits[_visitId]!['diagnosis'], 'Versioned correction');
     expect(
-        api.visits[_visitId]!['_base_updated_at'], '2026-08-14T10:00:00.000Z',);
-    expect(queue.all, isEmpty);
+      api.visits[_visitId]!['_base_updated_at'],
+      '2026-08-14T10:00:00.000Z',
+    );
+    expect(queue.all.single.status, SyncStatus.committed);
   });
 }

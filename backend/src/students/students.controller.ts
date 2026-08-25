@@ -23,10 +23,11 @@ import { UpdateStudentStatusDto } from './dto/update-student-status.dto';
 import { UpdateStudentDto } from './dto/update-student.dto';
 import { ListStudentsQueryDto } from './dto/list-students-query.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { STUDENT_LIST_ROLES } from './students-read.roles';
+import { STUDENT_LIST_ROLES, STUDENT_STATS_ROLES } from './students-read.roles';
+import { NO_STUDENT_ORGANIZATION_SCOPE } from './student-atomic-update.helper';
 
 @ApiTags('Students')
 @ApiBearerAuth('supabase-jwt')
@@ -72,7 +73,7 @@ export class StudentsController {
   }
 
   @Get('stats')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...STUDENT_STATS_ROLES)
   @ApiOperation({ summary: 'Get student statistics' })
   getStats(@Request() req: { user: { sub: string } }) {
     return this.studentsService.getStats(req.user.sub);
@@ -113,9 +114,14 @@ export class StudentsController {
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateStudentDto,
-    @Request() req: { user: { sub: string } },
+    @Request() req: RoleScopedRequest,
   ) {
-    return this.studentsService.update(id, data, req.user.sub);
+    return this.studentsService.update(
+      id,
+      data,
+      req.user.sub,
+      req.organizationScope ?? NO_STUDENT_ORGANIZATION_SCOPE,
+    );
   }
 
   @Patch(':id/status')

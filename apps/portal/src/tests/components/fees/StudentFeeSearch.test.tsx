@@ -81,8 +81,8 @@ describe('StudentFeeSearch', () => {
     fireEvent.click(screen.getByText('Search'));
     await waitFor(() => expect(childProps.summary).not.toBeNull());
     expect(childProps.summary.currencyResolution).toEqual({ kind: 'mixed' });
-    expect(childProps.summary.totalInvoiced).toBe(0);
-    expect(childProps.summary.totalPaid).toBe(0);
-    expect(childProps.summary.totalBalance).toBe(0);
+    expect(childProps.summary.totalInvoiced).toBe('0.00');
+    expect(childProps.summary.totalPaid).toBe('0.00');
+    expect(childProps.summary.totalBalance).toBe('0.00');
   });
 });

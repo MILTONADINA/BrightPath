@@ -10,18 +10,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { ATTENDANCE_STATUS_VALUES } from "@/lib/constants/attendance";
 import { fetchAttendanceSessions, type AttendanceSession } from "@/lib/api/attendance";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function AttendanceSessionsList() {
   const navigate = useNavigate();
 
-  const { data: sessions, isLoading } = useQuery({
+  const { data: sessions, isLoading, error, refetch } = useQuery({
     queryKey: ["attendance-sessions"],
     queryFn: () => fetchAttendanceSessions(20),
   });
@@ -33,6 +33,16 @@ export function AttendanceSessionsList() {
           <Skeleton key={i} sx={{ height: 64, width: '100%' }} />
         ))}
       </Box>
+    );
+  }
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Attendance sessions unavailable"
+        retry={() => void refetch()}
+      />
     );
   }
 
@@ -51,8 +61,6 @@ export function AttendanceSessionsList() {
           <TableRow>
             <TableHead>Date</TableHead>
             <TableHead>Class</TableHead>
-            <TableHead>Course</TableHead>
-            <TableHead>Type</TableHead>
             <TableHead>Taken By</TableHead>
             <TableHead>Records</TableHead>
             <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
@@ -72,12 +80,6 @@ export function AttendanceSessionsList() {
                   {formatDbDate(session.date, "MMM dd, yyyy")}
                 </TableCell>
                 <TableCell>{session.class_sections?.name || "—"}</TableCell>
-                <TableCell>{session.courses?.name || "General"}</TableCell>
-                <TableCell>
-                  <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>
-                    {session.session_type || "Regular"}
-                  </Badge>
-                </TableCell>
                 <TableCell>{session.profiles?.full_name || "—"}</TableCell>
                 <TableCell>
                   <Box component="span" sx={{ fontSize: '0.875rem' }}>
@@ -106,9 +108,9 @@ export function AttendanceSessionsList() {
                         if (!cid) return;
                         // /attendance/mark/:classId expects the CLASS-SECTION id
                         // (not the session id). Pass date+type so MarkAttendance
-                        // loads this session's existing records.
+                        // loads this session's existing records for that date.
                         navigate(
-                          `/attendance/mark/${cid}?date=${session.date}&type=${session.session_type ?? 'daily'}`,
+                          `/attendance/mark/${cid}?date=${session.date}`,
                         );
                       }}
                     >

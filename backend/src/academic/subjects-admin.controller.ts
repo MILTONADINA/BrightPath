@@ -18,7 +18,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateSubjectDto, UpdateSubjectDto } from './dto/subject.dto';
@@ -27,10 +27,8 @@ import {
   subjectUpdateData,
 } from './subject-department-write.helper';
 import { deleteSubjectSafely } from './subject-delete-guard.helper';
-
-interface AuthenticatedRequest extends Request {
-  user: { sub: string; tenant_id?: string };
-}
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { SUBJECTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 /**
  * Subjects Admin Controller
@@ -54,9 +52,10 @@ export class SubjectsAdminController {
   @ApiResponse({ status: 403, description: 'Forbidden — admin only' })
   @Roles(UserRole.ADMIN)
   async create(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() data: CreateSubjectDto,
   ) {
+    assertTenantWideOrganizationScope(req.organizationScope);
     // Explicit allowlist (no `{ ...dto } as unknown as Prisma` spread) so a DTO
     // field that drifts from a real subjects column fails tsc instead of being
     // silently spread into the create.
@@ -65,7 +64,10 @@ export class SubjectsAdminController {
       req.user.tenant_id ?? '',
       data,
     );
-    return this.prisma.subjects.create({ data: create });
+    return this.prisma.subjects.create({
+      data: create,
+      omit: SUBJECTS_UNAPPLIED_OMIT,
+    });
   }
 
   /**
@@ -82,9 +84,10 @@ export class SubjectsAdminController {
   @Roles(UserRole.ADMIN)
   async update(
     @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Body() data: UpdateSubjectDto,
   ) {
+    assertTenantWideOrganizationScope(req.organizationScope);
     const tenantId = req.user.tenant_id;
     // R65: fail CLOSED on a missing tenant. A null-tenant admin would otherwise
     // collapse the WHERE to { id } only and overwrite ANY tenant's subject.
@@ -112,8 +115,9 @@ export class SubjectsAdminController {
   @Roles(UserRole.ADMIN)
   async remove(
     @Param('id', ParseUUIDPipe) id: string,
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
   ) {
+    assertTenantWideOrganizationScope(req.organizationScope);
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new ForbiddenException('No tenant'); // R65: fail closed vs cross-tenant delete // prettier-ignore
     // F0530: `subjects` has no deleted_at, and the LIVE baseline DDL declares

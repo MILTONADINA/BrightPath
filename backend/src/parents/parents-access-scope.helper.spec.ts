@@ -258,7 +258,7 @@ describe('parent organization and relationship access', () => {
 
     it('admits a PARENT only when a child is actually enrolled in that school', async () => {
       prisma.user_roles.findMany.mockResolvedValue([
-        { role: 'parent', organization_id: null },
+        { role: 'parent', organization_id: 'school-a' },
       ]);
       prisma.guardians.findFirst.mockResolvedValue({ id: 'guardian-1' });
       await expect(

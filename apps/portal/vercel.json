@@ -1,5 +1,5 @@
 {
-  "buildCommand": "pnpm run build",
+  "buildCommand": "bash ../../scripts/portal-typecheck-ratchet.sh && pnpm run build",
   "outputDirectory": "dist",
   "installCommand": "pnpm install",
   "framework": "vite",

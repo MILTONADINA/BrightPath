@@ -78,7 +78,7 @@ Deno.test("REGRESSION: generic report queries apply school scope and paginate", 
   );
   assert(
     !source.includes(".limit(500)") &&
-      source.match(/fetchAllReportRows\(/g)?.length === 5,
+      source.match(/fetchStableReportRows\(/g)?.length === 5,
     "all five official report branches must use deterministic pagination",
   );
 });

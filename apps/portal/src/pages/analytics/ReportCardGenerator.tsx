@@ -21,7 +21,7 @@ import { useToast } from "@/hooks/useToast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { backendApi } from "@/lib/backend-api";
 import { fetchClassEnrollmentsWithDetails } from "@/lib/api/enrollments/core";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { downloadFile } from "@/lib/utils/download";

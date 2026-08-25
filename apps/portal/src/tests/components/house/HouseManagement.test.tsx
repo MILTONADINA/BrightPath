@@ -10,6 +10,12 @@ const { createWrite, awardWrite, toastSuccess, toastError } = vi.hoisted(() => (
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
+const houseRead = vi.hoisted(() => ({
+  data: [] as any[],
+  isLoading: false,
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
 vi.mock('sonner', () => ({ toast: { success: toastSuccess, error: toastError } }));
 
 vi.mock('react-router-dom', async () => {
@@ -22,11 +28,6 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/queries/useAdvancedFeatures', () => ({
-  useHouses: () => ({
-    data: [{ id: 'h1', name: 'Red House', color: '#ff0000', motto: 'Forward', points_total: 10 }],
-    isLoading: false,
-    error: null,
-  }),
   useCreateHouse: () => ({
     mutateAsync: async (input: unknown) => {
       try { return await createWrite(input); }
@@ -39,7 +40,11 @@ vi.mock('@/hooks/queries/useAdvancedFeatures', () => ({
       catch (error) { toastError((error as Error).message); throw error; }
     },
   }),
-  useHouseLeaderboard: () => ({ data: [], isLoading: false, error: null }),
+  useHouseLeaderboard: () => houseRead,
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: any) => <div>{title}<button onClick={retry}>Retry</button></div>,
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -92,11 +97,47 @@ const wrap = (ui: React.ReactElement) => render(
 describe('HouseManagementPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    houseRead.data = [
+      { house: { id: 'h1', name: 'Red House', color: '#ff0000', motto: 'Forward' }, totalPoints: 37 },
+      { house: { id: 'h2', name: 'Blue House', color: '#0000ff' }, totalPoints: -4 },
+    ];
+    houseRead.isLoading = false;
+    houseRead.error = null;
+    houseRead.refetch = vi.fn();
   });
 
   it('renders HouseManagementPage without crashing', () => {
     const { container } = wrap(<HouseManagementPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('preserves the exhaustive authoritative leaderboard order and signed totals', () => {
+    wrap(<HouseManagementPage />);
+    const totals = screen.getAllByText(/^(37|-4)$/).map((node) => node.textContent);
+    expect(totals.slice(0, 2)).toEqual(['37', '-4']);
+    const red = screen.getAllByText('Red House')[0];
+    const blue = screen.getAllByText('Blue House')[0];
+    expect(red.compareDocumentPosition(blue) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('uses all 101 exhaustive leaderboard houses in the action selector', () => {
+    houseRead.data = Array.from({ length: 101 }, (_, index) => ({
+      house: { id: `h${index}`, name: `House ${index}`, color: '#123456' },
+      totalPoints: 101 - index,
+    }));
+    wrap(<HouseManagementPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Award Points' }));
+    expect(screen.getByRole('button', { name: 'House 100' })).toBeInTheDocument();
+  });
+
+  it('renders an actionable read error instead of zero standings', () => {
+    houseRead.data = [];
+    houseRead.error = new Error('leaderboard unavailable');
+    wrap(<HouseManagementPage />);
+    expect(screen.getByText('House data unavailable')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(houseRead.refetch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('House Leaderboard')).not.toBeInTheDocument();
   });
 
   it('shows the shared create error and keeps the dialog open when creation is rejected', async () => {

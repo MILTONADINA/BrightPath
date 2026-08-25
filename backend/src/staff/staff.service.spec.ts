@@ -12,6 +12,7 @@ jest.mock('../entitlements/tenant-seat-quota.helper', () => ({
 
 describe('StaffService', () => {
   let service: StaffService;
+  const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
   const mockPrismaService = {
     organizations: { findFirst: jest.fn() },
@@ -21,6 +22,7 @@ describe('StaffService', () => {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateManyAndReturn: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
     },
@@ -51,6 +53,11 @@ describe('StaffService', () => {
       findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
       groupBy: jest.fn().mockResolvedValue([{ role: 'admin' }]),
     },
+    security_audit_events: {
+      create: jest.fn().mockResolvedValue({}),
+      findFirst: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     // Support both Prisma transaction forms used by the staff facade.
     $transaction: jest.fn(function (operation: unknown) {
       if (typeof operation === 'function') {
@@ -65,6 +72,10 @@ describe('StaffService', () => {
       admin: {
         createUser: jest.fn().mockResolvedValue({
           data: { user: { id: 'user-123' } },
+          error: null,
+        }),
+        listUsers: jest.fn().mockResolvedValue({
+          data: { users: [], nextPage: null },
           error: null,
         }),
       },
@@ -168,6 +179,7 @@ describe('StaffService', () => {
         .fn()
         .mockImplementation(async (fn) => {
           return fn({
+            security_audit_events: mockPrismaService.security_audit_events,
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
             public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
@@ -232,6 +244,7 @@ describe('StaffService', () => {
         .fn()
         .mockImplementation(async (fn) => {
           return fn({
+            security_audit_events: mockPrismaService.security_audit_events,
             profiles: { upsert: profilesUpsertMock },
             public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: staffCreateMock },
@@ -314,6 +327,7 @@ describe('StaffService', () => {
         .fn()
         .mockImplementation(async (fn) => {
           return fn({
+            security_audit_events: mockPrismaService.security_audit_events,
             profiles: { upsert: jest.fn().mockResolvedValue({}) },
             public_users: { upsert: jest.fn().mockResolvedValue({}) },
             staff: { create: jest.fn().mockResolvedValue(mockStaff) },
@@ -509,6 +523,10 @@ describe('StaffService', () => {
         tenantId: 'tenant-1',
         organizationId: 'org-9',
         employmentType: 'permanent',
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['org-9'],
+        },
       });
 
       expect(mockPrismaService.staff.findMany).toHaveBeenCalledWith(
@@ -532,7 +550,11 @@ describe('StaffService', () => {
       };
       mockPrismaService.staff.findFirst.mockResolvedValue(mockStaff);
 
-      const result = await service.findOne('staff-1', 'tenant-1');
+      const result = await service.findOne(
+        'staff-1',
+        'tenant-1',
+        tenantWideScope,
+      );
 
       expect(result).toEqual(mockStaff);
       const arg = mockPrismaService.staff.findFirst.mock.calls[0][0];
@@ -565,24 +587,30 @@ describe('StaffService', () => {
   describe('update', () => {
     it('should update staff record after tenant verification', async () => {
       const existing = { id: 'staff-1', tenant_id: 'tenant-1' };
-      mockPrismaService.staff.findFirst.mockResolvedValue(existing);
-      mockPrismaService.staff.update.mockResolvedValue({
-        ...existing,
-        designation: 'Senior Teacher',
-      });
+      mockPrismaService.staff.updateManyAndReturn.mockResolvedValue([
+        { ...existing, designation: 'Senior Teacher' },
+      ]);
 
-      const result = await service.update('staff-1', 'tenant-1', {
-        designation: 'Senior Teacher',
-      });
+      const result = await service.update(
+        'staff-1',
+        'tenant-1',
+        { designation: 'Senior Teacher' },
+        tenantWideScope,
+      );
 
       expect(result.designation).toBe('Senior Teacher');
     });
 
     it('should throw BadRequestException when staff not found for tenant', async () => {
-      mockPrismaService.staff.findFirst.mockResolvedValue(null);
+      mockPrismaService.staff.updateManyAndReturn.mockResolvedValue([]);
 
       await expect(
-        service.update('bad-id', 'tenant-1', { designation: 'X' }),
+        service.update(
+          'bad-id',
+          'tenant-1',
+          { designation: 'X' },
+          tenantWideScope,
+        ),
       ).rejects.toThrow('Staff member not found');
     });
   });
@@ -650,7 +678,10 @@ describe('StaffService', () => {
       });
       mockPrismaService.staff.count.mockResolvedValue(0);
 
-      await service.getStats('tenant-1', 'org-1', 'principal-1');
+      await service.getStats('tenant-1', 'org-1', 'principal-1', {
+        tenantWide: false,
+        organizationIds: ['org-1'],
+      });
 
       expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
         where: { id: 'org-1', tenant_id: 'tenant-1' },

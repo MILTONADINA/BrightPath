@@ -9,7 +9,7 @@ import { updateUserProfile } from '@/lib/api/settings';
 import { getUserIdentity } from '@/lib/auth/usernameAuth';
 
 // Mock ALL heavy import chains before the component import
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null } }),

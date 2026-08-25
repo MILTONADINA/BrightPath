@@ -6,6 +6,10 @@ import {
   VoidAssessmentDto,
   BulkGradeEntryDto,
 } from './dto/grades-misc.dto';
+import {
+  assessmentRouteCaller,
+  authorizedAssessmentRoles,
+} from './grades-assessment-route-caller.helper';
 
 /**
  * Request→service argument shaping for the grade-verification routes.
@@ -33,7 +37,7 @@ export function dispatchVerifyAsHOD(
     body.notes || '',
     req.user.sub,
     req.user.tenant_id || '',
-    req.userRoles,
+    authorizedAssessmentRoles(req),
   );
 }
 
@@ -50,6 +54,7 @@ export function dispatchVerifyAsExamOfficer(
     body.notes || '',
     req.user.sub,
     req.user.tenant_id || '',
+    authorizedAssessmentRoles(req),
   );
 }
 
@@ -63,6 +68,7 @@ export function dispatchReleaseGrades(
     id,
     req.user.tenant_id || '',
     req.user.sub,
+    authorizedAssessmentRoles(req),
   );
 }
 
@@ -78,7 +84,7 @@ export function dispatchRejectAssessment(
     body.reason,
     req.user.tenant_id || '',
     req.user.sub,
-    req.userRoles, // R75: dept-binds a plain HOD
+    authorizedAssessmentRoles(req),
   );
 }
 
@@ -94,7 +100,7 @@ export function dispatchImportGrades(
     body.grades,
     req.user.tenant_id || '',
     req.user.sub,
-    req.userRoles,
+    authorizedAssessmentRoles(req),
   );
 }
 
@@ -107,5 +113,6 @@ export function dispatchAssessmentDetail(
   return assessmentDetail.getAssessmentDetailWithStats(
     id,
     req.user.tenant_id || '',
+    assessmentRouteCaller(req),
   );
 }

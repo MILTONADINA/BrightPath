@@ -7,6 +7,8 @@ import {
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
+import { normalizeRole } from '../auth/app-roles';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
 
 const TENANT_WIDE_ROLES = new Set([
   'admin',
@@ -54,14 +56,61 @@ export async function resolveUniversityLeaderScope(
   prisma: PrismaService,
   tenantId: string,
   userId: string,
-  roles: string[],
+  rolesOrRows: readonly string[] | readonly ActorRoleRow[],
 ): Promise<UniversityLeaderScope> {
-  if (roles.some((role) => TENANT_WIDE_ROLES.has(role))) {
+  const roleRows: ActorRoleRow[] = rolesOrRows.map((value) =>
+    typeof value === 'string'
+      ? { role: value, organization_id: null }
+      : { role: value.role, organization_id: value.organization_id ?? null },
+  );
+  const roleName = (row: ActorRoleRow) => normalizeRole(row.role) ?? row.role;
+  const rowsWithRoles = (accepted: readonly string[]) => {
+    const names = new Set(accepted);
+    return roleRows.filter((row) => names.has(roleName(row)));
+  };
+  const organizationConstraint = (rows: readonly ActorRoleRow[]) => {
+    if (rows.some((row) => row.organization_id == null)) return {};
+    return {
+      faculties: {
+        organization_id: {
+          in: [...new Set(rows.flatMap((row) => row.organization_id ?? []))],
+        },
+      },
+    };
+  };
+  if (
+    roleRows.some(
+      (row) =>
+        row.organization_id == null && TENANT_WIDE_ROLES.has(roleName(row)),
+    )
+  ) {
     return { tenantWide: true, facultyIds: [], departmentIds: [] };
   }
 
   const facultyIds: string[] = [];
-  if (roles.includes('dean')) {
+  const institutionRows = rowsWithRoles([...TENANT_WIDE_ROLES]);
+  if (institutionRows.length) {
+    const organizationIds = [
+      ...new Set(institutionRows.flatMap((row) => row.organization_id ?? [])),
+    ];
+    const faculties = await completeIdScan((cursorArgs, take) =>
+      prisma.faculties.findMany({
+        ...cursorArgs,
+        where: {
+          tenant_id: tenantId,
+          organization_id: { in: organizationIds },
+          is_active: true,
+        },
+        select: { id: true, created_at: true },
+        orderBy: { id: 'asc' },
+        take,
+      }),
+    );
+    facultyIds.push(...faculties.map((faculty) => faculty.id));
+  }
+
+  const deanRows = rowsWithRoles(['dean', 'associate_dean']);
+  if (deanRows.length) {
     const staff = await prisma.staff.findFirst({
       where: { tenant_id: tenantId, user_id: userId, deleted_at: null },
       select: { id: true },
@@ -74,6 +123,13 @@ export async function resolveUniversityLeaderScope(
             tenant_id: tenantId,
             dean_id: staff.id,
             is_active: true,
+            ...(!deanRows.some((row) => row.organization_id == null)
+              ? {
+                  organization_id: {
+                    in: deanRows.flatMap((row) => row.organization_id ?? []),
+                  },
+                }
+              : {}),
           },
           select: { id: true, created_at: true },
           orderBy: { id: 'asc' },
@@ -87,17 +143,27 @@ export async function resolveUniversityLeaderScope(
   const leadershipPredicates: Array<Record<string, unknown>> = [];
   if (facultyIds.length)
     leadershipPredicates.push({ faculty_id: { in: facultyIds } });
-  if (roles.includes('department_chair')) {
+  const chairRows = rowsWithRoles(['department_chair']);
+  if (chairRows.length) {
     leadershipPredicates.push(
-      { chair_id: userId },
-      { deputy_chair_id: userId },
+      { chair_id: userId, ...organizationConstraint(chairRows) },
+      { deputy_chair_id: userId, ...organizationConstraint(chairRows) },
     );
   }
-  if (roles.includes('program_coordinator')) {
+  const associateDeanRows = rowsWithRoles(['associate_dean']);
+  if (associateDeanRows.length) {
+    leadershipPredicates.push({
+      deputy_chair_id: userId,
+      ...organizationConstraint(associateDeanRows),
+    });
+  }
+  const coordinatorRows = rowsWithRoles(['program_coordinator']);
+  if (coordinatorRows.length) {
     leadershipPredicates.push({
       academic_programs: {
         some: { tenant_id: tenantId, coordinator_id: userId, is_active: true },
       },
+      ...organizationConstraint(coordinatorRows),
     });
   }
   const departments = leadershipPredicates.length

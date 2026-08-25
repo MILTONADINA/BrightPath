@@ -23,6 +23,10 @@ describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
         findFirst: jest.fn().mockResolvedValue(invoice),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      idempotency_keys: {
+        create: jest.fn().mockResolvedValue({}),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
     } as never;
   }
 

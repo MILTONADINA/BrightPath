@@ -20,7 +20,7 @@ import {
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { useTenantConfig } from '@/hooks/useTenantConfig';
-import { tenantToday, tenantWallClockTime } from '@/lib/date/tenant-day';
+import { tenantWallClockTime } from '@/lib/date/tenant-day';
 
 export type { ChildInfo, FeedingLog, NapLog, MealFormData, NapFormData };
 
@@ -93,7 +93,11 @@ export function useNapLogs(studentId?: string, date?: string) {
 /**
  * Hook to log meal
  */
-export function useLogMeal(studentId: string, resetForm: () => void) {
+export function useLogMeal(
+  studentId: string,
+  displayedDay: string,
+  resetForm: () => void,
+) {
   // `tenantId` is not a member of AuthContext — the destructure yielded
   // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
   // tiles rendered 0 with no spinner and no error. The context exposes
@@ -102,17 +106,16 @@ export function useLogMeal(studentId: string, resetForm: () => void) {
   const tenantId = getCurrentTenantId() ?? undefined;
   const queryClient = useQueryClient();
   const { locale, isLoading: configLoading } = useTenantConfig();
-  // INV-TIME-001: feeding_logs.log_date is @db.Date. Browser-local `format`
-  // selected a different row from the tenant day for remote/travelling staff.
+  // INV-TIME-003: feeding_logs.log_date is the same @db.Date day the caller is
+  // displaying. Accept that pinned day instead of re-resolving it at save time.
   return useMutation({
     mutationFn: async (data: MealFormData) => {
       if (!user?.id || !tenantId) throw new Error("Not authenticated");
       if (configLoading) throw new Error("School timezone is still loading");
-      const instant = new Date();
-      const today = tenantToday(locale.timezone, instant);
-      const mealTime = tenantWallClockTime(locale.timezone, instant);
+      if (!displayedDay) throw new Error("Displayed school day is unavailable");
+      const mealTime = tenantWallClockTime(locale.timezone, new Date());
       await requirePermission(user.id, "create", "feeding_log");
-      const result = await logMeal(tenantId, studentId, today, mealTime, data, user.id);
+      const result = await logMeal(tenantId, studentId, displayedDay, mealTime, data, user.id);
       await logAuditEvent({
         userId: user.id,
         tenantId,
@@ -137,7 +140,11 @@ export function useLogMeal(studentId: string, resetForm: () => void) {
 /**
  * Hook to log nap
  */
-export function useLogNap(studentId: string, resetForm: () => void) {
+export function useLogNap(
+  studentId: string,
+  displayedDay: string,
+  resetForm: () => void,
+) {
   // `tenantId` is not a member of AuthContext — the destructure yielded
   // `undefined`, every `enabled: !!tenantId` query stayed disabled, and the
   // tiles rendered 0 with no spinner and no error. The context exposes
@@ -145,16 +152,13 @@ export function useLogNap(studentId: string, resetForm: () => void) {
   const { user, getCurrentTenantId } = useAuth();
   const tenantId = getCurrentTenantId() ?? undefined;
   const queryClient = useQueryClient();
-  const { locale, isLoading: configLoading } = useTenantConfig();
-  // INV-TIME-001: nap_logs.log_date is the same tenant calendar-day contract.
-  const today = configLoading ? '' : tenantToday(locale.timezone);
-
+  // INV-TIME-003: save into the exact tenant day whose nap log is displayed.
   return useMutation({
     mutationFn: async (data: NapFormData) => {
       if (!user?.id || !tenantId) throw new Error("Not authenticated");
-      if (configLoading) throw new Error("School timezone is still loading");
+      if (!displayedDay) throw new Error("Displayed school day is unavailable");
       await requirePermission(user.id, "create", "nap_log");
-      const result = await logNap(tenantId, studentId, today, data, user.id);
+      const result = await logNap(tenantId, studentId, displayedDay, data, user.id);
       await logAuditEvent({
         userId: user.id,
         tenantId,

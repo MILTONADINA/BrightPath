@@ -1,102 +1,134 @@
 import {
+  assert,
   assertEquals,
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
-  type IdentifierLockStore,
+  identifierCounterKey,
   IdentifierRateLimitError,
+  type IdentifierRateLimitStore,
+  RATE_LIMIT_BUCKET_MS,
   reserveRateLimitedAction,
 } from "./identifier-rate-limit.ts";
 
-type LockRow = {
-  key: string;
-  method: string;
-  path: string;
-  expires_at: string;
-};
+const WINDOW_MS = 15 * 60 * 1000;
+const START_MS = 1_700_000_000_000;
 
-class MemoryLockStore implements IdentifierLockStore {
-  rows = new Map<string, LockRow>();
-  insertCount = 0;
-  releaseCount = 0;
+interface CounterRow {
+  counterKey: string;
+  periodStartIso: string;
+  count: number;
+}
 
-  insert(row: LockRow) {
-    this.insertCount += 1;
-    if (this.rows.has(row.key)) {
+class MemoryCounterStore implements IdentifierRateLimitStore {
+  rows = new Map<string, CounterRow>();
+  increments: number[] = [];
+  readError: { message: string } | null = null;
+  incrementError: { message: string } | null = null;
+
+  private rowKey(counterKey: string, periodStartIso: string): string {
+    return `${counterKey}\0${periodStartIso}`;
+  }
+
+  incrementCounter(input: {
+    counterKey: string;
+    periodStartIso: string;
+    periodEndIso: string;
+    increment: number;
+  }) {
+    if (this.incrementError) {
+      return Promise.resolve({ error: this.incrementError });
+    }
+    const key = this.rowKey(input.counterKey, input.periodStartIso);
+    const prior = this.rows.get(key)?.count ?? 0;
+    const next = prior + input.increment;
+    if (next < 0) {
       return Promise.resolve({
-        data: null,
-        error: { code: "23505", message: "duplicate lock" },
+        error: { message: "counter cannot become negative" },
       });
     }
-    this.rows.set(row.key, row);
-    return Promise.resolve({ data: [{ key: row.key }], error: null });
+    this.rows.set(key, {
+      counterKey: input.counterKey,
+      periodStartIso: input.periodStartIso,
+      count: next,
+    });
+    this.increments.push(input.increment);
+    return Promise.resolve({ error: null });
   }
 
-  deleteExpired(key: string, cutoffIso: string) {
-    const row = this.rows.get(key);
-    if (row && row.expires_at < cutoffIso) {
-      this.rows.delete(key);
-      return Promise.resolve({ data: [{ key }], error: null });
+  readCounters(input: {
+    counterKey: string;
+    firstBucketIso: string;
+    currentBucketIso: string;
+    maxRows: number;
+  }) {
+    if (this.readError) {
+      return Promise.resolve({
+        data: null,
+        count: null,
+        error: this.readError,
+      });
     }
-    return Promise.resolve({ data: [], error: null });
+    const rows = [...this.rows.values()]
+      .filter((row) =>
+        row.counterKey === input.counterKey &&
+        row.periodStartIso >= input.firstBucketIso &&
+        row.periodStartIso <= input.currentBucketIso
+      )
+      .sort((a, b) => a.periodStartIso.localeCompare(b.periodStartIso))
+      .slice(0, input.maxRows)
+      .map((row) => ({ count_value: String(row.count) }));
+    return Promise.resolve({ data: rows, count: rows.length, error: null });
   }
 
-  release(key: string, ownerPath: string) {
-    this.releaseCount += 1;
-    const row = this.rows.get(key);
-    if (!row || row.path !== ownerPath) {
-      return Promise.resolve({ data: [], error: null });
+  deleteCountersBefore(input: { counterKey: string; cutoffIso: string }) {
+    for (const [key, row] of this.rows) {
+      if (
+        row.counterKey === input.counterKey &&
+        row.periodStartIso < input.cutoffIso
+      ) {
+        this.rows.delete(key);
+      }
     }
-    this.rows.delete(key);
-    return Promise.resolve({ data: [{ key }], error: null });
+    return Promise.resolve({ error: null });
+  }
+
+  total(counterKey: string): number {
+    return [...this.rows.values()]
+      .filter((row) => row.counterKey === counterKey)
+      .reduce((sum, row) => sum + row.count, 0);
   }
 }
 
-Deno.test("parallel requests cannot all pass one stale identifier count", async () => {
-  const store = new MemoryLockStore();
-  const reservations: string[] = [];
-  let countCalls = 0;
+function bucketIso(nowMs: number): string {
+  return new Date(
+    Math.floor(nowMs / RATE_LIMIT_BUCKET_MS) * RATE_LIMIT_BUCKET_MS,
+  ).toISOString();
+}
 
-  const outcomes = await Promise.all(
-    Array.from({ length: 20 }, (_, index) =>
-      reserveRateLimitedAction({
-        store,
-        namespace: "otp-send",
-        identifier: "victim@example.test",
-        limit: 5,
-        count: async () => {
-          countCalls += 1;
-          const observedBeforeConcurrentReservations = reservations.length;
-          await new Promise((resolve) => setTimeout(resolve, 5));
-          return observedBeforeConcurrentReservations;
-        },
-        reserve: async () => {
-          const tag = `reserved-request-${index}`;
-          reservations.push(tag);
-          return tag;
-        },
-        nowMs: 1_700_000_000_000,
-        ownerId: `owner-${index}`,
-      })),
+async function seedCounter(
+  store: MemoryCounterStore,
+  namespace: string,
+  identifier: string,
+  count: number,
+  nowMs = START_MS,
+): Promise<string> {
+  const counterKey = await identifierCounterKey(
+    namespace,
+    identifier,
+    WINDOW_MS,
   );
-
-  const allowed = outcomes.filter((outcome) => outcome.allowed);
-  const busy = outcomes.filter(
-    (outcome) => !outcome.allowed && outcome.reason === "busy",
-  );
-  assertEquals(allowed.length, 1);
-  assertEquals(busy.length, 19);
-  assertEquals(reservations.length, 1);
-  assertEquals(allowed[0], { allowed: true, value: reservations[0] });
-  assertEquals(
-    Array.from(new Set(reservations)),
-    reservations,
-  );
-  assertEquals(countCalls, 1);
-});
+  await store.incrementCounter({
+    counterKey,
+    periodStartIso: bucketIso(nowMs),
+    periodEndIso: new Date(nowMs + WINDOW_MS).toISOString(),
+    increment: count,
+  });
+  return counterKey;
+}
 
 Deno.test("sequential legitimate requests consume every advertised slot, then stop", async () => {
-  const store = new MemoryLockStore();
+  const store = new MemoryCounterStore();
   const reservations: string[] = [];
   const outcomes = [];
 
@@ -113,8 +145,8 @@ Deno.test("sequential legitimate requests consume every advertised slot, then st
           reservations.push(tag);
           return Promise.resolve(tag);
         },
-        nowMs: 1_700_000_000_000 + index,
-        ownerId: `sequential-${index}`,
+        windowMs: WINDOW_MS,
+        nowMs: START_MS + index,
       }),
     );
   }
@@ -139,104 +171,245 @@ Deno.test("sequential legitimate requests consume every advertised slot, then st
       "limit",
     ],
   );
-  assertEquals(store.releaseCount, 6);
 });
 
-Deno.test("different identifiers retain independent legitimate slots", async () => {
-  const store = new MemoryLockStore();
-  const tags: string[] = [];
-  const reserve = (identifier: string, tag: string) =>
+Deno.test("first use conservatively carries the prior durable ledger into the atomic counter", async () => {
+  const store = new MemoryCounterStore();
+  let priorLedger = 4;
+  const allowed: string[] = [];
+
+  for (let index = 0; index < 2; index += 1) {
+    const result = await reserveRateLimitedAction({
+      store,
+      namespace: "otp-send",
+      identifier: "transition@example.test",
+      limit: 5,
+      count: () => Promise.resolve(priorLedger),
+      reserve: () => {
+        priorLedger += 1;
+        allowed.push(`new-${index}`);
+        return Promise.resolve(`new-${index}`);
+      },
+      windowMs: WINDOW_MS,
+      nowMs: START_MS + index,
+    });
+    assertEquals(result.allowed, index === 0);
+  }
+
+  assertEquals(allowed, ["new-0"]);
+  assertEquals(store.increments, [4, 1, 1, -1]);
+});
+
+Deno.test("an owner paused beyond the old lease cannot exceed the final slot after a successor wins", async () => {
+  const namespace = "otp-verify";
+  const identifier = "paused-owner@example.test";
+  const store = new MemoryCounterStore();
+  const counterKey = await seedCounter(
+    store,
+    namespace,
+    identifier,
+    4,
+  );
+  let clockMs = START_MS;
+  let releasePaused!: () => void;
+  let announcePaused!: () => void;
+  const paused = new Promise<void>((resolve) => announcePaused = resolve);
+  const release = new Promise<void>((resolve) => releasePaused = resolve);
+  let pauseFirstTicket = true;
+  const delayedStore: IdentifierRateLimitStore = {
+    deleteCountersBefore: (input) => store.deleteCountersBefore(input),
+    readCounters: (input) => store.readCounters(input),
+    incrementCounter: async (input) => {
+      if (pauseFirstTicket && input.increment === 1) {
+        pauseFirstTicket = false;
+        announcePaused();
+        await release;
+      }
+      return await store.incrementCounter(input);
+    },
+  };
+  const reservations: string[] = [];
+
+  const oldOwner = reserveRateLimitedAction({
+    store: delayedStore,
+    namespace,
+    identifier,
+    limit: 5,
+    count: () => Promise.resolve(4),
+    reserve: () => {
+      reservations.push("old-owner");
+      return Promise.resolve("old-owner");
+    },
+    windowMs: WINDOW_MS,
+    now: () => clockMs,
+  });
+  await paused;
+
+  // The successor begins after the former 30-second lease would have expired.
+  clockMs += 31_000;
+  const successor = await reserveRateLimitedAction({
+    store,
+    namespace,
+    identifier,
+    limit: 5,
+    count: () => Promise.resolve(4),
+    reserve: () => {
+      reservations.push("successor");
+      return Promise.resolve("successor");
+    },
+    windowMs: WINDOW_MS,
+    now: () => clockMs,
+  });
+  releasePaused();
+  const resumed = await oldOwner;
+
+  assertEquals(successor, { allowed: true, value: "successor" });
+  assertEquals(resumed, { allowed: false, reason: "limit" });
+  assertEquals(reservations, ["successor"]);
+  assertEquals(store.total(counterKey), 5);
+});
+
+Deno.test("parallel callers can under-admit but can never exceed the aggregate cap", async () => {
+  const store = new MemoryCounterStore();
+  const reservations: number[] = [];
+  const outcomes = await Promise.all(
+    Array.from({ length: 20 }, (_, index) =>
+      reserveRateLimitedAction({
+        store,
+        namespace: "otp-send",
+        identifier: "parallel@example.test",
+        limit: 5,
+        count: () => Promise.resolve(0),
+        reserve: () => {
+          reservations.push(index);
+          return Promise.resolve(index);
+        },
+        windowMs: WINDOW_MS,
+        nowMs: START_MS,
+      })),
+  );
+
+  const admitted = outcomes.filter((outcome) => outcome.allowed).length;
+  assert(admitted <= 5, "the atomic ticket total is the hard upper bound");
+  assertEquals(reservations.length, admitted);
+});
+
+Deno.test("different identifiers retain independent budgets", async () => {
+  const store = new MemoryCounterStore();
+  const outcomes = await Promise.all([
     reserveRateLimitedAction({
       store,
       namespace: "otp-verify",
-      identifier,
-      limit: 10,
+      identifier: "one@example.test",
+      limit: 1,
       count: () => Promise.resolve(0),
-      reserve: async () => {
-        await new Promise((resolve) => setTimeout(resolve, 2));
-        tags.push(tag);
-        return tag;
-      },
-      nowMs: 1_700_000_000_000,
-      ownerId: tag,
-    });
-
-  const outcomes = await Promise.all([
-    reserve("one@example.test", "attempt-one"),
-    reserve("two@example.test", "attempt-two"),
+      reserve: () => Promise.resolve("one"),
+      windowMs: WINDOW_MS,
+      nowMs: START_MS,
+    }),
+    reserveRateLimitedAction({
+      store,
+      namespace: "otp-verify",
+      identifier: "two@example.test",
+      limit: 1,
+      count: () => Promise.resolve(0),
+      reserve: () => Promise.resolve("two"),
+      windowMs: WINDOW_MS,
+      nowMs: START_MS,
+    }),
   ]);
 
   assertEquals(outcomes, [
-    { allowed: true, value: "attempt-one" },
-    { allowed: true, value: "attempt-two" },
+    { allowed: true, value: "one" },
+    { allowed: true, value: "two" },
   ]);
-  assertEquals(tags.sort(), ["attempt-one", "attempt-two"]);
 });
 
-Deno.test("an expired worker lease is reclaimed without weakening the cap", async () => {
-  const store = new MemoryLockStore();
-  let first = true;
-  const originalInsert = store.insert.bind(store);
-  store.insert = (row) => {
-    if (first) {
-      first = false;
-      store.rows.set(row.key, {
-        ...row,
-        path: "/edge-rate-limit/otp-send/dead-worker",
-        expires_at: "2023-11-14T22:12:00.000Z",
-      });
-    }
-    return originalInsert(row);
-  };
-
-  const outcome = await reserveRateLimitedAction({
+Deno.test("expired buckets are removed and a later rolling window gets fresh slots", async () => {
+  const store = new MemoryCounterStore();
+  const first = await reserveRateLimitedAction({
     store,
     namespace: "otp-send",
-    identifier: "recovered@example.test",
-    limit: 5,
-    count: () => Promise.resolve(4),
-    reserve: () => Promise.resolve("recovered-row"),
-    nowMs: 1_700_000_000_000,
-    ownerId: "new-worker",
+    identifier: "aged@example.test",
+    limit: 1,
+    count: () => Promise.resolve(0),
+    reserve: () => Promise.resolve("first"),
+    windowMs: WINDOW_MS,
+    nowMs: START_MS,
+  });
+  const later = await reserveRateLimitedAction({
+    store,
+    namespace: "otp-send",
+    identifier: "aged@example.test",
+    limit: 1,
+    count: () => Promise.resolve(0),
+    reserve: () => Promise.resolve("later"),
+    windowMs: WINDOW_MS,
+    nowMs: START_MS + WINDOW_MS + RATE_LIMIT_BUCKET_MS + 1,
   });
 
-  assertEquals(outcome, { allowed: true, value: "recovered-row" });
-  assertEquals(store.insertCount, 2);
-  assertEquals(store.rows.size, 0);
+  assertEquals(first, { allowed: true, value: "first" });
+  assertEquals(later, { allowed: true, value: "later" });
 });
 
-Deno.test("lock-store failure performs zero count reads and zero reservations", async () => {
-  let counts = 0;
+Deno.test("counter and legacy-ledger failures perform no protected action", async () => {
+  const incrementFailure = new MemoryCounterStore();
+  incrementFailure.incrementError = { message: "atomic counter unavailable" };
   let reservations = 0;
-  const store: IdentifierLockStore = {
-    insert: () =>
-      Promise.resolve({
-        data: null,
-        error: { code: "08006", message: "database unavailable" },
-      }),
-    deleteExpired: () => Promise.resolve({ data: [], error: null }),
-    release: () => Promise.resolve({ data: [], error: null }),
-  };
-
   await assertRejects(
     () =>
       reserveRateLimitedAction({
-        store,
-        namespace: "otp-verify",
+        store: incrementFailure,
+        namespace: "otp-send",
         identifier: "blocked@example.test",
-        limit: 10,
-        count: () => {
-          counts += 1;
-          return Promise.resolve(0);
-        },
+        limit: 5,
+        count: () => Promise.resolve(0),
         reserve: () => {
           reservations += 1;
-          return Promise.resolve("must-not-exist");
+          return Promise.resolve("must-not-run");
         },
       }),
     IdentifierRateLimitError,
-    "database unavailable",
+    "atomic counter unavailable",
   );
-  assertEquals(counts, 0);
+
+  const invalidLegacy = new MemoryCounterStore();
+  await assertRejects(
+    () =>
+      reserveRateLimitedAction({
+        store: invalidLegacy,
+        namespace: "otp-send",
+        identifier: "invalid@example.test",
+        limit: 5,
+        count: () => Promise.resolve(-1),
+        reserve: () => {
+          reservations += 1;
+          return Promise.resolve("must-not-run");
+        },
+      }),
+    IdentifierRateLimitError,
+    "count was invalid",
+  );
   assertEquals(reservations, 0);
+});
+
+Deno.test("the applied DDL contains the exact atomic counter this helper calls", async () => {
+  const ddl = await Deno.readTextFile(
+    new URL("../../../backend/prisma/applied-ddl.sql", import.meta.url),
+  );
+  assert(
+    /CREATE OR REPLACE FUNCTION public\.increment_usage_counter\(/.test(ddl),
+  );
+  assert(
+    /DO UPDATE SET count_value = public\.usage_counters\.count_value \+ p_increment/
+      .test(
+        ddl,
+      ),
+  );
+  assert(
+    /GRANT EXECUTE ON FUNCTION public\.increment_usage_counter[\s\S]*TO service_role/
+      .test(
+        ddl,
+      ),
+  );
 });

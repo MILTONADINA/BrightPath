@@ -55,7 +55,7 @@ export function ConnectBankAccountDialog({
     account_number: "",
     account_type: "checking",
     currency: "KES",
-    balance: 0,
+    balance: '0.00',
   });
 
   // OAuth connection mutation
@@ -133,7 +133,7 @@ export function ConnectBankAccountDialog({
         account_number: "",
         account_type: "checking",
         currency: "KES",
-        balance: 0,
+        balance: '0.00',
       });
     },
     onError: async (error: Error) => {

@@ -28,4 +28,22 @@ describe('UpdateTenantLocalizationDto', () => {
     const errors = await validate(dto);
     expect(errors).toHaveLength(0);
   });
+
+  it('canonicalizes a supported lowercase currency before validation', async () => {
+    const dto = plainToInstance(UpdateTenantLocalizationDto, {
+      currency: '  ngn ',
+    });
+    expect(dto.currency).toBe('NGN');
+    await expect(validate(dto)).resolves.toHaveLength(0);
+  });
+
+  it.each(['ZZZ', 'US', '123'])(
+    'rejects unsupported currency %s',
+    async (currency) => {
+      const dto = plainToInstance(UpdateTenantLocalizationDto, { currency });
+      const errors = await validate(dto);
+      expect(errors).toHaveLength(1);
+      expect(errors[0].constraints).toHaveProperty('isIn');
+    },
+  );
 });

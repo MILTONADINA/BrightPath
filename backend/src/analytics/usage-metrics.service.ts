@@ -35,7 +35,7 @@ export class UsageMetricsService {
       tz,
       new Date(Date.UTC(year, month, 1, 12)),
     );
-    const periodEnd = new Date(nextMonthStart.getTime() - 1);
+    const periodEnd = nextMonthStart;
 
     const [seats, staffCount, messageUsage, storageAgg] = await Promise.all([
       this.prisma.students.count({
@@ -59,7 +59,7 @@ export class UsageMetricsService {
           WHERE tenant_id = ${tenantId}::uuid
             AND counter_key IN ('sms_sent', 'whatsapp_messages')
             AND period_start <= NOW()
-            AND (period_end IS NULL OR period_end >= NOW())
+            AND (period_end IS NULL OR NOW() < period_end)
         `,
       // storage_gb: cumulative SUM of non-deleted uploaded file sizes.
       this.prisma.file_records.aggregate({

@@ -17,3 +17,17 @@ export function useDepartments() {
     enabled: !!profile?.tenant_id && !!profile?.school_id,
   });
 }
+
+export function useDepartmentPage(page: number, limit = 25) {
+  const { profile } = useAuth();
+  return useQuery({
+    queryKey: ["department-page", profile?.tenant_id, profile?.school_id, page, limit],
+    queryFn: async () => {
+      if (!profile?.tenant_id || !profile?.school_id) {
+        throw new Error("No school context");
+      }
+      return staffApi.fetchDepartmentPage({ schoolId: profile.school_id, page, limit });
+    },
+    enabled: !!profile?.tenant_id && !!profile?.school_id,
+  });
+}

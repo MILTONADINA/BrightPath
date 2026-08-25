@@ -17,13 +17,14 @@ import { useAuth } from "@/contexts/AuthContext";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { toExactMoneyString } from "@/lib/exact-money";
 import { Box } from "@mui/material";
+import { loadPayableBankAccounts } from "./bank-transfer-destination.helper";
 
 interface BankTransferDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   invoiceId: string;
   invoiceNumber: string;
-  amount: number;
+  amount: string;
   currency: string | null;
 }
 
@@ -51,11 +52,8 @@ export function BankTransferDialog({
   // endpoint (PAY_ROLES) which returns only the non-sensitive primary-first
   // fields, tenant-scoped from the caller's JWT.
   const { data: bankAccounts, isLoading: isLoadingAccounts } = useQuery({
-    queryKey: ["payable-bank-accounts", profile?.tenant_id],
-    queryFn: async () => {
-      const response = await backendApi.get('/finance/bank-transfer/accounts');
-      return response.data ?? [];
-    },
+    queryKey: ["payable-bank-accounts", profile?.tenant_id, invoiceId],
+    queryFn: () => loadPayableBankAccounts(invoiceId),
     enabled: open && !!profile?.tenant_id,
   });
 
@@ -121,7 +119,7 @@ export function BankTransferDialog({
   const handleCopyAccountDetails = () => {
     if (!primaryAccount) return;
 
-    const accountDetails = `Bank: ${primaryAccount.bank_name}\nAccount Name: ${primaryAccount.account_name}\nAccount Number: ${primaryAccount.account_number}\nAmount: ${formattedAmount}\nReference: ${invoiceNumber}`;
+    const accountDetails = `Bank: ${primaryAccount.bank_name}\nAccount Name: ${primaryAccount.account_name}\nAccount Number: ${primaryAccount.account_number}\nCurrency: ${primaryAccount.currency}\nAmount: ${formattedAmount}\nReference: ${invoiceNumber}`;
 
     navigator.clipboard.writeText(accountDetails).then(() => {
       setCopied(true);
@@ -222,6 +220,10 @@ export function BankTransferDialog({
               <div>
                 <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Amount</Label>
                 <Box component="p" sx={{ fontWeight: 500 }}>{formattedAmount}</Box>
+              </div>
+              <div>
+                <Label sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>Destination Currency</Label>
+                <Box component="p" sx={{ fontWeight: 500 }}>{primaryAccount.currency}</Box>
               </div>
             </Box>
 

@@ -26,7 +26,7 @@ const MIN_CASES = 20;
 const REQUIRED_RULE_PATHS = new Map([
   [
     'brightpath-no-float-money',
-    ['backend/src', 'backend/prisma'],
+    ['backend/src', 'backend/prisma', 'apps/portal/src', 'supabase/functions'],
   ],
   [
     'brightpath-no-parsefloat-on-money',
@@ -128,6 +128,18 @@ const CASES = [
     want: true,
     code: 'const v = parseFloat(invoice.amount);',
     why: 'property access — the spelling the rule was blind to',
+  },
+  {
+    rule: 'brightpath-no-parsefloat-on-money',
+    want: true,
+    code: 'estimatedCost: parseFloat(e.target.value) || 0,',
+    why: 'money name on an object-property assignment target',
+  },
+  {
+    rule: 'brightpath-no-parsefloat-on-money',
+    want: true,
+    code: 'balance = parseFloat(input.value);',
+    why: 'money name on an assignment target',
   },
   {
     rule: 'brightpath-no-parsefloat-on-money',
@@ -266,7 +278,7 @@ export function selftest() {
   const scoped = [
     '  - id: brightpath-no-float-money',
     '    paths:',
-    '      include: ["backend/src", "backend/prisma"]',
+    '      include: ["backend/src", "backend/prisma", "apps/portal/src", "supabase/functions"]',
     '  - id: brightpath-no-parsefloat-on-money',
     '    paths:',
     '      include: ["backend/src", "apps/portal/src", "supabase/functions"]',
@@ -274,9 +286,9 @@ export function selftest() {
   if (scopeFailuresFor(scoped).length !== 0) {
     failures.push('the complete declared money-rule scope was rejected');
   }
-  const narrowed = scoped.replace(', "apps/portal/src", "supabase/functions"', '');
-  if (scopeFailuresFor(narrowed).length !== 2) {
-    failures.push('narrowing a rule to one directory did not expose both missing surfaces');
+  const narrowed = scoped.replaceAll(', "apps/portal/src", "supabase/functions"', '');
+  if (scopeFailuresFor(narrowed).length !== 4) {
+    failures.push('narrowing both rules did not expose all four missing surfaces');
   }
   return failures;
 }

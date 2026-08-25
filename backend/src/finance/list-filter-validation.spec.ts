@@ -17,6 +17,10 @@ import { RefundsService } from './refunds.service';
 const ACADEMIC_YEAR_ID = '11111111-1111-4111-8111-111111111111';
 const TEACHER_ID = '22222222-2222-4222-8222-222222222222';
 const GRADE_LEVEL_ID = '33333333-3333-4333-8333-333333333333';
+const organizationScope = {
+  tenantWide: false,
+  organizationIds: ['school-1'],
+};
 
 const classesService = {
   findAll: jest.fn().mockResolvedValue({
@@ -33,6 +37,7 @@ const setUser = {
       sub: 'user-1',
       tenant_id: 'tenant-1',
     };
+    context.switchToHttp().getRequest().organizationScope = organizationScope;
     return true;
   },
 };
@@ -112,6 +117,8 @@ describe('advertised list filters under the global ValidationPipe', () => {
       'user-1',
       ACADEMIC_YEAR_ID,
       GRADE_LEVEL_ID,
+      { after: undefined, limit: 25 },
+      organizationScope,
     );
   });
 
@@ -122,11 +129,15 @@ describe('advertised list filters under the global ValidationPipe', () => {
     );
     expect(response.status).toBe(200);
 
-    expect(refundsService.findAll).toHaveBeenCalledWith('tenant-1', {
-      status: 'pending',
-      skip: 20,
-      take: 10,
-    });
+    expect(refundsService.findAll).toHaveBeenCalledWith(
+      'tenant-1',
+      {
+        status: 'pending',
+        skip: 20,
+        take: 10,
+      },
+      organizationScope,
+    );
   });
 
   it('still rejects a genuinely unknown query key', async () => {

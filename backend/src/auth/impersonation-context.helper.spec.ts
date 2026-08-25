@@ -1,0 +1,101 @@
+import { UnauthorizedException } from '@nestjs/common';
+import {
+  resolveEffectiveImpersonation,
+  shouldApplyImpersonation,
+} from './impersonation-context.helper';
+
+const SESSION = '123e4567-e89b-42d3-a456-426614174000';
+
+describe('effective impersonation context', () => {
+  const prisma = {
+    $queryRaw: jest.fn(),
+    $executeRaw: jest.fn(),
+  };
+
+  beforeEach(() => jest.clearAllMocks());
+
+  it('binds an active opaque session to its original actor and target tenant', async () => {
+    prisma.$queryRaw.mockResolvedValue([
+      {
+        target_user_id: 'target-1',
+        tenant_id: 'tenant-1',
+        email: 'target@example.test',
+        status: 'active',
+      },
+    ]);
+    prisma.$executeRaw.mockResolvedValue(1);
+
+    await expect(
+      resolveEffectiveImpersonation(
+        prisma as never,
+        'actor-1',
+        `impersonation_${SESSION}`,
+        {
+          method: 'GET',
+          originalUrl: '/api/v1/students',
+        } as never,
+      ),
+    ).resolves.toEqual({
+      actorUserId: 'actor-1',
+      effectiveUserId: 'target-1',
+      tenantId: 'tenant-1',
+      sessionId: SESSION,
+      email: 'target@example.test',
+    });
+    const sql = (prisma.$queryRaw.mock.calls[0][0] as string[]).join('?');
+    expect(sql).toContain('il.admin_id');
+    expect(sql).toContain('target.tenant_id = il.tenant_id');
+    expect(prisma.$queryRaw.mock.calls[0]).toContain('actor-1');
+    expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects malformed or inactive credentials without an effective identity', async () => {
+    await expect(
+      resolveEffectiveImpersonation(
+        prisma as never,
+        'actor-1',
+        'impersonation_client-selected',
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+
+    prisma.$queryRaw.mockResolvedValue([]);
+    await expect(
+      resolveEffectiveImpersonation(
+        prisma as never,
+        'actor-1',
+        `impersonation_${SESSION}`,
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it('rejects a disabled target even while the log row is active', async () => {
+    prisma.$queryRaw.mockResolvedValue([
+      {
+        target_user_id: 'target-1',
+        tenant_id: 'tenant-1',
+        email: null,
+        status: 'archived',
+      },
+    ]);
+    await expect(
+      resolveEffectiveImpersonation(
+        prisma as never,
+        'actor-1',
+        `impersonation_${SESSION}`,
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+  });
+
+  it('keeps lifecycle/audit routes on the original support identity', () => {
+    expect(
+      shouldApplyImpersonation({
+        originalUrl: `/api/v1/auth/impersonation/${SESSION}/end`,
+      } as never),
+    ).toBe(false);
+    expect(
+      shouldApplyImpersonation({ originalUrl: '/api/v1/students' } as never),
+    ).toBe(true);
+  });
+});

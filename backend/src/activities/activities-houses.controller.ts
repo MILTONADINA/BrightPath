@@ -29,6 +29,7 @@ import {
   AssignStudentToHouseDto,
   ListHousesQueryDto,
 } from './dto/activities.dto';
+import { ACTIVITIES_HOUSE_WRITE_ROLES } from './activities-house-policy.roles';
 
 @ApiTags('Activities')
 @ApiBearerAuth('supabase-jwt')
@@ -54,7 +55,7 @@ export class ActivitiesHousesController {
   }
 
   @Post('houses')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...ACTIVITIES_HOUSE_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a house' })
   @ApiResponse({ status: 201, description: 'House created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -62,11 +63,15 @@ export class ActivitiesHousesController {
   createHouse(@Body() dto: CreateHouseDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.activitiesService.createHouse({ ...dto, tenant_id: tenantId });
+    return this.activitiesService.createHouse({
+      ...dto,
+      tenant_id: tenantId,
+      actor_user_id: req.user?.sub ?? '',
+    });
   }
 
   @Patch('houses/:id')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...ACTIVITIES_HOUSE_WRITE_ROLES)
   @ApiOperation({ summary: 'Update a house' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'House updated' })
@@ -79,11 +84,16 @@ export class ActivitiesHousesController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateHouse(id, tenantId, dto);
+    return this.activitiesService.updateHouse(
+      id,
+      tenantId,
+      dto,
+      req.user?.sub ?? '',
+    );
   }
 
   @Post('houses/assign')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...ACTIVITIES_HOUSE_WRITE_ROLES)
   @ApiOperation({ summary: 'Assign a student to a house for an academic year' })
   @ApiResponse({ status: 201, description: 'Student assigned to house' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
@@ -93,6 +103,10 @@ export class ActivitiesHousesController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.assignStudentToHouse({ ...dto, tenantId });
+    return this.activitiesService.assignStudentToHouse({
+      ...dto,
+      tenantId,
+      actorUserId: req.user?.sub ?? '',
+    });
   }
 }

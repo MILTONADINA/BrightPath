@@ -103,7 +103,10 @@ describe('usePlatform hooks', () => {
   });
 
   it('useTenants fetches all tenants', async () => {
-    const tenants = [{ id: 't-1', name: 'School A' }, { id: 't-2', name: 'School B' }];
+    const tenants = [
+      { id: 't-1', name: 'School A' },
+      { id: 't-2', name: 'School B' },
+    ];
     mockFetchTenants.mockResolvedValue(tenants);
 
     const { result } = renderHook(() => useTenants(), { wrapper });
@@ -158,22 +161,40 @@ describe('usePlatform hooks', () => {
 
   it('useSupportTickets fetches tickets (without status filter)', async () => {
     const tickets = [{ id: 'tick-1', status: 'open' }];
-    mockFetchSupportTickets.mockResolvedValue(tickets);
+    mockFetchSupportTickets.mockResolvedValue({
+      data: tickets,
+      meta: { total: 1, limit: 50, hasMore: false, nextCursor: null },
+      aggregates: { total: 1, open: 1, inProgress: 0, resolved: 0, closed: 0 },
+    });
 
     const { result } = renderHook(() => useSupportTickets(), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
     expect(result.current.data).toEqual(tickets);
-    expect(mockFetchSupportTickets).toHaveBeenCalledWith(undefined);
+    expect(mockFetchSupportTickets).toHaveBeenCalledWith({
+      status: undefined,
+      search: undefined,
+      after: undefined,
+      limit: 50,
+    });
   });
 
   it('useSupportTickets passes status filter to API', async () => {
-    mockFetchSupportTickets.mockResolvedValue([]);
+    mockFetchSupportTickets.mockResolvedValue({
+      data: [],
+      meta: { total: 0, limit: 50, hasMore: false, nextCursor: null },
+      aggregates: { total: 0, open: 0, inProgress: 0, resolved: 0, closed: 0 },
+    });
 
     const { result } = renderHook(() => useSupportTickets('open'), { wrapper });
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    expect(mockFetchSupportTickets).toHaveBeenCalledWith('open');
+    expect(mockFetchSupportTickets).toHaveBeenCalledWith({
+      status: 'open',
+      search: undefined,
+      after: undefined,
+      limit: 50,
+    });
   });
 
   it('usePlatformAuditLogs fetches audit logs with default limit', async () => {

@@ -22,6 +22,7 @@ export interface Activity {
     description?: string;
     coordinator_id?: string;
     max_participants?: number;
+    max_members?: number;
     start_date?: string;
     end_date?: string;
     meeting_schedule?: string;
@@ -78,6 +79,46 @@ export interface Participant {
     joined_date: string;
     left_date?: string;
     tenant_id: string;
+    academic_year_id?: string;
+    students?: {
+        id: string;
+        first_name?: string;
+        last_name?: string;
+        admission_number?: string;
+        profiles?: { full_name?: string } | null;
+    } | null;
+}
+
+export interface NumberedPageMeta {
+    total: number;
+    page: number;
+    limit: number;
+    hasMore: boolean;
+}
+
+export interface ActivityPage {
+    data: Activity[];
+    meta: NumberedPageMeta;
+}
+
+export interface ParticipantPage {
+    data: Participant[];
+    meta: NumberedPageMeta;
+}
+
+export interface ActivityListFilters {
+    category?: string;
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+}
+
+export interface ParticipationListFilters {
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
 }
 
 export interface CreateActivityInput {

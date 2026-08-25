@@ -15,7 +15,6 @@ import {
   useOfflinePacksForPage,
   useCoursesForPacks,
   useDepartmentsForPacks,
-  useCreatePackForPage,
   useOfflinePacks,
 } from "@/hooks/useOfflinePacks";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -36,21 +35,7 @@ export default function OfflinePacksManagement() {
   const { data: packs } = packsRead;
   const { data: courses } = coursesRead;
   const { data: departments } = departmentsRead;
-  const createPack = useCreatePackForPage(
-    () => setOpen(false),
-    () => setFormData({ name: "", description: "", courseId: "", departmentId: "" })
-  );
-  const { downloadPack, isDownloading } = useOfflinePacks();
-
-  const handleDownload = (packId: string) => {
-    downloadPack({
-      packId,
-      deviceInfo: {
-        userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
-        platform: typeof navigator !== "undefined" ? navigator.platform : "",
-      },
-    });
-  };
+  const { canDownload } = useOfflinePacks();
 
 
   const formatBytes = (bytes: number) => {
@@ -73,7 +58,7 @@ export default function OfflinePacksManagement() {
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Box component="h1" sx={{ fontSize: { xs: '3rem', sm: '1.875rem' }, fontWeight: 700 }}>Offline Content Packs</Box>
           <Box component="p" sx={{ fontSize: { xs: '1.25rem', sm: '1rem' }, color: 'text.secondary', mt: { xs: 1.5, sm: 1 } }}>
-            Download course materials for offline access
+            Prepare content records for a future offline delivery workflow
           </Box>
         </Box>
         <Dialog open={open} onOpenChange={setOpen}>
@@ -156,10 +141,9 @@ export default function OfflinePacksManagement() {
               </div>
 
               <Button
-                onClick={() => createPack.mutate(formData)}
-                disabled={createPack.isPending || !formData.name}
+                disabled
               >
-                Create Pack
+                Content packaging unavailable
               </Button>
             </Box>
           </DialogContent>
@@ -200,11 +184,10 @@ export default function OfflinePacksManagement() {
               <Button
                 sx={{ width: '100%' }}
                 variant="outline"
-                onClick={() => handleDownload(pack.id)}
-                disabled={isDownloading}
+                disabled={!canDownload}
               >
                 <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-                Download
+                Content download unavailable
               </Button>
             </CardContent>
           </Card>

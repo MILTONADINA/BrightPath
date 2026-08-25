@@ -83,7 +83,7 @@ export default function NotificationCenter() {
       </Box>
 
       <Card>
-        <CardHeader><CardTitle>Notifications</CardTitle><CardDescription>{typedNotifications.length} loaded notifications (50 maximum)</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Notifications</CardTitle><CardDescription>{typedNotifications.length} notifications</CardDescription></CardHeader>
         <CardContent>
           {typedNotifications.length > 0 ? (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>

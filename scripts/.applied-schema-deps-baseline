@@ -1,16 +1,6 @@
 {
-  "rpcs": [
-    "apply_stripe_financial_effect",
-    "check_quota_available",
-    "get_tenant_entitlements_v2",
-    "reconcile_stripe_subscription_payment",
-    "reserve_stripe_subscription_collection",
-    "settle_mobile_money_fee_payment",
-    "settle_mobile_money_subscription_payment"
-  ],
+  "rpcs": [],
   "tables": [
-    "activity_session_attendance",
-    "announcement_department_recipients",
     "dunning_dispatches",
     "file_upload_intents",
     "session_reauth_proofs"
@@ -20,7 +10,6 @@
     "activity_sessions.attendance_total_count",
     "activity_sessions.cancellation_reason",
     "activity_sessions.status",
-    "announcements.department_id",
     "batch_operations.updated_at",
     "communication_recipients.updated_at",
     "contract_overrides.updated_at",
@@ -32,18 +21,15 @@
     "ip_whitelist.updated_at",
     "organization_institutions.updated_at",
     "parent_verifications.updated_at",
-    "principal_transfer_requests.school_id",
     "profiles.school_id",
     "resource_permissions.updated_at",
     "risk_alerts.updated_at",
     "rubric_criteria.updated_at",
     "rubric_levels.updated_at",
-    "student_medical_records.encryption_version",
     "subjects.department_id",
     "submission_rubric_scores.updated_at",
     "subscription_invoices.plan_instance_id",
     "subscription_payments.updated_at",
-    "user_invitations_v2.school_id",
     "user_mfa.version",
     "workflow_executions.updated_at"
   ]

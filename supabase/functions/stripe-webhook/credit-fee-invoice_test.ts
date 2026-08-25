@@ -28,10 +28,15 @@ import {
   type FeeRow,
   type InvoiceRpcClient,
 } from "./index.ts";
+import type { DecimalMoneyString } from "../_shared/exact-money.ts";
 
 type RpcCall = {
   fn: string;
-  args: { p_invoice_id: string; p_tenant_id: string; p_amount: number };
+  args: {
+    p_invoice_id: string;
+    p_tenant_id: string;
+    p_amount: DecimalMoneyString;
+  };
 };
 
 function fakeClient(): { client: InvoiceRpcClient; calls: RpcCall[] } {
@@ -54,7 +59,7 @@ Deno.test("R6-14: successful fee payment credits amount_paid by the actual amoun
   const row: FeeRow = {
     id: "pay-1",
     tenant_id: TENANT,
-    amount: 150.5,
+    amount: "150.50",
     invoice_id: INVOICE,
   };
 
@@ -66,7 +71,7 @@ Deno.test("R6-14: successful fee payment credits amount_paid by the actual amoun
   assertEquals(calls[0].args, {
     p_invoice_id: INVOICE,
     p_tenant_id: TENANT,
-    p_amount: 150.5, // actual captured amount — NOT a forced balance:0
+    p_amount: "150.50", // actual captured amount — NOT a forced balance:0
   });
 });
 
@@ -83,7 +88,7 @@ Deno.test("R6-14: amount stored as a numeric string is coerced (partial installm
 
   // The RPC (not this helper) decides paid vs partially_paid from total_amount;
   // the point is we pass the real 40.00, never an unconditional close.
-  assertEquals(calls[0].args.p_amount, 40);
+  assertEquals(calls[0].args.p_amount, "40.00");
 });
 
 Deno.test("R6-14: refund reverses the credit with a negative amount", async () => {
@@ -91,7 +96,7 @@ Deno.test("R6-14: refund reverses the credit with a negative amount", async () =
   const row: FeeRow = {
     id: "pay-3",
     tenant_id: TENANT,
-    amount: 99.99,
+    amount: "99.99",
     invoice_id: INVOICE,
   };
 
@@ -99,7 +104,7 @@ Deno.test("R6-14: refund reverses the credit with a negative amount", async () =
 
   assert(reversed);
   assertEquals(calls.length, 1);
-  assertEquals(calls[0].args.p_amount, -99.99);
+  assertEquals(calls[0].args.p_amount, "-99.99");
 });
 
 Deno.test("R6-14: no-op when the fee row has no linked invoice (cannot blindly close one)", async () => {
@@ -107,7 +112,7 @@ Deno.test("R6-14: no-op when the fee row has no linked invoice (cannot blindly c
   const row: FeeRow = {
     id: "pay-4",
     tenant_id: TENANT,
-    amount: 10,
+    amount: "10.00",
     invoice_id: null,
   };
 
@@ -122,7 +127,7 @@ Deno.test("R6-14: no-op when tenant cannot be resolved (no cross-tenant credit)"
   const row: FeeRow = {
     id: "pay-5",
     tenant_id: null,
-    amount: 10,
+    amount: "10.00",
     invoice_id: INVOICE,
   };
 
@@ -135,7 +140,7 @@ Deno.test("R6-14: no-op when tenant cannot be resolved (no cross-tenant credit)"
 Deno.test("R6-14: no-op for a non-positive or non-finite amount", async () => {
   const { client, calls } = fakeClient();
 
-  for (const amount of [0, -5, null, "abc"] as FeeRow["amount"][]) {
+  for (const amount of ["0.00", "-5.00", null, "abc"] as FeeRow["amount"][]) {
     const credited = await creditFeeInvoice(
       client,
       { id: "x", tenant_id: TENANT, amount, invoice_id: INVOICE },

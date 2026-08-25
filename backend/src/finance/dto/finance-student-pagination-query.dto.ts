@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsUUID } from 'class-validator';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
@@ -12,4 +12,10 @@ export class FinanceStudentPaginationQueryDto extends FinancePaginationQueryDto 
   @IsOptional()
   @IsUUID()
   school_id?: string;
+}
+
+export class FinanceTermReportQueryDto extends FinancePaginationQueryDto {
+  @ApiProperty({ description: 'Term whose invoice ledger is being reported' })
+  @IsUUID()
+  termId!: string;
 }

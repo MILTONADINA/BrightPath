@@ -5,10 +5,10 @@ import {
 } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  DEFAULT_CURRENCY,
-  PLATFORM_DEFAULT_CURRENCY,
-} from './currency-default';
+import { DEFAULT_CURRENCY } from './currency-default';
+import { renderSubscriptionInvoiceEmail } from './subscription-invoice-email.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 
 /**
  * Receipt email delivery via nodemailer. SMTP config comes from env
@@ -31,11 +31,17 @@ export class FinanceEmailService {
     userId: string,
     paymentId: string,
     recipientEmail: string,
+    actorScope?: ActorOrganizationScope,
   ): Promise<{ sent: boolean; message?: string }> {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     const pay = await this.prisma.payments.findFirst({
-      where: { id: paymentId, tenant_id: t, deleted_at: null },
+      where: {
+        id: paymentId,
+        tenant_id: t,
+        deleted_at: null,
+        ...paymentOrganizationWhere(actorScope),
+      },
       select: {
         receipt_number: true,
         amount: true,
@@ -83,17 +89,23 @@ export class FinanceEmailService {
   async resendSubscriptionInvoice(
     userId: string,
     invoiceId: string,
+    targetTenantId?: string,
   ): Promise<{ sent: boolean; message?: string }> {
-    const t = await this.tenant(userId);
+    const t = targetTenantId ?? (await this.tenant(userId));
     if (!t) throw new ForbiddenException('No tenant context');
     const inv = await this.prisma.subscription_invoices.findFirst({
       where: { id: invoiceId, tenant_id: t },
       select: {
         invoice_number: true,
+        amount: true,
+        tax_amount: true,
         total_amount: true,
         currency: true,
+        billing_period_start: true,
+        billing_period_end: true,
         due_date: true,
         status: true,
+        line_items: true,
       },
     });
     if (!inv) throw new NotFoundException('Invoice not found');
@@ -120,14 +132,15 @@ export class FinanceEmailService {
         ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS }
         : undefined,
     });
+    const content = renderSubscriptionInvoiceEmail(inv);
     await transporter.sendMail({
       from:
         process.env.MAIL_FROM ??
         process.env.EMAIL_FROM ??
         'no-reply@brightpath.africa',
       to: recipientEmail,
-      subject: `Subscription Invoice ${inv.invoice_number}`,
-      text: `Invoice: ${inv.invoice_number}\nAmount: ${inv.currency ?? PLATFORM_DEFAULT_CURRENCY} ${Number(inv.total_amount).toFixed(2)}\nDue: ${inv.due_date.toISOString().slice(0, 10)}\nStatus: ${inv.status ?? 'pending'}`,
+      subject: content.subject,
+      text: content.text,
     });
     return { sent: true };
   }

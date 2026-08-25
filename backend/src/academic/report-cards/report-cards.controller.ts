@@ -35,6 +35,15 @@ import {
   assertReportCardStudentAccess,
 } from './report-card-class-authz.helper';
 
+const REPORT_CARD_STAFF_ROLES = [
+  UserRole.TEACHER,
+  UserRole.ADMIN,
+  UserRole.SCHOOL_ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.DEPUTY_ACADEMICS,
+  UserRole.DIRECTOR_OF_STUDIES,
+] as const;
+
 @ApiTags('Report Cards')
 @ApiBearerAuth('supabase-jwt')
 @Controller('report-cards')
@@ -60,14 +69,7 @@ export class ReportCardsController {
   @ApiResponse({ status: 200, description: 'PDF report card file' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Student or term not found' })
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.PARENT,
-    UserRole.STUDENT,
-  )
+  @Roles(...REPORT_CARD_STAFF_ROLES, UserRole.PARENT, UserRole.STUDENT)
   @UseGuards(ParentChildGuard)
   async generateReportCard(
     @Param('studentId', ParseUUIDPipe) studentId: string,
@@ -112,12 +114,7 @@ export class ReportCardsController {
   @ApiResponse({ status: 200, description: 'Bulk generation job started' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Class not found' })
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-  )
+  @Roles(...REPORT_CARD_STAFF_ROLES)
   async generateBulkReportCards(
     @Param('classId', ParseUUIDPipe) classId: string,
     @Query('termId', ParseUUIDPipe) termId: string,
@@ -132,9 +129,9 @@ export class ReportCardsController {
       classId,
       userId,
       req.authorizedRoles ?? req.userRoles ?? [],
+      termId,
     );
 
-    // For bulk reports, offload to queue via QueueService
     const job = await this.queueService.generateBulkReportCards({
       classId,
       termId,

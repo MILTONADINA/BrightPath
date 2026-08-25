@@ -101,7 +101,12 @@ describe('FinancePlatformWritesService', () => {
   it('createTenantInvoice builds a subscription invoice for the tenant', async () => {
     const res = await service.createTenantInvoice(
       'tenant-9',
-      { amount: 100, description: 'June', due_date: '2026-07-15' },
+      {
+        amount: 100,
+        description: 'June',
+        due_date: '2026-07-15',
+        clientRequestId: '11111111-1111-4111-8111-111111111111',
+      },
       1_700_000_000_000,
     );
     expect(res).toEqual({ invoiceId: 'si-1' });
@@ -114,20 +119,93 @@ describe('FinancePlatformWritesService', () => {
     });
     // High-entropy number (UUID-derived suffix) — same-ms creates never collide.
     expect(data.invoice_number).toMatch(/^SUB-[0-9A-Z]+-[0-9A-F]{12}$/);
-    expect(data.line_items[0]).toEqual({ description: 'June', amount: 100 });
+    expect(data.line_items[0]).toEqual({
+      description: 'June',
+      amount: 100,
+      client_request_id: '11111111-1111-4111-8111-111111111111',
+    });
     expect(data.due_date).toBeInstanceOf(Date);
   });
 
-  it('createTenantInvoice mints distinct numbers for same-millisecond invoices', async () => {
+  it('createTenantInvoice keeps distinct same-millisecond logical operations distinct', async () => {
     const stamp = 1_700_000_000_000;
-    const dto = { amount: 100, description: 'June', due_date: '2026-07-15' };
+    const dto = {
+      amount: 100,
+      description: 'June',
+      due_date: '2026-07-15',
+      clientRequestId: '22222222-2222-4222-8222-222222222222',
+    };
     await service.createTenantInvoice('tenant-9', dto, stamp);
-    await service.createTenantInvoice('tenant-9', dto, stamp);
+    await service.createTenantInvoice(
+      'tenant-9',
+      {
+        ...dto,
+        clientRequestId: '44444444-4444-4444-8444-444444444444',
+      },
+      stamp,
+    );
     const a =
       prisma.subscription_invoices.create.mock.calls[0][0].data.invoice_number;
     const b =
       prisma.subscription_invoices.create.mock.calls[1][0].data.invoice_number;
     expect(a).not.toBe(b);
+  });
+
+  it('replays the same client invoice operation after database arbitration', async () => {
+    const requestId = '55555555-5555-4555-8555-555555555555';
+    prisma.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      {
+        id: 'si-existing',
+        amount: '100.00',
+        due_date: new Date('2026-07-15T00:00:00.000Z'),
+        line_items: [
+          {
+            description: 'June',
+            amount: '100.00',
+            client_request_id: requestId,
+          },
+        ],
+      },
+    ]);
+
+    await expect(
+      service.createTenantInvoice(
+        'tenant-9',
+        {
+          amount: 100,
+          description: 'June',
+          due_date: '2026-07-15',
+          clientRequestId: requestId,
+        },
+        1_700_000_000_000,
+      ),
+    ).resolves.toEqual({ invoiceId: 'si-existing' });
+    expect(prisma.subscription_invoices.create).not.toHaveBeenCalled();
+    const lockSql = prisma.$queryRaw.mock.calls[0][0].strings.join(' ');
+    expect(lockSql).toContain('pg_advisory_xact_lock');
+  });
+
+  it('rejects an invoice operation id reused for different effect-bearing input', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      {
+        id: 'si-existing',
+        amount: '99.00',
+        due_date: new Date('2026-07-15T00:00:00.000Z'),
+        line_items: [{ description: 'Other' }],
+      },
+    ]);
+    await expect(
+      service.createTenantInvoice(
+        'tenant-9',
+        {
+          amount: 100,
+          description: 'June',
+          due_date: '2026-07-15',
+          clientRequestId: '66666666-6666-4666-8666-666666666666',
+        },
+        1_700_000_000_000,
+      ),
+    ).rejects.toThrow('different invoice intent');
   });
 
   it('stores a Nairobi subscription period as its local @db.Date day', async () => {
@@ -136,7 +214,12 @@ describe('FinancePlatformWritesService', () => {
     });
     await service.createTenantInvoice(
       'tenant-9',
-      { amount: 100, description: 'September', due_date: '2026-09-15' },
+      {
+        amount: 100,
+        description: 'September',
+        due_date: '2026-09-15',
+        clientRequestId: '33333333-3333-4333-8333-333333333333',
+      },
       Date.parse('2026-08-31T22:30:00.000Z'),
     );
 
@@ -149,7 +232,7 @@ describe('FinancePlatformWritesService', () => {
   it('recordSubscriptionPayment writes a tenant-scoped payment + settles a fully-covered invoice', async () => {
     const res = await service.recordSubscriptionPayment(U, 'si-1', {
       amount: 100,
-      method: 'mpesa',
+      method: 'bank_transfer',
       transactionId: 'TX-9',
     });
     expect(res).toEqual({ paymentId: 'sp-1' });
@@ -164,7 +247,7 @@ describe('FinancePlatformWritesService', () => {
       invoice_id: 'si-1',
       amount: 100,
       currency: 'USD',
-      payment_method: 'mpesa',
+      payment_method: 'bank_transfer',
       payment_reference: 'TX-9',
       status: 'completed',
     });
@@ -220,6 +303,7 @@ describe('FinancePlatformWritesService', () => {
       service.recordSubscriptionPayment(U, 'si-1', {
         amount: 20,
         method: 'cash',
+        transactionId: 'CASH-OVER-BALANCE',
       }),
     ).rejects.toThrow('exceeds subscription invoice balance 10.00');
     expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
@@ -241,6 +325,7 @@ describe('FinancePlatformWritesService', () => {
       service.recordSubscriptionPayment(U, 'si-kes', {
         amount: 1000,
         method: 'cash',
+        transactionId: 'CASH-WRONG-CURRENCY',
       }),
     ).rejects.toThrow('USD payment cannot settle a KES subscription invoice');
     expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
@@ -253,6 +338,7 @@ describe('FinancePlatformWritesService', () => {
     await service.recordSubscriptionPayment(U, 'si-1', {
       amount: 40,
       method: 'cash',
+      transactionId: 'CASH-PARTIAL',
     });
     const upd = prisma.subscription_invoices.updateMany.mock.calls[0][0];
     expect(upd.data.status).toBe('partial');
@@ -265,6 +351,7 @@ describe('FinancePlatformWritesService', () => {
       service.recordSubscriptionPayment(U, 'si-x', {
         amount: 10,
         method: 'cash',
+        transactionId: 'CASH-MISSING-INVOICE',
       }),
     ).rejects.toThrow(NotFoundException);
     expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
@@ -305,6 +392,7 @@ describe('FinancePlatformWritesService', () => {
     const res = await service.recordSubscriptionPayment(U, 'si-1', {
       amount: 100,
       method: 'bank',
+      transactionId: 'BANK-SUPER-ADMIN',
     });
     expect(res).toEqual({ paymentId: 'sp-1' });
     expect(prisma.user_roles.findFirst).toHaveBeenCalledWith(
@@ -323,6 +411,7 @@ describe('FinancePlatformWritesService', () => {
     await service.recordSubscriptionPayment(U, 'si-1', {
       amount: 100,
       method: 'bank',
+      transactionId: 'BANK-TENANT-DERIVATION',
     });
     expect(
       prisma.subscription_payments.create.mock.calls[0][0].data,
@@ -331,10 +420,16 @@ describe('FinancePlatformWritesService', () => {
 
   it('recordSubscriptionPayment dedups a repeat transactionId — no 2nd row, no double-count', async () => {
     // A double-click / retry: an existing completed payment for TX-9 is found.
-    prisma.subscription_payments.findFirst.mockResolvedValue({ id: 'sp-1' });
+    prisma.subscription_payments.findFirst.mockResolvedValue({
+      id: 'sp-1',
+      status: 'completed',
+      amount: 100,
+      currency: 'USD',
+      payment_method: 'card',
+    });
     const res = await service.recordSubscriptionPayment(U, 'si-1', {
       amount: 100,
-      method: 'mpesa',
+      method: 'card',
       transactionId: 'TX-9',
     });
     expect(res).toEqual({ paymentId: 'sp-1' });
@@ -343,10 +438,15 @@ describe('FinancePlatformWritesService', () => {
       where: {
         tenant_id: T,
         invoice_id: 'si-1',
-        status: 'completed',
         payment_reference: 'TX-9',
       },
-      select: { id: true },
+      select: {
+        id: true,
+        status: true,
+        amount: true,
+        currency: true,
+        payment_method: true,
+      },
     });
     // no duplicate money row inserted, no phantom-overpayment re-aggregate
     expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
@@ -354,39 +454,100 @@ describe('FinancePlatformWritesService', () => {
     expect(prisma.subscription_invoices.updateMany).not.toHaveBeenCalled();
   });
 
-  it('recordSubscriptionPayment dedups a windowed identical amount when no transactionId', async () => {
-    prisma.subscription_payments.findFirst.mockResolvedValue({ id: 'sp-1' });
+  it('does not suppress a distinct same-amount payment by time window', async () => {
     const res = await service.recordSubscriptionPayment(U, 'si-1', {
       amount: 40,
       method: 'cash',
+      transactionId: 'CASH-DISTINCT-OPERATION',
     });
     expect(res).toEqual({ paymentId: 'sp-1' });
     const where = prisma.subscription_payments.findFirst.mock.calls[0][0].where;
-    expect(where).toMatchObject({
+    expect(where).toEqual({
       tenant_id: T,
       invoice_id: 'si-1',
-      status: 'completed',
-      amount: 40,
+      payment_reference: 'CASH-DISTINCT-OPERATION',
     });
-    expect(where.processed_at.gte).toBeInstanceOf(Date);
-    expect(where.payment_reference).toBeUndefined();
-    expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
+    expect(prisma.subscription_payments.create).toHaveBeenCalledTimes(1);
   });
 
   it('recordSubscriptionPayment returns the prior row when a concurrent insert loses the unique-index race (P2002)', async () => {
     // dedup read misses (concurrent), insert loses the race → P2002.
     prisma.subscription_payments.findFirst
       .mockResolvedValueOnce(null) // in-transaction dedup read
-      .mockResolvedValueOnce({ id: 'sp-winner' }); // post-catch ref lookup
+      .mockResolvedValueOnce({
+        id: 'sp-winner',
+        status: 'completed',
+        amount: 100,
+        currency: 'USD',
+        payment_method: 'card',
+      }); // post-catch ref lookup
     prisma.subscription_payments.create.mockRejectedValue(
       Object.assign(new Error('unique'), { code: 'P2002' }),
     );
     const res = await service.recordSubscriptionPayment(U, 'si-1', {
       amount: 100,
-      method: 'mpesa',
+      method: 'card',
       transactionId: 'TX-9',
     });
     expect(res).toEqual({ paymentId: 'sp-winner' });
+  });
+
+  it('never reports a pending unique-collision winner as completed', async () => {
+    prisma.subscription_payments.findFirst.mockResolvedValue({
+      id: 'sp-pending',
+      status: 'pending',
+      amount: 100,
+      currency: 'USD',
+      payment_method: 'card',
+    });
+    await expect(
+      service.recordSubscriptionPayment(U, 'si-1', {
+        amount: 100,
+        method: 'card',
+        transactionId: 'TX-PENDING',
+      }),
+    ).rejects.toThrow('has not completed');
+    expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects reuse of a transaction id for a different payment intent', async () => {
+    prisma.subscription_payments.findFirst.mockResolvedValue({
+      id: 'sp-other',
+      status: 'completed',
+      amount: 99,
+      currency: 'USD',
+      payment_method: 'card',
+    });
+    await expect(
+      service.recordSubscriptionPayment(U, 'si-1', {
+        amount: 100,
+        method: 'card',
+        transactionId: 'TX-REUSED',
+      }),
+    ).rejects.toThrow('different payment intent');
+  });
+
+  it('rejects impossible M-Pesa currency and fractional-unit combinations', async () => {
+    await expect(
+      service.recordSubscriptionPayment(U, 'si-1', {
+        amount: 100,
+        method: 'mpesa',
+        transactionId: 'MPESA-USD',
+      }),
+    ).rejects.toThrow('require KES');
+    prisma.subscription_invoices.findFirst.mockResolvedValue({
+      id: 'si-kes',
+      tenant_id: T,
+      total_amount: 1000,
+      currency: 'KES',
+    });
+    await expect(
+      service.recordSubscriptionPayment(U, 'si-kes', {
+        amount: 10.5,
+        method: 'mpesa',
+        transactionId: 'MPESA-FRACTION',
+      }),
+    ).rejects.toThrow('whole KES units');
   });
 
   // A lock taken AFTER the coverage read serializes nothing: the aggregate has

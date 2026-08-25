@@ -14,13 +14,12 @@ import {
   type StorageBucket,
 } from '../common/storage-object';
 import { assertSubmissionFileMutationAllowed } from './assignment-submission-access.helper';
-import { assertAssignmentMutator } from './assignment-tenant-guard';
+import { assertCanGradeAssignment } from './assignment-grade-authz';
 
 const STORAGE_BUCKET = 'uploads';
 /** 50 MB upload ceiling (DoS guard, matches the documents feature budget). */
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
 
-/** Minimal multipart-file shape (avoids a hard @types/multer dependency). */
 export interface UploadedFileLike {
   originalname: string;
   mimetype: string;
@@ -28,7 +27,6 @@ export interface UploadedFileLike {
   size: number;
 }
 
-/** Portal contract: AssignmentFile / SubmissionFile = { name, url, type, size }. */
 export interface UploadedFileDto {
   id: string;
   name: string;
@@ -37,12 +35,7 @@ export interface UploadedFileDto {
   size: number;
 }
 
-/**
- * AssignmentFileUploadsService — server-side multipart ingestion for
- * assignment and submission attachments. Bytes stream into the tenant-scoped
- * `uploads` bucket; metadata persists to `assignment_files` / `submission_files`.
- * Tenant is ALWAYS resolved from the JWT subject, never the request.
- */
+/** Tenant-derived, server-side multipart ingestion for assignment evidence. */
 @Injectable()
 export class AssignmentFileUploadsService {
   private readonly logger = new Logger(AssignmentFileUploadsService.name);
@@ -77,8 +70,7 @@ export class AssignmentFileUploadsService {
   /** Sanitise a client filename to a safe storage segment. */
   private safeName(name: string): string {
     const cleaned = name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 200);
-    // Fall back to a stable default when nothing usable (alphanumeric) remains,
-    // so an all-illegal name never persists as a run of separators.
+    // Never persist an all-separator filename.
     return /[a-zA-Z0-9]/.test(cleaned) ? cleaned : 'file';
   }
 
@@ -86,12 +78,10 @@ export class AssignmentFileUploadsService {
     return this.supabase.getClient().storage.from(STORAGE_BUCKET);
   }
 
-  /** Persist a row after a storage upload, removing the blob if the row fails. */
   private persist<T>(path: string, insert: () => Promise<T>): Promise<T> {
     return insertOrCompensate(this.bucket(), path, insert, this.logger);
   }
 
-  /** Upload the bytes to storage; return the object path + public URL. */
   private async putObject(
     prefix: string,
     file: UploadedFileLike,
@@ -112,10 +102,20 @@ export class AssignmentFileUploadsService {
     const tenantId = await this.tenant(userId);
     const assignment = await this.prisma.lms_assignments.findFirst({
       where: { id: assignmentId, tenant_id: tenantId },
-      select: { id: true, created_by: true },
+      select: {
+        id: true,
+        created_by: true,
+        class_id: true,
+        subject_id: true,
+      },
     });
     if (!assignment) throw new NotFoundException('Assignment not found');
-    assertAssignmentMutator(assignment.created_by, userId, roles);
+    await assertCanGradeAssignment(this.prisma, {
+      tenantId,
+      assignment,
+      userId,
+      roles,
+    });
     // Persist the SANITISED type so the DB record + read path match the stored
     // object's (downgraded) Content-Type — never the raw client mimetype.
     const type = safeContentType(file.mimetype);

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../auth/app_secure_storage.dart';
 import 'sync_connectivity_mutations.dart';
+import 'sync_failed_queue_mutations.dart';
 import 'sync_operation.dart';
 import 'sync_queue_conflict_mutations.dart';
 import 'sync_queue_lock.dart';
@@ -67,8 +68,13 @@ class SyncQueueManager extends ChangeNotifier {
     }
   }
 
-  List<SyncOperation> get pending =>
-      _queue.where((op) => op.status == SyncStatus.pending).toList();
+  List<SyncOperation> get pending => _queue
+      .where(
+        (op) =>
+            op.status == SyncStatus.pending ||
+            op.status == SyncStatus.indeterminate,
+      )
+      .toList();
 
   List<SyncOperation> get failed =>
       _queue.where((op) => op.status == SyncStatus.failed).toList();

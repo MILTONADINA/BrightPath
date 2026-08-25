@@ -1,6 +1,10 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  assertScopeCoversOrganization,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
 
 const HOD_ROLES = ['hod', 'hod_tvet'];
 const ACTIVE_EMPLOYMENT = ['active', 'probation', 'on_leave'];
@@ -23,6 +27,7 @@ interface AssignPrincipalHodParams {
   departmentId: string;
   userId: string;
   actorUserId: string;
+  actorScope: ActorOrganizationScope;
   localDate: string;
   reason?: string;
 }
@@ -129,6 +134,16 @@ export async function assignPrincipalHod(
     if (!department) throw new NotFoundException('Department not found');
     const organizationId =
       department.organization_id ?? department.school_id ?? null;
+    if (!organizationId) {
+      throw new ForbiddenException(
+        'Department organization scope is unavailable',
+      );
+    }
+    assertScopeCoversOrganization(
+      params.actorScope,
+      organizationId,
+      'the department school',
+    );
 
     const staffRows = await tx.$queryRaw<LockedStaff[]>(Prisma.sql`
       SELECT id, user_id

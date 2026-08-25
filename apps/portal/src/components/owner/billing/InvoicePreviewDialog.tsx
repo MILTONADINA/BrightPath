@@ -9,8 +9,11 @@ import { BillingInvoice, Organization } from "@/types/common";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { formatSubscriptionMoney } from "@/lib/subscription-currency";
+import { invoiceTaxLabel, type TaxCaptionSource } from "@/lib/invoice-tax-label";
+import { compareExactMoney, negateExactMoney } from "@/lib/exact-money";
 
-type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
+type CurrencyBillingInvoice = BillingInvoice &
+  TaxCaptionSource & { currency?: string | null };
 
 interface InvoicePreviewDialogProps {
   invoice: CurrencyBillingInvoice;
@@ -29,8 +32,10 @@ export function InvoicePreviewDialog({
 }: InvoicePreviewDialogProps) {
   if (!invoice) return null;
 
-  const formatInvoiceMoney = (amount: number | undefined) =>
+  const formatInvoiceMoney = (amount: unknown) =>
     formatSubscriptionMoney(amount, invoice.currency);
+  const isPositive = (amount: unknown) => compareExactMoney(amount, "0.00") === 1;
+  const taxLabel = invoiceTaxLabel(invoice);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -131,11 +136,11 @@ export function InvoicePreviewDialog({
                     </div>
                   </th>
                   <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
-                    {formatInvoiceMoney((invoice.base_amount || invoice.total_amount) || 0)}
+                    {formatInvoiceMoney(invoice.base_amount ?? invoice.total_amount)}
                   </td>
                 </tr>
 
-                {(invoice.usage_charges || 0) > 0 && (
+                {isPositive(invoice.usage_charges) && (
                   <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
                     <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Usage charges item">
                       <div>
@@ -146,12 +151,12 @@ export function InvoicePreviewDialog({
                       </div>
                     </th>
                     <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
-                    {formatInvoiceMoney(invoice.usage_charges || 0)}
+                    {formatInvoiceMoney(invoice.usage_charges)}
                   </td>
                   </tr>
                 )}
 
-                {(invoice.addon_charges || 0) > 0 && (
+                {isPositive(invoice.addon_charges) && (
                   <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
                     <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Add-on services item">
                       <div>
@@ -162,12 +167,12 @@ export function InvoicePreviewDialog({
                       </div>
                     </th>
                     <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
-                    {formatInvoiceMoney(invoice.addon_charges || 0)}
+                    {formatInvoiceMoney(invoice.addon_charges)}
                   </td>
                   </tr>
                 )}
 
-                {(invoice.discount_amount || 0) > 0 && (
+                {isPositive(invoice.discount_amount) && (
                   <tr sx={{ borderBottom: 1, borderColor: 'divider', color: 'success.main' }}>
                     <th sx={{ py: 1.5, textAlign: 'left', fontWeight: 400 }} scope="row" headers="description-header" aria-label="Discount item">
                       <div>
@@ -176,18 +181,18 @@ export function InvoicePreviewDialog({
                       </div>
                     </th>
                     <td sx={{ textAlign: 'right', py: 1.5 }} headers="amount-header">
-                      {formatInvoiceMoney(-(invoice.discount_amount || 0))}
+                      {formatInvoiceMoney(negateExactMoney(invoice.discount_amount))}
                     </td>
                   </tr>
                 )}
 
-                {(invoice.tax_amount || 0) > 0 && (
+                {isPositive(invoice.tax_amount) && (
                   <tr sx={{ borderBottom: 1, borderColor: 'divider' }}>
                     <td sx={{ py: 1.5 }}>
-                      <Box component="p" sx={{ fontWeight: 500 }}>VAT (16%)</Box>
+                      <Box component="p" sx={{ fontWeight: 500 }}>{taxLabel}</Box>
                     </td>
                     <td sx={{ textAlign: 'right', py: 1.5 }}>
-                      {formatInvoiceMoney(invoice.tax_amount || 0)}
+                      {formatInvoiceMoney(invoice.tax_amount)}
                     </td>
                   </tr>
                 )}

@@ -34,6 +34,7 @@ describe('StudentsService', () => {
       create: jest.fn(),
       update: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      updateManyAndReturn: jest.fn(),
       delete: jest.fn(),
       count: jest.fn(),
     },
@@ -80,6 +81,13 @@ describe('StudentsService', () => {
   };
 
   beforeEach(async () => {
+    // Individual mutation tests replace the transaction client. Restore the
+    // real-service-shaped default before every test so paginated reads execute
+    // their repeatable-read callback against the complete Prisma mock.
+    mockPrismaService.$transaction.mockImplementation(
+      (callback: (tx: typeof mockPrismaService) => unknown) =>
+        callback(mockPrismaService),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         StudentsService,
@@ -320,7 +328,10 @@ describe('StudentsService', () => {
       mockPrismaService.organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
       };
-      mockPrismaService.$transaction = jest.fn();
+      const tx = { students: { create: jest.fn() } };
+      mockPrismaService.$transaction = jest
+        .fn()
+        .mockImplementation(async (fn) => fn(tx));
       consent.enforceAtCreation.mockImplementation(() => {
         throw new DomainException(
           ErrorCode.STUDENT_MINOR_GUARDIAN_REQUIRED,
@@ -330,14 +341,24 @@ describe('StudentsService', () => {
 
       await expect(
         service.create(
-          { date_of_birth: '2020-01-01', gender: 'female' } as any,
+          {
+            first_name: 'Minor',
+            last_name: 'Student',
+            admission_number: 'ADM-CONSENT-REJECT',
+            date_of_birth: '2020-01-01',
+            gender: 'female',
+            enrollment_date: '2026-08-24',
+          } as any,
           'user-1',
         ),
       ).rejects.toMatchObject({
         code: ErrorCode.STUDENT_MINOR_GUARDIAN_REQUIRED,
       });
-      // enforcement runs before the transaction — nothing is written
-      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+      // The mutable policy is evaluated inside the serializable creation
+      // history, while the rejection still occurs before any student write.
+      expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
+      expect(consent.getPolicy).toHaveBeenCalledWith('tenant-1', tx);
+      expect(tx.students.create).not.toHaveBeenCalled();
     });
 
     it('records the consent basis inside the tx for an enabled minor', async () => {
@@ -381,6 +402,7 @@ describe('StudentsService', () => {
         'user-1',
       );
 
+      expect(consent.getPolicy).toHaveBeenCalledWith('tenant-1', tx);
       expect(consent.recordConsent).toHaveBeenCalledWith(
         tx,
         expect.objectContaining({
@@ -881,6 +903,43 @@ describe('StudentsService', () => {
       expect(result.meta.hasMore).toBe(true);
     });
 
+    it('publishes a mutation-sensitive snapshot version for native page joins', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      mockPrismaService.students.findMany.mockResolvedValue([]);
+      mockPrismaService.students.count.mockResolvedValue(101);
+      mockPrismaService.students.findFirst
+        .mockResolvedValueOnce({
+          id: 'student-newest',
+          updated_at: new Date('2026-08-24T10:00:00.000Z'),
+        })
+        .mockResolvedValueOnce({
+          id: 'student-newest',
+          updated_at: new Date('2026-08-24T10:01:00.000Z'),
+        });
+
+      const before = await service.findAll({
+        userId: 'user-1',
+        status: 'active',
+        page: 1,
+        limit: 100,
+      });
+      const after = await service.findAll({
+        userId: 'user-1',
+        status: 'active',
+        page: 2,
+        limit: 100,
+      });
+
+      expect(before.meta.snapshotVersion).toMatch(/^[a-f0-9]{64}$/);
+      expect(after.meta.snapshotVersion).not.toBe(before.meta.snapshotVersion);
+      expect(mockPrismaService.$transaction).toHaveBeenCalledWith(
+        expect.any(Function),
+        { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+      );
+    });
+
     it('PII clamp: list uses a narrow select (no include) projecting only list columns', async () => {
       const mockUser = { tenant_id: 'tenant-1' };
       mockPrismaService.profiles = {
@@ -1049,21 +1108,37 @@ describe('StudentsService', () => {
         first_name: 'John',
         tenant_id: 'tenant-1',
       };
-      mockPrismaService.students.findFirst.mockResolvedValue(mockStudent);
-      mockPrismaService.students.update.mockResolvedValue({
-        ...mockStudent,
-        first_name: 'Updated',
-      });
+      mockPrismaService.students.updateManyAndReturn.mockResolvedValue([
+        { ...mockStudent, first_name: 'Updated' },
+      ]);
 
       const result = await service.update(
         's-1',
         { first_name: 'Updated', admission_number: '  ADM-2  ' },
         'user-1',
+        {
+          tenantWide: false,
+          organizationIds: ['organization-1'],
+        },
       );
 
       expect(result.first_name).toBe('Updated');
-      expect(mockPrismaService.students.update).toHaveBeenCalledWith({
-        where: { id: 's-1' },
+      expect(
+        mockPrismaService.students.updateManyAndReturn,
+      ).toHaveBeenCalledWith({
+        where: {
+          id: 's-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          AND: [
+            {
+              OR: [
+                { organization_id: { in: ['organization-1'] } },
+                { organization_id: null },
+              ],
+            },
+          ],
+        },
         data: expect.objectContaining({
           first_name: 'Updated',
           admission_number: 'ADM-2',
@@ -1077,10 +1152,13 @@ describe('StudentsService', () => {
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue(mockUser),
       };
-      mockPrismaService.students.findFirst.mockResolvedValue(null);
+      mockPrismaService.students.updateManyAndReturn.mockResolvedValue([]);
 
       await expect(
-        service.update('nonexistent', { first_name: 'X' }, 'user-1'),
+        service.update('nonexistent', { first_name: 'X' }, 'user-1', {
+          tenantWide: false,
+          organizationIds: ['organization-1'],
+        }),
       ).rejects.toThrow('Student not found');
     });
   });

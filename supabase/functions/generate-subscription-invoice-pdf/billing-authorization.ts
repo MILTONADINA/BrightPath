@@ -29,13 +29,11 @@
 // failure into a silent 403 for legitimate finance staff, so it fails closed
 // with 503 instead (mirrors send-payment-reminder/caller-authorization.ts).
 
-/**
- * Mirrors BILLING_ROLES in finance-subscriptions.controller.ts
- * (ADMIN/FINANCE/PLATFORM_ADMIN) plus owner-billing's OWNER gate.
- */
+import { normalizeRole } from "../_shared/invitation-roles.ts";
+
+/** Canonical billing capabilities; persisted aliases are normalized first. */
 export const BILLING_ROLES: readonly string[] = [
   "admin",
-  "school_admin",
   "principal",
   "owner",
   "finance",
@@ -74,9 +72,10 @@ export type BillingAuthResult =
 export function hasBillingRole(
   roleRows: ReadonlyArray<BillingRoleRow> | null | undefined,
 ): boolean {
-  return (roleRows ?? []).some((row) =>
-    BILLING_ROLES.includes(String(row?.role ?? "").toLowerCase())
-  );
+  return (roleRows ?? []).some((row) => {
+    const role = typeof row?.role === "string" ? normalizeRole(row.role) : null;
+    return role !== null && BILLING_ROLES.includes(role);
+  });
 }
 
 /**

@@ -190,20 +190,16 @@ describe('OrganizationPlanWriteService', () => {
       expect(Object.keys(arg.update).sort()).toEqual(['plan_id', 'updated_at']);
     });
 
-    it('lets a verified payment activate a paid plan and clear the cancellation', async () => {
+    it('has no caller-supplied verification channel that can activate a paid plan', async () => {
       prisma.plan_catalog.findUnique.mockResolvedValue(paidPlan);
       prisma.tenant_subscription.findUnique.mockResolvedValue({
         status: 'suspended',
         plan_catalog: { monthly_price_cents: 0 },
       });
-      prisma.tenant_subscription.upsert.mockResolvedValue({ id: 'sub1' });
-      await service.changePlan('t1', 'ent', 'yearly', {
-        paymentVerified: true,
-      });
-      const arg = prisma.tenant_subscription.upsert.mock.calls[0][0];
-      expect(arg.update.status).toBe('active');
-      expect(arg.update.cancelled_at).toBeNull();
-      expect(arg.update.plan_id).toBe('ent');
+      await expect(
+        service.changePlan('t1', 'ent', 'yearly'),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.tenant_subscription.upsert).not.toHaveBeenCalled();
     });
 
     it('treats a null price / null current plan as free (nullish-coalescing arms)', async () => {

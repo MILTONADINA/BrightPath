@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -9,7 +8,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { enforceGuardianOtpCooldown } from './misc-guardian-otp-cooldown.helper';
 import { RateLimitService } from '../cache/rate-limit.service';
 import { MiscGuardianOtpDeliveryService } from './misc-guardian-otp-delivery.service';
-import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import {
   CreateParentVerificationDto,
   SendOtpDto,
@@ -17,6 +15,7 @@ import {
 } from './dto/misc-guardian-verify.dto';
 import { resolveGuardianProfileId } from './misc-guardian-parent-key.helper';
 import { createOrResetGuardianVerification } from './misc-guardian-verification-create.helper';
+import { authorizeGuardianVerificationStudent } from './misc-guardian-verification-scope.helper';
 
 /**
  * Links a guardian to a student via OTP (parent_verifications).
@@ -37,24 +36,14 @@ export class MiscGuardianVerifyService {
     private readonly delivery: MiscGuardianOtpDeliveryService,
   ) {}
 
-  private async resolveTenant(userId: string): Promise<string> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!profile?.tenant_id) {
-      throw new ForbiddenException('User does not have a tenant assigned');
-    }
-    return profile.tenant_id;
-  }
-
   /** Create (or reset) a pending verification linking parent to student. */
   async createVerification(userId: string, dto: CreateParentVerificationDto) {
-    const tenantId = await this.resolveTenant(userId);
-    // Cross-tenant FK guard: the body student_id is client-supplied and Prisma
-    // bypasses RLS, so confirm it belongs to the caller's tenant before linking a
-    // parent to it (404 on miss) — otherwise a foreign student could be linked.
-    await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
+    const { tenantId, organizationId } =
+      await authorizeGuardianVerificationStudent(
+        this.prisma,
+        userId,
+        dto.student_id,
+      );
     const parentProfileId = await resolveGuardianProfileId(
       this.prisma,
       tenantId,
@@ -65,6 +54,7 @@ export class MiscGuardianVerifyService {
       tenantId,
       parentProfileId,
       dto.student_id,
+      organizationId,
     );
   }
 
@@ -76,14 +66,23 @@ export class MiscGuardianVerifyService {
    * guardian controls the phone/email (mirrors OnboardingOtpService).
    */
   async sendOtp(userId: string, dto: SendOtpDto): Promise<{ success: true }> {
-    const tenantId = await this.resolveTenant(userId);
+    const { tenantId } = await authorizeGuardianVerificationStudent(
+      this.prisma,
+      userId,
+      dto.student_id,
+    );
     const parentProfileId = await resolveGuardianProfileId(
       this.prisma,
       tenantId,
       dto.parent_id,
     );
     // 60s resend cooldown (429) — each send is a REAL SMS/email (anti-bomb).
-    await enforceGuardianOtpCooldown(this.prisma, tenantId, parentProfileId);
+    await enforceGuardianOtpCooldown(
+      this.prisma,
+      tenantId,
+      parentProfileId,
+      dto.student_id,
+    );
     const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
     const expiresAt = new Date(
       Date.now() + MiscGuardianVerifyService.EXPIRY_MINUTES * 60 * 1000,
@@ -93,6 +92,7 @@ export class MiscGuardianVerifyService {
       where: {
         tenant_id: tenantId,
         parent_id: parentProfileId,
+        student_id: dto.student_id,
         status: 'pending',
       },
       data: {
@@ -112,7 +112,11 @@ export class MiscGuardianVerifyService {
 
   /** Validate the OTP and mark the verification as verified. */
   async validateOtp(userId: string, dto: ValidateOtpDto) {
-    const tenantId = await this.resolveTenant(userId);
+    const { tenantId } = await authorizeGuardianVerificationStudent(
+      this.prisma,
+      userId,
+      dto.student_id,
+    );
     const parentProfileId = await resolveGuardianProfileId(
       this.prisma,
       tenantId,
@@ -122,6 +126,7 @@ export class MiscGuardianVerifyService {
       where: {
         tenant_id: tenantId,
         parent_id: parentProfileId,
+        student_id: dto.student_id,
         status: 'pending',
       },
       orderBy: { created_at: 'desc' },
@@ -146,15 +151,28 @@ export class MiscGuardianVerifyService {
       throw new BadRequestException('Invalid verification code');
     }
     if (record.expires_at && record.expires_at.getTime() < Date.now()) {
-      await this.prisma.parent_verifications.update({
-        where: { id: record.id },
+      await this.prisma.parent_verifications.updateMany({
+        where: {
+          id: record.id,
+          tenant_id: tenantId,
+          parent_id: parentProfileId,
+          student_id: dto.student_id,
+          status: 'pending',
+        },
         data: { status: 'expired', updated_at: new Date() },
       });
       throw new BadRequestException('Verification code has expired');
     }
     const verifiedAt = new Date();
-    const verified = await this.prisma.parent_verifications.update({
-      where: { id: record.id },
+    const consumed = await this.prisma.parent_verifications.updateMany({
+      where: {
+        id: record.id,
+        tenant_id: tenantId,
+        parent_id: parentProfileId,
+        student_id: dto.student_id,
+        status: 'pending',
+        verification_code: dto.code,
+      },
       data: {
         status: 'verified',
         verified_at: verifiedAt,
@@ -164,14 +182,16 @@ export class MiscGuardianVerifyService {
         updated_at: verifiedAt,
       },
     });
+    if (consumed.count !== 1) {
+      throw new BadRequestException('Invalid verification code');
+    }
     return {
-      id: verified.id,
+      id: record.id,
       code: dto.code,
-      expires_at: verified.expires_at?.toISOString() ?? null,
+      expires_at: null,
       used: true,
       verification_method: 'phone' as const,
-      created_at:
-        verified.created_at?.toISOString() ?? verifiedAt.toISOString(),
+      created_at: record.created_at?.toISOString() ?? verifiedAt.toISOString(),
     };
   }
 }

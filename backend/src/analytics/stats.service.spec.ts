@@ -450,6 +450,39 @@ describe('StatsService', () => {
       );
     });
 
+    it('INV-MONEY-003 scopes every monthly scalar to one documented currency', async () => {
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        timezone: 'UTC',
+        currency: 'NGN',
+      });
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        {
+          created_at: new Date('2026-01-15T00:00:00Z'),
+          total_amount: 1000,
+          amount_paid: 250,
+        },
+      ]);
+
+      const result = await service.getFinancialTrends('user-1');
+
+      expect(result).toEqual([
+        {
+          month: '2026-01',
+          currency: 'NGN',
+          invoiced: 1000,
+          collected: 250,
+          outstanding: 750,
+        },
+      ]);
+      expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            currency: { equals: 'NGN', mode: 'insensitive' },
+          }),
+        }),
+      );
+    });
+
     it('should return empty array when no invoices exist', async () => {
       mockPrismaService.invoices.findMany.mockResolvedValue([]);
 

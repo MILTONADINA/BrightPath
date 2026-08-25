@@ -17,6 +17,7 @@ import {
   ApiBearerAuth,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -71,6 +72,7 @@ export class AutomationWorkflowsController {
   @Get(':workflowId/executions')
   @ApiOperation({ summary: 'List recent executions for a workflow' })
   @ApiParam({ name: 'workflowId', format: 'uuid' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, minimum: 1 })
   listExecutions(
     @Param('workflowId', ParseUUIDPipe) workflowId: string,
     @Query('limit') limit: string | undefined,

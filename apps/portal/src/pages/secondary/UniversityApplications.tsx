@@ -54,7 +54,7 @@ const UniversityApplications: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [formData, setFormData] = useState<ApplicationFormData>(() => EMPTY_APPLICATION_FORM(''));
 
-  const { data: studentsData, isLoading: studentsLoading } = useStudents({ status: 'active' });
+  const { data: studentsData, isLoading: studentsLoading, error: studentsError, refetch: refetchStudents } = useStudents({ status: 'active' });
   const students: Student[] = studentsData || [];
 
   const { data: applications, isLoading, error } = useQuery({
@@ -284,6 +284,7 @@ const UniversityApplications: React.FC = () => {
         isPending={createMutation.isPending || configLoading}
         students={students}
         studentsLoading={studentsLoading}
+        studentsError={studentsError} onRetryStudents={() => { void refetchStudents(); }}
       />
 
       <ApplicationDetailDialog

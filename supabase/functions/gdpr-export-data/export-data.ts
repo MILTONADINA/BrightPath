@@ -1,3 +1,8 @@
+import {
+  assertMaterializationWithinLimit,
+  EDGE_MATERIALIZATION_MAX_ROWS,
+} from "../_shared/materialization-limit.ts";
+
 export interface ExportUser {
   id: string;
   email?: string;
@@ -29,9 +34,10 @@ function errorText(error: unknown): string {
   return String(error);
 }
 
-async function fetchAllGdprRows<T extends Record<string, unknown>>(
+export async function fetchAllGdprRows<T extends Record<string, unknown>>(
   loadPage: PageLoader<T>,
   pageSize = 500,
+  limit: number = EDGE_MATERIALIZATION_MAX_ROWS,
 ): Promise<T[]> {
   const rows: T[] = [];
   let afterId: string | null = null;
@@ -50,6 +56,14 @@ async function fetchAllGdprRows<T extends Record<string, unknown>>(
     if (batch.length > pageSize) {
       throw new Error("GDPR keyset query exceeded its page limit");
     }
+    // The database page size is not a bound on the accumulated export.
+    // Refuse the incoming page before retaining any of it in memory.
+    assertMaterializationWithinLimit(
+      rows.length,
+      batch.length,
+      "GDPR personal-data collection",
+      limit,
+    );
     let previousId = afterId;
     for (const row of batch) {
       const id = row.id;

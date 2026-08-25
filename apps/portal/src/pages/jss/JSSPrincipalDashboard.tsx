@@ -180,7 +180,9 @@ const JSSPrincipalDashboard: React.FC = () => {
                   <Box
                     key={pathway.id} sx={{ transition: 'color 150ms, background-color 150ms', p: 2, borderRadius: '8px', border: 2, borderColor: 'grey.100', '&:hover': { borderColor: 'primary.light' } }}>
                     <Box component="h4" sx={{ fontWeight: 500 }}>{pathway.name}</Box>
-                    <Badge variant="outline" sx={{ mt: 1 }}>{pathway.code}</Badge>
+                    <Badge variant="outline" sx={{ mt: 1 }}>
+                      {pathway.is_active ? 'Active' : 'Inactive'}
+                    </Badge>
                     {pathway.description && (
                       <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 1 }}>{pathway.description}</Box>
                     )}

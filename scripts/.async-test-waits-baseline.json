@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "invariant": "INV-VERIFY-029",
+  "policy": "per-surface exact source-identity non-growth ratchet",
+  "surfaces": {
+    "backend": {
+      "root": "backend",
+      "minimum_test_files": 1400,
+      "minimum_async_test_files": 1250,
+      "finding_identities": []
+    },
+    "portal": {
+      "root": "apps/portal",
+      "minimum_test_files": 2200,
+      "minimum_async_test_files": 1750,
+      "finding_identities": []
+    },
+    "marketing": {
+      "root": "apps/marketing",
+      "minimum_test_files": 2,
+      "minimum_async_test_files": 1,
+      "finding_identities": []
+    },
+    "edge": {
+      "root": "supabase/functions",
+      "minimum_test_files": 250,
+      "minimum_async_test_files": 200,
+      "finding_identities": []
+    },
+    "flutter": {
+      "root": "apps/flutter/test",
+      "minimum_test_files": 300,
+      "minimum_async_test_files": 200,
+      "finding_identities": []
+    }
+  }
+}

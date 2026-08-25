@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show User;
 
 import '../../helpers/fake_secure_storage.dart';
 
@@ -15,11 +16,23 @@ class _TeacherAuth extends AuthNotifier {
   @override
   AuthState build() => const AuthState(
         status: AuthStatus.authenticated,
+        user: User(
+          id: 'teacher-1',
+          appMetadata: {},
+          userMetadata: {},
+          aud: 'authenticated',
+          createdAt: '2026-08-24T00:00:00Z',
+        ),
         roles: ['teacher'],
         tenantId: 'tenant-1',
         // tenantClockProvider fails closed for a signed-in tenant with no zone
         tenantTimezone: 'Africa/Nairobi',
       );
+}
+
+class _AdminAuth extends _TeacherAuth {
+  @override
+  AuthState build() => super.build().copyWith(roles: const ['admin']);
 }
 
 class _ClassApi extends ApiClient {
@@ -38,22 +51,43 @@ class _ClassApi extends ApiClient {
         type: DioExceptionType.connectionError,
       );
     }
+    final data = path == '/attendance/markable-classes'
+        ? {
+            'data': [
+              {'id': 'class-1'},
+            ],
+            'meta': {'hasMore': false},
+          }
+        : {
+            'data': [
+              {
+                'id': 'class-1',
+                'name': 'Grade 5',
+                'code': 'G5',
+                'capacity': 31,
+              },
+            ],
+            'meta': {'hasMore': false},
+          };
     return Response<T>(
       requestOptions: RequestOptions(path: path),
       statusCode: 200,
-      data: <Map<String, dynamic>>[
-        {'id': 'class-1', 'name': 'Grade 5', 'code': 'G5', 'capacity': 31},
-      ] as T,
+      data: data as T,
     );
   }
 }
 
-ProviderContainer _container(AppDatabase db, ApiClient api) {
+ProviderContainer _container(
+  AppDatabase db,
+  ApiClient api, {
+  bool admin = false,
+}) {
   final container = ProviderContainer(
     overrides: [
       apiClientProvider.overrideWithValue(api),
+      appDatabaseProvider.overrideWithValue(db),
       classesDaoProvider.overrideWithValue(db.classesDao),
-      authProvider.overrideWith(_TeacherAuth.new),
+      authProvider.overrideWith(admin ? _AdminAuth.new : _TeacherAuth.new),
     ],
   );
   addTearDown(container.dispose);
@@ -63,21 +97,20 @@ ProviderContainer _container(AppDatabase db, ApiClient api) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('attendance cache is served to grade-entry class list offline',
+  test('attendance authority never opens the grade-entry class list offline',
       () async {
     final db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
 
-    final online = _container(db, _ClassApi(offline: false));
+    final online = _container(db, _ClassApi(offline: false), admin: true);
     final attendance = await online.read(attendanceClassesProvider.future);
     expect(attendance.single.name, 'Grade 5');
 
     final offline = _container(db, _ClassApi(offline: true));
     final grades = await offline.read(gradeClassesProvider.future);
 
-    // Both production providers use one shared persistent helper. Removing its
-    // offline fallback makes this throw instead of opening the class selector.
-    expect(grades.single['id'], 'class-1');
-    expect(grades.single['capacity'], 31);
+    // Grade writes require an exact assessment/subject/section authorization
+    // tuple. A class being attendance-markable proves none of that.
+    expect(grades, isEmpty);
   });
 }

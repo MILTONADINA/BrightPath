@@ -25,11 +25,12 @@ export async function listStatementStudentsPage(
       select: {
         id: true,
         admission_number: true,
+        organization_id: true,
         first_name: true,
         last_name: true,
         created_at: true,
         profiles: {
-          select: { full_name: true, email: true, school_id: true },
+          select: { full_name: true, email: true },
         },
       },
       orderBy: [{ created_at: 'asc' }, { id: 'asc' }],
@@ -46,7 +47,7 @@ export async function listStatementStudentsPage(
         full_name:
           row.profiles?.full_name ?? `${row.first_name} ${row.last_name}`,
         email: row.profiles?.email ?? '',
-        school_id: row.profiles?.school_id ?? null,
+        school_id: row.profiles ? row.organization_id : null,
       },
     })),
     meta: page.meta,

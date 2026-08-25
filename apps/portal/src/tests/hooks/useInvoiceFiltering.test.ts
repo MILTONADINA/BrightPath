@@ -14,7 +14,7 @@ const sampleInvoices = [
     notes: 'Term 1 fees',
     status: 'paid',
     created_at: new Date().toISOString(),
-    total_amount: 15000,
+    total_amount: '15000.00',
   },
   {
     invoice_number: 'INV-002',
@@ -22,7 +22,7 @@ const sampleInvoices = [
     notes: 'Annual subscription',
     status: 'pending',
     created_at: new Date(Date.now() - 1000 * 60 * 60 * 24 * 40).toISOString(), // 40 days ago
-    total_amount: 5000,
+    total_amount: '5000.00',
   },
 ];
 
@@ -68,7 +68,7 @@ describe('useInvoiceFiltering', () => {
       useInvoiceFiltering(sampleInvoices, { amountMin: '10000' })
     );
     expect(result.current).toHaveLength(1);
-    expect(result.current[0].total_amount).toBe(15000);
+    expect(result.current[0].total_amount).toBe('15000.00');
   });
 
   it('filters by amountMax', () => {
@@ -76,7 +76,7 @@ describe('useInvoiceFiltering', () => {
       useInvoiceFiltering(sampleInvoices, { amountMax: '8000' })
     );
     expect(result.current).toHaveLength(1);
-    expect(result.current[0].total_amount).toBe(5000);
+    expect(result.current[0].total_amount).toBe('5000.00');
   });
 
   it('filters by dateRange "month" — excludes 40-day-old invoice', () => {

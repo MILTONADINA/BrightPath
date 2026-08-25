@@ -1,28 +1,45 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return {
+    ...actual,
+    useNavigate: () => vi.fn(),
+    useParams: () => ({}),
+    useSearchParams: () => [new URLSearchParams(), vi.fn()],
+    useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }),
+  };
 });
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' },
+    roles: [{ role: 'admin' }],
+    hasRole: () => true,
+    isLoading: false,
+    user: { id: 'u1' },
+    tenantId: 't1',
+    getCurrentTenantId: () => 't1',
+  }),
+}));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() },
+}));
 vi.mock('@/hooks/useTenantConfig', () => ({
   useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
 }));
 
-vi.mock('@/hooks/queries/useStudents', () => ({
-  useStudents: () => ({ data: [{ id: 'stu-1', first_name: 'Ada', last_name: 'Obi' }], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
-}));
+const studentFx = vi.hoisted(() => ({ state: { value: {} as any }, refetch: vi.fn() }));
+vi.mock('@/hooks/queries/useStudents', () => ({ useStudents: () => studentFx.state.value }));
 
 const createCareerAssessment = vi.fn();
 vi.mock('@/lib/api/institution', () => ({
-  createCareerAssessment: (...args: unknown[]) => createCareerAssessment(...args)
+  createCareerAssessment: (...args: unknown[]) => createCareerAssessment(...args),
 }));
 
 // Capture props passed to the mocked Select / Button so the test can drive the
@@ -31,36 +48,102 @@ const selectProps: Record<string, any>[] = [];
 const buttonProps: Record<string, any>[] = [];
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => { buttonProps.push(props); return <div data-testid="button" {...props}>{children}</div>; }
+  Button: ({ children, ...props }: any) => {
+    buttonProps.push(props);
+    return (
+      <div data-testid="button" {...props}>
+        {children}
+      </div>
+    );
+  },
 }));
 
 vi.mock('@/components/ui/input', () => ({
-  Input: ({ children, ...props }: any) => <div data-testid="input" {...props}>{children}</div>
+  Input: ({ children, ...props }: any) => (
+    <div data-testid="input" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, ...props }: any) => <div data-testid="label" {...props}>{children}</div>
+  Label: ({ children, ...props }: any) => (
+    <div data-testid="label" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/ui/textarea', () => ({
-  Textarea: ({ children, ...props }: any) => <div data-testid="textarea" {...props}>{children}</div>
+  Textarea: ({ children, ...props }: any) => (
+    <div data-testid="textarea" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/ui/select', () => ({
-  Select: ({ children, ...props }: any) => { selectProps.push(props); return <div data-testid="select" {...props}>{children}</div>; },
-  SelectContent: ({ children, ...props }: any) => <div data-testid="selectcontent" {...props}>{children}</div>,
-  SelectItem: ({ children, ...props }: any) => <div data-testid="selectitem" {...props}>{children}</div>,
-  SelectTrigger: ({ children, ...props }: any) => <div data-testid="selecttrigger" {...props}>{children}</div>,
-  SelectValue: ({ children, ...props }: any) => <div data-testid="selectvalue" {...props}>{children}</div>
+  Select: ({ children, ...props }: any) => {
+    selectProps.push(props);
+    return (
+      <div data-testid="select" {...props}>
+        {children}
+      </div>
+    );
+  },
+  SelectContent: ({ children, ...props }: any) => (
+    <div data-testid="selectcontent" {...props}>
+      {children}
+    </div>
+  ),
+  SelectItem: ({ children, ...props }: any) => (
+    <div data-testid="selectitem" {...props}>
+      {children}
+    </div>
+  ),
+  SelectTrigger: ({ children, ...props }: any) => (
+    <div data-testid="selecttrigger" {...props}>
+      {children}
+    </div>
+  ),
+  SelectValue: ({ children, ...props }: any) => (
+    <div data-testid="selectvalue" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, ...props }: any) => <div data-testid="dialog" {...props}>{children}</div>,
-  DialogContent: ({ children, ...props }: any) => <div data-testid="dialogcontent" {...props}>{children}</div>,
-  DialogDescription: ({ children, ...props }: any) => <div data-testid="dialogdescription" {...props}>{children}</div>,
-  DialogFooter: ({ children, ...props }: any) => <div data-testid="dialogfooter" {...props}>{children}</div>,
-  DialogHeader: ({ children, ...props }: any) => <div data-testid="dialogheader" {...props}>{children}</div>,
-  DialogTitle: ({ children, ...props }: any) => <div data-testid="dialogtitle" {...props}>{children}</div>
+  Dialog: ({ children, ...props }: any) => (
+    <div data-testid="dialog" {...props}>
+      {children}
+    </div>
+  ),
+  DialogContent: ({ children, ...props }: any) => (
+    <div data-testid="dialogcontent" {...props}>
+      {children}
+    </div>
+  ),
+  DialogDescription: ({ children, ...props }: any) => (
+    <div data-testid="dialogdescription" {...props}>
+      {children}
+    </div>
+  ),
+  DialogFooter: ({ children, ...props }: any) => (
+    <div data-testid="dialogfooter" {...props}>
+      {children}
+    </div>
+  ),
+  DialogHeader: ({ children, ...props }: any) => (
+    <div data-testid="dialogheader" {...props}>
+      {children}
+    </div>
+  ),
+  DialogTitle: ({ children, ...props }: any) => (
+    <div data-testid="dialogtitle" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -69,11 +152,26 @@ import CareerSessionDialog from '@/components/secondary/CareerSessionDialog';
 import { act } from 'react';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) =>
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
 
 describe('CareerSessionDialog', () => {
+  beforeEach(() => {
+    selectProps.length = 0;
+    buttonProps.length = 0;
+    studentFx.refetch.mockClear();
+    studentFx.state.value = {
+      data: [{ id: 'stu-1', first_name: 'Ada', last_name: 'Obi' }],
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: studentFx.refetch,
+    };
+  });
   afterEach(() => vi.useRealTimers());
 
   it('renders without crashing', () => {
@@ -81,6 +179,20 @@ describe('CareerSessionDialog', () => {
     buttonProps.length = 0;
     const { container } = wrap(<CareerSessionDialog open onOpenChange={vi.fn()} />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a student-directory failure and disables Save instead of showing an empty selector', () => {
+    studentFx.state.value = {
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new Error('offline'),
+      refetch: studentFx.refetch,
+    };
+    wrap(<CareerSessionDialog open onOpenChange={vi.fn()} />);
+    expect(screen.getByText('Students unavailable')).toBeTruthy();
+    expect(screen.queryByText('No students available')).toBeNull();
+    expect(buttonProps[buttonProps.length - 1].disabled).toBe(true);
   });
 
   it('defaults career_assessments.assessment_date to the tenant day (INV-TIME-001)', () => {

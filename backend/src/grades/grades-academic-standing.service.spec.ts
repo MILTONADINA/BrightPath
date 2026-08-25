@@ -10,6 +10,7 @@ describe('GradesAcademicStandingService', () => {
   let service: GradesAcademicStandingService;
   let prisma: {
     profiles: { findUnique: jest.Mock };
+    students: { findMany: jest.Mock };
     student_program_enrollments: { findMany: jest.Mock };
     student_course_enrollments: { findMany: jest.Mock };
     grades: { findMany: jest.Mock; groupBy: jest.Mock; aggregate: jest.Mock };
@@ -19,6 +20,9 @@ describe('GradesAcademicStandingService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
+      students: {
+        findMany: jest.fn().mockResolvedValue([{ id: 'student-row-1' }]),
+      },
       student_program_enrollments: {
         findMany: jest.fn().mockResolvedValue([]),
       },
@@ -42,6 +46,21 @@ describe('GradesAcademicStandingService', () => {
   afterEach(() => jest.clearAllMocks());
 
   // ---- gpaRecords / currentGpa -----------------------------------------
+  it('myGpaRecords resolves the authenticated profile to its live student row', async () => {
+    await service.myGpaRecords(U);
+
+    expect(prisma.students.findMany).toHaveBeenCalledWith({
+      where: { tenant_id: T, profile_id: U, deleted_at: null },
+      select: { id: true },
+      take: 2,
+    });
+    expect(prisma.student_program_enrollments.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { tenant_id: T, student_id: 'student-row-1' },
+      }),
+    );
+  });
+
   it('gpaRecords returns [] without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
     expect(await service.gpaRecords(U, 'stu-1')).toEqual([]);

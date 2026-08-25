@@ -25,7 +25,7 @@ import {
 } from './dto/payments-gateway.dto';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
 import { RequireMobileMoney } from './mobile-money-entitlement.guard';
@@ -109,13 +109,18 @@ export class PaymentsGatewayController {
     required: true,
     description: 'Client-generated UUID retained across retries of one refund',
   })
-  stripeRefund(@Body() dto: StripeRefundDto, @Req() req: AuthenticatedRequest) {
+  stripeRefund(@Body() dto: StripeRefundDto, @Req() req: RoleScopedRequest) {
     const operationId = refundOperationId(req);
     if (!operationId || !isUUID(operationId, '4')) {
       throw new BadRequestException(
         'Idempotency-Key must be a client-generated UUID v4',
       );
     }
-    return this.service.stripeRefund(req.user.sub, dto, operationId);
+    return this.service.stripeRefund(
+      req.user.sub,
+      dto,
+      operationId,
+      req.organizationScope,
+    );
   }
 }

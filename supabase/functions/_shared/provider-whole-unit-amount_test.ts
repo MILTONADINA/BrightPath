@@ -80,7 +80,8 @@ Deno.test("INV-MONEY-004: every reserving initiator guards the amount before res
     if (reserveAt < 0) continue; // disabled/no-dispatch function
     const guardAt = Math.max(
       source.indexOf("wholeUnitAmountRejection("),
-      source.indexOf("if (!isWholeKesAmount(amount))"),
+      source.indexOf("positiveWholeProviderUnits("),
+      source.indexOf("isWholeKesAmount(providerAmount)"),
     );
     assert(
       guardAt >= 0,

@@ -5,9 +5,8 @@ import {
   CheckStaffQueryDto,
   CheckStudentQueryDto,
 } from './dto/import-idempotency.dto';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 
 const IMPORT_ROLES = [
@@ -33,12 +32,13 @@ export class ImportIdempotencyController {
   })
   checkStaff(
     @Query() query: CheckStaffQueryDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     return this.service.checkStaff(
       req.user.sub,
       query.email,
       query.employeeNumber,
+      req.organizationScope,
     );
   }
 
@@ -48,8 +48,12 @@ export class ImportIdempotencyController {
   })
   checkStudent(
     @Query() query: CheckStudentQueryDto,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
-    return this.service.checkStudent(req.user.sub, query.admissionNumber);
+    return this.service.checkStudent(
+      req.user.sub,
+      query.admissionNumber,
+      req.organizationScope,
+    );
   }
 }

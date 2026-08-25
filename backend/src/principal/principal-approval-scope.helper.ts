@@ -14,6 +14,10 @@ const SCHOOL_LEADERSHIP_ROLES = new Set<string>([
   APP_ROLES.ADMIN,
   APP_ROLES.ORG_ADMIN,
 ]);
+const APPROVAL_ROLES = new Set<string>([
+  ...TENANT_WIDE_ROLES,
+  ...SCHOOL_LEADERSHIP_ROLES,
+]);
 
 function storedRoleNames(roles: ReadonlySet<string>): string[] {
   return [
@@ -26,7 +30,7 @@ function storedRoleNames(roles: ReadonlySet<string>): string[] {
 
 export interface PrincipalApprovalScope {
   tenantId: string;
-  organizationId: string | null;
+  organizationIds: string[];
   tenantWide: boolean;
 }
 
@@ -38,75 +42,56 @@ export async function resolvePrincipalApprovalScope(
   if (!userId) return null;
   const profile = await prisma.profiles.findUnique({
     where: { id: userId },
-    select: {
-      tenant_id: true,
-      organization_id: true,
-    },
+    select: { tenant_id: true },
   });
   if (!profile?.tenant_id) return null;
   // INV-TRUTH-004 / INV-TENANCY-002: a capped role catalogue could hide the
   // authorizing row, and populated school grants must bind capability/school
   // on that SAME row. Push the predicates into existence queries instead of
   // filtering a partial set.
-  const [tenantGrant, schoolGrant, profileScopedSchoolGrant] =
-    await Promise.all([
-      prisma.user_roles.findFirst({
-        where: {
-          user_id: userId,
-          tenant_id: profile.tenant_id,
-          organization_id: null,
-          role: {
-            in: storedRoleNames(TENANT_WIDE_ROLES),
-            mode: 'insensitive',
-          },
+  const [tenantGrant, schoolGrants] = await Promise.all([
+    prisma.user_roles.findFirst({
+      where: {
+        user_id: userId,
+        tenant_id: profile.tenant_id,
+        organization_id: null,
+        role: {
+          in: storedRoleNames(APPROVAL_ROLES),
+          mode: 'insensitive',
         },
-        select: { id: true },
-      }),
-      prisma.user_roles.findFirst({
-        where: {
-          user_id: userId,
-          tenant_id: profile.tenant_id,
-          organization_id: { not: null },
-          role: {
-            in: storedRoleNames(SCHOOL_LEADERSHIP_ROLES),
-            mode: 'insensitive',
-          },
+      },
+      select: { id: true },
+    }),
+    prisma.user_roles.findMany({
+      // prisma-scan-allow-unbounded: INV-TRUTH-004/INV-TENANCY-002 require
+      // every qualifying school grant; a cap would silently omit authority.
+      where: {
+        user_id: userId,
+        tenant_id: profile.tenant_id,
+        organization_id: { not: null },
+        role: {
+          in: storedRoleNames(SCHOOL_LEADERSHIP_ROLES),
+          mode: 'insensitive',
         },
-        select: { organization_id: true },
-        orderBy: { organization_id: 'asc' },
-      }),
-      // Compatibility: several live writers historically stored school
-      // leadership roles without organization_id while storing the school on the
-      // profile. The role row must still supply capability; the profile may only
-      // supply scope after that qualifying grant has been found in this tenant.
-      prisma.user_roles.findFirst({
-        where: {
-          user_id: userId,
-          tenant_id: profile.tenant_id,
-          organization_id: null,
-          role: {
-            in: storedRoleNames(SCHOOL_LEADERSHIP_ROLES),
-            mode: 'insensitive',
-          },
-        },
-        select: { id: true },
-      }),
-    ]);
-  // profiles.school_id was dropped in the live applied DDL. The expand-contract
-  // migration backfilled organization_id before that drop, so only the
-  // canonical live column is safe to read here.
-  const profileOrganizationId = profile.organization_id ?? null;
+      },
+      select: { organization_id: true },
+      distinct: ['organization_id'],
+    }),
+  ]);
+  const organizationIds = new Set(
+    schoolGrants
+      .map((grant) => grant.organization_id)
+      .filter((id): id is string => id !== null),
+  );
   return {
     tenantId: profile.tenant_id,
-    organizationId:
-      schoolGrant?.organization_id ??
-      (profileScopedSchoolGrant ? profileOrganizationId : null),
+    organizationIds: [...organizationIds],
     tenantWide: tenantGrant !== null,
   };
 }
 
 export function schoolScopeMissing(scope: PrincipalApprovalScope): boolean {
-  return !scope.tenantWide && !scope.organizationId;
+  return !scope.tenantWide && scope.organizationIds.length === 0;
 }
 
 /** Missing approval authority is an error state, never an all-clear queue. */

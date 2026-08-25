@@ -126,7 +126,19 @@ jobs:
         working-directory: backend
         run: npm ci --workspaces=false --include-workspace-root=false
       - name: Prove the freshness guard fails closed
-        run: node --test scripts/check-openapi-freshness.test.mjs
+        run: |
+          set -uo pipefail
+          out=$(node --test --test-reporter=tap scripts/check-openapi-freshness.test.mjs 2>&1)
+          rc=$?
+          printf '%s\n' "$out"
+          tests=$(printf '%s\n' "$out" | awk '/^# tests [0-9]+$/ { print $3 }' | tail -1)
+          pass=$(printf '%s\n' "$out" | awk '/^# pass [0-9]+$/ { print $3 }' | tail -1)
+          tests=${tests:-0}; pass=${pass:-0}
+          if [ "$rc" -ne 0 ] || [ "$tests" -lt 3 ] || [ "$pass" -ne "$tests" ]; then
+            echo "FAIL: OpenAPI freshness proof (exit $rc, $pass/$tests, floor 3)"
+            exit 1
+          fi
+          echo "PASS: OpenAPI freshness proof ($pass/$tests, floor 3)"
       - name: Regenerate and compare OpenAPI
         run: node scripts/check-openapi-freshness.mjs
 

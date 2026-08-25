@@ -28,7 +28,7 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-const summary = { totalOwed: 310000, totalPaid: 0, balance: 310000, invoices: [] };
+const summary = { totalOwed: '310000.00', totalPaid: '0.00', balance: '310000.00', invoices: [] };
 
 const renderCards = (
   feeCurrency: FeeCurrencyResolution,

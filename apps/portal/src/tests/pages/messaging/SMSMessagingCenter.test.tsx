@@ -105,8 +105,9 @@ describe('SMSMessagingCenter', () => {
   });
 
   it('renders without crashing', () => {
-    const { container } = wrap(<SMSMessagingCenter />);
+    const { container, queryByText } = wrap(<SMSMessagingCenter />);
     expect(container).toBeTruthy();
+    expect(queryByText('Name (Optional)')).toBeNull();
   });
 
   it('single Send calls sendSMS with tenant_id, to, message', () => {

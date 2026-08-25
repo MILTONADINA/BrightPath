@@ -1,0 +1,40 @@
+import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
+import { Request } from 'express';
+import { SupabaseGuard } from '../auth/supabase.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
+import { RolesGuard } from '../auth/roles.guard';
+import { GuardianImportService } from './guardian-import.service';
+import { ImportGuardianLinkDto } from './dto/import-guardian-link.dto';
+
+@ApiTags('Guardians')
+@ApiBearerAuth('supabase-jwt')
+@Controller('guardians')
+@UseGuards(SupabaseGuard, RolesGuard)
+export class GuardianImportController {
+  constructor(private readonly service: GuardianImportService) {}
+
+  @Post('import-link')
+  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @ApiOperation({
+    summary: 'Provision or reuse a parent identity and atomically link a child',
+  })
+  @ApiResponse({ status: 201, description: 'Guardian relationship committed' })
+  importLink(@Body() dto: ImportGuardianLinkDto, @Req() req: Request) {
+    return this.service.importLink(
+      dto,
+      req.user?.sub ?? '',
+      req.user?.tenant_id ?? '',
+      String(
+        req.headers?.['idempotency-key'] ??
+          req.headers?.['x-idempotency-key'] ??
+          '',
+      ),
+    );
+  }
+}

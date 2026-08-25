@@ -14,7 +14,8 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (amount: number, currency: string) => `${currency}:${amount}`,
+  formatCurrency: (value: unknown, currency: string) =>
+    `${currency}:${String(value).replace(/\.00$/, '')}`,
 }));
 
 vi.mock('@/components/ui/table', () => ({
@@ -37,7 +38,7 @@ const mockPayment = {
   id: 'p1',
   receipt_number: 'REC001',
   payment_reference: 'MPESA123',
-  amount: 5000,
+  amount: '5000.00',
   currency: 'USD',
   payment_date: '2025-03-01',
   students: { first_name: 'Jane', last_name: 'Doe', admission_number: 'ADM001' },

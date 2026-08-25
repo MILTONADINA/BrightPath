@@ -23,7 +23,6 @@ import {
 } from "@/hooks/useBankAccounts";
 import { toast } from "sonner";
 import { exportToExcel } from "@/lib/excel-utils";
-import type { BankTransaction } from "@/types/database";
 import { Box } from "@mui/material";
 
 interface BankAccountDetailsDialogProps {
@@ -73,15 +72,15 @@ export function BankAccountDetailsDialog({
         "_"
       )}_${timestamp}`;
 
-      const exportData = transactions.map((txn: BankTransaction) => {
+      const exportData = transactions.map((txn) => {
         return {
           Date: txn.transaction_date
             ? format(new Date(txn.transaction_date), "yyyy-MM-dd HH:mm")
             : "N/A",
           Description: txn.description || "N/A",
           Type: txn.type || "N/A",
-          Amount: txn.amount || 0,
-          "Balance After": txn.balance_after || 0,
+          Amount: txn.amount ?? "0.00",
+          "Balance After": txn.balance_after ?? "0.00",
           "Reference Number": txn.reference_number || "N/A",
           Category: txn.category || "N/A",
           Reconciled: txn.is_reconciled ? "Yes" : "No",

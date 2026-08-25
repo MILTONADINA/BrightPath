@@ -18,7 +18,7 @@ export interface ManualFormData {
   account_number: string;
   account_type: "checking" | "savings" | "current" | "other";
   currency: string;
-  balance: number;
+  balance: string;
 }
 
 interface ManualEntryTabContentProps {
@@ -113,7 +113,7 @@ export function ManualEntryTabContent({ formData, setFormData }: ManualEntryTabC
             type="number"
             step="0.01"
             value={formData.balance}
-            onChange={(e) => setFormData({ ...formData, balance: parseFloat(e.target.value) || 0 })}
+            onChange={(e) => setFormData({ ...formData, balance: e.target.value })}
             placeholder="0.00"
           />
         </Box>

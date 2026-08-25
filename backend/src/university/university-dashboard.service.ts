@@ -5,11 +5,20 @@ import {
   deanSections,
   deanStats,
 } from './university-dean-dashboard.helper';
+import { dvcPendingPage } from './university-dvc-pending.helper';
+import type { DVCPendingQueryDto } from './dto/dvc-pending-query.dto';
+import { universityAnnouncements } from './university-announcements.helper';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import {
+  universityDvcStats,
+  universityResearchProjects,
+  universityThesisSubmissions,
+} from './university-dvc-dashboard.helper';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
 
 @Injectable()
 export class UniversityDashboardService {
   constructor(private prisma: PrismaService) {}
-
   async getVCStats(tenantId: string) {
     const [students, staff, faculties, departments, programs, courses] =
       await Promise.all([
@@ -42,35 +51,34 @@ export class UniversityDashboardService {
   }
 
   async getVCAnnouncements(tenantId: string) {
-    return this.prisma.announcements.findMany({
-      where: {
-        tenant_id: tenantId,
-        target_audience: { in: ['all', 'staff', 'students'] },
-      },
-      orderBy: { created_at: 'desc' },
-      take: 5,
-    });
+    return universityAnnouncements(this.prisma, tenantId);
   }
 
-  async getDeanStats(tenantId: string, userId: string, roles: string[]) {
+  async getDeanStats(
+    tenantId: string,
+    userId: string,
+    roles: readonly string[] | readonly ActorRoleRow[],
+  ) {
     return deanStats(this.prisma, tenantId, userId, roles);
   }
 
-  async getDeanDepartments(tenantId: string, userId: string, roles: string[]) {
+  async getDeanDepartments(
+    tenantId: string,
+    userId: string,
+    roles: readonly string[] | readonly ActorRoleRow[],
+  ) {
     return deanDepartments(this.prisma, tenantId, userId, roles);
   }
 
   async getDeanCourseSections(
     tenantId: string,
     userId: string,
-    roles: string[],
+    roles: readonly string[] | readonly ActorRoleRow[],
   ) {
     return deanSections(this.prisma, tenantId, userId, roles);
   }
 
   async getLecturerStats(tenantId: string, userId: string) {
-    // Aggregate DB-side over the FULL set (an instructor's sections span many
-    // terms and can exceed any single page) — no row cap, no JS reduction.
     const [myCourses, totalStudents, pendingGrades, upcomingClasses] =
       await Promise.all([
         this.prisma.course_sections.count({
@@ -120,53 +128,23 @@ export class UniversityDashboardService {
     });
   }
 
-  async getDVCStats(tenantId: string) {
-    const [faculties, departments, research, thesis] = await Promise.all([
-      this.prisma.faculties.count({ where: { tenant_id: tenantId } }),
-      this.prisma.academic_departments.count({
-        where: { tenant_id: tenantId },
-      }),
-      this.prisma.research_projects.count({ where: { tenant_id: tenantId } }),
-      this.prisma.thesis_submissions.count({ where: { tenant_id: tenantId } }),
-    ]);
-    return {
-      faculties,
-      departments,
-      researchProjects: research,
-      thesisSubmissions: thesis,
-    };
+  async getDVCStats(context: UniversityAuthorizationContext) {
+    return universityDvcStats(this.prisma, context);
   }
 
-  async getResearchProjects(tenantId: string) {
-    const projects = await this.prisma.research_projects.findMany({
-      where: { tenant_id: tenantId },
-      orderBy: { created_at: 'desc' },
-      take: 10,
-      select: {
-        id: true,
-        title: true,
-        status: true,
-        proposal_date: true,
-        submission_date: true,
-      },
-    });
-    return projects.map((p) => ({
-      ...p,
-      start_date: p.proposal_date,
-      end_date: p.submission_date,
-      funding_amount: 0,
-    }));
+  getDVCPending(
+    tenantId: string,
+    kind: 'research' | 'thesis',
+    query: DVCPendingQueryDto,
+  ) {
+    return dvcPendingPage(this.prisma, tenantId, kind, query);
   }
 
-  async getThesisSubmissions(tenantId: string) {
-    return this.prisma.thesis_submissions.findMany({
-      where: { tenant_id: tenantId },
-      include: {
-        students: { select: { first_name: true, last_name: true } },
-        academic_programs: { select: { name: true } },
-      },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+  async getResearchProjects(context: UniversityAuthorizationContext) {
+    return universityResearchProjects(this.prisma, context);
+  }
+
+  async getThesisSubmissions(context: UniversityAuthorizationContext) {
+    return universityThesisSubmissions(this.prisma, context);
   }
 }

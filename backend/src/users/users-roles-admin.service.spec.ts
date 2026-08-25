@@ -354,6 +354,7 @@ describe('UsersRolesAdminService', () => {
         where: {
           user_id: 'owner-1',
           tenant_id: 'tenant-1',
+          organization_id: null,
           role: { in: ['school_owner'] },
         },
       });
@@ -411,6 +412,7 @@ describe('UsersRolesAdminService', () => {
         where: {
           user_id: 'user-1',
           tenant_id: 'tenant-1',
+          organization_id: null,
           role: { in: ['hod'] },
         },
       });
@@ -515,6 +517,7 @@ describe('UsersRolesAdminService', () => {
         where: {
           user_id: 'user-2',
           tenant_id: 'tenant-1',
+          organization_id: null,
           role: { in: ['teacher'] },
         },
       });
@@ -554,6 +557,7 @@ describe('UsersRolesAdminService', () => {
         where: {
           user_id: 'user-3',
           tenant_id: 'tenant-1',
+          organization_id: null,
           role: { in: ['owner'] },
         },
       });
@@ -590,7 +594,7 @@ describe('UsersRolesAdminService', () => {
       expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
     });
 
-    it('reads only the caller-tenant rows and bounds the result set', async () => {
+    it('reads the complete finite role set only inside the caller tenant', async () => {
       const rows = [
         { id: 'r1', role: 'teacher', tenant_id: 'tenant-1' },
         { id: 'r2', role: 'hod', tenant_id: 'tenant-1' },
@@ -613,7 +617,6 @@ describe('UsersRolesAdminService', () => {
           tenant_id: true,
           organization_id: true,
         },
-        take: 100,
       });
     });
   });
@@ -665,7 +668,11 @@ describe('UsersRolesAdminService', () => {
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
         user_roles: {
-          findMany: jest.fn().mockResolvedValue(storedRows),
+          findMany: jest.fn(async (args: any) =>
+            args.where.user_id === 'admin-1'
+              ? [{ role: 'admin', organization_id: null }]
+              : storedRows,
+          ),
           deleteMany: jest.fn(),
           createMany: jest.fn(),
         },

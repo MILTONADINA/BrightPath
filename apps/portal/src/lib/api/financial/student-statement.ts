@@ -1,18 +1,15 @@
 import { backendApi } from '../backend-api-client';
 import type { Payment } from './types';
-import {
-  mapInvoiceRows,
-  type RawInvoiceWireRow,
-} from './invoice-row-mapper';
+import { mapInvoiceRows, type RawInvoiceWireRow } from './invoice-row-mapper';
 import { unwrapPage } from '../pagination';
 
 interface StudentStatementPage {
   invoices: RawInvoiceWireRow[];
   payments: Payment[];
   summary: {
-    totalInvoiced: number;
-    totalPaid: number;
-    totalOutstanding: number;
+    totalInvoiced: string;
+    totalPaid: string;
+    totalOutstanding: string;
   };
 }
 
@@ -31,18 +28,17 @@ interface StudentStatementPage {
  */
 export async function fetchStudentStatement(studentId: string) {
   const { data: snapshot } = unwrapPage(
-    await backendApi.get<StudentStatementPage>(
-      `/finance/students/${studentId}/statement`,
-      { params: { limit: 100 } },
-    ),
+    await backendApi.get<StudentStatementPage>(`/finance/students/${studentId}/statement`, {
+      params: { limit: 100 },
+    })
   );
   return {
     invoices: mapInvoiceRows(snapshot?.invoices ?? []),
     payments: snapshot?.payments ?? [],
     summary: snapshot?.summary ?? {
-      totalInvoiced: 0,
-      totalPaid: 0,
-      totalOutstanding: 0,
+      totalInvoiced: '0.00',
+      totalPaid: '0.00',
+      totalOutstanding: '0.00',
     },
   };
 }

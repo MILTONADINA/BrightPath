@@ -107,7 +107,7 @@ const wrap = (ui: React.ReactElement) => {
 describe('StudentHome outage rendering (R120-20)', () => {
   beforeEach(() => {
     state.feeError = false;
-    state.feeData = { summary: { balance: 0 } };
+    state.feeData = { summary: { balance: 0, currencies: [] } };
     state.attendanceError = false;
     state.attendanceLoading = false;
     state.timetableError = false;
@@ -125,7 +125,7 @@ describe('StudentHome outage rendering (R120-20)', () => {
   });
 
   it('still shows "None / All clear" for a genuine zero balance', () => {
-    state.feeData = { summary: { balance: 0 } };
+    state.feeData = { summary: { balance: 0, currencies: [] } };
     wrap(<StudentHome />);
 
     expect(screen.getByText('None')).toBeTruthy();
@@ -134,11 +134,27 @@ describe('StudentHome outage rendering (R120-20)', () => {
   });
 
   it('renders the real balance when the summary loads', () => {
-    state.feeData = { summary: { balance: 1500 } };
+    state.feeData = { summary: { balance: 1500, currencies: ['KES'] } };
     wrap(<StudentHome />);
 
-    expect(screen.getByText('1,500')).toBeTruthy();
+    expect(screen.getByText('KSh 1,500')).toBeTruthy();
     expect(screen.getByText('Payment required')).toBeTruthy();
+  });
+
+  it('uses the sole backend currency instead of defaulting the balance to KES', () => {
+    state.feeData = { summary: { balance: '1500.00', currencies: ['NGN'] } };
+    wrap(<StudentHome />);
+
+    expect(screen.getByText('₦ 1,500')).toBeTruthy();
+    expect(screen.queryByText('KSh 1,500')).toBeNull();
+  });
+
+  it('does not invent a denomination when the summary omits currency metadata', () => {
+    state.feeData = { summary: { balance: '1500.00' } };
+    wrap(<StudentHome />);
+
+    expect(screen.getByText('Currency unavailable')).toBeTruthy();
+    expect(screen.queryByText('KSh 1,500')).toBeNull();
   });
 
   it('does NOT print "Attendance Rate 0%" when the attendance read fails', () => {

@@ -11,18 +11,26 @@ describe('AnnouncementsService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       delete: jest.fn(),
+      deleteMany: jest.fn(),
       count: jest.fn(),
     },
     profiles: {
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
     },
+    organizations: { findMany: jest.fn() },
+    classes: { findFirst: jest.fn() },
     // Backing the server-derived audience predicate (announcement-audience.guard).
     user_roles: { findMany: jest.fn() },
     students: { findMany: jest.fn() },
     student_guardians: { findMany: jest.fn() },
     student_enrollments: { findMany: jest.fn() },
   };
+  const adminRows = [{ role: 'admin', organization_id: 'org-1' }];
+  const studentRows = [{ role: 'student', organization_id: 'org-1' }];
+  const parentRows = [{ role: 'parent', organization_id: 'org-1' }];
 
   /** Default the audience-guard reads so each test only sets what it cares about. */
   const audienceMocks = (roles: string[] = []) => {
@@ -43,6 +51,7 @@ describe('AnnouncementsService', () => {
     }).compile();
 
     service = module.get<AnnouncementsService>(AnnouncementsService);
+    mockPrismaService.announcements.updateMany.mockResolvedValue({ count: 1 });
   });
 
   afterEach(() => {
@@ -63,6 +72,7 @@ describe('AnnouncementsService', () => {
       const result = await service.create(
         { title: 'Test', content: 'Content' } as any,
         'user-1',
+        adminRows,
       );
 
       expect(mockPrismaService.announcements.create).toHaveBeenCalledWith(
@@ -98,7 +108,14 @@ describe('AnnouncementsService', () => {
       ]);
       mockPrismaService.announcements.count.mockResolvedValue(1);
 
-      const result = await service.findAll('user-1');
+      const result = await service.findAll(
+        'user-1',
+        1,
+        25,
+        undefined,
+        false,
+        studentRows,
+      );
 
       expect(result.data).toHaveLength(1);
       expect(result.meta.total).toBe(1);
@@ -120,7 +137,7 @@ describe('AnnouncementsService', () => {
       mockPrismaService.announcements.findMany.mockResolvedValue([]);
       mockPrismaService.announcements.count.mockResolvedValue(0);
 
-      await service.findAll('user-1', 1, 25, 'parents');
+      await service.findAll('user-1', 1, 25, 'parents', false, parentRows);
 
       expect(mockPrismaService.announcements.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -139,7 +156,7 @@ describe('AnnouncementsService', () => {
       mockPrismaService.announcements.findMany.mockResolvedValue([]);
       mockPrismaService.announcements.count.mockResolvedValue(0);
 
-      await service.findAll('user-1', 1, 25, undefined, false);
+      await service.findAll('user-1', 1, 25, undefined, false, studentRows);
 
       const where = (
         mockPrismaService.announcements.findMany.mock.calls[0][0] as any
@@ -166,7 +183,7 @@ describe('AnnouncementsService', () => {
       mockPrismaService.announcements.findMany.mockResolvedValue([]);
       mockPrismaService.announcements.count.mockResolvedValue(0);
 
-      await service.findAll('user-1', 1, 25, 'staff', false);
+      await service.findAll('user-1', 1, 25, 'staff', false, studentRows);
 
       const where = (
         mockPrismaService.announcements.findMany.mock.calls[0][0] as any
@@ -186,7 +203,7 @@ describe('AnnouncementsService', () => {
       mockPrismaService.announcements.findMany.mockResolvedValue([]);
       mockPrismaService.announcements.count.mockResolvedValue(0);
 
-      await service.findAll('user-1', 1, 25, undefined, false);
+      await service.findAll('user-1', 1, 25, undefined, false, studentRows);
 
       const where = (
         mockPrismaService.announcements.findMany.mock.calls[0][0] as any
@@ -208,20 +225,14 @@ describe('AnnouncementsService', () => {
       mockPrismaService.announcements.findMany.mockResolvedValue([]);
       mockPrismaService.announcements.count.mockResolvedValue(0);
 
-      await service.findAll('user-1', 1, 25, undefined, true);
+      await service.findAll('user-1', 1, 25, undefined, true, adminRows);
 
       const where = (
         mockPrismaService.announcements.findMany.mock.calls[0][0] as any
       ).where;
       expect(where.target_audience).toBeUndefined();
       expect(where.AND).toBeUndefined();
-      // The department scope reads organization_id alongside role: a school-wide
-      // role that is bound to ONE organization only clears announcements in that
-      // organization, so the row's organization_id is part of the decision.
-      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith({
-        where: { tenant_id: 'tenant-1', user_id: 'user-1' },
-        select: { role: true, organization_id: true },
-      });
+      expect(where.organization_id).toBe('org-1');
     });
 
     it('gates drafts for non-staff (is_published + publish_at<=now)', async () => {
@@ -232,7 +243,7 @@ describe('AnnouncementsService', () => {
       mockPrismaService.announcements.findMany.mockResolvedValue([]);
       mockPrismaService.announcements.count.mockResolvedValue(0);
 
-      await service.findAll('user-1', 1, 25, undefined, false);
+      await service.findAll('user-1', 1, 25, undefined, false, studentRows);
 
       const where = (
         mockPrismaService.announcements.findMany.mock.calls[0][0] as any
@@ -249,13 +260,39 @@ describe('AnnouncementsService', () => {
       mockPrismaService.announcements.findMany.mockResolvedValue([]);
       mockPrismaService.announcements.count.mockResolvedValue(0);
 
-      await service.findAll('user-1', 1, 25, undefined, true);
+      await service.findAll('user-1', 1, 25, undefined, true, adminRows);
 
       const where = (
         mockPrismaService.announcements.findMany.mock.calls[0][0] as any
       ).where;
       expect(where.is_published).toBeUndefined();
       expect(where.publish_at).toBeUndefined();
+    });
+
+    it('pairs staff capability with its own organization row', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      audienceMocks();
+      mockPrismaService.announcements.findMany.mockResolvedValue([]);
+      mockPrismaService.announcements.count.mockResolvedValue(0);
+
+      await service.findAll('user-1', 1, 25, undefined, true, [
+        { role: 'admin', organization_id: 'school-A' },
+        { role: 'student', organization_id: 'school-B' },
+      ]);
+
+      const branches = (
+        mockPrismaService.announcements.findMany.mock.calls[0][0] as any
+      ).where.OR;
+      expect(branches[0]).toEqual({ organization_id: 'school-A' });
+      expect(branches[1]).toEqual(
+        expect.objectContaining({
+          organization_id: 'school-B',
+          is_published: true,
+          target_audience: { in: ['all', 'class', 'students'] },
+        }),
+      );
     });
 
     it('should throw if user has no tenant', async () => {
@@ -270,15 +307,22 @@ describe('AnnouncementsService', () => {
         id: 'ann-1',
         title: 'Test',
       });
-      const result = await service.findOne('ann-1', 'tenant-1');
+      const result = await service.findOne(
+        'ann-1',
+        'tenant-1',
+        false,
+        'user-1',
+        studentRows,
+      );
       expect(result.title).toBe('Test');
     });
 
     it('gates drafts by default (non-staff cannot fetch unpublished by id)', async () => {
       mockPrismaService.announcements.findFirst.mockResolvedValue({
         id: 'ann-1',
+        title: 'Updated',
       });
-      await service.findOne('ann-1', 'tenant-1');
+      await service.findOne('ann-1', 'tenant-1', false, 'user-1', studentRows);
       const where = (
         mockPrismaService.announcements.findFirst.mock.calls[0][0] as any
       ).where;
@@ -290,16 +334,11 @@ describe('AnnouncementsService', () => {
       mockPrismaService.announcements.findFirst.mockResolvedValue({
         id: 'ann-1',
       });
-      await service.findOne('ann-1', 'tenant-1');
+      await service.findOne('ann-1', 'tenant-1', false, 'user-1', studentRows);
       const where = (
         mockPrismaService.announcements.findFirst.mock.calls[0][0] as any
       ).where;
-      expect(where.target_audience.in).toEqual([
-        'all',
-        'class',
-        'students',
-        'parents',
-      ]);
+      expect(where.target_audience.in).toEqual(['all', 'class', 'students']);
       expect(where.target_audience.in).not.toContain('staff');
       expect(where.target_audience.in).not.toContain('teachers');
       expect(where.AND[0].OR[0]).toEqual({ expires_at: null });
@@ -311,7 +350,7 @@ describe('AnnouncementsService', () => {
         id: 'ann-1',
       });
       audienceMocks(['admin']);
-      await service.findOne('ann-1', 'tenant-1', true, 'admin-1');
+      await service.findOne('ann-1', 'tenant-1', true, 'admin-1', adminRows);
       const where = (
         mockPrismaService.announcements.findFirst.mock.calls[0][0] as any
       ).where;
@@ -333,6 +372,7 @@ describe('AnnouncementsService', () => {
     it('should update an announcement', async () => {
       mockPrismaService.announcements.findFirst.mockResolvedValue({
         id: 'ann-1',
+        title: 'Updated',
       });
       mockPrismaService.announcements.update.mockResolvedValue({
         id: 'ann-1',
@@ -342,6 +382,7 @@ describe('AnnouncementsService', () => {
         'ann-1',
         { title: 'Updated' } as any,
         'tenant-1',
+        adminRows,
       );
       expect(result.title).toBe('Updated');
     });
@@ -351,7 +392,12 @@ describe('AnnouncementsService', () => {
         id: 'ann-1',
       });
       mockPrismaService.announcements.update.mockResolvedValue({ id: 'ann-1' });
-      await service.update('ann-1', { is_published: true }, 'tenant-1');
+      await service.update(
+        'ann-1',
+        { is_published: true },
+        'tenant-1',
+        adminRows,
+      );
       const where = (
         mockPrismaService.announcements.findFirst.mock.calls[0][0] as any
       ).where;
@@ -369,13 +415,19 @@ describe('AnnouncementsService', () => {
         id: 'ann-1',
         is_published: true,
       });
-      await service.update('ann-1', { is_published: true }, 'tenant-1');
-      expect(mockPrismaService.announcements.update).toHaveBeenCalledWith({
-        where: { id: 'ann-1' },
+      await service.update(
+        'ann-1',
+        { is_published: true },
+        'tenant-1',
+        adminRows,
+      );
+      expect(mockPrismaService.announcements.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'ann-1',
+          tenant_id: 'tenant-1',
+          organization_id: { in: ['org-1'] },
+        },
         data: { is_published: true },
-        // INV-CONTRACT-008: department_id is not an applied column, so the
-        // RETURNING list must not name it.
-        omit: { department_id: true },
       });
     });
 
@@ -394,11 +446,15 @@ describe('AnnouncementsService', () => {
           is_pinned: true,
         } as any,
         'tenant-1',
+        adminRows,
       );
-      expect(mockPrismaService.announcements.update).toHaveBeenCalledWith({
-        where: { id: 'ann-1' },
+      expect(mockPrismaService.announcements.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'ann-1',
+          tenant_id: 'tenant-1',
+          organization_id: { in: ['org-1'] },
+        },
         data: { content: 'Body', target_audience: 'parents' },
-        omit: { department_id: true },
       });
     });
   });
@@ -411,7 +467,7 @@ describe('AnnouncementsService', () => {
       (mockPrismaService.announcements as any).deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
-      const result = await service.remove('ann-1', 'tenant-1');
+      const result = await service.remove('ann-1', 'tenant-1', adminRows);
       expect(result).toEqual({ count: 1 });
     });
 
@@ -422,19 +478,25 @@ describe('AnnouncementsService', () => {
       (mockPrismaService.announcements as any).deleteMany = jest
         .fn()
         .mockResolvedValue({ count: 1 });
-      await service.remove('ann-1', 'tenant-1');
+      await service.remove('ann-1', 'tenant-1', adminRows);
       const where = (
-        mockPrismaService.announcements.findFirst.mock.calls[0][0] as any
+        mockPrismaService.announcements.deleteMany.mock.calls[0][0] as any
       ).where;
-      expect(where.is_published).toBeUndefined();
-      expect(where.publish_at).toBeUndefined();
+      expect(where).toEqual({
+        id: 'ann-1',
+        tenant_id: 'tenant-1',
+        organization_id: { in: ['org-1'] },
+      });
     });
 
     it('should throw when announcement not found', async () => {
       mockPrismaService.announcements.findFirst.mockResolvedValue(null);
-      await expect(service.remove('bad', 'tenant-1')).rejects.toThrow(
-        'Announcement not found',
-      );
+      mockPrismaService.announcements.deleteMany.mockResolvedValue({
+        count: 0,
+      });
+      await expect(
+        service.remove('bad', 'tenant-1', adminRows),
+      ).rejects.toThrow('Announcement not found');
     });
   });
 

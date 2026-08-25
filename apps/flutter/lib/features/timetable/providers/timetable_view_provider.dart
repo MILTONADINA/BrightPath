@@ -52,6 +52,7 @@ final timetableFeedProvider =
   final roles = expandRoleImplications(auth.roles);
   final userId = auth.user?.id;
   final tenantId = auth.tenantId;
+  final organizationId = auth.organizationId;
   final dao = ref.read(timetableDaoProvider);
 
   final isStudent = roles.contains('student');
@@ -67,11 +68,15 @@ final timetableFeedProvider =
               : isTeacher
                   ? 'teacher'
                   : 'other';
-  final feedScope = userId == null ? null : '$userId:$feedKind';
+  final feedScope = userId == null
+      ? null
+      : '$userId:${organizationId ?? 'no-organization'}:$feedKind';
   bool requestIsCurrent() {
     if (!ref.mounted) return false;
     final current = ref.read(authProvider);
-    return current.tenantId == tenantId && current.user?.id == userId;
+    return current.tenantId == tenantId &&
+        current.user?.id == userId &&
+        current.organizationId == organizationId;
   }
 
   try {

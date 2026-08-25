@@ -65,6 +65,7 @@ export class LibraryResourcesService {
       tenantId,
       dto.organization_id,
       userId,
+      ['admin', 'principal', 'owner', 'hod', 'teacher'],
     );
 
     // shared_resources has no tags/file_paths columns; fold them into content

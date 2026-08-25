@@ -42,6 +42,10 @@ export const PENDING_MIGRATION = {
     '20260817021000_w008_hod_authority_and_scoping.sql',
   FILE_UPLOAD_PATH_CLAIMS: '20260817011000_file_upload_path_claims.sql',
   DURABLE_DUNNING_DISPATCHES: '20260817014000_durable_dunning_dispatches.sql',
+  MEDICAL_ENCRYPTION_ENVELOPES:
+    '20260817032000_w011_medical_encryption_envelopes.sql',
+  SCHEDULE_PRINCIPAL_TRANSFERS:
+    '20260817013000_schedule_principal_transfers.sql',
 } as const;
 
 /**
@@ -51,10 +55,13 @@ export const PENDING_MIGRATION = {
 export const SUBJECTS_UNAPPLIED_OMIT = { department_id: true } as const;
 
 /**
- * `announcements.department_id` — same pending migration as above. The applied
- * table has fifteen columns and no department scoping.
+ * Announcement department and immutable school ownership ship together in the
+ * HOD authority/scoping migration. The applied table has neither column.
  */
-export const ANNOUNCEMENTS_UNAPPLIED_OMIT = { department_id: true } as const;
+export const ANNOUNCEMENTS_UNAPPLIED_OMIT = {
+  department_id: true,
+  organization_id: true,
+} as const;
 
 /**
  * `departments.school_id` was DROPPED by applied migration 20260528000001 in
@@ -63,8 +70,23 @@ export const ANNOUNCEMENTS_UNAPPLIED_OMIT = { department_id: true } as const;
  */
 export const DEPARTMENTS_UNAPPLIED_OMIT = { school_id: true } as const;
 
+/** `department_delegations.permission_key` is pending with HOD W008. */
+export const DEPARTMENT_DELEGATIONS_UNAPPLIED_OMIT = {
+  permission_key: true,
+} as const;
+
 /** `profiles.school_id` — dropped by the same applied contract cutover. */
 export const PROFILES_UNAPPLIED_OMIT = { school_id: true } as const;
+
+/** `user_invitations_v2.school_id` — dropped by the applied cutover. */
+export const USER_INVITATIONS_V2_UNAPPLIED_OMIT = {
+  school_id: true,
+} as const;
+
+/** `principal_transfer_requests.school_id` is pending schema. */
+export const PRINCIPAL_TRANSFER_REQUESTS_UNAPPLIED_OMIT = {
+  school_id: true,
+} as const;
 
 /**
  * `subscription_invoices.plan_instance_id` ships only in

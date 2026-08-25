@@ -67,9 +67,9 @@ describe('PDFGenerator', () => {
       expect(pdfGenerator).toBeInstanceOf(PDFGenerator);
     });
 
-    it('is the same instance on multiple accesses', () => {
-      // Re-import to check singleton nature
-      expect(pdfGenerator).toBe(pdfGenerator);
+    it('is the same instance when the product module is imported again', async () => {
+      const secondModule = await import('@/lib/pdf/pdf-generator');
+      expect(secondModule.pdfGenerator).toBe(pdfGenerator);
     });
   });
 

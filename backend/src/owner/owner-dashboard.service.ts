@@ -6,7 +6,10 @@ import {
   loadAllOwnerSchools,
   loadAllPrincipalRoles,
 } from './owner-complete-read.helper';
-import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import {
+  assertScopeCoversOrganization,
+  resolveActorCapabilityOrganizationScope,
+} from '../common/organization-scope.helper';
 
 @Injectable()
 export class OwnerDashboardService {
@@ -18,23 +21,32 @@ export class OwnerDashboardService {
     organizationId?: string,
     actorUserId?: string,
   ) {
+    const actorScope = actorUserId
+      ? await resolveActorCapabilityOrganizationScope(
+          this.prisma,
+          tenantId,
+          actorUserId,
+          ['owner', 'org_admin', 'admin'],
+        )
+      : { tenantWide: true, organizationIds: [] };
     if (organizationId) {
-      await assertOrganizationInTenant(
-        this.prisma,
-        tenantId,
-        organizationId,
-        actorUserId ?? '',
-      );
+      assertScopeCoversOrganization(actorScope, organizationId, 'that school');
     }
+    const authorizedOrganizationIds = actorScope.tenantWide
+      ? undefined
+      : actorScope.organizationIds;
     const schools = await loadAllOwnerSchools(
       this.prisma,
       tenantId,
       search,
       organizationId,
+      authorizedOrganizationIds,
     );
     const organizationWhere = organizationId
       ? { organization_id: organizationId }
-      : {};
+      : authorizedOrganizationIds
+        ? { organization_id: { in: authorizedOrganizationIds } }
+        : {};
 
     const [studentCounts, staffCounts] = await Promise.all([
       this.prisma.students.groupBy({
@@ -76,9 +88,7 @@ export class OwnerDashboardService {
         : [];
     const principalMap = new Map(principals.map((p) => [p.id, p.full_name]));
 
-    // R67: collapse to one row per organization — students/staff counts are
-    // org-wide, so one-row-per-school would repeat the same total on every
-    // sibling school (over-count). Mirrors the fixed getSchoolComparison.
+    // Counts are organization-wide, so emit one representative school per org.
     return uniqueByOrganization(schools).map((school) => ({
       id: school.id,
       name: school.name,
@@ -102,10 +112,7 @@ export class OwnerDashboardService {
       },
     });
     const schools = await loadAllOwnerSchools(this.prisma, tenantId);
-    // R9-12: sum money in the database with groupBy/_sum instead of loading a
-    // take:500-capped row set and summing in JS — a partial sum is
-    // mathematically wrong for any tenant with >500 invoices and there is no
-    // ordering that makes it correct. groupBy aggregates the WHOLE set.
+    // Database aggregation keeps invoice totals complete beyond any page cap.
     const invoiceSums = await this.prisma.invoices.groupBy({
       by: ['organization_id'],
       where: buildOwnerInvoiceWhere(tenantId),
@@ -124,9 +131,7 @@ export class OwnerDashboardService {
       });
     }
 
-    // R67: invoices carry only organization_id, so the collection rate is
-    // org-wide — collapse to one row per organization (mirrors
-    // getDashboardSchools) instead of repeating the same rate per sibling school.
+    // Invoice collection rates are organization-wide as well.
     const collectionRates = uniqueByOrganization(schools).map((school) => {
       const orgData = invoicesByOrg.get(school.organization_id ?? '') ?? {
         totalInvoiced: 0,

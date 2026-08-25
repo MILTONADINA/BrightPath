@@ -3,6 +3,11 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
 import { getScopedAdvancedAnalyticsOverview } from './advanced-analytics-overview.helper';
+import {
+  AnalyticsAccessContext,
+  analyticsOrganizationSql,
+  assertAnalyticsStudentAccess,
+} from './analytics-access-scope.helper';
 
 @Injectable()
 export class AdvancedPerformanceService {
@@ -12,12 +17,18 @@ export class AdvancedPerformanceService {
     userId: string,
     studentId?: string,
     _termId?: string,
+    context?: AnalyticsAccessContext,
   ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
+    const user = context
+      ? { tenant_id: context.tenantId }
+      : await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        });
     if (!user?.tenant_id) return [];
+    if (context && studentId) {
+      await assertAnalyticsStudentAccess(this.prisma, context, studentId);
+    }
 
     // grades.created_at is @db.Timestamptz; bucket by the tenant-local month
     // (Postgres `AT TIME ZONE` uses the same IANA db as Intl) so a record near a
@@ -33,6 +44,12 @@ export class AdvancedPerformanceService {
     const studentFilter = studentId
       ? Prisma.sql`AND g.student_id = ${studentId}::uuid`
       : Prisma.empty;
+    const organizationFilter = context
+      ? analyticsOrganizationSql(
+          context.organizationScope,
+          'st.organization_id',
+        )
+      : Prisma.empty;
     const rows = await this.prisma.$queryRaw<
       Array<{
         course_id: string;
@@ -46,12 +63,14 @@ export class AdvancedPerformanceService {
              to_char(g.created_at AT TIME ZONE ${tz}, 'YYYY-MM') AS month,
              AVG(g.marks_obtained) AS avg_marks
       FROM grades g
+      JOIN students st ON st.id = g.student_id AND st.tenant_id = g.tenant_id
       JOIN assessments a ON a.id = g.assessment_id
       LEFT JOIN courses c ON c.id = a.course_id
       WHERE g.tenant_id = ${user.tenant_id}::uuid
         AND g.deleted_at IS NULL
         AND a.course_id IS NOT NULL
         ${studentFilter}
+        ${organizationFilter}
       GROUP BY a.course_id, c.course_name,
                to_char(g.created_at AT TIME ZONE ${tz}, 'YYYY-MM')
     `);
@@ -105,7 +124,7 @@ export class AdvancedPerformanceService {
     });
   }
 
-  async getAdvancedAnalytics(userId: string) {
-    return getScopedAdvancedAnalyticsOverview(this.prisma, userId);
+  async getAdvancedAnalytics(userId: string, context?: AnalyticsAccessContext) {
+    return getScopedAdvancedAnalyticsOverview(this.prisma, userId, context);
   }
 }

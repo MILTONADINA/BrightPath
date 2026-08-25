@@ -504,12 +504,13 @@ test('an empty durable state file is treated as a fresh state', async (t) => {
   assert.deepEqual(state.rounds, {});
 });
 
-test('gate descriptors preserve the four canonical commands verbatim', () => {
+test('gate descriptors preserve the five canonical commands verbatim', () => {
   assert.deepEqual(GATE_COMMANDS, {
     backend: 'node scripts/canonical-backend-verification.mjs run',
+    portal: 'npm --prefix apps/portal test',
     local: 'bash scripts/ci-local-gates.sh',
     deno: 'deno test --no-lock --no-check --allow-all supabase/functions/',
-    flutter: 'cd apps/flutter && FLUTTER_SUPPRESS_ANALYTICS=true flutter test',
+    flutter: 'cd apps/flutter && dart run build_runner build && FLUTTER_SUPPRESS_ANALYTICS=true flutter test',
   });
 });
 
@@ -537,7 +538,7 @@ test('backend gate writes a round-local verification receipt', async (t) => {
   ]);
   assert.deepEqual(
     receiptCheck.deps,
-    ['gate:backend', 'gate:local', 'gate:deno', 'gate:flutter'],
+    ['gate:backend', 'gate:portal', 'gate:local', 'gate:deno', 'gate:flutter'],
   );
   assert.deepEqual(report.deps, ['gate:backend-receipt-current']);
   const checkInvocation = await receiptCheck.invocation();

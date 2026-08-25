@@ -10,16 +10,17 @@ export interface FeeStructure {
     academic_year_id: string;
     name: string;
     category: 'tuition' | 'boarding' | 'transport' | 'activity' | 'exam' | 'uniform' | 'books' | 'lunch' | 'miscellaneous';
-    amount: number;
+    amount: string;
     billing_frequency: 'one_time' | 'per_term' | 'per_semester' | 'annual' | 'monthly';
     grade_level_id?: string | null;
+    grade_levels?: { id?: string; name?: string } | null;
     is_mandatory: boolean;
     is_active: boolean;
     created_at: string;
     updated_at: string;
 }
 
-// Insert type for creating fee structures. INV-MONEY-002: `amount` leaves as an exact decimal STRING (@IsExactMoney rejects a JSON number); the read-side FeeStructure keeps a number because the row mapper converts it for display math.
+// Insert type for creating fee structures. INV-MONEY-002: `amount` remains an exact decimal STRING on both read and write paths.
 export type FeeStructureInsert = Omit<FeeStructure, 'id' | 'created_at' | 'updated_at' | 'is_active' | 'amount'> & {
     is_active?: boolean; amount: string;
 };
@@ -81,7 +82,7 @@ export interface Payment {
     student_id: string;
     invoice_id?: string | null;
     guardian_id?: string | null;
-    amount: number;
+    amount: string;
     /** ISO-4217 unit of `amount` (`payments.currency`, default KES). */
     currency?: string | null;
     payment_method: 'mpesa' | 'bank_transfer' | 'cash' | 'cheque' | 'card' | 'airtel_money' | 'mtn_momo' | 'orange_money' | 'tigopesa';
@@ -158,9 +159,9 @@ export interface CreateFeeStructureInput {
 export interface FeeStats {
     /** ISO-4217 unit of the money fields from /finance/stats; null = unit unknown, never guess a symbol. */
     currency: string | null;
-    totalInvoiced: number;
-    totalCollected: number;
-    totalOutstanding: number;
+    totalInvoiced: string;
+    totalCollected: string;
+    totalOutstanding: string;
     collectionRate: number;
     invoiceCount: number;
     paidInvoices: number;
@@ -187,7 +188,7 @@ export interface BulkInvoiceInput {
 export interface MpesaPaymentInput {
   invoiceId: string;
   phoneNumber: string;
-  amount: number;
+  amount: number; // justified: MpesaInitiateDto/Daraja require a validated whole-shilling JSON integer, not Decimal major-unit money.
 }
 
 export interface MpesaPaymentResult {
@@ -219,7 +220,7 @@ export interface StudentBasicInfo {
 export interface DuplicatePaymentResult {
   id: string;
   invoice_id: string | null;
-  amount: number;
+  amount: string;
   /** The payment's own currency; the warning used to print "KES" regardless. */
   currency?: string | null;
   transaction_id: string | null;
@@ -236,7 +237,7 @@ export interface DuplicatePaymentResult {
 
 export interface PaymentPlanWithDetails {
   id: string;
-  total_amount: number;
+  total_amount: string;
   currency: string;
   status: string;
   student: {
@@ -246,7 +247,7 @@ export interface PaymentPlanWithDetails {
   };
   installments: Array<{
     id: string;
-    amount: number;
+    amount: string;
     due_date: string;
     status: string;
     paid_date: string | null;
@@ -255,7 +256,7 @@ export interface PaymentPlanWithDetails {
 
 export interface PaymentHistoryItem {
   id: string;
-  amount: number | string;
+  amount: string;
   currency?: string | null;
   payment_method: string;
   payment_date: string;
@@ -279,22 +280,16 @@ export interface PaymentPlan {
   id: string;
   tenant_id: string;
   student_id: string;
-  total_amount: number;
+  total_amount: string;
   currency: string;
   installments: number;
   payment_schedule: Array<{
     due_date: string;
-    amount: number;
+    amount: string;
     status: 'pending' | 'paid' | 'overdue';
   }>;
   status: 'active' | 'completed' | 'cancelled';
   created_at: string;
 }
 
-export interface CreateBankAccountInput {
-  account_name: string;
-  bank_name: string;
-  account_number: string;
-  currency: string;
-  is_primary?: boolean;
-}
+export type { CreateBankAccountInput } from './bank-account-types';

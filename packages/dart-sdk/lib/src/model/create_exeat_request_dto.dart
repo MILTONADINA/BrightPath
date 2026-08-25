@@ -12,7 +12,6 @@ part 'create_exeat_request_dto.g.dart';
 ///
 /// Properties:
 /// * [studentId] - Student ID
-/// * [requestedBy] - User who requested the exeat
 /// * [leaveStart] - Leave start date/time
 /// * [leaveEnd] - Leave end date/time
 /// * [reason] - Reason for leave request
@@ -23,14 +22,11 @@ part 'create_exeat_request_dto.g.dart';
 /// * [pickupPersonPhone] - Phone number of pickup person
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class CreateExeatRequestDto implements Built<CreateExeatRequestDto, CreateExeatRequestDtoBuilder> {
+abstract class CreateExeatRequestDto
+    implements Built<CreateExeatRequestDto, CreateExeatRequestDtoBuilder> {
   /// Student ID
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
-
-  /// User who requested the exeat
-  @BuiltValueField(wireName: r'requested_by')
-  String get requestedBy;
 
   /// Leave start date/time
   @BuiltValueField(wireName: r'leave_start')
@@ -70,18 +66,25 @@ abstract class CreateExeatRequestDto implements Built<CreateExeatRequestDto, Cre
 
   CreateExeatRequestDto._();
 
-  factory CreateExeatRequestDto([void updates(CreateExeatRequestDtoBuilder b)]) = _$CreateExeatRequestDto;
+  factory CreateExeatRequestDto([
+    void updates(CreateExeatRequestDtoBuilder b),
+  ]) = _$CreateExeatRequestDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateExeatRequestDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateExeatRequestDto> get serializer => _$CreateExeatRequestDtoSerializer();
+  static Serializer<CreateExeatRequestDto> get serializer =>
+      _$CreateExeatRequestDtoSerializer();
 }
 
-class _$CreateExeatRequestDtoSerializer implements PrimitiveSerializer<CreateExeatRequestDto> {
+class _$CreateExeatRequestDtoSerializer
+    implements PrimitiveSerializer<CreateExeatRequestDto> {
   @override
-  final Iterable<Type> types = const [CreateExeatRequestDto, _$CreateExeatRequestDto];
+  final Iterable<Type> types = const [
+    CreateExeatRequestDto,
+    _$CreateExeatRequestDto,
+  ];
 
   @override
   final String wireName = r'CreateExeatRequestDto';
@@ -94,11 +97,6 @@ class _$CreateExeatRequestDtoSerializer implements PrimitiveSerializer<CreateExe
     yield r'student_id';
     yield serializers.serialize(
       object.studentId,
-      specifiedType: const FullType(String),
-    );
-    yield r'requested_by';
-    yield serializers.serialize(
-      object.requestedBy,
       specifiedType: const FullType(String),
     );
     yield r'leave_start';
@@ -166,7 +164,11 @@ class _$CreateExeatRequestDtoSerializer implements PrimitiveSerializer<CreateExe
     CreateExeatRequestDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -182,80 +184,93 @@ class _$CreateExeatRequestDtoSerializer implements PrimitiveSerializer<CreateExe
       final value = serializedList[i + 1];
       switch (key) {
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
-        case r'requested_by':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.requestedBy = valueDes;
-          break;
         case r'leave_start':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.leaveStart = valueDes;
           break;
         case r'leave_end':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.leaveEnd = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reason = valueDes;
           break;
         case r'destination':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.destination = valueDes;
           break;
         case r'guardian_contact':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.guardianContact = valueDes;
           break;
         case r'pickup_person_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.pickupPersonName = valueDes;
           break;
         case r'pickup_person_relationship':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.pickupPersonRelationship = valueDes;
           break;
         case r'pickup_person_phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.pickupPersonPhone = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -286,4 +301,3 @@ class _$CreateExeatRequestDtoSerializer implements PrimitiveSerializer<CreateExe
     return result.build();
   }
 }
-

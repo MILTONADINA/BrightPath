@@ -12,12 +12,18 @@ vi.mock('react-router-dom', async () => {
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 const setConsentMutate = vi.fn();
-const exportInvoke = vi.fn().mockResolvedValue({ profile: { id: 'u1' } });
+const backendPost = vi.fn().mockResolvedValue({ data: { success: true, data: { profile: { id: 'u1' } } } });
 const toastSuccess = vi.hoisted(() => vi.fn());
+const consentState = vi.hoisted(() => ({
+  error: null as Error | null,
+  refetch: vi.fn(),
+}));
 
 vi.mock('@/hooks/useUserConsents', () => ({
   useUserConsents: () => ({
     isLoading: false,
+    error: consentState.error,
+    refetch: consentState.refetch,
     setConsent: { mutate: setConsentMutate, isPending: false },
     statuses: [
       {
@@ -36,8 +42,8 @@ vi.mock('@/hooks/useUserConsents', () => ({
   }),
 }));
 
-vi.mock('@/lib/services/edgeFunctionService', () => ({
-  invokeEdgeFunction: (...args: unknown[]) => exportInvoke(...args),
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: { post: (...args: unknown[]) => backendPost(...args) },
 }));
 
 vi.mock('@/lib/utils/download', () => ({ downloadBlob: vi.fn() }));
@@ -66,6 +72,7 @@ vi.mock('@/components/ui/label', () => ({
 
 vi.mock('@/components/ui/alert', () => ({
   Alert: ({ children }: any) => <div>{children}</div>,
+  AlertTitle: ({ children }: any) => <div>{children}</div>,
   AlertDescription: ({ children }: any) => <div>{children}</div>,
 }));
 
@@ -91,8 +98,19 @@ const wrap = (ui: React.ReactElement) => render(
 describe('PrivacySettingsPage', () => {
   beforeEach(() => {
     setConsentMutate.mockClear();
-    exportInvoke.mockClear();
+    backendPost.mockClear();
     toastSuccess.mockClear();
+    consentState.error = null;
+    consentState.refetch.mockReset();
+  });
+
+  it('renders a retryable failure without consent statuses or actions when history rejects', () => {
+    consentState.error = new Error('Consent history unavailable');
+    wrap(<PrivacySettingsPage />);
+
+    expect(screen.getByText(/consent history unavailable/i)).toBeVisible();
+    expect(screen.queryByText('Not accepted')).not.toBeInTheDocument();
+    expect(screen.queryByText('Accept')).not.toBeInTheDocument();
   });
 
   it('renders the privacy header and both consent purposes', () => {
@@ -120,7 +138,7 @@ describe('PrivacySettingsPage', () => {
     expect(setConsentMutate).toHaveBeenCalledWith({ purpose: 'terms_of_service', accepted: true });
   });
 
-  it('invokes the gdpr-export-data edge function on Download my data', async () => {
+  it('uses the complete canonical GDPR export on Download my data', async () => {
     wrap(<PrivacySettingsPage />);
     const downloadBtn = screen
       .getAllByRole('button')
@@ -128,7 +146,7 @@ describe('PrivacySettingsPage', () => {
     expect(downloadBtn).toBeTruthy();
     fireEvent.click(downloadBtn);
     await waitFor(() =>
-      expect(exportInvoke).toHaveBeenCalledWith('gdpr-export-data')
+      expect(backendPost).toHaveBeenCalledWith('/gdpr/me/data-export', { format: 'json' })
     );
   });
 
@@ -137,38 +155,37 @@ describe('PrivacySettingsPage', () => {
     const findDeleteBtn = () =>
       screen
         .getAllByRole('button')
-        .find((b) => b.textContent === 'Request account erasure') as HTMLButtonElement;
+        .find((b) => b.textContent === 'Erase my account data') as HTMLButtonElement;
     expect(findDeleteBtn().disabled).toBe(true);
     const input = screen.getByTestId('input') as HTMLInputElement;
     fireEvent.change(input, { target: { value: 'REQUEST ACCOUNT ERASURE' } });
     expect(findDeleteBtn().disabled).toBe(false);
   });
 
-  it('INV-TRUTH-003: describes only the durable request and account deactivation', () => {
+  it('describes the canonical transaction as immediate erasure', () => {
     wrap(<PrivacySettingsPage />);
     const description = screen.getByText(
-      'This will record an erasure request and deactivate your account immediately. No automatic data erasure is currently scheduled; contact support to arrange completion.'
+      'This permanently erases or anonymises the personal data linked to your account and revokes your access immediately.'
     );
     expect(description).toBeVisible();
-    expect(description).not.toHaveTextContent(/within 30 days|will be deleted/i);
+    expect(description).not.toHaveTextContent(/within 30 days|administrative follow-up/i);
   });
 
-  it('INV-TRUTH-003: success never echoes an unsupported server-side erasure promise', async () => {
-    exportInvoke.mockResolvedValueOnce({
-      success: true,
-      message: 'Deletion request received. Your data will be deleted within 30 days.',
-    });
+  it('uses the canonical transactional self-erasure route', async () => {
+    backendPost.mockResolvedValueOnce({ data: { success: true, message: 'Data erasure completed' } });
     wrap(<PrivacySettingsPage />);
     fireEvent.change(screen.getByTestId('input'), {
       target: { value: 'REQUEST ACCOUNT ERASURE' },
     });
-    fireEvent.click(screen.getByText('Record request and deactivate'));
+    fireEvent.click(screen.getByText('Erase data permanently'));
 
     await waitFor(() =>
-      expect(exportInvoke).toHaveBeenCalledWith('gdpr-delete-data', { confirmDelete: true })
+      expect(backendPost).toHaveBeenCalledWith('/gdpr/me/data-erasure', {
+        reason: 'User-confirmed self-service erasure',
+      })
     );
     expect(toastSuccess).toHaveBeenCalledWith(
-      'Erasure request recorded. Your account has been deactivated. No automatic data erasure is currently scheduled; contact support to arrange completion.'
+      'Data erasure completed'
     );
   });
 });

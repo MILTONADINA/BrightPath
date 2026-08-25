@@ -54,6 +54,6 @@ export async function updateRoleContextWithCeiling(
     if (result.count === 0) {
       throw new NotFoundException('Role context not found');
     }
-    return tx.user_roles.findUnique({ where: { id } });
+    return tx.user_roles.findFirst({ where: { id, tenant_id: tenantId } });
   });
 }

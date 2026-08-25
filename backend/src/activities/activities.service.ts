@@ -5,6 +5,7 @@ import {
   ActivityCreateInput,
 } from './activities-core.service';
 import { ActivitiesParticipationService } from './activities-participation.service';
+import type { ParticipationListFilters } from './activities-participation-page.helper';
 import {
   ActivitiesSessionsService,
   SessionCreateInput,
@@ -29,8 +30,15 @@ export class ActivitiesService {
     filters?: { category?: string; status?: string; search?: string },
     page = 1,
     limit = 25,
+    actorUserId = '',
   ) {
-    return this.coreService.findAllActivities(tenantId, filters, page, limit);
+    return this.coreService.findAllActivities(
+      tenantId,
+      filters,
+      page,
+      limit,
+      actorUserId,
+    );
   }
 
   findActivityById(id: string, tenantId: string) {
@@ -49,8 +57,8 @@ export class ActivitiesService {
     return this.coreService.deleteActivity(id, tenantId);
   }
 
-  getActivitiesStats(tenantId: string) {
-    return this.coreService.getActivitiesStats(tenantId);
+  getActivitiesStats(tenantId: string, actorUserId: string) {
+    return this.coreService.getActivitiesStats(tenantId, actorUserId);
   }
 
   // ── Participation ────────────────────────────────────────────────────
@@ -60,31 +68,59 @@ export class ActivitiesService {
     role?: string;
     tenantId: string;
     academicYearId?: string;
+    actorUserId: string;
   }) {
     return this.participationService.enrollStudent(data);
   }
 
-  unenrollStudent(participationId: string, tenantId: string) {
-    return this.participationService.unenrollStudent(participationId, tenantId);
+  unenrollStudent(
+    participationId: string,
+    tenantId: string,
+    actorUserId: string,
+  ) {
+    return this.participationService.unenrollStudent(
+      participationId,
+      tenantId,
+      actorUserId,
+    );
   }
 
   updateParticipation(
     id: string,
     tenantId: string,
     data: Prisma.activity_participationUncheckedUpdateInput,
+    actorUserId: string,
   ) {
-    return this.participationService.updateParticipation(id, tenantId, data);
+    return this.participationService.updateParticipation(
+      id,
+      tenantId,
+      data,
+      actorUserId,
+    );
   }
 
   findParticipation(
     tenantId: string,
-    filters?: { activityId?: string; studentId?: string; status?: string },
+    filters?: ParticipationListFilters,
+    actorUserId = '',
   ) {
-    return this.participationService.findParticipation(tenantId, filters);
+    return this.participationService.findParticipation(
+      tenantId,
+      filters,
+      actorUserId,
+    );
   }
 
-  getStudentActivities(studentId: string, tenantId: string) {
-    return this.participationService.getStudentActivities(studentId, tenantId);
+  getStudentActivities(
+    studentId: string,
+    tenantId: string,
+    actorUserId: string,
+  ) {
+    return this.participationService.getStudentActivities(
+      studentId,
+      tenantId,
+      actorUserId,
+    );
   }
 
   // ── Sessions ─────────────────────────────────────────────────────────
@@ -99,6 +135,8 @@ export class ActivitiesService {
       fromDate?: Date;
       toDate?: Date;
       upcoming?: boolean;
+      page?: number;
+      limit?: number;
     },
   ) {
     return this.sessionsService.findSessions(tenantId, filters);

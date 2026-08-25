@@ -46,14 +46,11 @@ function fakeClient(
     values: Record<string, unknown>;
     filters: Array<[string, unknown]>;
   }> = [];
-  const rpcCalls: Array<{
-    functionName: string;
-    args: Record<string, unknown>;
-  }> = [];
+  const rpcCalls: Array<Record<string, unknown>> = [];
 
   const client = {
-    rpc(functionName: string, args: Record<string, unknown>) {
-      rpcCalls.push({ functionName, args });
+    settleMobileMoney(args: Record<string, unknown>) {
+      rpcCalls.push(args);
       if (options.claimError) {
         return Promise.resolve({ data: null, error: options.claimError });
       }
@@ -68,7 +65,7 @@ function fakeClient(
       }
 
       payment.status = "completed";
-      payment.processed_at = String(args.p_processed_at);
+      payment.processed_at = String(args.processed_at);
       if (["paid", "cancelled", "void", "refunded"].includes(invoice.status)) {
         payment.status = "refund_required";
       } else {
@@ -141,12 +138,9 @@ Deno.test("completed subscription payment and invoice settle together", async ()
   assertEquals(fake.payment.status, "completed");
   assertEquals(fake.invoice.status, "paid");
   assertEquals(fake.calls.length, 0);
-  assertEquals(
-    fake.rpcCalls[0].functionName,
-    "settle_mobile_money_subscription_payment",
-  );
-  assertEquals(fake.rpcCalls[0].args.p_payment_id, PENDING.id);
-  assertEquals(fake.rpcCalls[0].args.p_tenant_id, PENDING.tenant_id);
+  assertEquals(fake.rpcCalls[0].kind, "subscription");
+  assertEquals(fake.rpcCalls[0].payment_id, PENDING.id);
+  assertEquals(fake.rpcCalls[0].tenant_id, PENDING.tenant_id);
 });
 
 Deno.test("late completed subscription payment preserves a terminal invoice", async () => {

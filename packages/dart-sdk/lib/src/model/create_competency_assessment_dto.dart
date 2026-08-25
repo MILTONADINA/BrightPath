@@ -13,52 +13,75 @@ part 'create_competency_assessment_dto.g.dart';
 ///
 /// Properties:
 /// * [studentId] - Student ID
-/// * [competencyUnitId] - Competency unit ID
-/// * [result] - Result
+/// * [unitId] - Competency unit ID
+/// * [enrollmentId] - Program enrollment ID
+/// * [theoryResult] - Theory result
+/// * [practicalResult] - Practical result
 /// * [assessmentDate] - Assessment date
-/// * [notes] - Notes
-/// * [score] - Score (0-100)
+/// * [feedback] - Assessor feedback
+/// * [attemptNumber] - Attempt number
 @BuiltValue()
-abstract class CreateCompetencyAssessmentDto implements Built<CreateCompetencyAssessmentDto, CreateCompetencyAssessmentDtoBuilder> {
+abstract class CreateCompetencyAssessmentDto
+    implements
+        Built<
+          CreateCompetencyAssessmentDto,
+          CreateCompetencyAssessmentDtoBuilder
+        > {
   /// Student ID
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
 
   /// Competency unit ID
-  @BuiltValueField(wireName: r'competency_unit_id')
-  String get competencyUnitId;
+  @BuiltValueField(wireName: r'unit_id')
+  String get unitId;
 
-  /// Result
-  @BuiltValueField(wireName: r'result')
-  CreateCompetencyAssessmentDtoResultEnum? get result;
-  // enum resultEnum {  competent,  not_yet_competent,  absent,  };
+  /// Program enrollment ID
+  @BuiltValueField(wireName: r'enrollment_id')
+  String get enrollmentId;
+
+  /// Theory result
+  @BuiltValueField(wireName: r'theory_result')
+  CreateCompetencyAssessmentDtoTheoryResultEnum? get theoryResult;
+  // enum theoryResultEnum {  competent,  not_yet_competent,  absent,  };
+
+  /// Practical result
+  @BuiltValueField(wireName: r'practical_result')
+  CreateCompetencyAssessmentDtoPracticalResultEnum? get practicalResult;
+  // enum practicalResultEnum {  competent,  not_yet_competent,  absent,  };
 
   /// Assessment date
   @BuiltValueField(wireName: r'assessment_date')
   String? get assessmentDate;
 
-  /// Notes
-  @BuiltValueField(wireName: r'notes')
-  String? get notes;
+  /// Assessor feedback
+  @BuiltValueField(wireName: r'feedback')
+  String? get feedback;
 
-  /// Score (0-100)
-  @BuiltValueField(wireName: r'score')
-  num? get score;
+  /// Attempt number
+  @BuiltValueField(wireName: r'attempt_number')
+  num? get attemptNumber;
 
   CreateCompetencyAssessmentDto._();
 
-  factory CreateCompetencyAssessmentDto([void updates(CreateCompetencyAssessmentDtoBuilder b)]) = _$CreateCompetencyAssessmentDto;
+  factory CreateCompetencyAssessmentDto([
+    void updates(CreateCompetencyAssessmentDtoBuilder b),
+  ]) = _$CreateCompetencyAssessmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateCompetencyAssessmentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateCompetencyAssessmentDto> get serializer => _$CreateCompetencyAssessmentDtoSerializer();
+  static Serializer<CreateCompetencyAssessmentDto> get serializer =>
+      _$CreateCompetencyAssessmentDtoSerializer();
 }
 
-class _$CreateCompetencyAssessmentDtoSerializer implements PrimitiveSerializer<CreateCompetencyAssessmentDto> {
+class _$CreateCompetencyAssessmentDtoSerializer
+    implements PrimitiveSerializer<CreateCompetencyAssessmentDto> {
   @override
-  final Iterable<Type> types = const [CreateCompetencyAssessmentDto, _$CreateCompetencyAssessmentDto];
+  final Iterable<Type> types = const [
+    CreateCompetencyAssessmentDto,
+    _$CreateCompetencyAssessmentDto,
+  ];
 
   @override
   final String wireName = r'CreateCompetencyAssessmentDto';
@@ -73,16 +96,32 @@ class _$CreateCompetencyAssessmentDtoSerializer implements PrimitiveSerializer<C
       object.studentId,
       specifiedType: const FullType(String),
     );
-    yield r'competency_unit_id';
+    yield r'unit_id';
     yield serializers.serialize(
-      object.competencyUnitId,
+      object.unitId,
       specifiedType: const FullType(String),
     );
-    if (object.result != null) {
-      yield r'result';
+    yield r'enrollment_id';
+    yield serializers.serialize(
+      object.enrollmentId,
+      specifiedType: const FullType(String),
+    );
+    if (object.theoryResult != null) {
+      yield r'theory_result';
       yield serializers.serialize(
-        object.result,
-        specifiedType: const FullType(CreateCompetencyAssessmentDtoResultEnum),
+        object.theoryResult,
+        specifiedType: const FullType(
+          CreateCompetencyAssessmentDtoTheoryResultEnum,
+        ),
+      );
+    }
+    if (object.practicalResult != null) {
+      yield r'practical_result';
+      yield serializers.serialize(
+        object.practicalResult,
+        specifiedType: const FullType(
+          CreateCompetencyAssessmentDtoPracticalResultEnum,
+        ),
       );
     }
     if (object.assessmentDate != null) {
@@ -92,17 +131,17 @@ class _$CreateCompetencyAssessmentDtoSerializer implements PrimitiveSerializer<C
         specifiedType: const FullType(String),
       );
     }
-    if (object.notes != null) {
-      yield r'notes';
+    if (object.feedback != null) {
+      yield r'feedback';
       yield serializers.serialize(
-        object.notes,
+        object.feedback,
         specifiedType: const FullType(String),
       );
     }
-    if (object.score != null) {
-      yield r'score';
+    if (object.attemptNumber != null) {
+      yield r'attempt_number';
       yield serializers.serialize(
-        object.score,
+        object.attemptNumber,
         specifiedType: const FullType(num),
       );
     }
@@ -114,7 +153,11 @@ class _$CreateCompetencyAssessmentDtoSerializer implements PrimitiveSerializer<C
     CreateCompetencyAssessmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -130,46 +173,77 @@ class _$CreateCompetencyAssessmentDtoSerializer implements PrimitiveSerializer<C
       final value = serializedList[i + 1];
       switch (key) {
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
-        case r'competency_unit_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.competencyUnitId = valueDes;
+        case r'unit_id':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.unitId = valueDes;
           break;
-        case r'result':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(CreateCompetencyAssessmentDtoResultEnum),
-          ) as CreateCompetencyAssessmentDtoResultEnum;
-          result.result = valueDes;
+        case r'enrollment_id':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.enrollmentId = valueDes;
+          break;
+        case r'theory_result':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateCompetencyAssessmentDtoTheoryResultEnum,
+                    ),
+                  )
+                  as CreateCompetencyAssessmentDtoTheoryResultEnum;
+          result.theoryResult = valueDes;
+          break;
+        case r'practical_result':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateCompetencyAssessmentDtoPracticalResultEnum,
+                    ),
+                  )
+                  as CreateCompetencyAssessmentDtoPracticalResultEnum;
+          result.practicalResult = valueDes;
           break;
         case r'assessment_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.assessmentDate = valueDes;
           break;
-        case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.notes = valueDes;
+        case r'feedback':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.feedback = valueDes;
           break;
-        case r'score':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
-          result.score = valueDes;
+        case r'attempt_number':
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
+          result.attemptNumber = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -200,23 +274,61 @@ class _$CreateCompetencyAssessmentDtoSerializer implements PrimitiveSerializer<C
   }
 }
 
-class CreateCompetencyAssessmentDtoResultEnum extends EnumClass {
-
-  /// Result
+class CreateCompetencyAssessmentDtoTheoryResultEnum extends EnumClass {
+  /// Theory result
   @BuiltValueEnumConst(wireName: r'competent')
-  static const CreateCompetencyAssessmentDtoResultEnum competent = _$createCompetencyAssessmentDtoResultEnum_competent;
-  /// Result
+  static const CreateCompetencyAssessmentDtoTheoryResultEnum competent =
+      _$createCompetencyAssessmentDtoTheoryResultEnum_competent;
+
+  /// Theory result
   @BuiltValueEnumConst(wireName: r'not_yet_competent')
-  static const CreateCompetencyAssessmentDtoResultEnum notYetCompetent = _$createCompetencyAssessmentDtoResultEnum_notYetCompetent;
-  /// Result
+  static const CreateCompetencyAssessmentDtoTheoryResultEnum notYetCompetent =
+      _$createCompetencyAssessmentDtoTheoryResultEnum_notYetCompetent;
+
+  /// Theory result
   @BuiltValueEnumConst(wireName: r'absent')
-  static const CreateCompetencyAssessmentDtoResultEnum absent = _$createCompetencyAssessmentDtoResultEnum_absent;
+  static const CreateCompetencyAssessmentDtoTheoryResultEnum absent =
+      _$createCompetencyAssessmentDtoTheoryResultEnum_absent;
 
-  static Serializer<CreateCompetencyAssessmentDtoResultEnum> get serializer => _$createCompetencyAssessmentDtoResultEnumSerializer;
+  static Serializer<CreateCompetencyAssessmentDtoTheoryResultEnum>
+  get serializer => _$createCompetencyAssessmentDtoTheoryResultEnumSerializer;
 
-  const CreateCompetencyAssessmentDtoResultEnum._(String name): super(name);
+  const CreateCompetencyAssessmentDtoTheoryResultEnum._(String name)
+    : super(name);
 
-  static BuiltSet<CreateCompetencyAssessmentDtoResultEnum> get values => _$createCompetencyAssessmentDtoResultEnumValues;
-  static CreateCompetencyAssessmentDtoResultEnum valueOf(String name) => _$createCompetencyAssessmentDtoResultEnumValueOf(name);
+  static BuiltSet<CreateCompetencyAssessmentDtoTheoryResultEnum> get values =>
+      _$createCompetencyAssessmentDtoTheoryResultEnumValues;
+  static CreateCompetencyAssessmentDtoTheoryResultEnum valueOf(String name) =>
+      _$createCompetencyAssessmentDtoTheoryResultEnumValueOf(name);
 }
 
+class CreateCompetencyAssessmentDtoPracticalResultEnum extends EnumClass {
+  /// Practical result
+  @BuiltValueEnumConst(wireName: r'competent')
+  static const CreateCompetencyAssessmentDtoPracticalResultEnum competent =
+      _$createCompetencyAssessmentDtoPracticalResultEnum_competent;
+
+  /// Practical result
+  @BuiltValueEnumConst(wireName: r'not_yet_competent')
+  static const CreateCompetencyAssessmentDtoPracticalResultEnum
+  notYetCompetent =
+      _$createCompetencyAssessmentDtoPracticalResultEnum_notYetCompetent;
+
+  /// Practical result
+  @BuiltValueEnumConst(wireName: r'absent')
+  static const CreateCompetencyAssessmentDtoPracticalResultEnum absent =
+      _$createCompetencyAssessmentDtoPracticalResultEnum_absent;
+
+  static Serializer<CreateCompetencyAssessmentDtoPracticalResultEnum>
+  get serializer =>
+      _$createCompetencyAssessmentDtoPracticalResultEnumSerializer;
+
+  const CreateCompetencyAssessmentDtoPracticalResultEnum._(String name)
+    : super(name);
+
+  static BuiltSet<CreateCompetencyAssessmentDtoPracticalResultEnum>
+  get values => _$createCompetencyAssessmentDtoPracticalResultEnumValues;
+  static CreateCompetencyAssessmentDtoPracticalResultEnum valueOf(
+    String name,
+  ) => _$createCompetencyAssessmentDtoPracticalResultEnumValueOf(name);
+}

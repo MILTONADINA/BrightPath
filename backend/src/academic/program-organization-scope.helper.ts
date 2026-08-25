@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
-import { resolveActorOrganizationScope } from '../common/organization-scope.helper';
+import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 
 /** Resolve one canonical organization for program reads/writes. */
 export async function resolveProgramOrganization(
@@ -9,6 +9,7 @@ export async function resolveProgramOrganization(
   tenantId: string,
   actorUserId: string,
   requestedId?: string | null,
+  capabilityRoles: readonly string[] = [],
 ): Promise<string> {
   if (requestedId) {
     await assertOrganizationInTenant(
@@ -16,13 +17,15 @@ export async function resolveProgramOrganization(
       tenantId,
       requestedId,
       actorUserId,
+      capabilityRoles,
     );
     return requestedId;
   }
-  const actorScope = await resolveActorOrganizationScope(
+  const actorScope = await resolveActorCapabilityOrganizationScope(
     prisma,
     tenantId,
     actorUserId,
+    capabilityRoles,
   );
   const eligible = await prisma.organizations.findMany({
     where: {

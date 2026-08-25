@@ -4,7 +4,7 @@
  * WHAT USED TO BE IN THIS FILE, AND WHY MOST OF IT IS GONE
  *
  * Ten of the twelve tests here could not fail, and three of those executed no
- * assertion at all. Every one of them talked to `@/integrations/supabase/client`,
+ * assertion at all. Every one of them talked to `@/lib/auth/supabase-client`,
  * which each portal suite replaces with a mock (src/tests/setup/setup-tests.ts:800):
  *
  *   - "Query Performance" (3 tests) timed `supabase.from(...).select(...)` and
@@ -77,14 +77,14 @@ import {
   initiateMpesaPayment,
   processBankTransfer,
 } from '@/lib/services/edgeFunctionService';
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 
 /**
  * File-local client mock. The global one (setup-tests.ts:800) hardcodes
  * `functions.invoke` to resolve `{ data, error: null }`, which makes the
  * failure path — the one that matters — unreachable.
  */
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: { functions: { invoke: vi.fn() } },
 }));
 
@@ -429,7 +429,7 @@ describe('Production Readiness: Performance & Security', () => {
         invokeEdgeFunction('initiate-mpesa-payment', { invoiceId: 'inv-1' }),
       ).rejects.toThrow('mpesa gateway timeout');
       await expect(
-        initiateMpesaPayment({ invoiceId: 'inv-1', phoneNumber: '254700000001', amount: 500 }),
+        initiateMpesaPayment({ invoiceId: 'inv-1', phoneNumber: '254700000001' }),
       ).rejects.toThrow('mpesa gateway timeout');
       expect(invokeMock).toHaveBeenCalledTimes(2);
     });
@@ -443,23 +443,23 @@ describe('Production Readiness: Performance & Security', () => {
       // Discriminating counterpart to the test above: the wrapper is not
       // rejecting unconditionally.
       await expect(
-        initiateMpesaPayment({ invoiceId: 'inv-1', phoneNumber: '254700000001', amount: 500 }),
+        initiateMpesaPayment({ invoiceId: 'inv-1', phoneNumber: '254700000001' }),
       ).resolves.toEqual({ CheckoutRequestID: 'ws_CO_1' });
     });
 
     it('forwards an idempotency key on money-moving calls and sends no header without one', async () => {
       invokeMock.mockResolvedValue({ data: { success: true }, error: null });
 
-      const mpesa = { invoiceId: 'inv-1', phoneNumber: '254700000001', amount: 500 };
+      const mpesa = { invoiceId: 'inv-1', phoneNumber: '254700000001' };
       await initiateMpesaPayment(mpesa, 'idem-mpesa-1');
       expect(invokeMock).toHaveBeenLastCalledWith('initiate-mpesa-payment', {
-        body: mpesa,
+        body: { invoice_id: 'inv-1', phone_number: '254700000001' },
         headers: { 'idempotency-key': 'idem-mpesa-1' },
       });
 
       const transfer = {
         subscriptionId: 'sub-1',
-        amount: 25000,
+        amount: '25000.00',
         currency: 'KES',
         userBankName: 'Equity',
         userAccountName: 'Bright Path',
@@ -474,7 +474,7 @@ describe('Production Readiness: Performance & Security', () => {
       // Callers that pass no key must not inherit the previous call's header.
       await initiateMpesaPayment(mpesa);
       expect(invokeMock).toHaveBeenLastCalledWith('initiate-mpesa-payment', {
-        body: mpesa,
+        body: { invoice_id: 'inv-1', phone_number: '254700000001' },
         headers: undefined,
       });
     });

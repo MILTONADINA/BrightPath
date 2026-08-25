@@ -14,7 +14,8 @@ part 'stop_order_item_dto.g.dart';
 /// * [stopId] - Stop ID
 /// * [order] - New order
 @BuiltValue()
-abstract class StopOrderItemDto implements Built<StopOrderItemDto, StopOrderItemDtoBuilder> {
+abstract class StopOrderItemDto
+    implements Built<StopOrderItemDto, StopOrderItemDtoBuilder> {
   /// Stop ID
   @BuiltValueField(wireName: r'stopId')
   String get stopId;
@@ -25,16 +26,19 @@ abstract class StopOrderItemDto implements Built<StopOrderItemDto, StopOrderItem
 
   StopOrderItemDto._();
 
-  factory StopOrderItemDto([void updates(StopOrderItemDtoBuilder b)]) = _$StopOrderItemDto;
+  factory StopOrderItemDto([void updates(StopOrderItemDtoBuilder b)]) =
+      _$StopOrderItemDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(StopOrderItemDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<StopOrderItemDto> get serializer => _$StopOrderItemDtoSerializer();
+  static Serializer<StopOrderItemDto> get serializer =>
+      _$StopOrderItemDtoSerializer();
 }
 
-class _$StopOrderItemDtoSerializer implements PrimitiveSerializer<StopOrderItemDto> {
+class _$StopOrderItemDtoSerializer
+    implements PrimitiveSerializer<StopOrderItemDto> {
   @override
   final Iterable<Type> types = const [StopOrderItemDto, _$StopOrderItemDto];
 
@@ -64,7 +68,11 @@ class _$StopOrderItemDtoSerializer implements PrimitiveSerializer<StopOrderItemD
     StopOrderItemDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -80,17 +88,18 @@ class _$StopOrderItemDtoSerializer implements PrimitiveSerializer<StopOrderItemD
       final value = serializedList[i + 1];
       switch (key) {
         case r'stopId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.stopId = valueDes;
           break;
         case r'order':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.order = valueDes;
           break;
         default:
@@ -121,4 +130,3 @@ class _$StopOrderItemDtoSerializer implements PrimitiveSerializer<StopOrderItemD
     return result.build();
   }
 }
-

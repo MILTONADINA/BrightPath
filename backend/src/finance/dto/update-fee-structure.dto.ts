@@ -11,6 +11,16 @@ import { IsExactMoney } from '../../common/exact-money.decorator';
 // Swagger previously collapsed this documented PATCH payload into the
 // financial controller's undecorated schema, publishing no editable fields.
 export class FinanceUpdateFeeStructureDto {
+  @ApiPropertyOptional({
+    type: String,
+    description:
+      'Organization UUID; null makes the fee tenant-wide and requires tenant-wide ADMIN authority',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsUUID()
+  organization_id?: string | null;
+
   @ApiPropertyOptional({ description: 'Fee structure name', maxLength: 255 })
   @IsOptional()
   @IsString()

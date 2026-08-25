@@ -14,8 +14,9 @@ import { useStudentAssignments } from "@/hooks/useGrades";
 import { useStudentAnnouncements } from "@/hooks/useCommunication";
 import { useStudentFeeSummary } from "@/hooks/useFees";
 import { useStudentAttendanceStats } from "@/hooks/useAttendanceStats";
-import { format } from "date-fns";
 import { useStudentProfile, useStudentCoursesCount, useStudentRecentGrades } from "@/hooks/useStudentPortal";
+import { useTenantTimetableClock } from "@/hooks/useTenantTimetableClock";
+import { normalizeCurrencyCode } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 import { TimetableCard, StudentStatsCards } from "./StudentTimetableCard";
 import { GradesCard, AttendanceCard, AssignmentsAnnouncementsCards } from "./StudentGradesAttendanceCards";
@@ -39,10 +40,10 @@ export default function StudentHome() {
   } | undefined;
   const currentClass = studentWithEnrollments?.student_enrollments?.[0]?.class_sections?.name;
 
-  const today = new Date();
-  const dayOfWeekNum = today.getDay() === 0 ? 7 : today.getDay();
-  const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-  const todayDayName = dayNames[dayOfWeekNum === 7 ? 0 : dayOfWeekNum];
+  const { weekday, minuteOfDay: currentTime, dateLabel } =
+    useTenantTimetableClock();
+  const dayNames = ['', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  const todayDayName = dayNames[weekday];
 
   const { data: studentTimetable, isError: timetableError } = useStudentTimetable(studentData?.id || "");
   type TimetableSlot = {
@@ -57,7 +58,6 @@ export default function StudentHome() {
       end_time: fmtTime(slot.end_time),
     })) as TimetableSlot[];
 
-  const currentTime = today.getHours() * 60 + today.getMinutes();
   const currentPeriod = todaySlots.find((slot: TimetableSlot) => {
     if (!slot.start_time || !slot.end_time) return false;
     const [startHour, startMin] = slot.start_time.split(":").map(Number);
@@ -107,14 +107,23 @@ export default function StudentHome() {
   // /fees/summary printed "Outstanding Fees: None — All clear" to a student who
   // owed money. `null` now means "unavailable" and the tile renders an em dash;
   // only a loaded summary can produce a figure, including a genuine zero.
-  const outstandingFees = feeError || !feeSummary ? null : Number(feeSummary.summary?.balance ?? 0);
+  const outstandingFees = feeError || !feeSummary ? null : (feeSummary.summary?.balance ?? '0.00');
+  const outstandingFeesCurrency = (() => {
+    if (feeError || !feeSummary) return undefined;
+    const currencies = feeSummary.summary?.currencies;
+    // The backend names every distinct ledger denomination. A dashboard total
+    // has one display currency only when that authoritative set has one valid
+    // ISO code; omitted, empty, mixed, or malformed metadata stays unknown.
+    if (!Array.isArray(currencies) || currencies.length !== 1) return undefined;
+    return normalizeCurrencyCode(currencies[0]) ?? undefined;
+  })();
   const criticalError = studentError && !studentData && !studentLoading;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader
         title={studentData ? `Welcome back, ${profile?.full_name || "Student"}!` : "Student Home"}
-        description={studentData ? `Today is ${format(today, "EEEE, MMMM d, yyyy")}${currentPeriod ? ` • ${currentPeriod.subjects?.name || "Class"} (${currentPeriod.start_time} - ${currentPeriod.end_time})` : ""}` : "Your academic progress and schedule"}
+        description={studentData ? `Today is ${dateLabel}${currentPeriod ? ` • ${currentPeriod.subjects?.name || "Class"} (${currentPeriod.start_time} - ${currentPeriod.end_time})` : ""}` : "Your academic progress and schedule"}
       />
 
       {criticalError && (
@@ -144,6 +153,7 @@ export default function StudentHome() {
             todaySlotsCount={timetableError ? null : todaySlots.length}
             recentGradesCount={gradesError ? null : recentGrades?.length ?? 0}
             outstandingFees={outstandingFees}
+            outstandingFeesCurrency={outstandingFeesCurrency}
           />
           {/* Every "No X yet" line below is a statement about the student's record,
               so none of them may stand in for a failed read (INV-TRUTH-001). */}

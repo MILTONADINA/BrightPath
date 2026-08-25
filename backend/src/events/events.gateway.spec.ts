@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { EventsGateway } from './events.gateway';
+import { EventsGateway } from './events.controller';
 import { EventsService } from './events.service';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../prisma/prisma.service';
@@ -14,6 +14,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
 import { IS_PUBLIC_KEY } from '../auth/public.decorator';
 import { SupabaseStrategy } from '../auth/supabase.strategy';
+import { deriveAppliedMfaFactorVersion } from '../auth/user-mfa-version-fallback.helper';
 
 jest.mock('jsonwebtoken');
 
@@ -575,6 +576,13 @@ describe('EventsGateway', () => {
 
     it('allows a fully compliant principal AND proves the guards actually evaluated (no silent skip)', async () => {
       const factorVerifiedAt = new Date('2026-01-01T00:00:00.000Z');
+      const factorUpdatedAt = new Date('2026-01-01T01:00:00.000Z');
+      const factorSecretEncrypted = 'enc:factor-secret';
+      const factorVersion = deriveAppliedMfaFactorVersion(
+        'mfa-1',
+        factorSecretEncrypted,
+        factorUpdatedAt,
+      );
       (jwt.verify as jest.Mock).mockReturnValue(
         authedPayload({ session_id: 'session-1' }),
       );
@@ -583,14 +591,15 @@ describe('EventsGateway', () => {
       });
       mockPrisma.user_mfa.findFirst.mockResolvedValue({
         id: 'mfa-1',
-        version: 2,
         verified_at: factorVerifiedAt,
+        secret_encrypted: factorSecretEncrypted,
+        updated_at: factorUpdatedAt,
       });
       mockPrisma.user_sessions.findFirst.mockResolvedValue({
         device_info: {
           mfa_verified_at: '2026-01-02T00:00:00.000Z',
           mfa_factor_id: 'mfa-1',
-          mfa_factor_version: 2,
+          mfa_factor_version: factorVersion,
         },
       });
 

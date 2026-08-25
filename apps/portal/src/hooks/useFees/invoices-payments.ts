@@ -2,7 +2,7 @@
  * Fees - invoices, payments, reconciliation
  */
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as financialApi from '@/lib/api/financial';
 import { reconcilePayment } from '@/lib/api/finance';
 import { useAuth } from '@/contexts/AuthContext';
@@ -140,18 +140,23 @@ export function useDeleteInvoice() {
 
 export function usePayments(filters?: { invoice_id?: string; payment_method?: string }) {
     const { profile } = useAuth();
-
-    return useQuery({
+    const query = useInfiniteQuery({
         queryKey: ['payments', profile?.tenant_id, filters],
-        queryFn: async () => {
-            if (!profile?.tenant_id) return [];
-            const b = await financialApi.fetchPayments(
-              filters?.payment_method ? { method: filters.payment_method } : undefined
-            );
-            return Array.isArray(b) ? b : ((b as { data?: unknown[] })?.data ?? []);
-        },
+        initialPageParam: undefined as string | undefined,
+        queryFn: ({ pageParam }) => financialApi.fetchPaymentsPage({
+          method: filters?.payment_method,
+          limit: 100,
+          after: pageParam,
+        }),
+        getNextPageParam: (page) => page.meta.hasMore
+          ? page.meta.nextCursor ?? undefined
+          : undefined,
         enabled: !!profile?.tenant_id,
     });
+    return {
+      ...query,
+      data: query.data?.pages.flatMap((page) => page.data) ?? [],
+    };
 }
 
 export function useRecordPayment() {

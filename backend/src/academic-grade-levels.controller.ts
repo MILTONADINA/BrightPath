@@ -9,6 +9,7 @@ import {
   UseGuards,
   Request,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -26,6 +27,7 @@ import {
   AcademicCreateGradeLevelDto,
   AcademicUpdateGradeLevelDto,
 } from './academic/dto/academic.dto';
+import { PaginationQueryDto } from './common/dto/pagination.dto';
 
 @ApiTags('Academic')
 @ApiBearerAuth('supabase-jwt')
@@ -63,8 +65,11 @@ export class AcademicGradeLevelsController {
   )
   @ApiOperation({ summary: 'List all grade levels for the current tenant' })
   @ApiResponse({ status: 200, description: 'List of grade levels' })
-  findAllGradeLevels(@Request() req: Express.Request) {
-    return this.gradeLevelsService.findAll(req.user!.sub);
+  findAllGradeLevels(
+    @Request() req: Express.Request,
+    @Query() query: PaginationQueryDto,
+  ) {
+    return this.gradeLevelsService.findAll(req.user!.sub, query);
   }
 
   @Get('grade-levels/:id')
@@ -87,7 +92,11 @@ export class AcademicGradeLevelsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.gradeLevelsService.findOne(id, req.user!.tenant_id || '');
+    return this.gradeLevelsService.findOne(
+      id,
+      req.user!.tenant_id || '',
+      req.user!.sub,
+    );
   }
 
   @Patch('grade-levels/:id')
@@ -118,6 +127,10 @@ export class AcademicGradeLevelsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Request() req: Express.Request,
   ) {
-    return this.gradeLevelsService.remove(id, req.user!.tenant_id || '');
+    return this.gradeLevelsService.remove(
+      id,
+      req.user!.tenant_id || '',
+      req.user!.sub,
+    );
   }
 }

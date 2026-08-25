@@ -4,11 +4,13 @@ import {
   IsUUID,
   IsBoolean,
   IsInt,
+  IsIn,
   Min,
   Max,
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { MATERIAL_TYPES } from '../../lms/dto/create-course-material.dto';
 
 /**
  * Body the portal's "Upload material" dialog sends to POST /course-materials.
@@ -48,9 +50,10 @@ export class AcademicCreateCourseMaterialDto {
     description: 'Material category / type (e.g. document, video, link)',
   })
   @IsString()
+  @IsIn(MATERIAL_TYPES)
   @IsOptional()
   @MaxLength(50)
-  category?: string;
+  category?: (typeof MATERIAL_TYPES)[number];
 
   @ApiPropertyOptional({ description: 'Stored file path / URL' })
   @IsString()

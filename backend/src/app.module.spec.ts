@@ -2,6 +2,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { CommonModule } from './common/common.module';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
+import { HealthModule } from './health/health.module';
 
 // AppModule validates production configuration as soon as it is imported.
 // This suite inspects Nest decorator metadata only, so replace the ConfigModule
@@ -135,6 +136,12 @@ describe('AppModule', () => {
       return false;
     });
     expect(hasAuthModule).toBe(true);
+  });
+
+  it('should include HealthModule in the production module graph', () => {
+    const imports = Reflect.getMetadata('imports', AppModule) as unknown[];
+
+    expect(imports).toContain(HealthModule);
   });
 
   it('should include ThrottlerModule in imports', () => {

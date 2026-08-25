@@ -38,15 +38,11 @@ type Row = {
 export class ReportTemplatesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async resolveTenant(userId: string): Promise<string> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!profile?.tenant_id) {
+  private requireTenant(tenantId?: string): string {
+    if (!tenantId) {
       throw new ForbiddenException('User does not have a tenant assigned');
     }
-    return profile.tenant_id;
+    return tenantId;
   }
 
   private present(row: Row) {
@@ -82,8 +78,8 @@ export class ReportTemplatesService {
     };
   }
 
-  async list(userId: string) {
-    const tenantId = await this.resolveTenant(userId);
+  async list(authenticatedTenantId?: string) {
+    const tenantId = this.requireTenant(authenticatedTenantId);
     const rows = await this.prisma.report_templates.findMany({
       where: { tenant_id: tenantId, is_active: true },
       orderBy: { created_at: 'desc' },
@@ -92,8 +88,12 @@ export class ReportTemplatesService {
     return rows.map((r) => this.present(r));
   }
 
-  async create(userId: string, dto: ReportTemplateInput) {
-    const tenantId = await this.resolveTenant(userId);
+  async create(
+    authenticatedTenantId: string | undefined,
+    userId: string,
+    dto: ReportTemplateInput,
+  ) {
+    const tenantId = this.requireTenant(authenticatedTenantId);
     const row = await this.prisma.report_templates.create({
       data: {
         tenant_id: tenantId,
@@ -107,8 +107,12 @@ export class ReportTemplatesService {
     return this.present(row);
   }
 
-  async update(userId: string, id: string, dto: ReportTemplateInput) {
-    const tenantId = await this.resolveTenant(userId);
+  async update(
+    authenticatedTenantId: string | undefined,
+    id: string,
+    dto: ReportTemplateInput,
+  ) {
+    const tenantId = this.requireTenant(authenticatedTenantId);
     const existing = await this.prisma.report_templates.findFirst({
       where: { id, tenant_id: tenantId, is_active: true },
     });
@@ -116,8 +120,8 @@ export class ReportTemplatesService {
       throw new NotFoundException('Report template not found');
     }
     const prev = (existing.settings ?? {}) as Record<string, unknown>;
-    const row = await this.prisma.report_templates.update({
-      where: { id },
+    const updated = await this.prisma.report_templates.updateMany({
+      where: { id, tenant_id: tenantId, is_active: true },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
         ...(dto.report_type !== undefined ? { type: dto.report_type } : {}),
@@ -125,11 +129,18 @@ export class ReportTemplatesService {
         updated_at: new Date(),
       },
     });
+    if (updated.count !== 1) {
+      throw new NotFoundException('Report template not found');
+    }
+    const row = await this.prisma.report_templates.findFirst({
+      where: { id, tenant_id: tenantId, is_active: true },
+    });
+    if (!row) throw new NotFoundException('Report template not found');
     return this.present(row);
   }
 
-  async remove(userId: string, id: string) {
-    const tenantId = await this.resolveTenant(userId);
+  async remove(authenticatedTenantId: string | undefined, id: string) {
+    const tenantId = this.requireTenant(authenticatedTenantId);
     const existing = await this.prisma.report_templates.findFirst({
       where: { id, tenant_id: tenantId, is_active: true },
       select: { id: true },
@@ -137,10 +148,13 @@ export class ReportTemplatesService {
     if (!existing) {
       throw new NotFoundException('Report template not found');
     }
-    await this.prisma.report_templates.update({
-      where: { id },
+    const removed = await this.prisma.report_templates.updateMany({
+      where: { id, tenant_id: tenantId, is_active: true },
       data: { is_active: false, updated_at: new Date() },
     });
+    if (removed.count !== 1) {
+      throw new NotFoundException('Report template not found');
+    }
     return { success: true };
   }
 }

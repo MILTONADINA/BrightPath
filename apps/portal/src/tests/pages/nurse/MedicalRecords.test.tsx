@@ -7,7 +7,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // Mutable query state so a single suite can exercise success / failure /
 // disabled-query (undefined data, no error) without re-mocking the module.
 const state = vi.hoisted(() => ({
-  records: { data: [] as unknown[] | undefined, isLoading: false, error: null as unknown, refetch: vi.fn() },
+  records: { data: { items: [] as unknown[], meta: { page: 1, limit: 50, total: 0, hasMore: false } } as unknown, isLoading: false, error: null as unknown, refetch: vi.fn() },
   studentsError: null as Error | null,
   refetchStudents: vi.fn(),
 }));
@@ -93,7 +93,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 beforeEach(() => {
-  state.records = { data: [], isLoading: false, error: null, refetch: vi.fn() };
+  state.records = { data: { items: [], meta: { page: 1, limit: 50, total: 0, hasMore: false } }, isLoading: false, error: null, refetch: vi.fn() };
   state.studentsError = null;
   state.refetchStudents.mockReset();
 });
@@ -147,5 +147,24 @@ describe('MedicalRecords', () => {
 
     expect(screen.queryByTestId('errorstate')).toBeNull();
     expect(screen.getByText('No records found')).toBeTruthy();
+  });
+
+  it('renders a record beyond the old 100-row ceiling with its server-projected identity', () => {
+    state.records = {
+      data: {
+        items: [{
+          id: 'mr101', student_id: 'student101', known_allergies: 'Peanuts',
+          students: { id: 'student101', first_name: 'Amina', last_name: 'Diallo', admission_number: 'ADM-101' },
+        }],
+        meta: { page: 3, limit: 50, total: 101, hasMore: false },
+      },
+      isLoading: false, error: null, refetch: vi.fn(),
+    };
+
+    wrap(<MedicalRecords />);
+
+    expect(screen.getByText('Amina Diallo')).toBeTruthy();
+    expect(screen.getByText('ADM-101')).toBeTruthy();
+    expect(screen.getByText('Peanuts')).toBeTruthy();
   });
 });

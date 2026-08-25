@@ -64,8 +64,8 @@ describe('entitlements-failclosed.helper (R79 — entitlements must not fail OPE
       expect(subscriptionGrantsAccess('past_due', end, now)).toBe(false);
     });
 
-    it('grants past_due with no period info (identical to the guard)', () => {
-      expect(subscriptionGrantsAccess('past_due', null, now)).toBe(true);
+    it('denies past_due with no period evidence (identical to the guard)', () => {
+      expect(subscriptionGrantsAccess('past_due', null, now)).toBe(false);
     });
 
     it('grants cancelled until the paid period actually ends', () => {

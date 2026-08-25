@@ -17,23 +17,48 @@ import { buildFinanceReportWorkbook } from './finance-report-workbook.helper';
 import { loadCompleteFinanceReportData } from './finance-report-data.helper';
 import { FinanceReportExportQueryDto } from './dto/finance-report-export-query.dto';
 import { tenantLocalDateInstantRange } from '../common/tenant-timezone.util';
+import { InvoicesService } from './invoices.service';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { FinanceTermReportQueryDto } from './dto/finance-student-pagination-query.dto';
 
-interface AuthenticatedRequest {
-  user: { sub: string; tenant_id?: string };
-}
+const REPORT_ROLES = [
+  UserRole.ADMIN,
+  UserRole.FINANCE,
+  UserRole.BURSAR,
+  UserRole.PRINCIPAL,
+  UserRole.DEPUTY_PRINCIPAL,
+] as const;
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @Controller('finance')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceReportsController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly invoices: InvoicesService,
+  ) {}
+
+  @Get('reports/by-term')
+  @Roles(...REPORT_ROLES)
+  @ApiOperation({ summary: 'Paginated financial report for a term' })
+  reportByTerm(
+    @Request() req: RoleScopedRequest,
+    @Query() query: FinanceTermReportQueryDto,
+  ) {
+    return this.invoices.getReportByTerm(
+      req.user?.sub ?? '',
+      query.termId,
+      req.organizationScope,
+      { limit: query.limit ?? 100, after: query.after },
+    );
+  }
 
   @Get('reports/export')
   @ApiOperation({ summary: 'Export financial report as Excel' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE)
+  @Roles(...REPORT_ROLES)
   async exportReport(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: RoleScopedRequest,
     @Res() res: Response,
     @Query() query: FinanceReportExportQueryDto = {},
   ) {
@@ -67,6 +92,7 @@ export class FinanceReportsController {
       this.prisma,
       tenantId,
       dateFilter,
+      req.organizationScope,
     );
 
     const workbook = buildFinanceReportWorkbook(invoices, payments);

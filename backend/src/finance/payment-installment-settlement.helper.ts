@@ -3,6 +3,13 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { creditRequired } from './required-invoice-credit.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  invoiceOrganizationWhere,
+  paymentPlanOrganizationWhere,
+  paymentPlanOrganizationSql,
+} from './finance-organization-scope.helper';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 
 export interface SettledInstallment {
   id: string;
@@ -23,6 +30,9 @@ const installmentSelect = {
 } as const;
 
 const ISO_4217_SHAPE = /^[A-Z]{3}$/;
+const OUTSTANDING_INVOICE_STATUS_SET = new Set<string>(
+  OUTSTANDING_INVOICE_STATUSES,
+);
 
 /**
  * Resolve the currency to stamp on the settlement payment row.
@@ -65,6 +75,7 @@ export async function settlePaymentInstallment(
   planId: string,
   installmentId: string,
   processedBy: string,
+  actorScope?: ActorOrganizationScope,
 ): Promise<SettledInstallment> {
   // paid_date is @db.Date, so persist the tenant's calendar day rather than the
   // server's UTC day when a new settlement is written.
@@ -78,14 +89,19 @@ export async function settlePaymentInstallment(
         invoice_id: string | null;
         student_id: string;
         currency: string;
+        organization_id: string | null;
       }>
     >(
       Prisma.sql`
-      SELECT id, status, invoice_id, student_id, currency
-      FROM public.payment_plans
-      WHERE id = ${planId}::uuid
-        AND tenant_id = ${tenantId}::uuid
-        AND deleted_at IS NULL
+      SELECT p.id, p.status, p.invoice_id, p.student_id, p.currency,
+             s.organization_id
+      FROM public.payment_plans p
+      JOIN public.students s
+        ON s.id = p.student_id AND s.tenant_id = p.tenant_id
+      WHERE p.id = ${planId}::uuid
+        AND p.tenant_id = ${tenantId}::uuid
+        AND p.deleted_at IS NULL
+        ${paymentPlanOrganizationSql(actorScope)}
       FOR UPDATE
     `,
     );
@@ -120,8 +136,14 @@ export async function settlePaymentInstallment(
             tenant_id: tenantId,
             student_id: plan.student_id,
             deleted_at: null,
+            ...invoiceOrganizationWhere(actorScope),
           },
-          select: { currency: true },
+          select: {
+            currency: true,
+            status: true,
+            total_amount: true,
+            amount_paid: true,
+          },
         });
         if (!invoice) {
           throw new NotFoundException(`Invoice ${plan.invoice_id} not found`);
@@ -131,12 +153,24 @@ export async function settlePaymentInstallment(
             'Payment plan currency does not match its invoice currency',
           );
         }
+        const open = new Prisma.Decimal(invoice.total_amount ?? 0).minus(
+          invoice.amount_paid ?? 0,
+        );
+        if (
+          !OUTSTANDING_INVOICE_STATUS_SET.has(invoice.status) ||
+          open.lessThan(installment.amount ?? 0)
+        ) {
+          throw new BadRequestException(
+            'The linked invoice is no longer outstanding for this installment',
+          );
+        }
       }
 
       const payment = await tx.payments.create({
         data: {
           id: installment.id,
           tenant_id: tenantId,
+          organization_id: plan.organization_id,
           receipt_number: `INST-${installment.id}`,
           student_id: plan.student_id,
           invoice_id: plan.invoice_id,
@@ -154,7 +188,11 @@ export async function settlePaymentInstallment(
         await creditRequired(tx, tenantId, plan.invoice_id, installment.amount);
       }
       settled = await tx.payment_installments.update({
-        where: { id: installment.id, tenant_id: tenantId },
+        where: {
+          id: installment.id,
+          tenant_id: tenantId,
+          payment_plan_id: planId,
+        },
         data: {
           status: 'paid',
           paid_date: installment.paid_date ?? paidDate,
@@ -175,10 +213,17 @@ export async function settlePaymentInstallment(
       },
     });
     if (stillOpen === 0 && plan.status !== 'completed') {
-      await tx.payment_plans.update({
-        where: { id: planId, tenant_id: tenantId },
+      const completed = await tx.payment_plans.updateMany({
+        where: {
+          id: planId,
+          tenant_id: tenantId,
+          ...paymentPlanOrganizationWhere(actorScope),
+        },
         data: { status: 'completed', updated_at: new Date() },
       });
+      if (completed.count !== 1) {
+        throw new NotFoundException(`Payment plan ${planId} not found`);
+      }
     }
     return settled;
   });

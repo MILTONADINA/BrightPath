@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
+import { PLATFORM_ADMIN_ROLE_VALUES } from "../_shared/invitation-roles.ts";
 
 serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
@@ -51,7 +52,7 @@ serve(async (req: Request) => {
       .from("user_roles")
       .select("*", { count: "exact", head: true })
       .eq("user_id", userData.user.id)
-      .eq("role", "platform_admin");
+      .in("role", [...PLATFORM_ADMIN_ROLE_VALUES]);
     if (platformAdminError || isPlatformAdmin === null) {
       return new Response(
         JSON.stringify({ error: "Unable to verify platform role" }),

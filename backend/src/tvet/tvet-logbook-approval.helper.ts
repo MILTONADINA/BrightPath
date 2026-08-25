@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
 
 /**
  * Approval is recorded as a PREFIX on supervisor_comments — never as a
@@ -53,12 +54,17 @@ export async function approveLogbookEntryWithCas(
   id: string,
   approverId: string,
   tenantId: string,
+  organizationWhere: Prisma.attachment_logbooksWhereInput = {},
 ) {
   if (!tenantId) throw new ForbiddenException('Tenant context required');
+  const scopedUpdateWhere =
+    Object.keys(organizationWhere).length > 0
+      ? { AND: [organizationWhere] }
+      : {};
   const stamp = `Approved by ${approverId}`;
   for (let attempt = 1; attempt <= MAX_APPROVAL_ATTEMPTS; attempt++) {
     const existing = await prisma.attachment_logbooks.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: { id, tenant_id: tenantId, ...organizationWhere },
     });
     if (!existing) throw new NotFoundException('Logbook entry not found');
     const prior = existing.supervisor_comments ?? '';
@@ -70,6 +76,7 @@ export async function approveLogbookEntryWithCas(
         where: {
           id,
           tenant_id: tenantId,
+          ...scopedUpdateWhere,
           supervisor_comments: existing.supervisor_comments,
         },
         data: {

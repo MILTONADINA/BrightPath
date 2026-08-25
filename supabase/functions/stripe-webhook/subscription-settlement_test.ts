@@ -4,33 +4,29 @@ import {
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { reconcileStripeSubscriptionPayment } from "./index.ts";
 
-function fakeDb(input: {
+function fakeClient(input: {
   data?: unknown;
   error?: { message: string } | null;
 }) {
-  const calls: Array<{ functionName: string; args: Record<string, unknown> }> =
-    [];
+  const calls: Array<Record<string, unknown>> = [];
   return {
     calls,
-    db: {
-      from() {
-        throw new Error("settlement must not use split PostgREST writes");
-      },
-      rpc(functionName: string, args: Record<string, unknown>) {
-        calls.push({ functionName, args });
-        return Promise.resolve({
-          data: Object.hasOwn(input, "data")
+    client: {
+      reconcileSubscription(request: Record<string, unknown>) {
+        calls.push(request);
+        if (input.error) return Promise.reject(new Error(input.error.message));
+        return Promise.resolve(
+          Object.hasOwn(input, "data")
             ? input.data
             : { applied: true, invoice_status: "partial" },
-          error: input.error ?? null,
-        });
+        );
       },
     },
   };
 }
 
-Deno.test("successful capture uses one atomic invoice-coverage RPC", async () => {
-  const fake = fakeDb({
+Deno.test("successful capture uses one atomic invoice-coverage relay", async () => {
+  const fake = fakeClient({
     data: {
       applied: true,
       payment_status: "completed",
@@ -41,7 +37,8 @@ Deno.test("successful capture uses one atomic invoice-coverage RPC", async () =>
 
   assertEquals(
     await reconcileStripeSubscriptionPayment(
-      fake.db,
+      fake.client,
+      "tenant-tagged-301",
       "pi_topup_tagged_400",
       "pending",
       "completed",
@@ -49,20 +46,19 @@ Deno.test("successful capture uses one atomic invoice-coverage RPC", async () =>
     true,
   );
   assertEquals(fake.calls, [{
-    functionName: "reconcile_stripe_subscription_payment",
-    args: {
-      p_payment_reference: "pi_topup_tagged_400",
-      p_from_status: "pending",
-      p_status: "completed",
-    },
+    tenant_id: "tenant-tagged-301",
+    payment_reference: "pi_topup_tagged_400",
+    from_status: "pending",
+    status: "completed",
   }]);
 });
 
 Deno.test("duplicate settlement is an idempotent no-op", async () => {
-  const fake = fakeDb({ data: { applied: false } });
+  const fake = fakeClient({ data: { applied: false } });
   assertEquals(
     await reconcileStripeSubscriptionPayment(
-      fake.db,
+      fake.client,
+      "tenant-tagged-301",
       "pi_duplicate_tagged_700",
       "pending",
       "completed",
@@ -71,27 +67,31 @@ Deno.test("duplicate settlement is an idempotent no-op", async () => {
   );
 });
 
-Deno.test("failed and canceled intents use the same checked transition RPC", async () => {
+Deno.test("failed and canceled intents use the same checked transition relay", async () => {
   for (const status of ["failed", "cancelled"] as const) {
-    const fake = fakeDb({ data: { applied: true, payment_status: status } });
+    const fake = fakeClient({
+      data: { applied: true, payment_status: status },
+    });
     assertEquals(
       await reconcileStripeSubscriptionPayment(
-        fake.db,
+        fake.client,
+        "tenant-tagged-301",
         `pi_${status}_tagged_431`,
         "pending",
         status,
       ),
       true,
     );
-    assertEquals(fake.calls[0].args.p_status, status);
+    assertEquals(fake.calls[0].status, status);
   }
 });
 
-Deno.test("resolved RPC failures and malformed results fail closed", async () => {
+Deno.test("relay failures and malformed results fail closed", async () => {
   await assertRejects(
     () =>
       reconcileStripeSubscriptionPayment(
-        fakeDb({ error: { message: "invoice lock unavailable" } }).db,
+        fakeClient({ error: { message: "invoice lock unavailable" } }).client,
+        "tenant-tagged-301",
         "pi_rpc_error",
         "pending",
         "completed",
@@ -102,7 +102,8 @@ Deno.test("resolved RPC failures and malformed results fail closed", async () =>
   await assertRejects(
     () =>
       reconcileStripeSubscriptionPayment(
-        fakeDb({ data: null }).db,
+        fakeClient({ data: null }).client,
+        "tenant-tagged-301",
         "pi_rpc_empty",
         "pending",
         "completed",
@@ -112,16 +113,23 @@ Deno.test("resolved RPC failures and malformed results fail closed", async () =>
   );
 });
 
-Deno.test("PaymentIntent cases wire through the atomic settlement helper", async () => {
+Deno.test("terminal PaymentIntent cases reconcile while retryable failure retains its reservation", async () => {
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
   );
   assertEquals(
-    source.includes('db.rpc(\n    "reconcile_stripe_subscription_payment"'),
+    source.includes("createCanonicalStripeSettlementClient"),
     true,
   );
   assertEquals(
     source.match(/await reconcileStripeSubscriptionPayment\(/g)?.length,
-    5,
+    4,
+    "success/cancel terminal branches must use atomic reconciliation",
+  );
+  assertEquals(
+    source.match(/await retainRetryableStripeSubscriptionReservation\(/g)
+      ?.length,
+    1,
+    "payment_failed must preserve the pending reservation for Stripe retry",
   );
 });

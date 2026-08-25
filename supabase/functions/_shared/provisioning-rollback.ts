@@ -4,7 +4,9 @@ import {
 } from "./provisioning-cleanup-audit.ts";
 
 export interface CleanupResult {
-  data?: Array<{ id?: string }> | { id?: string } | null;
+  // Auth Admin and PostgREST return different data shapes; rollback decisions
+  // inspect only `error`, while row-counting sites narrow `data` at runtime.
+  data?: unknown;
   error?: unknown;
 }
 
@@ -13,6 +15,10 @@ export interface ProvisioningCleanupClient {
   from(table: string): any;
   auth: {
     admin: {
+      updateUserById(
+        userId: string,
+        attributes: { ban_duration: string },
+      ): PromiseLike<CleanupResult>;
       deleteUser(userId: string): PromiseLike<CleanupResult>;
     };
   };
@@ -38,6 +44,38 @@ export class ProvisioningRollbackError extends Error {
   constructor(readonly failedSteps: string[]) {
     super(`Provisioning rollback failed for: ${failedSteps.join(", ")}`);
     this.name = "ProvisioningRollbackError";
+  }
+}
+
+export const PROVISIONING_BAN_DURATION = "876000h";
+
+function authUserIsAbsent(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const value = error as {
+    code?: unknown;
+    status?: unknown;
+    message?: unknown;
+  };
+  return value.status === 404 || value.code === "user_not_found" ||
+    String(value.message ?? "").toLowerCase().includes("user not found");
+}
+
+/** Prove the fresh identity cannot log in before deleting a domain child. */
+export async function makeProvisionedUserNonLoginable(
+  client: ProvisioningCleanupClient,
+  userId: string,
+): Promise<void> {
+  try {
+    const result = await client.auth.admin.updateUserById(userId, {
+      ban_duration: PROVISIONING_BAN_DURATION,
+    });
+    if (result?.error && !authUserIsAbsent(result.error)) {
+      throw new Error("auth disable failed");
+    }
+  } catch (error) {
+    if (!authUserIsAbsent(error)) {
+      throw new ProvisioningRollbackError(["auth_disable"]);
+    }
   }
 }
 
@@ -74,16 +112,20 @@ export async function rollbackProvisionedUser(
     throw new ProvisioningRollbackError(["cleanup_audit"]);
   }
 
+  await makeProvisionedUserNonLoginable(client, userId);
+
   // Auth is the irreversible gate. If it cannot be removed, stop before
   // deleting any tenant rows; the unresolved audit remains a durable repair
   // item and the existing email still belongs to a coherent account.
   try {
     const authResult = await client.auth.admin.deleteUser(userId);
-    if (authResult?.error) {
+    if (authResult?.error && !authUserIsAbsent(authResult.error)) {
       throw new Error("auth delete failed");
     }
-  } catch {
-    throw new ProvisioningRollbackError(["auth"]);
+  } catch (error) {
+    if (!authUserIsAbsent(error)) {
+      throw new ProvisioningRollbackError(["auth"]);
+    }
   }
 
   const steps: CleanupStep[] = [];
@@ -173,11 +215,13 @@ export const STAFF_PRE_DELETE_STEP = "staff_before_auth";
 
 export interface StaffRollbackDeps {
   begin: typeof beginProvisioningCleanup;
+  disable: typeof makeProvisionedUserNonLoginable;
   rollback: typeof rollbackProvisionedUser;
 }
 
 const DEFAULT_STAFF_DEPS: StaffRollbackDeps = {
   begin: beginProvisioningCleanup,
+  disable: makeProvisionedUserNonLoginable,
   rollback: rollbackProvisionedUser,
 };
 
@@ -215,6 +259,8 @@ export async function rollbackProvisionedUserWithStaff(
   } catch {
     throw new ProvisioningRollbackError(["cleanup_audit"]);
   }
+
+  await deps.disable(client, resources.userId);
 
   // Doubly scoped exactly like every cleanup delete: the service-role client
   // bypasses RLS, so profile_id alone would not be tenant isolation.

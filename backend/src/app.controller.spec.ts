@@ -347,15 +347,19 @@ describe('AppController', () => {
   });
 
   it('submitContactForm — all fields present', async () => {
-    await appController.submitContactForm({
-      name: 'A',
-      email: 'a@b.com',
-      schoolName: 'S',
-      country: 'GH',
-      role: 'admin',
-      phone: '+233',
-      message: 'Hello world',
-    } as any);
+    await expect(
+      appController.submitContactForm({
+        name: 'A',
+        email: 'a@b.com',
+        schoolName: 'S',
+        country: 'GH',
+        role: 'admin',
+        phone: '+233',
+        message: 'Hello world',
+      } as any),
+    ).resolves.toEqual({ success: true });
+    expect(mockPersist).toHaveBeenCalledTimes(1);
+    expect(mockEmailSend).toHaveBeenCalledTimes(1);
   });
 
   it('submitContactForm — empty dto', async () => {

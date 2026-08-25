@@ -18,7 +18,10 @@ import {
   classifyInboundInsert,
   classifyInboundLookup,
 } from "./incoming-persistence.ts";
-import { statusWriteConfirmed } from "./status-write-result.ts";
+import {
+  applyWhatsAppStatusWithRecovery,
+  recordUnmatchedWhatsAppStatus,
+} from "./status-persistence.ts";
 
 // Webhooks are server-to-server — no CORS headers are needed or sent.
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -160,38 +163,27 @@ serve(async (req) => {
             for (const status of value.statuses) {
               console.warn(`Status update: ${status.id} -> ${status.status}`);
 
-              const errorMessage = status.errors?.[0]?.message || null;
-
-              // Update the delivery status directly on `communication_logs`,
-              // mirroring the send-whatsapp writer. The former
-              // update_whatsapp_delivery_status RPC is defined NOWHERE in the
-              // repo, so every status callback errored and delivery never
-              // advanced past 'sent'. `provider_message_id` holds the WhatsApp
-              // wamid (set on send once the Cloud API responds), which is the
-              // same `status.id` Meta echoes back here. R32-08.
-              const statusWrite = await supabase
-                .from("communication_logs")
-                .update({
-                  status: status.status,
-                  error_message: errorMessage,
-                  delivered_at:
-                    status.status === "delivered" || status.status === "read"
-                      ? new Date(Number(status.timestamp) * 1000).toISOString()
-                      : null,
-                })
-                .eq("provider_message_id", status.id)
-                .select("id");
-
-              if (statusWrite.error) {
-                console.error("Failed to update status:", statusWrite.error);
-              }
-              if (!statusWriteConfirmed(statusWrite)) {
-                if (!statusWrite.error) {
+              const disposition = await applyWhatsAppStatusWithRecovery(
+                supabase,
+                status,
+              );
+              if (disposition === "retry") {
+                console.error(
+                  `Failed to persist WhatsApp status ${status.id}`,
+                );
+                webhookPersistFailed = true;
+              } else if (disposition === "no_match") {
+                const recorded = await recordUnmatchedWhatsAppStatus(
+                  supabase,
+                  status,
+                );
+                if (!recorded) {
+                  webhookPersistFailed = true;
+                } else {
                   console.error(
-                    `No communication log matched WhatsApp status ${status.id}`,
+                    `Untracked WhatsApp status ${status.id} was recorded for reconciliation`,
                   );
                 }
-                webhookPersistFailed = true;
               }
             }
           }

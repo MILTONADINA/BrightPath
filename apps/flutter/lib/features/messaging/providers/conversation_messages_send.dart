@@ -46,6 +46,11 @@ extension ConversationMessagesSend on ConversationMessagesController {
       );
     }
     _updateState(_state.copyWith(messages: [..._state.messages, optimistic]));
+    if (enqueue != null && _maySendNow?.call(clientMessageId) == false) {
+      // An earlier durable send in this conversation owns the stream head. The
+      // common drain will deliver both in monotonic enqueue order.
+      return;
+    }
 
     try {
       final sent = await _repo.sendMessage(

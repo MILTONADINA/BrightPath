@@ -1,5 +1,6 @@
 import * as React from "react";
 import Chip, { ChipProps } from "@mui/material/Chip";
+import type { SxProps, Theme } from "@mui/material/styles";
 
 type BadgeVariant =
   | "default"
@@ -14,6 +15,7 @@ export interface BadgeProps
   variant?: BadgeVariant;
   className?: string;
   children?: React.ReactNode;
+  sx?: SxProps<Theme>;
 }
 
 // Maps our variant names to MUI Chip props
@@ -37,7 +39,7 @@ function variantToChipProps(variant: BadgeVariant = "default"): Pick<ChipProps, 
 }
 
 const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
-  ({ className, variant = "default", children, style, ...rest }, ref) => {
+  ({ className, variant = "default", children, style, sx, ...rest }, ref) => {
     const chipProps = variantToChipProps(variant);
 
     // Chip's root supports clicks, while the remaining div-only attributes are
@@ -53,16 +55,19 @@ const Badge = React.forwardRef<HTMLDivElement, BadgeProps>(
         size="small"
         style={style}
         onClick={onClick}
-        sx={{
-          fontWeight: 600,
-          fontSize: "0.75rem",
-          height: "auto",
-          minHeight: 20,
-          "& .MuiChip-label": {
-            px: 1.25,
-            py: 0.25,
+        sx={[
+          {
+            fontWeight: 600,
+            fontSize: "0.75rem",
+            height: "auto",
+            minHeight: 20,
+            "& .MuiChip-label": {
+              px: 1.25,
+              py: 0.25,
+            },
           },
-        }}
+          ...(Array.isArray(sx) ? sx : [sx]),
+        ]}
       />
     );
   }

@@ -36,6 +36,7 @@ import {
 } from "../_shared/unconfigured-delivery.ts";
 import { buildWhatsAppLogRow } from "./delivery-log.ts";
 import { deliveryLogWriteConfirmed } from "./delivery-write-result.ts";
+import { persistAcceptedWhatsAppMapping } from "./provider-mapping.ts";
 import { callingCodeFor, formatPhoneNumber } from "./phone-format.ts";
 import {
   meterAcceptedWhatsAppSends,
@@ -196,6 +197,7 @@ serve(async (req) => {
         ]),
       ],
       "whatsapp",
+      defaultCallingCode,
     );
     if (!consent.ok) {
       return new Response(
@@ -280,6 +282,7 @@ serve(async (req) => {
     // Recipients skipped before dispatch (tracking-write failure), rejected by
     // Meta, or lost to a network error are not billable — see usage-metering.ts.
     let acceptedSends = 0;
+    let acceptedMappingInDoubt = false;
 
     for (const { raw: recipient, phone: formattedPhone } of recipients) {
       // Generate external message ID for tracking
@@ -348,22 +351,17 @@ serve(async (req) => {
             // Meta queued this message: it is delivered work and therefore
             // billable, even if the tracking-row update below fails.
             acceptedSends += 1;
-            // Update with actual WhatsApp message ID
-            const mappingWrite = await supabase
-              .from("communication_logs")
-              .update({
-                provider_message_id: result.messages[0].id,
-                status: "sent",
-                sent_at: new Date().toISOString(),
-              })
-              .eq("id", deliveryLog?.id)
-              .select("id")
-              .maybeSingle();
-            if (!deliveryLogWriteConfirmed(mappingWrite)) {
+            const mapping = await persistAcceptedWhatsAppMapping(supabase, {
+              tenantId,
+              communicationLogId: deliveryLog.id,
+              providerMessageId: result.messages[0].id,
+              sentAt: new Date().toISOString(),
+            });
+            if (mapping !== "mapped") {
               console.error(
-                `Failed to map WhatsApp message ${result.messages[0].id}:`,
-                mappingWrite.error,
+                `WhatsApp WAMID mapping is ${mapping}; reconciliation required`,
               );
+              acceptedMappingInDoubt = true;
               errors.push(
                 "WhatsApp accepted a message, but delivery tracking failed",
               );
@@ -451,6 +449,26 @@ serve(async (req) => {
           },
         );
       }
+    }
+
+    if (acceptedMappingInDoubt) {
+      // The provider effect exists and the exact repair identity is queued (or
+      // its queue write was itself lost). Never complete this delivery replay:
+      // the same caller key must not dispatch a second paid message.
+      return new Response(
+        JSON.stringify({
+          success: false,
+          in_doubt: true,
+          error: "Messages were accepted but delivery tracking is unresolved",
+        }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
     }
 
     const response: WhatsAppResponse = {

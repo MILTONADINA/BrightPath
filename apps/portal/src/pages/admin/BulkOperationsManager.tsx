@@ -33,6 +33,7 @@ import { useAcademicYears } from "@/hooks/useAcademicData/academic-years";
 import { useTerms } from "@/hooks/useAcademicData/terms";
 import { useFeeStructures } from "@/hooks/useFees/fee-structures";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
+import { BulkPartialResultAlert } from "@/components/shared/BulkPartialResultAlert";
 
 function toggle(list: string[], id: string): string[] {
   return list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
@@ -128,11 +129,15 @@ export default function BulkOperationsManager() {
               <Button
                 disabled={enrollDisabled}
                 aria-label="Perform bulk enrollment"
-                onClick={() => bulkEnroll.mutate({ studentIds: enrollStudentIds, classSectionId: enrollClass, gradeLevelId: enrollGrade, academicYearId: enrollYear })}
+                onClick={() => bulkEnroll.mutate(
+                  { studentIds: enrollStudentIds, classSectionId: enrollClass, gradeLevelId: enrollGrade, academicYearId: enrollYear },
+                  { onSuccess: (result) => setEnrollStudentIds(result.outcomes.filter((row) => row.status === "failed").map((row) => row.requestedId)) },
+                )}
               >
                 {bulkEnroll.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <SchoolIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Bulk Enroll
               </Button>
+              <BulkPartialResultAlert outcomes={bulkEnroll.data?.outcomes} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -168,11 +173,15 @@ export default function BulkOperationsManager() {
               <Button
                 disabled={invoiceDisabled}
                 aria-label="Generate bulk invoices"
-                onClick={() => bulkInvoice.mutate({ studentIds: invoiceStudentIds, academicYearId: invoiceAcademicYearId, termId: invoiceTerm, feeStructureIds: invoiceFeeIds, dueDate: invoiceDueDate })}
+                onClick={() => bulkInvoice.mutate(
+                  { studentIds: invoiceStudentIds, academicYearId: invoiceAcademicYearId, termId: invoiceTerm, feeStructureIds: invoiceFeeIds, dueDate: invoiceDueDate },
+                  { onSuccess: (result) => setInvoiceStudentIds(result.outcomes.filter((row) => row.status === "failed").map((row) => row.requestedId)) },
+                )}
               >
                 {bulkInvoice.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <ReceiptIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Generate Invoices
               </Button>
+              <BulkPartialResultAlert outcomes={bulkInvoice.data?.outcomes} />
             </CardContent>
           </Card>
         </TabsContent>
@@ -210,11 +219,15 @@ export default function BulkOperationsManager() {
               <Button
                 disabled={promoteDisabled}
                 aria-label="Promote students in bulk"
-                onClick={() => bulkPromote.mutate({ enrollmentIds: promoteEnrollmentIds, newClassSectionId: newClass, newGradeLevelId: newGrade, newAcademicYearId: newYear })}
+                onClick={() => bulkPromote.mutate(
+                  { enrollmentIds: promoteEnrollmentIds, newClassSectionId: newClass, newGradeLevelId: newGrade, newAcademicYearId: newYear },
+                  { onSuccess: (result) => setPromoteEnrollmentIds(result.outcomes.filter((row) => row.status === "failed").map((row) => row.requestedId)) },
+                )}
               >
                 {bulkPromote.isPending ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <TrendingUpIcon sx={{ mr: 1, height: 16, width: 16 }} />}
                 Promote Students
               </Button>
+              <BulkPartialResultAlert outcomes={bulkPromote.data?.outcomes} />
             </CardContent>
           </Card>
         </TabsContent>

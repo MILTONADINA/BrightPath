@@ -22,21 +22,43 @@
  *   node scripts/check-gate-floors.mjs
  *   node scripts/check-gate-floors.mjs --selftest
  */
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, extname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const SCRIPT = 'scripts/ci-local-gates.sh';
-const GATE_SOURCE_DIR = 'scripts';
-const MIN_GATE_SOURCES = 50;
+const VERIFICATION_DOC = 'docs/audit/VERIFICATION.md';
+const WORKFLOW_DIR = '.github/workflows';
+const HOOK_DIR = '.claude/hooks';
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const GATE_SOURCE_FLOORS = Object.freeze({
+  total: 130,
+  javascript: 70,
+  python: 20,
+  shell: 10,
+  workflows: 20,
+  hooks: 10,
+});
 // `git ls-files` / `git status --porcelain` enumerate the tree through a
 // SUBPROCESS, which the original pattern could not see — gate [14a] walked
 // 8,926 tracked paths that way and had no floor at all.
 const WALKS =
-  /\bfind \S|os\.walk\(|readdirSync|glob\.glob|\bgrep -r|git ls-files|"ls-files"|git status --porcelain/;
+  /(?:^|\n)[ \t]*(?:(?:if|elif)\s+!?\s*)?(?:(?:[A-Za-z_][A-Za-z0-9_]*=)?\$\(\s*)?find\s+|os\.walk\(|\breaddir(?:Sync)?\s*\(|glob\.glob|\bgrep -r|git ls-files|"ls-files"|git status --porcelain/;
 const FLOORED =
-  /require_files|scanned only|MIN_FILES|files_scanned|MIN_BLOCKS|MIN_TARGETS|MIN_COMPILED|scanned <|audited only|len\(candidates\) <|ROOTS_OK|CORPUS_OK/;
+  /require_files|scanned only|MIN_[A-Z0-9_]+|\bFLOORS\.[A-Za-z0-9_]+|files_scanned|scanned\s*(?:===?|<=?)\s*0|audited only|len\(candidates\) <|ROOTS_OK|CORPUS_OK|underscanned|\.length\s*(?:===?|<=?)\s*0|(?:[\w$.]*(?:files|count|scanned|sites|bytes|length)[\w$.]*)\s*(?:<|<=|>|>=|===?|!==?)\s*(?:[1-9][0-9]*|[\w$.]*(?:min|floor)[\w$.]*)|\$[A-Za-z_][A-Za-z0-9_]*(?:count|files|scanned)[A-Za-z0-9_]*["']?\s+-(?:lt|le|gt|ge)\s+[1-9][0-9]*|len\s*\([^)]*\)\s*(?:==|<=?)\s*0|assert(?:\.|_)?(?:equal|ok|greater)[^(]*\([^\n]*(?:length|len\()/i;
 /** Gates that legitimately do not walk a tree are simply never flagged. */
+
+const JAVASCRIPT_WALKS =
+  /\breaddir(?:Sync)?\s*\(|\bglob(?:Sync)?\s*\(|\bexec(?:File)?Sync\s*\(\s*["'`]find\b|\bspawn(?:Sync)?\s*\(\s*["']find["']|\bwalk(?:Files?|Sources?|Tree)?\s*\(/;
+const PYTHON_WALKS = /\bos\.walk\s*\(|\.rglob\s*\(|\bglob\.glob\s*\(/;
+const SHELL_WALKS =
+  /^[ \t]*(?:(?:if|elif)\s+!?\s*)?(?:[A-Za-z_][A-Za-z0-9_]*=\$\()?find\s+(?:["'$./A-Za-z_])/m;
+const REFERENCE_PATH =
+  /(?:^|[^A-Za-z0-9_.-])((?:scripts|\.claude\/hooks)\/[A-Za-z0-9_./-]+\.(?:mjs|js|cjs|py|sh))\b/g;
+const RELATIVE_IMPORT =
+  /(?:from\s+|import\s*\(|require\s*\()\s*['"](\.{1,2}\/[^'"]+)['"]/g;
+const RESOLVABLE_EXTENSIONS = ['.mjs', '.js', '.cjs', '.py', '.sh'];
 
 export function hasAggregateMultiRootWalk(source) {
   // INV-VERIFY-002/011/013: regexing only expression-bodied callbacks let the
@@ -84,7 +106,7 @@ export function hasAggregateMultiRootWalk(source) {
         // callback proves its own floor.
         if (
           (passesRoot &&
-            /walk|collect|scan|files?|readdir|glob|find|grep|list/i.test(calleeName)) ||
+            /walk|collect|readdir|glob|find|grep|list/i.test(calleeName)) ||
           rootReceiver
         ) {
           found = true;
@@ -159,6 +181,23 @@ export function lacksAnyFloor(source) {
   return WALKS.test(source) && !FLOORED.test(source);
 }
 
+/**
+ * Classify real filesystem enumeration in a delegated gate source. This is
+ * deliberately language-aware: the old `find \S` pattern also matched prose
+ * such as TypeScript's "Cannot find name", while missing async `readdir()`.
+ */
+export function sourceWalksTree(source, sourcePath) {
+  const extension = extname(sourcePath);
+  if (/\.(?:mjs|js|cjs)$/.test(extension)) return JAVASCRIPT_WALKS.test(source);
+  if (extension === '.py') return PYTHON_WALKS.test(source);
+  if (/\.(?:sh|ya?ml|md)$/.test(extension)) return SHELL_WALKS.test(source);
+  return false;
+}
+
+export function sourceLacksAnyFloor(source, sourcePath) {
+  return sourceWalksTree(source, sourcePath) && !FLOORED.test(source);
+}
+
 /** Parse both top-level `hr; echo "[14]"` and indented sub-gate headers. */
 export function gateHeadersIn(lines) {
   const headers = [];
@@ -171,17 +210,71 @@ export function gateHeadersIn(lines) {
   return headers;
 }
 
-function walkJavaScriptSources(dir, out = []) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name === 'node_modules' || entry.name === 'dist') continue;
-      walkJavaScriptSources(path, out);
-    } else if (/\.(?:mjs|js|cjs)$/.test(entry.name)) {
-      out.push(path);
+function filesDirectlyUnder(directory, pattern) {
+  const absolute = join(REPO_ROOT, directory);
+  if (!existsSync(absolute) || !statSync(absolute).isDirectory()) return [];
+  return readdirSync(absolute, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && pattern.test(entry.name))
+    .map((entry) => join(directory, entry.name));
+}
+
+function resolveReferencedSource(fromPath, specifier) {
+  let candidate = relative(REPO_ROOT, resolve(REPO_ROOT, dirname(fromPath), specifier));
+  if (extname(candidate)) return candidate;
+  for (const extension of RESOLVABLE_EXTENSIONS) {
+    if (existsSync(join(REPO_ROOT, candidate + extension))) return candidate + extension;
+  }
+  return candidate;
+}
+
+/**
+ * Build the active verification corpus from its real entry points, then follow
+ * explicit script paths and relative imports. This excludes dormant one-off
+ * rewrite utilities while including Python/shell delegates, workflows, hooks,
+ * and the canonical human-run battery.
+ */
+export function collectGateSources() {
+  const queue = [
+    SCRIPT,
+    VERIFICATION_DOC,
+    ...filesDirectlyUnder(WORKFLOW_DIR, /\.ya?ml$/),
+    ...filesDirectlyUnder(HOOK_DIR, /\.(?:mjs|js|cjs|py|sh)$/),
+  ];
+  const sources = new Set();
+  while (queue.length > 0) {
+    const sourcePath = queue.shift().replace(/^\.\//, '');
+    const absolute = join(REPO_ROOT, sourcePath);
+    if (
+      sources.has(sourcePath) ||
+      !existsSync(absolute) ||
+      !statSync(absolute).isFile()
+    ) {
+      continue;
+    }
+    sources.add(sourcePath);
+    const source = readFileSync(absolute, 'utf8');
+
+    REFERENCE_PATH.lastIndex = 0;
+    let match;
+    while ((match = REFERENCE_PATH.exec(source)) !== null) queue.push(match[1]);
+
+    RELATIVE_IMPORT.lastIndex = 0;
+    while ((match = RELATIVE_IMPORT.exec(source)) !== null) {
+      queue.push(resolveReferencedSource(sourcePath, match[1]));
     }
   }
-  return out;
+  return [...sources].sort();
+}
+
+function gateSourceCounts(sources) {
+  return {
+    total: sources.length,
+    javascript: sources.filter((source) => /\.(?:mjs|js|cjs)$/.test(source)).length,
+    python: sources.filter((source) => source.endsWith('.py')).length,
+    shell: sources.filter((source) => source.endsWith('.sh')).length,
+    workflows: sources.filter((source) => source.startsWith(`${WORKFLOW_DIR}/`)).length,
+    hooks: sources.filter((source) => source.startsWith(`${HOOK_DIR}/`)).length,
+  };
 }
 
 const SELFTEST_CASES = [
@@ -305,6 +398,35 @@ const SELFTEST_CASES = [
       ),
   },
   {
+    name: 'async readdir is a delegated JavaScript tree walk',
+    want: true,
+    run: () => sourceLacksAnyFloor('const names = await readdir(ROOT);', 'gate.mjs'),
+  },
+  {
+    name: 'Python rglob is a delegated tree walk',
+    want: true,
+    run: () => sourceLacksAnyFloor('files = list(root.rglob("*.py"))', 'gate.py'),
+  },
+  {
+    name: 'a workflow shell find is a delegated tree walk',
+    want: true,
+    run: () => sourceLacksAnyFloor('run: |\n  find apps/portal/src -type f', 'gate.yml'),
+  },
+  {
+    name: 'a delegated walk with an explicit zero rejection is accepted',
+    want: false,
+    run: () =>
+      sourceLacksAnyFloor(
+        'const names = readdirSync(ROOT); if (names.length === 0) throw Error();',
+        'gate.mjs',
+      ),
+  },
+  {
+    name: 'compiler prose containing find is not a shell tree walk',
+    want: false,
+    run: () => sourceWalksTree('echo "Cannot find name Widget"', 'workflow.yml'),
+  },
+  {
     name: 'an indented sub-gate header is a real boundary',
     want: true,
     run: () =>
@@ -364,27 +486,55 @@ function main() {
     if (lacksAnyFloor(body)) unfloored.push(header.gate);
   });
 
-  // INV-VERIFY-002: this meta-walk has its own non-empty source floor, so a
-  // missing/renamed scripts tree cannot make the aggregate-shape sweep vacuous.
-  const gateSources = walkJavaScriptSources(GATE_SOURCE_DIR).sort();
-  if (gateSources.length < MIN_GATE_SOURCES) {
+  // INV-VERIFY-002: every verification-source family has its own floor, so one
+  // healthy language/root cannot conceal a missing sibling tree.
+  const gateSources = collectGateSources();
+  const sourceCounts = gateSourceCounts(gateSources);
+  const underscannedSources = Object.entries(GATE_SOURCE_FLOORS).filter(
+    ([kind, floor]) => sourceCounts[kind] < floor,
+  );
+  if (underscannedSources.length > 0) {
     console.error(
-      `FAIL: scanned only ${gateSources.length} JavaScript gate sources under ` +
-        `${GATE_SOURCE_DIR} (floor ${MIN_GATE_SOURCES}) — the meta-scan is vacuous.`,
+      'FAIL: active verification-source corpus is underscanned:\n' +
+        underscannedSources
+          .map(
+            ([kind, floor]) =>
+              `  ${kind}: ${sourceCounts[kind]} source(s), floor ${floor}`,
+          )
+          .join('\n'),
     );
     process.exit(1);
   }
-  const aggregateRootFloors = gateSources.filter((path) =>
-    hasAggregateMultiRootWalk(readFileSync(path, 'utf8')),
+  const sourceWithoutFloors = gateSources.filter((sourcePath) =>
+    sourceLacksAnyFloor(
+      readFileSync(join(REPO_ROOT, sourcePath), 'utf8'),
+      sourcePath,
+    ),
+  );
+  const aggregateRootFloors = gateSources.filter(
+    (sourcePath) =>
+      /\.(?:mjs|js|cjs)$/.test(sourcePath) &&
+      hasAggregateMultiRootWalk(readFileSync(join(REPO_ROOT, sourcePath), 'utf8')),
   );
 
-  if (unfloored.length > 0 || aggregateRootFloors.length > 0) {
+  if (
+    unfloored.length > 0 ||
+    sourceWithoutFloors.length > 0 ||
+    aggregateRootFloors.length > 0
+  ) {
     if (unfloored.length > 0) {
       console.error(
         'FAIL: these gates walk the source tree but never assert they scanned it,\n' +
           '      so a missing or renamed directory would report PASS:\n' +
           unfloored.map((g) => `        [${g}]`).join('\n') +
           '\n      Add a require_files floor (or an equivalent count check).',
+      );
+    }
+    if (sourceWithoutFloors.length > 0) {
+      console.error(
+        'FAIL: these active delegated sources walk a tree without proving a non-empty corpus:\n' +
+          sourceWithoutFloors.map((sourcePath) => `        ${sourcePath}`).join('\n') +
+          '\n      Add a source/block floor before the gate may certify the tree.',
       );
     }
     if (aggregateRootFloors.length > 0) {
@@ -400,8 +550,10 @@ function main() {
   }
 
   console.log(
-    `PASS: all ${headers.length} gates parsed and ${gateSources.length} JavaScript ` +
-      'gate sources scanned; every tree walk has a non-empty per-root floor',
+    `PASS: all ${headers.length} gates parsed and ${gateSources.length} active gate sources ` +
+      `scanned (${sourceCounts.javascript} JS, ${sourceCounts.python} Python, ` +
+      `${sourceCounts.shell} shell, ${sourceCounts.workflows} workflows, ` +
+      `${sourceCounts.hooks} hooks); every tree walk has a non-empty per-root floor`,
   );
 }
 

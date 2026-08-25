@@ -25,11 +25,12 @@ interface AssetLookupRow {
   location: string | null;
   assigned_to: string | null;
   status: string | null;
+  organization_id: string;
 }
 
 export interface TransferValidationMaps {
   assetById: Map<string, AssetLookupRow>;
-  staffById: Map<string, { id: string }>;
+  staffById: Map<string, { id: string; organization_id: string }>;
 }
 
 /**
@@ -40,6 +41,7 @@ export async function loadTransferValidationMaps(
   tx: Prisma.TransactionClient,
   tenantId: string,
   transfers: readonly AssetTransferRow[],
+  organizationIds: readonly string[] | null = null,
 ): Promise<TransferValidationMaps> {
   const assetIds = [...new Set(transfers.map((t) => t.asset_id))];
   const staffIds = [...new Set(transfers.map((t) => t.to_user))];
@@ -48,14 +50,20 @@ export async function loadTransferValidationMaps(
       // prisma-scan-allow-unbounded: bounded by the caller's transfers[]
       // payload (DTO-capped); one tenant-scoped fetch replaces the N per-row
       // findFirst.
-      where: { id: { in: assetIds }, tenant_id: tenantId },
+      where: {
+        id: { in: assetIds },
+        tenant_id: tenantId,
+        ...(organizationIds
+          ? { organization_id: { in: [...organizationIds] } }
+          : {}),
+      },
     }),
     tx.staff.findMany({
       // prisma-scan-allow-unbounded: bounded by the caller's transfers[]
       // payload (DTO-capped); one tenant-scoped fetch replaces the N per-row
       // findFirst.
       where: { id: { in: staffIds }, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     }),
   ]);
   return {
@@ -67,6 +75,7 @@ export async function loadTransferValidationMaps(
           location: a.location,
           assigned_to: a.assigned_to ?? null,
           status: a.status ?? null,
+          organization_id: a.organization_id,
         },
       ]),
     ),
@@ -88,8 +97,12 @@ export function requireTransferAsset(
 export function requireTransferStaff(
   maps: TransferValidationMaps,
   toUser: string,
+  organizationId: string,
 ): void {
-  if (!maps.staffById.has(toUser)) {
+  if (
+    !organizationId ||
+    maps.staffById.get(toUser)?.organization_id !== organizationId
+  ) {
     throw new NotFoundException(`Staff member ${toUser} not found`);
   }
 }

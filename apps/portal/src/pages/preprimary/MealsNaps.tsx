@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import CheckIcon from "@mui/icons-material/Check";
 import ChildCareIcon from "@mui/icons-material/ChildCare";
 import CloseIcon from "@mui/icons-material/Close";
@@ -35,9 +35,12 @@ import { ErrorState } from '@/components/shared/ErrorState';
 
 const MealsNaps: React.FC = () => {
   const { locale, isLoading: configLoading } = useTenantConfig();
-  // INV-TIME-001: feeding_logs.log_date and nap_logs.log_date are @db.Date;
-  // queries and writes must agree on the tenant's day, not the viewer's day.
-  const today = configLoading ? '' : tenantToday(locale.timezone);
+  // INV-TIME-003: resolve one @db.Date tenant day for this displayed workflow;
+  // feed/nap reads and both writes receive this exact pinned value.
+  const displayedDay = useMemo(
+    () => configLoading ? '' : tenantToday(locale.timezone),
+    [configLoading, locale.timezone],
+  );
   const [selectedChild, setSelectedChild] = useState<string>('');
   const [mealForm, setMealForm] = useState<MealFormData>({
     meal_type: '',
@@ -54,12 +57,12 @@ const MealsNaps: React.FC = () => {
 
   // Use hooks instead of inline queries
   const { data: children, error: childrenError, refetch: refetchChildren } = useEcdChildren();
-  const { data: feedingLogs, error: feedingError, refetch: refetchFeeding } = useFeedingLogs(selectedChild || undefined, today);
-  const { data: napLogs, error: napError, refetch: refetchNaps } = useNapLogs(selectedChild || undefined, today);
-  const logMealMutation = useLogMeal(selectedChild, () => 
+  const { data: feedingLogs, error: feedingError, refetch: refetchFeeding } = useFeedingLogs(selectedChild || undefined, displayedDay);
+  const { data: napLogs, error: napError, refetch: refetchNaps } = useNapLogs(selectedChild || undefined, displayedDay);
+  const logMealMutation = useLogMeal(selectedChild, displayedDay, () =>
     setMealForm({ meal_type: '', ate_amount: '', food_items: '', notes: '' })
   );
-  const logNapMutation = useLogNap(selectedChild, () =>
+  const logNapMutation = useLogNap(selectedChild, displayedDay, () =>
     setNapForm({ nap_start: '', nap_end: '', quality: '', notes: '' })
   );
 
@@ -96,7 +99,7 @@ const MealsNaps: React.FC = () => {
             Meals &amp; Naps
           </Box>
           <Box component="p" sx={{ color: 'text.secondary' }}>
-            Track feeding and rest times • {formatDbDate(today, 'EEEE, MMMM d, yyyy', '')}
+            Track feeding and rest times • {formatDbDate(displayedDay, 'EEEE, MMMM d, yyyy', '')}
           </Box>
         </div>
 

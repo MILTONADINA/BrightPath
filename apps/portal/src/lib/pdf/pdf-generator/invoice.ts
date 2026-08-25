@@ -3,6 +3,8 @@ import autoTable from 'jspdf-autotable';
 import { backendApi } from '@/lib/api/backendApi';
 import { addHeader, addFooter } from './layout';
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney } from '@/lib/exact-money';
+import { formatCurrency } from '@/lib/utils';
 
 /**
  * Generate invoice PDF
@@ -14,13 +16,13 @@ export async function generateInvoice(invoiceId: string): Promise<Blob> {
       issue_date: string;
       due_date: string;
       currency: string;
-      total_amount: number;
-      discount_amount: number;
-      final_amount: number;
+      total_amount: string;
+      discount_amount: string;
+      final_amount: string;
     };
     student: { full_name: string; admission_number: string };
     organization: { name: string };
-    items: Array<{ description: string; quantity?: number; unit_price: number; total_amount: number }>;
+    items: Array<{ description: string; quantity?: number; unit_price: string; total_amount: string }>;
   }>(`/reports/invoice-data/${invoiceId}`);
 
   if (!invoiceData) throw new Error('Invoice not found');
@@ -47,8 +49,8 @@ export async function generateInvoice(invoiceId: string): Promise<Blob> {
   const items = invoiceData.items.map(item => [
     item.description,
     item.quantity?.toString() || '1',
-    `${invoiceData.invoice.currency} ${item.unit_price.toFixed(2)}`,
-    `${invoiceData.invoice.currency} ${item.total_amount.toFixed(2)}`
+    formatCurrency(item.unit_price, invoiceData.invoice.currency),
+    formatCurrency(item.total_amount, invoiceData.invoice.currency),
   ]);
 
   autoTable(doc, {
@@ -64,16 +66,16 @@ export async function generateInvoice(invoiceId: string): Promise<Blob> {
   // Totals
   doc.setFontSize(11);
   doc.text(`Subtotal:`, 140, finalY + 15);
-  doc.text(`${invoiceData.invoice.currency} ${invoiceData.invoice.total_amount.toFixed(2)}`, 170, finalY + 15);
+  doc.text(formatCurrency(invoiceData.invoice.total_amount, invoiceData.invoice.currency), 170, finalY + 15);
 
-  if (invoiceData.invoice.discount_amount > 0) {
+  if (compareExactMoney(invoiceData.invoice.discount_amount, '0.00') === 1) {
     doc.text(`Discount:`, 140, finalY + 25);
-    doc.text(`${invoiceData.invoice.currency} ${invoiceData.invoice.discount_amount.toFixed(2)}`, 170, finalY + 25);
+    doc.text(formatCurrency(invoiceData.invoice.discount_amount, invoiceData.invoice.currency), 170, finalY + 25);
   }
 
   doc.setFont(undefined as unknown as string, 'bold');
   doc.text(`Total:`, 140, finalY + 35);
-  doc.text(`${invoiceData.invoice.currency} ${invoiceData.invoice.final_amount.toFixed(2)}`, 170, finalY + 35);
+  doc.text(formatCurrency(invoiceData.invoice.final_amount, invoiceData.invoice.currency), 170, finalY + 35);
 
   // Payment instructions
   doc.setFont(undefined as unknown as string, 'normal');

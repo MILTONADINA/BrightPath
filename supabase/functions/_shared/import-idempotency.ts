@@ -67,6 +67,7 @@ export interface InsertResult {
 
 /** The stored columns read back on a key conflict. */
 export interface StoredKey {
+  path: string | null;
   response: unknown;
   status_code: number | null;
   created_at: string | null;
@@ -93,6 +94,7 @@ export type DeleteInFlightKeyFn = (
 export type ReserveOutcome =
   | { status: "reserved" }
   | { status: "cached"; response: unknown; statusCode: number }
+  | { status: "conflict" }
   | { status: "in_flight" }
   | { status: "in_doubt" };
 
@@ -120,27 +122,31 @@ export async function releaseIdempotency(
   return deleted.data !== null;
 }
 
-/**
- * Stable, order-independent digest of the column mapping.
- *
- * Object key order is insertion order in JS, so `JSON.stringify(mapping)`
- * alone would produce different strings for the same mapping depending on how
- * the UI happened to build it — turning a replay into a re-run at random.
- * Sorting the entries first makes the digest depend on the mapping's meaning
- * rather than on its construction order.
- */
-function mappingFingerprint(
-  mapping: Record<string, unknown> | undefined,
-): string {
-  if (!mapping) return "-";
-  return Object.entries(mapping)
-    .map(([k, v]) => `${k}=${String(v ?? "")}`)
-    .sort()
-    .join(",");
+function canonicalJsonValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalJsonValue);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([key, item]) => [key, canonicalJsonValue(item)]),
+    );
+  }
+  return value === undefined ? null : value;
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value),
+  );
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 /**
- * Namespaced key so distinct tenants / clients never collide on the shared PK.
+ * Namespaced operation identity so distinct tenants / destinations never
+ * collide on the shared PK.
  *
  * `entityType` and the column mapping are part of the key, not just the file
  * digest. The portal passed the raw FILE hash as the whole key, so two
@@ -157,15 +163,48 @@ function mappingFingerprint(
  * Deriving the key here rather than trusting the client's means no caller can
  * reintroduce the collision.
  */
-export function buildIdempotencyKey(
+export async function buildIdempotencyKey(
   tenantId: string,
   rawKey: string,
   entityType?: string,
   mapping?: Record<string, unknown>,
+  organizationId?: string | null,
+): Promise<string> {
+  // Hash a canonical structured object rather than joining unescaped values.
+  // Separator-based encodings were non-injective (mapping keys/values may
+  // themselves contain ',' or '='). Payload is deliberately NOT in the PK:
+  // the same operation key + destination must collide so reserveIdempotency
+  // can compare its stored effect fingerprint and reject changed rows/options.
+  const identity = JSON.stringify(canonicalJsonValue({
+    rawKey,
+    entityType: entityType ?? null,
+    mapping: mapping ?? null,
+    organizationId: organizationId ?? null,
+  }));
+  return `bulk-import:${tenantId}:${await sha256Hex(identity)}`;
+}
+
+/** Digest of every requested effect stored alongside the stable operation key. */
+export async function buildIdempotencyFingerprint(
+  entityType: string,
+  mapping: Record<string, unknown> | undefined,
+  organizationId: string | null,
+  payload: unknown,
+): Promise<string> {
+  return await sha256Hex(JSON.stringify(canonicalJsonValue({
+    entityType,
+    mapping: mapping ?? null,
+    organizationId,
+    payload,
+  })));
+}
+
+/** Existing `path` column carries the server-owned effect digest. */
+export function idempotencyEffectPath(
+  requestPath: string,
+  fingerprint: string,
 ): string {
-  return `bulk-import:${tenantId}:${entityType ?? "-"}:${
-    mappingFingerprint(mapping)
-  }:${rawKey}`;
+  return `${requestPath}#effect=${fingerprint}`;
 }
 
 /**
@@ -204,6 +243,10 @@ export async function reserveIdempotency(
   }
 
   const stored = existing.data;
+  // The PK is the operation identity; the path suffix is the complete effect
+  // fingerprint. A caller reusing one operation key for changed rows/options
+  // must receive a conflict, never a stale replay or a second execution.
+  if (stored && stored.path !== row.path) return { status: "conflict" };
   if (stored && stored.response !== null && stored.response !== undefined) {
     return {
       status: "cached",

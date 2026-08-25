@@ -6,6 +6,7 @@ import {
   IsBoolean,
   IsUUID,
   IsDateString,
+  IsIn,
   MaxLength,
 } from 'class-validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
@@ -46,6 +47,13 @@ export class CreateFeeProfileDto {
 
 /** Generate a subscription invoice for a tenant (platform admin). */
 export class CreateTenantInvoiceDto {
+  @ApiProperty({
+    format: 'uuid',
+    description: 'One client-minted UUID per logical invoice creation intent',
+  })
+  @IsUUID('4')
+  clientRequestId!: string;
+
   @ApiProperty({ example: '100.00', maximum: MONEY_MAX, type: String })
   @IsExactMoney({ min: '0', max: '10000000' })
   amount!: string;
@@ -62,6 +70,16 @@ export class CreateTenantInvoiceDto {
   due_date!: string;
 }
 
+export const SUBSCRIPTION_PAYMENT_METHODS = [
+  'cash',
+  'bank',
+  'bank_transfer',
+  'cheque',
+  'card',
+  'mpesa',
+  'manual_adjustment',
+] as const;
+
 /**
  * Record a payment against a subscription invoice (tenant derived from the JWT,
  * invoice asserted in that tenant). Whitelist mirrors the portal body
@@ -72,15 +90,18 @@ export class RecordSubscriptionPaymentDto {
   @IsExactMoney({ min: '0.01', max: '10000000' })
   amount!: string;
 
-  @ApiProperty({ example: 'mpesa' })
+  @ApiProperty({ example: 'mpesa', enum: SUBSCRIPTION_PAYMENT_METHODS })
   @IsNotEmpty()
   @IsString()
+  @IsIn(SUBSCRIPTION_PAYMENT_METHODS)
   @MaxLength(50)
   method!: string;
 
-  @ApiPropertyOptional({ description: 'External transaction / reference id' })
-  @IsOptional()
+  @ApiProperty({
+    description: 'Stable external transaction or client operation id',
+  })
+  @IsNotEmpty()
   @IsString()
   @MaxLength(200)
-  transactionId?: string;
+  transactionId!: string;
 }

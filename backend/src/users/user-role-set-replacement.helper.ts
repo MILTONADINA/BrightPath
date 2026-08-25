@@ -3,15 +3,13 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { normalizeRole } from '../auth/app-roles';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
-import {
-  resolveActorRoleRows,
-  scopeFromRoleRows,
-} from '../common/organization-scope.helper';
+import { scopeFromRoleRows } from '../common/organization-scope.helper';
 import {
   assertActorCanMutateRoleInOrganization,
   resolveGrantOrganizationId,
-  roleRowWriteScopeWhere,
 } from '../auth/role-grant-scope.helper';
+import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
+import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
 
 export interface UserAccountProfilePatch {
   full_name?: string;
@@ -25,10 +23,9 @@ interface ReplacementInput {
   userId: string;
   actorUserId: string;
   desired: string[];
+  organizationId?: string;
   profile?: UserAccountProfilePatch;
 }
-
-const MAX_SERIALIZABLE_ATTEMPTS = 3;
 
 function canonicalStoredRole(role: string): string {
   const normalized = normalizeRole(role);
@@ -37,23 +34,12 @@ function canonicalStoredRole(role: string): string {
   return normalized;
 }
 
-function isRetryableSerializationError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const candidate = error as { code?: string; meta?: { code?: string } };
-  return candidate.code === 'P2034' || candidate.meta?.code === '40001';
-}
-
 async function replaceInsideTransaction(
   tx: Prisma.TransactionClient,
   input: Omit<ReplacementInput, 'prisma'>,
 ) {
-  const { tenantId, userId, actorUserId, desired, profile } = input;
-  await tx.$executeRaw(Prisma.sql`
-    SELECT pg_advisory_xact_lock(
-      hashtext('brightpath-user-role-set'),
-      hashtext(${`${tenantId}:${userId}`})
-    )
-  `);
+  const { tenantId, userId, actorUserId, desired, organizationId, profile } =
+    input;
 
   const target = await tx.profiles.findFirst({
     where: { id: userId, tenant_id: tenantId },
@@ -66,10 +52,15 @@ async function replaceInsideTransaction(
   // school-A admin must not delete school B's rows, and must not mint the
   // tenant-wide (organization_id NULL) grant, which would widen their own
   // authority from one school to every school in the tenant.
-  const actorRows = await resolveActorRoleRows(tx, tenantId, actorUserId);
+  const actorRows = await resolveUserRoleAdminRows(tx, tenantId, actorUserId);
   const actorScope = scopeFromRoleRows(actorRows);
-  const writeOrganizationId = resolveGrantOrganizationId(actorScope);
-  const writeScope = roleRowWriteScopeWhere(actorScope);
+  const writeOrganizationId = resolveGrantOrganizationId(
+    actorScope,
+    organizationId,
+  );
+  // A complete desired list is complete for ONE explicit grant namespace.
+  // Never diff it against rows from a sibling school the UI did not display.
+  const writeScope = { organization_id: writeOrganizationId };
 
   const currentRows = await tx.user_roles.findMany({
     // prisma-scan-allow-unbounded: one user's roles in one tenant. A `take`
@@ -166,20 +157,10 @@ async function replaceInsideTransaction(
 }
 
 export async function replaceUserRoleSet(input: ReplacementInput) {
-  for (let attempt = 1; attempt <= MAX_SERIALIZABLE_ATTEMPTS; attempt += 1) {
-    try {
-      return await input.prisma.$transaction(
-        (tx) => replaceInsideTransaction(tx, input),
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      );
-    } catch (error) {
-      if (
-        attempt === MAX_SERIALIZABLE_ATTEMPTS ||
-        !isRetryableSerializationError(error)
-      ) {
-        throw error;
-      }
-    }
-  }
-  throw new Error('Unreachable role replacement retry state');
+  return withUserRoleMembershipTransaction(
+    input.prisma,
+    input.tenantId,
+    input.userId,
+    (tx) => replaceInsideTransaction(tx, input),
+  );
 }

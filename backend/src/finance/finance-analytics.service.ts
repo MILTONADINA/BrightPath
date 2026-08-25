@@ -1,29 +1,22 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { pct, computeCollectionRate, exactSum } from './finance-analytics.util';
 import {
-  n,
-  round2,
-  pct,
-  computeCollectionRate,
-  MonthRow,
-  AvgRow,
-} from './finance-analytics.util';
-import {
-  netCompletedPaymentsByMethod,
-  sumNetCompletedPayments,
+  netCompletedPaymentsByMethodExact,
+  sumNetCompletedPaymentsExact,
 } from './net-payment-analytics.helper';
-import { NET_PAYMENT_AMOUNT_SQL } from './net-payment-amount-sql.helper';
-import {
-  analyticsScope,
-  sameCurrencySql,
-} from './finance-analytics-scope.helper';
+import { analyticsScope } from './finance-analytics-scope.helper';
 import {
   computePaymentAnalytics,
   EMPTY_PAYMENT_ANALYTICS,
 } from './payment-analytics.helper';
 import { PaymentAnalyticsQueryDto } from './dto/payment-analytics-query.dto';
 import { tenantLocalMonthBounds } from '../common/tenant-timezone.util';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  averageInvoiceQuery,
+  monthlyRevenueQuery,
+} from './finance-analytics-queries.helper';
 
 /**
  * Finance dashboard analytics — aggregates over invoices/payments in the exact
@@ -42,34 +35,14 @@ export class FinanceAnalyticsService {
   }
 
   /** Net collections by settlement month (last 12) — MonthlyRevenueTrend[]. */
-  async monthlyRevenue(userId: string) {
+  async monthlyRevenue(userId: string, actorScope?: ActorOrganizationScope) {
     const s = await this.scope(userId);
     if (!s) return [];
-    const rows = await this.prisma.$queryRaw<MonthRow[]>(Prisma.sql`
-      SELECT to_char(date_trunc('month', p.payment_date), 'YYYY-MM') AS month,
-             COALESCE(SUM(${NET_PAYMENT_AMOUNT_SQL}), 0) AS revenue,
-             COUNT(DISTINCT p.invoice_id)::int AS invoice_count,
-             COUNT(*)::int AS paid_count
-      FROM payments p
-      WHERE p.tenant_id = ${s.tenantId}::uuid
-        AND p.status = 'completed'
-        AND p.deleted_at IS NULL
-        ${sameCurrencySql('p', s.currency)}
-      GROUP BY 1 ORDER BY 1 DESC LIMIT 12
-    `);
-    return rows
-      .map((r) => ({
-        month: r.month,
-        currency: s.currency,
-        revenue: n(r.revenue),
-        invoice_count: r.invoice_count,
-        paid_count: r.paid_count,
-      }))
-      .reverse();
+    return monthlyRevenueQuery(this.prisma, s, actorScope);
   }
 
   /** Monthly recurring revenue — current vs previous month collected. */
-  async mrr(userId: string) {
+  async mrr(userId: string, actorScope?: ActorOrganizationScope) {
     const s = await this.scope(userId);
     if (!s)
       return {
@@ -97,30 +70,32 @@ export class FinanceAnalyticsService {
     // both sides, and the window is now half-open on BOTH calls.
     const { monthStart, nextMonthStart, prevMonthStart } =
       await tenantLocalMonthBounds(this.prisma, s.tenantId);
-    const [current_mrr, previous_mrr] = await Promise.all([
-      sumNetCompletedPayments(this.prisma, {
+    const [currentMrr, previousMrr] = await Promise.all([
+      sumNetCompletedPaymentsExact(this.prisma, {
         tenantId: s.tenantId,
         currency: s.currency,
+        actorScope,
         paymentDateGte: monthStart,
         paymentDateLt: nextMonthStart,
       }),
-      sumNetCompletedPayments(this.prisma, {
+      sumNetCompletedPaymentsExact(this.prisma, {
         tenantId: s.tenantId,
         currency: s.currency,
+        actorScope,
         paymentDateGte: prevMonthStart,
         paymentDateLt: monthStart,
       }),
     ]);
     return {
       currency: s.currency,
-      current_mrr,
-      previous_mrr,
-      growth_percentage: pct(current_mrr - previous_mrr, previous_mrr),
+      current_mrr: currentMrr.toNumber(),
+      previous_mrr: previousMrr.toNumber(),
+      growth_percentage: pct(currentMrr.minus(previousMrr), previousMrr),
     };
   }
 
   /** Average + median invoice amount. */
-  async avgInvoice(userId: string) {
+  async avgInvoice(userId: string, actorScope?: ActorOrganizationScope) {
     const s = await this.scope(userId);
     if (!s)
       return {
@@ -129,25 +104,11 @@ export class FinanceAnalyticsService {
         median_amount: 0,
         total_invoices: 0,
       };
-    const rows = await this.prisma.$queryRaw<AvgRow[]>(Prisma.sql`
-      SELECT COALESCE(AVG(total_amount), 0) AS average_amount,
-             COALESCE(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY total_amount), 0) AS median_amount,
-             COUNT(*)::int AS total_invoices
-      FROM invoices i
-      WHERE i.tenant_id = ${s.tenantId}::uuid AND i.deleted_at IS NULL
-        ${sameCurrencySql('i', s.currency)}
-    `);
-    const r = rows[0];
-    return {
-      currency: s.currency,
-      average_amount: round2(n(r?.average_amount)),
-      median_amount: round2(n(r?.median_amount)),
-      total_invoices: r?.total_invoices ?? 0,
-    };
+    return averageInvoiceQuery(this.prisma, s, actorScope);
   }
 
   /** Collection rate — collected / invoiced over real invoices only. */
-  async collectionRate(userId: string) {
+  async collectionRate(userId: string, actorScope?: ActorOrganizationScope) {
     const s = await this.scope(userId);
     if (!s)
       return {
@@ -158,33 +119,43 @@ export class FinanceAnalyticsService {
       };
     return {
       currency: s.currency,
-      ...(await computeCollectionRate(this.prisma, s.tenantId, s.currency)),
+      ...(await computeCollectionRate(
+        this.prisma,
+        s.tenantId,
+        s.currency,
+        actorScope,
+      )),
     };
   }
 
   /** Payment distribution by method — PaymentMethodDistribution[]. */
-  async paymentMethods(userId: string) {
+  async paymentMethods(userId: string, actorScope?: ActorOrganizationScope) {
     const s = await this.scope(userId);
     if (!s) return [];
     // Method rollup: only settled rows (mirrors mrr) so pending/failed don't inflate.
-    const groups = await netCompletedPaymentsByMethod(this.prisma, {
+    const groups = await netCompletedPaymentsByMethodExact(this.prisma, {
       tenantId: s.tenantId,
       currency: s.currency,
+      actorScope,
     });
-    const total = groups.reduce((sum, group) => sum + group.amount, 0);
+    const total = exactSum(groups.map((group) => group.amount));
     return groups.map((g) => ({
       method: g.method,
       currency: s.currency,
       count: g.count,
-      total_amount: g.amount,
+      total_amount: g.amount.toNumber(),
       percentage: pct(g.amount, total),
     }));
   }
 
   /** Payment analytics summary — PaymentAnalytics, optionally windowed. */
-  async paymentAnalytics(userId: string, range?: PaymentAnalyticsQueryDto) {
+  async paymentAnalytics(
+    userId: string,
+    range?: PaymentAnalyticsQueryDto,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const s = await this.scope(userId);
     if (!s) return EMPTY_PAYMENT_ANALYTICS;
-    return computePaymentAnalytics(this.prisma, s, range);
+    return computePaymentAnalytics(this.prisma, s, range, actorScope);
   }
 }

@@ -98,51 +98,19 @@ Deno.test("parent provisioning denies a child outside the caller role's organiza
   );
 });
 
-Deno.test("parent provisioning resolves the tenant child before creating auth and links before delivery", async () => {
+Deno.test("parent provisioning delegates identity reuse and link arbitration to NestJS", async () => {
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
   );
   const parentAt = source.indexOf("async function importParent(");
   const parent = source.slice(parentAt);
-  const studentLookupAt = parent.indexOf('.from("students")');
-  const authAt = parent.indexOf(".createUser({");
-  const publicUserAt = parent.indexOf('.from("users").insert({');
-  const guardianAt = parent.indexOf('.from("guardians")');
-  const linkAt = parent.indexOf('.from("student_guardians")');
-  const deliveryAt = parent.indexOf("await deliverAccountSetupOrRollback(");
-  assert(studentLookupAt >= 0 && studentLookupAt < authAt);
-  assert(authAt < publicUserAt);
-  assert(publicUserAt < guardianAt);
-  assert(guardianAt < linkAt);
-  assert(linkAt < deliveryAt);
-  assert(parent.includes("guardian: true"));
-  assert(parent.includes("publicUser: true"));
-  assert(
-    parent.includes('.select("id, organization_id")'),
-    "the child lookup must retrieve its organization scope",
-  );
-  const organizationGateAt = parent.indexOf(
-    "canProvisionRoleInOrganization(",
-  );
-  assert(
-    organizationGateAt > studentLookupAt && organizationGateAt < authAt,
-    "child organization authorization must happen before Auth user creation",
-  );
-
-  const profileInsertAt = parent.indexOf('.from("profiles").insert({');
-  const roleInsertAt = parent.indexOf('.from("user_roles").insert({');
-  assert(
-    parent.slice(profileInsertAt, profileInsertAt + 350).includes(
-      "organization_id: student.organization_id",
-    ),
-    "the parent profile must carry the child's authorized organization",
-  );
-  assert(
-    parent.slice(roleInsertAt, roleInsertAt + 300).includes(
-      "organization_id: student.organization_id",
-    ),
-    "the parent role must not become tenant-wide",
-  );
+  assert(parent.includes('"guardians/import-link"'));
+  assert(parent.includes("invokeCanonicalProvisioning("));
+  assert(parent.includes("admission_number: linkInput.admissionNumber"));
+  assert(parent.includes("first_name: linkInput.firstName"));
+  assert(parent.includes("relationship: linkInput.relationship"));
+  assert(!parent.includes("auth.admin.createUser"));
+  assert(!parent.includes('.from("student_guardians")'));
 });
 
 Deno.test("bulk import checks caller SELECT errors and disabled profile status", async () => {
@@ -150,13 +118,9 @@ Deno.test("bulk import checks caller SELECT errors and disabled profile status",
     new URL("./index.ts", import.meta.url),
   );
   assert(
-    source.includes('.select("tenant_id, status")') &&
-      source.includes("if (profileError)"),
-    "a profile SELECT outage must be checked separately from missing data",
-  );
-  assert(
-    source.includes("isDisabledProfileStatus(profile?.status)"),
-    "suspended/archived import callers must be rejected",
+    source.includes('from "../_shared/provisioning-entitlement.ts"') &&
+      source.includes("resolveProvisioningPrincipal(req)"),
+    "the provisioning principal must distinguish auth/lifecycle outages and subscription refusal",
   );
   assert(
     source.includes('.select("role, organization_id")') &&
@@ -167,7 +131,7 @@ Deno.test("bulk import checks caller SELECT errors and disabled profile status",
 
 Deno.test("validation requires linkable parent rows before execute", async () => {
   const source = await Deno.readTextFile(
-    new URL("../bulk-import-validate/index.ts", import.meta.url),
+    new URL("../_shared/import-row-validation.ts", import.meta.url),
   );
   assert(
     /parents:\s*\[[^\]]*"full_name"[^\]]*"email"[^\]]*"phone"[^\]]*"student_admission_number"/

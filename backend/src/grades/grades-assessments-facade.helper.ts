@@ -3,6 +3,7 @@ import { GradesAssessmentsWorkflowService } from './grades-assessments-workflow.
 import { GradesCreateAssessmentDto } from './dto/create-assessment.dto';
 import { GradesUpdateAssessmentDto } from './dto/update-assessment.dto';
 import { type AssessmentCaller } from '../assessments/assessment-ownership';
+import { type AssessmentReadCaller } from '../assessments/assessment-read.helper';
 
 /**
  * Assessment half of the GradesService facade.
@@ -34,11 +35,16 @@ export class GradesAssessmentsFacade {
   findAllAssessments(
     tenantId: string,
     filters?: { termId?: string; classId?: string; subjectId?: string },
+    caller?: AssessmentReadCaller,
   ) {
-    return this.assessments.findAllAssessments(tenantId, filters);
+    return this.assessments.findAllAssessments(tenantId, filters, caller);
   }
-  findAssessmentById(id: string, tenantId: string) {
-    return this.assessments.findAssessmentById(id, tenantId);
+  findAssessmentById(
+    id: string,
+    tenantId: string,
+    caller?: AssessmentReadCaller,
+  ) {
+    return this.assessments.findAssessmentById(id, tenantId, caller);
   }
   updateAssessment(
     id: string,
@@ -48,11 +54,19 @@ export class GradesAssessmentsFacade {
   ) {
     return this.assessments.updateAssessment(id, tenantId, data, caller);
   }
-  deleteAssessment(id: string, tenantId: string) {
-    return this.assessments.deleteAssessment(id, tenantId);
+  deleteAssessment(
+    id: string,
+    tenantId: string,
+    caller?: AssessmentReadCaller,
+  ) {
+    return this.assessments.deleteAssessment(id, tenantId, caller);
   }
-  getAssessmentStatistics(id: string, tenantId: string) {
-    return this.assessments.getAssessmentStatistics(id, tenantId);
+  getAssessmentStatistics(
+    id: string,
+    tenantId: string,
+    caller?: AssessmentReadCaller,
+  ) {
+    return this.assessments.getAssessmentStatistics(id, tenantId, caller);
   }
   updateAssessmentStatus(
     id: string,
@@ -63,11 +77,19 @@ export class GradesAssessmentsFacade {
     const w = this.assessmentsWorkflow;
     return w.updateAssessmentStatus(id, tenantId, status, caller);
   }
-  getAssessmentGrades(id: string, tenantId: string) {
-    return this.assessments.getAssessmentGrades(id, tenantId);
+  getAssessmentGrades(
+    id: string,
+    tenantId: string,
+    caller?: AssessmentReadCaller,
+  ) {
+    return this.assessments.getAssessmentGrades(id, tenantId, caller);
   }
-  getAssessmentScores(id: string, tenantId: string) {
-    return this.assessments.getAssessmentScores(id, tenantId);
+  getAssessmentScores(
+    id: string,
+    tenantId: string,
+    caller?: AssessmentReadCaller,
+  ) {
+    return this.assessments.getAssessmentScores(id, tenantId, caller);
   }
   // prettier-ignore
   verifyAssessmentAsHOD(id: string, approved: boolean, notes: string, userId: string, tenantId: string, roles?: string[]) {
@@ -80,6 +102,7 @@ export class GradesAssessmentsFacade {
     notes: string,
     userId: string,
     tenantId: string,
+    roles?: string[],
   ) {
     const w = this.assessmentsWorkflow;
     return w.verifyAssessmentAsExamOfficer(
@@ -88,10 +111,16 @@ export class GradesAssessmentsFacade {
       notes,
       userId,
       tenantId,
+      roles,
     );
   }
-  releaseGrades(id: string, tenantId: string, userId: string) {
-    return this.assessmentsWorkflow.releaseGrades(id, tenantId, userId);
+  releaseGrades(
+    id: string,
+    tenantId: string,
+    userId: string,
+    roles?: string[],
+  ) {
+    return this.assessmentsWorkflow.releaseGrades(id, tenantId, userId, roles);
   }
   // prettier-ignore
   rejectAssessment(id: string, reason: string, tenantId: string, userId?: string, roles?: string[]) {

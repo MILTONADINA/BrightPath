@@ -1,5 +1,4 @@
-import { ConflictException, ForbiddenException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertActorCanMutateRole } from '../auth/role-mutation-policy';
 import { assertOwnerRemainsAfterUserRemoval } from '../auth/tenant-owner-continuity.guard';
@@ -9,8 +8,8 @@ import {
   rolesEffectiveInOrganization,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
-
-const SERIALIZABLE_ATTEMPTS = 3;
+import { resolveUserRoleAdminRows } from './user-role-admin-authority.helper';
+import { withUserRoleMembershipTransaction } from './user-role-membership-transaction.helper';
 
 /**
  * Fail closed if the actor cannot revoke the tenant roles held by the target.
@@ -38,14 +37,9 @@ export async function assertActorCanDeprovision(
   targetUserId: string,
 ): Promise<ActorOrganizationScope> {
   const [actorRoleRows, targetRoles] = await Promise.all([
-    prisma.user_roles.findMany({
-      // prisma-scan-allow-unbounded: distinct (role, school) pairs for one actor
-      // in one tenant form a bounded set; a page could omit the row that
-      // carries the authority.
-      where: { user_id: actorUserId, tenant_id: tenantId },
-      select: { role: true, organization_id: true },
-      distinct: ['role', 'organization_id'],
-    }),
+    // Resolve only rows that actually authorize user administration. An
+    // ADMIN@school-A row must not borrow TEACHER@school-B's organization id.
+    resolveUserRoleAdminRows(prisma, tenantId, actorUserId),
     prisma.user_roles.findMany({
       // prisma-scan-allow-unbounded: this distinct authorization catalogue must
       // include every role before the uncapped tenant-role deletion below.
@@ -113,95 +107,76 @@ export async function deprovisionProfile(
   id: string,
   actorUserId: string,
 ) {
-  let attempts = 0;
-  for (;;) {
-    try {
-      return await prisma.$transaction(
-        async (tx) => {
-          const now = new Date();
-          const scope = await assertActorCanDeprovision(
-            tx,
-            tenantId,
-            actorUserId,
-            id,
-          );
-          await assertOwnerRemainsAfterUserRemoval(tx, tenantId, id);
-          // tenant-scoped: a user may legitimately hold roles in another tenant.
-          // INV-TENANCY-002: and school-scoped on top of that when the actor's
-          // authority is itself school-scoped — a school-A admin must not strip
-          // a grant that belongs to school B or to the tenant as a whole.
-          await tx.user_roles.deleteMany({
-            where: {
-              user_id: id,
-              tenant_id: tenantId,
-              ...(scope.tenantWide
-                ? {}
-                : { organization_id: { in: scope.organizationIds } }),
-            },
-          });
+  return withUserRoleMembershipTransaction(prisma, tenantId, id, async (tx) => {
+    const now = new Date();
+    const scope = await assertActorCanDeprovision(
+      tx,
+      tenantId,
+      actorUserId,
+      id,
+    );
+    await assertOwnerRemainsAfterUserRemoval(tx, tenantId, id);
+    // tenant-scoped: a user may legitimately hold roles in another tenant.
+    // INV-TENANCY-002: and school-scoped on top of that when the actor's
+    // authority is itself school-scoped — a school-A admin must not strip
+    // a grant that belongs to school B or to the tenant as a whole.
+    await tx.user_roles.deleteMany({
+      where: {
+        user_id: id,
+        tenant_id: tenantId,
+        ...(scope.tenantWide
+          ? {}
+          : { organization_id: { in: scope.organizationIds } }),
+      },
+    });
 
-          // Global identity state may change only after the tenant role removal has
-          // proven that no legitimate grant remains anywhere else.
-          const [remainingRoleCount, survivingMembership] = await Promise.all([
-            tx.user_roles.count({ where: { user_id: id } }),
-            tx.user_roles.findFirst({
-              where: { user_id: id, tenant_id: { not: null } },
-              select: { tenant_id: true, organization_id: true },
-              // A shared identity has one active profile context. Pick a stable
-              // surviving membership so every request resolves the same tenant.
-              orderBy: { id: 'asc' },
-            }),
-          ]);
-          const globallyDisabled = remainingRoleCount === 0;
-          const profile = globallyDisabled
-            ? await tx.profiles.update({
-                where: { id },
-                data: {
-                  status: 'archived',
-                  archived_at: now,
-                  updated_at: now,
-                },
-              })
-            : await tx.profiles.update({
-                where: { id },
-                data: {
-                  // SupabaseStrategy resolves every protected request through
-                  // profiles.tenant_id. Leaving the departed tenant here strands
-                  // a valid cross-tenant membership. A global-only survivor
-                  // intentionally receives a null tenant context.
-                  tenant_id: survivingMembership?.tenant_id ?? null,
-                  organization_id: survivingMembership?.organization_id ?? null,
-                  school_id: survivingMembership?.organization_id ?? null,
-                  updated_at: now,
-                },
-              });
+    // Global identity state may change only after the tenant role removal has
+    // proven that no legitimate grant remains anywhere else.
+    const [remainingRoleCount, survivingMembership] = await Promise.all([
+      tx.user_roles.count({ where: { user_id: id } }),
+      tx.user_roles.findFirst({
+        where: { user_id: id, tenant_id: { not: null } },
+        select: { tenant_id: true, organization_id: true },
+        // A shared identity has one active profile context. Pick a stable
+        // surviving membership so every request resolves the same tenant.
+        orderBy: { id: 'asc' },
+      }),
+    ]);
+    const globallyDisabled = remainingRoleCount === 0;
+    const profile = globallyDisabled
+      ? await tx.profiles.update({
+          where: { id },
+          data: {
+            status: 'archived',
+            archived_at: now,
+            updated_at: now,
+          },
+        })
+      : await tx.profiles.update({
+          where: { id },
+          data: {
+            // SupabaseStrategy resolves every protected request through
+            // profiles.tenant_id. Leaving the departed tenant here strands
+            // a valid cross-tenant membership. A global-only survivor
+            // intentionally receives a null tenant context.
+            tenant_id: survivingMembership?.tenant_id ?? null,
+            organization_id: survivingMembership?.organization_id ?? null,
+            school_id: survivingMembership?.organization_id ?? null,
+            updated_at: now,
+          },
+        });
 
-          // Sessions have tenant scope but no school scope. When another grant
-          // in this tenant survives, a school-scoped actor cannot safely end
-          // the shared tenant session; dynamic role checks already make the
-          // removed school grant unusable.
-          if (globallyDisabled || scope.tenantWide) {
-            await revokeAllUserSessions(tx, id, {
-              ...(globallyDisabled ? {} : { tenantId }),
-              now,
-              transactionClient: true,
-            });
-          }
-          return profile;
-        },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
-      );
-    } catch (error) {
-      attempts += 1;
-      const retryable =
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2034';
-      if (!retryable) throw error;
-      if (attempts >= SERIALIZABLE_ATTEMPTS) {
-        throw new ConflictException(
-          'User access changed concurrently; retry the request',
-        );
-      }
+    // Sessions have tenant scope but no school scope. When another grant
+    // in this tenant survives, a school-scoped actor cannot safely end
+    // the shared tenant session; dynamic role checks already make the
+    // removed school grant unusable.
+    if (globallyDisabled || scope.tenantWide) {
+      await revokeAllUserSessions(tx, id, {
+        ...(globallyDisabled ? {} : { tenantId }),
+        now,
+        transactionClient: true,
+      });
     }
-  }
+    return profile;
+  });
 }

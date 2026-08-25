@@ -38,14 +38,15 @@ describe('PlatformAdminController', () => {
   describe('support tickets', () => {
     it('getSupportTickets passes status filter', async () => {
       platform.getSupportTickets.mockResolvedValue([{ id: 't1' }]);
-      const result = await controller.getSupportTickets('open');
-      expect(platform.getSupportTickets).toHaveBeenCalledWith('open');
+      const query = { status: 'open' } as any;
+      const result = await controller.getSupportTickets(query);
+      expect(platform.getSupportTickets).toHaveBeenCalledWith(query);
       expect(result).toEqual([{ id: 't1' }]);
     });
 
     it('getSupportTickets allows undefined status', async () => {
-      await controller.getSupportTickets(undefined);
-      expect(platform.getSupportTickets).toHaveBeenCalledWith(undefined);
+      await controller.getSupportTickets({});
+      expect(platform.getSupportTickets).toHaveBeenCalledWith({});
     });
 
     it('updateSupportTicket forwards id and body', () => {

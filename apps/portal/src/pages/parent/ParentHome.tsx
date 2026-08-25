@@ -124,11 +124,11 @@ export default function ParentHome() {
   })();
 
   const feeSummary = feeSummaryData ? {
-    totalOwed: feeSummaryData.summary?.totalInvoiced ?? 0,
-    totalPaid: feeSummaryData.summary?.totalPaid ?? 0,
-    balance: feeSummaryData.summary?.balance ?? 0,
+    totalOwed: feeSummaryData.summary?.totalInvoiced ?? "0.00",
+    totalPaid: feeSummaryData.summary?.totalPaid ?? "0.00",
+    balance: feeSummaryData.summary?.balance ?? "0.00",
     invoices: [],
-  } : { totalOwed: 0, totalPaid: 0, balance: 0, invoices: [] };
+  } : { totalOwed: "0.00", totalPaid: "0.00", balance: "0.00", invoices: [] };
 
   // INV-CONTRACT-006: the term average is lettered with the SCHOOL'S bands —
   // the same ones the server stamps each mark with — or not lettered at all.

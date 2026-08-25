@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Box } from "@mui/material";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface NetworkUsage {
   tenants: number;
@@ -26,21 +27,15 @@ interface NetworkUsageResponse {
 export function UsageMonitoringTab() {
   const { profile } = useAuth();
 
-  const { data: usage, isLoading } = useQuery({
+  const { data: usage, isLoading, error, refetch } = useQuery({
     queryKey: ["network-usage", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
 
-      try {
-        const result = await invokeEdgeFunction<NetworkUsageResponse>("get-network-usage", {
-          tenant_id: profile.tenant_id,
-        });
-        return result?.usage ?? null;
-      } catch (error) {
-        const { prodConsole } = await import("@/lib/production-logger");
-        prodConsole.error("Usage fetch error:", error);
-        return null;
-      }
+      const result = await invokeEdgeFunction<NetworkUsageResponse>("get-network-usage", {
+        tenant_id: profile.tenant_id,
+      });
+      return result?.usage ?? null;
     },
     enabled: !!profile?.tenant_id,
   });
@@ -49,9 +44,29 @@ export function UsageMonitoringTab() {
     return <LoadingSpinner />;
   }
 
-  const totalStudents = usage?.students ?? 0;
-  const totalUsers = usage?.active_users ?? 0;
-  const activeSchools = usage?.tenants ?? 0;
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Network usage could not be loaded"
+        message="No usage totals are shown because the measurement failed."
+        retry={() => { void refetch(); }}
+      />
+    );
+  }
+
+  if (!usage) {
+    return (
+      <Card>
+        <CardHeader><CardTitle>Network Usage</CardTitle></CardHeader>
+        <CardContent>Usage has not been measured for this organisation yet.</CardContent>
+      </Card>
+    );
+  }
+
+  const totalStudents = usage.students;
+  const totalUsers = usage.active_users;
+  const activeSchools = usage.tenants;
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

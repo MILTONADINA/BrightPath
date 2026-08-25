@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -139,6 +139,50 @@ describe('StripeCardForm', () => {
     expect(confirmPayment).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith('Card was declined');
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it('keeps an indeterminate processing intent single-flight until reconciliation', async () => {
+    vi.useFakeTimers();
+    try {
+      const confirmPayment = vi.fn().mockResolvedValue({
+        paymentIntent: { status: 'processing', client_secret: 'pi_secret' },
+      });
+      const retrievePaymentIntent = vi.fn().mockResolvedValue({
+        paymentIntent: { status: 'processing' },
+      });
+      vi.mocked(useStripe).mockReturnValue({ confirmPayment, retrievePaymentIntent } as any);
+      vi.mocked(useElements).mockReturnValue({} as any);
+
+      wrap(<StripeCardForm {...defaultProps} />);
+      fireEvent.click(screen.getByRole('button'));
+      await act(async () => { await vi.runAllTimersAsync(); });
+
+      expect(screen.getByText(/status is still pending/i)).toBeTruthy();
+      expect(screen.getByRole('button')).toHaveProperty('disabled', true);
+      fireEvent.click(screen.getByRole('button'));
+      expect(confirmPayment).toHaveBeenCalledTimes(1);
+      expect(retrievePaymentIntent).toHaveBeenCalledTimes(5);
+      expect(defaultProps.onSuccess).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('allows correction and retry after a definite pre-settlement decline', async () => {
+    const confirmPayment = vi.fn()
+      .mockResolvedValueOnce({ error: { message: 'Card was declined' } })
+      .mockResolvedValueOnce({ paymentIntent: { status: 'succeeded' } });
+    vi.mocked(useStripe).mockReturnValue({ confirmPayment } as any);
+    vi.mocked(useElements).mockReturnValue({} as any);
+
+    wrap(<StripeCardForm {...defaultProps} />);
+    fireEvent.click(screen.getByRole('button'));
+    expect(await screen.findByText('Card was declined')).toBeTruthy();
+    expect(screen.getByRole('button')).toHaveProperty('disabled', false);
+    fireEvent.click(screen.getByRole('button'));
+
+    expect(await screen.findByText(/Payment successful/)).toBeTruthy();
+    expect(confirmPayment).toHaveBeenCalledTimes(2);
   });
 
   it('does not show error alert initially', () => {

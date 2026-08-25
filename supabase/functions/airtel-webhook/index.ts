@@ -5,16 +5,21 @@ import { timingSafeEqual } from "../_shared/constant-time.ts";
 import {
   type MobileMoneyNotificationPayment,
   notificationFailureStatus,
+  paymentNotificationId,
 } from "../_shared/mobile-money-payment-notification.ts";
 import {
   hasAuthenticatedAmountMismatch,
   quarantineAuthenticatedAmountMismatch,
   transitionPaymentState,
 } from "../_shared/mobile-money-payment-state.ts";
+import { isCreditedFeePayment } from "../_shared/mobile-money-notification-eligibility.ts";
 import {
+  type MobileMoneySettlementClient,
   settleMobileMoneyFeePayment,
   settleMobileMoneySubscriptionPayment,
 } from "../_shared/mobile-money-settlement.ts";
+import { createCanonicalMobileMoneySettlementClient } from "../_shared/canonical-mobile-money-settlement.ts";
+import type { DecimalMoneyString } from "../_shared/exact-money.ts";
 
 // Webhooks are server-to-server — no CORS headers are needed or sent.
 const JSON_HEADERS = { "Content-Type": "application/json" };
@@ -25,13 +30,14 @@ interface AirtelCallback {
     status: string;
     message?: string;
     airtel_money_id?: string;
-    amount?: number;
+    amount?: unknown;
   };
 }
 
 export interface AirtelWebhookDependencies {
   supabase?: any;
   webhookSecret?: string;
+  settlementClient?: MobileMoneySettlementClient;
 }
 
 async function persistNotificationOrRespond(
@@ -101,6 +107,12 @@ export const handleAirtelWebhook = async (
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
+    const settlementClient = dependencies.settlementClient ??
+      (dependencies.supabase as MobileMoneySettlementClient | undefined) ??
+      createCanonicalMobileMoneySettlementClient({
+        backendUrl: Deno.env.get("BACKEND_URL") ?? "",
+        serviceRoleKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      });
 
     const data: AirtelCallback = await req.json();
     const transactionId = data.transaction?.id;
@@ -129,9 +141,10 @@ export const handleAirtelWebhook = async (
       await supabase
         .from("payments")
         .select(
-          "id, status, amount, student_id, guardian_id, tenant_id, invoice_id, metadata",
+          "id, status, amount, currency, student_id, guardian_id, processed_by, tenant_id, invoice_id, metadata",
         )
         .eq("payment_reference", transactionId)
+        .eq("payment_method", "airtel")
         .in("status", ["completed", "failed"])
         .maybeSingle();
     if (existingPaymentError) {
@@ -146,6 +159,7 @@ export const handleAirtelWebhook = async (
         .from("subscription_payments")
         .select("id, status")
         .eq("payment_reference", transactionId)
+        .eq("payment_method", "airtel_money")
         .in("status", ["completed", "failed", "refund_required"])
         .maybeSingle();
     if (existingSubError) {
@@ -156,7 +170,7 @@ export const handleAirtelWebhook = async (
 
     if (existingPayment || existingSub) {
       if (
-        existingPayment?.status === "completed" &&
+        isCreditedFeePayment(existingPayment) &&
         (status === "SUCCESS" || status === "TS")
       ) {
         const notificationFailure = await persistNotificationOrRespond(
@@ -180,9 +194,10 @@ export const handleAirtelWebhook = async (
     const { data: pendingPayment, error: pendingPaymentError } = await supabase
       .from("payments")
       .select(
-        "id, payment_reference, status, metadata, invoice_id, amount, student_id, guardian_id, tenant_id",
+        "id, payment_reference, status, metadata, invoice_id, amount, currency, student_id, guardian_id, processed_by, tenant_id",
       )
       .eq("payment_reference", transactionId)
+      .eq("payment_method", "airtel")
       .eq("status", "pending")
       .maybeSingle();
     if (pendingPaymentError) {
@@ -198,6 +213,7 @@ export const handleAirtelWebhook = async (
         .from("subscription_payments")
         .select("id, payment_reference, status, invoice_id, amount, tenant_id")
         .eq("payment_reference", transactionId)
+        .eq("payment_method", "airtel_money")
         .eq("status", "pending")
         .maybeSingle();
     if (pendingSubError) {
@@ -214,9 +230,10 @@ export const handleAirtelWebhook = async (
         data.transaction?.amount,
         data.transaction?.message,
         data.transaction?.airtel_money_id,
+        settlementClient,
       );
       if (!reconciled) {
-        // The transactional settlement RPC failed and PostgreSQL rolled every
+        // The canonical backend transaction failed and PostgreSQL rolled every
         // write back. Return 5xx so Airtel retries the still-pending hand-off.
         return new Response(
           JSON.stringify({ error: "Subscription invoice update failed" }),
@@ -243,7 +260,8 @@ export const handleAirtelWebhook = async (
 
     if (status === "SUCCESS" || status === "TS") {
       // --- Amount validation ---
-      // Verify the callback amount matches the pending payment amount (within 0.01 tolerance).
+      // Exact minor-unit equality is mandatory; unusable or one-cent-different
+      // provider amounts are quarantined rather than rounded into legitimacy.
       const callbackAmount = data.transaction?.amount;
       if (
         hasAuthenticatedAmountMismatch(pendingPayment.amount, callbackAmount)
@@ -292,13 +310,19 @@ export const handleAirtelWebhook = async (
       // the payment remains pending and no fallible network compensation can
       // strand it as completed beside an uncredited invoice.
       const transactionDate = new Date().toISOString();
-      const settlement = await settleMobileMoneyFeePayment(supabase, {
+      const receiptNotificationId = await paymentNotificationId(
+        "airtel",
+        pendingPayment.id,
+      );
+      const settlement = await settleMobileMoneyFeePayment(settlementClient, {
         paymentId: pendingPayment.id,
         tenantId: pendingPayment.tenant_id,
         metadata: {
           ...(pendingPayment.metadata as Record<string, unknown> || {}),
           airtelMoneyId: data.transaction?.airtel_money_id,
           transactionDate,
+          receipt_notification_id: receiptNotificationId,
+          receipt_provider: "airtel",
         },
         processedAt: transactionDate,
       });
@@ -314,22 +338,49 @@ export const handleAirtelWebhook = async (
         );
       }
 
+      let paymentForNotification = {
+        ...pendingPayment,
+        status: "completed",
+      };
       // A clean 'unchanged' result means another callback won the pending-row
-      // lock and committed the settlement. The deterministic notification
-      // insert below is still required: the winner may have lost its response
-      // after settlement, and a replay is how delivery recovers.
+      // lock. Re-read its authoritative terminal substate: the winner may have
+      // quarantined an amount mismatch, which must never emit a success receipt.
       if (settlement.state === "unchanged") {
         console.info(
           "[Airtel Webhook] Concurrent processing detected for:",
           transactionId,
         );
+        const { data: settledPayment, error: settledPaymentError } =
+          await supabase
+            .from("payments")
+            .select(
+              "id, status, amount, currency, student_id, guardian_id, processed_by, tenant_id, invoice_id, metadata",
+            )
+            .eq("id", pendingPayment.id)
+            .eq("tenant_id", pendingPayment.tenant_id)
+            .maybeSingle();
+        if (settledPaymentError) {
+          return new Response(
+            JSON.stringify({ error: "Payment reconciliation read failed" }),
+            { status: 500, headers: JSON_HEADERS },
+          );
+        }
+        if (!isCreditedFeePayment(settledPayment)) {
+          return new Response(
+            JSON.stringify({ message: "Already processed" }),
+            { status: 200, headers: JSON_HEADERS },
+          );
+        }
+        paymentForNotification = settledPayment;
       }
 
-      const notificationFailure = await persistNotificationOrRespond(
-        supabase,
-        pendingPayment,
-      );
-      if (notificationFailure) return notificationFailure;
+      if (isCreditedFeePayment(paymentForNotification)) {
+        const notificationFailure = await persistNotificationOrRespond(
+          supabase,
+          paymentForNotification,
+        );
+        if (notificationFailure) return notificationFailure;
+      }
     } else if (["TF", "FAILED"].includes(String(status).toUpperCase())) {
       // Mark payment as failed (only if still pending — optimistic lock)
       const failure = await transitionPaymentState(supabase, {
@@ -395,13 +446,14 @@ export async function reconcileSubscription(
   pendingSub: {
     id: string;
     invoice_id: string | null;
-    amount: number;
+    amount: DecimalMoneyString;
     tenant_id: string;
   },
   status: string | undefined,
-  callbackAmount: number | undefined,
+  callbackAmount: unknown,
   _message: string | undefined,
   providerReference?: string,
+  settlementClient: MobileMoneySettlementClient = supabase,
 ): Promise<boolean> {
   if (status === "SUCCESS" || status === "TS") {
     // Amount validation (defence-in-depth).
@@ -437,11 +489,14 @@ export async function reconcileSubscription(
 
     // Claim the payment and mark its invoice paid in one database transaction.
     // A failed/missing invoice aborts the statement, leaving the payment pending.
-    const completed = await settleMobileMoneySubscriptionPayment(supabase, {
-      paymentId: pendingSub.id,
-      tenantId: pendingSub.tenant_id,
-      processedAt: new Date().toISOString(),
-    });
+    const completed = await settleMobileMoneySubscriptionPayment(
+      settlementClient,
+      {
+        paymentId: pendingSub.id,
+        tenantId: pendingSub.tenant_id,
+        processedAt: new Date().toISOString(),
+      },
+    );
 
     if (completed.state === "retryable-error") {
       console.error(

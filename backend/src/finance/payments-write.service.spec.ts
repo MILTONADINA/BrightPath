@@ -37,6 +37,11 @@ describe('PaymentsWriteService', () => {
       // status updateMany from the post-increment re-read (R10-09 sibling).
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
+    idempotency_keys: {
+      create: jest.fn().mockResolvedValue({}),
+      deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    $queryRaw: jest.fn().mockResolvedValue([{ pg_advisory_xact_lock: null }]),
     $transaction: jest.fn((callback: any) => callback(mockPrisma)),
   };
 
@@ -51,6 +56,7 @@ describe('PaymentsWriteService', () => {
     service = module.get<PaymentsWriteService>(PaymentsWriteService);
     jest.clearAllMocks();
     mockPrisma.$transaction.mockImplementation((cb: any) => cb(mockPrisma));
+    mockPrisma.$queryRaw.mockResolvedValue([{ pg_advisory_xact_lock: null }]);
     // R17-01: the student-tenant membership check passes by default; the
     // cross-tenant-reject test overrides this to null.
     mockPrisma.students.findFirst.mockResolvedValue({ id: 'student-1' });
@@ -108,6 +114,32 @@ describe('PaymentsWriteService', () => {
       );
       // No invoice_id ⇒ no invoice credit.
       expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('serializes the tenant/reference duplicate decision before reading or inserting', async () => {
+      const events: string[] = [];
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.$queryRaw.mockImplementation(async () => {
+        events.push('advisory-lock');
+        return [{ pg_advisory_xact_lock: null }];
+      });
+      mockPrisma.payments.findFirst.mockImplementation(async () => {
+        events.push('duplicate-read');
+        return null;
+      });
+      mockPrisma.payments.create.mockImplementation(async ({ data }: any) => {
+        events.push('insert');
+        return { id: 'p-locked', ...data };
+      });
+
+      await service.create(userId, {
+        student_id: 'student-1',
+        payment_reference: 'REF-LOCKED',
+        amount: 5000,
+      } as any);
+
+      expect(events).toEqual(['advisory-lock', 'duplicate-read', 'insert']);
+      expect(mockPrisma.$queryRaw).toHaveBeenCalledTimes(1);
     });
 
     // ---- R120-27 (INV-TIME-001): payment_date must not be in the future ----
@@ -282,6 +314,28 @@ describe('PaymentsWriteService', () => {
         where: { id: 'inv-1', tenant_id: tenantId },
         data: expect.objectContaining({ status: 'partial' }),
       });
+      expect(mockPrisma.idempotency_keys.create).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses completed manual credit while a gateway attempt owns the invoice arbiter', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.idempotency_keys.create.mockRejectedValueOnce({
+        code: 'P2002',
+      });
+
+      await expect(
+        service.create(userId, {
+          student_id: 'student-1',
+          invoice_id: 'inv-live-gateway',
+          amount: '100.00',
+          payment_method: 'cash',
+          status: 'completed',
+        } as any),
+      ).rejects.toThrow(/live gateway payment attempt/i);
+      expect(mockPrisma.invoices.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.payments.create).not.toHaveBeenCalled();
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
     });
 
     it('rejects when the invoice becomes terminal before a completed payment can credit it', async () => {
@@ -512,7 +566,7 @@ describe('PaymentsWriteService', () => {
       ).rejects.toThrow(NotFoundException);
       expect(mockPrisma.students.findFirst).toHaveBeenCalledWith({
         where: { id: 'foreign-student', tenant_id: tenantId, deleted_at: null },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
       expect(mockPrisma.payments.create).not.toHaveBeenCalled();
     });

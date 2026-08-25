@@ -10,6 +10,7 @@ import Box from "@mui/material/Box";
 import { useQuery } from "@tanstack/react-query";
 import { fetchPlatformSubscriptionSummary } from "@/lib/api/platform";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { useAuth } from "@/contexts/AuthContext";
 
 const TIER_LABELS: Record<string, string> = {
   enterprise: "Enterprise",
@@ -20,6 +21,7 @@ const TIER_LABELS: Record<string, string> = {
 
 const PlatformSubscriptions = () => {
   const navigate = useNavigate();
+  const canManageEntitlements = useAuth().hasRole("platform_admin");
   // These two cards used to state their figures as literals typed into the
   // JSX — 12 / 45 / 128 subscriptions and 28 renewals — while the component
   // issued no query at all. Every deployment showed the same numbers under
@@ -122,13 +124,19 @@ const PlatformSubscriptions = () => {
             <CardDescription>Feature toggles</CardDescription>
           </CardHeader>
           <CardContent>
-            <Button
-              variant="outline"
-              sx={{ width: '100%' }}
-              onClick={() => navigate("/platform/plans")}
-            >
-              Manage Features
-            </Button>
+            {canManageEntitlements ? (
+              <Button
+                variant="outline"
+                sx={{ width: '100%' }}
+                onClick={() => navigate("/platform/plans")}
+              >
+                Manage Features
+              </Button>
+            ) : (
+              <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
+                Read-only subscription access
+              </Box>
+            )}
           </CardContent>
         </Card>
       </Box>

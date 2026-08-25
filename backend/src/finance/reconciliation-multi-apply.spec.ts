@@ -59,6 +59,10 @@ describe('applyPaymentAcrossInvoices', () => {
           ),
         ),
       },
+      idempotency_keys: {
+        create: jest.fn().mockResolvedValue({}),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
     };
   };
 

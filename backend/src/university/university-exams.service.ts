@@ -1,10 +1,5 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import {
   CreateExamPeriodDto,
   CreateExamRegistrationDto,
@@ -20,6 +15,12 @@ import {
   createExamRegistration,
   createExamTimetable,
 } from './university-exam-write.helper';
+import type { UniversityAuthorizationContext } from './university-authorization-context.helper';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import {
+  assertUniversityExamStudentScope,
+  listUniversityExamRegistrations,
+} from './university-exam-organization.helper';
 
 /**
  * UniversityExamsService — tertiary exam periods, registrations and
@@ -31,21 +32,14 @@ import {
 export class UniversityExamsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async resolveTenant(userId: string): Promise<string> {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!profile?.tenant_id) {
-      throw new BadRequestException('No tenant resolved for caller');
-    }
-    return profile.tenant_id;
-  }
-
   // ---- Periods ----
   /** List tertiary exam periods for the caller's tenant. */
-  async listPeriods(userId: string, semesterId?: string) {
-    const tenantId = await this.resolveTenant(userId);
+  async listPeriods(
+    context: UniversityAuthorizationContext,
+    semesterId?: string,
+  ) {
+    assertTenantWideOrganizationScope(context.organizationScope);
+    const { tenantId } = context;
     return this.prisma.university_exam_periods.findMany({
       where: {
         tenant_id: tenantId,
@@ -57,8 +51,12 @@ export class UniversityExamsService {
   }
 
   /** List tertiary exam timetable entries for the caller's tenant. */
-  async listTimetable(userId: string, examPeriodId?: string) {
-    const tenantId = await this.resolveTenant(userId);
+  async listTimetable(
+    context: UniversityAuthorizationContext,
+    examPeriodId?: string,
+  ) {
+    assertTenantWideOrganizationScope(context.organizationScope);
+    const { tenantId } = context;
     return this.prisma.university_exam_timetable.findMany({
       where: {
         tenant_id: tenantId,
@@ -69,8 +67,12 @@ export class UniversityExamsService {
     });
   }
 
-  async createPeriod(userId: string, dto: CreateExamPeriodDto) {
-    const tenantId = await this.resolveTenant(userId);
+  async createPeriod(
+    context: UniversityAuthorizationContext,
+    dto: CreateExamPeriodDto,
+  ) {
+    assertTenantWideOrganizationScope(context.organizationScope);
+    const { tenantId } = context;
 
     // The semester must belong to the caller's tenant (guards IDOR).
     const semester = await this.prisma.semesters.findFirst({
@@ -98,23 +100,17 @@ export class UniversityExamsService {
 
   // ---- Registrations ----
   async listRegistrations(
-    userId: string,
+    context: UniversityAuthorizationContext,
     query: ListExamRegistrationsQueryDto,
   ) {
-    const tenantId = await this.resolveTenant(userId);
-    return this.prisma.university_exam_registrations.findMany({
-      where: {
-        tenant_id: tenantId,
-        ...(query.examPeriodId ? { exam_period_id: query.examPeriodId } : {}),
-        ...(query.studentId ? { student_id: query.studentId } : {}),
-      },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+    return listUniversityExamRegistrations(this.prisma, context, query);
   }
 
-  async createRegistration(userId: string, dto: CreateExamRegistrationDto) {
-    const tenantId = await this.resolveTenant(userId);
+  async createRegistration(
+    context: UniversityAuthorizationContext,
+    dto: CreateExamRegistrationDto,
+  ) {
+    const { tenantId } = context;
 
     const period = await this.prisma.university_exam_periods.findFirst({
       where: { id: dto.exam_period_id, tenant_id: tenantId },
@@ -128,16 +124,22 @@ export class UniversityExamsService {
     // Prisma bypasses RLS, so validate it belongs to the caller's tenant (404 on
     // miss) before stamping a registration row with our tenant_id. (No table
     // backs course_registration_id, so it cannot resolve a foreign-tenant join.)
-    if (dto.student_id) {
-      await assertStudentInTenant(this.prisma, tenantId, dto.student_id);
-    }
+    await assertUniversityExamStudentScope(
+      this.prisma,
+      context,
+      dto.student_id,
+    );
 
     return createExamRegistration(this.prisma, tenantId, dto);
   }
 
   // ---- Timetable ----
-  async createTimetableEntry(userId: string, dto: CreateExamTimetableDto) {
-    const tenantId = await this.resolveTenant(userId);
+  async createTimetableEntry(
+    context: UniversityAuthorizationContext,
+    dto: CreateExamTimetableDto,
+  ) {
+    assertTenantWideOrganizationScope(context.organizationScope);
+    const { tenantId } = context;
 
     const period = await this.prisma.university_exam_periods.findFirst({
       where: { id: dto.exam_period_id, tenant_id: tenantId },

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,16 +8,18 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const navigate = vi.hoisted(() => vi.fn());
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return { ...actual, useNavigate: () => navigate, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
 });
 
 const useAttendanceSpy = vi.fn();
+const attendanceState = vi.hoisted(() => ({ records: [] as any[] }));
 vi.mock('@/hooks/useAttendance', () => ({
   useAttendance: (...args: unknown[]) => {
     useAttendanceSpy(...args);
-    return { attendanceRecords: [], isLoading: false, error: null, deleteAttendance: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() };
+    return { attendanceRecords: attendanceState.records, isLoading: false, error: null, deleteAttendance: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() };
   }
 }));
 
@@ -62,5 +64,20 @@ describe('AttendanceSessionsTab', () => {
     wrap(<AttendanceSessionsTab />);
     // The filter dropdown defaults to "all"; the hook's UUID guard drops it server-side.
     expect(useAttendanceSpy).toHaveBeenCalledWith({ classId: 'all' });
+  });
+
+  it('does not fabricate a type or consume the parent class id as a section id', () => {
+    attendanceState.records = [{
+      id: 'session-1',
+      class_id: 'class-1',
+      date: '2026-08-20',
+      classes: { name: 'Form 1' },
+      attendance_entries: [{ status: 'present' }],
+    }];
+    wrap(<AttendanceSessionsTab />);
+    expect(screen.queryByText('Type')).toBeNull();
+    expect(screen.queryByText('daily')).toBeNull();
+    fireEvent.click(screen.getByLabelText('View attendance session'));
+    expect(navigate).toHaveBeenCalledWith('/attendance/session/session-1');
   });
 });

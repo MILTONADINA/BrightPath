@@ -15,6 +15,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Progress } from "@/components/ui/progress";
 import { useSubscriptionAnalytics } from "@/hooks/useSubscriptionAnalytics";
 import { SUBSCRIPTION_LEDGER_CURRENCY } from "@/lib/platform-billing";
+import { exactMoneyDisplayNumber } from "@/lib/exact-money";
+import { formatCurrency } from "@/lib/utils";
 
 import Box from "@mui/material/Box";
 
@@ -36,9 +38,11 @@ export default function SubscriptionAnalyticsDashboard() {
       />
     );
   }
-  const formatMoney = (amount: number) =>
-    new Intl.NumberFormat("en", { style: "currency", currency }).format(amount);
-  const maxRevenue = Math.max(1, ...(revenueTrend ?? []).map((row) => row.revenue));
+  const formatMoney = (amount: unknown) => formatCurrency(amount, currency);
+  const maxRevenue = Math.max(
+    1,
+    ...(revenueTrend ?? []).map((row) => exactMoneyDisplayNumber(row.revenue) ?? 0),
+  );
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <PageHeader title="Subscription Analytics" description="Revenue and subscription metrics" />
@@ -86,7 +90,7 @@ export default function SubscriptionAnalyticsDashboard() {
                       <Box component="span" sx={{ fontWeight: 500 }}>{m.month}</Box>
                       <span>{formatMoney(m.revenue)}</span>
                     </Box>
-                    <Progress value={Math.min((m.revenue / maxRevenue) * 100, 100)} sx={{ height: 8 }} />
+                    <Progress value={Math.min(((exactMoneyDisplayNumber(m.revenue) ?? 0) / maxRevenue) * 100, 100)} sx={{ height: 8 }} />
                   </Box>
                 ))}
               </Box>

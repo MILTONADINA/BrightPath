@@ -22,11 +22,13 @@ export async function enforceGuardianOtpCooldown(
   prisma: PrismaService,
   tenantId: string,
   parentId: string,
+  studentId: string,
 ): Promise<void> {
   const lastSent = await prisma.parent_verifications.findFirst({
     where: {
       tenant_id: tenantId,
       parent_id: parentId,
+      student_id: studentId,
       status: 'pending',
       verification_code: { not: null },
     },

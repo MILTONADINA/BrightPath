@@ -20,14 +20,18 @@ describe('TVET instructor object scope', () => {
       findFirst: jest.fn(),
       findMany: jest.fn(),
     },
+    user_roles: { findMany: jest.fn() },
     $queryRaw: jest.fn(),
   };
 
   beforeEach(() => {
     jest.clearAllMocks();
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
   });
 
-  it('recognizes only the standalone instructor permission set', () => {
+  it('requires unit assignment for instructor and teacher assessment roles', () => {
     expect(
       isInstructorOnlyCaller({ userId: STAFF_ID, roles: ['instructor'] }),
     ).toBe(true);
@@ -36,7 +40,7 @@ describe('TVET instructor object scope', () => {
         userId: STAFF_ID,
         roles: ['instructor', 'teacher'],
       }),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       isInstructorOnlyCaller({
         userId: STAFF_ID,
@@ -45,7 +49,7 @@ describe('TVET instructor object scope', () => {
     ).toBe(false);
     expect(
       isInstructorOnlyCaller({ userId: STAFF_ID, roles: ['teacher'] }),
-    ).toBe(false);
+    ).toBe(true);
   });
 
   it('accepts the instructor only when an active tenant-scoped unit assignment exists', async () => {
@@ -91,7 +95,8 @@ describe('TVET instructor object scope', () => {
     );
   });
 
-  it('does not change existing teacher assignment behavior', async () => {
+  it('forbids a teacher from assessing an unassigned unit', async () => {
+    prisma.tvet_unit_instructor_assignments.findFirst.mockResolvedValue(null);
     await expect(
       assertInstructorAssignedToUnit(
         prisma as never,
@@ -99,22 +104,27 @@ describe('TVET instructor object scope', () => {
         'unit-without-tvet-assignment',
         { userId: STAFF_ID, roles: ['teacher'] },
       ),
-    ).resolves.toBeUndefined();
+    ).rejects.toBeInstanceOf(ForbiddenException);
     expect(
       prisma.tvet_unit_instructor_assignments.findFirst,
-    ).not.toHaveBeenCalled();
+    ).toHaveBeenCalled();
   });
 
   it('requires one coherent tenant-owned student, enrollment, unit, and assignment', async () => {
-    prisma.students.findFirst.mockResolvedValue({ id: 'student-tagged-own' });
+    prisma.students.findFirst.mockResolvedValue({
+      id: 'student-tagged-own',
+      organization_id: 'org-tagged-own',
+    });
     prisma.competency_units.findFirst.mockResolvedValue({
       id: 'unit-tagged-own',
       program_id: 'program-tagged-own',
+      programs: { organization_id: 'org-tagged-own' },
     });
     prisma.student_program_enrollments.findFirst.mockResolvedValue({
       id: 'enrollment-tagged-own',
       student_id: 'student-tagged-own',
       program_id: 'program-tagged-own',
+      programs: { organization_id: 'org-tagged-own' },
     });
     prisma.tvet_unit_instructor_assignments.findFirst.mockResolvedValue({
       id: 'assignment-tagged-own',
@@ -132,22 +142,31 @@ describe('TVET instructor object scope', () => {
         { userId: STAFF_ID, roles: ['instructor'] },
       ),
     ).resolves.toBeUndefined();
-    expect(prisma.students.findFirst).toHaveBeenCalledWith({
-      where: {
-        id: 'student-tagged-own',
-        tenant_id: TENANT_ID,
-        deleted_at: null,
-      },
-      select: { id: true },
-    });
-    expect(prisma.competency_units.findFirst).toHaveBeenCalledWith({
-      where: { id: 'unit-tagged-own', tenant_id: TENANT_ID },
-      select: { id: true, program_id: true },
-    });
-    expect(prisma.student_program_enrollments.findFirst).toHaveBeenCalledWith({
-      where: { id: 'enrollment-tagged-own', tenant_id: TENANT_ID },
-      select: { id: true, student_id: true, program_id: true },
-    });
+    expect(prisma.students.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'student-tagged-own',
+          tenant_id: TENANT_ID,
+          deleted_at: null,
+        }),
+      }),
+    );
+    expect(prisma.competency_units.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'unit-tagged-own',
+          tenant_id: TENANT_ID,
+        }),
+      }),
+    );
+    expect(prisma.student_program_enrollments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'enrollment-tagged-own',
+          tenant_id: TENANT_ID,
+        }),
+      }),
+    );
     expect(
       prisma.tvet_unit_instructor_assignments.findFirst,
     ).toHaveBeenCalledWith({
@@ -162,15 +181,20 @@ describe('TVET instructor object scope', () => {
   });
 
   it('rejects a real in-tenant enrollment belonging to another trainee', async () => {
-    prisma.students.findFirst.mockResolvedValue({ id: 'student-tagged-own' });
+    prisma.students.findFirst.mockResolvedValue({
+      id: 'student-tagged-own',
+      organization_id: 'org-tagged-own',
+    });
     prisma.competency_units.findFirst.mockResolvedValue({
       id: 'unit-tagged-own',
       program_id: 'program-tagged-own',
+      programs: { organization_id: 'org-tagged-own' },
     });
     prisma.student_program_enrollments.findFirst.mockResolvedValue({
       id: 'enrollment-tagged-other-trainee',
       student_id: 'student-tagged-other',
       program_id: 'program-tagged-own',
+      programs: { organization_id: 'org-tagged-own' },
     });
 
     await expect(

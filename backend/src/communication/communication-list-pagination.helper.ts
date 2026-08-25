@@ -55,7 +55,10 @@ export function listCommunicationTemplatePage(
   };
   return listPage(
     (args) =>
-      model.findMany(args as Prisma.communication_templatesFindManyArgs),
+      model.findMany(
+        // prisma-scan-allow-unbounded: listPage owns the <=100 take in args.
+        args as Prisma.communication_templatesFindManyArgs,
+      ),
     (args) => model.count(args as Prisma.communication_templatesCountArgs),
     where,
     query,
@@ -74,7 +77,11 @@ export function listMessageApprovalPage(
     status,
   };
   return listPage(
-    (args) => model.findMany(args as Prisma.message_approvalsFindManyArgs),
+    (args) =>
+      model.findMany(
+        // prisma-scan-allow-unbounded: listPage owns the <=100 take in args.
+        args as Prisma.message_approvalsFindManyArgs,
+      ),
     (args) => model.count(args as Prisma.message_approvalsCountArgs),
     where,
     query,

@@ -44,11 +44,7 @@ export async function setInvoiceStatusFromCurrentPaid(
 
   const paid = new Prisma.Decimal(current.amount_paid ?? 0);
   const total = new Prisma.Decimal(current.total_amount ?? 0);
-  if (
-    opts.enforceNoOverCredit &&
-    total.greaterThan(0) &&
-    paid.greaterThan(total)
-  ) {
+  if (opts.enforceNoOverCredit && paid.greaterThan(total)) {
     throw new InvoiceOverCreditException(
       `Payment would over-credit the invoice (paid ${paid.toFixed(2)} exceeds total ${total.toFixed(2)}); reduce the applied amount to the outstanding balance.`,
     );

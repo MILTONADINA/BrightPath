@@ -4,7 +4,6 @@ import CircularProgress from "@mui/material/CircularProgress";
 import ErrorIcon from "@mui/icons-material/Error";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -18,20 +17,12 @@ import { invokeEdgeFunction } from "@/lib/services/edgeFunctionService";
 import { useSMS } from "@/hooks/useSMS";
 import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { Box } from "@mui/material";
-
-const messageSchema = z.object({
-  message: z.string().min(1, "Message cannot be empty"),
-  channel: z.enum(["sms", "email", "whatsapp", "in_app"]),
-  recipientId: z.string(),
-});
-
-type MessageFormData = z.infer<typeof messageSchema>;
-
-interface MessageComposerProps {
-  recipientId: string;
-  recipientName: string;
-  onSent?: () => void;
-}
+import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
+import {
+  messageSchema,
+  type MessageComposerProps,
+  type MessageFormData,
+} from "./message-composer.schema";
 
 export function MessageComposer({ recipientId, recipientName, onSent }: MessageComposerProps) {
   const [isChecking, setIsChecking] = useState(false);
@@ -45,6 +36,7 @@ export function MessageComposer({ recipientId, recipientName, onSent }: MessageC
   const { profile } = useAuth();
   const { sendSMSAsync } = useSMS();
   const { sendWhatsAppAsync } = useWhatsApp();
+  const whatsappCapability = WHATSAPP_CAPABILITY;
 
   const form = useForm<MessageFormData>({
     resolver: zodResolver(messageSchema),
@@ -59,6 +51,15 @@ export function MessageComposer({ recipientId, recipientName, onSent }: MessageC
 
   const checkConsent = async (channel: MessageChannel) => {
     if (!profile?.tenant_id) return;
+    if (channel === "whatsapp" && !whatsappCapability.available) {
+      setConsentStatus(null);
+      toast({
+        title: "WhatsApp unavailable",
+        description: whatsappCapability.reason,
+        variant: "destructive",
+      });
+      return;
+    }
 
     setIsChecking(true);
     try {
@@ -229,7 +230,9 @@ export function MessageComposer({ recipientId, recipientName, onSent }: MessageC
                   <SelectItem value="in_app">In-App</SelectItem>
                   <SelectItem value="email">Email</SelectItem>
                   <SelectItem value="sms">SMS</SelectItem>
-                  <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                  <SelectItem value="whatsapp" disabled={!whatsappCapability.available}>
+                    WhatsApp {!whatsappCapability.available && "(Unavailable)"}
+                  </SelectItem>
                 </SelectContent>
               </Select>
               <FormMessage />

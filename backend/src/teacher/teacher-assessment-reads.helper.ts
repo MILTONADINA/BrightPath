@@ -2,6 +2,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { assertCallerOwnsClass } from './teacher-class-ownership';
 import type { TeacherCaller } from './teacher-caller';
+import type { Prisma } from '@prisma/client';
 
 /**
  * Read-only assessment queries for the teacher surface, extracted so
@@ -13,10 +14,10 @@ import type { TeacherCaller } from './teacher-caller';
 export function findAssessmentDetail(
   prisma: PrismaService,
   assessmentId: string,
-  tenantId: string,
+  authorizationWhere: Prisma.assessmentsWhereInput,
 ) {
   return prisma.assessments.findFirst({
-    where: { id: assessmentId, tenant_id: tenantId },
+    where: { id: assessmentId, AND: [authorizationWhere] },
     include: {
       classes: { select: { name: true } },
       subjects: { select: { name: true } },
@@ -24,9 +25,12 @@ export function findAssessmentDetail(
   });
 }
 
-export function findTermAssessments(prisma: PrismaService, tenantId: string) {
+export function findTermAssessments(
+  prisma: PrismaService,
+  authorizationWhere: Prisma.assessmentsWhereInput,
+) {
   return prisma.assessments.findMany({
-    where: { tenant_id: tenantId },
+    where: authorizationWhere,
     select: { id: true, term_id: true, name: true, type: true },
     take: 100,
   });

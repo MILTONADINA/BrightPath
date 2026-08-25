@@ -21,7 +21,10 @@ interface DeliveryCall {
 }
 
 function fakeSupabase(
-  options: { loseFirstNotificationResponse?: boolean } = {},
+  options: {
+    loseFirstNotificationResponse?: boolean;
+    firstEmailInDoubt?: boolean;
+  } = {},
 ) {
   const replayRows = new Map<string, ReplayRow>();
   const notificationRows: Array<Record<string, unknown>> = [];
@@ -140,16 +143,30 @@ function fakeSupabase(
     functions: {
       invoke(
         name: string,
-        options: {
+        invocation: {
           body: Record<string, unknown>;
           headers: Record<string, string>;
         },
       ) {
         deliveryCalls.push({
           name,
-          body: options.body,
-          idempotencyKey: options.headers["x-idempotency-key"],
+          body: invocation.body,
+          idempotencyKey: invocation.headers["x-idempotency-key"],
         });
+        if (options.firstEmailInDoubt && deliveryCalls.length === 1) {
+          return {
+            data: null,
+            error: {
+              context: new Response(
+                JSON.stringify({ success: false, in_doubt: true }),
+                {
+                  status: 503,
+                  headers: { "content-type": "application/json" },
+                },
+              ),
+            },
+          };
+        }
         if (deliveryCalls.length === 1) {
           return {
             data: { success: false, provider: "smtp-failure-tag" },
@@ -178,6 +195,7 @@ function fakeSupabase(
 async function signedRequest(
   timestamp: string,
   body: string,
+  requestKey = "notification-batch-tag-31",
 ): Promise<Request> {
   const key = await crypto.subtle.importKey(
     "raw",
@@ -200,6 +218,7 @@ async function signedRequest(
       "content-type": "application/json",
       "x-signature": encoded,
       "x-timestamp": timestamp,
+      "x-idempotency-key": requestKey,
     },
     body,
   });
@@ -260,7 +279,10 @@ Deno.test("failed email is not persisted/counted/cached; replay retries once and
   assertEquals(fake.deliveryCalls.length, 2);
   assertEquals(fake.successfulDeliveryCount(), 1);
   assertEquals(fake.notificationRows.length, 1);
-  const replayKey = await buildNotificationReplayKey(timestamp, body);
+  const replayKey = await buildNotificationReplayKey(
+    "notification-batch-tag-31",
+    body,
+  );
   assertEquals(fake.notificationRows[0], {
     id: await notificationReplayRowId(replayKey, 0),
     recipient_id: "11111111-1111-4111-8111-111111111111",
@@ -322,10 +344,52 @@ Deno.test("ambiguous committed notification write retries without duplicating ro
   assertEquals(
     fake.notificationRows[0].id,
     await notificationReplayRowId(
-      await buildNotificationReplayKey(timestamp, body),
+      await buildNotificationReplayKey("notification-batch-tag-31", body),
       0,
     ),
   );
+});
+
+Deno.test("an in-doubt child email is persisted once and a re-signed retry converges without another send", async () => {
+  const fake = fakeSupabase({ firstEmailInDoubt: true });
+  const timestamp = Math.floor(Date.now() / 1000);
+  const body = JSON.stringify({
+    notifications: [{
+      type: "fee_notice",
+      recipient_id: "55555555-5555-4555-8555-555555555555",
+      tenant_id: "66666666-6666-4666-8666-666666666666",
+      title: "Fee notice",
+      message: "Please review your balance.",
+      email: true,
+      email_address: "payer@example.test",
+    }],
+  });
+
+  const first = await handleProcessNotifications(
+    await signedRequest(String(timestamp), body, "stable-retry-tag-37"),
+    { supabase: fake.db, hmacSecret: SECRET },
+  );
+  assertEquals(first.status, 207);
+  assertEquals(await first.json(), {
+    success: false,
+    processed: 1,
+    failed: 1,
+    in_doubt: true,
+    errors: [
+      "send-email delivery outcome is unresolved for notification at index 0",
+    ],
+  });
+  assertEquals(fake.deliveryCalls.length, 1);
+  assertEquals(fake.notificationRows.length, 1);
+
+  const replay = await handleProcessNotifications(
+    await signedRequest(String(timestamp + 1), body, "stable-retry-tag-37"),
+    { supabase: fake.db, hmacSecret: SECRET },
+  );
+  assertEquals(replay.status, 207);
+  assertEquals((await replay.json()).in_doubt, true);
+  assertEquals(fake.deliveryCalls.length, 1);
+  assertEquals(fake.notificationRows.length, 1);
 });
 
 Deno.test("deterministically invalid notifications are cached without side effects", async () => {

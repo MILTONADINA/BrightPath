@@ -13,7 +13,12 @@ const NO_STUDENT = '00000000-0000-0000-0000-000000000000';
  * teachers. Allow-list so any future non-staff role fails closed.
  */
 export function isAssignmentStaff(roles?: string[]): boolean {
-  return isPrivilegedGrader(roles) || (roles ?? []).includes('teacher');
+  return (
+    isPrivilegedGrader(roles) ||
+    (roles ?? []).some((role) =>
+      ['teacher', 'class_teacher', 'hod', 'hod_tvet'].includes(role),
+    )
+  );
 }
 
 /**
@@ -31,8 +36,7 @@ export async function resolveSubmissionsInclude(
   userId?: string,
   roles?: string[],
 ): Promise<Prisma.assignment_submissionsFindManyArgs | true> {
-  if (isPrivilegedGrader(roles)) return true;
-  if ((roles ?? []).includes('teacher') && userId) {
+  if (userId && isAssignmentStaff(roles)) {
     const assignment = await prisma.lms_assignments.findFirst({
       where: { id: assignmentId, tenant_id: tenantId },
       select: { created_by: true, class_id: true, subject_id: true },

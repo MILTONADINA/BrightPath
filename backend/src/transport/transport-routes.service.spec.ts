@@ -16,6 +16,7 @@ describe('TransportRoutesService', () => {
     transport_routes: {
       findFirst: jest.fn(),
       findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
       create: jest.fn(),
       update: jest.fn(),
       deleteMany: jest.fn(),
@@ -96,15 +97,15 @@ describe('TransportRoutesService', () => {
   describe('findAllRoutes — filter branches', () => {
     it('scopes by tenant only when no filters are supplied', async () => {
       mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
-      await service.findAllRoutes('tenant-1');
+      await service.findAllRoutes('tenant-1', 'actor-1');
       const arg = mockPrismaService.transport_routes.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({ tenant_id: 'tenant-1' });
-      expect(arg.take).toBe(100);
+      expect(arg.take).toBe(101);
     });
 
     it('applies vehicleRegistration and active=true filters', async () => {
       mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
-      await service.findAllRoutes('tenant-1', {
+      await service.findAllRoutes('tenant-1', 'actor-1', {
         vehicleRegistration: 'KAA 123A',
         active: true,
       });
@@ -118,7 +119,7 @@ describe('TransportRoutesService', () => {
 
     it('applies active=false filter', async () => {
       mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
-      await service.findAllRoutes('tenant-1', { active: false });
+      await service.findAllRoutes('tenant-1', 'actor-1', { active: false });
       const arg = mockPrismaService.transport_routes.findMany.mock.calls[0][0];
       expect(arg.where.is_active).toBe(false);
       expect(arg.where.vehicle_registration).toBeUndefined();
@@ -126,11 +127,71 @@ describe('TransportRoutesService', () => {
 
     it('counts only active, non-deleted students as current passengers', async () => {
       mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
-      await service.findAllRoutes('tenant-1');
+      await service.findAllRoutes('tenant-1', 'actor-1');
       const arg = mockPrismaService.transport_routes.findMany.mock.calls[0][0];
       expect(arg.include._count.select.transport_assignments).toEqual({
         where: { is_active: true, students: { deleted_at: null } },
       });
+    });
+
+    it('uses only qualifying role rows in a mixed-school actor scope', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'admin', organization_id: 'org-a' },
+        { role: 'student', organization_id: 'org-b' },
+      ]);
+      mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
+
+      await service.findAllRoutes('tenant-1', 'mixed-actor');
+
+      expect(mockPrismaService.transport_routes.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: 'tenant-1',
+            organization_id: { in: ['org-a'] },
+          },
+        }),
+      );
+      expect(mockPrismaService.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'mixed-actor', tenant_id: 'tenant-1' },
+        }),
+      );
+    });
+
+    it('returns authoritative cursor metadata and keeps the first unseen route', async () => {
+      mockPrismaService.transport_routes.findMany.mockResolvedValue([
+        { id: 'r1', created_at: new Date('2026-08-25T10:00:00Z') },
+        { id: 'r2', created_at: new Date('2026-08-25T09:00:00Z') },
+      ]);
+      mockPrismaService.transport_routes.count.mockResolvedValueOnce(2);
+
+      const result = await service.findAllRoutes('tenant-1', 'actor-1', {
+        limit: 1,
+      });
+
+      expect(result.data).toEqual([
+        { id: 'r1', created_at: new Date('2026-08-25T10:00:00Z') },
+      ]);
+      expect(result.meta).toMatchObject({ total: 2, limit: 1, hasMore: true });
+      expect(result.meta.nextCursor).toEqual(expect.any(String));
+      expect(
+        mockPrismaService.transport_routes.findMany.mock.calls[0][0].take,
+      ).toBe(2);
+    });
+
+    it('does not let an organization filter escape the caller school scope', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'admin', organization_id: 'org-a' },
+      ]);
+      mockPrismaService.transport_routes.findMany.mockResolvedValue([]);
+
+      await service.findAllRoutes('tenant-1', 'actor-1', {
+        organizationId: 'org-b',
+      });
+
+      expect(
+        mockPrismaService.transport_routes.findMany.mock.calls[0][0].where,
+      ).toEqual({ tenant_id: 'tenant-1', organization_id: { in: [] } });
     });
   });
 

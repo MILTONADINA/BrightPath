@@ -64,8 +64,33 @@ describe('Financial API Extended', () => {
       const plan = { name: 'Enterprise', tier: 'enterprise', monthly_price: '100.00' };
       mockPost.mockResolvedValue({ data: {} });
       await createSubscriptionPlan(plan);
-      expect(mockPost).toHaveBeenCalledWith('/platform/subscription-plans', plan);
+      expect(mockPost).toHaveBeenCalledWith('/platform/subscription-plans', {
+        ...plan,
+        yearly_price: undefined,
+      });
       expect(typeof mockPost.mock.calls[0][1].monthly_price).toBe('string');
+    });
+
+    it('normalizes legacy numeric prices at the wire boundary', async () => {
+      await createSubscriptionPlan({
+        name: 'Legacy',
+        monthly_price: 100 as unknown as string,
+        yearly_price: 1000 as unknown as string,
+      });
+      expect(mockPost.mock.calls[0][1]).toMatchObject({
+        monthly_price: '100.00',
+        yearly_price: '1000.00',
+      });
+    });
+
+    it('does not round an inexact floating-point plan price', async () => {
+      await expect(
+        createSubscriptionPlan({
+          name: 'Inexact',
+          monthly_price: (0.1 + 0.2) as unknown as string,
+        }),
+      ).rejects.toThrow(/exact amount/);
+      expect(mockPost).not.toHaveBeenCalled();
     });
   });
 
@@ -76,6 +101,8 @@ describe('Financial API Extended', () => {
       expect(mockPost).toHaveBeenCalledWith('/platform/subscription-plans', {
         name: 'Updated',
         id: 'sp1',
+        monthly_price: undefined,
+        yearly_price: undefined,
       });
     });
   });

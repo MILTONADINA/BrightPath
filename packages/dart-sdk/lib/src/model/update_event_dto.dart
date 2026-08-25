@@ -17,7 +17,8 @@ part 'update_event_dto.g.dart';
 /// * [location] - Event location
 /// * [maxAttendees] - Maximum attendees
 @BuiltValue()
-abstract class UpdateEventDto implements Built<UpdateEventDto, UpdateEventDtoBuilder> {
+abstract class UpdateEventDto
+    implements Built<UpdateEventDto, UpdateEventDtoBuilder> {
   /// Event name
   @BuiltValueField(wireName: r'event_name')
   String? get eventName;
@@ -40,16 +41,19 @@ abstract class UpdateEventDto implements Built<UpdateEventDto, UpdateEventDtoBui
 
   UpdateEventDto._();
 
-  factory UpdateEventDto([void updates(UpdateEventDtoBuilder b)]) = _$UpdateEventDto;
+  factory UpdateEventDto([void updates(UpdateEventDtoBuilder b)]) =
+      _$UpdateEventDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateEventDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateEventDto> get serializer => _$UpdateEventDtoSerializer();
+  static Serializer<UpdateEventDto> get serializer =>
+      _$UpdateEventDtoSerializer();
 }
 
-class _$UpdateEventDtoSerializer implements PrimitiveSerializer<UpdateEventDto> {
+class _$UpdateEventDtoSerializer
+    implements PrimitiveSerializer<UpdateEventDto> {
   @override
   final Iterable<Type> types = const [UpdateEventDto, _$UpdateEventDto];
 
@@ -104,7 +108,11 @@ class _$UpdateEventDtoSerializer implements PrimitiveSerializer<UpdateEventDto> 
     UpdateEventDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -120,38 +128,45 @@ class _$UpdateEventDtoSerializer implements PrimitiveSerializer<UpdateEventDto> 
       final value = serializedList[i + 1];
       switch (key) {
         case r'event_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.eventName = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'event_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.eventDate = valueDes;
           break;
         case r'location':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.location = valueDes;
           break;
         case r'max_attendees':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.maxAttendees = valueDes;
           break;
         default:
@@ -182,4 +197,3 @@ class _$UpdateEventDtoSerializer implements PrimitiveSerializer<UpdateEventDto> 
     return result.build();
   }
 }
-

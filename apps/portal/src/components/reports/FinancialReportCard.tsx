@@ -1,130 +1,124 @@
-import { useState } from "react";
-import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import DownloadIcon from "@mui/icons-material/Download";
-import ErrorIcon from "@mui/icons-material/Error";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { useState } from 'react';
+import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
+import DownloadIcon from '@mui/icons-material/Download';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import { useQuery } from "@tanstack/react-query";
-import {
-  fetchAcademicYears,
-  fetchFinancialReportByTerm,
-} from "@/lib/api/financial";
-import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
-import { exportToExcel } from "@/lib/excel-utils";
-import { Alert, Box } from "@mui/material";
-import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
-import { ReportDatasetState } from "./ReportDatasetState";
+} from '@/components/ui/select';
+import { useQuery } from '@tanstack/react-query';
+import { fetchFinancialReportByTerm, fetchFinancialReportTerms } from '@/lib/api/financial';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
+import { exportToExcel } from '@/lib/excel-utils';
+import { Alert, Box } from '@mui/material';
+import { ReportDatasetState } from './ReportDatasetState';
+import { FinancialReportSummaryCards } from './FinancialReportSummaryCards';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
+import { isPastDueDay, tenantToday } from '@/lib/date/tenant-day';
+import { compareExactMoney, subtractExactMoney } from '@/lib/exact-money';
 
 export function FinancialReportCard() {
   const { profile } = useAuth();
-  const [selectedTerm, setSelectedTerm] = useState("");
-  const [reportType, setReportType] = useState("summary");
+  const { locale, isLoading: tenantConfigLoading } = useTenantConfig();
+  const [selectedTerm, setSelectedTerm] = useState('');
+  const [reportType, setReportType] = useState('summary');
 
-  // Fetch academic years
   const termsQuery = useQuery({
-    queryKey: ["academic-years", profile?.tenant_id],
-    queryFn: fetchAcademicYears,
+    queryKey: ['financial-report-terms', profile?.tenant_id],
+    queryFn: fetchFinancialReportTerms,
     enabled: !!profile?.tenant_id,
   });
 
-  // Fetch financial data
   const financialQuery = useQuery({
-    queryKey: ["financial-report", selectedTerm, profile?.school_id],
+    queryKey: ['financial-report', selectedTerm, profile?.school_id],
     queryFn: () => fetchFinancialReportByTerm(selectedTerm),
     enabled: !!selectedTerm && !!profile?.school_id,
   });
   const terms = termsQuery.data ?? [];
   const financialData = financialQuery.data;
-
-  const reportCurrency = financialData?.mixedCurrency
-    ? { kind: "mixed" as const }
-    : resolveNamedFeeCurrency(financialData?.currency);
-  const fmtMoney = (amount: number) => formatFeeAggregate(amount, reportCurrency);
   const handleExport = async () => {
     if (!financialData || !financialData.invoices) {
-      toast.error("No data to export");
+      toast.error('No data to export');
       return;
     }
     if (financialData.mixedCurrency) {
-      toast.error("Filter this report to one currency before exporting totals");
+      toast.error('Filter this report to one currency before exporting totals');
       return;
     }
-
+    if (
+      financialData.totalExpected === null ||
+      financialData.totalCollected === null ||
+      financialData.totalOutstanding === null ||
+      financialData.collectionRate === null ||
+      financialData.currency === null
+    ) {
+      toast.error('Financial totals are unavailable for export');
+      return;
+    }
     const invoices = financialData.invoices;
-    // due_date is a calendar day, so compare local YYYY-MM-DD values.
-    const today = new Date();
-    const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+    if (tenantConfigLoading) {
+      toast.error('Tenant timezone is still loading; retry the export shortly');
+      return;
+    }
+    const tenantDay = tenantToday(locale.timezone);
     const isOverdue = (inv: (typeof invoices)[number]) =>
-      inv.status === "overdue" ||
-      (!!inv.due_date &&
-        inv.due_date < todayKey &&
-        inv.total_amount - (inv.amount_paid || 0) > 0);
-
+      inv.status === 'overdue' ||
+      (isPastDueDay(inv.due_date, tenantDay) &&
+        compareExactMoney(
+          subtractExactMoney(inv.total_amount, inv.amount_paid ?? '0.00'),
+          '0.00',
+        ) === 1);
     // The Report Type selector controls summary, overdue, or detailed rows.
     let exportData: Record<string, string | number>[];
     let sheetName: string;
-    if (reportType === "summary") {
+    if (reportType === 'summary') {
       exportData = [
         {
-          "Total Expected": financialData.totalExpected,
+          'Total Expected': financialData.totalExpected,
           Collected: financialData.totalCollected,
           Outstanding: financialData.totalOutstanding,
           Currency: financialData.currency,
-          "Collection Rate": `${financialData.collectionRate}%`,
+          'Collection Rate': `${financialData.collectionRate}%`,
           Invoices: invoices.length,
           Pending: financialData.pendingCount,
           Overdue: financialData.overdueCount,
         },
       ];
-      sheetName = "Summary";
+      sheetName = 'Summary';
     } else {
-      const rows =
-        reportType === "overdue" ? invoices.filter(isOverdue) : invoices;
+      const rows = reportType === 'overdue' ? invoices.filter(isOverdue) : invoices;
       exportData = rows.map((inv) => ({
-        Student: inv.student_name || "N/A",
-        "Admission No.": inv.admission_number || "N/A",
-        "Invoice No.": inv.invoice_number || "N/A",
-        Currency: financialData.currency,
-        "Total Amount": inv.total_amount,
-        "Paid Amount": inv.amount_paid || 0,
-        Outstanding: inv.total_amount - (inv.amount_paid || 0),
-        Status: inv.status ?? "",
-        "Due Date": inv.due_date || "N/A",
+        Student: inv.student_name || 'N/A',
+        'Admission No.': inv.admission_number || 'N/A',
+        'Invoice No.': inv.invoice_number || 'N/A',
+        Currency: inv.currency,
+        'Total Amount': inv.total_amount,
+        'Paid Amount': inv.amount_paid ?? '0.00',
+        Outstanding:
+          subtractExactMoney(inv.total_amount, inv.amount_paid ?? '0.00') ??
+          'Amount unavailable',
+        Status: inv.status ?? '',
+        'Due Date': inv.due_date || 'N/A',
       }));
-      sheetName = reportType === "overdue" ? "Overdue Invoices" : "Financial Report";
+      sheetName = reportType === 'overdue' ? 'Overdue Invoices' : 'Financial Report';
     }
 
     if (exportData.length === 0) {
-      toast.error("No matching invoices to export");
+      toast.error('No matching invoices to export');
       return;
     }
 
     try {
-      await exportToExcel(
-        exportData,
-        `financial_report_${reportType}_${Date.now()}`,
-        sheetName
-      );
-      toast.success("Financial report exported successfully");
+      await exportToExcel(exportData, `financial_report_${reportType}_${Date.now()}`, sheetName);
+      toast.success('Financial report exported successfully');
     } catch {
-      toast.error("Failed to export report");
+      toast.error('Failed to export report');
     }
   };
 
@@ -143,7 +137,7 @@ export function FinancialReportCard() {
         <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-              <Label htmlFor="term">Academic Year / Term</Label>
+              <Label htmlFor="term">Academic Term</Label>
               <Select
                 value={selectedTerm}
                 onValueChange={setSelectedTerm}
@@ -181,11 +175,13 @@ export function FinancialReportCard() {
             isLoading={termsQuery.isLoading}
             error={termsQuery.error}
             isEmpty={termsQuery.isSuccess && terms.length === 0}
-            loadingLabel="Loading academic years…"
-            errorTitle="Academic years unavailable"
-            errorMessage="Academic years could not be loaded for this report."
-            emptyMessage="No academic years are available for financial reports."
-            onRetry={() => { void termsQuery.refetch(); }}
+            loadingLabel="Loading academic terms…"
+            errorTitle="Academic terms unavailable"
+            errorMessage="Academic terms could not be loaded for this report."
+            emptyMessage="No academic terms are available for financial reports."
+            onRetry={() => {
+              void termsQuery.refetch();
+            }}
           />
 
           {selectedTerm && (
@@ -198,12 +194,23 @@ export function FinancialReportCard() {
                 errorTitle="Financial report unavailable"
                 errorMessage="Financial data could not be loaded. Retry before exporting."
                 emptyMessage="No financial data is available for the selected term."
-                onRetry={() => { void financialQuery.refetch(); }}
+                onRetry={() => {
+                  void financialQuery.refetch();
+                }}
               />
               <Button
                 onClick={handleExport}
-                disabled={financialQuery.isLoading || Boolean(financialQuery.error) || !financialData}
-                title={financialQuery.error ? "Financial report unavailable; retry before exporting" : undefined}
+                disabled={
+                  tenantConfigLoading ||
+                  financialQuery.isLoading ||
+                  Boolean(financialQuery.error) ||
+                  !financialData
+                }
+                title={
+                  financialQuery.error
+                    ? 'Financial report unavailable; retry before exporting'
+                    : undefined
+                }
               >
                 <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
                 Export Report
@@ -215,85 +222,13 @@ export function FinancialReportCard() {
 
       {financialData?.mixedCurrency && !financialQuery.error && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          This term has invoices in more than one currency. Monetary totals are
-          unavailable until the report is filtered to one currency.
+          This term has invoices in more than one currency. Monetary totals are unavailable until
+          the report is filtered to one currency.
         </Alert>
       )}
 
       {financialData && !financialQuery.error && (
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { md: 'repeat(4, 1fr)' } }}>
-          <Card>
-            <CardHeader sx={{ pb: 1.5 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                  Total Expected
-                </CardTitle>
-                <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-              </Box>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {fmtMoney(financialData.totalExpected)}
-              </Box>
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-                {financialData.invoices.length} invoices
-              </Box>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader sx={{ pb: 1.5 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Collected</CardTitle>
-                <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
-              </Box>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'success.main' }}>
-                {fmtMoney(financialData.totalCollected)}
-              </Box>
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-                {financialData.collectionRate}% collection rate
-              </Box>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader sx={{ pb: 1.5 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>
-                  Outstanding
-                </CardTitle>
-                <ErrorIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />
-              </Box>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'warning.main' }}>
-                {fmtMoney(financialData.totalOutstanding)}
-              </Box>
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-                {financialData.pendingCount} pending
-              </Box>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader sx={{ pb: 1.5 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Overdue</CardTitle>
-                <TrendingUpIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
-              </Box>
-            </CardHeader>
-            <CardContent>
-              <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'error.main' }}>
-                {financialData.overdueCount}
-              </Box>
-              <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
-                Invoices past due date
-              </Box>
-            </CardContent>
-          </Card>
-        </Box>
+        <FinancialReportSummaryCards data={financialData} />
       )}
     </Box>
   );

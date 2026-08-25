@@ -8,6 +8,7 @@ import { createPaymentWithReceiptRetry } from './financial-receipt-number.helper
 export interface PendingMpesaPayment {
   tenantId: string;
   studentId: string;
+  organizationId: string | null;
   amount: number; // justified: whole-KES safe integer validated before Daraja is contacted.
   invoiceId: string | undefined;
   userId: string;
@@ -50,6 +51,7 @@ export async function persistPendingMpesaPayment(
       {
         tenant_id: p.tenantId,
         student_id: p.studentId,
+        organization_id: p.organizationId,
         amount: p.amount,
         currency: 'KES',
         payment_method: 'mpesa',

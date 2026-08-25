@@ -183,7 +183,11 @@ describe('IdempotencyInterceptor', () => {
 
       await expect(
         lastValueFrom(interceptor.intercept(ctx, { handle: handleSpy })),
-      ).rejects.toBeInstanceOf(ConflictException);
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
+        }),
+      });
       await flush();
 
       // The mutation is NOT re-executed…
@@ -214,7 +218,11 @@ describe('IdempotencyInterceptor', () => {
 
       await expect(
         lastValueFrom(interceptor.intercept(ctx, { handle: handleSpy })),
-      ).rejects.toBeInstanceOf(ConflictException);
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
+        }),
+      });
       expect(handleSpy).not.toHaveBeenCalled();
       expect(updateMany).not.toHaveBeenCalled();
     });

@@ -27,6 +27,7 @@ import { PlatformAuditJobsService } from './platform-audit-jobs.service';
 import { PlatformPoliciesService } from './platform-policies.service';
 import { PlatformSettingsService } from './platform-settings.service';
 import { PlatformSettingsJsonService } from './platform-settings-json.service';
+import { PlatformSettingsItemsController } from './platform-settings-items.controller';
 import { PlatformWebhookTestService } from './platform-webhook-test.service';
 import { PlatformIntegrationHealthService } from './platform-integration-health.service';
 import { PlatformPublicSettingsService } from './platform-public-settings.service';
@@ -38,6 +39,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 @Module({
   imports: [PrismaModule],
   controllers: [
+    PlatformSettingsItemsController,
     PlatformController,
     PlatformPoliciesController,
     PlatformTenantsController,

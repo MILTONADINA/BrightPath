@@ -6,6 +6,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { JobResultService } from './job-result.service';
 import { APP_ROLES } from '../auth/app-roles';
+import { PUBLIC_QUEUE_FAILURE_MESSAGE } from './queue-public-error.helper';
 
 describe('JobResultService', () => {
   const findFirst = jest.fn();
@@ -16,12 +17,21 @@ describe('JobResultService', () => {
         id: 'class-r101',
         class_id: 'parent-class-r101',
         class_teacher_id: null,
+        classes: { organization_id: null },
+        programs: null,
       }),
+    },
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([
+        { role: APP_ROLES.ADMIN, organization_id: null },
+        { role: APP_ROLES.TEACHER, organization_id: null },
+      ]),
     },
     staff: { findFirst: jest.fn() },
     classes: { findFirst: jest.fn() },
     timetable_entries: { findFirst: jest.fn() },
     class_subjects: { findFirst: jest.fn() },
+    subject_assignments: { findFirst: jest.fn() },
   };
   let service: JobResultService;
 
@@ -90,7 +100,7 @@ describe('JobResultService', () => {
     },
   );
 
-  it('surfaces a permanently failed job with its tagged error', async () => {
+  it('surfaces a permanently failed job without exposing its raw error', async () => {
     findFirst.mockResolvedValue({
       id: 'job-r101',
       status: 'failed',
@@ -102,8 +112,11 @@ describe('JobResultService', () => {
       jobId: 'job-r101',
       status: 'failed',
       result: null,
-      error: 'signer unavailable R101',
+      error: PUBLIC_QUEUE_FAILURE_MESSAGE,
     });
+    expect(JSON.stringify(await getAsAdmin('job-r101'))).not.toContain(
+      'signer unavailable R101',
+    );
   });
 
   it('preserves a genuine completed zero-report manifest', async () => {

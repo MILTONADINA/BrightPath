@@ -26,15 +26,16 @@ part 'create_book_dto.g.dart';
 /// * [shelfLocation] - Shelf/location identifier
 /// * [condition] - Physical condition of the book
 /// * [purchaseDate] - Date of purchase
-/// * [purchasePrice] - Purchase price
+/// * [purchasePrice] - Exact decimal purchase price
 /// * [isActive] - Whether the book is active
 /// * [coverImageUrl] - URL to cover image
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class CreateBookDto implements Built<CreateBookDto, CreateBookDtoBuilder> {
+abstract class CreateBookDto
+    implements Built<CreateBookDto, CreateBookDtoBuilder> {
   /// Organization ID
   @BuiltValueField(wireName: r'organization_id')
-  String get organizationId;
+  String? get organizationId;
 
   /// Book title
   @BuiltValueField(wireName: r'title')
@@ -92,9 +93,9 @@ abstract class CreateBookDto implements Built<CreateBookDto, CreateBookDtoBuilde
   @BuiltValueField(wireName: r'purchase_date')
   String? get purchaseDate;
 
-  /// Purchase price
+  /// Exact decimal purchase price
   @BuiltValueField(wireName: r'purchase_price')
-  num? get purchasePrice;
+  String? get purchasePrice;
 
   /// Whether the book is active
   @BuiltValueField(wireName: r'is_active')
@@ -110,17 +111,19 @@ abstract class CreateBookDto implements Built<CreateBookDto, CreateBookDtoBuilde
 
   CreateBookDto._();
 
-  factory CreateBookDto([void updates(CreateBookDtoBuilder b)]) = _$CreateBookDto;
+  factory CreateBookDto([void updates(CreateBookDtoBuilder b)]) =
+      _$CreateBookDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateBookDtoBuilder b) => b
-      ..language = 'en'
-      ..totalCopies = 1
-      ..availableCopies = 1
-      ..isActive = true;
+    ..language = 'en'
+    ..totalCopies = 1
+    ..availableCopies = 1
+    ..isActive = true;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateBookDto> get serializer => _$CreateBookDtoSerializer();
+  static Serializer<CreateBookDto> get serializer =>
+      _$CreateBookDtoSerializer();
 }
 
 class _$CreateBookDtoSerializer implements PrimitiveSerializer<CreateBookDto> {
@@ -135,11 +138,13 @@ class _$CreateBookDtoSerializer implements PrimitiveSerializer<CreateBookDto> {
     CreateBookDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'organization_id';
-    yield serializers.serialize(
-      object.organizationId,
-      specifiedType: const FullType(String),
-    );
+    if (object.organizationId != null) {
+      yield r'organization_id';
+      yield serializers.serialize(
+        object.organizationId,
+        specifiedType: const FullType(String),
+      );
+    }
     yield r'title';
     yield serializers.serialize(
       object.title,
@@ -238,7 +243,7 @@ class _$CreateBookDtoSerializer implements PrimitiveSerializer<CreateBookDto> {
       yield r'purchase_price';
       yield serializers.serialize(
         object.purchasePrice,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
     if (object.isActive != null) {
@@ -270,7 +275,11 @@ class _$CreateBookDtoSerializer implements PrimitiveSerializer<CreateBookDto> {
     CreateBookDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -286,136 +295,165 @@ class _$CreateBookDtoSerializer implements PrimitiveSerializer<CreateBookDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         case r'title':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.title = valueDes;
           break;
         case r'author':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.author = valueDes;
           break;
         case r'isbn':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.isbn = valueDes;
           break;
         case r'publisher':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.publisher = valueDes;
           break;
         case r'publication_year':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.publicationYear = valueDes;
           break;
         case r'edition':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.edition = valueDes;
           break;
         case r'category':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.category = valueDes;
           break;
         case r'subject':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.subject = valueDes;
           break;
         case r'language':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.language = valueDes;
           break;
         case r'total_copies':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.totalCopies = valueDes;
           break;
         case r'available_copies':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.availableCopies = valueDes;
           break;
         case r'shelf_location':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.shelfLocation = valueDes;
           break;
         case r'condition':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.condition = valueDes;
           break;
         case r'purchase_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.purchaseDate = valueDes;
           break;
         case r'purchase_price':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.purchasePrice = valueDes;
           break;
         case r'is_active':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isActive = valueDes;
           break;
         case r'cover_image_url':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.coverImageUrl = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -446,4 +484,3 @@ class _$CreateBookDtoSerializer implements PrimitiveSerializer<CreateBookDto> {
     return result.build();
   }
 }
-

@@ -8,6 +8,11 @@ import {
   materializedPageWeight,
 } from '../common/materialization-limit.helper';
 import { PROFILE_APPLIED_SELECT } from '../common/applied-schema-selects';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  invoiceOrganizationWhere,
+  paymentOrganizationWhere,
+} from './finance-organization-scope.helper';
 
 const REPORT_PAGE_SIZE = 10_000;
 
@@ -23,6 +28,7 @@ export async function loadCompleteFinanceReportData(
   prisma: PrismaService,
   tenantId: string,
   dateFilter?: { gte?: Date; lt?: Date },
+  actorScope?: ActorOrganizationScope,
 ): Promise<{ invoices: InvoiceRow[]; payments: PaymentRow[] }> {
   let materializedRows = 0;
   const invoices: InvoiceRow[] = [];
@@ -35,6 +41,7 @@ export async function loadCompleteFinanceReportData(
         tenant_id: tenantId,
         deleted_at: null,
         created_at: dateFilter,
+        ...invoiceOrganizationWhere(actorScope),
       },
       include: {
         students: { include: { profiles: { select: PROFILE_APPLIED_SELECT } } },
@@ -65,6 +72,7 @@ export async function loadCompleteFinanceReportData(
         tenant_id: tenantId,
         deleted_at: null,
         created_at: dateFilter,
+        ...paymentOrganizationWhere(actorScope),
       },
       include: {
         students: { include: { profiles: { select: PROFILE_APPLIED_SELECT } } },

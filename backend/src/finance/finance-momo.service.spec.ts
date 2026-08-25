@@ -20,12 +20,19 @@ describe('FinanceMomoService', () => {
     profiles: { findUnique: jest.Mock };
     tenants: { findUnique: jest.Mock };
     invoices: { findFirst: jest.Mock };
-    payments: { create: jest.Mock; findFirst: jest.Mock };
+    payments: {
+      create: jest.Mock;
+      findFirst: jest.Mock;
+      updateMany: jest.Mock;
+    };
     idempotency_keys: {
       create: jest.Mock;
       updateMany: jest.Mock;
       deleteMany: jest.Mock;
     };
+    provider_payment_correlations: { create: jest.Mock };
+    $queryRaw: jest.Mock;
+    $transaction: jest.Mock;
     user_roles: { findMany: jest.Mock };
     students: { findFirst: jest.Mock; findMany: jest.Mock };
     guardians: { findFirst: jest.Mock; findMany: jest.Mock };
@@ -51,18 +58,31 @@ describe('FinanceMomoService', () => {
           amount_paid: 200,
           currency: 'KES',
           status: 'partial',
+          organization_id: 'school-1',
         }),
       },
       payments: {
         create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
         // R77-02 idempotency dup-check; null => no in-flight pending row.
         findFirst: jest.fn().mockResolvedValue(null),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       idempotency_keys: {
         create: jest.fn().mockResolvedValue({}),
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      provider_payment_correlations: {
+        create: jest.fn().mockResolvedValue({}),
+      },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          status: 'partial',
+          total_amount: '1000.00',
+          amount_paid: '200.00',
+        },
+      ]),
+      $transaction: jest.fn((work: (tx: unknown) => unknown) => work(prisma)),
       // R16-02: the cross-family guard derives roles from the DB and asserts the
       // caller is linked to the invoice's student. Default = a STAFF role (admin)
       // → validateParentChildAccess passes through, preserving legacy behaviour.
@@ -126,8 +146,15 @@ describe('FinanceMomoService', () => {
     expect(res).toEqual({
       success: true,
       status: 'pending',
-      transaction_id: 'tx-9',
+      transaction_id: expect.any(String),
       paymentId: 'pay-1',
+    });
+    const serverReference =
+      prisma.payments.create.mock.calls[0][0].data.payment_reference;
+    expect(serverReference).not.toBe(dto.reference);
+    expect(res.transaction_id).toBe(serverReference);
+    expect(prisma.payments.create.mock.calls[0][0].data).toMatchObject({
+      organization_id: 'school-1',
     });
     expect(mockedAxios.post).toHaveBeenCalledWith(
       'https://momo.example/pay',
@@ -135,7 +162,7 @@ describe('FinanceMomoService', () => {
         amount: 100,
         currency: 'KES',
         phone: '256772',
-        externalId: 'ref-1',
+        externalId: serverReference,
         payerMessage: 'Fee payment',
       },
       {
@@ -207,6 +234,61 @@ describe('FinanceMomoService', () => {
     );
     expect(prisma.payments.create.mock.calls[0][0].data).toEqual(
       expect.objectContaining({ amount: 100, currency: 'UGX' }),
+    );
+  });
+
+  it.each([
+    ['airtel', 'KES'],
+    ['mtn', 'UGX'],
+  ] as const)(
+    'rejects fractional %s %s before reservation or provider contact',
+    async (gateway, currency) => {
+      gateways.getForCharge.mockResolvedValueOnce(enabledCfg({ currency }));
+      prisma.invoices.findFirst.mockResolvedValueOnce({
+        student_id: 'student-9',
+        total_amount: '1000.00',
+        amount_paid: '200.00',
+        currency,
+        status: 'partial',
+      });
+
+      const result = await service.initiate(U, gateway, {
+        ...dto,
+        amount: '100.50',
+      });
+
+      expect(result).toMatchObject({
+        success: false,
+        status: 'failed',
+        error_message: expect.stringContaining('whole currency units'),
+      });
+      expect(prisma.idempotency_keys.create).not.toHaveBeenCalled();
+      expect(mockedAxios.post).not.toHaveBeenCalled();
+      expect(prisma.payments.create).not.toHaveBeenCalled();
+    },
+  );
+
+  it('preserves fractional amounts on a compatible configured rail', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(
+      enabledCfg({ currency: 'USD' }),
+    );
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 'student-9',
+      total_amount: '1000.00',
+      amount_paid: '200.00',
+      currency: 'USD',
+      status: 'partial',
+    });
+    mockedAxios.post.mockResolvedValueOnce({ data: { transactionId: 'usd' } });
+
+    const result = await service.initiate(U, 'airtel', {
+      ...dto,
+      amount: '100.50',
+    });
+
+    expect(result.success).toBe(true);
+    expect(mockedAxios.post.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ amount: '100.50', currency: 'USD' }),
     );
   });
 
@@ -285,7 +367,7 @@ describe('FinanceMomoService', () => {
 
   // --- R5-09 regression: invoice anchor + pending payments row ---
 
-  it('anchors the charge to the tenant-scoped invoice and persists a pending payments row keyed by the gateway reference', async () => {
+  it('anchors the charge and reserves a server-owned provider row before dispatch', async () => {
     gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
     mockedAxios.post.mockResolvedValueOnce({
       data: { transactionId: 'tx-9' },
@@ -299,8 +381,15 @@ describe('FinanceMomoService', () => {
         where: { id: INV, tenant_id: 'tenant-1', deleted_at: null },
       }),
     );
-    // pending payments row created, keyed by payment_reference = dto.reference
-    // (the externalId the webhook reads back), amount/student derived server-side
+    const providerReference =
+      prisma.payments.create.mock.calls[0][0].data.payment_reference;
+    expect(providerReference).not.toBe(dto.reference);
+    expect(mockedAxios.post.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ externalId: providerReference }),
+    );
+    expect(prisma.payments.create.mock.invocationCallOrder[0]).toBeLessThan(
+      mockedAxios.post.mock.invocationCallOrder[0],
+    );
     expect(prisma.payments.create).toHaveBeenCalledTimes(1);
     expect(prisma.payments.create.mock.calls[0][0].data).toEqual(
       expect.objectContaining({
@@ -310,9 +399,15 @@ describe('FinanceMomoService', () => {
         amount: 100,
         currency: 'KES',
         payment_method: 'airtel',
-        payment_reference: 'ref-1',
-        receipt_number: 'ref-1',
+        payment_reference: providerReference,
+        receipt_number: providerReference,
+        processed_by: U,
+        phone_number: dto.phone,
         status: 'pending',
+        metadata: expect.objectContaining({
+          initiated_by_user_id: U,
+          reservation_token: expect.any(String),
+        }),
       }),
     );
   });
@@ -368,7 +463,7 @@ describe('FinanceMomoService', () => {
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
-  it('fails gracefully on a provider error (logs, no payments row)', async () => {
+  it('retires the pre-provider pending row after a definite provider rejection', async () => {
     const errSpy = jest
       .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => undefined);
@@ -380,9 +475,18 @@ describe('FinanceMomoService', () => {
       status: 'failed',
       error_message: 'Initiation failed',
     });
-    // Phase-1 failure raised no charge — no pending row, but the outage is
-    // logged (the old bare catch hid gateway outages on a money path).
-    expect(prisma.payments.create).not.toHaveBeenCalled();
+    expect(prisma.payments.create).toHaveBeenCalledTimes(1);
+    expect(prisma.payments.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'pay-1',
+          tenant_id: 'tenant-1',
+          payment_method: 'airtel',
+          status: 'pending',
+        }),
+        data: { status: 'failed' },
+      }),
+    );
     expect(errSpy).toHaveBeenCalledTimes(1);
     expect(errSpy.mock.calls[0][0]).toContain('request-to-pay failed');
     expect(errSpy.mock.calls[0][0]).not.toContain('timeout');
@@ -390,63 +494,50 @@ describe('FinanceMomoService', () => {
     errSpy.mockRestore();
   });
 
-  // R7-16 sibling: the dangerous case — the request-to-pay SUCCEEDS (it is now
-  // live and can collect money) but the pending-payments INSERT throws. The old
-  // single `try { ...post...persist... } catch { return failed }` swallowed this
-  // into a recoverable-looking `failed` envelope, leaving an unreconcilable
-  // orphan. The fix must SURFACE it (502 PAYMENT_GATEWAY_ERROR), not swallow.
-  it('throws PAYMENT_GATEWAY_ERROR (does NOT swallow into a failed envelope) when the post-initiation pending row fails to persist', async () => {
+  it('fails before provider dispatch when the durable pending row cannot be reserved', async () => {
     gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
-    mockedAxios.post.mockResolvedValueOnce({
-      data: { transactionId: 'tx-9' },
-    } as any);
     prisma.payments.create.mockRejectedValueOnce(new Error('db down'));
 
     await expect(service.initiate(U, 'mtn', dto)).rejects.toMatchObject({
       code: ErrorCode.PAYMENT_GATEWAY_ERROR,
-      // 502 — the request-to-pay moved forward but we could not durably record
-      // it. The orphaned externalId (reference) is carried in the details so an
-      // operator can reconcile the now-live request against the missing row.
-      response: { details: { reference: 'ref-1', invoiceId: INV } },
+      response: { details: { invoiceId: INV } },
     });
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
   });
 
-  it('throws a DomainException + logs the orphaned reference when the pending row fails to persist', async () => {
-    const errSpy = jest
-      .spyOn(Logger.prototype, 'error')
-      .mockImplementation(() => undefined);
+  it('surfaces a typed error without claiming an external effect on reservation failure', async () => {
     gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
-    mockedAxios.post.mockResolvedValueOnce({
-      data: { transactionId: 'tx-9' },
-    } as any);
     prisma.payments.create.mockRejectedValueOnce(new Error('db down'));
 
     await expect(service.initiate(U, 'airtel', dto)).rejects.toBeInstanceOf(
       DomainException,
     );
-    expect(errSpy).toHaveBeenCalledTimes(1);
-    expect(errSpy.mock.calls[0][0]).toContain('ref-1');
-    expect(errSpy.mock.calls[0][0]).toContain('reconciliation');
-    errSpy.mockRestore();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
   });
 
   it('omits the subscription header and falls back through the id chain', async () => {
     gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
-    // no transactionId, has reference → uses data.reference
     mockedAxios.post.mockResolvedValueOnce({
       data: { reference: 'prov-ref' },
     } as any);
     const res = await service.initiate(U, 'airtel', dto);
-    expect(res.transaction_id).toBe('prov-ref');
+    expect(res.transaction_id).toBe(
+      prisma.payments.create.mock.calls[0][0].data.payment_reference,
+    );
+    expect(res.transaction_id).not.toBe('prov-ref');
     const headers = (mockedAxios.post.mock.calls[0][2] as any).headers;
     expect(headers).not.toHaveProperty('Ocp-Apim-Subscription-Key');
   });
 
-  it('falls back to the request reference when the provider returns nothing', async () => {
+  it('returns the server reference when the provider response has no identifier', async () => {
     gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
     mockedAxios.post.mockResolvedValueOnce({ data: {} } as any);
     const res = await service.initiate(U, 'mtn', dto);
-    expect(res.transaction_id).toBe('ref-1');
+    expect(res.transaction_id).toBe(
+      prisma.payments.create.mock.calls[0][0].data.payment_reference,
+    );
+    expect(res.transaction_id).not.toBe(dto.reference);
   });
 
   it('uses a default error message when the thrown error has none', async () => {
@@ -482,6 +573,19 @@ describe('FinanceMomoService', () => {
     );
     // The cross-tenant invoice existed (resolveChargeContext returned a ctx) but
     // the family guard blocked the charge BEFORE any request-to-pay or row.
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+    expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('checks foreign-family authority before revealing an over-balance amount', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
+    prisma.user_roles.findMany.mockResolvedValueOnce([{ role: 'parent' }]);
+    prisma.students.findFirst.mockResolvedValueOnce(null);
+    prisma.guardians.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      service.initiate(U, 'mtn', { ...dto, amount: 5000 }),
+    ).rejects.toThrow(/your own children/i);
     expect(mockedAxios.post).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });

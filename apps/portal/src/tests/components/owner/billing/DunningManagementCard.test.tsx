@@ -129,7 +129,7 @@ describe('DunningManagementCard', () => {
 
   it('renders the day inputs with min=1 max=365 bounds', async () => {
     const { container } = wrap(<DunningManagementCard />);
-    await waitFor(() => expect(fetchDunningSettings).toHaveBeenCalled());
+    await waitFor(() => expect(container.querySelector('#first-reminder')).toBeTruthy());
     const first = container.querySelector('#first-reminder');
     expect(first?.getAttribute('min')).toBe('1');
     expect(first?.getAttribute('max')).toBe('365');
@@ -183,12 +183,22 @@ describe('DunningManagementCard', () => {
 
   it('surfaces an error toast when the save fails', async () => {
     saveDunningSettings.mockRejectedValueOnce(new Error('boom'));
-    const { getAllByTestId } = wrap(<DunningManagementCard />);
-    await waitFor(() => expect(fetchDunningSettings).toHaveBeenCalled());
+    const { getAllByTestId, container } = wrap(<DunningManagementCard />);
+    await waitFor(() => expect(container.querySelector('#first-reminder')).toBeTruthy());
 
     fireEvent.click(getAllByTestId('button').slice(-1)[0]);
 
     await waitFor(() => expect(toastError).toHaveBeenCalledWith('boom'));
     expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it('does not expose default settings or an enabled save after a failed read', async () => {
+    fetchDunningSettings.mockRejectedValueOnce(new Error('offline'));
+    const { findByText, queryByText, getAllByTestId } = wrap(<DunningManagementCard />);
+
+    expect(await findByText(/Saved settings have not been replaced by defaults/)).toBeTruthy();
+    expect(queryByText('First Reminder (days after due)')).toBeNull();
+    const saveButton = getAllByTestId('button').slice(-1)[0];
+    expect(saveButton.getAttribute('disabled')).not.toBeNull();
   });
 });

@@ -91,7 +91,7 @@ export async function createStaffDatabaseRows({
       staff_number: staffNumber,
       employee_type: createStaffDto.employeeType || 'full_time',
       designation: createStaffDto.designation || 'Staff',
-      department: createStaffDto.departmentId,
+      department: createStaffDto.department ?? createStaffDto.departmentId,
       // staff.phone is NOT NULL, unlike profiles.phone.
       phone: createStaffDto.phone ?? '',
       hire_date: new Date(createStaffDto.hireDate),

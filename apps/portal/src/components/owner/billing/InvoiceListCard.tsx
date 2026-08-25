@@ -13,8 +13,8 @@ import { InvoiceDetailDialog } from "./InvoiceDetailDialog";
 import { RecordPaymentDialog } from "./RecordPaymentDialog";
 import { MpesaSubscriptionPaymentDialog } from "./MpesaSubscriptionPaymentDialog";
 import { usePDFInvoiceGeneration } from "@/hooks/usePDFInvoiceGeneration";
-import { BillingInvoice } from "@/types/common";
 import {
+  type BillingInvoiceLike,
   invoiceAmount,
   invoicePaid,
   periodTimestamp,
@@ -22,18 +22,15 @@ import {
 } from "./billing-invoice-fields";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { formatSubscriptionMoney } from "@/lib/subscription-currency";
 
-type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
+type CurrencyBillingInvoice = BillingInvoiceLike & { id: string; currency?: string | null };
 
 const invoiceCurrency = (invoice: CurrencyBillingInvoice): string =>
   invoice.currency?.trim().toUpperCase() || "USD";
 
-const formatInvoiceAmount = (invoice: CurrencyBillingInvoice, amount: number): string =>
-  new Intl.NumberFormat("en", {
-    style: "currency",
-    currency: invoiceCurrency(invoice),
-    currencyDisplay: "code",
-  }).format(amount);
+const formatInvoiceAmount = (invoice: CurrencyBillingInvoice, amount: unknown): string =>
+  formatSubscriptionMoney(amount, invoiceCurrency(invoice));
 
 export function InvoiceListCard({ invoices }: { invoices: CurrencyBillingInvoice[] }) {
   const [selectedInvoice, setSelectedInvoice] = useState<CurrencyBillingInvoice | null>(null);

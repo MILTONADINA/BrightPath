@@ -10,3 +10,4 @@ export * from './refunds';
 export * from './subscriptions';
 export * from './gateway-settings';
 export * from './subscription-management';
+export * from './subscription-platform-catalog';

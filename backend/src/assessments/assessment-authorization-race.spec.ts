@@ -11,6 +11,14 @@ describe('assessment authorization snapshot races', () => {
 
   it('status CAS fails when the assessment was reassigned after authorization', async () => {
     const prisma = {
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
       assessments: {
         findFirst: jest
           .fn()

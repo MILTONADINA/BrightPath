@@ -4,6 +4,7 @@ import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/offline', () => ({
+  OFFLINE_PACK_DOWNLOAD_AVAILABLE: false,
   fetchOfflinePacks: vi.fn().mockResolvedValue([
     {
       id: 'pack1',
@@ -21,12 +22,12 @@ vi.mock('@/lib/api/offline', () => ({
 
 vi.mock('@/lib/api/offlinePacks', () => ({
   fetchOfflinePacks: vi.fn().mockResolvedValue([]),
-  fetchCoursesForPacks: vi.fn().mockResolvedValue([
-    { id: 'c1', name: 'Mathematics' },
-  ]),
-  fetchDepartmentsForPacks: vi.fn().mockResolvedValue([
-    { id: 'd1', name: 'Sciences' },
-  ]),
+  fetchCoursesForPacks: vi
+    .fn()
+    .mockResolvedValue([{ id: 'c1', name: 'Mathematics' }]),
+  fetchDepartmentsForPacks: vi
+    .fn()
+    .mockResolvedValue([{ id: 'd1', name: 'Sciences' }]),
   createOfflinePack: vi.fn().mockResolvedValue(undefined),
 }));
 
@@ -137,7 +138,7 @@ describe('useCreatePackForPage', () => {
   it('returns mutation result', () => {
     const { result } = renderHook(
       () => useCreatePackForPage(vi.fn(), vi.fn()),
-      { wrapper }
+      { wrapper },
     );
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
@@ -149,7 +150,7 @@ describe('useCreatePackForPage', () => {
     const resetForm = vi.fn();
     const { result } = renderHook(
       () => useCreatePackForPage(closeDialog, resetForm),
-      { wrapper }
+      { wrapper },
     );
 
     const formData = {
@@ -163,9 +164,7 @@ describe('useCreatePackForPage', () => {
       result.current.mutate(formData);
     });
 
-    await waitFor(() =>
-      expect(createPackForPage).toHaveBeenCalledTimes(1)
-    );
+    await waitFor(() => expect(createPackForPage).toHaveBeenCalledTimes(1));
     // Regression guard: exactly one arg, and it is the form data — a previous
     // bug called createPackForPage(tenant_id, data), dropping the real payload.
     expect(vi.mocked(createPackForPage).mock.calls[0]).toHaveLength(1);

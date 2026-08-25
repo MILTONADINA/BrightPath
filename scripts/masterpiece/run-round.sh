@@ -16,7 +16,6 @@ HOME_DIR=${MASTERPIECE_ROUNDS_DIR:-/Users/milto/.claude/projects/-Users-milto-Pr
 CODEX_BIN=${MASTERPIECE_CODEX:-codex}
 LAUNCH_STAGGER=${MASTERPIECE_LAUNCH_STAGGER:-1}
 MAX_PARALLEL=${MASTERPIECE_MAX_PARALLEL:-4}
-COVERAGE_LOG=${MASTERPIECE_COVERAGE_LOG:-/tmp/z_cv.log}
 RECOVERY=${MASTERPIECE_RECOVERY:-0}
 ACTIVE_WRITERS=${MASTERPIECE_ACTIVE_WRITERS:--1}
 
@@ -94,7 +93,7 @@ case "$MATRIX_MANIFEST" in /*) ;; *) MATRIX_MANIFEST="$ROOT/$MATRIX_MANIFEST" ;;
 [ -s "$MATRIX_MANIFEST" ] || die "missing authoritative matrix/anchor: $MATRIX_MANIFEST"
 ANCHOR_MODE=false
 if [ -n "$PLAN_ANCHOR" ] || [ -n "${MASTERPIECE_MATRIX_MANIFEST:-}" ]; then
-  if python3 scripts/masterpiece/control_plane.py validate-anchor "$MATRIX_MANIFEST" >/dev/null; then
+  if python3 scripts/masterpiece/control_plane.py validate-anchor "$MATRIX_MANIFEST" >/dev/null 2>&1; then
     ANCHOR_MODE=true
   elif [ -n "$PLAN_ANCHOR" ]; then
     die "next-round frozen anchor failed validation"
@@ -264,21 +263,32 @@ SOURCE_FINGERPRINT=$(python3 -B -c 'import json,sys; print(json.load(open(sys.ar
 PRE_CLEAN=$(python3 -B -c 'import json,sys; print(str(json.load(open(sys.argv[1]))["clean"]).lower())' "$PRE_SNAPSHOT") || die "cannot read cleanliness"
 if [ "$QUALIFICATION_ELIGIBLE" = true ] && [ "$PRE_CLEAN" != true ]; then die "source moved before fingerprinting"; fi
 
-TESTS=$(grep -oE 'Tests: +[0-9]+' "$COVERAGE_LOG" 2>/dev/null | head -1)
-if [ -z "$TESTS" ]; then
-  TESTS="TEST COUNT UNAVAILABLE — no suite result at $COVERAGE_LOG; treat the base as UNVERIFIED"
-  log "warning: $COVERAGE_LOG has no 'Tests: N' line — the brief says the base is unverified"
-fi
+CANONICAL_CHECK=$(node scripts/canonical-backend-verification.mjs check 2>&1)
+CANONICAL_STATUS=$?
+[ "$CANONICAL_STATUS" -eq 0 ] \
+  || die "canonical backend receipt is not current: $CANONICAL_CHECK"
+TEST_PAIR=$(printf '%s\n' "$CANONICAL_CHECK" \
+  | grep -oE 'tests=[0-9]+/[0-9]+' | tail -1)
+TEST_PASSED=${TEST_PAIR#tests=}
+TEST_TOTAL=${TEST_PASSED#*/}
+TEST_PASSED=${TEST_PASSED%/*}
+case "$TEST_PASSED:$TEST_TOTAL" in
+  ''|*:|0:*|*:*[!0-9]*|*[!0-9]*:*)
+    die "canonical backend receipt reported no valid test total: $CANONICAL_CHECK" ;;
+esac
+[ "$TEST_PASSED" -eq "$TEST_TOTAL" ] \
+  || die "canonical backend receipt is not fully passing: $CANONICAL_CHECK"
+TESTS="Tests: $TEST_TOTAL (canonical receipt current)"
 COMMITS=$(git log --oneline origin/main..HEAD 2>/dev/null | wc -l | tr -d ' ')
 COMMON_TMP=$(mktemp "$RD/_common.txt.tmp.XXXXXX") || die "cannot allocate common brief"
 if [ "$FROZEN_MATRIX_MODE" = true ]; then
   python3 -B - "$MATRIX_MANIFEST" > "$COMMON_TMP" <<'PY'
 import json, sys
 anchor=json.load(open(sys.argv[1])); text=anchor.get("frozen_prompt",{}).get("text")
-if not isinstance(text,str) or not text.strip(): raise SystemExit("anchor frozen prompt is empty")
+if not isinstance(text,str) or not text.strip(): raise SystemExit("frozen matrix prompt is empty")
 sys.stdout.write(text)
 PY
-  [ $? -eq 0 ] || { rm -f "$COMMON_TMP"; die "cannot materialize frozen anchor prompt"; }
+  [ $? -eq 0 ] || { rm -f "$COMMON_TMP"; die "cannot materialize frozen matrix prompt"; }
 else
   python3 scripts/masterpiece/loop.py brief "$TESTS @ $COMMITS commits" > "$COMMON_TMP" || { rm -f "$COMMON_TMP"; die "loop.py brief failed"; }
 fi
@@ -323,7 +333,7 @@ for declared in manifest["tasks"]:
     lines=["", "RUNNER-AUTHORITATIVE ASSIGNMENT:", f"task={task_id} source_fingerprint={source['fingerprint']}", f"assigned_files={len(assigned)} assignment_digest={assignment_digest}"]
     if pinned: lines.append(f"self_review_pinned_ref={pinned}")
     lines.extend(f"ASSIGNED\t{x['path']}\t{x['sha256']}" for x in assigned)
-    lines.append(f'Return strict JSON only: {{"angle":"{task_id}","examined":[EVERY exact ASSIGNED path],"findings":[structured findings]}}.')
+    lines.append(f'Return strict JSON only: {{"angle":"{task_id}","examined":[EVERY exact ASSIGNED path],"coverage":{{"assigned_file_count":{len(assigned)},"reviewed_file_count":{len(assigned)},"limit_hit":false}},"findings":[structured findings]}}. If any assigned file was not fully reviewed or any tool/context/output limit was hit, set the honest coverage value; that artifact will be nonterminal and must be rerun.')
     prompt=common+b"\n"+brief+("\n".join(lines)+"\n").encode(); prompt_path=rd/"_prompts"/f"{task_id}.txt"
     fd,tmp=tempfile.mkstemp(prefix=prompt_path.name+".tmp.",dir=prompt_path.parent)
     with os.fdopen(fd,"wb") as handle: handle.write(prompt)
@@ -358,11 +368,15 @@ status,receipt_path,result_path=rd/f"{task_id}.status",rd/f"{task_id}.receipt.js
 try:
     if status.read_bytes()!=b"exit 0\n": raise ValueError("nonterminal status")
     receipt=json.load(open(receipt_path)); data=json.load(open(result_path))
-    if not isinstance(data,dict) or set(data)!={"angle","examined","findings"}: raise ValueError("shape")
+    if not isinstance(data,dict) or set(data)!={"angle","examined","coverage","findings"}: raise ValueError("shape")
     if data["angle"]!=task_id: raise ValueError("angle")
     if not isinstance(data["examined"],list) or any(not isinstance(x,str) for x in data["examined"]): raise ValueError("examined")
     assigned={x["path"] for x in task["assigned_files"]}
-    if not assigned.issubset(set(data["examined"])): raise ValueError("coverage")
+    if len(data["examined"])!=len(assigned) or set(data["examined"])!=assigned: raise ValueError("coverage")
+    coverage=data["coverage"]
+    if not isinstance(coverage,dict) or set(coverage)!={"assigned_file_count","reviewed_file_count","limit_hit"}: raise ValueError("coverage shape")
+    if coverage["limit_hit"] is not False: raise ValueError("limit hit")
+    if coverage["assigned_file_count"]!=len(assigned) or coverage["reviewed_file_count"]!=len(assigned): raise ValueError("partial review")
     if not isinstance(data["findings"],list): raise ValueError("findings")
     required={"title","severity","file","trigger","wrong_outcome","evidence","ruled_out","fix_sketch"}
     for finding in data["findings"]:
@@ -404,9 +418,14 @@ def inspect(task):
       "artifact_error":"no validated terminal artifact","status_file":f"{i}.status","resumed":resume.get(i)=="resumed"})
     try:
         receipt=json.load(open(receipt_path)); entry["exit_code"]=receipt.get("exit_code"); data=json.load(open(result))
-        if status.read_bytes()!=b"exit 0\n" or not isinstance(data,dict) or set(data)!={"angle","examined","findings"}: raise ValueError("invalid status/result shape")
+        if status.read_bytes()!=b"exit 0\n" or not isinstance(data,dict) or set(data)!={"angle","examined","coverage","findings"}: raise ValueError("invalid status/result shape")
         if data["angle"]!=i or not isinstance(data["examined"],list) or any(not isinstance(x,str) for x in data["examined"]): raise ValueError("invalid angle/examined")
-        if not {x["path"] for x in task["assigned_files"]}.issubset(set(data["examined"])): raise ValueError("examined inventory misses assigned files")
+        assigned={x["path"] for x in task["assigned_files"]}
+        if len(data["examined"])!=len(assigned) or set(data["examined"])!=assigned: raise ValueError("examined inventory differs from assigned files")
+        coverage=data["coverage"]
+        if not isinstance(coverage,dict) or set(coverage)!={"assigned_file_count","reviewed_file_count","limit_hit"}: raise ValueError("invalid coverage shape")
+        if coverage["limit_hit"] is not False: raise ValueError("detector hit a limit")
+        if coverage["assigned_file_count"]!=len(assigned) or coverage["reviewed_file_count"]!=len(assigned): raise ValueError("detector review is partial")
         if not isinstance(data["findings"],list): raise ValueError("findings is not an array")
         for f in data["findings"]:
             if not isinstance(f,dict) or any(not isinstance(f.get(k),str) or not f[k].strip() for k in required): raise ValueError("invalid structured finding")
@@ -432,6 +451,17 @@ if int(writers_s)!=0: reasons.append("active writers were not attested as zero")
 if moved: reasons.append("source tree moved during detection")
 if incomplete: reasons.append("expected tasks lack validated terminal artifacts")
 outcome="COMPLETE" if not moved and not incomplete else "INDETERMINATE"; assignments={}
+anchor_eligible=(plan["mode"]=="fresh_sweep" and plan.get("bounded_partition") is True and not recovery)
+anchor_reasons=[]
+if plan["mode"]!="fresh_sweep": anchor_reasons.append(f"mode {plan['mode']} cannot establish an anchor")
+if plan.get("bounded_partition") is not True: anchor_reasons.append("anchor establishment requires a bounded partition")
+if recovery: anchor_reasons.append("recovery mode cannot establish an anchor")
+if retired_s.strip(): anchor_reasons.append("anchor establishment forbids retired angles")
+if not pre["clean"] or not post["clean"]: anchor_reasons.append("anchor source tree is not clean")
+if int(writers_s)!=0: anchor_reasons.append("anchor establishment requires zero active writers")
+if moved: anchor_reasons.append("anchor source tree moved during detection")
+if incomplete: anchor_reasons.append("anchor tasks lack validated terminal artifacts")
+anchor_preconditions_met=anchor_eligible and not anchor_reasons
 for task in tasks:
     for item in task["assigned_files"]:
         record=assignments.setdefault(item["path"],{"path":item["path"],"sha256":item["sha256"],"tasks":[]})
@@ -444,6 +474,7 @@ dispatch={"schema_version":2,"outcome":outcome,"round":plan["round"],"round_dir"
  "bounded_partition":plan.get("bounded_partition",False),
  "qualification":{"eligible":eligible,"recovery":recovery,
    "preconditions_met":eligible and pre["clean"] and int(writers_s)==0 and not retired_s.strip(),"clean_source":pre["clean"] and post["clean"],
+   "anchor_eligible":anchor_eligible,"anchor_preconditions_met":anchor_preconditions_met,"anchor_reasons":anchor_reasons,
    "active_writers_declared":int(writers_s),"exclusive_lock":{"held":True,"owner":owner,"token":token,"path":str(pathlib.Path(lock_path).resolve())},"retirement_forbidden":eligible,"reasons":reasons},
  "source":{"repo_root":str(pathlib.Path(root_s).resolve()),"head":pre["head"],"base_tree":pre["base_tree"],"pre_tree_fingerprint":pre["fingerprint"],
    "post_tree_fingerprint":post["fingerprint"],"moved":moved,"manifest":pre["manifest"]},
@@ -465,11 +496,17 @@ plan,task_id,path=json.load(open(sys.argv[1])),sys.argv[2],sys.argv[3]; task=nex
 required={"title","severity","file","trigger","wrong_outcome","evidence","ruled_out","fix_sketch"}
 try:
     data=json.load(open(path))
-    if not isinstance(data,dict) or set(data)!={"angle","examined","findings"}: raise ValueError("top level must contain exactly angle, examined, findings")
+    if not isinstance(data,dict) or set(data)!={"angle","examined","coverage","findings"}: raise ValueError("top level must contain exactly angle, examined, coverage, findings")
     if data["angle"]!=task_id: raise ValueError(f"angle must equal {task_id}")
     if not isinstance(data["examined"],list) or any(not isinstance(x,str) for x in data["examined"]): raise ValueError("examined must be strings")
     missing=sorted({x["path"] for x in task["assigned_files"]}-set(data["examined"]))
     if missing: raise ValueError(f"examined misses {len(missing)} assigned files")
+    assigned={x["path"] for x in task["assigned_files"]}
+    if len(data["examined"])!=len(assigned) or set(data["examined"])!=assigned: raise ValueError("examined must be the exact assigned inventory")
+    coverage=data["coverage"]
+    if not isinstance(coverage,dict) or set(coverage)!={"assigned_file_count","reviewed_file_count","limit_hit"}: raise ValueError("coverage has an invalid shape")
+    if coverage["limit_hit"] is not False: raise ValueError("detector hit a limit")
+    if coverage["assigned_file_count"]!=len(assigned) or coverage["reviewed_file_count"]!=len(assigned): raise ValueError("detector did not review every assigned file")
     if not isinstance(data["findings"],list): raise ValueError("findings must be an array")
     for f in data["findings"]:
         if not isinstance(f,dict) or any(not isinstance(f.get(k),str) or not f[k].strip() for k in required): raise ValueError("finding lacks structured fields")

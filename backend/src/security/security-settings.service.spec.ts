@@ -31,6 +31,7 @@ describe('SecuritySettingsService', () => {
 
   const withTenant = () =>
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+  const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
   describe('getSettings', () => {
     it('returns defaults for empty userId without DB lookup', async () => {
@@ -250,6 +251,7 @@ describe('SecuritySettingsService', () => {
       prisma.profiles.findFirst.mockResolvedValue({
         full_name: 'Jane Doe',
         email: 'jane@x.io',
+        organization_id: 'school-a',
         tenants: { name: 'Acme' },
       });
       prisma.user_sessions.findMany.mockResolvedValue([
@@ -278,6 +280,7 @@ describe('SecuritySettingsService', () => {
         'u-1',
         't-1',
         'jwt-current-session',
+        tenantWideScope,
       );
       expect(result).toHaveLength(2);
       expect(prisma.user_sessions.findMany).toHaveBeenCalledWith(
@@ -314,6 +317,7 @@ describe('SecuritySettingsService', () => {
       prisma.profiles.findFirst.mockResolvedValue({
         full_name: null,
         email: null,
+        organization_id: 'school-a',
         tenants: null,
       });
       prisma.user_sessions.findMany.mockResolvedValue([
@@ -348,7 +352,12 @@ describe('SecuritySettingsService', () => {
           expires_at: new Date('2026-12-31T00:00:00Z'),
         },
       ]);
-      const result = await service.getSessionDetails('u-1', 't-1');
+      const result = await service.getSessionDetails(
+        'u-1',
+        't-1',
+        null,
+        tenantWideScope,
+      );
       expect(result[0].device_type).toBe('tablet');
       expect(result[1].device_type).toBe('desktop');
       expect(result[2].device_type).toBe('unknown');

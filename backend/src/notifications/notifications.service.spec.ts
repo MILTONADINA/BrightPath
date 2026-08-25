@@ -184,10 +184,10 @@ describe('NotificationService', () => {
 
       const result = await service.getUserNotifications('user-1', 't1');
 
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('1');
-      expect(result[0].title).toBe('Test');
-      expect(result[0].read).toBe(false);
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].id).toBe('1');
+      expect(result.data[0].title).toBe('Test');
+      expect(result.data[0].read).toBe(false);
     });
 
     it('should filter unread only when option is set', async () => {
@@ -210,7 +210,7 @@ describe('NotificationService', () => {
       await service.getUserNotifications('user-1', 't1', { limit: 10 });
 
       expect(mockPrismaService.notifications.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 10 }),
+        expect.objectContaining({ take: 11 }),
       );
     });
 
@@ -220,7 +220,7 @@ describe('NotificationService', () => {
       await service.getUserNotifications('user-1', 't1');
 
       expect(mockPrismaService.notifications.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 50 }),
+        expect.objectContaining({ take: 51 }),
       );
     });
 
@@ -242,7 +242,7 @@ describe('NotificationService', () => {
 
       const result = await service.getUserNotifications('user-1', 't1');
 
-      expect(result[0].read).toBe(true);
+      expect(result.data[0].read).toBe(true);
     });
 
     it('should extract original_channels from metadata', async () => {
@@ -263,7 +263,7 @@ describe('NotificationService', () => {
 
       const result = await service.getUserNotifications('user-1', 't1');
 
-      expect(result[0].channels).toEqual(['push', 'email']);
+      expect(result.data[0].channels).toEqual(['push', 'email']);
     });
 
     it('should fallback to channel field when no original_channels in metadata', async () => {
@@ -284,7 +284,7 @@ describe('NotificationService', () => {
 
       const result = await service.getUserNotifications('user-1', 't1');
 
-      expect(result[0].channels).toEqual(['email']);
+      expect(result.data[0].channels).toEqual(['email']);
     });
   });
 
@@ -730,9 +730,9 @@ describe('NotificationService', () => {
 
       await service.registerDeviceToken('user-1', 'token-abc', 'android');
 
-      // Two atomic statements: the cross-user eviction (R69 ownership transfer)
-      // then the own-user append. NEVER the whole-column update() the old code used.
-      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
+      // Ownership discovery found no prior row; only the own-user append runs.
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
       const allValues = mockPrismaService.$executeRaw.mock.calls.flatMap(
         (c) => (c[0] as { values: unknown[] }).values,
@@ -753,9 +753,8 @@ describe('NotificationService', () => {
 
       await service.registerDeviceToken('user-2', 'shared-token', 'android');
 
-      // The FIRST $executeRaw is the eviction: scoped to OTHER device_tokens_*
-      // rows (LIKE 'device_tokens_%' AND setting_category <> the registrant's).
-      const evict = mockPrismaService.$executeRaw.mock.calls[0][0] as {
+      // The second query (after the lock) discovers OTHER device_tokens_* rows.
+      const evict = mockPrismaService.$queryRaw.mock.calls[1][0] as {
         strings: string[];
         values: unknown[];
       };
@@ -804,9 +803,10 @@ describe('NotificationService', () => {
         service.registerDeviceToken('user-1', 'device-B', 'android'),
       ]);
 
-      // R69: each registration is an eviction + an atomic append = 2 statements
-      // apiece, 4 total; still no whole-column update().
-      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(4);
+      // Each registration performs discovery + one atomic append when no prior
+      // owner is returned; still no whole-column update().
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(4);
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
       const boundValues = mockPrismaService.$executeRaw.mock.calls.flatMap(
         (call) => (call[0] as { values: unknown[] }).values,

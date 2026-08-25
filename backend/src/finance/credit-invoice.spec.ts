@@ -106,6 +106,16 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
     );
   });
 
+  it('rejects a positive credit against a zero obligation', async () => {
+    findFirst.mockResolvedValue({
+      amount_paid: '0.01',
+      total_amount: '0.00',
+    });
+    await expect(creditInvoice(tx as never, T, INV, '0.01')).rejects.toThrow(
+      /over-credit/i,
+    );
+  });
+
   it('R77: setInvoiceStatusFromCurrentPaid does NOT enforce the cap unless asked', async () => {
     // A pre-existing paid>total (not caused by this call) must not throw by default.
     findFirst.mockResolvedValue({ amount_paid: 1200, total_amount: 1000 });

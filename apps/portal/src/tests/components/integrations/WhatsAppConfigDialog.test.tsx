@@ -191,4 +191,13 @@ describe('WhatsAppConfigDialog', () => {
     expect(payload).not.toHaveProperty('access_token');
     expect(payload).not.toHaveProperty('webhook_verify_token');
   });
+
+  it('does not present deployment-managed webhook and environment values as saved tenant controls', async () => {
+    const { WhatsAppConfigDialog } = await import('@/components/integrations/WhatsAppConfigDialog');
+    render(<Wrapper><WhatsAppConfigDialog open={true} onOpenChange={vi.fn()} /></Wrapper>);
+
+    expect(await screen.findByText(/deployment-managed/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Webhook Verify Token')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sandbox Mode')).not.toBeInTheDocument();
+  });
 });

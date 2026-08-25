@@ -28,7 +28,7 @@ npm run build
 ```bash
 # Verify before deploy
 npm run lint
-npm run typecheck
+bash scripts/portal-typecheck-ratchet.sh
 npm test
 npm run build
 ```

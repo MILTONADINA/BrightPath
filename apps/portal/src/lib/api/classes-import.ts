@@ -20,6 +20,7 @@
 
 import { backendApi } from './backendApi';
 import { getUser } from '@/lib/auth/authService';
+import { fetchAllNumberedRows, fetchAllRows } from './pagination';
 
 // ============================================================================
 // USER CONTEXT
@@ -56,12 +57,12 @@ interface GradeLevelRow {
   organization_id?: string | null;
 }
 
-/** GET /academic/grade-levels returns a bare array (no envelope). */
 async function fetchGradeLevels(organizationId?: string | null): Promise<GradeLevelRow[]> {
-  const { data } = await backendApi.get<GradeLevelRow[]>(
-    '/academic/grade-levels'
-  );
-  const rows = Array.isArray(data) ? data : [];
+  const rows = await fetchAllRows<GradeLevelRow>(async (after) =>
+    backendApi.get<{ data: GradeLevelRow[]; meta: { hasMore: boolean; nextCursor: string | null } }>(
+      '/academic/grade-levels',
+      { params: { limit: 100, after } },
+    ), { resource: 'Class import grade levels' });
   return organizationId
     ? rows.filter((level) => level.organization_id === organizationId)
     : rows;
@@ -102,10 +103,8 @@ interface ClassesListResponse {
 }
 
 async function fetchAllClasses(): Promise<Array<{ id: string; name: string }>> {
-  const all: Array<{ id: string; name: string }> = [];
   const limit = 100;
-  let page = 1;
-  for (let guard = 0; guard < 100; guard++) {
+  return fetchAllNumberedRows(async (page) => {
     const { data } = await backendApi.get<
       ClassesListResponse | Array<{ id: string; name: string }>
     >('/classes', { params: { page, limit } });
@@ -117,17 +116,17 @@ async function fetchAllClasses(): Promise<Array<{ id: string; name: string }>> {
       : Array.isArray(data?.data)
         ? data.data
         : [];
-    all.push(...rows.map((c) => ({ id: c.id, name: c.name })));
     // Legacy { data, meta } exposes meta.hasMore; the hoisted bare-array form
     // drops meta (interceptor keeps only data), so fall back to a short-page check.
     const hasMore =
       !Array.isArray(data) && data?.meta !== undefined
         ? Boolean(data.meta.hasMore)
         : rows.length >= limit;
-    if (!hasMore) break;
-    page += 1;
-  }
-  return all;
+    return {
+      data: rows.map((c) => ({ id: c.id, name: c.name })),
+      meta: { hasMore, page, limit },
+    };
+  }, { resource: 'Class import reference list' });
 }
 
 /**

@@ -33,9 +33,9 @@ const wrap = (ui: React.ReactElement) =>
   );
 
 const defaultSummary = {
-  totalInvoiced: 50000,
-  totalPaid: 30000,
-  totalBalance: 20000,
+  totalInvoiced: '50000.00',
+  totalPaid: '30000.00',
+  totalBalance: '20000.00',
   invoiceCount: 5,
   paidCount: 3,
   pendingCount: 2,
@@ -104,7 +104,7 @@ describe('FeeSummaryCards', () => {
   });
 
   it('shows 0% when totalInvoiced is 0', () => {
-    const zeroSummary = { ...defaultSummary, totalInvoiced: 0, totalPaid: 0 };
+    const zeroSummary = { ...defaultSummary, totalInvoiced: '0.00', totalPaid: '0.00' };
     wrap(<FeeSummaryCards summary={zeroSummary} />);
     expect(screen.getByText('0%')).toBeInTheDocument();
   });
@@ -120,7 +120,7 @@ describe('FeeSummaryCards', () => {
   });
 
   it('handles 100% payment rate', () => {
-    const fullPaidSummary = { ...defaultSummary, totalPaid: 50000 };
+    const fullPaidSummary = { ...defaultSummary, totalPaid: '50000.00' };
     wrap(<FeeSummaryCards summary={fullPaidSummary} />);
     expect(screen.getByText('100%')).toBeInTheDocument();
   });

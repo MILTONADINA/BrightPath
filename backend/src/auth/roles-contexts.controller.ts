@@ -8,6 +8,7 @@ import {
   Delete,
   UseGuards,
   Request,
+  Query,
   ParseUUIDPipe,
   ForbiddenException,
 } from '@nestjs/common';
@@ -23,8 +24,10 @@ import {
 } from './role-context-scope.helper';
 import { updateRoleContextWithCeiling } from './role-context-update.helper';
 import { deleteRoleContextWithContinuity } from './role-context-delete.helper';
+import { RecentReauthGuard } from './recent-reauth.guard';
 import {
   CreateRoleContextDto,
+  RoleContextPageQueryDto,
   UpdateRoleContextDto,
 } from './dto/role-context.dto';
 
@@ -45,19 +48,26 @@ export class RolesContextsController {
   @Get('contexts')
   @ApiOperation({ summary: 'Get all role contexts for the tenant' })
   @Roles(UserRole.ADMIN)
-  async getAllContexts(@Request() req: AuthenticatedRequest) {
+  async getAllContexts(
+    @Request() req: AuthenticatedRequest,
+    @Query() query: RoleContextPageQueryDto = new RoleContextPageQueryDto(),
+  ) {
     // Fail closed: a caller with no tenant context must not list every tenant's
     // role rows.
     const tenantId = req.user.tenant_id;
     if (!tenantId) throw new ForbiddenException('No tenant context');
     // INV-TENANCY-002: a school-scoped admin lists their own schools' rows,
     // never every school's staff-to-role map.
-    return listRoleContextsInActorScope(this.prisma, tenantId, req.user.sub);
+    return listRoleContextsInActorScope(this.prisma, tenantId, req.user.sub, {
+      cursor: query.cursor,
+      take: query.take,
+    });
   }
 
   @Post('contexts')
   @ApiOperation({ summary: 'Create a new role context' })
   @Roles(UserRole.ADMIN)
+  @UseGuards(RecentReauthGuard)
   async createRoleContext(
     @Request() req: AuthenticatedRequest,
     @Body() data: CreateRoleContextDto,
@@ -72,6 +82,7 @@ export class RolesContextsController {
     return createRoleContextInActorScope(this.prisma, tenantId, req.user.sub, {
       user_id: data.user_id,
       role: data.role,
+      organization_id: data.organization_id,
       department: data.department,
       title: data.title,
     });
@@ -80,6 +91,7 @@ export class RolesContextsController {
   @Patch('contexts/:id')
   @ApiOperation({ summary: 'Update a role context' })
   @Roles(UserRole.ADMIN)
+  @UseGuards(RecentReauthGuard)
   async updateRoleContext(
     @Request() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -101,6 +113,7 @@ export class RolesContextsController {
   @Delete('contexts/:id')
   @ApiOperation({ summary: 'Delete a role context' })
   @Roles(UserRole.ADMIN)
+  @UseGuards(RecentReauthGuard)
   async deleteRoleContext(
     @Request() req: AuthenticatedRequest,
     @Param('id', ParseUUIDPipe) id: string,

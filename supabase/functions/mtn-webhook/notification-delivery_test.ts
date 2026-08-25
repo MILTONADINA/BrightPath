@@ -5,6 +5,7 @@ import {
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { handleMtnWebhook } from "./index.ts";
 import { MobileMoneyNotificationTestClient } from "../_shared/mobile-money-notification-test-client.ts";
+import type { DecimalMoneyString } from "../_shared/exact-money.ts";
 
 const IDS = {
   payment: "81000000-0000-4000-8000-000000000001",
@@ -17,40 +18,56 @@ const IDS = {
   invoice: "87000000-0000-4000-8000-000000000007",
 };
 
-function client() {
+function client(studentProfileId: string | null = null) {
   return new MobileMoneyNotificationTestClient(
     {
       id: IDS.payment,
       payment_reference: IDS.reference,
       status: "pending",
-      amount: 1842.75,
+      payment_method: "mtn",
+      amount: "1842.75",
+      currency: "UGX",
       student_id: IDS.student,
       guardian_id: IDS.guardian,
+      processed_by: null,
       tenant_id: IDS.tenant,
       invoice_id: IDS.invoice,
       metadata: { regression_tag: "mtn-row-content-v1" },
     },
     IDS.guardianUser,
-    IDS.studentProfile,
+    studentProfileId,
   );
 }
 
-function request(status = "SUCCESSFUL") {
+function request(
+  status = "SUCCESSFUL",
+  amount = "1842.75",
+  method = "POST",
+) {
   return new Request("https://example.test/mtn-webhook", {
-    method: "POST",
-    headers: { authorization: "Bearer mtn-test-secret" },
+    method,
     body: JSON.stringify({
       referenceId: IDS.reference,
       status,
-      amount: "1842.75",
+      amount,
       financialTransactionId: "mtn-provider-receipt-tagged",
     }),
   });
 }
 
-const deps = (supabase: MobileMoneyNotificationTestClient) => ({
+const deps = (
+  supabase: MobileMoneyNotificationTestClient,
+  status = "SUCCESSFUL",
+  amount: DecimalMoneyString = "1842.75",
+) => ({
   supabase,
-  webhookSecret: "mtn-test-secret",
+  verifyProviderStatus: () =>
+    Promise.resolve({
+      referenceId: IDS.reference,
+      status,
+      amount,
+      financialTransactionId: "mtn-provider-receipt-tagged",
+    }),
 });
 
 Deno.test("MTN persists one canonical notification for the guardian user", async () => {
@@ -67,7 +84,7 @@ Deno.test("MTN persists one canonical notification for the guardian user", async
   assertEquals(row.subject, "Payment Received");
   assertEquals(
     row.body,
-    "MTN Mobile Money payment of 1842.75 received successfully.",
+    "MTN Mobile Money payment of UGX 1842.75 received successfully.",
   );
   assertEquals(row.type, "payment");
   assertEquals(row.channel, "in_app");
@@ -75,6 +92,7 @@ Deno.test("MTN persists one canonical notification for the guardian user", async
   assertEquals(row.metadata, {
     payment_id: IDS.payment,
     provider: "mtn",
+    currency: "UGX",
   });
   assertEquals(Object.keys(row).sort(), [
     "body",
@@ -90,6 +108,72 @@ Deno.test("MTN persists one canonical notification for the guardian user", async
   assert(typeof row.id === "string" && row.id !== IDS.payment);
 });
 
+Deno.test("MTN accepts PUT without a made-up callback secret and trusts only provider re-query state", async () => {
+  const db = client();
+  const response = await handleMtnWebhook(
+    request("FAILED", "1.00", "PUT"),
+    deps(db, "SUCCESSFUL", "1842.75"),
+  );
+
+  assertEquals(response.status, 200);
+  assertEquals(db.payment.status, "completed");
+  assertEquals(db.notifications.length, 1);
+});
+
+Deno.test("an MTN student payer without a guardian receives the exact receipt", async () => {
+  const db = client(IDS.studentProfile);
+  db.payment.guardian_id = null;
+  db.payment.processed_by = null;
+
+  const response = await handleMtnWebhook(request(), deps(db));
+
+  assertEquals(response.status, 200);
+  assertEquals(db.notifications.length, 1);
+  assertEquals(db.notifications[0].recipient_id, IDS.studentProfile);
+});
+
+Deno.test("MTN leaves payment pending when authoritative verification is unavailable", async () => {
+  const db = client();
+  const response = await handleMtnWebhook(request(), {
+    supabase: db,
+    verifyProviderStatus: () =>
+      Promise.reject(
+        new Error("tagged provider status outage"),
+      ),
+  });
+
+  assertEquals(response.status, 503);
+  assertEquals(db.payment.status, "pending");
+  assertEquals(db.notifications.length, 0);
+  assertEquals(db.rpcCalls.length, 0);
+});
+
+Deno.test("MTN rejects callback provenance whose globally reserved tenant disagrees", async () => {
+  const db = client();
+  const readRows = db.rows.bind(db);
+  db.rows = (table: string) =>
+    table === "idempotency_keys"
+      ? [{
+        key: `provider-correlation:mtn:${IDS.reference}`,
+        tenant_id: "different-tenant",
+        response: {
+          __providerCorrelation: true,
+          provider: "mtn",
+          tenantId: IDS.tenant,
+          paymentTable: "payments",
+          paymentId: IDS.payment,
+        },
+      }]
+      : readRows(table);
+
+  const response = await handleMtnWebhook(request(), deps(db));
+
+  assertEquals(response.status, 503);
+  assertEquals(db.payment.status, "pending");
+  assertEquals(db.rpcCalls.length, 0);
+  assertEquals(db.notifications.length, 0);
+});
+
 Deno.test("MTN duplicate delivery does not double-insert", async () => {
   const db = client();
   assertEquals((await handleMtnWebhook(request(), deps(db))).status, 200);
@@ -99,6 +183,30 @@ Deno.test("MTN duplicate delivery does not double-insert", async () => {
   assertEquals(db.notificationInsertAttempts, 2);
   assertEquals(db.rpcCalls.length, 1);
   assertEquals(db.notifications[0].recipient_id, IDS.guardianUser);
+});
+
+Deno.test("amount-mismatch quarantine never emits a false success receipt", async () => {
+  const db = client();
+  assertEquals(
+    (await handleMtnWebhook(
+      request("SUCCESSFUL", "9999"),
+      deps(db, "SUCCESSFUL", "9999"),
+    )).status,
+    200,
+  );
+  assertEquals(db.payment.status, "completed");
+  assertEquals(db.payment.invoice_id, null);
+  assertEquals(db.payment.metadata.needs_review, true);
+  assertEquals(db.notifications.length, 0);
+
+  assertEquals(
+    (await handleMtnWebhook(
+      request("SUCCESSFUL", "9999"),
+      deps(db, "SUCCESSFUL", "9999"),
+    )).status,
+    200,
+  );
+  assertEquals(db.notifications.length, 0);
 });
 
 Deno.test("MTN transient notification failure is not acknowledged and recovers on retry", async () => {
@@ -135,7 +243,10 @@ Deno.test("MTN permanent notification failure is terminal, not an endless 500", 
 
 Deno.test("MTN unrelated non-terminal event passes through untouched", async () => {
   const db = client();
-  const response = await handleMtnWebhook(request("PENDING"), deps(db));
+  const response = await handleMtnWebhook(
+    request("PENDING"),
+    deps(db, "PENDING"),
+  );
 
   assertEquals(response.status, 200);
   assertEquals(db.payment.status, "pending");

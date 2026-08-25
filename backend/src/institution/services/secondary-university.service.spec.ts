@@ -417,6 +417,9 @@ describe('SecondaryUniversityService', () => {
         status: 'accepted',
       } as any);
 
+      expect(mockPrisma.staff.findFirst).toHaveBeenCalledWith({
+        where: { user_id: userId, tenant_id: tenantId },
+      });
       expect(mockPrisma.university_applications.create).toHaveBeenCalledWith({
         data: expect.objectContaining({ status: 'pending' }),
       });

@@ -9,6 +9,7 @@ import {
   ConversationType,
   ConversationMessageType,
 } from './dto/conversation-crud.dto';
+import { ConversationSendPolicyService } from './conversation-send-policy.service';
 
 describe('ConversationsCrudService', () => {
   let service: ConversationsCrudService;
@@ -16,7 +17,11 @@ describe('ConversationsCrudService', () => {
     $transaction: jest.Mock;
     $queryRaw: jest.Mock;
     $executeRaw: jest.Mock;
-    conversations: { create: jest.Mock; findFirst: jest.Mock };
+    conversations: {
+      create: jest.Mock;
+      findFirst: jest.Mock;
+      updateMany: jest.Mock;
+    };
     conversation_participants: { createMany: jest.Mock; updateMany: jest.Mock };
     conversation_messages: {
       findMany: jest.Mock;
@@ -31,6 +36,7 @@ describe('ConversationsCrudService', () => {
     toMessageResponse: jest.Mock;
   };
   let send: { sendMessage: jest.Mock };
+  let sendPolicy: { assertCanStartConversation: jest.Mock };
 
   beforeEach(async () => {
     prisma = {
@@ -45,6 +51,7 @@ describe('ConversationsCrudService', () => {
         }),
         // No pre-existing direct thread by default; dedup short-circuit is off.
         findFirst: jest.fn().mockResolvedValue(null),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       conversation_participants: {
         createMany: jest.fn().mockResolvedValue({ count: 2 }),
@@ -66,6 +73,9 @@ describe('ConversationsCrudService', () => {
       toMessageResponse: jest.fn((m: { id: string }) => ({ id: m.id })),
     };
     send = { sendMessage: jest.fn().mockResolvedValue({ id: 'm-1' }) };
+    sendPolicy = {
+      assertCanStartConversation: jest.fn().mockResolvedValue(undefined),
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -73,6 +83,7 @@ describe('ConversationsCrudService', () => {
         { provide: PrismaService, useValue: prisma },
         { provide: MessagesConversationsService, useValue: conversations },
         { provide: MessagesSendService, useValue: send },
+        { provide: ConversationSendPolicyService, useValue: sendPolicy },
       ],
     }).compile();
     service = module.get(ConversationsCrudService);
@@ -105,21 +116,45 @@ describe('ConversationsCrudService', () => {
         (d: { user_id: string }) => d.user_id,
       );
       expect(memberIds).toEqual(expect.arrayContaining(['u-1', 'u-2']));
-      expect(res).toEqual({ id: 'c-1', type: 'group', title: 'Team' });
-    });
-
-    it('drops foreign-tenant participant ids but always keeps the creator (IDOR guard)', async () => {
-      // Only 'u-2' is in the caller tenant; 'foreign' must be filtered out.
-      prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'u-2' }]);
-      await service.createConversation(
-        {
-          type: ConversationType.GROUP,
-          name: 'Team',
-          participant_ids: ['u-2', 'foreign'],
-        },
+      expect(sendPolicy.assertCanStartConversation).toHaveBeenCalledWith(
+        ['u-2'],
         'u-1',
         't-1',
       );
+      expect(res).toEqual({ id: 'c-1', type: 'group', title: 'Team' });
+    });
+
+    it('rejects an unauthorized recipient before creating a conversation', async () => {
+      sendPolicy.assertCanStartConversation.mockRejectedValueOnce(
+        new Error('recipient relationship denied'),
+      );
+
+      await expect(
+        service.createConversation(
+          { type: ConversationType.DIRECT, participant_ids: ['u-2'] },
+          'u-1',
+          't-1',
+        ),
+      ).rejects.toThrow('recipient relationship denied');
+      expect(prisma.conversations.create).not.toHaveBeenCalled();
+      expect(prisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects a narrowed participant set without revealing which id is foreign', async () => {
+      // Only 'u-2' is in the caller tenant; silently dropping 'foreign' would
+      // acknowledge a materially different queued/offline intent.
+      prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'u-2' }]);
+      await expect(
+        service.createConversation(
+          {
+            type: ConversationType.GROUP,
+            name: 'Team',
+            participant_ids: ['u-2', 'foreign'],
+          },
+          'u-1',
+          't-1',
+        ),
+      ).rejects.toThrow('Conversation participants are no longer available');
       expect(prisma.profiles.findMany).toHaveBeenCalledWith({
         where: { id: { in: ['u-2', 'foreign'] }, tenant_id: 't-1' },
         select: { id: true },
@@ -127,13 +162,11 @@ describe('ConversationsCrudService', () => {
         // (here 2) so the unbounded-findMany guard is satisfied.
         take: 2,
       });
-      const createManyArg =
-        prisma.conversation_participants.createMany.mock.calls[0][0];
-      const memberIds = createManyArg.data.map(
-        (d: { user_id: string }) => d.user_id,
-      );
-      expect(memberIds).toEqual(['u-1', 'u-2']);
-      expect(memberIds).not.toContain('foreign');
+      expect(prisma.conversations.create).not.toHaveBeenCalled();
+      expect(sendPolicy.assertCanStartConversation).not.toHaveBeenCalled();
+      expect(
+        prisma.conversation_participants.createMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('defaults a missing name to null and a null type to "direct"', async () => {
@@ -171,6 +204,36 @@ describe('ConversationsCrudService', () => {
       expect(res).toEqual({ id: 'c-existing', type: 'direct', title: null });
     });
 
+    it('reactivates both departed members and the direct thread before returning it', async () => {
+      prisma.conversations.findFirst.mockResolvedValueOnce({
+        id: 'c-departed',
+        type: 'direct',
+        title: null,
+        is_archived: true,
+      });
+
+      await expect(
+        service.createConversation(
+          { type: ConversationType.DIRECT, participant_ids: ['u-2'] },
+          'u-1',
+          't-1',
+        ),
+      ).resolves.toMatchObject({ id: 'c-departed' });
+
+      expect(prisma.conversation_participants.updateMany).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 't-1',
+          conversation_id: 'c-departed',
+          user_id: { in: ['u-1', 'u-2'] },
+        },
+        data: { left_at: null, updated_at: expect.any(Date) },
+      });
+      expect(prisma.conversations.updateMany).toHaveBeenCalledWith({
+        where: { id: 'c-departed', tenant_id: 't-1' },
+        data: { is_archived: false, updated_at: expect.any(Date) },
+      });
+    });
+
     it('does not dedup group conversations (repeatable by design)', async () => {
       await service.createConversation(
         {
@@ -184,6 +247,9 @@ describe('ConversationsCrudService', () => {
       // type !== 'direct' skips the dedup lookup entirely.
       expect(prisma.conversations.findFirst).not.toHaveBeenCalled();
       expect(prisma.conversations.create).toHaveBeenCalled();
+      expect(
+        prisma.conversation_participants.updateMany,
+      ).not.toHaveBeenCalled();
     });
   });
 

@@ -21,7 +21,7 @@ interface AirtelMoneyPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   invoice: Invoice;
-  balance: number;
+  balance: string;
 }
 
 export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance }: AirtelMoneyPaymentDialogProps) {

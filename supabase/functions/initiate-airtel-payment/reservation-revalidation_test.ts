@@ -32,7 +32,7 @@ Deno.test("the Airtel revalidation compares the reserved balance and re-reads th
   const revalidateAt = src.indexOf("revalidateReservedOutstanding({");
   const block = src.slice(revalidateAt, revalidateAt + 900);
   assert(
-    block.includes("expectedOutstanding: amount"),
+    block.includes("expectedOutstanding: outstandingAmount"),
     "the reserved outstanding balance must be the compared expectation",
   );
   assert(

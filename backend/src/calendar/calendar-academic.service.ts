@@ -17,12 +17,17 @@ export class CalendarAcademicService {
       terms: Array<{ name: string; startDate: Date; endDate: Date }>;
       holidays: Array<{ name: string; startDate: Date; endDate: Date }>;
     },
+    actorUserId?: string,
   ): Promise<CalendarEvent[]> {
     const events: CalendarEvent[] = [];
+    const create = (event: Omit<CalendarEvent, 'id'>) =>
+      actorUserId
+        ? this.eventsService.createEvent(event, actorUserId)
+        : this.eventsService.createEvent(event);
 
     for (const term of academicYear.terms) {
       events.push(
-        await this.eventsService.createEvent({
+        await create({
           tenantId,
           title: term.name,
           description: `Academic term: ${term.name}`,
@@ -36,7 +41,7 @@ export class CalendarAcademicService {
 
     for (const holiday of academicYear.holidays) {
       events.push(
-        await this.eventsService.createEvent({
+        await create({
           tenantId,
           title: holiday.name,
           description: `School holiday`,
@@ -120,6 +125,8 @@ export class CalendarAcademicService {
     startDate: Date,
     endDate: Date,
     attendees: string[],
+    actorUserId?: string,
+    capabilityRoles?: readonly string[],
   ): Promise<CalendarEvent[]> {
     // getEvents applies the overlap predicate (start <= endDate && end >= startDate),
     // so every returned event already overlaps [startDate, endDate] — i.e. is a
@@ -128,6 +135,7 @@ export class CalendarAcademicService {
       tenantId,
       startDate,
       endDate,
+      { userId: actorUserId, capabilityRoles },
     );
     return events.filter((event) => {
       // calendar_events has no per-event attendee roster, so rowToEvent leaves

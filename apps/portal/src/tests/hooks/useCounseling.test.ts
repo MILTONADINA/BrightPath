@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
@@ -14,13 +14,15 @@ vi.mock('@/lib/api/counseling', () => ({
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
+    profile: { id: 'u1', tenant_id: 't1' },
     user: { id: 'u1' },
     tenantId: 't1', getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
 }));
+
+import * as counselingApi from '@/lib/api/counseling';
 
 vi.mock('@/lib/authorization/checkPermissions', () => ({
   requirePermission: vi.fn().mockResolvedValue(true),
@@ -56,6 +58,13 @@ describe('useCounselingSessions', () => {
     expect(result.current).toHaveProperty('data');
     expect(result.current).toHaveProperty('isLoading');
   });
+
+  it('uses server-derived scope when the profile has no school_id', async () => {
+    renderHook(() => useCounselingSessions(), { wrapper });
+    await waitFor(() =>
+      expect(counselingApi.fetchSchoolCounselingSessions).toHaveBeenCalledWith(),
+    );
+  });
 });
 
 describe('useWelfareRecords', () => {
@@ -63,6 +72,13 @@ describe('useWelfareRecords', () => {
     const { result } = renderHook(() => useWelfareRecords(), { wrapper });
     expect(result.current).toHaveProperty('data');
     expect(result.current).toHaveProperty('isLoading');
+  });
+
+  it('uses server-derived scope when the profile has no school_id', async () => {
+    renderHook(() => useWelfareRecords(), { wrapper });
+    await waitFor(() =>
+      expect(counselingApi.fetchWelfareRecords).toHaveBeenCalledWith(),
+    );
   });
 });
 

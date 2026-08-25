@@ -38,6 +38,11 @@ describe('TransportAssignmentsService', () => {
       updateMany: jest.fn(),
     },
     tenants: { findUnique: jest.fn() },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+    },
     $queryRaw: jest.fn().mockResolvedValue([{ id: 's1' }]),
     $transaction: jest.fn((arg: unknown) =>
       typeof arg === 'function'
@@ -487,6 +492,7 @@ describe('TransportAssignmentsService', () => {
         tenant_id: 'tenant-1',
         is_active: true,
         students: { deleted_at: null },
+        transport_routes: {},
       });
       expect(arg.take).toBe(100);
     });
@@ -506,6 +512,7 @@ describe('TransportAssignmentsService', () => {
         student_id: 's1',
         is_active: false,
         students: { deleted_at: null },
+        transport_routes: {},
       });
     });
 
@@ -701,7 +708,7 @@ describe('TransportAssignmentsService', () => {
         currency: 'KES',
       });
 
-      const result = await service.getTransportStats('tenant-1');
+      const result = await service.getTransportStats('tenant-1', 'actor-1');
 
       expect(result).toEqual({
         totalVehicles: 10,
@@ -739,7 +746,7 @@ describe('TransportAssignmentsService', () => {
         currency: 'NGN',
       });
 
-      const result = await service.getTransportStats('tenant-1');
+      const result = await service.getTransportStats('tenant-1', 'actor-1');
 
       // 4 * 3000.50 + 2 * 1500.00 + 5 * 0 = 15002
       expect(result.monthlyRevenue).toBe(15002);
@@ -750,7 +757,11 @@ describe('TransportAssignmentsService', () => {
         mockPrismaService.transport_assignments.groupBy,
       ).toHaveBeenCalledWith({
         by: ['route_id'],
-        where: { tenant_id: 'tenant-1', is_active: true },
+        where: {
+          tenant_id: 'tenant-1',
+          is_active: true,
+          transport_routes: { tenant_id: 'tenant-1' },
+        },
         _count: { _all: true },
       });
     });
@@ -763,7 +774,7 @@ describe('TransportAssignmentsService', () => {
         currency: 'KES',
       });
 
-      await service.getTransportStats('tenant-1');
+      await service.getTransportStats('tenant-1', 'actor-1');
 
       expect(mockPrismaService.route_stops.count).toHaveBeenCalledWith({
         where: { transport_routes: { tenant_id: 'tenant-1' } },
@@ -776,9 +787,79 @@ describe('TransportAssignmentsService', () => {
       mockPrismaService.transport_assignments.groupBy.mockResolvedValueOnce([]);
       mockPrismaService.tenants.findUnique.mockResolvedValueOnce(null);
 
-      const result = await service.getTransportStats('tenant-1');
+      const result = await service.getTransportStats('tenant-1', 'actor-1');
 
       expect(result.currency).toBe('KES');
+    });
+
+    it('uses only the qualifying admin row in a mixed-school actor scope', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValueOnce([
+        { role: 'admin', organization_id: 'org-a' },
+        { role: 'student', organization_id: 'org-b' },
+      ]);
+      primeStats();
+      mockPrismaService.transport_routes.findMany.mockResolvedValueOnce([]);
+      mockPrismaService.transport_assignments.groupBy.mockResolvedValueOnce([]);
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce({
+        currency: 'KES',
+      });
+
+      await service.getTransportStats('tenant-1', 'mixed-actor');
+
+      const organizationWhere = { organization_id: { in: ['org-a'] } };
+      const scopedWhere = { tenant_id: 'tenant-1', ...organizationWhere };
+      expect(
+        mockPrismaService.transport_vehicles.count,
+      ).toHaveBeenNthCalledWith(1, { where: scopedWhere });
+      expect(
+        mockPrismaService.transport_vehicles.count,
+      ).toHaveBeenNthCalledWith(2, {
+        where: { ...scopedWhere, status: 'active' },
+      });
+      expect(mockPrismaService.transport_drivers.count).toHaveBeenNthCalledWith(
+        1,
+        { where: scopedWhere },
+      );
+      expect(mockPrismaService.transport_drivers.count).toHaveBeenNthCalledWith(
+        2,
+        { where: { ...scopedWhere, status: 'active' } },
+      );
+      expect(mockPrismaService.transport_routes.count).toHaveBeenNthCalledWith(
+        1,
+        { where: scopedWhere },
+      );
+      expect(mockPrismaService.transport_routes.count).toHaveBeenNthCalledWith(
+        2,
+        { where: { ...scopedWhere, is_active: true } },
+      );
+      expect(
+        mockPrismaService.transport_assignments.count,
+      ).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          is_active: true,
+          transport_routes: scopedWhere,
+        },
+      });
+      expect(mockPrismaService.route_stops.count).toHaveBeenCalledWith({
+        where: { transport_routes: scopedWhere },
+      });
+      expect(mockPrismaService.transport_routes.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { ...scopedWhere, is_active: true },
+        }),
+      );
+      expect(
+        mockPrismaService.transport_assignments.groupBy,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            tenant_id: 'tenant-1',
+            is_active: true,
+            transport_routes: scopedWhere,
+          },
+        }),
+      );
     });
   });
 });

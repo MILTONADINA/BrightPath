@@ -29,7 +29,7 @@ import {
 } from './dto/communications.dto';
 import { EmailService } from './email/email.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -42,6 +42,7 @@ import {
   CommSendPermissionGuard,
 } from './comm-send-permission.guard';
 import { relayCommunicationEmail } from './communications-email-relay.helper';
+import { attachCommunicationRecipients } from './communications-controller.helper';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -81,27 +82,30 @@ export class CommunicationsController {
     summary: 'Recipient candidates (students | parents | staff)',
   })
   @ApiParam({ name: 'type', enum: ['students', 'parents', 'staff'] })
-  candidates(@Param('type') type: string, @Req() req: Request) {
-    return this.recipients.candidates(commTenantOrThrow(req), type);
+  @ApiQuery({ name: 'organizationId', required: false, format: 'uuid' })
+  candidates(
+    @Param('type') type: string,
+    @Req() req: RoleScopedRequest,
+    @Query('organizationId', new ParseUUIDPipe({ optional: true }))
+    organizationId?: string,
+  ) {
+    return this.recipients.candidates(
+      commTenantOrThrow(req),
+      type,
+      organizationId,
+      req.organizationScope,
+    );
   }
 
   @Post('recipients')
   @Roles(...COMM_SENDER_ROLES)
   @ApiOperation({ summary: 'Attach recipients to a communication' })
   attach(@Body() dto: AddRecipientsDto, @Req() req: Request) {
-    const tenantId = commTenantOrThrow(req);
-    auditComm(
+    return attachCommunicationRecipients(
+      this.recipients,
       this.auditService,
       req,
-      'UPDATE',
-      'Communication',
-      'recipients',
-      dto.communicationId,
-    );
-    return this.recipients.attach(
-      tenantId,
-      dto.communicationId,
-      dto.recipients,
+      dto,
     );
   }
 

@@ -35,6 +35,17 @@ class _RecordingQueue {
     if (t != null) throw t;
     calls.add(operation);
   }
+
+  Future<void> complete(String operationId) async {
+    calls.removeWhere((operation) => operation.id == operationId);
+  }
+
+  Future<void> commit(String operationId) async {
+    final index = calls.indexWhere((operation) => operation.id == operationId);
+    if (index >= 0) {
+      calls[index] = calls[index].copyWith(status: SyncStatus.committed);
+    }
+  }
 }
 
 /// The actionable guidance the real SyncQueueManager throws at the 500 cap.
@@ -70,6 +81,8 @@ RoundSaveService _buildService({
     enqueueSync: queue.enqueue,
     tenantIdProvider: () => tenantId,
     userIdProvider: () => userId,
+    completeSync: queue.complete,
+    commitSync: queue.commit,
   );
 }
 
@@ -133,7 +146,8 @@ void main() {
       // tenant_id + officer_id are server-derived — never sent.
       expect(body.containsKey('tenant_id'), isFalse);
       expect(body.containsKey('officer_id'), isFalse);
-      expect(queue.calls, isEmpty);
+      expect(queue.calls, hasLength(1));
+      expect(queue.calls.single.status, SyncStatus.committed);
     });
 
     test('omits empty notes from the body', () async {
@@ -321,7 +335,7 @@ void main() {
       expect(queue.calls.single.entityId, postedId);
     });
 
-    test('returns failure when both the connectivity drop and the queue fail',
+    test('returns the durable-write failure before attempting the network',
         () async {
       final api = _ApiPostRecorder()..throwOnCall = _connectionError();
       final queue = _RecordingQueue()..throwOnEnqueue = Exception('disk full');
@@ -333,8 +347,8 @@ void main() {
       );
 
       expect(result.success, isFalse);
-      // A non-StateError enqueue failure surfaces the connectivity error.
-      expect(result.errorMessage, contains('no network'));
+      expect(result.errorMessage, contains('disk full'));
+      expect(api.calls, isEmpty);
     });
 
     test('surfaces the queue-full guidance instead of the connectivity error',

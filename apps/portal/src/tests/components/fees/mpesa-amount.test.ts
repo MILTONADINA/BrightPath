@@ -14,17 +14,17 @@ import {
  */
 describe('defaultMpesaAmount', () => {
   it('REGRESSION: floors a fractional balance instead of pre-filling cents', () => {
-    expect(defaultMpesaAmount(1499.5)).toBe('1499');
+    expect(defaultMpesaAmount('1499.50')).toBe('1499');
   });
 
   it('leaves a whole balance untouched', () => {
-    expect(defaultMpesaAmount(2000)).toBe('2000');
+    expect(defaultMpesaAmount('2000.00')).toBe('2000');
   });
 
   it('offers nothing when the balance is below one shilling', () => {
     // @Min(1) would reject it, so pre-filling 0 only invites a failed attempt.
-    expect(defaultMpesaAmount(0.5)).toBe('');
-    expect(defaultMpesaAmount(0)).toBe('');
+    expect(defaultMpesaAmount('0.50')).toBe('');
+    expect(defaultMpesaAmount('0.00')).toBe('');
   });
 
   it('tolerates a missing or non-finite balance', () => {
@@ -36,20 +36,20 @@ describe('defaultMpesaAmount', () => {
 
 describe('mpesaAmountIssue', () => {
   it('REGRESSION: refuses a fractional amount before the request is sent', () => {
-    expect(mpesaAmountIssue('1499.50', 2000)).toBe('fractional');
+    expect(mpesaAmountIssue('1499.50', '2000.00')).toBe('fractional');
   });
 
   it('accepts a whole amount within the balance', () => {
-    expect(mpesaAmountIssue('1499', 1499.5)).toBeNull();
+    expect(mpesaAmountIssue('1499', '1499.50')).toBeNull();
   });
 
   it('refuses more than the outstanding balance, matching the server ceiling', () => {
-    expect(mpesaAmountIssue('2001', 2000)).toBe('above-balance');
+    expect(mpesaAmountIssue('2001', '2000.00')).toBe('above-balance');
   });
 
   it('refuses empty, zero, negative and non-numeric entries', () => {
     for (const raw of ['', '   ', '0', '-5', 'abc']) {
-      expect(mpesaAmountIssue(raw, 2000)).toBe('invalid');
+      expect(mpesaAmountIssue(raw, '2000.00')).toBe('invalid');
     }
   });
 

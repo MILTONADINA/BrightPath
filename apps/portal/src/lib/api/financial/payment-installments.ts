@@ -2,7 +2,7 @@ import { backendApi } from '../backend-api-client';
 
 export interface RecordedInstallment {
   id: string;
-  amount: number;
+  amount: string;
   due_date: string;
   status: string;
   paid_date: string | null;

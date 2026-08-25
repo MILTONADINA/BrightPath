@@ -58,7 +58,7 @@ export class BillingBankTransfersController {
     summary: 'List bank-transfer requests for the tenant (optional status)',
   })
   list(@Req() req: Request, @Query() query: ListBankTransfersQueryDto) {
-    return this.svc.list(this.sub(req), query.status);
+    return this.svc.list(this.sub(req), query);
   }
 
   @Patch('bank-transfers/:requestId/:action')

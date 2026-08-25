@@ -20,6 +20,10 @@ export interface ValidationResult {
   errors: ValidationError[];
   duplicates: Array<{ row: number; type: string; key: string }>;
   warnings: Array<{ row: number; message: string }>;
+  errorsTotal: number;
+  warningsTotal: number;
+  errorsTruncated: boolean;
+  warningsTruncated: boolean;
 }
 
 export const REQUIRED_FIELDS: Record<EntityType, string[]> = {
@@ -34,8 +38,6 @@ export const REQUIRED_FIELDS: Record<EntityType, string[]> = {
 
 export const OPTIONAL_FIELDS: Record<EntityType, string[]> = {
   students: [
-    "email",
-    "phone",
     "guardian_name",
     "guardian_phone",
     "guardian_email",

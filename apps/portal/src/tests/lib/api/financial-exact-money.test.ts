@@ -39,8 +39,12 @@ const EXACT_MONEY = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockPost.mockResolvedValue({ data: { id: 'f1' } });
-  mockPatch.mockResolvedValue({ data: { id: 'f1' } });
+  mockPost.mockImplementation((_url: string, body: Record<string, unknown>) =>
+    Promise.resolve({ data: { id: 'f1', amount: '0.00', ...body } }),
+  );
+  mockPatch.mockImplementation((_url: string, body: Record<string, unknown>) =>
+    Promise.resolve({ data: { id: 'f1', amount: '0.00', ...body } }),
+  );
 });
 
 describe('POST /finance/fee-structures sends an exact decimal string', () => {

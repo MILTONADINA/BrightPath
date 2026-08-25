@@ -1,108 +1,175 @@
-// Regression test for the R78 challenge-persistence gap: the
-// webauthn_challenges upsert/insert was UNCHECKED while the handler returned
-// 200 with credential-request options. supabase-js RESOLVES with { error } and
-// never throws, so a failed write silently passed — the client then ran
-// navigator.credentials.get() against a challenge that was never stored, and
-// webauthn-verify-auth (which looks the challenge up via storedCred.user_id)
-// could NEVER verify the assertion: passkey login dead with no visible cause.
-//
-// The fix routes the write through persistAuthChallenge, which inspects
-// { error } and THROWS on failure so the handler's catch returns 500 —
-// the client retries instead of receiving unverifiable options. Re-issuing is
-// safe: the known-user upsert is idempotent on the (user_id, type) primary key
-// (migration 20260620130000_create_webauthn_tables.sql) and discoverable-path
-// rows are keyed by a fresh random uuid.
-//
-// Run: deno test --no-lock --no-check --allow-all supabase/functions/webauthn-authenticate/persist-challenge_test.ts
 import {
   assert,
   assertEquals,
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { persistAuthChallenge } from "./index.ts";
+import type { reserveRateLimitedAction } from "../_shared/identifier-rate-limit.ts";
+import {
+  normalizedPasskeyIdentifier,
+  reserveAuthenticationCeremony,
+} from "./authentication-ceremony.ts";
 
-const RECORD = {
-  challenge: "Y2hhbGxlbmdl",
-  type: "authentication",
-  user_id: "user-1" as string | null,
-  expires_at: "2026-07-25T06:05:00.000Z",
-};
-
-function makeClient(
-  opts: {
-    upsertError?: { message: string } | null;
-    insertError?: { message: string } | null;
-  } = {},
-) {
-  const ops: { method: string; row: Record<string, unknown> }[] = [];
-  const client = {
-    from(table: string) {
-      assertEquals(table, "webauthn_challenges");
-      return {
-        upsert(row: Record<string, unknown>) {
-          ops.push({ method: "upsert", row });
-          return Promise.resolve({
-            data: null,
-            error: opts.upsertError ?? null,
-          });
-        },
-        insert(row: Record<string, unknown>) {
-          ops.push({ method: "insert", row });
-          return Promise.resolve({
-            data: null,
-            error: opts.insertError ?? null,
-          });
-        },
-      };
+function fakeDb(options: { insertError?: unknown } = {}) {
+  const rows: Record<string, unknown>[] = [];
+  return {
+    rows,
+    db: {
+      from(table: string) {
+        assertEquals(table, "idempotency_keys");
+        return {
+          select(
+            _columns: string,
+            config?: { count?: string; head?: boolean },
+          ) {
+            if (config?.count === "exact") {
+              const chain = {
+                eq() {
+                  return chain;
+                },
+                contains() {
+                  return chain;
+                },
+                gte() {
+                  return Promise.resolve({ count: rows.length, error: null });
+                },
+              };
+              return chain;
+            }
+            throw new Error("unexpected select");
+          },
+          insert(row: Record<string, unknown>) {
+            const chain = {
+              select() {
+                return chain;
+              },
+              maybeSingle() {
+                if (options.insertError) {
+                  return Promise.resolve({
+                    data: null,
+                    error: options.insertError,
+                  });
+                }
+                if (rows.some((existing) => existing.key === row.key)) {
+                  return Promise.resolve({
+                    data: null,
+                    error: { code: "23505", message: "duplicate ceremony" },
+                  });
+                }
+                rows.push(row);
+                return Promise.resolve({
+                  data: { key: row.key },
+                  error: null,
+                });
+              },
+            };
+            return chain;
+          },
+        };
+      },
     },
   };
-  return { client, ops };
 }
 
-Deno.test("known user: a confirmed upsert resolves and stores under the real profile id", async () => {
-  const { client, ops } = makeClient();
-  await persistAuthChallenge(client, RECORD, "user-1");
-  assertEquals(ops.length, 1);
-  assertEquals(ops[0].method, "upsert");
-  assertEquals(ops[0].row.user_id, "user-1");
-  assertEquals(ops[0].row.challenge, RECORD.challenge);
-});
+const allowAndRun = (async (options: {
+  count: () => Promise<number>;
+  reserve: () => Promise<unknown>;
+}) => {
+  await options.count();
+  return { allowed: true as const, value: await options.reserve() };
+}) as typeof reserveRateLimitedAction;
 
-Deno.test("known user: a resolved { error } on the upsert THROWS (handler 500) instead of passing silently", async () => {
-  const { client } = makeClient({
-    upsertError: { message: "permission denied for table webauthn_challenges" },
-  });
-  await assertRejects(
-    () => persistAuthChallenge(client, RECORD, "user-1"),
-    Error,
-    "webauthn_challenges upsert failed for user user-1",
-  );
-});
-
-Deno.test("REGRESSION: identifier-less challenge is rejected instead of made unverifiable", async () => {
-  const { client, ops } = makeClient();
-  await assertRejects(
-    () => persistAuthChallenge(client, { ...RECORD, user_id: null }, null),
-    Error,
-    "requires a resolved user",
-  );
-  assertEquals(ops, []);
-});
-
-Deno.test("the handler awaits the checked persistence before returning options", async () => {
-  const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
-  assert(
-    src.includes(
-      "await persistAuthChallenge(supabase, challengeRecord, userId)",
+Deno.test("opaque authentication ceremonies coexist for the same user", async () => {
+  const fake = fakeDb();
+  for (const ceremonyId of ["ceremony-a", "ceremony-b"]) {
+    const result = await reserveAuthenticationCeremony({
+      db: fake.db,
+      identifier: "email:learner@example.test",
+      clientIp: "203.0.113.7",
+      userId: "user-1",
+      ceremonyId,
+      challenge: `challenge-${ceremonyId}`,
+      expiresAt: "2026-08-24T22:05:00.000Z",
+      nowMs: Date.parse("2026-08-24T22:00:00.000Z"),
+      reserveAction: allowAndRun,
+    });
+    assert(result.allowed);
+    assertEquals(result.value, ceremonyId);
+  }
+  assertEquals(
+    fake.rows.map((row) =>
+      (row.response as Record<string, unknown>).ceremony_id
     ),
-    "handler must route challenge persistence through the checked helper",
+    [
+      "ceremony-a",
+      "ceremony-b",
+    ],
+  );
+  assert(
+    fake.rows.every((row) =>
+      (row.response as Record<string, unknown>).user_id === "user-1"
+    ),
   );
 });
 
-Deno.test("REGRESSION: handler rejects discoverable flow and checks SELECT errors", async () => {
-  const src = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
-  assert(src.includes("if (!email && !requestedUserId)"));
-  assert(src.includes("if (profileError) throw profileError"));
-  assert(src.includes("if (credentialsError) throw credentialsError"));
-  assert(!src.includes("user_id: crypto.randomUUID()"));
+Deno.test("resolved challenge persistence failure is never acknowledged", async () => {
+  const fake = fakeDb({ insertError: { message: "database unavailable" } });
+  await assertRejects(
+    () =>
+      reserveAuthenticationCeremony({
+        db: fake.db,
+        identifier: "user:user-1",
+        clientIp: "203.0.113.8",
+        userId: "user-1",
+        ceremonyId: "ceremony-fail",
+        challenge: "challenge-fail",
+        expiresAt: "2026-08-24T22:05:00.000Z",
+        reserveAction: allowAndRun,
+      }),
+    Error,
+    "database unavailable",
+  );
+  assertEquals(fake.rows, []);
+});
+
+Deno.test("identifier normalization is uniform and rejects missing identifiers", () => {
+  assertEquals(
+    normalizedPasskeyIdentifier({ email: " Learner@Example.TEST " }),
+    "email:learner@example.test",
+  );
+  assertEquals(
+    normalizedPasskeyIdentifier({ userId: " USER-1 " }),
+    "user:user-1",
+  );
+  assertEquals(normalizedPasskeyIdentifier({}), null);
+});
+
+Deno.test("authentication options and verification wire the applied-schema opaque handle", async () => {
+  const [optionsSource, ceremonySource, verifySource, portalSource] =
+    await Promise
+      .all([
+        Deno.readTextFile(new URL("./index.ts", import.meta.url)),
+        Deno.readTextFile(
+          new URL("./authentication-ceremony.ts", import.meta.url),
+        ),
+        Deno.readTextFile(
+          new URL("../webauthn-verify-auth/index.ts", import.meta.url),
+        ),
+        Deno.readTextFile(
+          new URL(
+            "../../../apps/portal/src/lib/auth/passkey.ts",
+            import.meta.url,
+          ),
+        ),
+      ]);
+  assert(optionsSource.includes("reserveAuthenticationCeremony({"));
+  assert(optionsSource.includes('req.method !== "POST"'));
+  assert(optionsSource.includes("allowCredentials,"));
+  assert(verifySource.includes("body.ceremonyId"));
+  assert(
+    verifySource.includes("loadAuthenticationCeremony(supabase, ceremonyId)"),
+  );
+  assert(verifySource.includes("consumeAuthenticationCeremony("));
+  assert(ceremonySource.includes('.from("idempotency_keys")'));
+  assert(!ceremonySource.includes("webauthn_authentication_challenges"));
+  assert(portalSource.includes("ceremonyId,"));
 });

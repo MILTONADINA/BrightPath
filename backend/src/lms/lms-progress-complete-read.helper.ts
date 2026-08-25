@@ -16,7 +16,8 @@ type MaterialProgressRow = Prisma.material_progressGetPayload<object>;
 export async function loadCompleteCourseMaterialIds(
   prisma: PrismaService,
   tenantId: string,
-  courseId: string,
+  courseId: string | undefined,
+  organizationId: string,
 ): Promise<string[]> {
   const ids: string[] = [];
   let cursor: CreatedAtCursor | null = null;
@@ -24,7 +25,11 @@ export async function loadCompleteCourseMaterialIds(
     const page: Array<{ id: string }> = await prisma.course_materials.findMany({
       // prisma-scan-allow-unbounded: take:1000 and the id cursor below are
       // exhausted; INV-TRUTH-004 forbids treating the first page as total.
-      where: { tenant_id: tenantId, course_id: courseId },
+      where: {
+        tenant_id: tenantId,
+        organization_id: organizationId,
+        ...(courseId ? { course_id: courseId } : {}),
+      },
       select: { id: true },
       orderBy: { id: 'asc' },
       take: COURSE_MATERIAL_PAGE_SIZE,

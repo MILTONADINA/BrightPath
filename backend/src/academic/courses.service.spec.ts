@@ -56,6 +56,9 @@ describe('CoursesService', () => {
     profiles: {
       findUnique: jest.fn(),
     },
+    user_roles: {
+      findMany: jest.fn(),
+    },
     programs: {
       findFirst: jest.fn(),
     },
@@ -94,6 +97,9 @@ describe('CoursesService', () => {
 
   beforeEach(async () => {
     setCascadeCounts({});
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CoursesService,
@@ -194,7 +200,7 @@ describe('CoursesService', () => {
 
       expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
         where: { id: 'prog-1', tenant_id: 'tenant-1' },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
       expect(mockPrismaService.courses.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -273,6 +279,10 @@ describe('CoursesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 'tenant-1',
       });
+      mockPrismaService.programs.findFirst.mockResolvedValue({
+        id: 'prog-1',
+        organization_id: 'org-1',
+      });
       mockPrismaService.courses.findMany.mockResolvedValue([]);
 
       await service.findAll('user-1', 'prog-1');
@@ -280,10 +290,46 @@ describe('CoursesService', () => {
       expect(mockPrismaService.courses.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
-            program_courses: { some: { program_id: 'prog-1' } },
+            program_courses: {
+              some: { program_id: 'prog-1', tenant_id: 'tenant-1' },
+            },
           }),
         }),
       );
+    });
+
+    it('returns an authoritative bounded page and applies search before pagination', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-1',
+      });
+      mockPrismaService.courses.findMany.mockResolvedValue([
+        { id: 'c-26', course_code: 'MATH-26', program_courses: [] },
+      ]);
+      mockPrismaService.courses.count.mockResolvedValue(26);
+
+      const result = await service.findAll('user-1', {
+        search: '  math  ',
+        page: 2,
+        limit: 25,
+      });
+
+      expect(mockPrismaService.courses.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            OR: [
+              { course_code: { contains: 'math', mode: 'insensitive' } },
+              { course_name: { contains: 'math', mode: 'insensitive' } },
+            ],
+          }),
+          skip: 25,
+          take: 25,
+        }),
+      );
+      expect(result).toMatchObject({
+        data: [expect.objectContaining({ id: 'c-26' })],
+        meta: { total: 26, page: 2, limit: 25, hasMore: false },
+      });
     });
   });
 
@@ -294,7 +340,7 @@ describe('CoursesService', () => {
         course_code: 'CS101',
       });
 
-      const result = await service.findOne('c-1', 'tenant-1');
+      const result = await service.findOne('c-1', 'tenant-1', 'user-1');
 
       expect(result.id).toBe('c-1');
     });
@@ -302,9 +348,9 @@ describe('CoursesService', () => {
     it('should throw NotFoundException when course not found', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue(null);
 
-      await expect(service.findOne('bad-id', 'tenant-1')).rejects.toThrow(
-        'Course not found',
-      );
+      await expect(
+        service.findOne('bad-id', 'tenant-1', 'user-1'),
+      ).rejects.toThrow('Course not found');
     });
   });
 
@@ -320,15 +366,20 @@ describe('CoursesService', () => {
         course_name: 'Updated',
       });
 
-      const result = await service.update('c-1', 'tenant-1', {
-        course_name: 'Updated',
-        program_id: 'prog-2',
-      } as any);
+      const result = await service.update(
+        'c-1',
+        'tenant-1',
+        {
+          course_name: 'Updated',
+          program_id: 'prog-2',
+        } as any,
+        'user-1',
+      );
 
       expect(result.course_name).toBe('Updated');
       expect(mockPrismaService.programs.findFirst).toHaveBeenCalledWith({
         where: { id: 'prog-2', tenant_id: 'tenant-1' },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
       // The writes run inside one transaction.
       expect(mockPrismaService.$transaction).toHaveBeenCalled();
@@ -358,10 +409,15 @@ describe('CoursesService', () => {
       mockPrismaService.programs.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.update('c-1', 'tenant-1', {
-          course_name: 'Updated',
-          program_id: 'prog-other-tenant',
-        } as any),
+        service.update(
+          'c-1',
+          'tenant-1',
+          {
+            course_name: 'Updated',
+            program_id: 'prog-other-tenant',
+          } as any,
+          'user-1',
+        ),
       ).rejects.toThrow('Program not found');
 
       // No link mutation and no $transaction when the program is invalid.
@@ -380,10 +436,15 @@ describe('CoursesService', () => {
       );
 
       await expect(
-        service.update('c-1', 'tenant-1', {
-          course_name: 'Updated',
-          program_id: 'prog-2',
-        } as any),
+        service.update(
+          'c-1',
+          'tenant-1',
+          {
+            course_name: 'Updated',
+            program_id: 'prog-2',
+          } as any,
+          'user-1',
+        ),
       ).rejects.toThrow('db write failed');
 
       // The error propagates out of $transaction (which would roll back the
@@ -399,9 +460,12 @@ describe('CoursesService', () => {
         course_name: 'Updated',
       });
 
-      const result = await service.update('c-1', 'tenant-1', {
-        course_name: 'Updated',
-      } as any);
+      const result = await service.update(
+        'c-1',
+        'tenant-1',
+        { course_name: 'Updated' } as any,
+        'user-1',
+      );
 
       expect(result.course_name).toBe('Updated');
       // No program link work and no transaction when program_id is absent.

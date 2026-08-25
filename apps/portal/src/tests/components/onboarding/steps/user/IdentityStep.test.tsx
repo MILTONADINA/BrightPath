@@ -31,21 +31,55 @@ vi.mock('@/lib/auth/passkey', () => ({
 }));
 
 const updateUserMock = vi.fn().mockResolvedValue({ data: { user: {} }, error: null });
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: { auth: { updateUser: (...args: unknown[]) => updateUserMock(...args) } },
 }));
 
-const setupMFAAsyncMock = vi.fn().mockResolvedValue(undefined);
+const setupMFAAsyncMock = vi.fn().mockResolvedValue({
+  id: 'mfa-1',
+  method: 'totp',
+  secret: 'SECRET',
+  qrCode: 'data:image/png;base64,qr',
+  backupCodes: ['recovery-code-a'],
+});
+const verifyMFAAsyncMock = vi.fn().mockResolvedValue(undefined);
+const removeMFAAsyncMock = vi.fn().mockResolvedValue(undefined);
 vi.mock('@/hooks/useMFA', () => ({
-  useMFA: () => ({ setupMFAAsync: setupMFAAsyncMock }),
+  useMFA: () => ({
+    setupMFAAsync: setupMFAAsyncMock,
+    verifyMFAAsync: verifyMFAAsyncMock,
+    removeMFAAsync: removeMFAAsyncMock,
+    isVerifying: false,
+    isRemoving: false,
+  }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
-  Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
-  CardContent: ({ children, ...props }: any) => <div data-testid="card-content" {...props}>{children}</div>,
-  CardHeader: ({ children, ...props }: any) => <div data-testid="card-header" {...props}>{children}</div>,
-  CardTitle: ({ children, ...props }: any) => <h2 data-testid="card-title" {...props}>{children}</h2>,
-  CardDescription: ({ children, ...props }: any) => <p data-testid="card-description" {...props}>{children}</p>,
+  Card: ({ children, ...props }: any) => (
+    <div data-testid="card" {...props}>
+      {children}
+    </div>
+  ),
+  CardContent: ({ children, ...props }: any) => (
+    <div data-testid="card-content" {...props}>
+      {children}
+    </div>
+  ),
+  CardHeader: ({ children, ...props }: any) => (
+    <div data-testid="card-header" {...props}>
+      {children}
+    </div>
+  ),
+  CardTitle: ({ children, ...props }: any) => (
+    <h2 data-testid="card-title" {...props}>
+      {children}
+    </h2>
+  ),
+  CardDescription: ({ children, ...props }: any) => (
+    <p data-testid="card-description" {...props}>
+      {children}
+    </p>
+  ),
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -57,7 +91,9 @@ vi.mock('@/components/ui/button', () => ({
       type={type}
       aria-label={ariaLabel}
       {...props}
-    >{children}</button>
+    >
+      {children}
+    </button>
   ),
 }));
 
@@ -68,7 +104,11 @@ vi.mock('@/components/ui/input', () => ({
 }));
 
 vi.mock('@/components/ui/label', () => ({
-  Label: ({ children, htmlFor, ...props }: any) => <label data-testid="label" htmlFor={htmlFor} {...props}>{children}</label>,
+  Label: ({ children, htmlFor, ...props }: any) => (
+    <label data-testid="label" htmlFor={htmlFor} {...props}>
+      {children}
+    </label>
+  ),
 }));
 
 vi.mock('@/components/ui/switch', () => ({
@@ -85,14 +125,26 @@ vi.mock('@/components/ui/switch', () => ({
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, value, onValueChange }: any) => <div data-testid="tabs" data-value={value}>{children}</div>,
+  Tabs: ({ children, value, onValueChange }: any) => (
+    <div data-testid="tabs" data-value={value}>
+      {children}
+    </div>
+  ),
   TabsList: ({ children }: any) => <div data-testid="tabs-list">{children}</div>,
-  TabsTrigger: ({ children, value }: any) => <button data-testid={`tab-${value}`}>{children}</button>,
-  TabsContent: ({ children, value }: any) => <div data-testid={`tab-content-${value}`}>{children}</div>,
+  TabsTrigger: ({ children, value }: any) => (
+    <button data-testid={`tab-${value}`}>{children}</button>
+  ),
+  TabsContent: ({ children, value }: any) => (
+    <div data-testid={`tab-content-${value}`}>{children}</div>
+  ),
 }));
 
 vi.mock('@/components/ui/alert', () => ({
-  Alert: ({ children, ...props }: any) => <div data-testid="alert" {...props}>{children}</div>,
+  Alert: ({ children, ...props }: any) => (
+    <div data-testid="alert" {...props}>
+      {children}
+    </div>
+  ),
   AlertDescription: ({ children }: any) => <div data-testid="alert-description">{children}</div>,
 }));
 
@@ -101,7 +153,11 @@ import { identityPasswordSchema } from '@/components/onboarding/steps/user/ident
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) =>
-  render(<QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>);
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
 
 const defaultProps = {
   onNext: vi.fn(),
@@ -111,7 +167,9 @@ const defaultProps = {
 };
 
 describe('IdentityStep', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
 
   it('renders without crashing', () => {
     const { container } = wrap(<IdentityStep {...defaultProps} />);
@@ -204,31 +262,53 @@ describe('IdentityStep', () => {
     fireEvent.input(confirm, { target: { value: 'StrongPass123!' } });
     fireEvent.click(screen.getByText('Set Password & Continue'));
 
-    await waitFor(() => expect(updateUserMock).toHaveBeenCalledWith({ password: 'StrongPass123!' }));
+    await waitFor(() =>
+      expect(updateUserMock).toHaveBeenCalledWith({ password: 'StrongPass123!' })
+    );
     await waitFor(() => expect(onNext).toHaveBeenCalled());
     expect(setupMFAAsyncMock).not.toHaveBeenCalled();
   });
 
-  it('enrolls MFA when the toggle is on before advancing', async () => {
+  it('requires recovery-code display and authenticator verification before advancing', async () => {
     const onNext = vi.fn();
     wrap(<IdentityStep {...defaultProps} onNext={onNext} />);
 
     fireEvent.input(screen.getByTestId('input-password'), { target: { value: 'StrongPass123!' } });
-    fireEvent.input(screen.getByTestId('input-confirmPassword'), { target: { value: 'StrongPass123!' } });
+    fireEvent.input(screen.getByTestId('input-confirmPassword'), {
+      target: { value: 'StrongPass123!' },
+    });
     fireEvent.click(screen.getByTestId('switch-mfa'));
     fireEvent.click(screen.getByText('Set Password & Continue'));
 
     await waitFor(() => expect(setupMFAAsyncMock).toHaveBeenCalledWith({ method: 'totp' }));
-    await waitFor(() => expect(onNext).toHaveBeenCalled());
+    expect(onNext).not.toHaveBeenCalled();
+    expect(await screen.findByText('Finish multi-factor authentication')).toBeTruthy();
+    expect(screen.getByText('recovery-code-a')).toBeTruthy();
+    fireEvent.change(screen.getByTestId('input-mfa-verification-code'), {
+      target: { value: '123456' },
+    });
+    fireEvent.click(screen.getByText('Verify & Continue'));
+    await waitFor(() =>
+      expect(verifyMFAAsyncMock).toHaveBeenCalledWith({
+        id: 'mfa-1',
+        code: '123456',
+      })
+    );
+    await waitFor(() => expect(onNext).toHaveBeenCalledTimes(1));
   });
 
   it('does not advance when password rotation fails', async () => {
-    updateUserMock.mockResolvedValueOnce({ data: { user: null }, error: new Error('weak password') });
+    updateUserMock.mockResolvedValueOnce({
+      data: { user: null },
+      error: new Error('weak password'),
+    });
     const onNext = vi.fn();
     wrap(<IdentityStep {...defaultProps} onNext={onNext} />);
 
     fireEvent.input(screen.getByTestId('input-password'), { target: { value: 'StrongPass123!' } });
-    fireEvent.input(screen.getByTestId('input-confirmPassword'), { target: { value: 'StrongPass123!' } });
+    fireEvent.input(screen.getByTestId('input-confirmPassword'), {
+      target: { value: 'StrongPass123!' },
+    });
     fireEvent.click(screen.getByText('Set Password & Continue'));
 
     await waitFor(() => expect(updateUserMock).toHaveBeenCalled());
@@ -241,14 +321,14 @@ describe('IdentityStep', () => {
         password: 'StrongPass123',
         confirmPassword: 'StrongPass123',
         enableMFA: false,
-      }).success,
+      }).success
     ).toBe(false);
     expect(
       identityPasswordSchema.safeParse({
         password: 'StrongPass123!',
         confirmPassword: 'StrongPass123!',
         enableMFA: false,
-      }).success,
+      }).success
     ).toBe(true);
   });
 });

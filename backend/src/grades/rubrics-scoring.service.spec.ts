@@ -36,6 +36,21 @@ describe('RubricsScoringService', () => {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
       },
       assignment_submissions: { findFirst: jest.fn() },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-a' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { role: 'teacher', organization_id: 'school-a' },
+          ]),
+      },
+      subjects: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ department_id: 'dept-science' }),
+      },
       class_subjects: { findFirst: jest.fn() },
       tenants: {
         findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
@@ -179,6 +194,9 @@ describe('RubricsScoringService', () => {
     });
 
     it('lets an HOD score an assignment in the department they head', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'hod', organization_id: 'school-a' },
+      ]);
       prisma.assignment_submissions.findFirst
         .mockResolvedValueOnce(
           gradableSubmission({ created_by: 'someone-else' }),

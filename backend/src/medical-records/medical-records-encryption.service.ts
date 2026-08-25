@@ -3,7 +3,6 @@ import {
   NotFoundException,
   ForbiddenException,
   BadRequestException,
-  OnModuleInit,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
@@ -12,23 +11,29 @@ import { Prisma } from '@prisma/client';
 import {
   decryptMedicalRecord,
   encryptMedicalRecord,
-  migrateMedicalEncryptionEnvelopes,
 } from './medical-records-crypto.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  medicalRecordScopeWhere,
+  medicalStudentOrganizationSql,
+  medicalStudentOrganizationWhere,
+  requireMedicalScope,
+} from './medical-records-organization-scope.helper';
+import {
+  appliedMedicalRecordWrite,
+  STUDENT_MEDICAL_RECORD_APPLIED_SELECT,
+} from './student-medical-record-applied.select';
 
 /**
  * MedicalRecordsEncryptionService — create/getEmergency + encryption helpers split
  * from MedicalRecordsService.
  */
 @Injectable()
-export class MedicalRecordsEncryptionService implements OnModuleInit {
+export class MedicalRecordsEncryptionService {
   constructor(
     private prisma: PrismaService,
     private encryption: EncryptionService,
   ) {}
-
-  async onModuleInit() {
-    await migrateMedicalEncryptionEnvelopes(this.prisma, this.encryption);
-  }
 
   encryptRecord<T extends Record<string, unknown>>(data: T): T {
     return encryptMedicalRecord(data, this.encryption);
@@ -38,7 +43,10 @@ export class MedicalRecordsEncryptionService implements OnModuleInit {
     return decryptMedicalRecord(record, this.encryption);
   }
 
-  async create(createDto: CreateMedicalRecordDto) {
+  async create(
+    createDto: CreateMedicalRecordDto,
+    scopeValue?: ActorOrganizationScope,
+  ) {
     // tenant_id is server-injected by the controller from the caller's JWT and
     // is optional on the DTO (the client never sends it). Narrow to a string for
     // the NOT-NULL column; a missing value means a misconfigured tenant context.
@@ -46,11 +54,13 @@ export class MedicalRecordsEncryptionService implements OnModuleInit {
     if (!tenantId) {
       throw new BadRequestException('Missing tenant context');
     }
+    const scope = requireMedicalScope(tenantId, scopeValue);
     const student = await this.prisma.students.findFirst({
       where: {
         id: createDto.student_id,
         tenant_id: tenantId,
         deleted_at: null,
+        ...medicalStudentOrganizationWhere(scope),
       },
       select: { id: true },
     });
@@ -61,12 +71,14 @@ export class MedicalRecordsEncryptionService implements OnModuleInit {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      const organizationSql = medicalStudentOrganizationSql(scope);
       const [lockedStudent] = await tx.$queryRaw<Array<{ id: string }>>(
         Prisma.sql`
-          SELECT id FROM public.students
-          WHERE id = ${createDto.student_id}::uuid
-            AND tenant_id = ${tenantId}::uuid
-            AND deleted_at IS NULL
+          SELECT s.id FROM public.students AS s
+          WHERE s.id = ${createDto.student_id}::uuid
+            AND s.tenant_id = ${tenantId}::uuid
+            AND s.deleted_at IS NULL
+            ${organizationSql}
           FOR UPDATE
         `,
       );
@@ -76,7 +88,11 @@ export class MedicalRecordsEncryptionService implements OnModuleInit {
         );
       }
       const existing = await tx.student_medical_records.findFirst({
-        where: { student_id: createDto.student_id, tenant_id: tenantId },
+        where: {
+          student_id: createDto.student_id,
+          ...medicalRecordScopeWhere(tenantId, scope),
+        },
+        select: { id: true },
       });
       if (existing) {
         throw new ForbiddenException(
@@ -96,15 +112,25 @@ export class MedicalRecordsEncryptionService implements OnModuleInit {
         updated_at: new Date(),
       };
       const stored = await tx.student_medical_records.create({
-        data: this.encryptRecord(prismaData),
+        data: appliedMedicalRecordWrite(
+          this.encryptRecord(prismaData) as Record<string, unknown>,
+        ) as Prisma.student_medical_recordsUncheckedCreateInput,
+        select: STUDENT_MEDICAL_RECORD_APPLIED_SELECT,
       });
       return this.decryptRecord(stored);
     });
   }
 
-  async getEmergencyInfo(studentId: string, tenantId: string) {
+  async getEmergencyInfo(
+    studentId: string,
+    tenantId: string,
+    scope?: ActorOrganizationScope,
+  ) {
     const record = await this.prisma.student_medical_records.findFirst({
-      where: { student_id: studentId, tenant_id: tenantId },
+      where: {
+        student_id: studentId,
+        ...medicalRecordScopeWhere(tenantId, scope),
+      },
       select: {
         blood_group: true,
         genotype: true,

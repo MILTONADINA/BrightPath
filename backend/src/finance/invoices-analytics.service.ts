@@ -1,13 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { foldLedgerGroups, toReportRow } from './report-currency.helper';
-import { DEFAULT_CURRENCY } from './currency-default';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { n, round2 } from './finance-analytics.util';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 import { sameCurrencyWhere } from './reconciliation-currency';
 import { sumInvoiceTotalForStudent } from './student-invoice-total.helper';
 import { invoiceCollectionByGrade } from './invoice-collection-by-grade.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import {
+  loadTermFinancialReport,
+  type TermReportPageRequest,
+} from './term-financial-report.helper';
 
 /**
  * InvoicesAnalyticsService — analytics queries split from InvoicesQueryService.
@@ -17,7 +21,7 @@ export class InvoicesAnalyticsService {
   constructor(private prisma: PrismaService) {}
 
   /** Dashboard summary in the portal's FinanceSummaryStats shape. */
-  async getSummaryStats(userId: string) {
+  async getSummaryStats(userId: string, actorScope?: ActorOrganizationScope) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -38,6 +42,7 @@ export class InvoicesAnalyticsService {
     const base = {
       tenant_id: user.tenant_id,
       deleted_at: null,
+      ...invoiceOrganizationWhere(actorScope),
       ...sameCurrencyWhere(currency),
     };
 
@@ -72,78 +77,19 @@ export class InvoicesAnalyticsService {
   }
 
   /** Financial report for a term in the portal's FinancialReportByTerm shape. */
-  async getReportByTerm(userId: string, termId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    const base = {
-      totalExpected: 0,
-      totalCollected: 0,
-      totalOutstanding: 0,
-      paidCount: 0,
-      pendingCount: 0,
-      overdueCount: 0,
-      // Same shape as the populated path — an omitted field means guesswork.
-      currency: DEFAULT_CURRENCY,
-      mixedCurrency: false,
-      collectionRate: '0.0',
-      invoices: [] as unknown[],
-    };
-    if (!user?.tenant_id) return base;
-    const [rows, groups] = await Promise.all([
-      this.prisma.invoices.findMany({
-        where: { tenant_id: user.tenant_id, term_id: termId, deleted_at: null },
-        select: {
-          id: true,
-          invoice_number: true,
-          total_amount: true,
-          amount_paid: true,
-          status: true,
-          student_id: true,
-          due_date: true,
-          students: {
-            select: {
-              first_name: true,
-              last_name: true,
-              admission_number: true,
-            },
-          },
-        },
-        take: 2000,
-      }),
-      // Status-grouped aggregates (unbounded) — not a reduce over the display array.
-      this.prisma.invoices.groupBy({
-        // `currency` joins the key so the denomination returns WITH the numbers
-        // (and a two-currency term is detectable, not silently summed).
-        by: ['status', 'currency'],
-        // Exclude non-owing (cancelled/draft/refunded) — else a written-off/
-        // not-yet-issued invoice inflates totals + pendingCount (getSummaryStats parity).
-        where: {
-          tenant_id: user.tenant_id,
-          term_id: termId,
-          deleted_at: null,
-          status: { in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'] },
-        },
-        _sum: { total_amount: true, amount_paid: true },
-        _count: { _all: true },
-      }),
-    ]);
-    const f = foldLedgerGroups(groups);
-    return {
-      totalExpected: round2(f.totalExpected),
-      totalCollected: round2(f.totalCollected),
-      totalOutstanding: round2(f.totalExpected - f.totalCollected),
-      paidCount: f.paidCount,
-      pendingCount: f.pendingCount,
-      overdueCount: f.overdueCount,
-      // Amounts with no currency made the portal guess USD on a KES ledger;
-      // collectionRate was never sent at all and rendered as "undefined%".
-      currency: f.currency,
-      mixedCurrency: f.mixedCurrency,
-      collectionRate: f.collectionRate,
-      invoices: rows.map(toReportRow),
-    };
+  async getReportByTerm(
+    userId: string,
+    termId: string,
+    actorScope?: ActorOrganizationScope,
+    request?: TermReportPageRequest,
+  ) {
+    return loadTermFinancialReport(
+      this.prisma,
+      userId,
+      termId,
+      actorScope,
+      request,
+    );
   }
 
   /**
@@ -156,7 +102,10 @@ export class InvoicesAnalyticsService {
     return sumInvoiceTotalForStudent(this.prisma, userId, studentId);
   }
 
-  async getCollectionByGrade(userId: string) {
-    return invoiceCollectionByGrade(this.prisma, userId);
+  async getCollectionByGrade(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return invoiceCollectionByGrade(this.prisma, userId, actorScope);
   }
 }

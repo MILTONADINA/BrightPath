@@ -1,8 +1,8 @@
 import { useCallback, useRef } from "react";
 import { User } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
 import { prodConsole } from "@/lib/production-logger";
-import { fetchRolesWithRetry } from "./useProfileManager.roles";
+import { clearRolesCache, fetchRolesWithRetry } from "./useProfileManager.roles";
+import { signOutUser } from "./auth-helpers";
 import type { Profile, UserRole } from "./auth-types";
 import {
   fetchProfileForUser,
@@ -138,7 +138,7 @@ export function useProfileManager({
           if (profileData.status === "suspended") {
             if (!isCurrentRequest()) return;
             prodConsole.warn("User account is suspended:", userId);
-            await supabase.auth.signOut();
+            await signOutUser(null);
             if (!isCurrentRequest()) return;
             setUser(null);
             setSession(null);
@@ -151,7 +151,7 @@ export function useProfileManager({
           if (profileData.status === "archived") {
             if (!isCurrentRequest()) return;
             prodConsole.warn("User account is archived:", userId);
-            await supabase.auth.signOut();
+            await signOutUser(null);
             if (!isCurrentRequest()) return;
             setUser(null);
             setSession(null);
@@ -184,8 +184,10 @@ export function useProfileManager({
             prodConsole.error("Failed to fetch user roles:", rolesError.message);
           }
           setRoles([]);
-          const cacheKey = `authContext_roles_${userId}`;
-          sessionStorage.setItem(cacheKey, JSON.stringify({ roles: [], timestamp: Date.now() }));
+          // An outage is not authoritative evidence that the user has no
+          // roles. Fail closed for this render, but leave no successful-looking
+          // empty cache entry that would suppress recovery for the cache TTL.
+          clearRolesCache(userId);
         } else {
           setRoles(fetchedRoles);
         }

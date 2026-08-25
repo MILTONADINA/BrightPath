@@ -63,7 +63,13 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
     it('SubjectsController.findAll omits subjects.department_id', async () => {
       const findMany = jest.fn().mockResolvedValue([]);
       const controller = new SubjectsController(
-        { subjects: { findMany } } as Any,
+        {
+          subjects: {
+            findMany,
+            count: jest.fn().mockResolvedValue(0),
+            groupBy: jest.fn().mockResolvedValue([]),
+          },
+        } as Any,
         {} as Any,
       );
 
@@ -123,7 +129,13 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
     it('DepartmentsService.findAll filters and projects applied columns only', async () => {
       const findMany = jest.fn().mockResolvedValue([]);
       const service = new DepartmentsService({
-        departments: { findMany },
+        departments: {
+          findMany,
+          count: jest.fn().mockResolvedValue(0),
+        },
+        $transaction: jest.fn((operations: Promise<unknown>[]) =>
+          Promise.all(operations),
+        ),
       } as Any);
 
       await service.findAll('t1', { schoolId: 'o1' });
@@ -169,16 +181,24 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
       const findUnique = jest.fn().mockResolvedValue({ tenant_id: 't1' });
       const create = jest.fn().mockResolvedValue({ id: 'ann-1' });
       const service = new AnnouncementsService({
-        profiles: { findUnique },
+        profiles: {
+          findUnique,
+          findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }),
+        },
         announcements: { create },
       } as Any);
 
-      await service.create({ title: 'Hi', content: 'There' } as Any, 'user-1');
+      await service.create({ title: 'Hi', content: 'There' } as Any, 'user-1', [
+        { role: 'admin', organization_id: 'org-1' },
+      ]);
 
       // profiles.school_id was DROPPED by an APPLIED migration: an unprojected
       // read of the author's profile 42703s before any announcement work runs.
       expect(findUnique.mock.calls[0][0].select).toEqual({ tenant_id: true });
-      expect(create.mock.calls[0][0].omit).toEqual({ department_id: true });
+      expect(create.mock.calls[0][0].omit).toEqual({
+        department_id: true,
+        organization_id: true,
+      });
     });
 
     it('FinancePdfService.subscriptionInvoicePdf omits plan_instance_id', async () => {
@@ -205,6 +225,7 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
           findMany: jest
             .fn()
             .mockRejectedValue(missingColumn('activity_sessions.status')),
+          count: jest.fn().mockResolvedValue(0),
         },
       } as Any);
 
@@ -238,9 +259,12 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
       const prisma = {
         staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }) },
         departments: {
-          findFirst: jest
-            .fn()
-            .mockResolvedValue({ id: 'dept-1', name: 'Maths' }),
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'dept-1',
+            name: 'Maths',
+            organization_id: 'org-1',
+            head_of_department_id: null,
+          }),
         },
         $transaction: jest
           .fn()
@@ -259,7 +283,11 @@ describe('INV-CONTRACT-008 — shipped code depends only on the applied schema',
           content: 'Body',
           targetAudience: 'staff',
         },
-        { userId: 'user-1', roles: ['admin'] },
+        {
+          userId: 'user-1',
+          roles: ['admin'],
+          roleRows: [{ role: 'admin', organization_id: 'org-1' }],
+        },
       ).catch((e) => e);
 
       expect(failure).toBeInstanceOf(PendingMigrationException);

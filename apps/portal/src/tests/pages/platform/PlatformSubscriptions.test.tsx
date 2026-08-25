@@ -6,8 +6,19 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const navigateSpy = vi.fn();
 let currentSearch = new URLSearchParams();
+const auth = vi.hoisted(() => ({ role: 'platform_admin' }));
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' },
+    roles: [{ role: auth.role }],
+    hasRole: (role: string) => auth.role === role,
+    isLoading: false,
+    user: { id: 'u1' },
+    tenantId: 't1',
+    getCurrentTenantId: () => 't1',
+  }),
+}));
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
@@ -61,6 +72,7 @@ describe('PlatformSubscriptions', () => {
     navigateSpy.mockClear();
     currentSearch = new URLSearchParams();
     summary.error = null;
+    auth.role = 'platform_admin';
   });
 
   it('renders without crashing', () => {
@@ -86,6 +98,19 @@ describe('PlatformSubscriptions', () => {
     wrap(<PlatformSubscriptions />);
     fireEvent.click(screen.getByText('View overdue tenants'));
     expect(navigateSpy).toHaveBeenCalledWith('/platform-admin/revenue');
+  });
+
+  it('keeps vendor subscription access read-only', () => {
+    auth.role = 'vendor';
+    wrap(<PlatformSubscriptions />);
+
+    expect(screen.getByText('Read-only subscription access')).toBeInTheDocument();
+    expect(screen.queryByText('Manage Features')).not.toBeInTheDocument();
+  });
+
+  it('preserves platform-admin entitlement management', () => {
+    wrap(<PlatformSubscriptions />);
+    expect(screen.getByText('Manage Features')).toBeInTheDocument();
   });
 
   // The plan mix (12 / 45 / 128) and renewal pipeline (28) were literals typed

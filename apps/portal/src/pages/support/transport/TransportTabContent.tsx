@@ -30,7 +30,7 @@ interface TransportTabContentProps {
   trips: TransportTrip[] | undefined;
   fuelLogs: FuelLog[] | undefined;
   getStatusBadge: (status: string) => JSX.Element;
-  formatCurrency: (amount: number) => string;
+  formatCurrency: (amount: unknown) => string;
   onUpdateTripStatus: (tripId: string, status: string) => void;
 }
 

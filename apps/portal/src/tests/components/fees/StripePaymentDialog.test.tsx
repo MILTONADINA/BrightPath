@@ -58,8 +58,12 @@ vi.mock('@/hooks/useToast', () => ({
 // argument, so every "KES 50,000" assertion below passed no matter what the
 // component asked for. A stub must honour the signature of what it replaces.
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (amount: number, currency = 'KES') =>
-    `${currency} ${amount.toLocaleString()}`,
+  formatCurrency: (amount: unknown, currency = 'KES') => {
+    const [whole, fraction = ''] = String(amount).split('.');
+    const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const significantFraction = fraction.replace(/0+$/, '');
+    return `${currency} ${grouped}${significantFraction ? `.${significantFraction}` : ''}`;
+  },
   cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
 }));
 
@@ -73,11 +77,19 @@ describe('StripePaymentDialog', () => {
     id: 'inv-123',
     invoice_number: 'INV-001',
     student_id: 'student-1',
-    amount: 50000,
+    term_id: 'term-1',
+    total_amount: '50000.00',
+    paid_amount: '0.00',
+    currency: 'KES',
     status: 'pending',
     due_date: '2026-03-01',
     created_at: '2026-01-01',
-  } as Invoice;
+    updated_at: '2026-01-01',
+    created_by: null,
+    notes: null,
+    last_reminder_sent_at: null,
+    reminder_count: 0,
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -103,7 +115,7 @@ describe('StripePaymentDialog', () => {
             open: true,
             onOpenChange: mockOnOpenChange,
             invoice: mockInvoice,
-            balance: 50000,
+            balance: '50000.00',
             ...props,
           }),
         ),
@@ -221,7 +233,7 @@ describe('StripePaymentDialog', () => {
   });
 
   it('renders with custom balance', () => {
-    renderDialog({ balance: 25000 });
+    renderDialog({ balance: '25000.00' });
     expect(screen.getByText('KES 25,000')).toBeTruthy();
   });
 

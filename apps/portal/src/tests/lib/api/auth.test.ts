@@ -18,7 +18,7 @@ vi.mock('@/lib/api/backend-api-client', () => ({
   },
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: {
       getUser: vi.fn(),
@@ -33,7 +33,7 @@ vi.mock('@/lib/production-logger', () => ({
   prodConsole: { log: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import {
   getCurrentUser,
   fetchUserProfile,

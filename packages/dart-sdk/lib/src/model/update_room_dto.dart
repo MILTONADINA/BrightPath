@@ -22,7 +22,8 @@ part 'update_room_dto.g.dart';
 /// * [isActive] - Whether the room is active
 /// * [notes] - Additional notes
 @BuiltValue()
-abstract class UpdateRoomDto implements Built<UpdateRoomDto, UpdateRoomDtoBuilder> {
+abstract class UpdateRoomDto
+    implements Built<UpdateRoomDto, UpdateRoomDtoBuilder> {
   /// Room number
   @BuiltValueField(wireName: r'room_number')
   String? get roomNumber;
@@ -65,13 +66,15 @@ abstract class UpdateRoomDto implements Built<UpdateRoomDto, UpdateRoomDtoBuilde
 
   UpdateRoomDto._();
 
-  factory UpdateRoomDto([void updates(UpdateRoomDtoBuilder b)]) = _$UpdateRoomDto;
+  factory UpdateRoomDto([void updates(UpdateRoomDtoBuilder b)]) =
+      _$UpdateRoomDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateRoomDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateRoomDto> get serializer => _$UpdateRoomDtoSerializer();
+  static Serializer<UpdateRoomDto> get serializer =>
+      _$UpdateRoomDtoSerializer();
 }
 
 class _$UpdateRoomDtoSerializer implements PrimitiveSerializer<UpdateRoomDto> {
@@ -164,7 +167,11 @@ class _$UpdateRoomDtoSerializer implements PrimitiveSerializer<UpdateRoomDto> {
     UpdateRoomDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -180,73 +187,84 @@ class _$UpdateRoomDtoSerializer implements PrimitiveSerializer<UpdateRoomDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'room_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.roomNumber = valueDes;
           break;
         case r'room_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.roomType = valueDes;
           break;
         case r'floor_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.floorNumber = valueDes;
           break;
         case r'capacity':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.capacity = valueDes;
           break;
         case r'current_occupancy':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.currentOccupancy = valueDes;
           break;
         case r'has_bathroom':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.hasBathroom = valueDes;
           break;
         case r'is_accessible':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isAccessible = valueDes;
           break;
         case r'condition':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.condition = valueDes;
           break;
         case r'is_active':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(bool),
-          ) as bool;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
           result.isActive = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -277,4 +295,3 @@ class _$UpdateRoomDtoSerializer implements PrimitiveSerializer<UpdateRoomDto> {
     return result.build();
   }
 }
-

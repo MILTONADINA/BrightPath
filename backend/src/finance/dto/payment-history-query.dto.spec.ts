@@ -16,12 +16,14 @@ describe('PaymentHistoryQueryDto', () => {
     const dto = plainToInstance(PaymentHistoryQueryDto, {
       invoiceId: '11111111-2222-4333-8444-555555555555',
       limit: '50',
+      after: 'opaque-page-cursor',
     });
 
     await expect(validate(dto)).resolves.toHaveLength(0);
     expect(dto.limit).toBe(50);
     expect(typeof dto.limit).toBe('number');
     expect(dto.invoiceId).toBe('11111111-2222-4333-8444-555555555555');
+    expect(dto.after).toBe('opaque-page-cursor');
   });
 
   it('accepts an empty query — both filters are optional', async () => {
@@ -30,6 +32,7 @@ describe('PaymentHistoryQueryDto', () => {
     await expect(validate(dto)).resolves.toHaveLength(0);
     expect(dto.limit).toBeUndefined();
     expect(dto.invoiceId).toBeUndefined();
+    expect(dto.after).toBeUndefined();
   });
 
   it('rejects a non-UUID invoiceId instead of filtering on raw caller text', async () => {
@@ -55,6 +58,12 @@ describe('PaymentHistoryQueryDto', () => {
     expect(errors).toHaveLength(1);
     expect(errors[0].property).toBe('limit');
     expect(Object.keys(errors[0].constraints ?? {})).toContain('max');
+  });
+
+  it('rejects an oversized cursor before it reaches the decoder', async () => {
+    const errors = await errorsFor({ after: 'x'.repeat(2049) });
+
+    expect(errors.some((e) => e.property === 'after')).toBe(true);
   });
 
   it.each([

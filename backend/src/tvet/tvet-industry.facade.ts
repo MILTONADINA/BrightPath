@@ -3,6 +3,10 @@ import { TvetIndustryService } from './tvet-industry.service';
 import { TvetTradesService } from './tvet-trades.service';
 import { TvetStatsService } from './tvet-stats.service';
 import { TvetPageQuery } from './tvet-catalog-pagination.helper';
+import {
+  MISSING_TVET_ACTOR,
+  TvetOrganizationCaller,
+} from './tvet-organization-scope.helper';
 
 // TvetIndustryFacade — thin facade delegating trades, partners, and stats
 // sub-domains to focused sub-services. Split out of TvetService (Q-10).
@@ -89,25 +93,30 @@ export class TvetIndustryFacade {
   deletePartner(id: string, tenantId: string) {
     return this.industry.deletePartner(id, tenantId);
   }
-  getPlacements(tenantId: string, status?: string, page?: TvetPageQuery) {
-    return this.industry.getPlacements(tenantId, status, page);
+  getPlacements(
+    tenantId: string,
+    status?: string,
+    page?: TvetPageQuery,
+    caller?: TvetOrganizationCaller,
+  ) {
+    return this.industry.getPlacements(tenantId, status, page, caller);
   }
 
   // ---- STATS ----
-  getTvetStats(tenantId: string) {
-    return this.stats.getTvetStats(tenantId);
+  getTvetStats(tenantId: string, actorUserId = MISSING_TVET_ACTOR) {
+    return this.stats.getTvetStats(tenantId, actorUserId);
   }
-  getPrincipalStats(tenantId: string) {
-    return this.stats.getPrincipalStats(tenantId);
+  getPrincipalStats(tenantId: string, actorUserId = MISSING_TVET_ACTOR) {
+    return this.stats.getPrincipalStats(tenantId, actorUserId);
   }
-  getLiaisonStats(tenantId: string) {
-    return this.stats.getLiaisonStats(tenantId);
+  getLiaisonStats(tenantId: string, actorUserId = MISSING_TVET_ACTOR) {
+    return this.stats.getLiaisonStats(tenantId, actorUserId);
   }
-  getHodStats(tenantId: string) {
-    return this.stats.getHodStats(tenantId);
+  getHodStats(tenantId: string, actorUserId = MISSING_TVET_ACTOR) {
+    return this.stats.getHodStats(tenantId, actorUserId);
   }
-  getWorkshopStats(tenantId: string) {
-    return this.stats.getWorkshopStats(tenantId);
+  getWorkshopStats(tenantId: string, actorUserId = MISSING_TVET_ACTOR) {
+    return this.stats.getWorkshopStats(tenantId, actorUserId);
   }
   getInstructorAssignedUnits(tenantId: string, userId: string) {
     return this.stats.getInstructorAssignedUnits(tenantId, userId);
@@ -121,8 +130,8 @@ export class TvetIndustryFacade {
   getPendingLogbooksCount(tenantId: string, userId?: string) {
     return this.stats.getPendingLogbooksCount(tenantId, userId);
   }
-  getCompetencyPassRates(tenantId: string) {
-    return this.stats.getCompetencyPassRates(tenantId);
+  getCompetencyPassRates(tenantId: string, actorUserId = MISSING_TVET_ACTOR) {
+    return this.stats.getCompetencyPassRates(tenantId, actorUserId);
   }
   getInstructorWorkload(tenantId: string) {
     return this.stats.getInstructorWorkload(tenantId);

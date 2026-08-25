@@ -220,7 +220,7 @@ export function AppSidebar() {
         <>
           <Separator />
           <Box sx={{ p: 3.5, fontSize: '1.125rem', color: 'text.secondary', flexShrink: 0 }}>
-            <Box component="p" sx={{ fontWeight: 500, fontSize: '1.25rem' }}>SchoolHub</Box>
+            <Box component="p" sx={{ fontWeight: 500, fontSize: '1.25rem' }}>BrightPath</Box>
             <Box component="p" sx={{ mt: 1.5, fontSize: '1.125rem' }}>School Management System</Box>
           </Box>
         </>

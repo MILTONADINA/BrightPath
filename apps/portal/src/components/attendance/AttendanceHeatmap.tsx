@@ -15,6 +15,8 @@ import {
 import { useAttendance, type AttendanceRecord } from "@/hooks/useAttendance";
 import { useMemo } from "react";
 import { dbDateLabel, localDateLabel } from "@/lib/db-calendar-date";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { tenantTodayAsLocalDate } from "@/lib/date/calendar-day-value";
 
 interface AttendanceHeatmapProps {
   studentId?: string;
@@ -22,6 +24,7 @@ interface AttendanceHeatmapProps {
 }
 
 export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps) {
+  const { locale } = useTenantConfig();
   // Fetch real attendance data.
   //
   // Same defect as TeacherAttendance had: useAttendance returns
@@ -76,7 +79,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
     });
 
     // Generate grid data for last 12 weeks
-    const today = new Date();
+    const today = tenantTodayAsLocalDate(locale.timezone);
     const startDate = new Date(today);
     // Align the grid to Monday so every column contains Mon-Fri. Starting at
     // `today - 12 weeks` made a Saturday-rendered grid contain only Mon-Wed,
@@ -106,7 +109,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
     }
 
     return data;
-  }, [attendanceRecords, studentId]);
+  }, [attendanceRecords, studentId, locale.timezone]);
 
   const getColorSx = (status: string) => {
     switch (status) {

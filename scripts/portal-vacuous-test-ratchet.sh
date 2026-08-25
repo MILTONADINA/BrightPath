@@ -492,7 +492,81 @@ def _is_literal(expr):
     return bool(LITERAL_RE.match(expr.strip()))
 
 
-def tautological(code, src, h):
+def _constant_expression(expr, scope, seen=None):
+    """Conservative constant folding for test-authored values.
+
+    This is intentionally narrower than JavaScript evaluation: it recognizes
+    direct literal bindings and the literal-only string/regex/array operations
+    that repeatedly disguised tautologies in the corpus, but never executes
+    source text and never treats a product call as constant.
+    """
+    seen = set() if seen is None else seen
+    value = expr.strip()
+    if _is_constant(value):
+        return True
+    while value.startswith('(') and value.endswith(')'):
+        inner = value[1:-1].strip()
+        if not inner:
+            break
+        value = inner
+    if re.match(r'^!+\s*', value):
+        return _constant_expression(re.sub(r'^!+\s*', '', value), scope, seen)
+    if re.fullmatch(r'/([^/\\]|\\.)+/[a-z]*', value, re.I | re.S):
+        return True
+    if re.fullmatch(r'[A-Za-z_$][\w$]*', value):
+        if value in seen:
+            return False
+        seen.add(value)
+        name = re.escape(value)
+        binding = re.search(
+            r'(?<![\w$.])(?:const|let|var)\s+' + name +
+            r'\s*(?::[^=;\n]+)?=\s*([^;\n]+)',
+            scope,
+        )
+        if not binding:
+            return False
+        remainder = scope[binding.end():]
+        mutation = re.search(
+            r'(?<![\w$.])' + name +
+            r'(?:\s*\.(?:push|pop|shift|unshift|splice|sort|reverse)\s*\('
+            r'|\s*(?:\+\+|--|[+\-*/]?=))',
+            remainder,
+        )
+        if mutation:
+            return False
+        return _constant_expression(binding.group(1), scope, seen)
+    if value.startswith('[') and value.endswith(']'):
+        entries = [part.strip() for part in value[1:-1].split(',') if part.strip()]
+        return bool(entries) and all(_constant_expression(part, scope, set(seen)) for part in entries)
+    # Literal-derived property/method operations used as inline validators.
+    length = re.fullmatch(r'(.+)\.length', value, re.S)
+    if length:
+        return _constant_expression(length.group(1), scope, set(seen))
+    method = re.fullmatch(
+        r'(.+)\.(?:repeat|startsWith|endsWith|includes|test)\s*\((.*)\)',
+        value,
+        re.S,
+    )
+    if method:
+        return (
+            _constant_expression(method.group(1), scope, set(seen)) and
+            _constant_expression(method.group(2), scope, set(seen))
+        )
+    # Constant comparisons/logical combinations. The operands are split only
+    # for the simple, non-nested forms above; unresolved product identifiers
+    # keep the expression real.
+    for operator in ('||', '&&', '>=', '<=', '===', '!==', '==', '!=', '>', '<'):
+        parts = value.split(operator)
+        if len(parts) > 1:
+            return all(
+                _constant_expression(part, scope, set(seen))
+                for part in parts
+                if part.strip()
+            )
+    return False
+
+
+def tautological(code, src, h, scope):
     """True when the expect() starting at `h` cannot fail whatever the product does.
 
     `code` is the blanked source (safe for brace/paren matching); `src` is the
@@ -525,12 +599,17 @@ def tautological(code, src, h):
         if mclose == -1:
             return False
         arg = src[k2 + 1:mclose]
+        if re.sub(r'\s+', '', subject) == re.sub(r'\s+', '', arg) and arg.strip():
+            return True                  # expect(value).toBe(value)
         if name in UNARY_SELF_EVIDENT:
-            return arg.strip() == '' and _is_constant(subject)
+            return arg.strip() == '' and _constant_expression(subject, scope)
         if name in BINARY_MATCHERS:
             if ANYTHING_ONLY.match(re.sub(r'\s+', '', arg)):
                 return True               # expect(x).toEqual(expect.anything())
-            return _is_constant(subject) and _is_literal(arg)
+            return (
+                _constant_expression(subject, scope) and
+                _constant_expression(arg, scope)
+            )
         return False
 
 
@@ -641,7 +720,8 @@ def analyze(src, stats=None):
             continue
         # expect.hasAssertions() proves an assertion RAN; it cannot prove the
         # assertion meant anything, so it does not excuse a tautology.
-        real = [h for h in hits if not tautological(code, src, h)]
+        scope = src[lo:hi]
+        real = [h for h in hits if not tautological(code, src, h, scope)]
         if not real:
             out.append((line, 'tautology'))
             continue
@@ -748,6 +828,24 @@ SELFTEST_FLAG = [
     ("a guarded real assertion is not rescued by an unconditional tautology",
      "it('mixed', () => { if (u) { expect(u.id).toBe(1); }"
      " expect(true).toBe(true); });"),
+    ("an identifier compared with itself",
+     "it('same', () => { expect(pdfGenerator).toBe(pdfGenerator); });"),
+    ("a negated language literal",
+     "it('not undefined', () => { expect(!undefined).toBe(true); });"),
+    ("a typed literal binding compared with its source literal",
+     "it('type', () => { const role: AppRole = 'teacher';"
+     " expect(role).toBe('teacher'); });"),
+    ("a test-authored regex run against a test-authored literal",
+     "it('regex', () => { const email = 'a@example.com';"
+     " const valid = /^[^@]+@[^@]+$/.test(email); expect(valid).toBe(true); });"),
+    ("a test-authored literal array containing a test-authored literal",
+     "it('array', () => { const roles = ['teacher', 'student'];"
+     " const role = 'teacher'; expect(roles).toContain(role); });"),
+    ("a length comparison derived entirely from test literals",
+     "it('length', () => { const key = 'short';"
+     " expect(key.length < 32).toBe(true); });"),
+    ("a literal regex with a brace remains lexed and is still constant",
+     "it('re', () => { expect(/^[{]/.test('{')).toBe(true); });"),
 ]
 
 SELFTEST_CLEAN = [
@@ -771,8 +869,6 @@ SELFTEST_CLEAN = [
      "it('async', async () => { await waitFor(() => { expect(x).toBe(1); }); });"),
     ("string containing forEach does not confuse the lexer",
      "it('str', () => { expect(render('a.forEach(x => 1)')).toContain('forEach'); });"),
-    ("regex with a brace does not desync",
-     "it('re', () => { expect(/^[{]/.test('{')).toBe(true); });"),
     ("it.each table", "it.each([[1], [2]])('case %i', (n) => { expect(n).toBeTruthy(); });"),
     ("for-of over Object.entries of a named object literal",
      "const MAP = { a: '/a' };\nit('routes', () => {"

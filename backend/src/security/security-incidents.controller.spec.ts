@@ -7,7 +7,10 @@ import { RolesGuard } from '../auth/roles.guard';
 describe('SecurityIncidentsController', () => {
   let controller: SecurityIncidentsController;
   const service = { update: jest.fn().mockResolvedValue({ id: 'inc-1' }) };
-  const req = { user: { sub: 'caller-1' } } as any;
+  const req = {
+    user: { sub: 'caller-1' },
+    organizationScope: { tenantWide: false, organizationIds: ['school-A'] },
+  } as any;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -30,6 +33,11 @@ describe('SecurityIncidentsController', () => {
     const dto = { status: 'resolved' };
     const r = await controller.update('inc-1', dto, req);
     expect(r).toEqual({ id: 'inc-1' });
-    expect(service.update).toHaveBeenCalledWith('caller-1', 'inc-1', dto);
+    expect(service.update).toHaveBeenCalledWith(
+      'caller-1',
+      'inc-1',
+      dto,
+      req.organizationScope,
+    );
   });
 });

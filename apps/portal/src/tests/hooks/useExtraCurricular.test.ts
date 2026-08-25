@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -69,6 +69,16 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
 };
 
 describe('useExtraCurricular', () => {
+  beforeEach(() => {
+    vi.mocked(backendApi.get).mockReset();
+    vi.mocked(backendApi.get).mockResolvedValue({
+      data: {
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+      },
+    });
+  });
+
   it('useActivities returns query result', () => {
     const { result } = renderHook(() => useActivities(), { wrapper });
     expect(result.current).toBeDefined();
@@ -102,7 +112,7 @@ describe('useExtraCurricular', () => {
             status: 'active',
           },
         ],
-        meta: { total: 1 },
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
       },
     });
     const { result } = renderHook(() => useActivities(), { wrapper });
@@ -112,6 +122,36 @@ describe('useExtraCurricular', () => {
     expect(row?.category).toBe('academic');
     expect(row?.schedule).toBe('Mon 4pm');
     expect(row?.max_participants).toBe(20);
+  });
+
+  it('useActivities exhausts bounded pages so activity 101 remains reachable', async () => {
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({
+      id: `act-${index + 1}`,
+      activity_name: `Activity ${index + 1}`,
+      activity_type: 'club',
+      status: 'active',
+    }));
+    vi.mocked(backendApi.get)
+      .mockResolvedValueOnce({
+        data: {
+          data: firstPage,
+          meta: { total: 101, page: 1, limit: 100, hasMore: true },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ ...firstPage[0], id: 'act-101', activity_name: 'Activity 101' }],
+          meta: { total: 101, page: 2, limit: 100, hasMore: false },
+        },
+      });
+
+    const { result } = renderHook(() => useActivities(), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toHaveLength(101));
+    expect(result.current.data?.[100]?.id).toBe('act-101');
+    expect(backendApi.get).toHaveBeenNthCalledWith(2, '/activities', {
+      params: { page: 2, limit: 100 },
+    });
   });
 
   it('useActivity reverse-maps the single-row backend columns', async () => {
@@ -193,6 +233,38 @@ describe('useExtraCurricular', () => {
     const { result } = renderHook(() => useActivitySessions(), { wrapper });
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('data');
+  });
+
+  it('useActivitySessions exhausts bounded pages so session 101 remains reachable', async () => {
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({
+      id: `session-${index + 1}`,
+      session_date: '2026-09-01',
+      status: 'scheduled',
+    }));
+    vi.mocked(backendApi.get)
+      .mockResolvedValueOnce({
+        data: {
+          data: firstPage,
+          meta: { total: 101, page: 1, limit: 100, hasMore: true },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ ...firstPage[0], id: 'session-101' }],
+          meta: { total: 101, page: 2, limit: 100, hasMore: false },
+        },
+      });
+
+    const { result } = renderHook(
+      () => useActivitySessions({ upcoming: true }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current.data).toHaveLength(101));
+    expect(result.current.data?.[100]?.id).toBe('session-101');
+    expect(backendApi.get).toHaveBeenNthCalledWith(2, '/activities/sessions/list', {
+      params: { upcoming: 'true', page: 2, limit: 100 },
+    });
   });
 
   it('useHouses returns query result', () => {

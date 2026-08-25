@@ -4,7 +4,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { fetchPrograms, fetchCourses, fetchCourseOfferings, enrollStudentInProgram, registerStudentForCourse, fetchStudentCourseRegistrations, updateCourseGrade, generateTranscript } from '@/lib/api/tertiary';
+import { fetchPrograms, fetchCourses, fetchCourseOfferings, fetchCourseOfferingPage, enrollStudentInProgram, registerStudentForCourse, fetchStudentCourseRegistrations, updateCourseGrade, generateTranscript, type CourseOfferingPageParams } from '@/lib/api/tertiary';
 import { fetchCompetencyUnits, assessCompetency, fetchStudentCompetencies, createIndustryAttachment, approveIndustryAttachment, updateAttachmentStatus, gradeIndustryAttachment, fetchStudentAttachments, createLogbookEntry, fetchAttachmentLogbook, getCompetencyCompletionSummary, IndustryAttachment, CompetencyAssessment, AttachmentLogbook } from '@/lib/api/tvet';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
@@ -14,13 +14,14 @@ type AssessCompetencyInput = Omit<CompetencyAssessment, 'id' | 'tenant_id' | 'ov
 type CreateLogbookInput = Omit<AttachmentLogbook, 'id' | 'tenant_id' | 'uploaded_at' | 'created_at' | 'updated_at'>;
 type UpdateGradeInput = { registrationId: string; input: { grade?: string; marks?: number; grade_points?: number; status?: string } };
 
-export const tertiaryKeys = { all: ['tertiary'] as const, programs: (orgId?: string) => [...tertiaryKeys.all, 'programs', orgId] as const, courses: (level?: number) => [...tertiaryKeys.all, 'courses', level] as const, offerings: (yearId?: string, semester?: number) => [...tertiaryKeys.all, 'offerings', yearId, semester] as const, registrations: (studentId: string, enrollmentId?: string) => [...tertiaryKeys.all, 'registrations', studentId, enrollmentId] as const, transcript: (enrollmentId: string) => [...tertiaryKeys.all, 'transcript', enrollmentId] as const };
+export const tertiaryKeys = { all: ['tertiary'] as const, programs: (orgId?: string) => [...tertiaryKeys.all, 'programs', orgId] as const, courses: (level?: number) => [...tertiaryKeys.all, 'courses', level] as const, offerings: (yearId?: string, semester?: number, search?: string) => [...tertiaryKeys.all, 'offerings', yearId, semester, search] as const, offeringPage: (params: CourseOfferingPageParams) => [...tertiaryKeys.all, 'offering-page', params] as const, registrations: (studentId: string, enrollmentId?: string) => [...tertiaryKeys.all, 'registrations', studentId, enrollmentId] as const, transcript: (enrollmentId: string) => [...tertiaryKeys.all, 'transcript', enrollmentId] as const };
 export const tvetKeys = { all: ['tvet'] as const, units: (programId: string) => [...tvetKeys.all, 'units', programId] as const, competencies: (studentId: string, enrollmentId?: string) => [...tvetKeys.all, 'competencies', studentId, enrollmentId] as const, attachments: (studentId: string) => [...tvetKeys.all, 'attachments', studentId] as const, logbook: (attachmentId: string) => [...tvetKeys.all, 'logbook', attachmentId] as const, summary: (studentId: string, programId: string) => [...tvetKeys.all, 'summary', studentId, programId] as const };
 
 // Tertiary Queries
 export function usePrograms(organizationId?: string) { return useQuery({ queryKey: tertiaryKeys.programs(organizationId), queryFn: () => fetchPrograms(organizationId) }); }
 export function useCourses(level?: number) { return useQuery({ queryKey: tertiaryKeys.courses(level), queryFn: () => fetchCourses(level) }); }
-export function useCourseOfferings(academicYearId?: string, semester?: number) { return useQuery({ queryKey: tertiaryKeys.offerings(academicYearId, semester), queryFn: () => fetchCourseOfferings(academicYearId, semester) }); }
+export function useCourseOfferings(academicYearId?: string, semester?: number, search?: string) { return useQuery({ queryKey: tertiaryKeys.offerings(academicYearId, semester, search), queryFn: () => fetchCourseOfferings(academicYearId, semester, search) }); }
+export function useCourseOfferingPage(params: CourseOfferingPageParams) { return useQuery({ queryKey: tertiaryKeys.offeringPage(params), queryFn: () => fetchCourseOfferingPage(params) }); }
 export function useStudentCourseRegistrations(studentId: string, enrollmentId?: string) { return useQuery({ queryKey: tertiaryKeys.registrations(studentId, enrollmentId), queryFn: () => fetchStudentCourseRegistrations(studentId, enrollmentId), enabled: !!studentId }); }
 export function useTranscript(enrollmentId: string) { return useQuery({ queryKey: tertiaryKeys.transcript(enrollmentId), queryFn: () => generateTranscript(enrollmentId), enabled: !!enrollmentId }); }
 export function useCompetencyUnits(programId: string) { return useQuery({ queryKey: tvetKeys.units(programId), queryFn: () => fetchCompetencyUnits(programId), enabled: !!programId }); }

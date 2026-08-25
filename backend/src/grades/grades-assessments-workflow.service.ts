@@ -8,16 +8,15 @@ import { AuditService } from '../audit/audit.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import {
-  assertCallerCanMutateAssessment,
   isPrivilegedAssessmentRole,
   type AssessmentCaller,
 } from '../assessments/assessment-ownership';
+import { assertAssessmentReadable } from '../assessments/assessment-read.helper';
 import { assertHodAuthorityAudited } from './hod-department-guard';
 import { transitionAssessmentWithGradeLock } from './grades-assessment-transition.helper';
 
-// Assessment status-transition workflow (extracted from GradesAssessmentsService
-// for Q-10). Each method is a status change gated by the assessment existing
-// under the same tenant; role verbs move it draft → verified → released.
+const suppliedCaller = (userId: string, roles?: string[]) =>
+  roles === undefined ? undefined : { userId, roles };
 
 @Injectable()
 export class GradesAssessmentsWorkflowService {
@@ -26,7 +25,14 @@ export class GradesAssessmentsWorkflowService {
     private readonly audit: AuditService,
   ) {}
 
-  private async ensureExists(id: string, tenantId: string) {
+  private async ensureExists(
+    id: string,
+    tenantId: string,
+    caller?: AssessmentCaller,
+  ) {
+    if (caller) {
+      await assertAssessmentReadable(this.prisma, id, tenantId, caller);
+    }
     const found = await this.prisma.assessments.findFirst({
       where: { id, tenant_id: tenantId },
     });
@@ -66,15 +72,7 @@ export class GradesAssessmentsWorkflowService {
     status: string,
     caller?: AssessmentCaller,
   ) {
-    const current = await this.ensureExists(id, tenantId);
-    // Object-level auth (R88 parity): bind a plain teacher to the assessments
-    // they teach; the @Roles gate alone lets ANY teacher flip ANY status.
-    await assertCallerCanMutateAssessment(
-      this.prisma,
-      current,
-      tenantId,
-      caller,
-    );
+    const current = await this.ensureExists(id, tenantId, caller);
     // Role gate (parity with assessment-status-transition.ts): verified/released
     // are reachable ONLY through the HOD-verify / exam-officer-release named
     // transitions. Deny the generic status flip to them for any non-privileged
@@ -128,7 +126,7 @@ export class GradesAssessmentsWorkflowService {
     tenantId: string,
     roles?: string[],
   ) {
-    await this.ensureExists(id, tenantId);
+    await this.ensureExists(id, tenantId, suppliedCaller(userId, roles));
     // R75: dept-bind the HOD (blanket @Roles let a Science HOD verify History).
     await this.assertHodAuthority(id, userId, tenantId, roles, 'verify-hod');
     // Approve → verified, reject → draft. Portal only shows verify for
@@ -141,7 +139,6 @@ export class GradesAssessmentsWorkflowService {
     );
   }
 
-  /** R75 shared dept-authority gate for the HOD-facing named transitions. */
   private assertHodAuthority(
     id: string,
     userId: string,
@@ -164,14 +161,20 @@ export class GradesAssessmentsWorkflowService {
     _notes: string,
     userId: string,
     tenantId: string,
+    roles?: string[],
   ) {
-    await this.ensureExists(id, tenantId);
+    await this.ensureExists(id, tenantId, suppliedCaller(userId, roles));
     if (!approved) return null;
     return this.transition(id, tenantId, ['verified'], 'released', userId); // verified→released
   }
 
-  async releaseGrades(id: string, tenantId: string, userId: string) {
-    await this.ensureExists(id, tenantId);
+  async releaseGrades(
+    id: string,
+    tenantId: string,
+    userId: string,
+    roles?: string[],
+  ) {
+    await this.ensureExists(id, tenantId, suppliedCaller(userId, roles));
     return this.transition(id, tenantId, ['verified'], 'released', userId);
   }
 
@@ -182,7 +185,11 @@ export class GradesAssessmentsWorkflowService {
     userId?: string,
     roles?: string[],
   ) {
-    await this.ensureExists(id, tenantId);
+    await this.ensureExists(
+      id,
+      tenantId,
+      userId ? suppliedCaller(userId, roles) : undefined,
+    );
     // R75: same dept binding as verify-hod — reject is HOD-reachable too.
     if (userId) {
       await this.assertHodAuthority(id, userId, tenantId, roles, 'reject');

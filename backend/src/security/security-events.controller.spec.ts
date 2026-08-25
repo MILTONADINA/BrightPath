@@ -1,6 +1,16 @@
 import { SecurityEventsController } from './security-events.controller';
+import { SKIP_ROLES_KEY } from '../auth/skip-roles.decorator';
 
 describe('SecurityEventsController', () => {
+  it('admits every authenticated role to the self-attributed producer', () => {
+    expect(
+      Reflect.getMetadata(
+        SKIP_ROLES_KEY,
+        SecurityEventsController.prototype.logEvent,
+      ),
+    ).toBe(true);
+  });
+
   it('records the server-observed request IP, never a body claim', async () => {
     const security = {
       assertUserInTenant: jest.fn(),
@@ -21,7 +31,11 @@ describe('SecurityEventsController', () => {
     );
 
     expect(security.logSecurityEvent).toHaveBeenCalledWith(
-      expect.objectContaining({ ip_address: '198.51.100.7' }),
+      expect.objectContaining({
+        tenant_id: 'tenant-1',
+        user_id: 'user-1',
+        ip_address: '198.51.100.7',
+      }),
     );
   });
 });

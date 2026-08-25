@@ -84,6 +84,9 @@ describe('OrganizationBillingReadService', () => {
         },
       ]);
       const rows = await service.listInvoices('user-1', 'tenant-1');
+      expect(prisma.subscription_invoices.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ omit: { plan_instance_id: true } }),
+      );
       expect(rows[0]).toMatchObject({
         amount: '5.00',
         currency: 'USD',

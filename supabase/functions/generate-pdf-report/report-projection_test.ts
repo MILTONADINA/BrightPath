@@ -127,7 +127,7 @@ Deno.test("fee_collection: keeps narrow student name + amount + date only", () =
       id: "p1",
       status: "completed",
       deleted_at: null,
-      amount: 500,
+      amount: "500.00",
       currency: "KES",
       created_at: "2026-01-01",
       tenant_id: "t1",
@@ -136,7 +136,7 @@ Deno.test("fee_collection: keeps narrow student name + amount + date only", () =
   ]);
   assertEquals(safe, [{
     student: "Ada Obi",
-    amount: 500,
+    amount: "500.00",
     currency: "KES",
     date: "2026-01-01",
   }]);
@@ -156,7 +156,7 @@ Deno.test("fee_collection: REGRESSION prints the payment day, not the recording 
       id: "p1",
       status: "completed",
       deleted_at: null,
-      amount: 500,
+      amount: "500.00",
       currency: "KES",
       payment_date: "2026-08-01",
       created_at: "2026-08-20T09:12:33.123456+00:00",
@@ -166,7 +166,7 @@ Deno.test("fee_collection: REGRESSION prints the payment day, not the recording 
   ]);
   assertEquals(safe, [{
     student: "Ada Obi",
-    amount: 500,
+    amount: "500.00",
     currency: "KES",
     date: "2026-08-01",
   }]);
@@ -178,7 +178,7 @@ Deno.test("fee_collection: renders a calendar day, never a raw instant", () => {
       id: "p1",
       status: "completed",
       deleted_at: null,
-      amount: 500,
+      amount: "500.00",
       currency: "KES",
       payment_date: "2026-08-01T00:00:00.000Z",
       tenant_id: "t1",
@@ -194,7 +194,7 @@ Deno.test("fee_collection: falls back to created_at only when there is no paymen
       id: "p1",
       status: "completed",
       deleted_at: null,
-      amount: 500,
+      amount: "500.00",
       currency: "KES",
       created_at: "2026-08-20T09:12:33.123456+00:00",
       tenant_id: "t1",
@@ -246,16 +246,16 @@ Deno.test("financial summary is currency-labelled and unknown types yield []", (
     toSafeReportData("financial", {
       total_invoices: 3,
       currency: "KES",
-      total_amount: 1000,
-      total_paid: 600,
-      outstanding: 400,
+      total_amount: "1000.00",
+      total_paid: "600.00",
+      outstanding: "400.00",
     }),
     [{
       currency: "KES",
       total_invoices: 3,
-      total_amount: 1000,
-      total_paid: 600,
-      outstanding: 400,
+      total_amount: "1000.00",
+      total_paid: "600.00",
+      outstanding: "400.00",
     }],
   );
   assertEquals(toSafeReportData("bogus", [{ secret: 1 }]), []);
@@ -283,17 +283,34 @@ Deno.test("REGRESSION: financial totals never add different currencies", () => {
       {
         currency: "KES",
         total_invoices: 1,
-        total_amount: 1000,
-        total_paid: 250,
-        outstanding: 750,
+        total_amount: "1000.00",
+        total_paid: "250.00",
+        outstanding: "750.00",
       },
       {
         currency: "USD",
         total_invoices: 1,
-        total_amount: 10,
-        total_paid: 10,
-        outstanding: 0,
+        total_amount: "10.00",
+        total_paid: "10.00",
+        outstanding: "0.00",
       },
     ],
   );
+});
+
+Deno.test("INV-MONEY-002: financial accumulation stays exact beyond MAX_SAFE_INTEGER cents", () => {
+  const rows = Array.from({ length: 45_037 }, () => ({
+    status: "pending",
+    deleted_at: null,
+    currency: "USD",
+    total_amount: "1999999997.99",
+    amount_paid: "0.00",
+  }));
+  assertEquals(toSafeReportData("financial", rows), [{
+    currency: "USD",
+    total_invoices: 45_037,
+    total_amount: "90073999909475.63",
+    total_paid: "0.00",
+    outstanding: "90073999909475.63",
+  }]);
 });

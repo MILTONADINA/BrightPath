@@ -8,6 +8,14 @@ import { Prisma } from '@prisma/client';
 const U = 'user-1';
 const T = 'tenant-1';
 
+const fee = (id: string, name: string, amount: Prisma.Decimal.Value) => ({
+  id,
+  name,
+  amount: new Prisma.Decimal(amount),
+  academic_year_id: 'ay1',
+  organization_id: null,
+});
+
 describe('FinanceInvoiceOpsService', () => {
   let service: FinanceInvoiceOpsService;
   let prisma: any;
@@ -16,7 +24,30 @@ describe('FinanceInvoiceOpsService', () => {
   beforeEach(async () => {
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
-      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+      tenants: {
+        findUnique: jest
+          .fn()
+          .mockResolvedValue({ timezone: 'UTC', currency: 'KES' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
+      academic_years: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'ay1' }),
+      },
+      terms: { findFirst: jest.fn().mockResolvedValue({ id: 'term1' }) },
+      students: {
+        findMany: jest.fn().mockImplementation(({ where }) =>
+          Promise.resolve(
+            where.id.in.map((id: string) => ({
+              id,
+              organization_id: 'school-1',
+            })),
+          ),
+        ),
+      },
       invoices: {
         findFirst: jest.fn().mockResolvedValue(null),
         findMany: jest.fn().mockResolvedValue([]),
@@ -42,13 +73,29 @@ describe('FinanceInvoiceOpsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('getPdfData scopes by tenant', async () => {
+  it('getPdfData scopes an opaque id by tenant and authorizing school', async () => {
     prisma.invoices.findFirst.mockResolvedValueOnce({ id: 'inv-1' });
-    await service.getPdfData(U, 'inv-1');
+    await service.getPdfData(U, 'inv-1', {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    });
     expect(prisma.invoices.findFirst.mock.calls.at(-1)[0].where).toMatchObject({
       id: 'inv-1',
       tenant_id: T,
       deleted_at: null,
+      AND: [
+        {
+          OR: [
+            { organization_id: { in: ['school-a'] } },
+            {
+              organization_id: null,
+              students: {
+                is: { organization_id: { in: ['school-a'] } },
+              },
+            },
+          ],
+        },
+      ],
     });
   });
 
@@ -82,9 +129,9 @@ describe('FinanceInvoiceOpsService', () => {
       admission_number: 'A1',
       student_email: 'ada@example.com',
       term_name: 'Term 1',
-      total_amount: 5000,
-      amount_paid: 2000,
-      balance: 3000,
+      total_amount: '5000.00',
+      amount_paid: '2000.00',
+      balance: '3000.00',
       created_at: created,
     });
     const args = prisma.invoices.findMany.mock.calls.at(-1)[0];
@@ -97,8 +144,8 @@ describe('FinanceInvoiceOpsService', () => {
 
   it('bulkGenerate sums fee structures + creates one invoice per student', async () => {
     prisma.fee_structures.findMany.mockResolvedValueOnce([
-      { id: 'f1', name: 'Tuition', amount: 8000 },
-      { id: 'f2', name: 'Lab', amount: 2000 },
+      fee('f1', 'Tuition', 8000),
+      fee('f2', 'Lab', 2000),
     ]);
     const res = await service.bulkGenerate(
       U,
@@ -126,9 +173,10 @@ describe('FinanceInvoiceOpsService', () => {
   it('stamps the issue date in the tenant calendar, not the server UTC day', async () => {
     prisma.tenants.findUnique.mockResolvedValue({
       timezone: 'Africa/Nairobi',
+      currency: 'KES',
     });
     prisma.fee_structures.findMany.mockResolvedValueOnce([
-      { id: 'f1', name: 'Tuition', amount: 8000 },
+      fee('f1', 'Tuition', 8000),
     ]);
 
     await service.bulkGenerate(
@@ -147,7 +195,7 @@ describe('FinanceInvoiceOpsService', () => {
 
   it('INV-TRUTH-004 follows logical-invoice pages before creating a duplicate', async () => {
     prisma.fee_structures.findMany.mockResolvedValue([
-      { id: 'f1', name: 'Tuition', amount: 8000 },
+      fee('f1', 'Tuition', 8000),
     ]);
     const candidate = (index: number, feeId: string) => ({
       id: `invoice-${index}`,
@@ -199,13 +247,13 @@ describe('FinanceInvoiceOpsService', () => {
         },
         1_700_000_000_000,
       ),
-    ).rejects.toThrow('No active fee structures were selected');
+    ).rejects.toThrow('Every selected fee must be active');
     expect(invoices.create).not.toHaveBeenCalled();
   });
 
   it('bulkGenerate: concurrent runs in the same millisecond mint distinct numbers (no @@unique collision)', async () => {
     prisma.fee_structures.findMany.mockResolvedValue([
-      { id: 'f1', name: 'Tuition', amount: 8000 },
+      fee('f1', 'Tuition', 8000),
     ]);
     const dto = {
       studentIds: ['s1'],
@@ -223,7 +271,7 @@ describe('FinanceInvoiceOpsService', () => {
 
   it('persists each logical student obligation once across concurrent bulk replays', async () => {
     prisma.fee_structures.findMany.mockResolvedValue([
-      { id: 'f1', name: 'Tuition', amount: 8000 },
+      fee('f1', 'Tuition', 8000),
     ]);
     const persisted = new Map<string, Record<string, unknown>>();
     invoices.create.mockImplementation(
@@ -269,12 +317,14 @@ describe('FinanceInvoiceOpsService', () => {
 
   it('amends the original uncollected obligation when a fee price is corrected', async () => {
     prisma.fee_structures.findMany
-      .mockResolvedValueOnce([{ id: 'f1', name: 'Tuition', amount: 8000 }])
-      .mockResolvedValueOnce([{ id: 'f1', name: 'Tuition', amount: 9000 }]);
+      .mockResolvedValueOnce([fee('f1', 'Tuition', 8000)])
+      .mockResolvedValueOnce([fee('f1', 'Tuition', 9000)]);
     prisma.invoices.findMany.mockResolvedValueOnce([]).mockResolvedValueOnce([
       {
         id: 'existing-bulk',
         tenant_id: T,
+        subtotal: 8000,
+        discount_amount: 0,
         total_amount: 8000,
         amount_paid: 0,
         status: 'pending',
@@ -319,11 +369,13 @@ describe('FinanceInvoiceOpsService', () => {
 
   it('preserves operator-authored invoice lines when bulk prices are amended', async () => {
     prisma.fee_structures.findMany.mockResolvedValueOnce([
-      { id: 'f1', name: 'Tuition', amount: 9000 },
+      fee('f1', 'Tuition', 9000),
     ]);
     prisma.invoices.findMany.mockResolvedValueOnce([
       {
         id: 'mixed-obligation',
+        subtotal: 13000,
+        discount_amount: 0,
         total_amount: 13000,
         amount_paid: 0,
         status: 'pending',
@@ -365,12 +417,14 @@ describe('FinanceInvoiceOpsService', () => {
 
   it('does not rewrite or duplicate a bulk obligation after cash was collected', async () => {
     prisma.fee_structures.findMany.mockResolvedValueOnce([
-      { id: 'f1', name: 'Tuition', amount: 9000 },
+      fee('f1', 'Tuition', 9000),
     ]);
     prisma.invoices.findMany.mockResolvedValueOnce([
       {
         id: 'part-paid',
         tenant_id: T,
+        subtotal: 8000,
+        discount_amount: 0,
         total_amount: 8000,
         amount_paid: 1000,
         status: 'partial',
@@ -397,12 +451,14 @@ describe('FinanceInvoiceOpsService', () => {
 
   it('treats an unchanged logical bulk obligation as a no-write replay', async () => {
     prisma.fee_structures.findMany.mockResolvedValueOnce([
-      { id: 'f1', name: 'Tuition', amount: 9000 },
+      fee('f1', 'Tuition', 9000),
     ]);
     prisma.invoices.findMany.mockResolvedValueOnce([
       {
         id: 'same-bulk',
         tenant_id: T,
+        subtotal: 9000,
+        discount_amount: 0,
         total_amount: 9000,
         amount_paid: 0,
         status: 'pending',
@@ -429,7 +485,7 @@ describe('FinanceInvoiceOpsService', () => {
 
   it('reports a cancelled keyed row as failed instead of created', async () => {
     prisma.fee_structures.findMany.mockResolvedValueOnce([
-      { id: 'f1', name: 'Tuition', amount: 8000 },
+      fee('f1', 'Tuition', 8000),
     ]);
     invoices.create.mockResolvedValueOnce({ id: 'old', status: 'cancelled' });
 
@@ -448,22 +504,24 @@ describe('FinanceInvoiceOpsService', () => {
     expect(result.failed).toBe(1);
   });
 
-  it('bulkGenerate only bills from LIVE fee structures (R8-19: skips soft-deleted/inactive)', async () => {
+  it('rejects a partial live-fee result before billing any student', async () => {
     prisma.fee_structures.findMany.mockResolvedValueOnce([
-      { id: 'f1', name: 'Tuition', amount: 8000 },
+      fee('f1', 'Tuition', 8000),
     ]);
-    await service.bulkGenerate(
-      U,
-      {
-        studentIds: ['s1'],
-        academicYearId: 'ay1',
-        // f2 is a retired (soft-deleted/deactivated) structure the caller
-        // supplied; the where filter must exclude it from the bill.
-        feeStructureIds: ['f1', 'f2'],
-        dueDate: '2026-07-31',
-      },
-      1_700_000_000_000,
-    );
+    await expect(
+      service.bulkGenerate(
+        U,
+        {
+          studentIds: ['s1'],
+          academicYearId: 'ay1',
+          // f2 is retired/missing. A subset result must reject the complete
+          // request; silently billing only f1 undercharges the whole cohort.
+          feeStructureIds: ['f1', 'f2'],
+          dueDate: '2026-07-31',
+        },
+        1_700_000_000_000,
+      ),
+    ).rejects.toThrow('Every selected fee must be active');
     // The fee-structure read must filter is_active=true AND deleted_at=null,
     // matching every other fee-structure reader (soft-delete sets is_active
     // false) so students are never billed for a retired fee.
@@ -474,16 +532,156 @@ describe('FinanceInvoiceOpsService', () => {
       is_active: true,
       deleted_at: null,
     });
-    // Only the live structure was returned, so the invoice totals just it.
-    const dto = invoices.create.mock.calls[0][1];
-    expect(dto.total_amount).toBe('8000.00');
-    expect(dto.items).toHaveLength(1);
-    expect(dto.items[0].fee_profile_id).toBe('f1');
+    expect(invoices.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a cross-school student before any cohort invoice is written', async () => {
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      fee('f1', 'Tuition', 8000),
+    ]);
+    prisma.students.findMany.mockResolvedValueOnce([
+      { id: 'student-b', organization_id: 'school-b' },
+    ]);
+
+    await expect(
+      service.bulkGenerate(
+        U,
+        {
+          studentIds: ['student-b'],
+          academicYearId: 'ay1',
+          feeStructureIds: ['f1'],
+          dueDate: '2026-07-31',
+        },
+        1_700_000_000_000,
+        [{ role: 'admin', organization_id: 'school-a' }],
+      ),
+    ).rejects.toThrow(/school/i);
+    expect(invoices.create).not.toHaveBeenCalled();
+    expect(prisma.invoices.findMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects a term or fee outside the selected academic year before writes', async () => {
+    prisma.terms.findFirst.mockResolvedValueOnce(null);
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      fee('f1', 'Tuition', 8000),
+    ]);
+
+    await expect(
+      service.bulkGenerate(
+        U,
+        {
+          studentIds: ['s1'],
+          academicYearId: 'ay1',
+          termId: 'term-from-another-year',
+          feeStructureIds: ['f1'],
+          dueDate: '2026-07-31',
+        },
+        1_700_000_000_000,
+      ),
+    ).rejects.toThrow('Term does not belong');
+    expect(invoices.create).not.toHaveBeenCalled();
+
+    prisma.terms.findFirst.mockResolvedValueOnce({ id: 'term1' });
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      {
+        ...fee('f1', 'Tuition', 8000),
+        academic_year_id: 'ay2',
+      },
+    ]);
+    await expect(
+      service.bulkGenerate(
+        U,
+        {
+          studentIds: ['s1'],
+          academicYearId: 'ay1',
+          termId: 'term1',
+          feeStructureIds: ['f1'],
+          dueDate: '2026-07-31',
+        },
+        1_700_000_000_001,
+      ),
+    ).rejects.toThrow('Every selected fee');
+    expect(invoices.create).not.toHaveBeenCalled();
+  });
+
+  it('refuses to amend an existing invoice in another currency', async () => {
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      fee('f1', 'Tuition', 8000),
+    ]);
+    prisma.invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'usd-invoice',
+        subtotal: '8000.00',
+        discount_amount: '0.00',
+        total_amount: '8000.00',
+        amount_paid: '0.00',
+        status: 'pending',
+        currency: 'USD',
+        invoiceItems: [{ fee_structure_id: 'f1', amount: '8000.00' }],
+      },
+    ]);
+
+    const result = await service.bulkGenerate(
+      U,
+      {
+        studentIds: ['s1'],
+        academicYearId: 'ay1',
+        feeStructureIds: ['f1'],
+        dueDate: '2026-07-31',
+      },
+      1_700_000_000_000,
+    );
+    expect(result).toMatchObject({ created: 0, failed: 1 });
+    expect(result.errors[0].error).toMatch(/another currency/i);
+    expect(prisma.invoices.updateMany).not.toHaveBeenCalled();
+    expect(invoices.create).not.toHaveBeenCalled();
+  });
+
+  it('issues an exact draft obligation without rewriting its line items', async () => {
+    prisma.fee_structures.findMany.mockResolvedValueOnce([
+      fee('f1', 'Tuition', 8000),
+    ]);
+    prisma.invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'draft-invoice',
+        subtotal: '8000.00',
+        discount_amount: '0.00',
+        total_amount: '8000.00',
+        amount_paid: '0.00',
+        status: 'draft',
+        currency: 'KES',
+        invoiceItems: [{ fee_structure_id: 'f1', amount: '8000.00' }],
+      },
+    ]);
+
+    await expect(
+      service.bulkGenerate(
+        U,
+        {
+          studentIds: ['s1'],
+          academicYearId: 'ay1',
+          feeStructureIds: ['f1'],
+          dueDate: '2026-07-31',
+        },
+        1_700_000_000_000,
+      ),
+    ).resolves.toEqual({ created: 1, failed: 0, errors: [] });
+    expect(prisma.invoices.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'draft-invoice',
+          status: 'draft',
+        }),
+        data: expect.objectContaining({ status: 'pending' }),
+      }),
+    );
+    expect(prisma.invoice_items.deleteMany).not.toHaveBeenCalled();
+    expect(invoices.create).not.toHaveBeenCalled();
   });
 
   it('bulkGenerate counts failures without aborting', async () => {
     prisma.fee_structures.findMany.mockResolvedValueOnce([
-      { id: 'f1', name: 'Tuition', amount: 8000 },
+      fee('f1', 'Tuition', 8000),
     ]);
     invoices.create
       .mockResolvedValueOnce({ id: 'ok' })
@@ -521,30 +719,26 @@ describe('FinanceInvoiceOpsService', () => {
     expect(res[0]).toMatchObject({
       student_name: '',
       admission_number: '',
-      total_amount: 0,
-      amount_paid: 0,
-      balance: 0,
+      total_amount: '0.00',
+      amount_paid: '0.00',
+      balance: '0.00',
     });
     const where = prisma.invoices.findMany.mock.calls.at(-1)[0].where;
     expect(where).not.toHaveProperty('issue_date');
   });
 
-  it('exportInvoices skips an Invalid Date so no NaN filter reaches Prisma', async () => {
-    prisma.invoices.findMany.mockResolvedValueOnce([]);
-    // Defense-in-depth: even if a malformed date slips past the DTO, the parse
-    // guard drops it rather than serializing an Invalid Date into the where
-    // clause (which would 500). Bad fromDate is skipped; valid toDate applies.
-    await service.exportInvoices(U, 'notadate', '2026-12-31');
-    const where = prisma.invoices.findMany.mock.calls.at(-1)[0].where;
-    expect(where.issue_date.gte).toBeUndefined();
-    expect(where.issue_date.lte).toBeInstanceOf(Date);
+  it('exportInvoices rejects an invalid calendar key before Prisma', async () => {
+    await expect(
+      service.exportInvoices(U, 'notadate', '2026-12-31'),
+    ).rejects.toThrow('Dates must use valid YYYY-MM-DD keys');
+    expect(prisma.invoices.findMany).not.toHaveBeenCalled();
   });
 
-  it('exportInvoices omits issue_date entirely when both dates are invalid', async () => {
-    prisma.invoices.findMany.mockResolvedValueOnce([]);
-    await service.exportInvoices(U, 'garbage', 'also-bad');
-    const where = prisma.invoices.findMany.mock.calls.at(-1)[0].where;
-    expect(where).not.toHaveProperty('issue_date');
+  it('exportInvoices rejects a reversed calendar range', async () => {
+    await expect(
+      service.exportInvoices(U, '2026-12-31', '2026-01-01'),
+    ).rejects.toThrow('Start date must be before or equal to end date');
+    expect(prisma.invoices.findMany).not.toHaveBeenCalled();
   });
 
   it('exportInvoices applies only the lower bound when toDate is omitted', async () => {
@@ -555,9 +749,48 @@ describe('FinanceInvoiceOpsService', () => {
     expect(where.issue_date.lte).toBeUndefined();
   });
 
+  it('exports every matching row beyond the old 5,000-row truncation', async () => {
+    const rows = Array.from({ length: 5001 }, (_, index) => ({
+      id: `invoice-${String(index).padStart(5, '0')}`,
+      invoice_number: `INV-${index}`,
+      currency: 'USD',
+      total_amount: '0.30',
+      amount_paid: '0.20',
+      status: 'partial',
+      issue_date: new Date('2026-01-01T00:00:00.000Z'),
+      due_date: null,
+      created_at: null,
+      students: null,
+      terms: null,
+    }));
+    prisma.invoices.findMany.mockImplementation(
+      ({ cursor, skip = 0, take }) => {
+        const boundary = cursor
+          ? rows.findIndex((row) => row.id === cursor.id) + skip
+          : 0;
+        return Promise.resolve(rows.slice(boundary, boundary + take));
+      },
+    );
+
+    const result = await service.exportInvoices(U);
+
+    expect(result).toHaveLength(5001);
+    expect(result.at(-1)).toMatchObject({
+      invoice_number: 'INV-5000',
+      total_amount: '0.30',
+      amount_paid: '0.20',
+      balance: '0.10',
+    });
+    expect(prisma.invoices.findMany).toHaveBeenCalledTimes(11);
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      timeout: 30_000,
+    });
+  });
+
   it('bulkGenerate stringifies a non-Error rejection', async () => {
     prisma.fee_structures.findMany.mockResolvedValueOnce([
-      { id: 'f1', name: 'Tuition', amount: 8000 },
+      fee('f1', 'Tuition', 8000),
     ]);
     invoices.create.mockRejectedValueOnce('boom');
     const res = await service.bulkGenerate(

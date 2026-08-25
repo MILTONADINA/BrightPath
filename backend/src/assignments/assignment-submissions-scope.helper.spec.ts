@@ -6,6 +6,18 @@ describe('resolveSubmissionsInclude teacher scope', () => {
   const prisma = {
     lms_assignments: { findFirst: jest.fn() },
     class_subjects: { findFirst: jest.fn() },
+    classes: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue(
+          ['admin', 'teacher', 'class_teacher', 'principal', 'hod'].map(
+            (role) => ({ role, organization_id: null }),
+          ),
+        ),
+    },
     students: { findFirst: jest.fn() },
   } as unknown as PrismaService;
 
@@ -80,6 +92,11 @@ describe('resolveSubmissionsInclude teacher scope', () => {
   });
 
   it('preserves the tenant-wide inclusion for a privileged grader', async () => {
+    (prisma.lms_assignments.findFirst as jest.Mock).mockResolvedValue({
+      created_by: 'another-teacher-tag',
+      class_id: 'class-any-tag',
+      subject_id: 'subject-any-tag',
+    });
     await expect(
       resolveSubmissionsInclude(
         prisma,
@@ -89,6 +106,12 @@ describe('resolveSubmissionsInclude teacher scope', () => {
         ['principal'],
       ),
     ).resolves.toBe(true);
-    expect(prisma.lms_assignments.findFirst).not.toHaveBeenCalled();
+    expect(prisma.lms_assignments.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'assignment-any-tag',
+        tenant_id: 'tenant-a-tag',
+      },
+      select: { created_by: true, class_id: true, subject_id: true },
+    });
   });
 });

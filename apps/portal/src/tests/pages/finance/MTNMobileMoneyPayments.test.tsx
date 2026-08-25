@@ -13,11 +13,15 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const initiateMutate = vi.hoisted(() => vi.fn());
+const mtn = vi.hoisted(() => ({
+  initiateMutate: vi.fn(),
+  statusError: null as Error | null,
+  refetchStatus: vi.fn(),
+}));
 
 vi.mock('@/hooks/useMTNMobileMoney', () => ({
-  useInitiateMTNPayment: () => ({ data: [], isLoading: false, error: null, mutate: initiateMutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useMTNPaymentStatus: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useInitiateMTNPayment: () => ({ data: [], isLoading: false, error: null, mutate: mtn.initiateMutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useMTNPaymentStatus: () => ({ data: [], isLoading: false, error: mtn.statusError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: mtn.refetchStatus })
 }));
 
 vi.mock('@/hooks/useFees', () => ({
@@ -91,7 +95,7 @@ describe('MTNMobileMoneyPayments', () => {
   });
 
   it('uses the selected invoice currency for display and initiation', () => {
-    initiateMutate.mockClear();
+    mtn.initiateMutate.mockClear();
     wrap(<MTNMobileMoneyPayments />);
 
     fireEvent.click(screen.getByTestId('select'));
@@ -103,10 +107,31 @@ describe('MTNMobileMoneyPayments', () => {
     expect(screen.queryByText('UGX')).toBeNull();
 
     fireEvent.click(screen.getByTestId('button'));
-    expect(initiateMutate).toHaveBeenCalledWith(
+    expect(mtn.initiateMutate).toHaveBeenCalledWith(
       // INV-MONEY-002: the outstanding balance leaves as an exact decimal string.
       { invoiceId: 'inv-1', phoneNumber: '256700000000', amount: '800.00', currency: 'USD' },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
     );
+  });
+
+  it('surfaces a status outage after initiation instead of offering another charge', () => {
+    mtn.statusError = new Error('status unavailable');
+    mtn.refetchStatus.mockClear();
+    mtn.initiateMutate.mockImplementationOnce((_variables, options) => {
+      options?.onSuccess?.({ paymentId: 'pay-1' });
+    });
+    wrap(<MTNMobileMoneyPayments />);
+
+    fireEvent.click(screen.getByTestId('select'));
+    fireEvent.change(screen.getByPlaceholderText('e.g. 256771234567'), {
+      target: { value: '256700000000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Initiate Payment' }));
+
+    expect(screen.getByText('Payment status unavailable')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Initiate Payment' })).toBeNull();
+    fireEvent.click(screen.getByText('Retry status'));
+    expect(mtn.refetchStatus).toHaveBeenCalledTimes(1);
+    mtn.statusError = null;
   });
 });

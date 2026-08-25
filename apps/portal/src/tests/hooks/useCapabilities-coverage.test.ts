@@ -57,7 +57,7 @@ function mockMultiRoleAuth(roleNames: string[]) {
   vi.spyOn(AuthContext, 'useAuth').mockReturnValue({
     user: { id: 'user1' },
     profile: { tenant_id: 'tenant1' },
-    roles: roleNames.map(role => ({ role })),
+    roles: roleNames.map((role) => ({ role })),
     isLoading: false,
     hasRole: vi.fn((role) => roleNames.includes(role)),
     hasAnyRole: vi.fn(),
@@ -110,16 +110,23 @@ describe('useCapabilities Extended Coverage', () => {
       expect(result.current.canAccessRoute('/secret-area')).toBe(false);
     });
 
-    it('does not route org_admin to an admin-only user-role workflow', () => {
+    it('routes org_admin to the organization-scoped user-role workflow', () => {
       mockAuth('org_admin');
       const { result } = renderCapabilities();
-      expect(result.current.canAccessRoute('/admin/users-roles')).toBe(false);
+      expect(result.current.canAccessRoute('/admin/users-roles')).toBe(true);
+      expect(result.current.canPerformAction('assign_roles')).toBe(true);
     });
 
     it('preserves user-role management access for an admitted admin', () => {
       mockAuth('admin');
       const { result } = renderCapabilities();
       expect(result.current.canAccessRoute('/admin/users-roles')).toBe(true);
+    });
+
+    it('admits the bursar to the Trend Analysis route advertised on their dashboard', () => {
+      mockAuth('bursar');
+      const { result } = renderCapabilities();
+      expect(result.current.canAccessRoute('/finance/analytics')).toBe(true);
     });
 
     it('should grant the canonical hod_tvet role its department routes', () => {
@@ -197,7 +204,7 @@ describe('useCapabilities Extended Coverage', () => {
   describe('getHomeRoute', () => {
     const roleToRoute: [string, string][] = [
       ['platform_admin', '/platform-admin'],
-      ['vendor', '/platform-admin/subscriptions'],
+      ['vendor', '/vendor/dashboard'],
       ['owner', '/owner/dashboard'],
       ['school_owner', '/owner/dashboard'],
       ['admin', '/admin/dashboard'],
@@ -211,22 +218,20 @@ describe('useCapabilities Extended Coverage', () => {
       ['tvet_principal', '/tvet/principal/dashboard'],
       ['hod_tvet', '/tvet/hod/dashboard'],
       ['industrial_liaison', '/tvet/liaison/dashboard'],
-      ['tvet_instructor', '/tvet/instructor/dashboard'],
+      ['instructor', '/tvet/instructor/dashboard'],
       ['workshop_supervisor', '/tvet/workshop/dashboard'],
-      ['security_officer', '/security/dashboard'],
+      ['security', '/security/dashboard'],
       ['matron', '/matron/dashboard'],
       ['warden', '/warden/dashboard'],
-      ['dvc', '/university/dvc/dashboard'],
+      ['deputy_vice_chancellor', '/university/dvc/dashboard'],
       ['librarian', '/librarian/dashboard'],
       ['bursar', '/bursar/dashboard'],
-      ['alumni_officer', '/alumni/dashboard'],
-      ['sports_coach', '/sports/dashboard'],
+      ['games_master', '/sports/dashboard'],
+      ['patron', '/sports/dashboard'],
       ['lab_technician', '/lab/dashboard'],
       ['transport_officer', '/transport/dashboard'],
-      ['procurement_officer', '/procurement/dashboard'],
       ['maintenance_officer', '/maintenance/dashboard'],
-      ['catering_manager', '/catering/dashboard'],
-      ['it_support', '/it/dashboard'],
+      ['cook', '/catering/dashboard'],
       ['store_keeper', '/stores/dashboard'],
       ['exam_officer', '/exam/dashboard'],
       ['hod', '/hod/dashboard'],
@@ -279,7 +284,9 @@ describe('useCapabilities Extended Coverage', () => {
     it('should deduplicate merged routes', () => {
       mockMultiRoleAuth(['admin', 'school_admin']);
       const { result } = renderCapabilities();
-      const dashboardCount = result.current.capabilities.routes.filter(r => r === '/dashboard').length;
+      const dashboardCount = result.current.capabilities.routes.filter(
+        (r) => r === '/dashboard',
+      ).length;
       expect(dashboardCount).toBe(1);
     });
   });
@@ -292,15 +299,23 @@ describe('useCapabilities Extended Coverage', () => {
     it('vice_chancellor should access all university routes', () => {
       mockAuth('vice_chancellor');
       const { result } = renderCapabilities();
-      expect(result.current.canAccessRoute('/university/vc/dashboard')).toBe(true);
-      expect(result.current.canAccessRoute('/university/dean/dashboard')).toBe(true);
+      expect(result.current.canAccessRoute('/university/vc/dashboard')).toBe(
+        true,
+      );
+      expect(result.current.canAccessRoute('/university/dean/dashboard')).toBe(
+        true,
+      );
     });
 
     it('lecturer should have limited access', () => {
       mockAuth('lecturer');
       const { result } = renderCapabilities();
-      expect(result.current.canAccessRoute('/university/lecturer/dashboard')).toBe(true);
-      expect(result.current.canAccessRoute('/university/vc/dashboard')).toBe(false);
+      expect(
+        result.current.canAccessRoute('/university/lecturer/dashboard'),
+      ).toBe(true);
+      expect(result.current.canAccessRoute('/university/vc/dashboard')).toBe(
+        false,
+      );
     });
   });
 
@@ -308,14 +323,31 @@ describe('useCapabilities Extended Coverage', () => {
     it('tvet_principal should access all TVET routes', () => {
       mockAuth('tvet_principal');
       const { result } = renderCapabilities();
-      expect(result.current.canAccessRoute('/tvet/principal/dashboard')).toBe(true);
-      expect(result.current.canAccessRoute('/tvet/instructor/dashboard')).toBe(true);
+      expect(result.current.canAccessRoute('/tvet/principal/dashboard')).toBe(
+        true,
+      );
+      expect(result.current.canAccessRoute('/tvet/instructor/dashboard')).toBe(
+        true,
+      );
     });
+
+    it.each(['instructor', 'chief_instructor'])(
+      '%s can reach the unit and assessment prerequisites its workflow advertises',
+      (role) => {
+        mockAuth(role);
+        const { result } = renderCapabilities();
+        expect(result.current.canAccessRoute('/tvet/units')).toBe(true);
+        expect(result.current.canAccessRoute('/tvet/assessments')).toBe(true);
+        expect(result.current.canPerformAction('create_assessment')).toBe(true);
+      },
+    );
 
     it('workshop_supervisor should access workshop routes', () => {
       mockAuth('workshop_supervisor');
       const { result } = renderCapabilities();
-      expect(result.current.canAccessRoute('/tvet/workshop/dashboard')).toBe(true);
+      expect(result.current.canAccessRoute('/tvet/workshop/dashboard')).toBe(
+        true,
+      );
       expect(result.current.canPerformAction('log_maintenance')).toBe(true);
     });
   });
@@ -325,12 +357,22 @@ describe('useCapabilities Extended Coverage', () => {
   // ============================================================================
 
   describe('support staff roles', () => {
-    it('security_officer should access security dashboard', () => {
-      mockAuth('security_officer');
+    it('canonical security role should access security dashboard', () => {
+      mockAuth('security');
       const { result } = renderCapabilities();
       expect(result.current.canAccessRoute('/security/dashboard')).toBe(true);
       expect(result.current.canPerformAction('check_in_visitor')).toBe(true);
     });
+
+    it.each(['security_officer', 'dvc', 'tvet_instructor', 'it_support'])(
+      'does not revive the phantom role %s',
+      (role) => {
+        mockAuth(role);
+        const { result } = renderCapabilities();
+        expect(result.current.capabilities.routes).toEqual([]);
+        expect(result.current.getHomeRoute()).toBe('/dashboard');
+      },
+    );
 
     it('cleaner has minimal access', () => {
       mockAuth('cleaner');

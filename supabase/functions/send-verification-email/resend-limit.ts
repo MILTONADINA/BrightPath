@@ -18,8 +18,8 @@
 // before the OTP lookup happens, exactly like verify-email-otp reserves each
 // real guess. `login_attempts` is that durable ledger (service_role bypasses its
 // deny-all client insert policy, and verify-email-otp already writes there), and
-// `reserveRateLimitedAction` serialises count+reserve under an identifier lock so
-// concurrent requests cannot all pass one stale count.
+// `reserveRateLimitedAction` charges an atomic database counter before the
+// attempt insert, so concurrent or delayed workers cannot share one stale count.
 //
 // The window budget counts BOTH ledgers: issuances (email_otps, created by
 // send-email-otp — each of which also emails the recipient) and this endpoint's
@@ -32,7 +32,7 @@
 // a legitimate-looking 404 or an unmetered send.
 
 import {
-  type IdentifierLockStore,
+  type IdentifierRateLimitStore,
   type RateLimitReservation,
   reserveRateLimitedAction,
 } from "../_shared/identifier-rate-limit.ts";
@@ -81,7 +81,9 @@ export function requireExactCount(
   result: { count: number | null; error: SupabaseErrorLike | null },
   what: string,
 ): number {
-  if (result.error || result.count === null || !Number.isInteger(result.count)) {
+  if (
+    result.error || result.count === null || !Number.isInteger(result.count)
+  ) {
     throw new VerificationResendIntegrityError(
       "rate_limit_unavailable",
       result.error?.message ?? `${what} count was unavailable`,
@@ -121,7 +123,7 @@ export function requireOtpLookup<T extends { id?: string }>(
 }
 
 export interface VerificationResendSlotOptions {
-  store: IdentifierLockStore;
+  store: IdentifierRateLimitStore;
   /** Lower-cased recipient address — the rate-limit identifier. */
   email: string;
   /** Recent issuances + attempts already charged to this recipient. */
@@ -135,10 +137,9 @@ export interface VerificationResendSlotOptions {
 /**
  * Atomically charge this invocation to the recipient's window budget.
  *
- * `allowed: false` means refuse with 429 — either the budget is spent
- * (`reason: "limit"`) or a concurrent request holds the identifier lock
- * (`reason: "busy"`, which must also refuse: two parallel guesses must not both
- * be served on one slot).
+ * `allowed: false` means refuse with 429. The current implementation returns
+ * `reason: "limit"`; callers also fail closed on the legacy-compatible `busy`
+ * member of the shared result type.
  */
 export function reserveVerificationResendSlot(
   options: VerificationResendSlotOptions,
@@ -150,6 +151,7 @@ export function reserveVerificationResendSlot(
     limit: options.limit ?? RESEND_MAX_PER_WINDOW,
     count: options.countRecent,
     reserve: options.reserveAttempt,
+    windowMs: RESEND_WINDOW_MS,
     nowMs: options.nowMs,
   });
 }

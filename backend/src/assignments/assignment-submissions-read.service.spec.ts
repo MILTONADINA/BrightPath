@@ -8,6 +8,8 @@ interface PrismaMock {
   profiles: { findUnique: Mock; findMany: Mock };
   students: { findFirst: Mock };
   class_subjects: { findFirst: Mock };
+  classes: { findFirst: Mock };
+  user_roles: { findMany: Mock };
   submission_files: { findMany: Mock };
   assignment_submissions: { findFirst: Mock; findMany: Mock };
 }
@@ -17,6 +19,18 @@ function buildPrisma(): PrismaMock {
     profiles: { findUnique: jest.fn(), findMany: jest.fn() },
     students: { findFirst: jest.fn() },
     class_subjects: { findFirst: jest.fn() },
+    classes: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue(
+          ['admin', 'teacher', 'class_teacher', 'principal', 'hod'].map(
+            (role) => ({ role, organization_id: null }),
+          ),
+        ),
+    },
     submission_files: { findMany: jest.fn() },
     assignment_submissions: { findFirst: jest.fn(), findMany: jest.fn() },
   };

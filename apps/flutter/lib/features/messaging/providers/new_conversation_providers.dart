@@ -13,6 +13,17 @@ import '../data/message_recipient_directory.dart';
 import '../models/message_models.dart';
 import 'messages_providers.dart';
 
+class RecipientDirectoryTruncation extends Notifier<bool> {
+  @override
+  bool build() => false;
+  void publish(bool value) => state = value;
+}
+
+final recipientDirectoryMayBeTruncatedProvider =
+    NotifierProvider<RecipientDirectoryTruncation, bool>(
+  RecipientDirectoryTruncation.new,
+);
+
 final conversationStartServiceProvider = Provider<ConversationStartService>(
   (ref) => ConversationStartService(
     create: ref.read(messagesRepositoryProvider).createConversation,
@@ -34,6 +45,7 @@ final newConversationRecipientsProvider =
   final auth = ref.watch(authProvider);
   final tenantId = auth.tenantId;
   final userId = auth.user?.id;
+  final organizationId = auth.organizationId;
   if (auth.status != AuthStatus.authenticated ||
       tenantId == null ||
       userId == null) {
@@ -43,24 +55,38 @@ final newConversationRecipientsProvider =
     ref.read(appDatabaseProvider).messagesDao,
   );
   try {
-    final recipients =
-        await ref.read(messagesRepositoryProvider).availableRecipients();
+    final page =
+        await ref.read(messagesRepositoryProvider).availableRecipientsPage();
+    ref
+        .read(recipientDirectoryMayBeTruncatedProvider.notifier)
+        .publish(page.mayBeTruncated);
     try {
       await directory.store(
         tenantId: tenantId,
         userId: userId,
-        recipients: recipients,
+        recipients: page.items,
+        mayBeTruncated: page.mayBeTruncated,
+        organizationId: organizationId,
       );
     } catch (error) {
       debugPrint('[Messages] Could not cache recipient directory: $error');
     }
-    return recipients;
+    return page.items;
   } catch (error) {
     if (error is! DioException || !SyncRetryPolicy.isConnectivityError(error)) {
       rethrow;
     }
-    final cached = await directory.read(tenantId: tenantId, userId: userId);
-    if (cached != null) return cached;
+    final cached = await directory.readSnapshot(
+      tenantId: tenantId,
+      userId: userId,
+      organizationId: organizationId,
+    );
+    if (cached != null) {
+      ref
+          .read(recipientDirectoryMayBeTruncatedProvider.notifier)
+          .publish(cached.mayBeTruncated);
+      return cached.recipients;
+    }
     rethrow;
   }
 });

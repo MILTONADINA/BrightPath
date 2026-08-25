@@ -13,7 +13,12 @@ export async function cancelScopedLibraryReservation(
   tenantId: string,
   actorUserId: string,
 ) {
-  const scope = await resolveLibraryActorScope(prisma, tenantId, actorUserId);
+  const scope = await resolveLibraryActorScope(prisma, tenantId, actorUserId, [
+    'admin',
+    'librarian',
+    'teacher',
+    'student',
+  ]);
   const organizationScope = libraryReservationOrganizationWhere(scope);
   const reservation = await prisma.library_reservations.findFirst({
     where: {

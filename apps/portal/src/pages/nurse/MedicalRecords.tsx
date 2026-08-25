@@ -16,6 +16,7 @@ import { useToast } from "@/hooks/useToast";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
+import Pagination from "@mui/material/Pagination";
 import { MedicalRecordFormDialog, MedicalFormData } from "./MedicalRecordFormDialog";
 
 // Type definitions
@@ -33,6 +34,7 @@ interface MedicalRecord {
 export default function MedicalRecords() {
     const { toast } = useToast();
     const [searchTerm, setSearchTerm] = useState("");
+    const [page, setPage] = useState(1);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [selectedStudentId, setSelectedStudentId] = useState<string>("");
     const [editingRecord, setEditingRecord] = useState<MedicalRecord | null>(null);
@@ -47,7 +49,8 @@ export default function MedicalRecords() {
         emergency_medical_contact: ""
     });
 
-    const { data: records, isLoading: recordsLoading, error: recordsError, refetch: refetchRecords } = useMedicalRecords();
+    const { data: recordsPage, isLoading: recordsLoading, error: recordsError, refetch: refetchRecords } = useMedicalRecords(page, searchTerm || undefined);
+    const records = recordsPage?.items;
     const { data: students, isLoading: studentsLoading, error: studentsError, refetch: refetchStudents } = useStudents();
 
     const createMutation = useCreateMedicalRecord();
@@ -109,16 +112,6 @@ export default function MedicalRecords() {
         setSelectedStudentId("");
     };
 
-    const filteredRecords = records?.filter(record => {
-        const student = students?.find(s => s.id === record.student_id);
-        const searchLower = searchTerm.toLowerCase();
-        return (
-            `${student?.first_name ?? ""} ${student?.last_name ?? ""}`.toLowerCase().includes(searchLower) ||
-            record.medical_conditions?.toLowerCase().includes(searchLower) ||
-            record.known_allergies?.toLowerCase().includes(searchLower)
-        );
-    });
-
     if (recordsLoading || studentsLoading) return <LoadingSpinner />;
 
     // INV-TRUTH-001: a failed records OR student-directory read must not become
@@ -175,7 +168,7 @@ export default function MedicalRecords() {
                             placeholder="Search records..."
                             sx={{ pl: 5 }}
                             value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
                         />
                     </Box>
 
@@ -190,22 +183,22 @@ export default function MedicalRecords() {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {/* `?? 0` is load-bearing. `filteredRecords` is undefined
+                            {/* `?? 0` is load-bearing. `records` is undefined
                                 whenever `records` is (the query is `enabled: !!tenant_id`,
                                 so a missing tenant context leaves data undefined with NO
                                 error and isLoading false). `undefined?.length === 0` is
                                 false, so the old ternary took the ELSE branch and
                                 `undefined?.map()` rendered nothing at all — an empty body
                                 instead of the empty-state row. */}
-                            {(filteredRecords?.length ?? 0) === 0 ? (
+                            {(records?.length ?? 0) === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={5} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                                         No records found
                                     </TableCell>
                                 </TableRow>
                             ) : (
-                                filteredRecords?.map((record) => {
-                                    const student = students?.find(s => s.id === record.student_id);
+                                records?.map((record) => {
+                                    const student = record.students ?? students?.find(s => s.id === record.student_id);
                                     return (
                                         <TableRow key={record.id}>
                                             <TableCell sx={{ fontWeight: 500 }}>
@@ -267,6 +260,14 @@ export default function MedicalRecords() {
                             )}
                         </TableBody>
                     </Table>
+                    {recordsPage && recordsPage.meta.total > recordsPage.meta.limit && (
+                        <Pagination
+                            page={recordsPage.meta.page}
+                            count={Math.ceil(recordsPage.meta.total / recordsPage.meta.limit)}
+                            onChange={(_, nextPage) => setPage(nextPage)}
+                            sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}
+                        />
+                    )}
                 </CardContent>
             </Card>
         </Box>

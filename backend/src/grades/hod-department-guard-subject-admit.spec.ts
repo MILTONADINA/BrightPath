@@ -23,6 +23,7 @@ describe('assertHodOwnsSubject — non-department-bound admit', () => {
       hod_assignments: { findMany: jest.fn() },
       staff: { findFirst: jest.fn() },
       departments: { findMany: jest.fn() },
+      subjects: { findFirst: jest.fn() },
       staff_subject_assignments: { findMany: jest.fn() },
       staff_departments: { findMany: jest.fn() },
       trade_departments: { findMany: jest.fn() },
@@ -52,17 +53,15 @@ describe('assertHodOwnsSubject — non-department-bound admit', () => {
     expect(prisma.staff_subject_assignments.findMany).not.toHaveBeenCalled();
   });
 
-  it('does not fire the unmapped-allow audit hook on the admit path', async () => {
+  it('does not resolve a subject relationship on the privileged admit path', async () => {
     const prisma = mockPrisma();
-    const onUnmappedAllow = jest.fn().mockResolvedValue(undefined);
 
     await assertHodOwnsSubject(prisma, {
       ...base,
       roles: ['hod', 'principal'],
-      onUnmappedAllow,
     });
 
-    expect(onUnmappedAllow).not.toHaveBeenCalled();
+    expect(prisma.subjects.findFirst).not.toHaveBeenCalled();
   });
 
   it('still binds an HOD-ONLY caller to their department (the admit is not a hole)', async () => {

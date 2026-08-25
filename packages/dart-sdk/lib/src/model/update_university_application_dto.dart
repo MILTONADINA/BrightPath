@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -15,10 +16,16 @@ part 'update_university_application_dto.g.dart';
 /// * [notes] - Additional notes
 /// * [decisionDate] - Decision date in ISO 8601 format
 @BuiltValue()
-abstract class UpdateUniversityApplicationDto implements Built<UpdateUniversityApplicationDto, UpdateUniversityApplicationDtoBuilder> {
+abstract class UpdateUniversityApplicationDto
+    implements
+        Built<
+          UpdateUniversityApplicationDto,
+          UpdateUniversityApplicationDtoBuilder
+        > {
   /// Application status
   @BuiltValueField(wireName: r'status')
-  String? get status;
+  UpdateUniversityApplicationDtoStatusEnum? get status;
+  // enum statusEnum {  pending,  drafting,  submitted,  under_review,  accepted,  waitlisted,  rejected,  enrolled,  };
 
   /// Additional notes
   @BuiltValueField(wireName: r'notes')
@@ -30,18 +37,25 @@ abstract class UpdateUniversityApplicationDto implements Built<UpdateUniversityA
 
   UpdateUniversityApplicationDto._();
 
-  factory UpdateUniversityApplicationDto([void updates(UpdateUniversityApplicationDtoBuilder b)]) = _$UpdateUniversityApplicationDto;
+  factory UpdateUniversityApplicationDto([
+    void updates(UpdateUniversityApplicationDtoBuilder b),
+  ]) = _$UpdateUniversityApplicationDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateUniversityApplicationDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateUniversityApplicationDto> get serializer => _$UpdateUniversityApplicationDtoSerializer();
+  static Serializer<UpdateUniversityApplicationDto> get serializer =>
+      _$UpdateUniversityApplicationDtoSerializer();
 }
 
-class _$UpdateUniversityApplicationDtoSerializer implements PrimitiveSerializer<UpdateUniversityApplicationDto> {
+class _$UpdateUniversityApplicationDtoSerializer
+    implements PrimitiveSerializer<UpdateUniversityApplicationDto> {
   @override
-  final Iterable<Type> types = const [UpdateUniversityApplicationDto, _$UpdateUniversityApplicationDto];
+  final Iterable<Type> types = const [
+    UpdateUniversityApplicationDto,
+    _$UpdateUniversityApplicationDto,
+  ];
 
   @override
   final String wireName = r'UpdateUniversityApplicationDto';
@@ -55,7 +69,7 @@ class _$UpdateUniversityApplicationDtoSerializer implements PrimitiveSerializer<
       yield r'status';
       yield serializers.serialize(
         object.status,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(UpdateUniversityApplicationDtoStatusEnum),
       );
     }
     if (object.notes != null) {
@@ -80,7 +94,11 @@ class _$UpdateUniversityApplicationDtoSerializer implements PrimitiveSerializer<
     UpdateUniversityApplicationDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -96,24 +114,32 @@ class _$UpdateUniversityApplicationDtoSerializer implements PrimitiveSerializer<
       final value = serializedList[i + 1];
       switch (key) {
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      UpdateUniversityApplicationDtoStatusEnum,
+                    ),
+                  )
+                  as UpdateUniversityApplicationDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         case r'decision_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.decisionDate = valueDes;
           break;
         default:
@@ -145,3 +171,54 @@ class _$UpdateUniversityApplicationDtoSerializer implements PrimitiveSerializer<
   }
 }
 
+class UpdateUniversityApplicationDtoStatusEnum extends EnumClass {
+  /// Application status
+  @BuiltValueEnumConst(wireName: r'pending')
+  static const UpdateUniversityApplicationDtoStatusEnum pending =
+      _$updateUniversityApplicationDtoStatusEnum_pending;
+
+  /// Application status
+  @BuiltValueEnumConst(wireName: r'drafting')
+  static const UpdateUniversityApplicationDtoStatusEnum drafting =
+      _$updateUniversityApplicationDtoStatusEnum_drafting;
+
+  /// Application status
+  @BuiltValueEnumConst(wireName: r'submitted')
+  static const UpdateUniversityApplicationDtoStatusEnum submitted =
+      _$updateUniversityApplicationDtoStatusEnum_submitted;
+
+  /// Application status
+  @BuiltValueEnumConst(wireName: r'under_review')
+  static const UpdateUniversityApplicationDtoStatusEnum underReview =
+      _$updateUniversityApplicationDtoStatusEnum_underReview;
+
+  /// Application status
+  @BuiltValueEnumConst(wireName: r'accepted')
+  static const UpdateUniversityApplicationDtoStatusEnum accepted =
+      _$updateUniversityApplicationDtoStatusEnum_accepted;
+
+  /// Application status
+  @BuiltValueEnumConst(wireName: r'waitlisted')
+  static const UpdateUniversityApplicationDtoStatusEnum waitlisted =
+      _$updateUniversityApplicationDtoStatusEnum_waitlisted;
+
+  /// Application status
+  @BuiltValueEnumConst(wireName: r'rejected')
+  static const UpdateUniversityApplicationDtoStatusEnum rejected =
+      _$updateUniversityApplicationDtoStatusEnum_rejected;
+
+  /// Application status
+  @BuiltValueEnumConst(wireName: r'enrolled')
+  static const UpdateUniversityApplicationDtoStatusEnum enrolled =
+      _$updateUniversityApplicationDtoStatusEnum_enrolled;
+
+  static Serializer<UpdateUniversityApplicationDtoStatusEnum> get serializer =>
+      _$updateUniversityApplicationDtoStatusEnumSerializer;
+
+  const UpdateUniversityApplicationDtoStatusEnum._(String name) : super(name);
+
+  static BuiltSet<UpdateUniversityApplicationDtoStatusEnum> get values =>
+      _$updateUniversityApplicationDtoStatusEnumValues;
+  static UpdateUniversityApplicationDtoStatusEnum valueOf(String name) =>
+      _$updateUniversityApplicationDtoStatusEnumValueOf(name);
+}

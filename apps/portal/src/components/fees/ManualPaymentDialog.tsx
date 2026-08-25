@@ -29,7 +29,7 @@ interface ManualPaymentDialogProps {
   onOpenChange: (open: boolean) => void;
   invoiceId: string;
   invoiceNumber: string;
-  outstandingAmount: number;
+  outstandingAmount: string;
   studentId?: string;
   currency?: string | null; // INV-MONEY-001: the unit comes from the invoice row; never a UI default.
 }

@@ -6,6 +6,11 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePendingPaymentDto } from './dto/create-pending-payment.dto';
 import { currentPaymentDateForWrite } from './payment-date-guard';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  invoiceOrganizationWhere,
+  paymentOrganizationWhere,
+} from './finance-organization-scope.helper';
 
 /**
  * Reconciliation / receipt / pending-payment reads + the pending-payment
@@ -29,6 +34,7 @@ export class FinancePaymentsExtraService {
     userId: string,
     transactionId: string,
     paymentMethod?: string,
+    actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
     if (!t || !transactionId) return null;
@@ -37,13 +43,18 @@ export class FinancePaymentsExtraService {
         tenant_id: t,
         payment_reference: transactionId,
         ...(paymentMethod ? { payment_method: paymentMethod } : {}),
+        ...paymentOrganizationWhere(actorScope),
       },
       include: { invoices: { select: { id: true, invoice_number: true } } },
     });
   }
 
   /** Completed payments (receipts) recorded against an invoice. */
-  async findReceiptsByInvoice(userId: string, invoiceId: string) {
+  async findReceiptsByInvoice(
+    userId: string,
+    invoiceId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) return [];
     return this.prisma.payments.findMany({
@@ -52,6 +63,33 @@ export class FinancePaymentsExtraService {
         invoice_id: invoiceId,
         status: 'completed',
         deleted_at: null,
+        ...paymentOrganizationWhere(actorScope),
+      },
+      take: 100,
+      orderBy: { payment_date: 'desc' },
+    });
+  }
+
+  /** Parent/student receipt list bound to the relationship-guarded student. */
+  async findReceiptsByStudentInvoice(
+    userId: string,
+    studentId: string,
+    invoiceId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    const t = await this.tenant(userId);
+    if (!t) return [];
+    return this.prisma.payments.findMany({
+      where: {
+        tenant_id: t,
+        student_id: studentId,
+        invoice_id: invoiceId,
+        status: 'completed',
+        deleted_at: null,
+        invoices: {
+          is: { tenant_id: t, student_id: studentId, deleted_at: null },
+        },
+        ...paymentOrganizationWhere(actorScope),
       },
       take: 100,
       orderBy: { payment_date: 'desc' },
@@ -59,7 +97,10 @@ export class FinancePaymentsExtraService {
   }
 
   /** Invoices that have at least one not-yet-completed payment. */
-  async findUnreconciledInvoices(userId: string) {
+  async findUnreconciledInvoices(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) return [];
     return this.prisma.invoices.findMany({
@@ -67,6 +108,7 @@ export class FinancePaymentsExtraService {
         tenant_id: t,
         deleted_at: null,
         payments: { some: { status: { not: 'completed' } } },
+        ...invoiceOrganizationWhere(actorScope),
       },
       take: 100,
       include: {
@@ -79,19 +121,32 @@ export class FinancePaymentsExtraService {
   }
 
   /** Create (idempotently) a pending payment for an online payment intent. */
-  async createPending(userId: string, dto: CreatePendingPaymentDto) {
+  async createPending(
+    userId: string,
+    dto: CreatePendingPaymentDto,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
 
     const existing = await this.prisma.payments.findFirst({
-      where: { tenant_id: t, payment_reference: dto.paymentIntentId },
+      where: {
+        tenant_id: t,
+        payment_reference: dto.paymentIntentId,
+        ...paymentOrganizationWhere(actorScope),
+      },
       select: { id: true },
     });
     if (existing) return { paymentId: existing.id };
 
     const invoice = await this.prisma.invoices.findFirst({
-      where: { id: dto.invoiceId, tenant_id: t, deleted_at: null },
-      select: { student_id: true, currency: true },
+      where: {
+        id: dto.invoiceId,
+        tenant_id: t,
+        deleted_at: null,
+        ...invoiceOrganizationWhere(actorScope),
+      },
+      select: { student_id: true, currency: true, organization_id: true },
     });
     if (!invoice) throw new NotFoundException('Invoice not found');
 
@@ -111,6 +166,7 @@ export class FinancePaymentsExtraService {
         receipt_number: dto.paymentIntentId,
         payment_date: await currentPaymentDateForWrite(this.prisma, t),
         status: 'pending',
+        organization_id: invoice.organization_id,
       },
       select: { id: true },
     });

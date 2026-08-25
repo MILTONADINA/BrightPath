@@ -86,13 +86,13 @@ export default function ImpersonationAuditDashboard() {
       </Box>
 
       <Card>
-        <CardHeader><CardTitle>Impersonation Logs</CardTitle><CardDescription>{typedLogs.length} {typedLogs.length === 1 ? "session" : "sessions"} loaded ({IMPERSONATION_LOG_WINDOW} maximum, newest first)</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Impersonation Logs</CardTitle><CardDescription>Complete history: {typedLogs.length} {typedLogs.length === 1 ? "session" : "sessions"}, newest first</CardDescription></CardHeader>
         <CardContent>
           {typedLogs.length > 0 ? (
             <Table>
               <TableHeader><TableRow><TableHead>Start Time</TableHead><TableHead>Impersonator</TableHead><TableHead>Impersonated</TableHead><TableHead>Reason</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'center' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedLogs.slice(0, 20).map((l) => (
+                {typedLogs.map((l) => (
                   <TableRow key={l.id}>
                     <TableCell>{format(new Date(l.started_at), "MMM d, h:mm a")}</TableCell>
                     <TableCell sx={{ fontWeight: 500 }}>{l.impersonator_name || "-"}</TableCell>

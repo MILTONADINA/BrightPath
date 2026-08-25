@@ -209,15 +209,14 @@ describe('DisciplinaryController', () => {
   describe('findAllIncidents', () => {
     it('should call service with tenant_id and filters', () => {
       mockDisciplinaryService.findAllIncidents.mockResolvedValue([]);
-      controller.findAllIncidents(
-        mockReq(),
-        's1',
-        'high',
-        'open',
-        'fighting',
-        '2024-01-01',
-        '2024-12-31',
-      );
+      controller.findAllIncidents(mockReq(), {
+        studentId: 's1',
+        severity: 'high',
+        status: 'open',
+        incidentType: 'fighting',
+        fromDate: '2024-01-01',
+        toDate: '2024-12-31',
+      });
       expect(mockDisciplinaryService.findAllIncidents).toHaveBeenCalledWith(
         'tenant-1',
         {
@@ -377,7 +376,12 @@ describe('DisciplinaryController', () => {
 
   describe('findHearings', () => {
     it('should call service with tenant_id and filters', () => {
-      controller.findHearings(mockReq(), 'i1', 's1', 'scheduled', 'true');
+      controller.findHearings(mockReq(), {
+        incidentId: 'i1',
+        studentId: 's1',
+        status: 'scheduled',
+        upcoming: true,
+      });
       expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(
         'tenant-1',
         {
@@ -390,13 +394,7 @@ describe('DisciplinaryController', () => {
     });
 
     it('should set upcoming to false when not "true"', () => {
-      controller.findHearings(
-        mockReq(),
-        undefined,
-        undefined,
-        undefined,
-        'false',
-      );
+      controller.findHearings(mockReq(), { upcoming: false });
       expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(
         'tenant-1',
         {
@@ -455,14 +453,13 @@ describe('DisciplinaryController', () => {
 
   describe('findSanctions', () => {
     it('should call service with tenant_id and all filters', () => {
-      controller.findSanctions(
-        mockReq(),
-        's1',
-        'i1',
-        'suspension',
-        'active',
-        'true',
-      );
+      controller.findSanctions(mockReq(), {
+        studentId: 's1',
+        incidentId: 'i1',
+        type: 'suspension',
+        status: 'active',
+        active: true,
+      });
       expect(mockDisciplinaryService.findSanctions).toHaveBeenCalledWith(
         'tenant-1',
         {
@@ -476,14 +473,7 @@ describe('DisciplinaryController', () => {
     });
 
     it('should set active to false when not "true"', () => {
-      controller.findSanctions(
-        mockReq(),
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        'false',
-      );
+      controller.findSanctions(mockReq(), { active: false });
       expect(mockDisciplinaryService.findSanctions).toHaveBeenCalledWith(
         'tenant-1',
         {
@@ -703,15 +693,10 @@ describe('DisciplinaryController', () => {
     });
 
     it('findAllIncidents with fromDate and toDate', () => {
-      controller.findAllIncidents(
-        mockReq(),
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        '2024-01-01',
-        '2024-12-31',
-      );
+      controller.findAllIncidents(mockReq(), {
+        fromDate: '2024-01-01',
+        toDate: '2024-12-31',
+      });
       expect(mockDisciplinaryService.findAllIncidents).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({
@@ -793,13 +778,7 @@ describe('DisciplinaryController', () => {
     });
 
     it('findHearings with upcoming=true', () => {
-      controller.findHearings(
-        mockReq(),
-        undefined,
-        undefined,
-        undefined,
-        'true',
-      );
+      controller.findHearings(mockReq(), { upcoming: true });
       expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ upcoming: true }),
@@ -843,14 +822,7 @@ describe('DisciplinaryController', () => {
     });
 
     it('findSanctions with active=true', () => {
-      controller.findSanctions(
-        mockReq(),
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        'true',
-      );
+      controller.findSanctions(mockReq(), { active: true });
       expect(mockDisciplinaryService.findSanctions).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ active: true }),
@@ -1045,15 +1017,10 @@ describe('DisciplinaryController', () => {
 
     // ── findAllIncidents: fromDate/toDate ternaries ──
     it('findAllIncidents with fromDate and toDate creates Date objects', () => {
-      controller.findAllIncidents(
-        mockReq(),
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        '2026-01-01',
-        '2026-12-31',
-      );
+      controller.findAllIncidents(mockReq(), {
+        fromDate: '2026-01-01',
+        toDate: '2026-12-31',
+      });
       expect(mockDisciplinaryService.findAllIncidents).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({
@@ -1075,14 +1042,7 @@ describe('DisciplinaryController', () => {
     });
 
     it('findAllIncidents with only fromDate', () => {
-      controller.findAllIncidents(
-        mockReq(),
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        '2026-06-01',
-      );
+      controller.findAllIncidents(mockReq(), { fromDate: '2026-06-01' });
       expect(mockDisciplinaryService.findAllIncidents).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({
@@ -1094,15 +1054,14 @@ describe('DisciplinaryController', () => {
 
     // ── findAllIncidents: optional filters present and absent ──
     it('findAllIncidents with all optional filters', () => {
-      controller.findAllIncidents(
-        mockReq(),
-        'stu-1',
-        'high',
-        'open',
-        'fighting',
-        '2026-01-01',
-        '2026-12-31',
-      );
+      controller.findAllIncidents(mockReq(), {
+        studentId: 'stu-1',
+        severity: 'high',
+        status: 'open',
+        incidentType: 'fighting',
+        fromDate: '2026-01-01',
+        toDate: '2026-12-31',
+      });
       expect(mockDisciplinaryService.findAllIncidents).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({
@@ -1116,13 +1075,7 @@ describe('DisciplinaryController', () => {
 
     // ── findHearings: upcoming === 'true' vs other ──
     it('findHearings with upcoming=true', () => {
-      controller.findHearings(
-        mockReq(),
-        undefined,
-        undefined,
-        undefined,
-        'true',
-      );
+      controller.findHearings(mockReq(), { upcoming: true });
       expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ upcoming: true }),
@@ -1130,13 +1083,7 @@ describe('DisciplinaryController', () => {
     });
 
     it('findHearings with upcoming=false (string)', () => {
-      controller.findHearings(
-        mockReq(),
-        undefined,
-        undefined,
-        undefined,
-        'false',
-      );
+      controller.findHearings(mockReq(), { upcoming: false });
       expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ upcoming: false }),
@@ -1152,7 +1099,12 @@ describe('DisciplinaryController', () => {
     });
 
     it('findHearings with all optional params', () => {
-      controller.findHearings(mockReq(), 'inc-1', 'stu-1', 'scheduled', 'true');
+      controller.findHearings(mockReq(), {
+        incidentId: 'inc-1',
+        studentId: 'stu-1',
+        status: 'scheduled',
+        upcoming: true,
+      });
       expect(mockDisciplinaryService.findHearings).toHaveBeenCalledWith(
         'tenant-1',
         {
@@ -1166,14 +1118,7 @@ describe('DisciplinaryController', () => {
 
     // ── findSanctions: active === 'true' vs other ──
     it('findSanctions with active=true', () => {
-      controller.findSanctions(
-        mockReq(),
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        'true',
-      );
+      controller.findSanctions(mockReq(), { active: true });
       expect(mockDisciplinaryService.findSanctions).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ active: true }),
@@ -1181,14 +1126,7 @@ describe('DisciplinaryController', () => {
     });
 
     it('findSanctions with active=false', () => {
-      controller.findSanctions(
-        mockReq(),
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        'false',
-      );
+      controller.findSanctions(mockReq(), { active: false });
       expect(mockDisciplinaryService.findSanctions).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ active: false }),
@@ -1204,14 +1142,13 @@ describe('DisciplinaryController', () => {
     });
 
     it('findSanctions with all optional filters', () => {
-      controller.findSanctions(
-        mockReq(),
-        'stu-1',
-        'inc-1',
-        'suspension',
-        'active',
-        'true',
-      );
+      controller.findSanctions(mockReq(), {
+        studentId: 'stu-1',
+        incidentId: 'inc-1',
+        type: 'suspension',
+        status: 'active',
+        active: true,
+      });
       expect(mockDisciplinaryService.findSanctions).toHaveBeenCalledWith(
         'tenant-1',
         {
@@ -1456,17 +1393,7 @@ describe('DisciplinaryController', () => {
 
   it('findAllIncidents — user absent', async () => {
     try {
-      await Promise.resolve(
-        controller.findAllIncidents(
-          {} as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
+      await Promise.resolve(controller.findAllIncidents({} as any, {} as any));
     } catch (_) {}
   });
 
@@ -1475,12 +1402,7 @@ describe('DisciplinaryController', () => {
       await Promise.resolve(
         controller.findAllIncidents(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
+          {} as any,
         ),
       );
     } catch (_) {}
@@ -1636,15 +1558,7 @@ describe('DisciplinaryController', () => {
 
   it('findHearings — user absent', async () => {
     try {
-      await Promise.resolve(
-        controller.findHearings(
-          {} as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
+      await Promise.resolve(controller.findHearings({} as any, {} as any));
     } catch (_) {}
   });
 
@@ -1653,10 +1567,7 @@ describe('DisciplinaryController', () => {
       await Promise.resolve(
         controller.findHearings(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
+          {} as any,
         ),
       );
     } catch (_) {}
@@ -1729,16 +1640,7 @@ describe('DisciplinaryController', () => {
 
   it('findSanctions — user absent', async () => {
     try {
-      await Promise.resolve(
-        controller.findSanctions(
-          {} as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
-      );
+      await Promise.resolve(controller.findSanctions({} as any, {} as any));
     } catch (_) {}
   });
 
@@ -1747,11 +1649,7 @@ describe('DisciplinaryController', () => {
       await Promise.resolve(
         controller.findSanctions(
           { user: { sub: '', tenant_id: '', id: '', tenantId: '' } } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
+          {} as any,
         ),
       );
     } catch (_) {}
@@ -1933,15 +1831,7 @@ describe('DisciplinaryController', () => {
   it('findAllIncidents — empty user object', async () => {
     try {
       await Promise.resolve(
-        controller.findAllIncidents(
-          { user: {} } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
+        controller.findAllIncidents({ user: {} } as any, {} as any),
       );
     } catch (_) {}
   });
@@ -1951,12 +1841,7 @@ describe('DisciplinaryController', () => {
       await Promise.resolve(
         controller.findAllIncidents(
           { user: { tenant_id: 'tenant-1' } } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          '2024-01-01' as any,
-          '2024-12-31' as any,
+          { fromDate: '2024-01-01', toDate: '2024-12-31' } as any,
         ),
       );
     } catch (_) {}
@@ -2037,13 +1922,7 @@ describe('DisciplinaryController', () => {
   it('findHearings — empty user object', async () => {
     try {
       await Promise.resolve(
-        controller.findHearings(
-          { user: {} } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
+        controller.findHearings({ user: {} } as any, {} as any),
       );
     } catch (_) {}
   });
@@ -2051,13 +1930,9 @@ describe('DisciplinaryController', () => {
   it('findHearings — upcoming truthy string', async () => {
     try {
       await Promise.resolve(
-        controller.findHearings(
-          { user: { tenant_id: 'tenant-1' } } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          'true',
-        ),
+        controller.findHearings({ user: { tenant_id: 'tenant-1' } } as any, {
+          upcoming: true,
+        }),
       );
     } catch (_) {}
   });
@@ -2097,14 +1972,7 @@ describe('DisciplinaryController', () => {
   it('findSanctions — empty user object', async () => {
     try {
       await Promise.resolve(
-        controller.findSanctions(
-          { user: {} } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-        ),
+        controller.findSanctions({ user: {} } as any, {} as any),
       );
     } catch (_) {}
   });
@@ -2112,14 +1980,9 @@ describe('DisciplinaryController', () => {
   it('findSanctions — active truthy string', async () => {
     try {
       await Promise.resolve(
-        controller.findSanctions(
-          { user: { tenant_id: 'tenant-1' } } as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          undefined as any,
-          'true',
-        ),
+        controller.findSanctions({ user: { tenant_id: 'tenant-1' } } as any, {
+          active: true,
+        }),
       );
     } catch (_) {}
   });

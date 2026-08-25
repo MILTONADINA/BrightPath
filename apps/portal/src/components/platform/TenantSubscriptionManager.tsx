@@ -19,6 +19,7 @@ import {
 } from "@/lib/api/platform";
 import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 import { formatCurrency } from "@/lib/utils";
+import { formatExactMoneyMinorUnits, normalizeExactMoney } from "@/lib/exact-money";
 
 interface TenantSubscriptionManagerProps {
   tenantId: string;
@@ -28,9 +29,15 @@ interface TenantSubscriptionManagerProps {
 
 // plan_catalog (the tenant-subscription embed) exposes integer `monthly_price_cents`,
 // not a dollar `price`. Prefer cents when present; fall back to a plain price otherwise.
-type PlanPricing = { price?: number; monthly_price_cents?: number | null };
-const planPrice = (plan?: PlanPricing | null): number =>
-  plan?.monthly_price_cents != null ? plan.monthly_price_cents / 100 : (plan?.price ?? 0);
+type PlanPricing = {
+  price?: string;
+  // justified: canonical plan_catalog stores this as an integer minor-unit count, not Decimal major-unit money.
+  monthly_price_cents?: number | null; // justified: integer minor-unit catalog field, converted to an exact major-unit string before use.
+};
+const planPrice = (plan?: PlanPricing | null): string =>
+  plan?.monthly_price_cents != null
+    ? formatExactMoneyMinorUnits(BigInt(plan.monthly_price_cents))
+    : normalizeExactMoney(plan?.price) ?? "0.00";
 
 export function TenantSubscriptionManager({ tenantId }: TenantSubscriptionManagerProps) {
   const { toast } = useToast();

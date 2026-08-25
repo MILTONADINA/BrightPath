@@ -214,7 +214,9 @@ describe('api/students', () => {
   it('fetchStudentFees calls GET /finance/students/:id/fees', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'f1', amount: 5000 }] });
     const result = await fetchStudentFees('s1');
-    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/fees');
+    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/fees', {
+      params: { limit: 100 },
+    });
     expect(result[0].amount).toBe(5000);
   });
 

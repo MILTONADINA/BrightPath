@@ -3,7 +3,7 @@
  * Phase 1: Username + Temp Password + Dual Login Support
  */
 
-import { supabase } from "@/integrations/supabase/client"; // Only for auth operations
+import { supabase } from "@/lib/auth/supabase-client"; // Only for auth operations
 import { backendApi } from "@/lib/api/backendApi";
 
 // MINOR-003 FIX: Extract magic number to named constant
@@ -183,20 +183,13 @@ export async function loginWithUsernameOrEmail(
     // Check if identifier is an email (contains @) or username
     const isEmail = identifier.includes("@");
 
-    let email = identifier;
+    const email = identifier;
 
-    // If username, look up the associated email via backend
+    // Public username -> email resolution leaks account PII across tenants.
+    // Until sign-in has a server-derived school context, accept email only.
     if (!isEmail) {
-      const { data: lookupResult } = await backendApi.post<{ email?: string; error?: string }>(
-        '/auth/username/lookup-email',
-        { username: identifier.toLowerCase(), tenantId }
-      );
-
-      if (!lookupResult?.email) {
-        return { success: false, error: lookupResult?.error || "Invalid username or password" };
-      }
-
-      email = lookupResult.email;
+      void tenantId;
+      return { success: false, error: "Please sign in with your email address" };
     }
 
     // Attempt login with email (Supabase Auth - appropriate use)

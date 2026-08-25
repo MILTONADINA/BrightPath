@@ -400,9 +400,35 @@ describe('OwnerBillingService', () => {
         prisma.principal_transfer_requests.findFirst.mock.calls[1][0].where,
       ).toEqual({
         tenant_id: T,
+        school_id: 'school-race-tag',
         from_principal_id: 'source-race-tag',
         status: { in: ['pending', 'scheduled'] },
       });
+    });
+
+    it('serializes same-school transfer claims before the find-create decision', async () => {
+      prisma.schools.findFirst.mockResolvedValueOnce({
+        id: 'school-lock-tag',
+        principal_id: 'profile-lock-tag',
+      });
+      prisma.staff.findFirst.mockResolvedValueOnce({
+        user_id: 'source-lock-tag',
+      });
+      prisma.principal_transfer_requests.findFirst.mockResolvedValueOnce(null);
+      prisma.principal_transfer_requests.create.mockResolvedValueOnce({
+        id: 'request-lock-tag',
+      });
+
+      await service.createPrincipalTransferRequest(dto, T);
+
+      expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      });
+      expect(prisma.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.$executeRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.principal_transfer_requests.findFirst.mock
+          .invocationCallOrder[0],
+      );
     });
   });
 

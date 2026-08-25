@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SyncDeleteAuthzService } from './sync-delete-authz.service';
+import { UNIVERSITY_INSTRUCTOR_ROLES } from '../grades/grades-access';
 
 const T = 'tenant-1';
 const ME = 'user-1';
@@ -23,6 +24,8 @@ describe('SyncDeleteAuthzService', () => {
     trade_departments: { findMany: jest.Mock };
     staff_subject_assignments: { findMany: jest.Mock };
     staff_departments: { findMany: jest.Mock };
+    subjects: { findFirst: jest.Mock };
+    user_roles: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -49,6 +52,18 @@ describe('SyncDeleteAuthzService', () => {
       },
       staff_departments: {
         findMany: jest.fn().mockResolvedValue([{ department_id: 'dept-x' }]),
+      },
+      subjects: {
+        findFirst: jest.fn().mockImplementation(({ where }: any) =>
+          Promise.resolve({
+            department_id: where.id === 'subj-hist' ? 'dept-history' : 'dept-x',
+          }),
+        ),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -88,6 +103,47 @@ describe('SyncDeleteAuthzService', () => {
         service.assertCanDelete('security_rounds', 'r1', T, ME, ['teacher']),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
+
+    it.each(UNIVERSITY_INSTRUCTOR_ROLES)(
+      'admits online grade writer %s to delete their own unverified grade',
+      async (role) => {
+        prisma.grades.findFirst.mockResolvedValue({
+          entered_by: ME,
+          subject_id: 'subject-1',
+          verified_at: null,
+          deleted_at: null,
+        });
+
+        await expect(
+          service.assertCanDelete('grades', 'grade-1', T, ME, [role]),
+        ).resolves.toBeUndefined();
+      },
+    );
+
+    it.each(UNIVERSITY_INSTRUCTOR_ROLES)(
+      'admits online attendance writer %s only through assignment checks',
+      async (role) => {
+        prisma.attendance_records.findFirst.mockResolvedValue({
+          id: 'attendance-1',
+          class_id: 'class-1',
+        });
+        prisma.classes.findFirst.mockResolvedValue({
+          id: 'class-1',
+          class_teacher_id: 'staff-1',
+          organization_id: 'organization-1',
+        });
+        prisma.user_roles.findMany.mockResolvedValue([
+          { role, organization_id: 'organization-1' },
+        ]);
+        prisma.staff.findFirst.mockResolvedValue({ id: 'staff-1' });
+
+        await expect(
+          service.assertCanDelete('attendance_records', 'attendance-1', T, ME, [
+            role,
+          ]),
+        ).resolves.toBeUndefined();
+      },
+    );
   });
 
   // ── tenant scope (foreign-tenant id must not be deleted) ────────────────
@@ -121,6 +177,11 @@ describe('SyncDeleteAuthzService', () => {
       prisma.attendance_records.findFirst.mockResolvedValue({
         id: 'a1',
         class_id: 'c1',
+      });
+      prisma.classes.findFirst.mockResolvedValue({
+        id: 'c1',
+        class_teacher_id: null,
+        organization_id: 'organization-1',
       });
       await expect(
         service.assertCanDelete('attendance_records', 'a1', T, ME, ['admin']),

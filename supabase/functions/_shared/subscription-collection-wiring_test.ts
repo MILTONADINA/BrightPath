@@ -55,7 +55,7 @@ Deno.test("all subscription mobile-money providers reserve before their collecti
 
 Deno.test("missing provider configuration returns before taking a durable slot", async () => {
   const cases = [
-    ["initiate-mpesa-payment", "if (!consumerKey || !consumerSecret"],
+    ["initiate-mpesa-payment", "if (!providerConfig.ok)"],
     ["initiate-airtel-payment", "if (!clientId || !clientSecret)"],
     ["initiate-mtn-payment", "if (!providerConfig)"],
   ] as const;

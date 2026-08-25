@@ -17,8 +17,9 @@ import {
 } from './assessment-read.helper';
 
 const ASSESSMENT_INCLUDE = {
-  classes: { select: { name: true } },
-  subjects: { select: { name: true, code: true } },
+  classes: { select: { id: true, name: true } },
+  courses: { select: { id: true, course_name: true, course_code: true } },
+  subjects: { select: { id: true, name: true, code: true } },
   terms: { select: { name: true, is_current: true } },
 } as const;
 
@@ -47,6 +48,7 @@ export class AssessmentsService {
         subject_id: createDto.subject_id,
         class_section_id: createDto.class_section_id,
         term_id: createDto.term_id,
+        course_id: createDto.course_id,
       },
     );
     return dedupeOrCreateAssessment(
@@ -58,10 +60,13 @@ export class AssessmentsService {
         description: createDto.description,
         type: createDto.type,
         subject_id: createDto.subject_id,
+        course_id: createDto.course_id,
         term_id: createDto.term_id,
         max_marks: createDto.total_marks,
+        passing_marks: createDto.passing_marks,
         weight: createDto.weight,
         due_date: createDto.due_date,
+        date: createDto.date,
         status: createDto.status,
       },
       ASSESSMENT_INCLUDE,

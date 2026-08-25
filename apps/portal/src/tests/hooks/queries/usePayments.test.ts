@@ -9,10 +9,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/api/financial', () => ({
   fetchPaymentPlans: vi.fn().mockResolvedValue([{ id: 'pp1' }]),
-  fetchPayments: vi.fn().mockResolvedValue([{ id: 'pay1', amount: 500 }]),
+  fetchPayments: vi.fn().mockResolvedValue([{ id: 'pay1', amount: '500.00' }]),
   fetchOverduePayments: vi.fn().mockResolvedValue([{ id: 'pay2', status: 'overdue' }]),
   getPaymentStats: vi.fn().mockResolvedValue({ total: 10000, collected: 8000 }),
-  recordPayment: vi.fn().mockResolvedValue({ id: 'pay1', amount: 500 }),
+  recordPayment: vi.fn().mockResolvedValue({ id: 'pay1', amount: '500.00' }),
   refundPayment: vi.fn().mockResolvedValue({ id: 'pay1', status: 'refunded' }),
   fetchRefunds: vi.fn().mockResolvedValue([{ id: 'ref1' }]),
   approveRefund: vi.fn().mockResolvedValue(undefined),
@@ -108,7 +108,7 @@ describe('usePayments hooks', () => {
     it('fetches payments without filters', async () => {
       const { result } = renderHook(() => usePayments(), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
-      expect(result.current.data).toEqual([{ id: 'pay1', amount: 500 }]);
+      expect(result.current.data).toEqual([{ id: 'pay1', amount: '500.00' }]);
     });
 
     it('fetches payments with filters', async () => {
@@ -139,7 +139,7 @@ describe('usePayments hooks', () => {
       const { result } = renderHook(() => useRecordPayment(), { wrapper });
       await act(async () => {
         result.current.mutate({
-          amount: 500,
+          amount: '500.00',
           student_id: 's1',
         } as Parameters<typeof result.current.mutate>[0]);
       });
@@ -153,14 +153,14 @@ describe('usePayments hooks', () => {
       const { result } = renderHook(() => useRecordPayment(), { wrapper });
       await act(async () => {
         result.current.mutate({
-          amount: 500,
+          amount: '500.00',
           student_id: 's1',
           payment_method: 'mpesa',
         } as Parameters<typeof result.current.mutate>[0]);
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(trackEvent).toHaveBeenCalledWith('payment_created', {
-        amount: 500,
+        amount: '500.00',
         currency: 'tenant_default',
         gateway: 'mpesa',
       });

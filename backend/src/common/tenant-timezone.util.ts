@@ -336,7 +336,11 @@ export async function tenantLocalMonthBounds(
   };
 }
 
-/** Tenant-local calendar month as true UTC instants for Timestamptz columns. */
+/**
+ * Tenant-local calendar month as true UTC instants for Timestamptz columns.
+ * `periodEnd` is the exclusive next-month boundary; subtracting a storage
+ * precision guesses creates a gap for higher-precision database instants.
+ */
 export async function tenantLocalMonthInstantBounds(
   prisma: PrismaService,
   tenantId: string,
@@ -356,7 +360,7 @@ export async function tenantLocalMonthInstantBounds(
   );
   return {
     periodStart,
-    periodEnd: new Date(nextPeriodStart.getTime() - 1),
+    periodEnd: nextPeriodStart,
     nextPeriodStart,
   };
 }

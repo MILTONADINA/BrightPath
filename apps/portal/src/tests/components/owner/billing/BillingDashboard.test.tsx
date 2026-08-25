@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -29,7 +29,7 @@ vi.mock('lucide-react', async (importOriginal) => {
 const dashboardHook = vi.hoisted(() => ({
   value: { stats: undefined, isLoading: false } as any,
 }));
-const subscriptionHook = vi.hoisted(() => ({
+const completeHook = vi.hoisted(() => ({
   value: { invoices: [] } as any,
 }));
 
@@ -37,8 +37,8 @@ vi.mock('@/hooks/useBillingDashboard', () => ({
   useBillingDashboard: () => dashboardHook.value,
 }));
 
-vi.mock('@/hooks/useSubscriptionBilling', () => ({
-  useSubscriptionBilling: () => subscriptionHook.value,
+vi.mock('@/hooks/useCompleteSubscriptionBilling', () => ({
+  useCompleteSubscriptionBilling: () => completeHook.value,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -47,7 +47,9 @@ vi.mock('@/components/ui/card', () => ({
 }));
 
 vi.mock('@/components/owner/billing/InvoiceStatusTracker', () => ({
-  InvoiceStatusTracker: (props: any) => <div data-testid="InvoiceStatusTracker">{props.children || 'InvoiceStatusTracker'}</div>
+  InvoiceStatusTracker: (props: any) => (
+    <div data-testid="InvoiceStatusTracker">{props.invoices?.map((invoice: any) => invoice.id).join(',')}</div>
+  ),
 }));
 
 vi.mock('@/components/owner/billing/QuickActionsCard', () => ({
@@ -62,6 +64,12 @@ vi.mock('@/components/owner/billing/BillingNotifications', () => ({
   ),
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry: () => void }) => (
+    <div role="alert">{title}<button onClick={retry}>Retry</button></div>
+  ),
+}));
+
 import { BillingDashboard } from '@/components/owner/billing/BillingDashboard';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -72,12 +80,22 @@ const wrap = (ui: React.ReactElement) => render(
 describe('BillingDashboard', () => {
   beforeEach(() => {
     dashboardHook.value = { stats: undefined, isLoading: false };
-    subscriptionHook.value = { invoices: [] };
+    completeHook.value = { invoices: [], isLoading: false, error: null, retry: vi.fn() };
   });
 
   it('renders BillingDashboard without crashing', () => {
     const { container } = wrap(<BillingDashboard />);
     expect(container).toBeTruthy();
+  });
+
+  it('keeps the dashboard loading until both authoritative reads complete', () => {
+    dashboardHook.value = { stats: undefined, isLoading: false, retry: vi.fn() };
+    completeHook.value = { invoices: undefined, isLoading: true, retry: vi.fn() };
+
+    wrap(<BillingDashboard />);
+
+    expect(screen.getByText('Loading dashboard...')).toBeTruthy();
+    expect(screen.queryByTestId('QuickActionsCard')).toBeNull();
   });
 
   it('renders USD subscription totals and payments without KES labels', () => {
@@ -93,7 +111,7 @@ describe('BillingDashboard', () => {
       },
       isLoading: false,
     };
-    subscriptionHook.value = {
+    completeHook.value = {
       invoices: [{
         id: 'invoice-1',
         amount: 125.5,
@@ -110,5 +128,52 @@ describe('BillingDashboard', () => {
     expect(container.textContent).toContain('$ 125.5 received');
     expect(container.textContent).not.toContain('KES');
     expect(container.textContent).not.toContain('KSh');
+  });
+
+  it('does not render zero totals or quick actions when either authoritative read fails', () => {
+    const dashboardRetry = vi.fn();
+    const billingRetry = vi.fn();
+    dashboardHook.value = {
+      stats: undefined,
+      isLoading: false,
+      error: new Error('summary offline'),
+      retry: dashboardRetry,
+    };
+    completeHook.value = {
+      invoices: undefined,
+      error: null,
+      retry: billingRetry,
+    };
+
+    wrap(<BillingDashboard />);
+
+    expect(screen.getByRole('alert').textContent).toMatch(/could not be loaded/i);
+    expect(screen.queryByTestId('QuickActionsCard')).toBeNull();
+    fireEvent.click(screen.getByText('Retry'));
+    expect(dashboardRetry).toHaveBeenCalledOnce();
+    expect(billingRetry).toHaveBeenCalledOnce();
+  });
+
+  it('passes later-page invoices to the status distribution', () => {
+    dashboardHook.value = {
+      stats: { amountsByCurrency: [], overdueInvoices: 0 },
+      isLoading: false,
+      retry: vi.fn(),
+    };
+    completeHook.value = {
+      invoices: [
+        { id: 'invoice-new', status: 'paid' },
+        { id: 'invoice-from-later-page', status: 'overdue' },
+      ],
+      isLoading: false,
+      error: null,
+      retry: vi.fn(),
+    };
+
+    wrap(<BillingDashboard />);
+
+    expect(screen.getByTestId('InvoiceStatusTracker')).toHaveTextContent(
+      'invoice-new,invoice-from-later-page',
+    );
   });
 });

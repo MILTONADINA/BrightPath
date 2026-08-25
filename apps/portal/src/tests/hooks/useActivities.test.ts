@@ -5,7 +5,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/lib/backend-api', () => ({
   backendApi: {
-    get: vi.fn().mockResolvedValue({ data: [] }),
+    get: vi.fn().mockResolvedValue({
+      data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } },
+    }),
     post: vi.fn().mockResolvedValue({ data: { id: 'a1', activity_name: 'Chess Club', activity_type: 'club', status: 'active', created_at: '', updated_at: '', tenant_id: 't1' } }),
     patch: vi.fn().mockResolvedValue({ data: { id: 'a1' } }),
     delete: vi.fn().mockResolvedValue({ data: {} }),
@@ -46,6 +48,7 @@ import {
   useHouses,
   useActivitiesStats,
   useActivityParticipation,
+  useCompleteActivityParticipation,
   useEnrollStudent,
   useUnenrollStudent,
 } from '@/hooks/useActivities';
@@ -64,8 +67,32 @@ describe('useActivities', () => {
   });
 
   it('accepts optional type filter', () => {
-    const { result } = renderHook(() => useActivities('sports'), { wrapper });
+    const { result } = renderHook(() => useActivities({ category: 'sports' }), { wrapper });
     expect(result.current).toBeDefined();
+  });
+
+  it('preserves the complete page envelope and sends server filters', async () => {
+    const { backendApi } = await import('@/lib/backend-api');
+    const getMock = vi.mocked(backendApi.get);
+    getMock.mockReset();
+    getMock.mockResolvedValueOnce({
+      data: {
+        data: [{ id: 'activity-026', activity_name: 'Row 26 Activity' }],
+        meta: { total: 26, page: 2, limit: 25, hasMore: false },
+      },
+    });
+
+    const { result } = renderHook(
+      () => useActivities({ page: 2, limit: 25, search: 'Row 26', category: 'club' }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data?.data[0].id).toBe('activity-026');
+    expect(result.current.data?.meta.total).toBe(26);
+    expect(getMock).toHaveBeenCalledWith('/activities', {
+      params: { page: 2, limit: 25, search: 'Row 26', category: 'club' },
+    });
   });
 });
 
@@ -130,13 +157,16 @@ describe('useActivityParticipation', () => {
   it('reads the canonical /activities/participation/list route with activityId param', async () => {
     const { backendApi } = await import('@/lib/backend-api');
     const getMock = vi.mocked(backendApi.get);
-    getMock.mockClear();
+    getMock.mockReset();
+    getMock.mockResolvedValueOnce({
+      data: { data: [], meta: { total: 0, page: 1, limit: 25, hasMore: false } },
+    });
 
     const { result } = renderHook(() => useActivityParticipation('a1'), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(getMock).toHaveBeenCalledWith('/activities/participation/list', {
-      params: { activityId: 'a1' },
+      params: { activityId: 'a1', page: 1, limit: 25 },
     });
     // Must NOT hit the non-existent /activities/:id/participants route (404).
     expect(getMock).not.toHaveBeenCalledWith(
@@ -149,13 +179,63 @@ describe('useActivityParticipation', () => {
     const getMock = vi.mocked(backendApi.get);
     getMock.mockClear();
     getMock.mockResolvedValueOnce({
-      data: { data: [{ id: 'p1', student_id: 's1' }] },
+      data: {
+        data: [{ id: 'p1', student_id: 's1' }],
+        meta: { total: 101, page: 2, limit: 100, hasMore: false },
+      },
     });
 
-    const { result } = renderHook(() => useActivityParticipation('a1'), { wrapper });
+    const { result } = renderHook(
+      () => useActivityParticipation('a1', { page: 2, limit: 100, search: 'Zulu', status: 'active' }),
+      { wrapper },
+    );
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
-    expect(result.current.data).toEqual([{ id: 'p1', student_id: 's1' }]);
+    expect(result.current.data).toEqual({
+      data: [{ id: 'p1', student_id: 's1' }],
+      meta: { total: 101, page: 2, limit: 100, hasMore: false },
+    });
+    expect(getMock).toHaveBeenCalledWith('/activities/participation/list', {
+      params: {
+        activityId: 'a1',
+        page: 2,
+        limit: 100,
+        search: 'Zulu',
+        status: 'active',
+      },
+    });
+  });
+
+  it('exhausts bounded active-participant pages for enrollment eligibility', async () => {
+    const { backendApi } = await import('@/lib/backend-api');
+    const getMock = vi.mocked(backendApi.get);
+    const firstPage = Array.from({ length: 100 }, (_, index) => ({
+      id: `p${index + 1}`,
+      student_id: `s${index + 1}`,
+    }));
+    getMock.mockReset();
+    getMock
+      .mockResolvedValueOnce({
+        data: {
+          data: firstPage,
+          meta: { total: 101, page: 1, limit: 100, hasMore: true },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'p101', student_id: 's101' }],
+          meta: { total: 101, page: 2, limit: 100, hasMore: false },
+        },
+      });
+
+    const { result } = renderHook(() => useCompleteActivityParticipation('a1'), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+
+    expect(result.current.data).toHaveLength(101);
+    expect(result.current.data?.[100].student_id).toBe('s101');
+    expect(getMock).toHaveBeenNthCalledWith(2, '/activities/participation/list', {
+      params: { activityId: 'a1', page: 2, limit: 100, status: 'active' },
+    });
   });
 });
 

@@ -1,10 +1,13 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { StripeRefundDto } from './dto/payments-gateway.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 
 export async function findStripeRefundPayment(
   prisma: PrismaService,
   tenantId: string,
   dto: StripeRefundDto,
+  actorScope?: ActorOrganizationScope,
 ) {
   const payment = await prisma.payments.findFirst({
     where: {
@@ -13,6 +16,7 @@ export async function findStripeRefundPayment(
       deleted_at: null,
       status: { in: ['completed', 'paid'] },
       payment_method: 'stripe',
+      ...paymentOrganizationWhere(actorScope),
       // Do not race an open/manual refund workflow with a second real Stripe
       // disbursement for the same capture.
       refunds: {

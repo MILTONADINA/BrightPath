@@ -94,6 +94,25 @@ test('an over-limit backend service in a sibling checkout is refused', (t) => {
   assert.match(result.stderr, /backend service limit 200/);
 });
 
+test('an over-limit @Controller in a nonstandard filename is refused', (t) => {
+  const root = tempTree(t);
+  const target = path.join(root, 'backend/src/events/events.gateway.ts');
+  mkdirSync(path.dirname(target), { recursive: true });
+  const content = `@Controller('events')\n${lines(151)}`;
+  const result = runHook(write({ file_path: target, content }));
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /backend controller limit 150/);
+});
+
+test('controller-shaped prose does not manufacture a capped route owner', (t) => {
+  const root = tempTree(t);
+  const target = path.join(root, 'backend/src/events/notes.gateway.ts');
+  mkdirSync(path.dirname(target), { recursive: true });
+  const content = `const prose = "@Controller('fake')";\n// @Controller('also-fake')\n${lines(300)}`;
+  const result = runHook(write({ file_path: target, content }));
+  assert.equal(result.status, 0, result.stderr);
+});
+
 test('an over-limit Flutter lib file is refused', (t) => {
   const root = tempTree(t);
   const target = path.join(root, 'apps/flutter/lib/features/big_screen.dart');
@@ -103,18 +122,38 @@ test('an over-limit Flutter lib file is refused', (t) => {
   assert.match(result.stderr, /Flutter lib limit 200/);
 });
 
+test('CSS, ARB, and former handwritten exemptions are capped', (t) => {
+  const root = tempTree(t);
+  const cases = [
+    ['apps/portal/src/index.css', 301, /portal file limit 300/],
+    ['apps/portal/src/lib/rbac/roles.ts', 301, /portal file limit 300/],
+    ['apps/flutter/lib/l10n/app_en.arb', 201, /Flutter lib limit 200/],
+  ];
+  for (const [relativePath, count, message] of cases) {
+    const target = path.join(root, relativePath);
+    mkdirSync(path.dirname(target), { recursive: true });
+    const result = runHook(write({ file_path: target, content: lines(count) }));
+    assert.equal(result.status, 2, `${relativePath} bypassed the cap`);
+    assert.match(result.stderr, message);
+  }
+});
+
 test('an under-limit write is admitted on every covered surface', (t) => {
   const root = tempTree(t);
   const cases = [
     ['backend/src/finance/fees.service.ts', 199],
     ['backend/src/finance/fees.controller.ts', 149],
+    ['backend/src/events/events.gateway.ts', 149],
     ['apps/portal/src/pages/Small.tsx', 299],
     ['apps/flutter/lib/features/small_screen.dart', 199],
   ];
   for (const [relativePath, count] of cases) {
     const target = path.join(root, relativePath);
     mkdirSync(path.dirname(target), { recursive: true });
-    const result = runHook(write({ file_path: target, content: lines(count) }));
+    const content = relativePath.endsWith('.gateway.ts')
+      ? `@Controller('events')\n${lines(count - 1)}`
+      : lines(count);
+    const result = runHook(write({ file_path: target, content }));
     assert.equal(result.status, 0, `${relativePath} was refused at ${count} lines: ${result.stderr}`);
   }
 });
@@ -124,7 +163,7 @@ test('exempt paths are admitted over the limit', (t) => {
   const exempt = [
     'backend/src/finance/fees.service.spec.ts',
     'backend/src/finance/types.ts',
-    'apps/portal/src/lib/rbac/roles.ts',
+    'apps/portal/src/integrations/supabase/types.ts',
     'apps/portal/src/tests/huge-fixture.ts',
     'apps/flutter/lib/models/thing.g.dart',
     'apps/flutter/lib/l10n/app_localizations_en.dart',

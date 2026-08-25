@@ -66,7 +66,11 @@ class _$JoinClubDtoSerializer implements PrimitiveSerializer<JoinClubDto> {
     JoinClubDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -82,17 +86,21 @@ class _$JoinClubDtoSerializer implements PrimitiveSerializer<JoinClubDto> {
       final value = serializedList[i + 1];
       switch (key) {
         case r'club_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.clubId = valueDes;
           break;
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         default:
@@ -123,4 +131,3 @@ class _$JoinClubDtoSerializer implements PrimitiveSerializer<JoinClubDto> {
     return result.build();
   }
 }
-

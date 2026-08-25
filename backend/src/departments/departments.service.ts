@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
-import { Prisma } from '@prisma/client';
 import { DepartmentsCreateDepartmentDto } from './dto/create-department.dto';
 import { DepartmentsUpdateDepartmentDto } from './dto/update-department.dto';
 import { BulkDepartmentItemDto } from './dto/bulk-create-departments.dto';
@@ -10,6 +9,7 @@ import { assertNoDepartmentDependents } from './department-delete-guard';
 import { assertDepartmentFksInTenant } from './department-fk-guard';
 import { getDepartmentStats } from './departments-stats.helper';
 import { DEPARTMENTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
+import { findDepartmentPage } from './departments-page.helper';
 
 @Injectable()
 export class DepartmentsService {
@@ -76,22 +76,7 @@ export class DepartmentsService {
   }
 
   async findAll(tenantId: string, query: DepartmentsQueryDto = {}) {
-    const where: Prisma.departmentsWhereInput = {
-      tenant_id: tenantId,
-      // The wire parameter is still `schoolId`; the applied column it filters
-      // is `organization_id` (school_id no longer exists — see create()).
-      ...(query.schoolId && { organization_id: query.schoolId }),
-      ...(query.name && {
-        name: { equals: query.name, mode: 'insensitive' },
-      }),
-    };
-
-    return this.prisma.departments.findMany({
-      where,
-      omit: DEPARTMENTS_UNAPPLIED_OMIT,
-      orderBy: { name: 'asc' },
-      take: 100,
-    });
+    return findDepartmentPage(this.prisma, tenantId, query);
   }
 
   async findOne(id: string, tenantId: string) {

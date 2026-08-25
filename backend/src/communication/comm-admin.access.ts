@@ -26,7 +26,9 @@ export const COMM_SENDER_ROLES = [
 export type CommAuditAction = 'CREATE' | 'UPDATE' | 'DELETE' | 'READ';
 
 /** Effective tenant is the JWT tenant — never a client-supplied value. */
-export function commTenantOrThrow(req: Request): string {
+export function commTenantOrThrow(req: {
+  user?: { tenant_id?: string };
+}): string {
   const tenantId = req.user?.tenant_id;
   if (!tenantId) throw new ForbiddenException('Missing tenant context');
   return tenantId;

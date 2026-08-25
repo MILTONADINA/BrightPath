@@ -18,6 +18,7 @@ import {
 import {
   callerOrganizationScope,
   decideImportOrganization,
+  importOrganizationOptions,
   ORGANIZATION_REQUIRED_CODE,
   readRequestedOrganizationId,
   resolveImportOrganization,
@@ -145,6 +146,21 @@ function fakeClient(
 
 const TENANT_WIDE_ADMIN = [{ role: "admin", organization_id: null }];
 const ORG_B_ADMIN = [{ role: "admin", organization_id: ORG_B }];
+
+Deno.test("organization picker options preserve the same caller scope as execution", () => {
+  const rows = [
+    { id: ORG_A, name: "School A", is_active: true },
+    { id: ORG_B, name: "School B", is_active: true },
+    { id: ORG_C, name: "Inactive", is_active: false },
+  ];
+  assertEquals(importOrganizationOptions(rows, TENANT_WIDE_ADMIN), [
+    { id: ORG_A, name: "School A" },
+    { id: ORG_B, name: "School B" },
+  ]);
+  assertEquals(importOrganizationOptions(rows, ORG_B_ADMIN), [
+    { id: ORG_B, name: "School B" },
+  ]);
+});
 
 // ---------------------------------------------------------------------------
 // REGRESSION — each of these passes with the pre-fix "oldest organization" pick
@@ -422,14 +438,20 @@ Deno.test("PRESERVATION: a tenant with no organization keeps its existing 400 sh
 // Pure units
 // ---------------------------------------------------------------------------
 
-Deno.test("callerOrganizationScope separates tenant-wide from organization-scoped roles", () => {
+Deno.test("callerOrganizationScope keeps capability and organization on one row", () => {
   const scope = callerOrganizationScope([
     { role: "admin", organization_id: ORG_B },
     { role: "teacher", organization_id: ORG_B },
     { role: "teacher", organization_id: ORG_C },
   ]);
   assertEquals(scope.tenantWide, false);
-  assertEquals(scope.organizationIds, [ORG_B, ORG_C]);
+  assertEquals(scope.organizationIds, [ORG_B]);
+
+  const unrelatedWide = callerOrganizationScope([
+    { role: "admin", organization_id: ORG_B },
+    { role: "student", organization_id: null },
+  ]);
+  assertEquals(unrelatedWide, { tenantWide: false, organizationIds: [ORG_B] });
 
   const wide = callerOrganizationScope([
     { role: "owner", organization_id: null },

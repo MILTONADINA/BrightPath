@@ -10,6 +10,7 @@ import {
   ArrayMaxSize,
   IsDateString,
   MaxLength,
+  IsUUID,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -45,6 +46,22 @@ export class ListGatePassesDto {
 /** Query params for the incidents list endpoint. */
 export class ListIncidentsDto {
   @ApiPropertyOptional({ description: 'Max rows (1–100)', default: 30 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
+/** Stable keyset page for a complete tenant API-key inventory. */
+export class ListApiKeysDto {
+  @ApiPropertyOptional({ description: 'Last API-key UUID from the prior page' })
+  @IsOptional()
+  @IsUUID()
+  cursor?: string;
+
+  @ApiPropertyOptional({ description: 'Page size (1–100)', default: 50 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

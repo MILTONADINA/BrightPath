@@ -7,33 +7,25 @@ Deno.test("every bulk-provisioned auth identity supplies its stable setup delive
   const bulkCreate = await Deno.readTextFile(
     new URL("../bulk-create-users/index.ts", import.meta.url),
   );
-  const bulkImport = await Deno.readTextFile(
-    new URL("../bulk-import-execute/index.ts", import.meta.url),
-  );
 
   assertEquals(
     bulkCreate.match(/accountId:\s*authData\.user\.id/g)?.length ?? 0,
     1,
   );
   const bulkCreateSetup = bulkCreate.match(
-    /await deliverAccountSetupOrRollback\([\s\S]*?\n\s*\);/,
+    /await completeProvisioningWithDelivery\([\s\S]*?\n\s*\);/,
   )?.[0] ?? "";
   assert(bulkCreateSetup.includes("accountId: authData.user.id"));
   assert(bulkCreateSetup.includes("tenantId: profile.tenant_id"));
-  assertEquals(
-    bulkImport.match(/accountId:\s*authUser\.user\.id/g)?.length ?? 0,
-    2,
-  );
-  const setupCalls = bulkImport.match(
-    /await deliverAccountSetupOrRollback\([\s\S]*?\n\s*\);/g,
-  ) ?? [];
-  assertEquals(setupCalls.length, 2);
-  assert(
-    setupCalls.every((call) =>
-      call.includes("accountId: authUser.user.id") &&
-      call.includes("tenantId")
+  const reconciler = await Deno.readTextFile(
+    new URL(
+      "../../../backend/src/queues/provisioning-attempt-reconciliation.helper.ts",
+      import.meta.url,
     ),
-    "staff and parent setup calls must both carry auth identity and tenant",
+  );
+  assert(
+    reconciler.includes("`account-setup:${metadata.auth_user_id}`"),
+    "backend replay must derive the same stable relay key from the auth identity",
   );
 });
 

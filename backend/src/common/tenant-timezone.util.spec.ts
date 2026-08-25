@@ -270,7 +270,8 @@ describe('tenantLocalMonthInstantBounds (INV-TIME-001)', () => {
     );
 
     expect(bounds.periodStart.toISOString()).toBe('2026-08-31T21:00:00.000Z');
-    expect(bounds.periodEnd.toISOString()).toBe('2026-09-30T20:59:59.999Z');
+    expect(bounds.periodEnd.toISOString()).toBe('2026-09-30T21:00:00.000Z');
+    expect(bounds.periodEnd).toEqual(bounds.nextPeriodStart);
     expect(bounds.nextPeriodStart.toISOString()).toBe(
       '2026-09-30T21:00:00.000Z',
     );

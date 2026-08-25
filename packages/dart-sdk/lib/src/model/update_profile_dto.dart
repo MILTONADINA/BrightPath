@@ -16,7 +16,8 @@ part 'update_profile_dto.g.dart';
 /// * [avatarUrl] - Avatar image URL
 /// * [gender] - Gender
 @BuiltValue()
-abstract class UpdateProfileDto implements Built<UpdateProfileDto, UpdateProfileDtoBuilder> {
+abstract class UpdateProfileDto
+    implements Built<UpdateProfileDto, UpdateProfileDtoBuilder> {
   /// Full name
   @BuiltValueField(wireName: r'full_name')
   String? get fullName;
@@ -35,16 +36,19 @@ abstract class UpdateProfileDto implements Built<UpdateProfileDto, UpdateProfile
 
   UpdateProfileDto._();
 
-  factory UpdateProfileDto([void updates(UpdateProfileDtoBuilder b)]) = _$UpdateProfileDto;
+  factory UpdateProfileDto([void updates(UpdateProfileDtoBuilder b)]) =
+      _$UpdateProfileDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateProfileDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateProfileDto> get serializer => _$UpdateProfileDtoSerializer();
+  static Serializer<UpdateProfileDto> get serializer =>
+      _$UpdateProfileDtoSerializer();
 }
 
-class _$UpdateProfileDtoSerializer implements PrimitiveSerializer<UpdateProfileDto> {
+class _$UpdateProfileDtoSerializer
+    implements PrimitiveSerializer<UpdateProfileDto> {
   @override
   final Iterable<Type> types = const [UpdateProfileDto, _$UpdateProfileDto];
 
@@ -92,7 +96,11 @@ class _$UpdateProfileDtoSerializer implements PrimitiveSerializer<UpdateProfileD
     UpdateProfileDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -108,31 +116,39 @@ class _$UpdateProfileDtoSerializer implements PrimitiveSerializer<UpdateProfileD
       final value = serializedList[i + 1];
       switch (key) {
         case r'full_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.fullName = valueDes;
           break;
         case r'phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.phone = valueDes;
           break;
         case r'avatar_url':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.avatarUrl = valueDes;
           break;
         case r'gender':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.gender = valueDes;
           break;
         default:
@@ -163,4 +179,3 @@ class _$UpdateProfileDtoSerializer implements PrimitiveSerializer<UpdateProfileD
     return result.build();
   }
 }
-

@@ -21,6 +21,7 @@ describe('createAttendanceRecord — tenant-calendar day guard', () => {
     profiles: { findUnique: jest.fn() },
     tenants: { findUnique: jest.fn() },
     classes: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     staff: { findFirst: jest.fn() },
     class_sections: { findMany: jest.fn() },
     class_subjects: { findFirst: jest.fn() },
@@ -34,7 +35,15 @@ describe('createAttendanceRecord — tenant-calendar day guard', () => {
     jest.useFakeTimers().setSystemTime(new Date('2026-03-20T22:00:00Z'));
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
     prisma.tenants.findUnique.mockResolvedValue({ timezone: 'Africa/Nairobi' });
-    prisma.classes.findFirst.mockResolvedValue({ id: 'class-1' });
+    prisma.classes.findFirst.mockResolvedValue({
+      id: 'class-1',
+      class_teacher_id: null,
+      organization_id: null,
+    });
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+      { role: 'teacher', organization_id: null },
+    ]);
     prisma.attendance_records.create.mockResolvedValue({ id: 'rec-1' });
   });
 

@@ -17,12 +17,13 @@ import { useNavigate } from "react-router-dom";
 import { Box } from "@mui/material";
 import { formatStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney } from "@/lib/exact-money";
 
 interface Invoice {
   id: string;
   invoice_number: string;
-  total_amount: number;
-  paid_amount: number;
+  total_amount: string;
+  paid_amount: string;
   currency?: string | null;
   status: string;
   due_date: string;
@@ -32,7 +33,7 @@ interface Invoice {
 
 interface Payment {
   id: string;
-  amount: number;
+  amount: string;
   currency?: string | null;
   // Backend (prisma `payments`) returns snake_case payment_method/payment_date.
   // `method`/`paid_at` are kept as optional legacy aliases so the caller's
@@ -87,8 +88,10 @@ export function FeeInvoicesTable({ invoices }: FeeInvoicesTableProps) {
             </TableHeader>
             <TableBody>
               {invoices.map((invoice) => {
-                const balance =
-                  Number(invoice.total_amount) - Number(invoice.paid_amount || 0);
+                const hasBalance = compareExactMoney(
+                  invoice.total_amount,
+                  invoice.paid_amount || "0.00",
+                ) === 1;
                 return (
                   <TableRow
                     key={invoice.id}
@@ -105,7 +108,7 @@ export function FeeInvoicesTable({ invoices }: FeeInvoicesTableProps) {
                       {formatStoredFeeMoney(invoice.paid_amount || 0, invoice.currency)}
                     </TableCell>
                     <TableCell
-                      sx={{ color: balance > 0 ? 'error.main' : 'success.main', fontWeight: balance > 0 ? 500 : undefined }}
+                      sx={{ color: hasBalance ? 'error.main' : 'success.main', fontWeight: hasBalance ? 500 : undefined }}
                     >
                       {formatStoredFeeBalance(invoice.total_amount, invoice.paid_amount || 0, invoice.currency)}
                     </TableCell>

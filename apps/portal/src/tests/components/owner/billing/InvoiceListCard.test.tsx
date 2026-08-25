@@ -82,8 +82,8 @@ const mockInvoices: BillingInvoice[] = [
     invoice_number: 'INV-001',
     billing_period_start: '2024-01-01',
     billing_period_end: '2024-01-31',
-    total_amount: 10000,
-    paid_amount: 0,
+    total_amount: '10000.00',
+    paid_amount: '0.00',
     status: 'pending',
     due_date: '2024-02-15',
     paid_at: null,
@@ -98,8 +98,8 @@ const mockInvoices: BillingInvoice[] = [
     invoice_number: 'INV-002',
     billing_period_start: '2024-02-01',
     billing_period_end: '2024-02-29',
-    total_amount: 12000,
-    paid_amount: 12000,
+    total_amount: '12000.00',
+    paid_amount: '12000.00',
     status: 'paid',
     due_date: '2024-03-15',
     paid_at: '2024-02-20',
@@ -152,15 +152,16 @@ describe('InvoiceListCard', () => {
   it('formats a USD invoice as USD and does not offer an unusable M-Pesa action', () => {
     const usdInvoice: BillingInvoice & { currency: string } = {
       ...mockInvoices[0],
-      total_amount: 50,
+      total_amount: '50.00',
       currency: 'USD',
     };
 
-    const { getAllByText, getByTitle, queryByTitle } = wrap(
+    const { getAllByText, getByTitle, queryByText, queryByTitle } = wrap(
       <InvoiceListCard invoices={[usdInvoice]} />,
     );
 
-    expect(getAllByText(/USD/)).toHaveLength(2);
+    expect(getAllByText(/^\$ /)).toHaveLength(2);
+    expect(queryByText(/KSh/)).toBeNull();
     expect(getByTitle('Record Payment')).toBeTruthy();
     expect(queryByTitle('Pay with M-Pesa')).toBeNull();
   });

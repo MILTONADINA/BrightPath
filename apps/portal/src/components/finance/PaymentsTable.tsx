@@ -21,6 +21,7 @@ import { Box } from "@mui/material";
 import { PAYMENT_METHODS } from "@/lib/constants/finance";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface PaymentsTableProps {
   searchQuery: string;
@@ -33,7 +34,16 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   const [selectedPayment, setSelectedPayment] = useState<Payment | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
 
-  const { data: allPayments = [], isLoading } = usePayments();
+  const {
+    data: allPayments = [],
+    isLoading,
+    isError,
+    error,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = usePayments();
 
   // Client-side filtering
   const payments = allPayments.filter((payment) => {
@@ -69,6 +79,19 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
   if (isLoading) {
     return <Box sx={{ textAlign: 'center', py: 4 }}>Loading payments...</Box>;
   }
+  if (isError) {
+    return <ErrorState error={error} retry={() => { void refetch(); }} retryLabel="Retry payments" />;
+  }
+
+  const loadOlder = hasNextPage ? (
+    <Button
+      variant="outline"
+      onClick={() => { void fetchNextPage(); }}
+      disabled={isFetchingNextPage}
+    >
+      {isFetchingNextPage ? "Loading older payments..." : "Load older payments"}
+    </Button>
+  ) : null;
 
   // Mobile card view
   if (isMobile) {
@@ -78,7 +101,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
           {payments?.map((payment) => (
             <PaymentCard
               key={payment.id}
-              payment={{ ...payment, method: payment.payment_method || 'Unknown' }}
+              payment={{ ...payment, currency: payment.currency ?? undefined, method: payment.payment_method || 'Unknown' }}
               onView={(id) => {
                 const p = payments?.find((px) => px.id === id);
                 if (p) { setSelectedPayment(p); setIsViewDialogOpen(true); }
@@ -91,6 +114,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
               <Box component="p" sx={{ color: 'text.secondary' }}>No payments found</Box>
             </Box>
           )}
+          {loadOlder}
         </Box>
         <PaymentDetailsDialog
           payment={selectedPayment}
@@ -171,6 +195,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
           </Table>
         </Box>
       </Box>
+      {loadOlder && <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>{loadOlder}</Box>}
       <PaymentDetailsDialog
         payment={selectedPayment}
         open={isViewDialogOpen}

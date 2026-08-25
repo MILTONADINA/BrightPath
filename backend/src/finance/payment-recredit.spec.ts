@@ -369,7 +369,10 @@ describe('applyPaymentUpdate (R6-20)', () => {
     // the re-point validation + re-apply.
     const tx = makeTx({
       existing: { amount: 999, status: 'failed', invoice_id: 'inv-old' },
-      invoices: { 'inv-new': { amount_paid: 0, total_amount: 1000 } },
+      invoices: {
+        'inv-old': { amount_paid: 0, total_amount: 1000 },
+        'inv-new': { amount_paid: 0, total_amount: 1000 },
+      },
     });
     await applyPaymentUpdate(tx as never, T, 'p-1', {
       invoice_id: 'inv-new',

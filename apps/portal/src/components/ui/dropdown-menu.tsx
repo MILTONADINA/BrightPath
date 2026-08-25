@@ -9,6 +9,7 @@ import MenuItem from "@mui/material/MenuItem";
 import Divider from "@mui/material/Divider";
 import ListSubheader from "@mui/material/ListSubheader";
 import Box from "@mui/material/Box";
+import CheckIcon from "@mui/icons-material/Check";
 import * as React from "react";
 
 interface DropdownMenuContextType {
@@ -102,12 +103,94 @@ export const DropdownMenuLabel = ({ children, className }: { children: React.Rea
 
 export const DropdownMenuGroup = ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
+interface DropdownMenuCheckboxItemProps {
+  children: React.ReactNode;
+  checked?: boolean;
+  disabled?: boolean;
+  onCheckedChange?: (checked: boolean) => void;
+  onSelect?: () => void;
+  className?: string;
+}
+
+export const DropdownMenuCheckboxItem = ({
+  children,
+  checked = false,
+  disabled,
+  onCheckedChange,
+  onSelect,
+  className,
+}: DropdownMenuCheckboxItemProps) => (
+  <MenuItem
+    role="menuitemcheckbox"
+    aria-checked={checked}
+    disabled={disabled}
+    className={className}
+    onClick={() => {
+      onCheckedChange?.(!checked);
+      onSelect?.();
+    }}
+  >
+    <Box sx={{ width: 24, display: "inline-flex" }}>
+      {checked ? <CheckIcon fontSize="small" /> : null}
+    </Box>
+    {children}
+  </MenuItem>
+);
+
+interface DropdownMenuRadioContextValue {
+  value?: string;
+  onValueChange?: (value: string) => void;
+}
+
+const DropdownMenuRadioContext = React.createContext<DropdownMenuRadioContextValue>({});
+
+export const DropdownMenuRadioGroup = ({
+  children,
+  value,
+  onValueChange,
+}: {
+  children: React.ReactNode;
+  value?: string;
+  onValueChange?: (value: string) => void;
+}) => (
+  <DropdownMenuRadioContext.Provider value={{ value, onValueChange }}>
+    {children}
+  </DropdownMenuRadioContext.Provider>
+);
+
+export const DropdownMenuRadioItem = ({
+  children,
+  value,
+  disabled,
+}: {
+  children: React.ReactNode;
+  value: string;
+  disabled?: boolean;
+}) => {
+  const radio = React.useContext(DropdownMenuRadioContext);
+  const { onClose } = React.useContext(DropdownMenuContext);
+  const checked = radio.value === value;
+  return (
+    <MenuItem
+      role="menuitemradio"
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={() => {
+        radio.onValueChange?.(value);
+        onClose();
+      }}
+    >
+      <Box sx={{ width: 24, display: "inline-flex" }}>
+        {checked ? <CheckIcon fontSize="small" /> : null}
+      </Box>
+      {children}
+    </MenuItem>
+  );
+};
+
 export const DropdownMenuSub = ({ children }: { children: React.ReactNode }) => <>{children}</>;
 export const DropdownMenuSubTrigger = DropdownMenuItem;
 export const DropdownMenuSubContent = DropdownMenuContent;
-export const DropdownMenuCheckboxItem = DropdownMenuItem;
-export const DropdownMenuRadioItem = DropdownMenuItem;
-export const DropdownMenuRadioGroup = DropdownMenuGroup;
 
 export const DropdownMenuShortcut = ({ children }: { children: React.ReactNode }) => (
   <Box component="span" sx={{ ml: 'auto', opacity: 0.6, fontSize: '0.75rem' }}>{children}</Box>

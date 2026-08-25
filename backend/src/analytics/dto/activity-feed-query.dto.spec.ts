@@ -29,4 +29,28 @@ describe('ActivityFeedQueryDto', () => {
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'offset')).toBe(true);
   });
+
+  it('accepts a bounded search term and rejects an oversized one', async () => {
+    expect(
+      await validate(plainToInstance(ActivityFeedQueryDto, { search: 'fee' })),
+    ).toHaveLength(0);
+    const errors = await validate(
+      plainToInstance(ActivityFeedQueryDto, { search: 'x'.repeat(201) }),
+    );
+    expect(errors.some((error) => error.property === 'search')).toBe(true);
+  });
+
+  it('accepts canonical categories and rejects invented action names', async () => {
+    expect(
+      await validate(
+        plainToInstance(ActivityFeedQueryDto, { category: 'payments' }),
+      ),
+    ).toHaveLength(0);
+    const errors = await validate(
+      plainToInstance(ActivityFeedQueryDto, {
+        category: 'payment_received',
+      }),
+    );
+    expect(errors.some((error) => error.property === 'category')).toBe(true);
+  });
 });

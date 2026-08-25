@@ -26,25 +26,33 @@ export function BankTransferReviewCard({
   onCancel,
   isVerifying,
 }: BankTransferReviewCardProps) {
+  const amount = request.currency
+    ? formatCurrency(Number(request.amount), request.currency)
+    : `${request.amount} (currency unavailable)`;
+  const reference = request.reference_number ?? 'Reference unavailable';
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Review Transfer - {request.reference_number}</CardTitle>
+        <CardTitle>Review Transfer - {reference}</CardTitle>
         <CardDescription>Verify the bank transfer details and approve or reject</CardDescription>
       </CardHeader>
       <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 2 }}>
           <div>
-            <Box component="h4" sx={{ fontWeight: 600, mb: 1 }}>Customer Details</Box>
+            <Box component="h4" sx={{ fontWeight: 600, mb: 1 }}>Recorded Destination</Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
               <div>
-                <Box component="span" sx={{ color: 'text.secondary' }}>Bank:</Box> {request.user_bank_name}
+                <Box component="span" sx={{ color: 'text.secondary' }}>Bank:</Box>{' '}
+                {request.destination_account?.bank_name ?? 'Not recorded'}
               </div>
               <div>
-                <Box component="span" sx={{ color: 'text.secondary' }}>Account Name:</Box> {request.user_account_name}
+                <Box component="span" sx={{ color: 'text.secondary' }}>Account Name:</Box>{' '}
+                {request.destination_account?.account_name ?? 'Not recorded'}
               </div>
               <div>
-                <Box component="span" sx={{ color: 'text.secondary' }}>Account Number:</Box> {request.user_account_number}
+                <Box component="span" sx={{ color: 'text.secondary' }}>Account Number:</Box>{' '}
+                {request.destination_account?.account_number ?? 'Not recorded'}
               </div>
             </Box>
           </div>
@@ -52,11 +60,15 @@ export function BankTransferReviewCard({
             <Box component="h4" sx={{ fontWeight: 600, mb: 1 }}>Payment Details</Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, fontSize: '0.875rem' }}>
               <div>
-                <Box component="span" sx={{ color: 'text.secondary' }}>Amount:</Box> {formatCurrency(request.amount)}
+                <Box component="span" sx={{ color: 'text.secondary' }}>Amount:</Box> {amount}
               </div>
               <div>
                 <Box component="span" sx={{ color: 'text.secondary' }}>Reference:</Box>{' '}
-                <Box component="span" sx={{ fontFamily: 'monospace' }}>{request.reference_number}</Box>
+                <Box component="span" sx={{ fontFamily: 'monospace' }}>{reference}</Box>
+              </div>
+              <div>
+                <Box component="span" sx={{ color: 'text.secondary' }}>Invoice:</Box>{' '}
+                {request.invoice_number ?? 'Not recorded'}
               </div>
               <div>
                 <Box component="span" sx={{ color: 'text.secondary' }}>Created:</Box>{' '}
@@ -78,7 +90,8 @@ export function BankTransferReviewCard({
 
         <Alert>
           <AlertDescription>
-            Please verify that the payment has been received in the system bank account before approving.
+            Compare the payer-entered reference with the bank statement before approving.
+            The payer&apos;s source bank/account and payment proof were not collected.
           </AlertDescription>
         </Alert>
 
@@ -89,12 +102,15 @@ export function BankTransferReviewCard({
           <Button
             variant="destructive"
             onClick={() => onVerify(request.id, 'reject')}
-            disabled={isVerifying}
+            disabled={isVerifying || request.status !== 'pending'}
           >
             {isVerifying ? <CircularProgress size={16} sx={{ mr: 1 }} /> : <CancelIcon sx={{ height: 16, width: 16, mr: 1 }} />}
             Reject
           </Button>
-          <Button onClick={() => onVerify(request.id, 'verify')} disabled={isVerifying}>
+          <Button
+            onClick={() => onVerify(request.id, 'verify')}
+            disabled={isVerifying || request.status !== 'pending'}
+          >
             {isVerifying ? (
               <CircularProgress size={16} sx={{ mr: 1 }} />
             ) : (

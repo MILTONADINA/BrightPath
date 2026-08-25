@@ -27,8 +27,36 @@ describe('TeacherParentsService INV-TRUTH-004 complete reads', () => {
     prisma = {
       student_enrollments: { findMany: jest.fn() },
       student_guardians: { findMany: jest.fn() },
+      class_sections: {
+        findFirst: jest.fn().mockImplementation(({ where }: any) => ({
+          id: where.id,
+          class_id: null,
+          classes: { organization_id: 'school-a' },
+          programs: null,
+        })),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      classes: { findFirst: jest.fn().mockResolvedValue(null) },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
+      },
+      class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
+      timetable_entries: { findMany: jest.fn().mockResolvedValue([]) },
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+      staff: { findFirst: jest.fn().mockResolvedValue(null) },
     };
-    classesService = { getMyClasses: jest.fn() };
+    classesService = {
+      getMyClasses: jest.fn(),
+      getParentAudienceClassIds: jest
+        .fn()
+        .mockImplementation(async () =>
+          (await classesService.getMyClasses()).map(
+            ({ class_id }: { class_id: string }) => class_id,
+          ),
+        ),
+    };
     service = new TeacherParentsService(
       prisma as PrismaService,
       classesService as TeacherClassesService,
@@ -113,11 +141,16 @@ describe('TeacherParentsService INV-TRUTH-004 complete reads', () => {
     prisma.staff = {
       findFirst: jest.fn().mockResolvedValue({ id: 'staff-1' }),
     };
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: null },
+    ]);
+    prisma.class_subjects.findMany.mockResolvedValue([]);
     prisma.timetable_entries = {
       findMany: jest
         .fn()
         .mockImplementation((query: any) => cap(timetableRows, query)),
     };
+    prisma.class_sections.findMany.mockResolvedValue([]);
     prisma.student_enrollments.findMany.mockResolvedValue([
       { student_id: 'student-late' },
     ]);
@@ -134,6 +167,7 @@ describe('TeacherParentsService INV-TRUTH-004 complete reads', () => {
       'class-late',
       'teacher-1',
       tenantId,
+      ['teacher'],
     );
 
     expect(parents.map((parent) => parent.id)).toContain('guardian-late');

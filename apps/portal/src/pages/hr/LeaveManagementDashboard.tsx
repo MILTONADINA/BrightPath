@@ -93,7 +93,7 @@ export default function LeaveManagementDashboard() {
             <Table>
               <TableHeader><TableRow><TableHead>Staff</TableHead><TableHead>Type</TableHead><TableHead>Dates</TableHead><TableHead sx={{ textAlign: 'center' }}>Days</TableHead><TableHead>Reason</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead><TableHead sx={{ textAlign: 'center' }}>Actions</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedRequests.slice(0, 20).map((r) => (
+                {typedRequests.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell sx={{ fontWeight: 500 }}>{r.staff?.profiles?.full_name || r.staff_id}</TableCell>
                     <TableCell><Badge variant={typeColors[r.leave_type] || "outline"}>{r.leave_type}</Badge></TableCell>

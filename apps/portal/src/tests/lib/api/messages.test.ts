@@ -137,7 +137,7 @@ describe('api/messages', () => {
   // ---- sendMessage ----
 
   // R36-04: sendMessage posts to the real POST /communication/messages
-  // (CommCreateMessageDto: recipient_id/subject/body), mapping the
+  // (CommCreateMessageDto: recipients/subject/body), mapping the
   // composer's recipients[]+body payload. The old /messages handler required
   // conversationId/content/clientMessageId and 400'd on every parent send.
 
@@ -150,28 +150,23 @@ describe('api/messages', () => {
     });
     expect(mockPost).toHaveBeenCalledTimes(1);
     expect(mockPost).toHaveBeenCalledWith('/communication/messages', {
-      recipient_id: 'r1',
+      recipients: ['r1'],
       subject: 'Test',
       body: 'Hello there',
     });
     expect(result.id).toBe('new-msg');
   });
 
-  it('sendMessage sends one message per recipient and maps content to body', async () => {
+  it('sendMessage persists all recipients in one atomic request', async () => {
     mockPost.mockResolvedValue({ data: { id: 'x' } });
     await sendMessage({
       subject: 'Multi',
       content: 'Body via content',
       recipient_ids: ['a', 'b'],
     });
-    expect(mockPost).toHaveBeenCalledTimes(2);
-    expect(mockPost).toHaveBeenNthCalledWith(1, '/communication/messages', {
-      recipient_id: 'a',
-      subject: 'Multi',
-      body: 'Body via content',
-    });
-    expect(mockPost).toHaveBeenNthCalledWith(2, '/communication/messages', {
-      recipient_id: 'b',
+    expect(mockPost).toHaveBeenCalledTimes(1);
+    expect(mockPost).toHaveBeenCalledWith('/communication/messages', {
+      recipients: ['a', 'b'],
       subject: 'Multi',
       body: 'Body via content',
     });
@@ -181,7 +176,7 @@ describe('api/messages', () => {
     mockPost.mockResolvedValue({ data: { id: 'm10' } });
     await sendMessage({ recipient_id: 'r2', subject: 'Legacy', content: 'See file' });
     expect(mockPost).toHaveBeenCalledWith('/communication/messages', {
-      recipient_id: 'r2',
+      recipients: ['r2'],
       subject: 'Legacy',
       body: 'See file',
     });

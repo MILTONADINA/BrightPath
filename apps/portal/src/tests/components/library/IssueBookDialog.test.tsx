@@ -113,6 +113,8 @@ describe('IssueBookDialog', () => {
     useLibraryBooksMock.mockReset().mockReturnValue({
       data: [{ id: 'book-1', title: 'Things Fall Apart' }],
       isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
     });
     (toast.error as ReturnType<typeof vi.fn>).mockClear();
     tenantTodayMock.mockClear();
@@ -229,6 +231,22 @@ describe('IssueBookDialog', () => {
       available: true,
       search: '978-later-isbn',
     });
+  });
+
+  it('renders and retries an available-book failure without claiming an empty catalogue', () => {
+    const refetch = vi.fn();
+    useLibraryBooksMock.mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: true,
+      refetch,
+    });
+    wrap(<IssueBookDialog open={true} onOpenChange={vi.fn()} />);
+    expect(screen.getByText('Available books could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText('No available books match this search.')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByText('Issue Book').find((el) => el.tagName === 'BUTTON')).toBeDisabled();
   });
 
   it('blocks issuing when no student/book selected and does not call the mutation', () => {

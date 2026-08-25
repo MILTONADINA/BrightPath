@@ -56,7 +56,7 @@ describe('api/financial/refunds', () => {
     expect(mockGet).toHaveBeenCalledWith('/finance/refunds');
     expect(result[0]).toEqual({
       id: 'ref1',
-      amount: 150.5,
+      amount: '150.50',
       currency: 'KES',
       reason: 'Overpaid',
       status: 'pending',
@@ -185,7 +185,7 @@ describe('api/financial/refunds', () => {
     expect(rows).toHaveLength(101);
     expect(rows.at(-1)).toMatchObject({
       id: 'payment-tagged-101',
-      amount: 101,
+      amount: '101.00',
       description: 'PAGE TWO PAYMENT',
     });
     expect(mockGet).toHaveBeenNthCalledWith(1, '/finance/payments/export-page', {
@@ -220,7 +220,7 @@ describe('api/financial/refunds', () => {
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
       id: 'p1',
-      amount: 75,
+      amount: '75.00',
       payment_type: 'payment',
       transaction_id: 'RC-9',
       transaction_ref: 'TX-9',

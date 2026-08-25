@@ -11,6 +11,8 @@ import {
   TERMINAL_CREDIT_STATUSES,
 } from '../finance/invoice-status';
 import { deriveInvoiceBalance } from './invoice-balance.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationWhere } from '../finance/finance-organization-scope.helper';
 
 /**
  * R18-03: builds the Prisma `data` payload for a tenant-scoped invoice PATCH.
@@ -37,6 +39,7 @@ async function buildInvoiceUpdatePlan(
   tenantId: string,
   id: string,
   data: Record<string, unknown>,
+  scope?: ActorOrganizationScope,
 ): Promise<InvoiceUpdatePlan> {
   // Always read the invoice (status + total) — a written-off invoice must not be
   // mutated via the generic PATCH regardless of which fields are sent. A
@@ -44,7 +47,11 @@ async function buildInvoiceUpdatePlan(
   // invoice would resurrect it (reverse the write-off / fabricate revenue).
   // Terminal transitions go through the dedicated cancel/void/refund endpoints.
   const invoice = await prisma.invoices.findFirst({
-    where: { id, tenant_id: tenantId },
+    where: {
+      id,
+      tenant_id: tenantId,
+      ...invoiceOrganizationWhere(scope),
+    },
     select: { total_amount: true, status: true, amount_paid: true },
   });
   if (!invoice) {
@@ -116,8 +123,9 @@ export async function buildInvoiceUpdateData(
   tenantId: string,
   id: string,
   data: Record<string, unknown>,
+  scope?: ActorOrganizationScope,
 ): Promise<Record<string, unknown>> {
-  return (await buildInvoiceUpdatePlan(prisma, tenantId, id, data)).data;
+  return (await buildInvoiceUpdatePlan(prisma, tenantId, id, data, scope)).data;
 }
 
 /**
@@ -131,14 +139,16 @@ export async function updateInvoiceWithPaidCas(
   tenantId: string,
   id: string,
   data: Record<string, unknown>,
+  scope?: ActorOrganizationScope,
 ) {
-  const plan = await buildInvoiceUpdatePlan(prisma, tenantId, id, data);
+  const plan = await buildInvoiceUpdatePlan(prisma, tenantId, id, data, scope);
   const updated = await prisma.invoices.updateMany({
     where: {
       id,
       tenant_id: tenantId,
       status: { notIn: TERMINAL_CREDIT_STATUSES },
       amount_paid: plan.expectedAmountPaid as Prisma.Decimal | null,
+      ...invoiceOrganizationWhere(scope),
     },
     data: plan.data,
   });

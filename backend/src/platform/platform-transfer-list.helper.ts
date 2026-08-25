@@ -6,6 +6,7 @@ import {
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { TransferRequestStatusFilter } from './dto/transfer-requests-query.dto';
+import { PRINCIPAL_TRANSFER_REQUESTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 const relations = {
   tenants: { select: { name: true } },
@@ -17,9 +18,10 @@ const relations = {
   },
 } satisfies Prisma.principal_transfer_requestsInclude;
 
-type TransferRow = Prisma.principal_transfer_requestsGetPayload<{
-  include: typeof relations;
-}>;
+type TransferRow = Omit<
+  Prisma.principal_transfer_requestsGetPayload<{ include: typeof relations }>,
+  keyof typeof PRINCIPAL_TRANSFER_REQUESTS_UNAPPLIED_OMIT
+>;
 
 function statusWhere(
   status: TransferRequestStatusFilter,
@@ -72,6 +74,7 @@ export async function listPlatformTransferRequests(
   const [rows, total] = await Promise.all([
     prisma.principal_transfer_requests.findMany({
       where,
+      omit: PRINCIPAL_TRANSFER_REQUESTS_UNAPPLIED_OMIT,
       ...createdAtCursorArgs(cursor),
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       include: relations,

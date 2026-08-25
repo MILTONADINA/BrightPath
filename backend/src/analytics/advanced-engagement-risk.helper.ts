@@ -1,6 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AtRiskStudent, computeAtRiskStudents } from './engagement-risk.util';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { analyticsOrganizationWhere } from './analytics-access-scope.helper';
 
 /** One scanned student — exactly the columns the risk scorer needs. */
 interface ScannedStudent {
@@ -61,6 +63,7 @@ export async function scanAtRiskStudents(
   tenantId: string,
   limit: number = AT_RISK_RESULT_LIMIT,
   pageSize: number = AT_RISK_SCAN_PAGE_SIZE,
+  organizationScope?: ActorOrganizationScope,
 ): Promise<AtRiskStudentRow[]> {
   let cursor: string | null = null;
   let totalAtRisk = 0;
@@ -77,6 +80,9 @@ export async function scanAtRiskStudents(
       tenant_id: tenantId,
       deleted_at: null,
       current_status: 'active',
+      ...(organizationScope
+        ? analyticsOrganizationWhere(organizationScope)
+        : {}),
     };
     if (cursor) where.id = { gt: cursor };
 

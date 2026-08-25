@@ -20,7 +20,7 @@ import {
   type PlanInstance,
 } from "./usage-overage-calculation.helper";
 import { formatCurrency } from "@/lib/utils";
-import { toExactMoneyString } from "@/lib/exact-money";
+import { compareExactMoney, toExactMoneyString } from "@/lib/exact-money";
 import { SUBSCRIPTION_LEDGER_CURRENCY } from "@/lib/platform-billing";
 
 // ---------------------------------------------------------------------------
@@ -53,7 +53,7 @@ export function UsageOverageManager() {
 
   const hasTenant = Boolean(profile?.tenant_id);
   // Generated overage invoices settle in the canonical USD subscription ledger.
-  const formatOverageMoney = (amount: number) =>
+  const formatOverageMoney = (amount: unknown) =>
     formatCurrency(amount, SUBSCRIPTION_LEDGER_CURRENCY);
 
   const usageQuery = useQuery({
@@ -170,7 +170,7 @@ export function UsageOverageManager() {
     studentLimit, currentStudents, studentOverage, studentOverageCost,
     storageLimit, currentStorage, storageOverage, storageOverageCost, totalOverage,
   } = summary;
-  const hasOverage = totalOverage > 0;
+  const hasOverage = compareExactMoney(totalOverage, "0.00") === 1;
 
   return (
     <OverageCard>

@@ -1,24 +1,23 @@
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency } from '@/lib/utils';
 
-export const LEGACY_FEE_CURRENCY = "KES";
+export const LEGACY_FEE_CURRENCY = 'KES';
 
 export type FeeCurrencyResolution =
-  | { kind: "single"; currency: string }
-  | { kind: "empty" | "mixed" | "unavailable" };
+  { kind: 'single'; currency: string } | { kind: 'empty' | 'mixed' | 'unavailable' };
 
 export function feeCurrencyUnitLabel(resolution?: FeeCurrencyResolution): string {
-  return resolution?.kind === "single" ? resolution.currency : "currency unavailable";
+  return resolution?.kind === 'single' ? resolution.currency : 'currency unavailable';
 }
 
 /** Resolve a server-named aggregate currency without applying a legacy default. */
 export function resolveNamedFeeCurrency(value: unknown): FeeCurrencyResolution {
   const currency = normalizeCurrencyCode(value);
-  return currency ? { kind: "single", currency } : { kind: "unavailable" };
+  return currency ? { kind: 'single', currency } : { kind: 'unavailable' };
 }
 
 /** Validate a currency code without inventing a denomination. */
 export function normalizeCurrencyCode(value: unknown): string | null {
-  if (typeof value !== "string") return null;
+  if (typeof value !== 'string') return null;
   const normalized = value.trim().toUpperCase();
   return /^[A-Z]{3}$/.test(normalized) ? normalized : null;
 }
@@ -33,35 +32,42 @@ export function resolveStoredFeeCurrency(value: unknown): string | null {
 
 const FEE_MINOR_SCALE = 100n;
 
-export function parseStoredFeeMinorUnits(
-  value: number | string | null | undefined,
-): bigint | null {
-  if (value == null || (typeof value === "string" && value.trim() === "")) return null;
-  if (typeof value !== "number" && typeof value !== "string") return null;
+export function parseStoredFeeMinorUnits(value: unknown): bigint | null {
+  if (value == null || (typeof value === 'string' && value.trim() === '')) return null;
+  if (typeof value !== 'number' && typeof value !== 'string') return null;
   const text = String(value).trim();
   const match = /^(-?)(?:(\d+)(?:\.(\d*))?|\.(\d+))$/.exec(text);
   if (!match) return null;
-  const fraction = match[3] ?? match[4] ?? "";
+  const fraction = match[3] ?? match[4] ?? '';
   if (fraction.length > 2) return null;
-  const whole = BigInt(match[2] ?? "0");
-  const minor = BigInt(fraction.padEnd(2, "0") || "0");
+  const whole = BigInt(match[2] ?? '0');
+  const minor = BigInt(fraction.padEnd(2, '0') || '0');
   const signed = whole * FEE_MINOR_SCALE + minor;
-  return match[1] === "-" ? -signed : signed;
+  return match[1] === '-' ? -signed : signed;
 }
 
-export function parseStoredFeeNumber(value: number | string | null | undefined): number | null {
+/** Serialize exact minor units as a canonical two-decimal wire/display value. */
+export function formatFeeMinorUnits(minorUnits: bigint): string {
+  const negative = minorUnits < 0n;
+  const absolute = negative ? -minorUnits : minorUnits;
+  const whole = absolute / FEE_MINOR_SCALE;
+  const fraction = String(absolute % FEE_MINOR_SCALE).padStart(2, '0');
+  return `${negative ? '-' : ''}${whole}.${fraction}`;
+}
+
+export function parseStoredFeeNumber(value: unknown): number | null {
   const minor = parseStoredFeeMinorUnits(value);
   return minor === null ? null : Number(minor) / Number(FEE_MINOR_SCALE);
 }
 
 export function formatStoredFeeMoney(
-  value: number | string | null | undefined,
-  currency: unknown,
+  value: unknown,
+  currency: unknown
 ): string {
   const numericAmount = parseStoredFeeNumber(value);
   const resolvedCurrency = resolveStoredFeeCurrency(currency);
-  if (numericAmount === null) return "Amount unavailable";
-  if (!resolvedCurrency) return "Currency unavailable";
+  if (numericAmount === null) return 'Amount unavailable';
+  if (!resolvedCurrency) return 'Currency unavailable';
   return formatCurrency(numericAmount, resolvedCurrency);
 }
 
@@ -82,40 +88,40 @@ export function formatStoredFeeMoney(
  */
 export function deriveStoredFeeBalance(
   totalValue: number | string | null | undefined,
-  paidValue: number | string | null | undefined,
-): number | null {
+  paidValue: number | string | null | undefined
+): string | null {
   const total = parseStoredFeeMinorUnits(totalValue);
   const paid = paidValue === null ? 0n : parseStoredFeeMinorUnits(paidValue);
   if (total === null || paid === null) return null;
-  return Number(total - paid) / Number(FEE_MINOR_SCALE);
+  return formatFeeMinorUnits(total - paid);
 }
 
 export function formatStoredFeeBalance(
   totalValue: number | string | null | undefined,
   paidValue: number | string | null | undefined,
-  currency: unknown,
+  currency: unknown
 ): string {
   const balance = deriveStoredFeeBalance(totalValue, paidValue);
-  if (balance === null) return "Amount unavailable";
+  if (balance === null) return 'Amount unavailable';
   return formatStoredFeeMoney(balance, currency);
 }
 
 export function resolveFeeAggregateCurrency(
   rows: Array<{ currency?: unknown }>,
-  complete = true,
+  complete = true
 ): FeeCurrencyResolution {
-  if (!complete) return { kind: "unavailable" };
-  if (rows.length === 0) return { kind: "empty" };
+  if (!complete) return { kind: 'unavailable' };
+  if (rows.length === 0) return { kind: 'empty' };
 
   const currencies = new Set<string>();
   for (const row of rows) {
     const currency = resolveStoredFeeCurrency(row.currency);
-    if (!currency) return { kind: "unavailable" };
+    if (!currency) return { kind: 'unavailable' };
     currencies.add(currency);
   }
 
-  if (currencies.size > 1) return { kind: "mixed" };
-  return { kind: "single", currency: [...currencies][0] };
+  if (currencies.size > 1) return { kind: 'mixed' };
+  return { kind: 'single', currency: [...currencies][0] };
 }
 
 export function feeLedgerMatchesSummary(
@@ -128,40 +134,51 @@ export function feeLedgerMatchesSummary(
     totalInvoiced: unknown;
     totalPaid: unknown;
     totalOutstanding: unknown;
-  },
+  }
 ): boolean {
   let invoicedCents = 0n;
   let paidCents = 0n;
   for (const row of rows) {
     const total = parseStoredFeeMinorUnits(row.total_amount as number | string | null | undefined);
     const paidValue = row.amount_paid !== undefined ? row.amount_paid : row.paid_amount;
-    const paid = paidValue === null
-      ? 0n
-      : parseStoredFeeMinorUnits(paidValue as number | string | null | undefined);
+    const paid =
+      paidValue === null
+        ? 0n
+        : parseStoredFeeMinorUnits(paidValue as number | string | null | undefined);
     if (total === null || paid === null) return false;
     invoicedCents += total;
     paidCents += paid;
   }
 
-  const summaryInvoiced = parseStoredFeeMinorUnits(summary.totalInvoiced as number | string | null | undefined);
-  const summaryPaid = parseStoredFeeMinorUnits(summary.totalPaid as number | string | null | undefined);
-  const summaryOutstanding = parseStoredFeeMinorUnits(summary.totalOutstanding as number | string | null | undefined);
-  return summaryInvoiced !== null && summaryPaid !== null && summaryOutstanding !== null &&
+  const summaryInvoiced = parseStoredFeeMinorUnits(
+    summary.totalInvoiced as number | string | null | undefined
+  );
+  const summaryPaid = parseStoredFeeMinorUnits(
+    summary.totalPaid as number | string | null | undefined
+  );
+  const summaryOutstanding = parseStoredFeeMinorUnits(
+    summary.totalOutstanding as number | string | null | undefined
+  );
+  return (
+    summaryInvoiced !== null &&
+    summaryPaid !== null &&
+    summaryOutstanding !== null &&
     invoicedCents === summaryInvoiced &&
     paidCents === summaryPaid &&
-    invoicedCents - paidCents === summaryOutstanding;
+    invoicedCents - paidCents === summaryOutstanding
+  );
 }
 
 export function formatFeeAggregate(
-  value: number | string | null | undefined,
-  resolution: FeeCurrencyResolution,
+  value: unknown,
+  resolution: FeeCurrencyResolution
 ): string {
   const numericAmount = parseStoredFeeNumber(value);
-  if (numericAmount === null) return "Amount unavailable";
-  if (resolution.kind === "single") {
+  if (numericAmount === null) return 'Amount unavailable';
+  if (resolution.kind === 'single') {
     return formatCurrency(numericAmount, resolution.currency);
   }
-  if (resolution.kind === "mixed") return "Mixed currencies";
-  if (resolution.kind === "empty" && numericAmount === 0) return "0";
-  return "Currency unavailable";
+  if (resolution.kind === 'mixed') return 'Mixed currencies';
+  if (resolution.kind === 'empty' && numericAmount === 0) return '0';
+  return 'Currency unavailable';
 }

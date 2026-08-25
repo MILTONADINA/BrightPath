@@ -48,13 +48,23 @@ beforeEach(() => {
 
 describe('PaymentMethodsCard', () => {
   it('renders the card title and all four methods', async () => {
-    const { getByText } = wrap(<PaymentMethodsCard />);
+    const { getByText, findByText } = wrap(<PaymentMethodsCard />);
     expect(getByText('Payment Methods')).toBeTruthy();
-    expect(getByText('M-Pesa')).toBeTruthy();
+    expect(await findByText('M-Pesa')).toBeTruthy();
     expect(getByText('Bank Transfer')).toBeTruthy();
     expect(getByText('Credit/Debit Card')).toBeTruthy();
     expect(getByText('Cash')).toBeTruthy();
     await waitFor(() => expect(fetchPaymentGateway).toHaveBeenCalledWith('mpesa'));
+  });
+
+  it('shows an explicit retry state instead of fabricated gateway statuses on read failure', async () => {
+    fetchPaymentGateway.mockRejectedValueOnce(new Error('offline'));
+    const { findByText, queryByText } = wrap(<PaymentMethodsCard />);
+
+    expect(await findByText(/No provider is being reported as inactive or unconfigured/)).toBeTruthy();
+    expect(queryByText('M-Pesa Integration')).toBeNull();
+    expect(queryByText('Inactive')).toBeNull();
+    expect(queryByText('Retry')).toBeTruthy();
   });
 
   it('rehydrates enablement state from the backend (card maps to stripe)', async () => {

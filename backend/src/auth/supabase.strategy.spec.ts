@@ -6,9 +6,12 @@ describe('SupabaseStrategy', () => {
   let strategy: SupabaseStrategy;
 
   const mockPrisma = {
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
     profiles: {
       findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
-      update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     // The strategy now refuses a decommissioned tenant (tenant-active.guard.ts);
     // an active tenant is the default so existing cases are unaffected.
@@ -41,11 +44,16 @@ describe('SupabaseStrategy', () => {
 
     strategy = module.get<SupabaseStrategy>(SupabaseStrategy);
     jest.clearAllMocks();
+    mockPrisma.$transaction.mockImplementation((cb: (tx: unknown) => unknown) =>
+      cb(mockPrisma),
+    );
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    mockPrisma.profiles.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.tenant_security_settings.findUnique.mockResolvedValue(null);
     mockPrisma.user_sessions.findMany.mockResolvedValue([]);
     mockPrisma.user_sessions.updateMany.mockResolvedValue({ count: 0 });
     mockPrisma.user_sessions.findFirst.mockResolvedValue(null);
+    mockPrisma.$queryRaw.mockResolvedValue([]);
   });
 
   it('should be defined', () => {
@@ -84,6 +92,60 @@ describe('SupabaseStrategy', () => {
     expect(result.tenant_id).toBe('tenant-1');
   });
 
+  it('executes ordinary requests as the active impersonation target', async () => {
+    const sessionId = '123e4567-e89b-42d3-a456-426614174000';
+    mockPrisma.$queryRaw.mockResolvedValue([
+      {
+        target_user_id: 'target-123',
+        tenant_id: 'target-tenant',
+        email: 'target@example.test',
+        status: 'active',
+      },
+    ]);
+
+    const result = await strategy.validate(
+      {
+        headers: { 'x-impersonation-token': `impersonation_${sessionId}` },
+        method: 'GET',
+        originalUrl: '/api/v1/students',
+      } as any,
+      {
+        sub: 'support-actor',
+        email: 'support@example.test',
+        role: 'authenticated',
+      },
+    );
+
+    expect(result).toMatchObject({
+      sub: 'target-123',
+      userId: 'target-123',
+      email: 'target@example.test',
+      tenant_id: 'target-tenant',
+      actorSub: 'support-actor',
+      impersonationSessionId: sessionId,
+    });
+  });
+
+  it('keeps impersonation lifecycle routes on the original actor', async () => {
+    const result = await strategy.validate(
+      {
+        headers: {
+          'x-impersonation-token':
+            'impersonation_123e4567-e89b-42d3-a456-426614174000',
+        },
+        originalUrl: '/api/v1/auth/impersonation/logs',
+      } as any,
+      {
+        sub: 'support-actor',
+        email: 'support@example.test',
+        role: 'authenticated',
+      },
+    );
+
+    expect(result.sub).toBe('support-actor');
+    expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
   it('centrally registers a direct-Supabase client session on first API use', async () => {
     await strategy.validate({
       sub: 'user-123',
@@ -94,24 +156,16 @@ describe('SupabaseStrategy', () => {
       exp: 1_786_352_401,
     });
 
-    // Registration UPSERTs on the (user, session_token) natural key so two
-    // concurrent first requests collapse to one row instead of racing, and the
-    // update path never reactivates a revocation tombstone.
-    expect(mockPrisma.user_sessions.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          user_id_session_token: {
-            user_id: 'user-123',
-            session_token: 'flutter-session',
-          },
-        },
-        create: expect.objectContaining({
-          user_id: 'user-123',
-          tenant_id: 'tenant-1',
-          session_token: 'flutter-session',
-        }),
+    // Applied-schema write: a DB advisory lock serializes update-then-create;
+    // no pending compound-unique selector is named.
+    expect(mockPrisma.user_sessions.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        user_id: 'user-123',
+        tenant_id: 'tenant-1',
+        session_token: 'flutter-session',
       }),
-    );
+    });
+    expect(mockPrisma.user_sessions.upsert).not.toHaveBeenCalled();
   });
 
   it('rejects an explicitly revoked Supabase device session', async () => {
@@ -243,8 +297,6 @@ describe('SupabaseStrategy', () => {
       status: 'locked',
       updated_at: thirtyOneMinutesAgo,
     });
-    mockPrisma.profiles.update.mockResolvedValue({});
-
     const result = await strategy.validate({
       sub: 'user-123',
       email: 'test@example.com',
@@ -252,9 +304,15 @@ describe('SupabaseStrategy', () => {
     });
 
     expect(result.userId).toBe('user-123');
-    expect(mockPrisma.profiles.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { status: 'active' } }),
-    );
+    expect(mockPrisma.profiles.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'user-123',
+        tenant_id: 'tenant-1',
+        status: 'locked',
+        updated_at: thirtyOneMinutesAgo,
+      },
+      data: { status: 'active' },
+    });
   });
 
   it('keeps a 60-minute tenant lock active at minute 31', async () => {
@@ -275,7 +333,7 @@ describe('SupabaseStrategy', () => {
         role: 'authenticated',
       }),
     ).rejects.toThrow('Account is locked');
-    expect(mockPrisma.profiles.update).not.toHaveBeenCalled();
+    expect(mockPrisma.profiles.updateMany).not.toHaveBeenCalled();
   });
 
   it('auto-unlocks a 60-minute tenant lock after minute 60', async () => {
@@ -288,8 +346,6 @@ describe('SupabaseStrategy', () => {
       max_login_attempts: 5,
       lockout_duration_minutes: 60,
     });
-    mockPrisma.profiles.update.mockResolvedValue({});
-
     await expect(
       strategy.validate({
         sub: 'user-123',
@@ -297,14 +353,32 @@ describe('SupabaseStrategy', () => {
         role: 'authenticated',
       }),
     ).resolves.toMatchObject({ userId: 'user-123' });
-    expect(mockPrisma.profiles.update).toHaveBeenCalledWith({
-      where: { id: 'user-123' },
+    expect(mockPrisma.profiles.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'user-123',
+        tenant_id: 'tenant-1',
+        status: 'locked',
+        updated_at: expect.any(Date),
+      },
       data: { status: 'active' },
-      // INV-CONTRACT-008: the projection is REQUIRED — profiles.school_id is
-      // dropped in the applied schema, so an unprojected update names it in
-      // RETURNING, gets 42703, and the account can never auto-unlock.
-      select: { id: true },
     });
+  });
+
+  it('preserves a concurrent fresh lock when the stale CAS loses', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({
+      tenant_id: 'tenant-1',
+      status: 'locked',
+      updated_at: new Date(Date.now() - 61 * 60 * 1000),
+    });
+    mockPrisma.profiles.updateMany.mockResolvedValue({ count: 0 });
+
+    await expect(
+      strategy.validate({
+        sub: 'user-123',
+        email: 'test@example.com',
+        role: 'authenticated',
+      }),
+    ).rejects.toThrow('Account lock changed');
   });
 
   it('should return null tenant_id when profile does not exist', async () => {

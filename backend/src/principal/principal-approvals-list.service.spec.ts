@@ -33,9 +33,10 @@ describe('PrincipalApprovalsListService', () => {
       organization_id: 'school-a-tag',
       school_id: 'legacy-school-a-tag',
     });
-    mockPrisma.user_roles.findFirst
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({ organization_id: 'school-a-tag' });
+    mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { organization_id: 'school-a-tag' },
+    ]);
   };
   const noTenant = () => mockPrisma.profiles.findUnique.mockResolvedValue(null);
 
@@ -66,7 +67,7 @@ describe('PrincipalApprovalsListService', () => {
       const arg = mockPrisma.assessments.findMany.mock.calls[0][0];
       expect(arg.where).toEqual({
         tenant_id: 't-1',
-        classes: { is: { organization_id: 'school-a-tag' } },
+        classes: { is: { organization_id: { in: ['school-a-tag'] } } },
         is_published: false,
         status: { in: ['pending', 'submitted'] },
       });
@@ -130,7 +131,7 @@ describe('PrincipalApprovalsListService', () => {
       ).toEqual({
         tenant_id: 't-1',
         status: 'pending',
-        staff: { is: { organization_id: 'school-a-tag' } },
+        staff: { is: { organization_id: { in: ['school-a-tag'] } } },
       });
     });
 
@@ -166,7 +167,9 @@ describe('PrincipalApprovalsListService', () => {
         expect.objectContaining({
           where: expect.objectContaining({
             tenant_id: 't-1',
-            classes: { is: { organization_id: 'school-a-tag' } },
+            classes: {
+              is: { organization_id: { in: ['school-a-tag'] } },
+            },
           }),
         }),
       );
@@ -178,6 +181,7 @@ describe('PrincipalApprovalsListService', () => {
         .mockReset()
         .mockResolvedValueOnce({ id: 'tenant-grant-tag' })
         .mockResolvedValueOnce(null);
+      mockPrisma.user_roles.findMany.mockReset().mockResolvedValue([]);
       mockPrisma.assessments.findMany.mockResolvedValue([
         { id: 'network-assessment-tag', name: 'Network tagged', terms: null },
       ]);
@@ -194,14 +198,28 @@ describe('PrincipalApprovalsListService', () => {
   });
 
   describe('recentCommunications', () => {
-    it('returns [] when the caller has no tenant', async () => {
+    it('fails closed when the caller has no tenant', async () => {
       noTenant();
-      expect(await service.recentCommunications('u-1')).toEqual([]);
+      await expect(service.recentCommunications('u-1')).rejects.toThrow(
+        'Principal approval scope is unavailable',
+      );
+      expect(mockPrisma.communications.findMany).not.toHaveBeenCalled();
+    });
+
+    it('omits tenant-only communications for a school-scoped caller', async () => {
+      withTenant();
+
+      await expect(service.recentCommunications('u-1')).resolves.toEqual([]);
       expect(mockPrisma.communications.findMany).not.toHaveBeenCalled();
     });
 
     it('derives channel from type and returns metadata null', async () => {
       withTenant();
+      mockPrisma.user_roles.findFirst
+        .mockReset()
+        .mockResolvedValueOnce({ id: 'tenant-grant-tag' })
+        .mockResolvedValueOnce(null);
+      mockPrisma.user_roles.findMany.mockReset().mockResolvedValue([]);
       const created = new Date('2026-02-02T10:00:00Z');
       mockPrisma.communications.findMany.mockResolvedValue([
         {

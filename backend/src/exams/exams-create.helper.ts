@@ -1,7 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { resolveTenantOrganizationId } from '../common/organization-tenant-guard';
+import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import {
   assertSessionRefsInTenant,
   assertTimetableEntryRefsInTenant,
@@ -10,6 +10,7 @@ import {
   CreateExamSessionDto,
   CreateExamTimetableEntryDto,
 } from './dto/exams.dto';
+import { EXAM_SESSION_WRITE_ROLES } from './exam-session-policy.roles';
 
 /**
  * Build + persist an exam session from the validated CreateExamSessionDto.
@@ -39,7 +40,12 @@ export async function createExamSessionForTenant(
   if (new Date(dto.end_date) < new Date(dto.start_date)) {
     throw new BadRequestException('end_date must not be before start_date');
   }
-  const organizationId = await resolveTenantOrganizationId(prisma, tenantId);
+  const organizationId = await resolveActorCapabilityOrganizationId(
+    prisma,
+    tenantId,
+    userId,
+    EXAM_SESSION_WRITE_ROLES,
+  );
   const data: Prisma.exam_sessionsUncheckedCreateInput = {
     tenant_id: tenantId,
     organization_id: organizationId,

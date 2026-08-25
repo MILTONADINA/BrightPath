@@ -11,9 +11,9 @@ import {
 import { IsExactMoney } from '../../common/exact-money.decorator';
 
 /**
- * Whitelisted payment statuses — MUST match the DB CHECK chk_payments_status
- * (migration 20260216000001) exactly, or an accepted-but-unpersistable value
- * raises Postgres 23514 (surfaced as an unhandled 500). R70: the prior set
+ * Whitelisted correction statuses — every value MUST be a subset of DB CHECK
+ * chk_payments_status, or an accepted-but-unpersistable value raises Postgres
+ * 23514. R70: the prior set
  * advertised 'paid'/'rejected'/'flagged', none of which the CHECK permits — a
  * finance user sending those documented values got an opaque 500. 'completed'
  * is the payment money-received state (isMoneyReceived / contributesToInvoice);
@@ -24,12 +24,14 @@ export const PAYMENT_UPDATE_STATUSES = [
   'completed',
   'failed',
   'cancelled',
-  'refunded',
   'verified',
 ] as const;
 
 /**
  * Partial update of a payment (status corrections, reference back-fill, etc).
+ * `refunded` is intentionally absent: that financial event may be authored
+ * only by the dedicated refund workflow, which preserves approval/evidence and
+ * provider state before reversing invoice credit.
  * tenant_id is never accepted from the body — it is derived from the JWT.
  */
 export class UpdatePaymentDto {

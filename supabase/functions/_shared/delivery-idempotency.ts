@@ -94,13 +94,15 @@ export async function reserveDeliveryReplay(
   nowMs = Date.now(),
 ): Promise<DeliveryReplayOutcome> {
   const storedPath = replayPath(path, identity);
-  const { error: insertError } = await db.from("idempotency_keys").insert({
+  const expiresAt = new Date(nowMs + REPLAY_TTL_MS).toISOString();
+  const row = {
     key: identity.key,
     method: "POST",
     path: storedPath,
     ...(tenantId ? { tenant_id: tenantId } : {}),
-    expires_at: new Date(nowMs + REPLAY_TTL_MS).toISOString(),
-  });
+    expires_at: expiresAt,
+  };
+  const { error: insertError } = await db.from("idempotency_keys").insert(row);
   if (!insertError) return { status: "reserved" };
   if (insertError.code !== UNIQUE_VIOLATION) {
     throw new DeliveryIdempotencyError(
@@ -109,17 +111,55 @@ export async function reserveDeliveryReplay(
     );
   }
 
-  const { data: stored, error: lookupError } = await db
-    .from("idempotency_keys")
-    .select("path, response, status_code")
-    .eq("key", identity.key)
-    .maybeSingle();
-  if (lookupError) {
-    throw new DeliveryIdempotencyError(
-      lookupError.message ?? "Delivery replay lookup failed",
-      503,
-    );
+  const readStored = async () => {
+    const result = await db
+      .from("idempotency_keys")
+      .select("path, response, status_code, expires_at")
+      .eq("key", identity.key)
+      .maybeSingle();
+    if (result.error) {
+      throw new DeliveryIdempotencyError(
+        result.error.message ?? "Delivery replay lookup failed",
+        503,
+      );
+    }
+    return result.data;
+  };
+  let stored = await readStored();
+
+  // A completed replay is reusable after its TTL even if the asynchronous
+  // reaper has not reached it yet. Take over atomically; an unresolved row is
+  // deliberately never expired because time cannot prove whether its provider
+  // effect happened (INV-CONC-002).
+  const expiryMs = typeof stored?.expires_at === "string"
+    ? Date.parse(stored.expires_at)
+    : Number.NaN;
+  if (
+    typeof stored?.status_code === "number" &&
+    Number.isFinite(expiryMs) && expiryMs < nowMs
+  ) {
+    const { data: reclaimed, error: reclaimError } = await db
+      .from("idempotency_keys")
+      .update({
+        path: storedPath,
+        response: null,
+        status_code: null,
+        expires_at: expiresAt,
+      })
+      .eq("key", identity.key)
+      .eq("expires_at", stored.expires_at)
+      .eq("status_code", stored.status_code)
+      .select("key");
+    if (reclaimError) {
+      throw new DeliveryIdempotencyError(
+        reclaimError.message ?? "Delivery replay reclaim failed",
+        503,
+      );
+    }
+    if (reclaimed?.length === 1) return { status: "reserved" };
+    stored = await readStored();
   }
+
   if (!stored || stored.path !== storedPath) {
     return { status: "conflict" };
   }
@@ -140,9 +180,44 @@ export async function completeDeliveryReplay(
   statusCode: number,
   response: unknown,
 ): Promise<void> {
+  return completeDeliveryReplayWithValues(
+    db,
+    identity,
+    path,
+    { response, status_code: statusCode },
+  );
+}
+
+/**
+ * Record a proved pre-effect transient rejection with a short retry lease.
+ * Until the lease expires, callers receive the cached retryable response; its
+ * first post-backoff retry atomically reclaims the exact same semantic key.
+ */
+export async function completeRetryableDeliveryReplay(
+  db: ReplayDb,
+  identity: DeliveryReplayIdentity,
+  path: string,
+  statusCode: number,
+  response: unknown,
+  retryAfterMs: number,
+  nowMs = Date.now(),
+): Promise<void> {
+  return completeDeliveryReplayWithValues(db, identity, path, {
+    response,
+    status_code: statusCode,
+    expires_at: new Date(nowMs + retryAfterMs).toISOString(),
+  });
+}
+
+async function completeDeliveryReplayWithValues(
+  db: ReplayDb,
+  identity: DeliveryReplayIdentity,
+  path: string,
+  values: Record<string, unknown>,
+): Promise<void> {
   const { data: rows, error } = await db
     .from("idempotency_keys")
-    .update({ response, status_code: statusCode })
+    .update(values)
     .eq("key", identity.key)
     .eq("path", replayPath(path, identity))
     .is("response", null)

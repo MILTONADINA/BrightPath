@@ -56,33 +56,30 @@ export function GradeWorkflowActions({
   const [rejectionDialogOpen, setRejectionDialogOpen] = useState(false);
   const [comments, setComments] = useState("");
   const [nextAction, setNextAction] = useState<{
-    status: GradeStatus;
     label: string;
+    operation: "submit" | "hod_verify" | "exam_release" | "release";
   } | null>(null);
 
   const statusMutation = useMutation({
     mutationFn: async ({
-      newStatus,
       comments,
+      operation,
     }: {
-      newStatus: GradeStatus;
       comments: string;
+      operation: "submit" | "hod_verify" | "exam_release" | "release";
     }) => {
       // R80: each transition has a dedicated, DTO-correct backend endpoint. The
       // generic PATCH /status only accepts { status } (@IsIn draft|published|
       // verified|released); the old payload (grade_status + timestamp/comment
       // fields) was rejected wholesale by forbidNonWhitelisted (every action 400'd).
-      if (newStatus === "submitted") {
-        await updateAssessmentWorkflow(assessmentId, { status: "published" });
-      } else if (newStatus === "hod_verified") {
+      if (operation === "submit") {
+        await updateAssessmentWorkflow(assessmentId, { status: "submitted" });
+      } else if (operation === "hod_verify") {
         await verifyAssessmentAsHOD(assessmentId, true, comments);
-      } else if (newStatus === "exam_verified") {
+      } else if (operation === "exam_release") {
         await verifyAssessmentAsExamOfficer(assessmentId, true, comments);
-      } else if (newStatus === "released") {
+      } else if (operation === "release") {
         await releaseGrades(assessmentId);
-      } else {
-        // Defensive: 'draft' (reject) normally flows via GradeRejectionDialog.
-        await updateAssessmentWorkflow(assessmentId, { status: "draft" });
       }
     },
     onSuccess: () => {
@@ -105,16 +102,19 @@ export function GradeWorkflowActions({
     },
   });
 
-  const openDialog = (status: GradeStatus, label: string) => {
-    setNextAction({ status, label });
+  const openDialog = (
+    label: string,
+    operation: "submit" | "hod_verify" | "exam_release" | "release",
+  ) => {
+    setNextAction({ label, operation });
     setDialogOpen(true);
   };
 
   const handleConfirm = () => {
     if (!nextAction) return;
     statusMutation.mutate({
-      newStatus: nextAction.status,
       comments,
+      operation: nextAction.operation,
     });
   };
 
@@ -143,7 +143,7 @@ export function GradeWorkflowActions({
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           {availableActions.map((action) => {
             const ActionIconComponent = action.icon;
-            const isReject = action.label === "Reject";
+            const isReject = action.operation === "reject";
             return (
               <Button
                 key={action.status}
@@ -151,7 +151,7 @@ export function GradeWorkflowActions({
                   if (isReject) {
                     setRejectionDialogOpen(true);
                   } else {
-                    openDialog(action.status, action.label);
+                    openDialog(action.label, action.operation);
                   }
                 }}
                 disabled={!action.canPerform || statusMutation.isPending}
@@ -171,10 +171,10 @@ export function GradeWorkflowActions({
           <ErrorIcon sx={{ height: 16, width: 16, color: 'text.secondary', mt: 0.25 }} />
           <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
             <Box component="p" sx={{ fontWeight: 500 }}>Permissions Required</Box>
-            <p>
+            <Box component="p">
               You don't have the required role to perform the next action in
               the workflow.
-            </p>
+            </Box>
           </Box>
         </Box>
       )}

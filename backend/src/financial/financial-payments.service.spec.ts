@@ -72,7 +72,10 @@ describe('FinancialPaymentsService', () => {
     // Default: a DTO student_id resolves to a same-tenant student (the invoice-
     // less recordPayment path validates via assertStudentInTenant). Individual
     // tests override this to null to exercise the cross-tenant 404 branch.
-    mockPrismaService.students.findFirst.mockResolvedValue({ id: 'stu-1' });
+    mockPrismaService.students.findFirst.mockResolvedValue({
+      id: 'stu-1',
+      organization_id: 'school-1',
+    });
   });
 
   afterEach(() => {
@@ -127,7 +130,7 @@ describe('FinancialPaymentsService', () => {
 
       const result = await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
-        amount: 10000,
+        amount: '10000.00',
         payment_method: 'cash',
         payment_date: '2026-04-01',
       });
@@ -136,7 +139,7 @@ describe('FinancialPaymentsService', () => {
       expect(mockTx.payments.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           tenant_id: 't1',
-          amount: 10000,
+          amount: new Prisma.Decimal('10000.00'),
           payment_method: 'cash',
           status: 'completed',
           processed_by: 'user-1',
@@ -169,7 +172,7 @@ describe('FinancialPaymentsService', () => {
 
       await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
-        amount: 50000,
+        amount: '50000.00',
         payment_method: 'mpesa',
         payment_date: '2026-04-01',
         invoice_id: 'inv-1',
@@ -182,9 +185,9 @@ describe('FinancialPaymentsService', () => {
           id: 'inv-1',
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
-          amount_paid: { lte: 0 },
+          amount_paid: { lte: new Prisma.Decimal('0.00') },
         },
-        data: { amount_paid: { increment: 50000 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('50000.00') } },
       });
       // The status is recomputed from the fresh post-increment read.
       expect(mockTx.invoices.updateMany).toHaveBeenNthCalledWith(2, {
@@ -393,7 +396,7 @@ describe('FinancialPaymentsService', () => {
 
       await service.recordPayment('t1', 'user-1', {
         student_id: 'stu-1',
-        amount: 100,
+        amount: '100.00',
         payment_method: 'cash',
         payment_date: '2026-04-01',
         invoice_id: 'inv-1',
@@ -406,9 +409,9 @@ describe('FinancialPaymentsService', () => {
           id: 'inv-1',
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
-          amount_paid: { lte: 0 },
+          amount_paid: { lte: new Prisma.Decimal('0.00') },
         },
-        data: { amount_paid: { increment: 100 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('100.00') } },
       });
     });
 
@@ -676,6 +679,8 @@ describe('FinancialPaymentsService', () => {
           student_id: true,
           status: true,
           currency: true,
+          organization_id: true,
+          students: { select: { organization_id: true } },
         },
       });
     });
@@ -750,7 +755,7 @@ describe('FinancialPaymentsService', () => {
       ).rejects.toThrow(/not found/);
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
         where: { id: 'foreign-student', tenant_id: 't1', deleted_at: null },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
       expect(mockTx.payments.create).not.toHaveBeenCalled();
     });
@@ -879,7 +884,7 @@ describe('FinancialPaymentsService', () => {
                   return { count: 0 };
                 }
                 if (data.amount_paid?.increment !== undefined) {
-                  shared.amountPaid += data.amount_paid.increment;
+                  shared.amountPaid += Number(data.amount_paid.increment);
                 }
                 return { count: 1 };
               },
@@ -900,7 +905,7 @@ describe('FinancialPaymentsService', () => {
         },
       );
       const request = {
-        amount: 40,
+        amount: '40.00',
         payment_method: 'cash',
         invoice_id: 'inv-1',
         payment_date: '2026-04-01',
@@ -944,7 +949,7 @@ describe('FinancialPaymentsService', () => {
       );
 
       await service.recordPayment('t1', 'user-1', {
-        amount: 500,
+        amount: '500.00',
         payment_method: 'cash',
         invoice_id: 'inv-1',
         payment_date: '2026-04-01',
@@ -958,9 +963,9 @@ describe('FinancialPaymentsService', () => {
           id: 'inv-1',
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
-          amount_paid: { lte: 500 },
+          amount_paid: { lte: new Prisma.Decimal('500.00') },
         },
-        data: { amount_paid: { increment: 500 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('500.00') } },
       });
     });
 
@@ -991,7 +996,7 @@ describe('FinancialPaymentsService', () => {
 
       await expect(
         service.recordPayment('t1', 'user-1', {
-          amount: 600, // 500 already paid + 600 > 1000 total -> overpay
+          amount: '600.00', // 500 already paid + 600 > 1000 total -> overpay
           payment_method: 'cash',
           invoice_id: 'inv-1',
           payment_date: '2026-04-01',
@@ -1006,9 +1011,9 @@ describe('FinancialPaymentsService', () => {
           id: 'inv-1',
           tenant_id: 't1',
           status: { notIn: ['cancelled', 'void', 'refunded'] },
-          amount_paid: { lte: 400 },
+          amount_paid: { lte: new Prisma.Decimal('400.00') },
         },
-        data: { amount_paid: { increment: 600 } },
+        data: { amount_paid: { increment: new Prisma.Decimal('600.00') } },
       });
     });
   });
@@ -1216,7 +1221,10 @@ describe('FinancialPaymentsService', () => {
           tenant_id: 't1',
           status: { in: realStatuses },
           deleted_at: null,
-          OR: [{ currency: 'KES' }, { currency: null }],
+          OR: [
+            { currency: { equals: 'KES', mode: 'insensitive' } },
+            { currency: null },
+          ],
         },
         _sum: { total_amount: true },
       });
@@ -1225,7 +1233,10 @@ describe('FinancialPaymentsService', () => {
           tenant_id: 't1',
           status: { in: realStatuses },
           deleted_at: null,
-          OR: [{ currency: 'KES' }, { currency: null }],
+          OR: [
+            { currency: { equals: 'KES', mode: 'insensitive' } },
+            { currency: null },
+          ],
         },
         _sum: { amount_paid: true },
       });
@@ -1252,13 +1263,15 @@ describe('FinancialPaymentsService', () => {
       for (const call of mockPrismaService.invoices.aggregate.mock.calls) {
         expect(call[0].where).toMatchObject({
           tenant_id: 't1',
-          currency: 'NGN',
+          currency: { equals: 'NGN', mode: 'insensitive' },
         });
         expect(call[0].where).not.toHaveProperty('OR');
       }
       expect(mockPrismaService.invoices.groupBy).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ currency: 'NGN' }),
+          where: expect.objectContaining({
+            currency: { equals: 'NGN', mode: 'insensitive' },
+          }),
         }),
       );
     });

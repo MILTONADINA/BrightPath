@@ -47,6 +47,9 @@ export function useCommunicationDialog({
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedClass, setSelectedClass] = useState<string>("");
   const [selectedDepartment, setSelectedDepartment] = useState<string>("");
+  const [draftIdempotencyKey, setDraftIdempotencyKey] = useState(() =>
+    crypto.randomUUID(),
+  );
 
   useEffect(() => {
     if (communication) {
@@ -66,6 +69,7 @@ export function useCommunicationDialog({
         parent_id: null,
       });
       setStep(1);
+      setDraftIdempotencyKey(crypto.randomUUID());
     } else if (open && initialMessage) {
       setFormData({
         type: "sms",
@@ -107,6 +111,7 @@ export function useCommunicationDialog({
         type: formData.type,
         subject: formData.subject,
         body: formData.body,
+        idempotencyKey: draftIdempotencyKey,
       });
       if (allRecipients.length > 0) {
         await addRecipientsMutation.mutateAsync({

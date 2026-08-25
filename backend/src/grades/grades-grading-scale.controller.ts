@@ -5,12 +5,12 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { GradesGradingScaleService } from './grades-grading-scale.service';
 import { GradeScaleBandDto } from './dto/grade-scale-band.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 /**
  * GradesGradingScaleController — exposes the tenant letter-grade scale at the
@@ -34,7 +34,7 @@ export class GradesGradingScaleController {
   )
   @ApiOperation({ summary: 'Get the tenant letter-grade scale bands' })
   @ApiResponse({ status: 200, description: 'Grade scale bands' })
-  getScale(@Req() req: Request) {
+  getScale(@Req() req: RoleScopedRequest) {
     return this.service.getScale(req.user?.tenant_id ?? '');
   }
 
@@ -65,7 +65,7 @@ export class GradesGradingScaleController {
     summary: 'Get the grade bands the server stamps letters with',
   })
   @ApiResponse({ status: 200, description: 'Effective grade scale bands' })
-  getEffectiveScale(@Req() req: Request) {
+  getEffectiveScale(@Req() req: RoleScopedRequest) {
     return this.service.getEffectiveScale(req.user?.tenant_id ?? '');
   }
 
@@ -74,7 +74,11 @@ export class GradesGradingScaleController {
   @ApiOperation({ summary: 'Upsert a single grade band into the scale' })
   @ApiResponse({ status: 201, description: 'Grade band saved' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  upsertBand(@Body() dto: GradeScaleBandDto, @Req() req: Request) {
+  upsertBand(@Body() dto: GradeScaleBandDto, @Req() req: RoleScopedRequest) {
+    assertTenantWideOrganizationScope(
+      req.organizationScope,
+      'Tenant-wide authority is required to configure the grade scale',
+    );
     return this.service.upsertBand(dto, req.user?.tenant_id ?? '');
   }
 }

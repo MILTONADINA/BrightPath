@@ -2,7 +2,7 @@
  * Auth API - User Functions, OAuth, Signup & Tenant Setup
  */
 
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from '../backendApi';
 
 // ============================================================================

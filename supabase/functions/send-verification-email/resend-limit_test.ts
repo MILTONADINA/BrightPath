@@ -40,21 +40,22 @@ import {
   setCreateClientStub,
 } from "../_shared/testing/fake-supabase-client.ts";
 import {
-  type IdentifierLockStore,
+  identifierCounterKey,
+  type IdentifierRateLimitStore,
+  RATE_LIMIT_BUCKET_MS,
 } from "../_shared/identifier-rate-limit.ts";
 import {
+  requireExactCount,
+  requireOtpLookup,
+  requireReservedAttempt,
   RESEND_ATTEMPT_REASON,
   RESEND_LOCK_NAMESPACE,
   RESEND_MAX_PER_WINDOW,
   RESEND_WINDOW_MS,
-  requireExactCount,
-  requireOtpLookup,
-  requireReservedAttempt,
-  reserveVerificationResendSlot,
   resendWindowStartIso,
+  reserveVerificationResendSlot,
   VerificationResendIntegrityError,
 } from "./resend-limit.ts";
-import { identifierLockKey } from "../_shared/identifier-rate-limit.ts";
 
 // Distinctly tagged fixtures so a wrong-source value cannot coincidentally pass.
 const VICTIM = "victim.f1231@brightpath.africa";
@@ -105,12 +106,15 @@ type DbFault =
 /**
  * In-memory stand-in for the three tables this endpoint touches, with PostgREST
  * result shapes ({ count, error } / { data, error }) and a real unique-key
- * conflict on `idempotency_keys.key` so the identifier lock behaves as in prod.
+ * behavior for the applied atomic usage-counter RPC used by the rate limiter.
  */
 class FakeDb {
   otps: OtpRecord[] = [];
   attempts: AttemptRecord[] = [];
-  locks = new Map<string, { path: string; expiresAtMs: number }>();
+  counters = new Map<
+    string,
+    { counterKey: string; periodStartMs: number; count: number }
+  >();
   fault: DbFault = "none";
   reservations = 0;
   lookups = 0;
@@ -118,33 +122,52 @@ class FakeDb {
   lastReservedId: string | null = null;
   private nextAttempt = 1;
 
-  store(): IdentifierLockStore {
+  store(): IdentifierRateLimitStore {
     return {
-      insert: (row) => {
-        if (this.locks.has(row.key)) {
-          return Promise.resolve({ data: null, error: { code: "23505" } });
+      incrementCounter: (input) => {
+        const key = `${input.counterKey}\0${input.periodStartIso}`;
+        const prior = this.counters.get(key)?.count ?? 0;
+        const next = prior + input.increment;
+        if (next < 0) {
+          return Promise.resolve({
+            error: { message: "counter cannot become negative" },
+          });
         }
-        this.locks.set(row.key, {
-          path: row.path,
-          expiresAtMs: Date.parse(row.expires_at),
+        this.counters.set(key, {
+          counterKey: input.counterKey,
+          periodStartMs: Date.parse(input.periodStartIso),
+          count: next,
         });
-        return Promise.resolve({ data: [{ key: row.key }], error: null });
+        return Promise.resolve({ error: null });
       },
-      deleteExpired: (key, cutoffIso) => {
-        const held = this.locks.get(key);
-        if (held && held.expiresAtMs < Date.parse(cutoffIso)) {
-          this.locks.delete(key);
-          return Promise.resolve({ data: [{ key }], error: null });
-        }
-        return Promise.resolve({ data: [], error: null });
+      readCounters: (input) => {
+        const firstMs = Date.parse(input.firstBucketIso);
+        const currentMs = Date.parse(input.currentBucketIso);
+        const rows = [...this.counters.values()]
+          .filter((row) =>
+            row.counterKey === input.counterKey &&
+            row.periodStartMs >= firstMs && row.periodStartMs <= currentMs
+          )
+          .sort((a, b) => a.periodStartMs - b.periodStartMs)
+          .slice(0, input.maxRows)
+          .map((row) => ({ count_value: String(row.count) }));
+        return Promise.resolve({
+          data: rows,
+          count: rows.length,
+          error: null,
+        });
       },
-      release: (key, ownerPath) => {
-        const held = this.locks.get(key);
-        if (held && held.path === ownerPath) {
-          this.locks.delete(key);
-          return Promise.resolve({ data: [{ key }], error: null });
+      deleteCountersBefore: (input) => {
+        const cutoffMs = Date.parse(input.cutoffIso);
+        for (const [key, row] of this.counters) {
+          if (
+            row.counterKey === input.counterKey &&
+            row.periodStartMs < cutoffMs
+          ) {
+            this.counters.delete(key);
+          }
         }
-        return Promise.resolve({ data: [], error: null });
+        return Promise.resolve({ error: null });
       },
     };
   }
@@ -155,9 +178,10 @@ class FakeDb {
     }
     if (this.fault === "count_null") return { count: null, error: null };
     return {
-      count: this.otps.filter((row) =>
-        row.email === email && row.created_at >= windowStartMs
-      ).length,
+      count:
+        this.otps.filter((row) =>
+          row.email === email && row.created_at >= windowStartMs
+        ).length,
       error: null,
     };
   }
@@ -221,6 +245,17 @@ class FakeDb {
       row.expires_at -= ms;
     }
     for (const row of this.attempts) row.created_at -= ms;
+    const aged = [...this.counters.values()].map((row) => ({
+      ...row,
+      periodStartMs: row.periodStartMs - ms,
+    }));
+    this.counters.clear();
+    for (const row of aged) {
+      this.counters.set(
+        `${row.counterKey}\0${new Date(row.periodStartMs).toISOString()}`,
+        row,
+      );
+    }
   }
 }
 
@@ -246,29 +281,38 @@ function filterValue(op: PostgrestOp, column: string): unknown {
   return op.filters.find((filter) => filter.column === column)?.value;
 }
 
+function filterValueFor(
+  op: PostgrestOp,
+  column: string,
+  operator: string,
+): unknown {
+  return op.filters.find((filter) =>
+    filter.column === column && filter.op === operator
+  )?.value;
+}
+
 /** Translate the handler's real PostgREST calls onto the in-memory tables. */
 function responderFor(db: FakeDb) {
   return async (op: PostgrestOp): Promise<PostgrestResult> => {
     const store = db.store();
-    if (op.table === "idempotency_keys") {
-      if (op.verb === "insert") {
-        return await store.insert(
-          op.payload as {
-            key: string;
-            method: string;
-            path: string;
-            expires_at: string;
-          },
-        );
-      }
+    if (op.table === "usage_counters") {
       if (op.verb === "delete") {
-        const key = String(filterValue(op, "key"));
-        const expiredCutoff = op.filters.find((filter) =>
-          filter.column === "expires_at" && filter.op === "lt"
-        );
-        return await (expiredCutoff
-          ? store.deleteExpired(key, String(expiredCutoff.value))
-          : store.release(key, String(filterValue(op, "path"))));
+        return await store.deleteCountersBefore({
+          counterKey: String(filterValue(op, "counter_key")),
+          cutoffIso: String(filterValueFor(op, "period_start", "lt")),
+        });
+      }
+      if (op.verb === "select") {
+        return await store.readCounters({
+          counterKey: String(filterValue(op, "counter_key")),
+          firstBucketIso: String(
+            filterValueFor(op, "period_start", "gte"),
+          ),
+          currentBucketIso: String(
+            filterValueFor(op, "period_start", "lte"),
+          ),
+          maxRows: Number(filterValueFor(op, "", "limit")),
+        });
       }
     }
 
@@ -278,7 +322,10 @@ function responderFor(db: FakeDb) {
         const windowStartMs = Date.parse(
           String(filterValue(op, "created_at")),
         );
-        return db.countIssuances(String(filterValue(op, "email")), windowStartMs);
+        return db.countIssuances(
+          String(filterValue(op, "email")),
+          windowStartMs,
+        );
       }
       return db.lookupOtp(
         String(filterValue(op, "email")),
@@ -304,7 +351,10 @@ function responderFor(db: FakeDb) {
           RESEND_ATTEMPT_REASON,
           "this endpoint's own slots must be counted under its own tag",
         );
-        return db.countAttempts(String(filterValue(op, "email")), windowStartMs);
+        return db.countAttempts(
+          String(filterValue(op, "email")),
+          windowStartMs,
+        );
       }
     }
 
@@ -333,7 +383,19 @@ async function submitVerificationResend(
   code: string,
 ): Promise<SubmitOutcome> {
   setCreateClientStub(() =>
-    createFakeSupabaseClient({ respond: responderFor(db) })
+    createFakeSupabaseClient({
+      respond: responderFor(db),
+      rpc: (name, rawArgs) => {
+        assertEquals(name, "increment_usage_counter");
+        const args = rawArgs as Record<string, unknown>;
+        return db.store().incrementCounter({
+          counterKey: String(args.p_counter_key),
+          periodStartIso: String(args.p_period_start),
+          periodEndIso: String(args.p_period_end),
+          increment: Number(args.p_increment),
+        });
+      },
+    })
   );
   db.lastReservedId = null;
 
@@ -426,12 +488,19 @@ Deno.test("F1231 regression: wrong guesses consume the budget and are cut off", 
 
   const statuses: number[] = [];
   for (let attempt = 0; attempt < RESEND_MAX_PER_WINDOW + 2; attempt++) {
-    statuses.push((await submitVerificationResend(db, VICTIM, WRONG_CODE)).status);
+    statuses.push(
+      (await submitVerificationResend(db, VICTIM, WRONG_CODE)).status,
+    );
   }
 
   assert(statuses.length > 0, "the guess sequence must not be empty");
   // 1 issuance + 4 reserved guesses fills the 5-slot window budget.
-  assertEquals(statuses.slice(0, RESEND_MAX_PER_WINDOW - 1), [404, 404, 404, 404]);
+  assertEquals(statuses.slice(0, RESEND_MAX_PER_WINDOW - 1), [
+    404,
+    404,
+    404,
+    404,
+  ]);
   assertEquals(
     statuses.slice(RESEND_MAX_PER_WINDOW - 1),
     [429, 429, 429],
@@ -484,16 +553,22 @@ Deno.test("F1231 regression: the reservation happens BEFORE the code is compared
   assert(outcome.attemptId !== null, "the guess is tied to its reserved row");
 });
 
-Deno.test("F1231 regression: a concurrent guess cannot share one stale count", async () => {
+Deno.test("F1231 regression: a full atomic counter refuses another guess", async () => {
   const db = new FakeDb();
   await seedIssuedCode(db);
 
-  // Hold the recipient's identifier lock as a parallel request would, with an
-  // unexpired lease owned by someone else.
-  const heldKey = await identifierLockKey(RESEND_LOCK_NAMESPACE, VICTIM);
-  db.locks.set(heldKey, {
-    path: "/edge-rate-limit/other-worker",
-    expiresAtMs: Date.now() + 30_000,
+  const counterKey = await identifierCounterKey(
+    RESEND_LOCK_NAMESPACE,
+    VICTIM,
+    RESEND_WINDOW_MS,
+  );
+  await db.store().incrementCounter({
+    counterKey,
+    periodStartIso: new Date(
+      Math.floor(Date.now() / RATE_LIMIT_BUCKET_MS) * RATE_LIMIT_BUCKET_MS,
+    ).toISOString(),
+    periodEndIso: new Date(Date.now() + RESEND_WINDOW_MS).toISOString(),
+    increment: RESEND_MAX_PER_WINDOW,
   });
 
   const concurrent = await submitVerificationResend(db, VICTIM, WRONG_CODE);
@@ -583,7 +658,9 @@ Deno.test("preservation: exactly the documented budget is served before the cut-
   const db = new FakeDb(); // no prior issuance: the full budget is available
   const statuses: number[] = [];
   for (let attempt = 0; attempt < RESEND_MAX_PER_WINDOW + 1; attempt++) {
-    statuses.push((await submitVerificationResend(db, VICTIM, WRONG_CODE)).status);
+    statuses.push(
+      (await submitVerificationResend(db, VICTIM, WRONG_CODE)).status,
+    );
   }
 
   assertEquals(statuses.length, RESEND_MAX_PER_WINDOW + 1);
@@ -605,7 +682,12 @@ Deno.test("preservation: a genuinely absent code still renders as 404, not an er
 
   // An expired issuance is also legitimately "no matching code".
   const expiredDb = new FakeDb();
-  await seedIssuedCode(expiredDb, VICTIM, REAL_CODE, Date.now() - 30 * 60 * 1000);
+  await seedIssuedCode(
+    expiredDb,
+    VICTIM,
+    REAL_CODE,
+    Date.now() - 30 * 60 * 1000,
+  );
   assert(expiredDb.otps.length > 0, "fixture must contain the expired row");
   const expired = await submitVerificationResend(expiredDb, VICTIM, REAL_CODE);
   assertEquals(expired.status, 404);
@@ -651,7 +733,11 @@ Deno.test("preservation: slots outside the window stop counting", async () => {
   await seedIssuedCode(db, VICTIM, REAL_CODE);
   const later = await submitVerificationResend(db, VICTIM, REAL_CODE);
 
-  assertEquals(later.status, 200, "the window must slide, not lock out forever");
+  assertEquals(
+    later.status,
+    200,
+    "the window must slide, not lock out forever",
+  );
 });
 
 Deno.test("preservation: the transport gate still refuses a caller with no api key", async () => {
@@ -695,38 +781,23 @@ Deno.test("requireExactCount accepts a genuine zero and refuses an unavailable o
   );
 });
 
-Deno.test("the shared reservation primitive serialises count and reserve", async () => {
+Deno.test("the shared reservation primitive charges the atomic counter before reserve", async () => {
   const db = new FakeDb();
-  let held = false;
-  const firstResult = reserveVerificationResendSlot({
-    store: db.store(),
-    email: VICTIM,
-    countRecent: async () => {
-      held = true;
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      return 0;
-    },
-    reserveAttempt: () =>
-      Promise.resolve(
-        requireReservedAttempt(db.insertAttempt(VICTIM, Date.now())),
-      ),
-  });
-  for (let waited = 0; !held && waited < 200; waited++) {
-    await new Promise((resolve) => setTimeout(resolve, 5));
-  }
-  assert(held, "the reservation must read the count under the identifier lock");
-
-  const racing = await reserveVerificationResendSlot({
+  const outcome = await reserveVerificationResendSlot({
     store: db.store(),
     email: VICTIM,
     countRecent: () => Promise.resolve(0),
-    reserveAttempt: () =>
-      Promise.resolve(
+    reserveAttempt: () => {
+      assert(
+        db.counters.size > 0,
+        "the durable counter ticket must precede the protected insert",
+      );
+      return Promise.resolve(
         requireReservedAttempt(db.insertAttempt(VICTIM, Date.now())),
-      ),
+      );
+    },
   });
-  const first = await firstResult;
 
-  assertEquals(racing.allowed, false, "the racing reservation must be refused");
-  assertEquals(first.allowed, true, "the lock holder still completes");
+  assertEquals(outcome.allowed, true);
+  assertEquals(db.reservations, 1);
 });

@@ -19,7 +19,8 @@ part 'create_partner_dto.g.dart';
 /// * [city] - City
 /// * [maxAttachmentSlots] - Max attachment slots
 @BuiltValue()
-abstract class CreatePartnerDto implements Built<CreatePartnerDto, CreatePartnerDtoBuilder> {
+abstract class CreatePartnerDto
+    implements Built<CreatePartnerDto, CreatePartnerDtoBuilder> {
   /// Company name
   @BuiltValueField(wireName: r'company_name')
   String get companyName;
@@ -50,16 +51,19 @@ abstract class CreatePartnerDto implements Built<CreatePartnerDto, CreatePartner
 
   CreatePartnerDto._();
 
-  factory CreatePartnerDto([void updates(CreatePartnerDtoBuilder b)]) = _$CreatePartnerDto;
+  factory CreatePartnerDto([void updates(CreatePartnerDtoBuilder b)]) =
+      _$CreatePartnerDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreatePartnerDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreatePartnerDto> get serializer => _$CreatePartnerDtoSerializer();
+  static Serializer<CreatePartnerDto> get serializer =>
+      _$CreatePartnerDtoSerializer();
 }
 
-class _$CreatePartnerDtoSerializer implements PrimitiveSerializer<CreatePartnerDto> {
+class _$CreatePartnerDtoSerializer
+    implements PrimitiveSerializer<CreatePartnerDto> {
   @override
   final Iterable<Type> types = const [CreatePartnerDto, _$CreatePartnerDto];
 
@@ -126,7 +130,11 @@ class _$CreatePartnerDtoSerializer implements PrimitiveSerializer<CreatePartnerD
     CreatePartnerDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -142,52 +150,63 @@ class _$CreatePartnerDtoSerializer implements PrimitiveSerializer<CreatePartnerD
       final value = serializedList[i + 1];
       switch (key) {
         case r'company_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.companyName = valueDes;
           break;
         case r'industry_sector':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.industrySector = valueDes;
           break;
         case r'contact_person':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.contactPerson = valueDes;
           break;
         case r'contact_email':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.contactEmail = valueDes;
           break;
         case r'contact_phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.contactPhone = valueDes;
           break;
         case r'city':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.city = valueDes;
           break;
         case r'max_attachment_slots':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.maxAttachmentSlots = valueDes;
           break;
         default:
@@ -218,4 +237,3 @@ class _$CreatePartnerDtoSerializer implements PrimitiveSerializer<CreatePartnerD
     return result.build();
   }
 }
-

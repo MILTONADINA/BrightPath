@@ -23,7 +23,9 @@ describe('GradesReadController', () => {
 
   const mockReq = {
     user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    authorizedRoles: ['teacher'],
   } as any;
+  const caller = { userId: 'user-1', roles: ['teacher'] };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -79,15 +81,19 @@ describe('GradesReadController', () => {
       };
       mockGradesService.findAll.mockReturnValue({ data: [], meta: {} });
       controller.findAll(query as any, mockReq);
-      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', {
-        studentId: 's-1',
-        subjectId: 'sub-1',
-        classId: undefined,
-        termId: undefined,
-        assessmentId: undefined,
-        page: 2,
-        limit: 10,
-      });
+      expect(mockGradesService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          studentId: 's-1',
+          subjectId: 'sub-1',
+          classId: undefined,
+          termId: undefined,
+          assessmentId: undefined,
+          page: 2,
+          limit: 10,
+        },
+        caller,
+      );
     });
 
     it('should use default page and limit when not provided', () => {
@@ -96,6 +102,7 @@ describe('GradesReadController', () => {
       expect(mockGradesService.findAll).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ page: 1, limit: 25 }),
+        caller,
       );
     });
 
@@ -105,6 +112,7 @@ describe('GradesReadController', () => {
       expect(mockGradesService.findAll).toHaveBeenCalledWith(
         'tenant-1',
         expect.objectContaining({ page: 3, limit: 50 }),
+        caller,
       );
     });
 
@@ -122,15 +130,19 @@ describe('GradesReadController', () => {
         } as any,
         mockReq,
       );
-      expect(mockGradesService.findAll).toHaveBeenCalledWith('tenant-1', {
-        studentId: 's1',
-        subjectId: 'sub1',
-        classId: 'c1',
-        termId: 't1',
-        assessmentId: 'a1',
-        page: 1,
-        limit: 10,
-      });
+      expect(mockGradesService.findAll).toHaveBeenCalledWith(
+        'tenant-1',
+        {
+          studentId: 's1',
+          subjectId: 'sub1',
+          classId: 'c1',
+          termId: 't1',
+          assessmentId: 'a1',
+          page: 1,
+          limit: 10,
+        },
+        caller,
+      );
     });
 
     it('should default tenant_id to empty string when missing', () => {
@@ -140,6 +152,7 @@ describe('GradesReadController', () => {
       expect(mockGradesService.findAll).toHaveBeenCalledWith(
         '',
         expect.any(Object),
+        { userId: 'user-1', roles: [] },
       );
     });
   });
@@ -157,6 +170,7 @@ describe('GradesReadController', () => {
         'term-1',
         false,
         query,
+        caller,
       );
     });
 
@@ -171,6 +185,7 @@ describe('GradesReadController', () => {
         't1',
         false,
         query,
+        { userId: 'u1', roles: [] },
       );
     });
   });
@@ -194,6 +209,8 @@ describe('GradesReadController', () => {
         'sub-1',
         'term-1',
         'tenant-1',
+        false,
+        caller,
       );
     });
 
@@ -206,6 +223,8 @@ describe('GradesReadController', () => {
         'sub1',
         't1',
         '',
+        false,
+        { userId: 'u1', roles: [] },
       );
     });
   });

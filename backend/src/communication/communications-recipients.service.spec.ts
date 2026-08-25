@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { CommunicationsRecipientsService } from './communications-recipients.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RecipientType } from './dto/communications.dto';
@@ -149,7 +153,10 @@ describe('CommunicationsRecipientsService', () => {
 
   describe('school scope (INV-TENANCY-003)', () => {
     it('filters students by the school the request names', async () => {
-      await service.candidates(TENANT, 'students', SCHOOL_B);
+      await service.candidates(TENANT, 'students', SCHOOL_B, {
+        tenantWide: false,
+        organizationIds: [SCHOOL_B],
+      });
       expect(prisma.students.findMany.mock.calls[0][0].where).toEqual({
         tenant_id: TENANT,
         deleted_at: null,
@@ -158,7 +165,10 @@ describe('CommunicationsRecipientsService', () => {
     });
 
     it('filters staff by the school the request names', async () => {
-      await service.candidates(TENANT, 'staff', SCHOOL_B);
+      await service.candidates(TENANT, 'staff', SCHOOL_B, {
+        tenantWide: false,
+        organizationIds: [SCHOOL_B],
+      });
       expect(prisma.staff.findMany.mock.calls[0][0].where).toEqual({
         tenant_id: TENANT,
         deleted_at: null,
@@ -167,12 +177,37 @@ describe('CommunicationsRecipientsService', () => {
     });
 
     it('filters guardians through the students they are linked to', async () => {
-      await service.candidates(TENANT, 'parents', SCHOOL_B);
+      await service.candidates(TENANT, 'parents', SCHOOL_B, {
+        tenantWide: false,
+        organizationIds: [SCHOOL_B],
+      });
       expect(prisma.guardians.findMany.mock.calls[0][0].where).toEqual({
         tenant_id: TENANT,
         student_guardians: {
           some: { students: { organization_id: SCHOOL_B, deleted_at: null } },
         },
+      });
+    });
+
+    it('denies a school outside the route-authorizing role rows', async () => {
+      await expect(
+        service.candidates(TENANT, 'students', SCHOOL_B, {
+          tenantWide: false,
+          organizationIds: [SCHOOL_A],
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.students.findMany).not.toHaveBeenCalled();
+    });
+
+    it('uses the sole route-authorized school when the client omits it', async () => {
+      await service.candidates(TENANT, 'students', undefined, {
+        tenantWide: false,
+        organizationIds: [SCHOOL_B],
+      });
+      expect(prisma.students.findMany.mock.calls[0][0].where).toEqual({
+        tenant_id: TENANT,
+        deleted_at: null,
+        organization_id: SCHOOL_B,
       });
     });
 

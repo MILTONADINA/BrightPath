@@ -5,7 +5,7 @@
  * Follows: Page Component → Custom Hook → API Function → Service Layer → Supabase
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
 import { subDays } from 'date-fns';
 import {
@@ -87,7 +87,7 @@ export type { FinanceReportData, RecentInvoice, RecentPayment };
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { fetchPayments as fetchPaymentsAPI } from '@/lib/api/financial';
+import { fetchPaymentsPage } from '@/lib/api/financial';
 import { reconcilePayment as reconcilePaymentApi } from '@/lib/api/bursar';
 
 /**
@@ -131,24 +131,24 @@ export function useReconcilePayment() {
 /**
  * Hook for payments general query 
  */
-export function usePayments(options?: { status?: string, method?: string }) {
+export function usePayments(options?: { status?: string, method?: string; limit?: number }) {
   const { profile } = useAuth();
-  
-  return useQuery({
+  const query = useInfiniteQuery({
      queryKey: ['payments', profile?.tenant_id, options],
-     queryFn: async () => {
-         if (!profile?.tenant_id) return [];
-         
-         const params: Record<string, string> = {};
-         if (options?.status) params.status = options.status;
-         // Backend reads @Query('method') — match the param name exactly.
-         if (options?.method) params.method = options.method;
-
-         const b = await fetchPaymentsAPI(params);
-         // The list endpoint may return a bare array or a paginated
-         // { data, meta } envelope — normalise to an array.
-         return Array.isArray(b) ? b : (b?.data ?? []);
-     },
-     enabled: !!profile?.tenant_id
+     initialPageParam: undefined as string | undefined,
+     queryFn: ({ pageParam }) => fetchPaymentsPage({
+       status: options?.status,
+       method: options?.method,
+       limit: options?.limit ?? 100,
+       after: pageParam,
+     }),
+     getNextPageParam: (page) => page.meta.hasMore
+       ? page.meta.nextCursor ?? undefined
+       : undefined,
+     enabled: !!profile?.tenant_id,
   });
+  return {
+    ...query,
+    data: query.data?.pages.flatMap((page) => page.data) ?? [],
+  };
 }

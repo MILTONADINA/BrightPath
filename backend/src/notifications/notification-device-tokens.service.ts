@@ -2,6 +2,7 @@ import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DevicePlatform } from './dto/device-token.dto';
+import { evictDeviceTokenFromOtherUsers } from './device-token-ownership-transfer.helper';
 
 // Device-token CRUD extracted from NotificationPushService for Q-10.
 // Stores per-user FCM tokens in tenant_settings with category
@@ -59,7 +60,7 @@ export class NotificationDeviceTokensService {
       await tx.$queryRaw(Prisma.sql`
         SELECT pg_advisory_xact_lock(hashtextextended(${token}, 0))
       `);
-      await this.evictTokenFromOtherUsers(tx, tenantId, token, settingCategory);
+      await evictDeviceTokenFromOtherUsers(tx, token, settingCategory);
       const affected = await tx.$executeRaw(Prisma.sql`
         UPDATE tenant_settings
         SET settings = jsonb_set(COALESCE(settings, '{}'::jsonb), '{tokens}'::text[],
@@ -88,42 +89,6 @@ export class NotificationDeviceTokensService {
       }
     });
     this.logger.log(`Device token registered for user ${userId} (${platform})`);
-  }
-
-  /**
-   * R69: evict [token] from every OTHER user's device_tokens_* set (all rows
-   * whose tokens array contains it, except [ownCategory]). Atomic per-row SQL
-   * filter against the current column value — no read-modify-write clobber.
-   */
-  private async evictTokenFromOtherUsers(
-    tx: Prisma.TransactionClient,
-    tenantId: string,
-    token: string,
-    ownCategory: string,
-  ): Promise<void> {
-    await tx.$executeRaw(Prisma.sql`
-      UPDATE tenant_settings
-      SET settings = jsonb_set(
-            COALESCE(settings, '{}'::jsonb),
-            '{tokens}'::text[],
-            (
-              SELECT COALESCE(
-                       jsonb_agg(e.value ORDER BY e.ordinality ASC),
-                       '[]'::jsonb
-                     )
-              FROM jsonb_array_elements(
-                     COALESCE(settings->'tokens', '[]'::jsonb)
-                   ) WITH ORDINALITY AS e(value, ordinality)
-              WHERE e.value->>'token' IS DISTINCT FROM ${token}
-            ),
-            true
-          ),
-          updated_at = now()
-      WHERE tenant_id = ${tenantId}::uuid
-        AND setting_category LIKE 'device_tokens_%'
-        AND setting_category <> ${ownCategory}
-        AND settings->'tokens' @> ${`[{"token":${JSON.stringify(token)}}]`}::jsonb
-    `);
   }
 
   async unregisterDeviceToken(userId: string, token: string): Promise<void> {

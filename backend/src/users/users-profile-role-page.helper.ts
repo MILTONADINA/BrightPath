@@ -2,16 +2,21 @@ import { Prisma } from '@prisma/client';
 import { normalizeRole } from '../auth/app-roles';
 import { PrismaService } from '../prisma/prisma.service';
 import { ProfileRolePageQueryDto } from './dto/profile-role-page.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { profileOrganizationAuthorityWhere } from './users-profile-organization-scope.helper';
+import { roleRowWriteScopeWhere } from '../auth/role-grant-scope.helper';
 
 export async function getProfilesWithRolesPage(
   prisma: PrismaService,
   tenantId: string,
   query: ProfileRolePageQueryDto,
+  scope?: ActorOrganizationScope,
 ) {
   const search = query.search?.trim();
   const limit = query.limit ?? 100;
   const baseWhere: Prisma.profilesWhereInput = {
     tenant_id: tenantId,
+    ...profileOrganizationAuthorityWhere(scope),
     ...(search && {
       OR: [
         { full_name: { contains: search, mode: 'insensitive' } },
@@ -44,7 +49,13 @@ export async function getProfilesWithRolesPage(
   const roleRows = userIds.length
     ? await prisma.user_roles.findMany({
         // prisma-scan-allow-unbounded: <=100 profiles x finite role catalogue.
-        where: { tenant_id: tenantId, user_id: { in: userIds } },
+        where: {
+          tenant_id: tenantId,
+          user_id: { in: userIds },
+          ...roleRowWriteScopeWhere(
+            scope ?? { tenantWide: false, organizationIds: [] },
+          ),
+        },
         select: { user_id: true, role: true },
       })
     : [];

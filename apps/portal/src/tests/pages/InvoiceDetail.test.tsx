@@ -185,10 +185,10 @@ describe('InvoiceDetail page', () => {
     expect(screen.queryByText(/KES\s+(?:20|30|50),?000/)).not.toBeInTheDocument();
     // Prisma Decimal strings must be normalized at the dialog boundary; the
     // M-Pesa helper deliberately rejects a non-number default amount.
-    expect(paymentDialogProps.mpesa.balance).toBe(30000);
-    expect(paymentDialogProps.record.balance).toBe(30000);
-    expect(paymentDialogProps.record.invoice.total_amount).toBe(50000);
-    expect(paymentDialogProps.record.invoice.paid_amount).toBe(20000);
+    expect(paymentDialogProps.mpesa.balance).toBe('30000.00');
+    expect(paymentDialogProps.record.balance).toBe('30000.00');
+    expect(paymentDialogProps.record.invoice.total_amount).toBe('50000.00');
+    expect(paymentDialogProps.record.invoice.paid_amount).toBe('20000.00');
   });
 
   it('wires Download PDF to generate + trigger a download (R9-30)', async () => {
@@ -260,10 +260,10 @@ describe('InvoiceDetail page', () => {
     // The one figure this screen already computed correctly.
     expect(screen.getByText(formatCurrency(30000, 'KES'))).toBeInTheDocument();
     // ...must be the same figure every action on the screen works from.
-    expect(paymentDialogProps.record.balance).toBe(30000);
-    expect(paymentDialogProps.mpesa.balance).toBe(30000);
+    expect(paymentDialogProps.record.balance).toBe('30000.00');
+    expect(paymentDialogProps.mpesa.balance).toBe('30000.00');
     expect(screen.getByTestId('send-reminder')).toBeInTheDocument();
-    expect(paymentDialogProps.reminder.balance).toBe(30000);
+    expect(paymentDialogProps.reminder.balance).toBe('30000.00');
   });
 
   it('fails closed — an unreadable amount is never rendered as a zero balance', () => {

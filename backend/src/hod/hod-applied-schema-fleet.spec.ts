@@ -22,9 +22,14 @@ describe('R122 HOD applied-schema fleet', () => {
       departments: {
         findFirst: jest.fn(async (args) => {
           calls.push(args);
-          return calls.length === 1 ? null : { id: 'dept-1' };
+          return { id: 'dept-1' };
         }),
-        findMany: jest.fn().mockResolvedValue([]),
+        findMany: jest.fn(async (args) => {
+          if (args.omit) calls.push(args);
+          return args.where.id?.in
+            ? [{ id: 'dept-1', organization_id: null }]
+            : [];
+        }),
       },
       department_delegations: {
         findMany: jest.fn().mockResolvedValue([
@@ -37,7 +42,13 @@ describe('R122 HOD applied-schema fleet', () => {
       },
     } as unknown as PrismaService;
 
-    await findCallerHodDepartment(prisma, 'user-1', 'tenant-1', ['teacher']);
+    await findCallerHodDepartment(
+      prisma,
+      'user-1',
+      'tenant-1',
+      ['teacher'],
+      [{ role: 'teacher', organization_id: null }],
+    );
 
     expect(calls).toHaveLength(2);
     expect(calls[0]).toMatchObject({ omit: { school_id: true } });
@@ -62,7 +73,11 @@ describe('R122 HOD applied-schema fleet', () => {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
       },
       departments: {
-        findFirst: jest.fn().mockResolvedValue({ name: 'Maths' }),
+        findFirst: jest.fn().mockResolvedValue({
+          name: 'Maths',
+          organization_id: null,
+          head_of_department_id: null,
+        }),
       },
       subjects: {
         findMany: jest
@@ -72,7 +87,12 @@ describe('R122 HOD applied-schema fleet', () => {
     } as unknown as PrismaService);
 
     await expect(
-      service.coursesList('admin-1', 'dept-1', ['admin']),
+      service.coursesList(
+        'admin-1',
+        'dept-1',
+        ['admin'],
+        [{ role: 'admin', organization_id: null }],
+      ),
     ).rejects.toBeInstanceOf(PendingMigrationException);
   });
 
@@ -112,14 +132,21 @@ describe('R122 HOD applied-schema fleet', () => {
       },
       department_delegations: { findMany: jest.fn().mockResolvedValue([]) },
       grades: {
-        count: jest
+        findMany: jest
           .fn()
           .mockRejectedValue(missingColumn('subjects.department_id')),
       },
     } as unknown as PrismaService;
 
     await expect(
-      assertCanVerifyGrades(prisma, ['grade-1'], 'tenant-1', 'user-1', ['hod']),
+      assertCanVerifyGrades(
+        prisma,
+        ['grade-1'],
+        'tenant-1',
+        'user-1',
+        ['hod'],
+        [{ role: 'hod', organization_id: null }],
+      ),
     ).rejects.toBeInstanceOf(PendingMigrationException);
   });
 });

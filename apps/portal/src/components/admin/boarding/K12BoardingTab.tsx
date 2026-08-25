@@ -32,6 +32,7 @@ import { Badge } from '@/components/ui/badge';
 import { AddDormitoryDialog } from './AddDormitoryDialog';
 import { ExeatRequestsSection } from './ExeatRequestsSection';
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 // The exeat shape comes from the boarding hooks (`@/hooks/useBoarding/types`)
 // — the same type ExeatRequestsSection renders. A local re-declaration used to
@@ -50,8 +51,10 @@ export function K12BoardingTab() {
     const [rejectionReason, setRejectionReason] = useState('');
 
     // Data hooks
-    const { data: dormitories, isLoading: dormitoriesLoading } = useDormitories();
-    const { data: exeatRequests, isLoading: exeatsLoading } = useExeatRequests({ status: 'pending' });
+    const dormitoriesQuery = useDormitories();
+    const exeatsQuery = useExeatRequests({ status: 'pending' });
+    const { data: dormitories, isLoading: dormitoriesLoading } = dormitoriesQuery;
+    const { data: exeatRequests, isLoading: exeatsLoading } = exeatsQuery;
     
     // Mutations
     const approveMutation = useApproveExeat();
@@ -66,6 +69,24 @@ export function K12BoardingTab() {
         (total, dormitory) => total + getOccupancy(dormitory),
         0,
     ) ?? 0;
+
+    if (dormitoriesLoading || exeatsLoading) {
+        return <LoadingSpinner text="Loading boarding records..." />;
+    }
+
+    const readError = dormitoriesQuery.error ?? exeatsQuery.error;
+    if (readError) {
+        return (
+            <ErrorState
+                error={readError}
+                title="Boarding records unavailable"
+                retry={() => void Promise.all([
+                    dormitoriesQuery.refetch(),
+                    exeatsQuery.refetch(),
+                ])}
+            />
+        );
+    }
 
     // Handlers
     const handleEditDormitory = (dormitory: Dormitory) => {

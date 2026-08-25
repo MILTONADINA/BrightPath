@@ -19,6 +19,17 @@ import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 import { localMonthDateRange } from "@/lib/local-date";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
+const planPriceForCycle = (instance: OwnerPlanInstance): string | null => {
+  const cycle = instance.billing_cycle?.toLowerCase();
+  if (cycle === "monthly" || cycle === "month") {
+    return instance.plan_definition?.monthly_price ?? null;
+  }
+  if (cycle === "annual" || cycle === "yearly" || cycle === "year") {
+    return instance.plan_definition?.yearly_price ?? null;
+  }
+  return null;
+};
+
 export function BulkInvoiceGenerationDialog({
   open,
   onOpenChange,
@@ -38,12 +49,7 @@ export function BulkInvoiceGenerationDialog({
   });
 
   const displayPrice = (instance: OwnerPlanInstance) => {
-    const annual = ["annual", "yearly", "year"].includes(
-      (instance.billing_cycle ?? "").toLowerCase(),
-    );
-    const price = annual
-      ? instance.plan_definition?.yearly_price
-      : instance.plan_definition?.monthly_price;
+    const price = planPriceForCycle(instance);
     if (!price) return "Price unavailable";
     const numericPrice = Number(price);
     if (!Number.isFinite(numericPrice)) return "Price unavailable";

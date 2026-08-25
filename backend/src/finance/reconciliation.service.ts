@@ -12,6 +12,12 @@ import { ReconciliationMatchingService } from './reconciliation-matching.service
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { ReconciliationEngineService } from './reconciliation-engine.service';
 import { appendReconciliationError } from './reconciliation-error-collector.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  paymentOrganizationSql,
+  paymentOrganizationWhere,
+} from './finance-organization-scope.helper';
+import { loadUserScopedReconciliationPayment } from './reconciliation-user-payment.helper';
 
 @Injectable()
 export class ReconciliationService {
@@ -24,8 +30,12 @@ export class ReconciliationService {
     private engine: ReconciliationEngineService,
   ) {}
 
-  async reconcilePayment(paymentId: string, tenantId: string) {
-    return this.engine.reconcilePayment(paymentId, tenantId);
+  async reconcilePayment(
+    paymentId: string,
+    tenantId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return this.engine.reconcilePayment(paymentId, tenantId, actorScope);
   }
 
   async applyPaymentToInvoice(
@@ -33,16 +43,18 @@ export class ReconciliationService {
     invoiceId: string,
     amount: Prisma.Decimal.Value,
     tenantId: string,
+    actorScope?: ActorOrganizationScope,
   ): Promise<void> {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
     await this.prisma.$transaction(async (tx) => {
-      // The scalar invoice_id claim consumes the entire payment row. Lock it so
-      // a concurrent correction cannot change the amount after this equality
-      // check and strand a residual with no allocation record.
       const rows = await tx.$queryRaw<
         Array<{ amount: Prisma.Decimal; currency: string | null }>
       >(
-        Prisma.sql`SELECT amount, currency FROM payments WHERE id = ${paymentId}::uuid AND tenant_id = ${tenantId}::uuid FOR UPDATE`,
+        Prisma.sql`SELECT p.amount, p.currency FROM payments p
+          WHERE p.id = ${paymentId}::uuid
+            AND p.tenant_id = ${tenantId}::uuid
+            ${paymentOrganizationSql(actorScope)}
+          FOR UPDATE`,
       );
       if (!rows[0]) {
         throw new NotFoundException(`Payment ${paymentId} not found`);
@@ -53,7 +65,6 @@ export class ReconciliationService {
           'Direct reconciliation must apply the full payment amount',
         );
       }
-      // Discard the internal "applied" boolean — the public contract stays void.
       await this.matching.applyPaymentToInvoice(
         paymentId,
         invoiceId,
@@ -61,35 +72,29 @@ export class ReconciliationService {
         tenantId,
         tx,
         { amount: rows[0].amount, currency: rows[0].currency },
+        actorScope,
       );
     });
   }
 
-  /**
-   * Match a payment to an invoice using the payment's full amount. Tenant is
-   * resolved from the caller (userId → profiles.tenant_id), not the request.
-   */
   async matchPaymentToInvoice(
     userId: string,
     paymentId: string,
     invoiceId: string,
+    actorScope?: ActorOrganizationScope,
   ): Promise<void> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    const tenantId = u?.tenant_id;
-    if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const payment = await this.prisma.payments.findFirst({
-      where: { id: paymentId, tenant_id: tenantId },
-      select: { amount: true },
-    });
-    if (!payment) throw new NotFoundException('Payment not found');
+    const { tenantId, amount } = await loadUserScopedReconciliationPayment(
+      this.prisma,
+      userId,
+      paymentId,
+      actorScope,
+    );
     return this.applyPaymentToInvoice(
       paymentId,
       invoiceId,
-      payment.amount,
+      amount,
       tenantId,
+      actorScope,
     );
   }
 
@@ -117,11 +122,15 @@ export class ReconciliationService {
     );
   }
 
-  async getHistory(tenantId: string, limit: number) {
-    return this.matching.getHistory(tenantId, limit);
+  async getHistory(
+    tenantId: string,
+    limit: number,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return this.matching.getHistory(tenantId, limit, actorScope);
   }
 
-  async autoMatchAll(tenantId: string) {
+  async autoMatchAll(tenantId: string, actorScope?: ActorOrganizationScope) {
     if (!tenantId) return { matched: 0, unmatched: 0, errors: [] };
 
     const where: Prisma.paymentsWhereInput = {
@@ -130,20 +139,14 @@ export class ReconciliationService {
       invoice_id: null,
       deleted_at: null,
       NOT: { metadata: { path: ['needs_review'], equals: true } },
+      ...paymentOrganizationWhere(actorScope),
     };
 
-    // True denominator over the FULL completed, unlinked set — never a capped
-    // page. reconcilePayment claims the invoice, so the count is the stable
-    // pre-run population denominator (R33).
     const trueTotal = await this.prisma.payments.count({ where });
 
     let matchedCount = 0;
     const errors: string[] = [];
 
-    // Cursor-page the ENTIRE set so matching actually runs on every payment,
-    // not just the first 500. Ordering by id and advancing past the last id
-    // means already-processed rows (whose status is unchanged) are never
-    // revisited or double-reconciled.
     let cursor: string | undefined;
     for (;;) {
       const page = await this.prisma.payments.findMany({
@@ -157,14 +160,15 @@ export class ReconciliationService {
 
       for (const p of page) {
         try {
-          const result = await this.engine.reconcilePayment(p.id, tenantId);
+          const result = await this.engine.reconcilePayment(
+            p.id,
+            tenantId,
+            actorScope,
+          );
           if (['matched', 'partial', 'overpayment'].includes(result.status)) {
             matchedCount++;
           }
         } catch (e: unknown) {
-          // Log the raw fault server-side, but NEVER echo a raw Prisma message
-          // (constraint/column/SQL detail) to the client — return a friendly
-          // mapped message for known client faults, else a generic line.
           this.logger.error(
             `Auto-match failed for payment ${p.id}: ${
               e instanceof Error ? e.message : String(e)

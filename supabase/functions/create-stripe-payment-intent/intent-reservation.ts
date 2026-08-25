@@ -1,3 +1,5 @@
+import type { StripeMinorUnitAmount } from "../_shared/stripe-amount.ts";
+
 interface ReservationError {
   code?: string;
   message?: string;
@@ -36,7 +38,7 @@ export type StripeIntentReservationOutcome =
 export function buildStripeIntentReservationKey(input: {
   tenantId: string;
   invoiceId: string;
-  amountInMinor: number;
+  amountInMinor: StripeMinorUnitAmount;
   currency: string;
   retryAfterPaymentReference?: string;
 }): string {

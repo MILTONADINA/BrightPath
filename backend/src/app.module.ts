@@ -28,6 +28,7 @@ import { ClassesModule } from './classes/classes.module';
 import { AttendanceModule } from './attendance/attendance.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { GuardiansModule } from './guardians/guardians.module';
+import { HealthModule } from './health/health.module';
 import { MedicalRecordsModule } from './medical-records/medical-records.module';
 import { ClinicVisitsModule } from './clinic-visits/clinic-visits.module';
 import { ImmunizationsModule } from './immunizations/immunizations.module';
@@ -182,6 +183,7 @@ import { ImportModule } from './import/import.module';
     ClinicVisitsModule,
     ImmunizationsModule,
     CounselingModule,
+    HealthModule,
     GradesModule,
     LeaveModule,
     SmsModule,

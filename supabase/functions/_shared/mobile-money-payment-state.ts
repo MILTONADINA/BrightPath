@@ -29,22 +29,44 @@ function errorCode(error: unknown): string | undefined {
   return typeof code === "string" ? code : undefined;
 }
 
+export type AuthenticatedAmountVerdict = "match" | "mismatch" | "unusable";
+
+function exactMinorUnits(value: unknown): bigint | null {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const raw = String(value).trim();
+  const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(raw);
+  if (!match) return null;
+  try {
+    const units = BigInt(match[1]) * 100n +
+      BigInt((match[2] ?? "").padEnd(2, "0"));
+    return units > 0n ? units : null;
+  } catch {
+    return null;
+  }
+}
+
+function canonicalAmountFromMinorUnits(units: bigint): string {
+  return `${units / 100n}.${String(units % 100n).padStart(2, "0")}`;
+}
+
+/** Exact tri-state comparison of the ledger amount and provider capture. */
+export function authenticatedAmountVerdict(
+  expectedAmount: unknown,
+  callbackAmount: unknown,
+): AuthenticatedAmountVerdict {
+  const expected = exactMinorUnits(expectedAmount);
+  const received = exactMinorUnits(callbackAmount);
+  if (expected === null || received === null) return "unusable";
+  return expected === received ? "match" : "mismatch";
+}
+
 export function hasAuthenticatedAmountMismatch(
-  expectedAmount: number | string | null | undefined,
-  callbackAmount: number | string | null | undefined,
+  expectedAmount: unknown,
+  callbackAmount: unknown,
 ): boolean {
-  if (expectedAmount === undefined || expectedAmount === null) return false;
-  if (callbackAmount === undefined || callbackAmount === null) return false;
-  if (
-    (typeof expectedAmount === "string" && expectedAmount.trim() === "") ||
-    (typeof callbackAmount === "string" && callbackAmount.trim() === "")
-  ) return false;
-  const expected = Number(expectedAmount);
-  const received = Number(callbackAmount);
-  if (!Number.isFinite(expected) || !Number.isFinite(received)) return false;
-  const floatingPointSlack = Number.EPSILON *
-    Math.max(Math.abs(expected), Math.abs(received), 1) * 4;
-  return Math.abs(received - expected) > 0.01 + floatingPointSlack;
+  // Missing/malformed provider proof must take the same quarantine path as a
+  // different amount; neither can authorize terminal settlement.
+  return authenticatedAmountVerdict(expectedAmount, callbackAmount) !== "match";
 }
 
 /**
@@ -67,13 +89,23 @@ export async function quarantineAuthenticatedAmountMismatch(
     provider: MobileMoneyProvider;
     eventReference: string;
     providerReference?: string | null;
-    expectedAmount: number | string;
-    callbackAmount: number | string;
+    expectedAmount: unknown;
+    callbackAmount: unknown;
     existingMetadata?: Record<string, unknown> | null;
     occurredAt?: string;
   },
 ): Promise<PaymentStateTransition> {
   const occurredAt = input.occurredAt ?? new Date().toISOString();
+  const capturedMinorUnits = exactMinorUnits(input.callbackAmount);
+  if (capturedMinorUnits === null) {
+    return {
+      state: "retryable-error",
+      error: new Error(
+        "Authenticated provider amount is missing or malformed; settlement remains pending",
+      ),
+    };
+  }
+  const capturedAmount = canonicalAmountFromMinorUnits(capturedMinorUnits);
   const logTable = client.from("webhook_logs");
   if (!logTable.insert) {
     return {
@@ -90,8 +122,8 @@ export async function quarantineAuthenticatedAmountMismatch(
     payload: {
       payment_id: input.paymentId,
       payment_table: input.table,
-      expected_amount: input.expectedAmount,
-      callback_amount: input.callbackAmount,
+      expected_amount: input.expectedAmount ?? null,
+      callback_amount: input.callbackAmount ?? null,
       event_reference: input.eventReference,
       provider_reference: input.providerReference ?? null,
     },
@@ -106,13 +138,14 @@ export async function quarantineAuthenticatedAmountMismatch(
     ? {
       status: "completed",
       invoice_id: null,
+      amount: capturedAmount,
       metadata: {
         ...(input.existingMetadata ?? {}),
         needs_review: true,
         review_reason: "authenticated_amount_mismatch",
         original_invoice_id: input.invoiceId,
-        expected_amount: input.expectedAmount,
-        callback_amount: input.callbackAmount,
+        expected_amount: input.expectedAmount ?? null,
+        callback_amount: input.callbackAmount ?? null,
         provider: input.provider,
         provider_reference: input.providerReference ?? null,
       },
@@ -120,6 +153,7 @@ export async function quarantineAuthenticatedAmountMismatch(
     }
     : {
       status: "refund_required",
+      amount: capturedAmount,
       processed_at: occurredAt,
       updated_at: occurredAt,
     };

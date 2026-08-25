@@ -34,6 +34,7 @@ import {
   dispatchImportGrades,
   dispatchAssessmentDetail,
 } from './grades-verification-dispatch.helper';
+import { GRADES_ASSESSMENT_READ_ROLES } from './grades-assessment-route-caller.helper';
 
 @ApiTags('Grades')
 @ApiBearerAuth('supabase-jwt')
@@ -46,7 +47,12 @@ export class GradesVerificationController {
   ) {}
 
   @Post('assessments/:id/verify-hod')
-  @Roles(UserRole.HOD, UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(
+    UserRole.HOD,
+    UserRole.ADMIN,
+    UserRole.PRINCIPAL,
+    UserRole.DEPUTY_PRINCIPAL,
+  )
   @ApiOperation({ summary: "HOD verifies/approves an assessment's grades" })
   @ApiParam({ name: 'id', description: 'Assessment ID', format: 'uuid' })
   verifyAsHOD(
@@ -106,14 +112,7 @@ export class GradesVerificationController {
   }
 
   @Get('assessments/:id/detail')
-  @Roles(
-    UserRole.TEACHER,
-    UserRole.ADMIN,
-    UserRole.SCHOOL_ADMIN,
-    UserRole.PRINCIPAL,
-    UserRole.HOD,
-    UserRole.EXAM_OFFICER,
-  )
+  @Roles(...GRADES_ASSESSMENT_READ_ROLES)
   @ApiOperation({
     summary: 'Get detailed assessment info with grade statistics',
   })

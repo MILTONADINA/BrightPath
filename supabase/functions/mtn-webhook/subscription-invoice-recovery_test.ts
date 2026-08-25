@@ -1,4 +1,4 @@
-// Regression test for R96: MTN subscription settlement must be one RPC. The
+// Regression test for R96: MTN subscription settlement must be one transaction. The
 // prior two-write flow could complete the payment, fail to mark the invoice
 // paid, then fail its compensating completed->pending write. A later callback
 // was acknowledged by the terminal-state guard while the invoice stayed unpaid.
@@ -11,14 +11,11 @@ import { reconcileSubscription } from "./index.ts";
 const SUB = {
   id: "sub-1",
   invoice_id: "inv-1",
-  amount: 5000,
+  amount: "5000.00",
   tenant_id: "tenant-1",
 };
 
-type RpcCall = {
-  functionName: string;
-  args: Record<string, unknown>;
-};
+type SettlementCall = Record<string, unknown>;
 
 type UpdateCall = {
   table: string;
@@ -31,11 +28,11 @@ function makeSupabase(
     error: null,
   },
 ) {
-  const rpcCalls: RpcCall[] = [];
+  const rpcCalls: SettlementCall[] = [];
   const updateCalls: UpdateCall[] = [];
   const client = {
-    rpc(functionName: string, args: Record<string, unknown>) {
-      rpcCalls.push({ functionName, args });
+    settleMobileMoney(args: Record<string, unknown>) {
+      rpcCalls.push(args);
       return Promise.resolve(settlement);
     },
     from(table: string) {
@@ -64,7 +61,7 @@ function makeSupabase(
   return { client, rpcCalls, updateCalls };
 }
 
-Deno.test("R96/MTN: success settles payment and invoice through exactly one RPC", async () => {
+Deno.test("R96/MTN: success settles payment and invoice through one canonical transaction", async () => {
   const { client, rpcCalls, updateCalls } = makeSupabase();
 
   assertEquals(
@@ -78,12 +75,9 @@ Deno.test("R96/MTN: success settles payment and invoice through exactly one RPC"
     true,
   );
   assertEquals(rpcCalls.length, 1);
-  assertEquals(
-    rpcCalls[0].functionName,
-    "settle_mobile_money_subscription_payment",
-  );
-  assertEquals(rpcCalls[0].args.p_payment_id, SUB.id);
-  assertEquals(rpcCalls[0].args.p_tenant_id, SUB.tenant_id);
+  assertEquals(rpcCalls[0].kind, "subscription");
+  assertEquals(rpcCalls[0].payment_id, SUB.id);
+  assertEquals(rpcCalls[0].tenant_id, SUB.tenant_id);
   assertEquals(updateCalls.length, 0, "no fallible compensating write remains");
 });
 
@@ -107,7 +101,7 @@ Deno.test("R96/MTN: an aborted settlement is surfaced for provider retry without
   assertEquals(updateCalls.length, 0, "PostgreSQL owns rollback atomically");
 });
 
-Deno.test("R96/MTN: a malformed zero-row RPC response is never acknowledged", async () => {
+Deno.test("R96/MTN: a malformed settlement response is never acknowledged", async () => {
   const { client } = makeSupabase({ data: null, error: null });
   assertEquals(
     await reconcileSubscription(

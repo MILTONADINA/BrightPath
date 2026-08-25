@@ -171,3 +171,47 @@ export async function fetchAllReportRows<T>(
     if (batch.length < pageSize) return rows;
   }
 }
+
+export class ReportSnapshotChangedError extends Error {
+  constructor(context: string) {
+    super(`${context} changed while it was being materialized`);
+    this.name = "ReportSnapshotChangedError";
+  }
+}
+
+/**
+ * Optimistic snapshot validation for Edge/PostgREST, which cannot hold one SQL
+ * transaction across HTTP pages. Two consecutive complete, identically ordered
+ * materializations must match byte-for-byte. A write between pages therefore
+ * causes a restart; continuous churn fails closed rather than returning a
+ * plausible mixture of database generations.
+ */
+export async function fetchStableReportRows<T>(
+  loadPage: (from: number, to: number) => PromiseLike<ReportPage<T>>,
+  pageSize = 1000,
+  context = "PDF report query",
+  limit: number = EDGE_MATERIALIZATION_MAX_ROWS,
+  maxPasses = 3,
+): Promise<T[]> {
+  if (!Number.isInteger(maxPasses) || maxPasses < 2) {
+    throw new Error("Stable report reads require at least two passes");
+  }
+  let prior: T[] | null = null;
+  let priorEncoding: string | null = null;
+  for (let pass = 0; pass < maxPasses; pass++) {
+    const current = await fetchAllReportRows(
+      loadPage,
+      pageSize,
+      context,
+      limit,
+    );
+    const encoding = JSON.stringify(current);
+    if (priorEncoding !== null && encoding === priorEncoding) return current;
+    prior = current;
+    priorEncoding = encoding;
+  }
+  // Retain `prior` in the control flow so future diagnostics can safely attach
+  // row counts without ever returning the unstable materialization.
+  void prior;
+  throw new ReportSnapshotChangedError(context);
+}

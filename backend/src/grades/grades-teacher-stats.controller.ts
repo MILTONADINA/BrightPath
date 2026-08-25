@@ -15,12 +15,13 @@ import {
 } from '@nestjs/swagger';
 import { GradesTeacherStatsService } from './grades-teacher-stats.service';
 import { GradesTeacherPerformanceService } from './grades-teacher-performance.service';
-import { GradesTeacherResolverService } from './grades-teacher-resolver.service';
-import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import {
+  CROSS_TEACHER_DASHBOARD_ROLES,
+  GradesTeacherResolverService,
+} from './grades-teacher-resolver.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { AppRole, APP_ROLES } from '../auth/app-roles';
 
 /**
  * GradesTeacherStatsController — teacher dashboard aggregates.
@@ -38,14 +39,6 @@ import { AppRole, APP_ROLES } from '../auth/app-roles';
 @Controller('grades')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class GradesTeacherStatsController {
-  /** Roles allowed to view ANY teacher's dashboard within the tenant. */
-  private static readonly CROSS_TEACHER_ROLES: AppRole[] = [
-    APP_ROLES.ADMIN,
-    APP_ROLES.SCHOOL_ADMIN,
-    APP_ROLES.PRINCIPAL,
-    APP_ROLES.HOD,
-  ];
-
   constructor(
     private readonly statsService: GradesTeacherStatsService,
     private readonly performanceService: GradesTeacherPerformanceService,
@@ -60,13 +53,20 @@ export class GradesTeacherStatsController {
   private async assertCanViewTeacher(
     teacherId: string,
     tenantId: string,
-    req: AuthenticatedRequest,
+    req: RoleScopedRequest,
   ): Promise<void> {
-    const roles = req.userRoles ?? [];
+    const roles = req.authorizedRoles ?? req.userRoles ?? [];
     const isPrivileged = roles.some((r) =>
-      GradesTeacherStatsController.CROSS_TEACHER_ROLES.includes(r),
+      CROSS_TEACHER_DASHBOARD_ROLES.includes(r),
     );
-    if (isPrivileged) return;
+    if (isPrivileged) {
+      await this.resolver.assertCrossTeacherScope(
+        req.user.sub,
+        teacherId,
+        tenantId,
+      );
+      return;
+    }
 
     const own = await this.resolver.isSameStaff(
       req.user.sub,
@@ -89,7 +89,7 @@ export class GradesTeacherStatsController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   async getAssessmentStats(
     @Param('teacherId') teacherId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.tenantId ?? req.user.tenant_id ?? '';
     await this.assertCanViewTeacher(teacherId, tenantId, req);
@@ -105,7 +105,7 @@ export class GradesTeacherStatsController {
   @ApiResponse({ status: 403, description: 'Forbidden' })
   async getClassPerformance(
     @Param('teacherId') teacherId: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     const tenantId = req.tenantId ?? req.user.tenant_id ?? '';
     await this.assertCanViewTeacher(teacherId, tenantId, req);

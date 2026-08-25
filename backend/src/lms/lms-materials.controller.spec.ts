@@ -32,7 +32,7 @@ describe('LmsMaterialsController', () => {
             course_materials: {
               findFirst: jest.fn(),
               deleteMany: jest.fn(),
-              update: jest.fn(),
+              updateMany: jest.fn(),
             },
           },
         },
@@ -66,13 +66,17 @@ describe('LmsMaterialsController', () => {
 
   // ========== DELETE /lms/materials/:id ==========
   describe('deleteMaterial', () => {
-    const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+    const req: any = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      authorizedRoleRows: [{ role: 'teacher', organization_id: 'o1' }],
+    };
 
     it('deletes a tenant-owned material', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
         uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
+        organization_id: 'o1',
       });
       prisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
 
@@ -82,7 +86,7 @@ describe('LmsMaterialsController', () => {
         where: { id: 'm1', tenant_id: 't1' },
       });
       expect(prisma.course_materials.deleteMany).toHaveBeenCalledWith({
-        where: { id: 'm1', tenant_id: 't1' },
+        where: { id: 'm1', tenant_id: 't1', organization_id: 'o1' },
       });
       expect(result).toEqual({ id: 'm1', deleted: true });
     });
@@ -107,10 +111,21 @@ describe('LmsMaterialsController', () => {
 
     // ---- F0619 twin: the row went away, the public bytes did not ----
     describe('storage-object purge', () => {
-      const tReq: any = { user: { sub: 'u1', tenant_id: TENANT } };
+      const tReq: any = {
+        user: { sub: 'u1', tenant_id: TENANT },
+        authorizedRoleRows: [
+          { role: 'teacher', organization_id: 'organization-1' },
+        ],
+      };
 
       function material(file_url: string | null) {
-        return { uploaded_by: 'u1', id: 'm1', tenant_id: TENANT, file_url };
+        return {
+          uploaded_by: 'u1',
+          id: 'm1',
+          tenant_id: TENANT,
+          organization_id: 'organization-1',
+          file_url,
+        };
       }
 
       it('REGRESSION: removes the public object BEFORE dropping the row', async () => {
@@ -168,7 +183,11 @@ describe('LmsMaterialsController', () => {
         const result = await controller.deleteMaterial('m1', tReq);
         expect(storageRemove).not.toHaveBeenCalled();
         expect(prisma.course_materials.deleteMany).toHaveBeenCalledWith({
-          where: { id: 'm1', tenant_id: TENANT },
+          where: {
+            id: 'm1',
+            tenant_id: TENANT,
+            organization_id: 'organization-1',
+          },
         });
         expect(result).toEqual({ id: 'm1', deleted: true });
       });
@@ -187,21 +206,30 @@ describe('LmsMaterialsController', () => {
 
   // ========== DELETE /lms/materials/:id/file ==========
   describe('deleteMaterialFile', () => {
-    const req: any = { user: { sub: 'u1', tenant_id: 't1' } };
+    const req: any = {
+      user: { sub: 'u1', tenant_id: 't1' },
+      authorizedRoleRows: [{ role: 'teacher', organization_id: 'o1' }],
+    };
 
     it('clears file_url for a tenant-owned material', async () => {
       prisma.course_materials.findFirst.mockResolvedValue({
         uploaded_by: 'u1',
         id: 'm1',
         tenant_id: 't1',
+        organization_id: 'o1',
         file_url: 'http://x/file.pdf',
       });
-      prisma.course_materials.update.mockResolvedValue({});
+      prisma.course_materials.updateMany.mockResolvedValue({ count: 1 });
 
       const result = await controller.deleteMaterialFile('m1', req);
 
-      expect(prisma.course_materials.update).toHaveBeenCalledWith({
-        where: { id: 'm1' },
+      expect(prisma.course_materials.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'm1',
+          tenant_id: 't1',
+          organization_id: 'o1',
+          file_url: 'http://x/file.pdf',
+        },
         data: expect.objectContaining({ file_url: null }),
       });
       expect(result).toEqual({ id: 'm1', file_url: null });
@@ -212,27 +240,33 @@ describe('LmsMaterialsController', () => {
       await expect(
         controller.deleteMaterialFile('m1', req),
       ).rejects.toBeInstanceOf(NotFoundException);
-      expect(prisma.course_materials.update).not.toHaveBeenCalled();
+      expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
     });
 
     describe('storage-object purge', () => {
-      const tReq: any = { user: { sub: 'u1', tenant_id: TENANT } };
+      const tReq: any = {
+        user: { sub: 'u1', tenant_id: TENANT },
+        authorizedRoleRows: [
+          { role: 'teacher', organization_id: 'organization-1' },
+        ],
+      };
 
       it('REGRESSION: removes the object BEFORE clearing file_url', async () => {
         prisma.course_materials.findFirst.mockResolvedValue({
           uploaded_by: 'u1',
           id: 'm1',
           tenant_id: TENANT,
+          organization_id: 'organization-1',
           file_url: PUBLIC_URL,
         });
-        prisma.course_materials.update.mockResolvedValue({});
+        prisma.course_materials.updateMany.mockResolvedValue({ count: 1 });
 
         await controller.deleteMaterialFile('m1', tReq);
 
         expect(storageFrom).toHaveBeenCalledWith('uploads');
         expect(storageRemove).toHaveBeenCalledWith([KEY]);
         expect(storageRemove.mock.invocationCallOrder[0]).toBeLessThan(
-          prisma.course_materials.update.mock.invocationCallOrder[0],
+          prisma.course_materials.updateMany.mock.invocationCallOrder[0],
         );
       });
 
@@ -242,12 +276,13 @@ describe('LmsMaterialsController', () => {
           uploaded_by: 'u1',
           id: 'm1',
           tenant_id: TENANT,
+          organization_id: 'organization-1',
           file_url: PUBLIC_URL,
         });
         await expect(
           controller.deleteMaterialFile('m1', tReq),
         ).rejects.toBeInstanceOf(InternalServerErrorException);
-        expect(prisma.course_materials.update).not.toHaveBeenCalled();
+        expect(prisma.course_materials.updateMany).not.toHaveBeenCalled();
       });
     });
   });

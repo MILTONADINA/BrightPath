@@ -178,7 +178,11 @@ describe('TVET instructor-only HTTP workflow', () => {
         assessor_id: STAFF_ID,
         tenant_id: TENANT_ID,
       }),
-      { userId: STAFF_ID, roles: ['instructor'] },
+      {
+        userId: STAFF_ID,
+        actorUserId: 'instructor-only-user',
+        roles: ['instructor'],
+      },
     );
 
     const updated = await request(app.getHttpServer())
@@ -195,9 +199,33 @@ describe('TVET instructor-only HTTP workflow', () => {
       ASSESSMENT_ID,
       { feedback: 'tagged-instructor-review' },
       TENANT_ID,
-      { userId: STAFF_ID, roles: ['instructor'] },
+      {
+        userId: STAFF_ID,
+        actorUserId: 'instructor-only-user',
+        roles: ['instructor'],
+      },
     );
   });
+
+  it.each(['chief_instructor', 'tvet_deputy', 'hod_tvet', 'tvet_principal'])(
+    'serves the four mounted dashboard reads to canonical %s',
+    async (role) => {
+      const get = (path: string) =>
+        request(app.getHttpServer()).get(path).set('x-test-role', role);
+
+      const units = await get('/tvet/instructor/units').expect(200);
+      expect(units.body[0]).toEqual(
+        expect.objectContaining({ tag: `units-for-${role}-only-user` }),
+      );
+      await get('/tvet/instructor/pending-assessments').expect(200);
+      await get('/tvet/instructor/trainee-count').expect(200);
+      await get('/tvet/logbooks/pending-count').expect(200);
+      expect(industry.getPendingLogbooksCount).toHaveBeenLastCalledWith(
+        TENANT_ID,
+        undefined,
+      );
+    },
+  );
 
   it.each([
     ['GET', '/tvet/instructor/units'],

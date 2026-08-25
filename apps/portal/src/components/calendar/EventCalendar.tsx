@@ -2,9 +2,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCalendarEvents } from "@/hooks/useCalendarEvents";
 import { Calendar } from "@/components/ui/calendar";
 import { Badge } from "@/components/ui/badge";
-import { format } from "date-fns";
+import { format, startOfMonth, endOfMonth } from "date-fns";
 import { Box } from "@mui/material";
 import { dbDateToLocalDate, formatDbDate } from "@/lib/db-calendar-date";
+import { useState } from "react";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface EventCalendarProps {
   selectedDate: Date | undefined;
@@ -13,11 +15,14 @@ interface EventCalendarProps {
 
 export default function EventCalendar({ selectedDate, onSelectDate }: EventCalendarProps) {
   useAuth();
-  
-  const { data: events } = useCalendarEvents();
+  const [visibleMonth, setVisibleMonth] = useState(selectedDate ?? new Date());
+  const monthStart = format(startOfMonth(visibleMonth), "yyyy-MM-dd");
+  const monthEnd = format(endOfMonth(visibleMonth), "yyyy-MM-dd");
+  const { data: events, error: monthError, refetch: refetchMonth } =
+    useCalendarEvents(monthStart, monthEnd);
 
   const dateStr = selectedDate ? format(selectedDate, "yyyy-MM-dd") : undefined;
-  const { data: dayEvents } = useCalendarEvents(
+  const { data: dayEvents, error: dayError, refetch: refetchDay } = useCalendarEvents(
     dateStr,
     dateStr
   );
@@ -27,6 +32,17 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
     return date ? [date] : [];
   }) || [];
 
+  const readError = monthError ?? dayError;
+  if (readError) {
+    return (
+      <ErrorState
+        error={readError}
+        title="Calendar events unavailable"
+        retry={() => void Promise.all([refetchMonth(), refetchDay()])}
+      />
+    );
+  }
+
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: { md: 2 } }}>
       <div>
@@ -34,6 +50,8 @@ export default function EventCalendar({ selectedDate, onSelectDate }: EventCalen
           mode="single"
           selected={selectedDate}
           onSelect={onSelectDate}
+          month={visibleMonth}
+          onMonthChange={setVisibleMonth}
           sx={{ borderRadius: 1.5, border: 1, borderColor: 'divider', pointerEvents: 'auto', fontSize: { xs: '1rem', sm: '0.875rem' } }}
           modifiers={{
             event: eventDates,

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,21 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const departmentPageHook = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useDepartments', () => ({
-  useDepartments: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useDepartmentPage: (...args: unknown[]) => departmentPageHook(...args),
 }));
+
+const emptyPage = () => ({
+    data: {
+      data: [],
+      meta: { total: 0, page: 1, limit: 25, hasMore: false },
+      summary: { total: 0, withHeads: 0, vacant: 0 },
+    },
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  });
 
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ children, ...props }: any) => <div data-testid="errorstate" {...props}>{children}</div>
@@ -54,8 +66,32 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('DepartmentsManager', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    departmentPageHook.mockReturnValue(emptyPage());
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<DepartmentsManager />);
     expect(container).toBeTruthy();
+  });
+
+  it('requests a later server page for a 101-department register', () => {
+    departmentPageHook.mockReturnValue({
+      data: {
+        data: [{ id: 'd1', name: 'Accounting', code: 'ACC', head_id: null }],
+        meta: { total: 101, page: 1, limit: 25, hasMore: true },
+        summary: { total: 101, withHeads: 50, vacant: 51 },
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+    wrap(<DepartmentsManager />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }));
+
+    expect(departmentPageHook).toHaveBeenLastCalledWith(2);
+    expect(screen.getAllByText('101').length).toBeGreaterThan(0);
   });
 });

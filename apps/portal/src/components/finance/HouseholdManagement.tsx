@@ -16,7 +16,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useHouseholds } from "@/hooks/useHouseholds";
-import { Badge } from "@/components/ui/badge";
 import { Box } from "@mui/material";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useQueryClient } from "@tanstack/react-query";
@@ -172,7 +171,6 @@ export function HouseholdManagement() {
                   <PeopleIcon sx={{ height: { md: 20 }, width: { md: 20 }, color: 'primary.main', flexShrink: 0 }} />
                   <CardTitle sx={{ fontSize: { md: '1.125rem' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{household.name}</CardTitle>
                 </Box>
-                <Badge variant="secondary" sx={{ fontSize: { md: '0.75rem' }, flexShrink: 0 }}>Active</Badge>
               </Box>
             </CardHeader>
             <CardContent sx={{ display: { sm: 'flex' }, flexDirection: { sm: 'column' }, gap: { sm: 1 } }}>

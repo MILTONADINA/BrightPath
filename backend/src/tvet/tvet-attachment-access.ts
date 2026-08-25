@@ -27,6 +27,14 @@ export const ATTACHMENT_DESK_ROLES = [
   UserRole.ATTACHMENT_COORDINATOR,
 ] as const;
 
+/** Dashboard reads add TVET leaders without granting placement creation. */
+export const ATTACHMENT_READ_ROLES = [
+  ...ATTACHMENT_DESK_ROLES,
+  UserRole.TVET_PRINCIPAL,
+  UserRole.TVET_DEPUTY,
+  UserRole.TVET_REGISTRAR,
+] as const;
+
 /** Edit a placement and track its progress (manage_placements). */
 export const ATTACHMENT_MANAGE_ROLES = [
   UserRole.ADMIN,

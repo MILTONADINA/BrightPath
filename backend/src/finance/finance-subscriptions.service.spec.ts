@@ -54,6 +54,9 @@ describe('FinanceSubscriptionsService', () => {
     const res = await service.listInvoices(U);
     expect(res[0]).toMatchObject({ id: 'i1', amount: 100, status: 'paid' });
     expect(res[0].paid_date).toBeInstanceOf(Date);
+    expect(prisma.subscription_invoices.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ omit: { plan_instance_id: true } }),
+    );
   });
 
   it('invoiceDto exposes created_at and the billing period (Date/Period columns)', async () => {
@@ -534,6 +537,9 @@ describe('FinanceSubscriptionsService', () => {
     expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
       isolationLevel: 'RepeatableRead',
     });
+    expect(prisma.subscription_invoices.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ omit: { plan_instance_id: true } }),
+    );
   });
 
   it('keeps running balances separate when subscription currencies differ', async () => {

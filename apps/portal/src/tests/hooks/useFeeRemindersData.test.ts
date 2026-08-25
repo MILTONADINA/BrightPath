@@ -58,7 +58,28 @@ describe('useFeeRemindersData', () => {
     expect(result.current).toHaveProperty('templates');
     expect(result.current).toHaveProperty('stats');
     expect(result.current).toHaveProperty('logs');
+    expect(result.current).toHaveProperty('error');
+    expect(result.current).toHaveProperty('refetch');
   });
+
+  for (const [label, apiCall] of [
+    ['rules', financialApi.fetchFeeReminderRules],
+    ['templates', financialApi.fetchMessageTemplates],
+    ['statistics', financialApi.fetchFeeReminderStats],
+    ['history', financialApi.fetchFeeReminderLogs],
+  ] as const) {
+    it(`keeps a rejected ${label} read distinct from a legitimate blank console`, async () => {
+      vi.mocked(apiCall).mockRejectedValueOnce(new Error(`${label} unavailable`));
+      const { result } = renderHook(() => useFeeRemindersData(), { wrapper });
+
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      expect(result.current.error).toEqual(
+        expect.objectContaining({ message: `${label} unavailable` }),
+      );
+      expect(result.current.refetch).toEqual(expect.any(Function));
+    });
+  }
 
   it('returns dialog state handlers', () => {
     const { result } = renderHook(() => useFeeRemindersData(), { wrapper });

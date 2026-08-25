@@ -139,6 +139,7 @@ class _CheckpointField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Autocomplete<String>(
+      onSelected: (value) => controller.text = value,
       optionsBuilder: (value) {
         if (value.text.isEmpty) return securityCheckpoints;
         return securityCheckpoints.where(

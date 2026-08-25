@@ -92,7 +92,11 @@ export class LogSensitiveActionDto {
   @MaxLength(100)
   entity_type!: string;
 
-  @ApiPropertyOptional({ description: 'Entity ID the action targeted' })
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    description: 'Entity ID the action targeted',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)

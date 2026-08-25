@@ -2,6 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { getStudentStatementSnapshot } from './finance-student-statement.helper';
 import { listStatementStudentsScoped } from './finance-statement-students-scope.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  invoiceOrganizationWhere,
+  studentOrganizationWhere,
+} from './finance-organization-scope.helper';
+import {
+  listBasicStudents,
+  type BasicStudentPageRequest,
+} from './finance-basic-students.helper';
 
 /**
  * Finance-facing student lookups + per-student statement, in the shapes the
@@ -21,28 +30,12 @@ export class FinanceStudentsService {
   }
 
   /** Basic students list for invoice-creation dropdowns (StudentBasicInfo[]). */
-  async listBasic(userId: string) {
-    const t = await this.tenant(userId);
-    if (!t) return [];
-    const rows = await this.prisma.students.findMany({
-      where: { tenant_id: t, deleted_at: null },
-      select: {
-        id: true,
-        admission_number: true,
-        first_name: true,
-        last_name: true,
-        profiles: { select: { full_name: true } },
-      },
-      orderBy: [{ last_name: 'asc' }, { first_name: 'asc' }],
-      take: 2000,
-    });
-    return rows.map((r) => ({
-      id: r.id,
-      admission_number: r.admission_number,
-      profiles: {
-        full_name: r.profiles?.full_name ?? `${r.first_name} ${r.last_name}`,
-      },
-    }));
+  listBasic(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+    request?: BasicStudentPageRequest,
+  ) {
+    return listBasicStudents(this.prisma, userId, actorScope, request);
   }
 
   /** Students with contact details for statement generation. */
@@ -60,7 +53,12 @@ export class FinanceStudentsService {
   }
 
   /** Search students by name / admission number for fee lookup. */
-  async search(userId: string, q: string, limit = 10) {
+  async search(
+    userId: string,
+    q: string,
+    limit = 10,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t || !q.trim()) return [];
     const ci = { contains: q.trim(), mode: 'insensitive' as const };
@@ -68,6 +66,7 @@ export class FinanceStudentsService {
       where: {
         tenant_id: t,
         deleted_at: null,
+        ...studentOrganizationWhere(actorScope),
         OR: [{ first_name: ci }, { last_name: ci }, { admission_number: ci }],
       },
       select: {
@@ -90,22 +89,40 @@ export class FinanceStudentsService {
   }
 
   /** The tenant that owns an invoice (scoped — null if not in the caller's tenant). */
-  async getInvoiceTenant(userId: string, invoiceId: string) {
+  async getInvoiceTenant(
+    userId: string,
+    invoiceId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) return { tenant_id: null };
     const inv = await this.prisma.invoices.findFirst({
-      where: { id: invoiceId, tenant_id: t, deleted_at: null },
+      where: {
+        id: invoiceId,
+        tenant_id: t,
+        deleted_at: null,
+        ...invoiceOrganizationWhere(actorScope),
+      },
       select: { tenant_id: true },
     });
     return { tenant_id: inv?.tenant_id ?? null };
   }
 
   /** Invoice with its student + profile (used to build receipt emails). */
-  async getInvoiceStudentProfile(userId: string, invoiceId: string) {
+  async getInvoiceStudentProfile(
+    userId: string,
+    invoiceId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) return null;
     return this.prisma.invoices.findFirst({
-      where: { id: invoiceId, tenant_id: t, deleted_at: null },
+      where: {
+        id: invoiceId,
+        tenant_id: t,
+        deleted_at: null,
+        ...invoiceOrganizationWhere(actorScope),
+      },
       include: {
         students: {
           select: {
@@ -121,12 +138,18 @@ export class FinanceStudentsService {
   }
 
   /** Per-student statement: invoices + payments + collected/outstanding summary. */
-  async getStatement(userId: string, studentId: string, limit = 100) {
+  async getStatement(
+    userId: string,
+    studentId: string,
+    limit = 100,
+    actorScope?: ActorOrganizationScope,
+  ) {
     return getStudentStatementSnapshot(
       this.prisma,
       await this.tenant(userId),
       studentId,
       limit,
+      actorScope,
     );
   }
 }

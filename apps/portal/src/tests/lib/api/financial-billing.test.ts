@@ -38,6 +38,10 @@ import {
   // Payment analytics
   fetchPaymentAnalytics,
   fetchAllSubscriptionInvoices,
+  fetchPlatformSubscriptionInvoicePage,
+  updatePlatformSubscriptionInvoice,
+  downloadPlatformSubscriptionInvoicePdf,
+  resendPlatformSubscriptionInvoice,
   fetchRecentSubscriptionInvoices,
   fetchUpcomingDueInvoices,
   // Bank accounts
@@ -65,15 +69,29 @@ describe('Financial API — Subscription Billing', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('fetchSubscriptionPayments without tenantId', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [],
+        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+      },
+    });
     await fetchSubscriptionPayments();
-    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-payments', { params: undefined });
+    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-payments/page', {
+      params: { limit: 100 },
+    });
   });
 
   it('fetchSubscriptionPayments with tenantId', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'sp1' }] });
+    mockGet.mockResolvedValue({
+      data: {
+        data: [{ id: 'sp1' }],
+        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+      },
+    });
     const result = await fetchSubscriptionPayments('t1');
-    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-payments', { params: { tenantId: 't1' } });
+    expect(mockGet).toHaveBeenCalledWith('/finance/subscription-payments/page', {
+      params: { limit: 100 },
+    });
     expect(result).toHaveLength(1);
   });
 
@@ -92,16 +110,17 @@ describe('Financial API — Subscription Billing', () => {
 
   it('generateSubscriptionInvoice calls POST with an exact decimal string amount', async () => {
     mockPost.mockResolvedValue({ data: { invoiceId: 'inv1' } });
-    const result = await generateSubscriptionInvoice('t1', { amount: '100.00', description: 'Monthly', due_date: '2026-05-01' });
-    expect(mockPost).toHaveBeenCalledWith('/finance/tenants/t1/invoices', { amount: '100.00', description: 'Monthly', due_date: '2026-05-01' });
+    const clientRequestId = '11111111-1111-4111-8111-111111111111';
+    const result = await generateSubscriptionInvoice('t1', { amount: '100.00', description: 'Monthly', due_date: '2026-05-01', clientRequestId });
+    expect(mockPost).toHaveBeenCalledWith('/finance/tenants/t1/invoices', { amount: '100.00', description: 'Monthly', due_date: '2026-05-01', clientRequestId }, { headers: { 'idempotency-key': clientRequestId } });
     expect(typeof (mockPost.mock.calls[0][1] as Record<string, unknown>).amount).toBe('string');
     expect(result.invoiceId).toBe('inv1');
   });
 
   it('recordSubscriptionPayment calls POST with an exact decimal string amount', async () => {
     mockPost.mockResolvedValue({ data: { paymentId: 'pay1' } });
-    const result = await recordSubscriptionPayment('inv1', { amount: '100.00', method: 'mpesa' });
-    expect(mockPost).toHaveBeenCalledWith('/finance/invoices/inv1/payments', { amount: '100.00', method: 'mpesa' });
+    const result = await recordSubscriptionPayment('inv1', { amount: '100.00', method: 'mpesa', transactionId: 'TX-1' });
+    expect(mockPost).toHaveBeenCalledWith('/finance/invoices/inv1/payments', { amount: '100.00', method: 'mpesa', transactionId: 'TX-1' });
     expect(typeof (mockPost.mock.calls[0][1] as Record<string, unknown>).amount).toBe('string');
     expect(result.paymentId).toBe('pay1');
   });
@@ -119,10 +138,16 @@ describe('Financial API — Subscription Billing', () => {
     expect(result?.name).toBe('John');
   });
 
-  it('fetchOrganizationBillingContact returns null on error', async () => {
-    mockGet.mockRejectedValue(new Error('not found'));
+  it('fetchOrganizationBillingContact returns null only for an authoritative 404', async () => {
+    mockGet.mockRejectedValue({ response: { status: 404 } });
     const result = await fetchOrganizationBillingContact('org1');
     expect(result).toBeNull();
+  });
+
+  it('fetchOrganizationBillingContact propagates an outage', async () => {
+    const outage = Object.assign(new Error('unavailable'), { response: { status: 503 } });
+    mockGet.mockRejectedValue(outage);
+    await expect(fetchOrganizationBillingContact('org1')).rejects.toBe(outage);
   });
 
   it('cancelSubscriptionInvoice calls POST', async () => {
@@ -238,6 +263,52 @@ describe('Financial API — Payment Analytics & Dashboard', () => {
     expect(result).toHaveLength(1);
   });
 
+  it('fetches a cross-tenant platform page with explicit pagination', async () => {
+    const page = {
+      data: [],
+      meta: { total: 0, page: 2, limit: 50, hasMore: false },
+      totals: { paid: [], pending: [], overdue: [] },
+    };
+    mockGet.mockResolvedValue({ data: page });
+    await expect(fetchPlatformSubscriptionInvoicePage(2, 50)).resolves.toBe(page);
+    expect(mockGet).toHaveBeenCalledWith(
+      '/finance/platform/subscription-invoices',
+      { params: { page: 2, limit: 50 } },
+    );
+  });
+
+  it('uses platform-owned update and PDF routes', async () => {
+    mockPatch.mockResolvedValue({ data: {} });
+    mockGet.mockResolvedValue({ data: { url: 'data:pdf' } });
+    await updatePlatformSubscriptionInvoice('invoice-1', {
+      status: 'cancelled',
+    });
+    await expect(
+      downloadPlatformSubscriptionInvoicePdf('invoice-1'),
+    ).resolves.toBe('data:pdf');
+    expect(mockPatch).toHaveBeenCalledWith(
+      '/finance/platform/subscription-invoices/invoice-1',
+      { status: 'cancelled' },
+    );
+    expect(mockGet).toHaveBeenCalledWith(
+      '/finance/platform/subscription-invoices/invoice-1/pdf',
+    );
+  });
+
+  it('binds platform resend retries to the invoice and operation', async () => {
+    mockPost.mockResolvedValue({ data: { sent: true } });
+    await resendPlatformSubscriptionInvoice('invoice-1', 'operation-1');
+    expect(mockPost).toHaveBeenCalledWith(
+      '/finance/platform/subscription-invoices/invoice-1/resend',
+      undefined,
+      {
+        headers: {
+          'idempotency-key': 'subscription-invoice:invoice-1:operation-1',
+        },
+      },
+    );
+  });
+
   it('fetchRecentSubscriptionInvoices uses default limit', async () => {
     mockGet.mockResolvedValue({ data: [] });
     await fetchRecentSubscriptionInvoices();
@@ -333,16 +404,16 @@ describe('Financial API — Payment Gateways', () => {
   });
 
   it('fetchPaymentTransactions calls GET with optional params', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'pt1', amount: 500 }] });
-    const result = await fetchPaymentTransactions('gw1', 50);
-    expect(mockGet).toHaveBeenCalledWith('/finance/payment-transactions', { params: { gatewayId: 'gw1', limit: 50 } });
-    expect(result[0].amount).toBe(500);
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'pt1', amount: '500.00' }], meta: { total: 1, hasMore: false, nextCursor: null }, aggregates: [{ currency: 'KES', amount: '500.00', count: 1 }] } });
+    const result = await fetchPaymentTransactions({ status: 'completed' });
+    expect(mockGet).toHaveBeenCalledWith('/finance/payment-transactions', { params: { status: 'completed', limit: 100, after: undefined } });
+    expect(result.transactions[0].amount).toBe('500.00');
   });
 
   it('fetchPaymentTransactions uses default limit', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, hasMore: false, nextCursor: null }, aggregates: [] } });
     await fetchPaymentTransactions();
-    expect(mockGet).toHaveBeenCalledWith('/finance/payment-transactions', { params: { gatewayId: undefined, limit: 100 } });
+    expect(mockGet).toHaveBeenCalledWith('/finance/payment-transactions', { params: { limit: 100, after: undefined } });
   });
 });
 
@@ -380,9 +451,9 @@ describe('Financial API — Households', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('fetchHouseholds calls GET', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'h1', name: 'Smith Family' }] });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'h1', name: 'Smith Family' }], meta: { hasMore: false, nextCursor: null } } });
     const result = await fetchHouseholds();
-    expect(mockGet).toHaveBeenCalledWith('/finance/households');
+    expect(mockGet).toHaveBeenCalledWith('/finance/households', { params: { limit: 100, after: undefined } });
     expect(result[0].name).toBe('Smith Family');
   });
 

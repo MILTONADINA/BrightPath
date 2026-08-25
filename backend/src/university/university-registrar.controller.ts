@@ -13,7 +13,8 @@ import {
   LECTURER_DASHBOARD_ROLES,
   REGISTRAR_DASHBOARD_ROLES,
 } from './university-dashboard-roles';
-import { Request } from 'express';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { universityAuthorizationContext } from './university-authorization-context.helper';
 
 @ApiTags('University')
 @ApiBearerAuth('supabase-jwt')
@@ -31,9 +32,10 @@ export class UniversityRegistrarController {
     description: 'Registrar stats returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getRegistrarStats(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.universityService.getRegistrarStats(tenantId);
+  async getRegistrarStats(@Req() req: RoleScopedRequest) {
+    return this.universityService.getRegistrarStats(
+      universityAuthorizationContext(req),
+    );
   }
 
   @Get('registrar/students')
@@ -44,9 +46,10 @@ export class UniversityRegistrarController {
     description: 'Recent students returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getRecentStudents(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.universityService.getRecentStudents(tenantId);
+  async getRecentStudents(@Req() req: RoleScopedRequest) {
+    return this.universityService.getRecentStudents(
+      universityAuthorizationContext(req),
+    );
   }
 
   @Get('registrar/transcripts')
@@ -57,9 +60,10 @@ export class UniversityRegistrarController {
     description: 'Transcript requests returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getTranscriptRequests(@Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.universityService.getTranscriptRequests(tenantId);
+  async getTranscriptRequests(@Req() req: RoleScopedRequest) {
+    return this.universityService.getTranscriptRequests(
+      universityAuthorizationContext(req),
+    );
   }
 
   // Lecturer Dashboard
@@ -71,7 +75,7 @@ export class UniversityRegistrarController {
     description: 'Lecturer stats returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getLecturerStats(@Req() req: Request) {
+  async getLecturerStats(@Req() req: RoleScopedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.universityService.getLecturerStats(
       tenantId,
@@ -87,7 +91,7 @@ export class UniversityRegistrarController {
     description: 'Lecturer courses returned successfully',
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  async getLecturerCourses(@Req() req: Request) {
+  async getLecturerCourses(@Req() req: RoleScopedRequest) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.universityService.getLecturerCourses(
       tenantId,

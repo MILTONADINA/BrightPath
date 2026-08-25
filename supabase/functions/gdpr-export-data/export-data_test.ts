@@ -4,8 +4,10 @@ import {
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import {
   collectGdprExportData,
+  fetchAllGdprRows,
   type GdprExportLoaders,
 } from "./export-data.ts";
+import { MaterializationLimitExceededError } from "../_shared/materialization-limit.ts";
 
 type Row = Record<string, unknown>;
 
@@ -57,23 +59,13 @@ function loaders(
   };
 }
 
-Deno.test("GDPR handler wires every collection through exclusive keyset pagination", async () => {
+Deno.test("retired GDPR handler cannot bypass the canonical complete export", async () => {
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
   );
-  const exclusiveCursors = source.match(/\.gt\("id", afterId\)/g) ?? [];
-  const limits = source.match(/\.limit\(limit\)/g) ?? [];
-  const stableOrders = source.match(
-    /\.order\("id", \{ ascending: true \}\)/g,
-  ) ?? [];
-
-  assertEquals(source.includes("collectGdprExportData("), true);
-  assertEquals(exclusiveCursors.length, 3);
-  assertEquals(limits.length, 3);
-  assertEquals(stableOrders.length, 3);
-  assertEquals(source.includes('.gte("id", afterId)'), false);
-  assertEquals(source.includes(".range("), false);
-  assertEquals(source.includes(".maybeSingle()"), true);
+  assertEquals(source.includes("POST /gdpr/me/data-export"), true);
+  assertEquals(source.includes("status: 410"), true);
+  assertEquals(source.includes("collectGdprExportData("), false);
 });
 
 Deno.test("GDPR export keeps the exact legitimate profile and every collection", async () => {
@@ -175,6 +167,19 @@ Deno.test("GDPR export includes tagged rows beyond the 1000-row server ceiling",
     "notification-0499",
     "notification-0999",
   ]);
+});
+
+Deno.test("INV-TRUTH-006: an oversized GDPR collection fails at the hard ceiling", async () => {
+  const rows = Array.from({ length: 1_001 }, (_, index) => ({
+    id: `row-${String(index).padStart(4, "0")}`,
+  }));
+  const error = await assertRejects(
+    () => fetchAllGdprRows(keysetPaged(rows), 500, 750),
+    MaterializationLimitExceededError,
+  );
+
+  assertEquals(error.context, "GDPR personal-data collection");
+  assertEquals(error.limit, 750);
 });
 
 Deno.test("GDPR keyset pagination keeps the boundary row exactly once after an earlier deletion", async () => {

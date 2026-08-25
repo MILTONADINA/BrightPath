@@ -98,14 +98,11 @@ describe('SharedResourceCard', () => {
     expect(screen.getByText('42')).toBeTruthy();
   });
 
-  it('renders rating average', () => {
+  it('does not invent rating or version measurements', () => {
     wrap(<SharedResourceCard resource={mockResource} />);
-    expect(screen.getByText('4.5')).toBeTruthy();
-  });
-
-  it('renders version number', () => {
-    wrap(<SharedResourceCard resource={mockResource} />);
-    expect(screen.getByText('v1.2')).toBeTruthy();
+    expect(screen.getByText('Ratings unavailable')).toBeTruthy();
+    expect(screen.queryByText('4.5')).toBeNull();
+    expect(screen.queryByText('v1.2')).toBeNull();
   });
 
   it('renders View button when onView provided', () => {

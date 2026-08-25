@@ -133,12 +133,16 @@ describe('usePDFInvoiceGeneration', () => {
         await result.current.generateAndEmailPDF.mutateAsync({
           invoiceId: 'inv-1',
           email: 'parent@school.com',
+          sendOperationId: 'operation-123',
         });
       });
 
       // Email is NOT forwarded to the API — the backend derives the billing
       // contact from the tenant.
-      expect(mockGenerateAndEmailInvoicePDF).toHaveBeenCalledWith('inv-1');
+      expect(mockGenerateAndEmailInvoicePDF).toHaveBeenCalledWith(
+        'inv-1',
+        'operation-123',
+      );
       expect(toast.success).toHaveBeenCalledWith('Invoice emailed to your billing contact');
     });
 
@@ -155,6 +159,7 @@ describe('usePDFInvoiceGeneration', () => {
           await result.current.generateAndEmailPDF.mutateAsync({
             invoiceId: 'inv-1',
             email: 'parent@school.com',
+            sendOperationId: 'operation-456',
           });
         } catch {
           // expected
@@ -176,6 +181,7 @@ describe('usePDFInvoiceGeneration', () => {
           await result.current.generateAndEmailPDF.mutateAsync({
             invoiceId: 'inv-1',
             email: 'bad@school.com',
+            sendOperationId: 'operation-789',
           });
         } catch {
           // expected

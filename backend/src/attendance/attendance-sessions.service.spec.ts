@@ -41,6 +41,9 @@ describe('AttendanceSessionsService', () => {
     classes: {
       findFirst: jest.fn(),
     },
+    user_roles: {
+      findMany: jest.fn(),
+    },
     // R113-37 (completion): createSession now rejects a day that is future on
     // the TENANT's calendar (assertNotFutureTenantDay → resolveTenantLocalDate),
     // so the tenant's IANA zone has to resolve on every create.
@@ -65,6 +68,11 @@ describe('AttendanceSessionsService', () => {
       { id: 'sec-1', class_teacher_id: 'user-1' },
     ]);
     prisma.class_subjects.findFirst.mockResolvedValue(null);
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+      { role: 'teacher', organization_id: null },
+      { role: 'hod', organization_id: null },
+    ]);
     // EAT is the schema default for organizations/tenants.timezone.
     prisma.tenants.findUnique.mockResolvedValue({ timezone: 'Africa/Nairobi' });
   });
@@ -95,7 +103,7 @@ describe('AttendanceSessionsService', () => {
 
       expect(prisma.attendance_records.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1' },
+          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
           take: 10,
           orderBy: { date: 'desc' },
         }),
@@ -161,7 +169,10 @@ describe('AttendanceSessionsService', () => {
       expect(result).toEqual([]);
       // Default page size when the caller omits `limit`.
       expect(prisma.attendance_records.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 'tenant-1' }, take: 20 }),
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+          take: 20,
+        }),
       );
       // An empty marker set must short-circuit: no profiles round-trip, and in
       // particular no unscoped `id: { in: [] }` query.

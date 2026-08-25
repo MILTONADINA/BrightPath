@@ -5,7 +5,7 @@ import {
   ActorOrganizationScope,
   assertScopeCoversOrganization,
   organizationRecordScopeWhere,
-  resolveActorOrganizationScope,
+  resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
 
 /**
@@ -44,8 +44,14 @@ export async function resolveLibraryActorScope(
   prisma: PrismaService,
   tenantId: string,
   actorUserId: string,
+  capabilityRoles: readonly string[],
 ): Promise<ActorOrganizationScope> {
-  return resolveActorOrganizationScope(prisma, tenantId, actorUserId);
+  return resolveActorCapabilityOrganizationScope(
+    prisma,
+    tenantId,
+    actorUserId,
+    capabilityRoles,
+  );
 }
 
 export function assertLibraryBookOrganization(

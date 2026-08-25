@@ -7,7 +7,7 @@ import type { PaymentHistoryRow } from '@/lib/api/financial/refunds';
 function payment(overrides: Partial<PaymentHistoryRow> = {}): PaymentHistoryRow {
   return {
     id: 'payment-csv-1',
-    amount: 1500,
+    amount: '1500.00',
     currency: 'KES',
     payment_type: 'tuition',
     payment_method: 'mpesa',

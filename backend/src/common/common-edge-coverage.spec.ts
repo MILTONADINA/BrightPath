@@ -1,0 +1,161 @@
+import { ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { PrismaService } from '../prisma/prisma.service';
+import { IsDateOnOrAfter } from './is-date-on-or-after.decorator';
+import { materializedPageWeight } from './materialization-limit.helper';
+import {
+  assertOrganizationInTenant,
+  resolveTenantOrganizationId,
+} from './organization-tenant-guard';
+import {
+  PG_UNDEFINED_COLUMN,
+  isMissingSchemaError,
+} from './pending-schema.helper';
+import { canonicalizePhone } from './phone-normalization.helper';
+import { maskPhone, scrubPhoneNumbers } from './pii-mask.util';
+import { insertOrCompensate, type StorageBucket } from './storage-object';
+import { authorizeStudentTarget } from './student-target-access.helper';
+import {
+  tenantDayStartUtc,
+  tenantLocalDateInstantRange,
+} from './tenant-timezone.util';
+
+class DateWindowDto {
+  from?: string;
+
+  @IsDateOnOrAfter('from')
+  to?: string;
+}
+
+describe('common fail-closed edge contracts', () => {
+  it('allows an omitted comparison field and names invalid date ordering', async () => {
+    await expect(
+      validate(plainToInstance(DateWindowDto, { to: '2026-08-25' })),
+    ).resolves.toHaveLength(0);
+
+    const errors = await validate(
+      plainToInstance(DateWindowDto, {
+        from: '2026-08-26',
+        to: '2026-08-25',
+      }),
+    );
+    expect(errors).toHaveLength(1);
+    expect(errors[0].constraints).toEqual({
+      isDateOnOrAfter: 'to must be on or after from',
+    });
+  });
+
+  it('charges one row per item when no nested materializer is supplied', () => {
+    expect(materializedPageWeight([{ id: 1 }, { id: 2 }, { id: 3 }])).toBe(3);
+  });
+
+  it('rejects an organization check without an immutable actor identity', async () => {
+    await expect(
+      assertOrganizationInTenant(
+        {} as PrismaService,
+        'tenant-1',
+        'school-1',
+        '',
+        ['admin'],
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('resolves a tenant organization and rejects a tenant with none', async () => {
+    const findFirst = jest
+      .fn()
+      .mockResolvedValueOnce({ id: 'school-1' })
+      .mockResolvedValueOnce(null);
+    const prisma = {
+      organizations: { findFirst },
+    } as unknown as PrismaService;
+    await expect(resolveTenantOrganizationId(prisma, 'tenant-1')).resolves.toBe(
+      'school-1',
+    );
+    await expect(
+      resolveTenantOrganizationId(prisma, 'tenant-without-school'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('recognizes direct PostgreSQL missing-table and missing-column states', () => {
+    expect(isMissingSchemaError({ code: '42P01' })).toBe(true);
+    expect(isMissingSchemaError({ code: PG_UNDEFINED_COLUMN })).toBe(true);
+    expect(isMissingSchemaError({ code: '23505' })).toBe(false);
+  });
+
+  it('canonicalizes international prefixes without inventing country context', () => {
+    expect(canonicalizePhone('00254 712 345 678', null)).toBe('+254712345678');
+    expect(canonicalizePhone('0712 345 678', null)).toBeNull();
+    expect(canonicalizePhone('712 345 678', 'KE')).toBe('+254712345678');
+  });
+
+  it('redacts digitless and separator-heavy phone-shaped text safely', () => {
+    expect(maskPhone('---')).toBe('(none)');
+    expect(scrubPhoneNumbers('provider token 1-----2 was rejected')).toBe(
+      'provider token 1-----2 was rejected',
+    );
+  });
+
+  it('keeps the original insert error when orphan cleanup itself throws', async () => {
+    const bucket = {
+      remove: jest.fn().mockRejectedValue(new Error('storage offline')),
+    } as unknown as StorageBucket;
+    const logger = { warn: jest.fn() };
+    const insertError = new Error('database insert failed');
+
+    await expect(
+      insertOrCompensate(
+        bucket,
+        'tenant-1/object.pdf',
+        () => Promise.reject(insertError),
+        logger as unknown as Logger,
+      ),
+    ).rejects.toBe(insertError);
+    expect(logger.warn).toHaveBeenCalledWith(
+      'Orphan-blob cleanup failed for "tenant-1/object.pdf": Error: storage offline',
+    );
+  });
+
+  it('hides a missing student and preserves an authorized guardian target', async () => {
+    const students = { findFirst: jest.fn().mockResolvedValueOnce(null) };
+    const guardians = { findFirst: jest.fn() };
+    const prisma = { students, guardians } as unknown as PrismaService;
+    const base = {
+      tenantId: 'tenant-1',
+      actorUserId: 'parent-1',
+      studentId: 'student-1',
+      authorizedRoleRows: [{ role: 'parent', organization_id: 'school-1' }],
+      staffCapabilities: ['admin'],
+    };
+    await expect(authorizeStudentTarget(prisma, base)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+
+    students.findFirst.mockResolvedValue({
+      id: 'student-1',
+      organization_id: 'school-1',
+      profile_id: 'student-profile',
+    });
+    guardians.findFirst.mockResolvedValue({ id: 'guardian-1' });
+    await expect(authorizeStudentTarget(prisma, base)).resolves.toEqual({
+      id: 'student-1',
+      organizationId: 'school-1',
+    });
+  });
+
+  it('falls back to UTC midnight for an invalid zone and validates calendar days', async () => {
+    const now = new Date('2026-08-25T14:30:00.000Z');
+    expect(tenantDayStartUtc('not/a-zone', now).toISOString()).toBe(
+      '2026-08-25T00:00:00.000Z',
+    );
+    await expect(
+      tenantLocalDateInstantRange(
+        {} as never,
+        'tenant-1',
+        'not-a-date',
+        undefined,
+      ),
+    ).rejects.toThrow('start_date must be a valid YYYY-MM-DD date');
+  });
+});

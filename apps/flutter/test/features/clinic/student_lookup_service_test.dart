@@ -9,6 +9,7 @@
 
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:brightpath/features/clinic/data/student_lookup_service.dart';
@@ -254,16 +255,48 @@ void main() {
       );
     });
 
-    test('an API failure while online falls back to the cache', () async {
+    test('a connectivity failure while online falls back to the cache',
+        () async {
       final service = build(
         isOnline: true,
-        apiThrows: Exception('503'),
+        apiThrows: DioException(
+          requestOptions: RequestOptions(path: '/students'),
+          type: DioExceptionType.connectionError,
+        ),
         cached: [
           StudentOption.fromJson(_row(_uuidB, 'Bob', 'Otieno', 'ADM-9'))!,
         ],
       );
       final options = await service.search('Bob');
       expect(options.single.id, _uuidB);
+    });
+
+    test('an explicit authorization denial never falls back to stale students',
+        () async {
+      final request = RequestOptions(path: '/students');
+      final denial = DioException(
+        requestOptions: request,
+        type: DioExceptionType.badResponse,
+        response: Response<void>(requestOptions: request, statusCode: 403),
+      );
+      final service = build(
+        isOnline: true,
+        apiThrows: denial,
+        cached: [
+          StudentOption.fromJson(_row(_uuidB, 'Bob', 'Otieno', 'ADM-9'))!,
+        ],
+      );
+
+      await expectLater(
+        service.search('Bob'),
+        throwsA(
+          isA<DioException>().having(
+            (error) => error.response?.statusCode,
+            'statusCode',
+            403,
+          ),
+        ),
+      );
     });
 
     test('a cache-write failure never breaks the search result', () async {

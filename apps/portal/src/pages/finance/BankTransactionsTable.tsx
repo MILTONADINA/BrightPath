@@ -33,6 +33,7 @@ interface BankTransactionsTableProps {
   isLoading: boolean;
   isExporting: boolean;
   onExport: () => void;
+  currency?: string;
 }
 
 export function BankTransactionsTable({
@@ -40,6 +41,7 @@ export function BankTransactionsTable({
   isLoading,
   isExporting,
   onExport,
+  currency,
 }: BankTransactionsTableProps) {
   return (
     <Card>
@@ -115,10 +117,14 @@ export function BankTransactionsTable({
                     }`}
                   >
                     {txn.type === "credit" ? "+" : "-"}
-                    {formatCurrency(txn.amount || 0)}
+                    {txn.bank_accounts?.currency || currency
+                      ? formatCurrency(txn.amount || 0, txn.bank_accounts?.currency ?? currency)
+                      : 'Currency unavailable'}
                   </TableCell>
                   <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
-                    {formatCurrency(txn.balance_after || 0)}
+                    {txn.bank_accounts?.currency || currency
+                      ? formatCurrency(txn.balance_after || 0, txn.bank_accounts?.currency ?? currency)
+                      : 'Currency unavailable'}
                   </TableCell>
                 </TableRow>
               ))

@@ -55,6 +55,7 @@ export interface SubmissionRow {
   student_id: string | null;
   status: string | null;
   submission_text: string | null;
+  file_urls: unknown;
   submitted_at: string | null;
 }
 
@@ -62,10 +63,8 @@ export interface SubmissionStudentRow {
   id: string;
   tenant_id: string;
   admission_number: string | null;
-  profile:
-    | { full_name?: string | null }
-    | Array<{ full_name?: string | null }>
-    | null;
+  first_name?: string | null;
+  last_name?: string | null;
 }
 
 export interface SubmissionFileRow {
@@ -74,6 +73,7 @@ export interface SubmissionFileRow {
   submission_id: string;
   file_name: string;
   file_path: string | null;
+  file_size: number | null;
 }
 
 export interface SubmissionArchiveInput {
@@ -130,7 +130,7 @@ export async function collectAssignmentSubmissions(
       db
         .from("assignment_submissions")
         .select(
-          "id, tenant_id, student_id, status, submission_text, submitted_at",
+          "id, tenant_id, student_id, status, submission_text, file_urls, submitted_at",
         )
         .eq("tenant_id", args.tenantId)
         .eq("assignment_id", args.assignmentId)
@@ -163,7 +163,7 @@ export async function collectSubmissionStudents(
         db
           .from("students")
           .select(
-            "id, tenant_id, admission_number, profile:profiles(full_name)",
+            "id, tenant_id, admission_number, first_name, last_name",
           )
           .eq("tenant_id", args.tenantId)
           .in("id", batch)
@@ -190,7 +190,9 @@ export async function collectSubmissionFiles(
       (from, to) =>
         db
           .from("submission_files")
-          .select("id, tenant_id, submission_id, file_name, file_path")
+          .select(
+            "id, tenant_id, submission_id, file_name, file_path, file_size",
+          )
           .eq("tenant_id", args.tenantId)
           .in("submission_id", batch)
           .order("id", { ascending: true })
@@ -244,6 +246,48 @@ export async function collectSubmissionArchiveInput(
   return { submissions, students, filesBySubmission };
 }
 
+export class SubmissionSnapshotChangedError extends Error {
+  constructor() {
+    super("Submission archive changed while it was being materialized");
+    this.name = "SubmissionSnapshotChangedError";
+  }
+}
+
+function archiveInputEncoding(input: SubmissionArchiveInput): string {
+  return JSON.stringify({
+    submissions: input.submissions,
+    students: [...input.students.entries()].sort(([left], [right]) =>
+      left.localeCompare(right)
+    ),
+    files: [...input.filesBySubmission.entries()]
+      .sort(([left], [right]) => left.localeCompare(right)),
+  });
+}
+
+/**
+ * Validate the full cross-table archive materialization. PostgREST pages cannot
+ * share a SQL snapshot, so the handler returns only after two consecutive,
+ * complete compositions match. Inserts, deletes, and status/attachment changes
+ * between pages restart the read; persistent churn fails closed.
+ */
+export async function collectStableSubmissionArchiveInput(
+  db: SubmissionDb,
+  args: { tenantId: string; assignmentId: string },
+  maxPasses = 3,
+): Promise<SubmissionArchiveInput> {
+  if (!Number.isInteger(maxPasses) || maxPasses < 2) {
+    throw new Error("Stable submission archive reads require two passes");
+  }
+  let priorEncoding: string | null = null;
+  for (let pass = 0; pass < maxPasses; pass++) {
+    const current = await collectSubmissionArchiveInput(db, args);
+    const encoding = archiveInputEncoding(current);
+    if (priorEncoding !== null && encoding === priorEncoding) return current;
+    priorEncoding = encoding;
+  }
+  throw new SubmissionSnapshotChangedError();
+}
+
 /**
  * Archive folder identity for a submission's student. A student row that is not
  * in the caller's tenant is simply absent from the map, so the folder falls back
@@ -252,11 +296,10 @@ export async function collectSubmissionArchiveInput(
 export function submissionStudentLabel(
   student: SubmissionStudentRow | undefined,
 ): { name: string; admissionNumber: string } {
-  const profile = Array.isArray(student?.profile)
-    ? student?.profile[0]
-    : student?.profile;
+  const name = `${student?.first_name ?? ""} ${student?.last_name ?? ""}`
+    .trim();
   return {
-    name: profile?.full_name || "Unknown",
+    name: name || "Unknown",
     admissionNumber: student?.admission_number || "N/A",
   };
 }

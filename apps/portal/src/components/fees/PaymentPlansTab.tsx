@@ -24,10 +24,11 @@ import { formatCurrency } from "@/lib/utils";
 import { useToast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
 import { dbDateLabel, formatDbDate } from "@/lib/db-calendar-date";
+import { exactMoneyRatioPercent, sumExactMoney } from "@/lib/exact-money";
 
 interface PaymentInstallment {
   id: string;
-  amount: number;
+  amount: string;
   due_date: string;
   status: string;
   paid_date: string | null;
@@ -35,7 +36,7 @@ interface PaymentInstallment {
 
 interface PaymentPlan {
   id: string;
-  total_amount: number;
+  total_amount: string;
   status: string;
   student: {
     first_name: string;
@@ -104,9 +105,10 @@ export function PaymentPlansTab() {
   };
 
   const calculatePaidAmount = (installments: PaymentInstallment[]) => {
-    return installments
-      .filter(i => i.status === "paid")
-      .reduce((sum, i) => sum + Number(i.amount), 0);
+    return sumExactMoney(
+      installments.filter((item) => item.status === "paid").map((item) => item.amount),
+      "paid installment amount",
+    );
   };
 
   if (isLoading) {
@@ -150,7 +152,7 @@ export function PaymentPlansTab() {
               <div>
                 <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Total Expected</Box>
                 <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, mt: { sm: 0.5 } }}>
-                  {formatCurrency(paymentPlans.reduce((sum, p) => sum + Number(p.total_amount), 0))}
+                  {formatCurrency(sumExactMoney(paymentPlans.map((plan) => plan.total_amount), "payment plan total"))}
                 </Box>
               </div>
               <CreditCardIcon sx={{ height: { md: 32 }, width: { md: 32 }, color: 'success.main' }} />
@@ -164,7 +166,7 @@ export function PaymentPlansTab() {
               <div>
                 <Box component="p" sx={{ fontSize: { md: '0.875rem' }, color: 'text.secondary' }}>Total Collected</Box>
                 <Box component="p" sx={{ fontSize: { md: '1.5rem' }, fontWeight: 700, mt: { sm: 0.5 } }}>
-                  {formatCurrency(paymentPlans.reduce((sum, p) => sum + calculatePaidAmount(p.installments), 0))}
+                  {formatCurrency(sumExactMoney(paymentPlans.map((plan) => calculatePaidAmount(plan.installments)), "collected installment amount"))}
                 </Box>
               </div>
               <CheckCircleIcon sx={{ height: { md: 32 }, width: { md: 32 }, color: 'success.main' }} />
@@ -186,7 +188,7 @@ export function PaymentPlansTab() {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
               {paymentPlans.map((plan) => {
                  const paidAmount = calculatePaidAmount(plan.installments);
-                 const progress = plan.total_amount > 0 ? Math.round((paidAmount / plan.total_amount) * 100) : 0;
+                 const progress = Math.round(exactMoneyRatioPercent(paidAmount, plan.total_amount) ?? 0);
                  
                  return (
                   <Box key={plan.id} sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2, display: 'flex', flexDirection: 'column', gap: 2 }}>

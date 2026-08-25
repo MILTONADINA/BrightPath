@@ -25,7 +25,7 @@ export const TENANT_TIERS = [
 // );
 
 // Additional constants from constants.ts
-export const APP_NAME = "SchoolHub";
+export const APP_NAME = "BrightPath";
 export const APP_VERSION = "1.0.0";
 export const DEFAULT_CURRENCY = "KES";
 export const SUPPORTED_CURRENCIES = ["KES", "USD", "EUR", "GBP"] as const;

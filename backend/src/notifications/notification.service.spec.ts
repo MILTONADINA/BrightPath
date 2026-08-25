@@ -205,11 +205,11 @@ describe('NotificationService', () => {
 
       const result = await service.getUserNotifications('user-1', 'tenant-1');
 
-      expect(result).toHaveLength(1);
-      expect(result[0].title).toBe('Test');
-      expect(result[0].message).toBe('Hello');
-      expect(result[0].read).toBe(false);
-      expect(result[0].channels).toEqual(['push']);
+      expect(result.data).toHaveLength(1);
+      expect(result.data[0].title).toBe('Test');
+      expect(result.data[0].message).toBe('Hello');
+      expect(result.data[0].read).toBe(false);
+      expect(result.data[0].channels).toEqual(['push']);
     });
 
     it('should filter unread only when option set', async () => {
@@ -234,7 +234,7 @@ describe('NotificationService', () => {
       await service.getUserNotifications('user-1', 'tenant-1', { limit: 10 });
 
       expect(mockPrismaService.notifications.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 10 }),
+        expect.objectContaining({ take: 11 }),
       );
     });
 
@@ -244,7 +244,7 @@ describe('NotificationService', () => {
       await service.getUserNotifications('user-1', 'tenant-1');
 
       expect(mockPrismaService.notifications.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ take: 50 }),
+        expect.objectContaining({ take: 51 }),
       );
     });
 
@@ -267,7 +267,7 @@ describe('NotificationService', () => {
 
       const result = await service.getUserNotifications('user-1', 'tenant-1');
 
-      expect(result[0].read).toBe(true);
+      expect(result.data[0].read).toBe(true);
     });
 
     it('should handle null subject gracefully', async () => {
@@ -288,7 +288,7 @@ describe('NotificationService', () => {
       ]);
 
       const result = await service.getUserNotifications('user-1', 'tenant-1');
-      expect(result[0].title).toBe('');
+      expect(result.data[0].title).toBe('');
     });
 
     it('should fallback to channel when original_channels not in metadata', async () => {
@@ -309,7 +309,7 @@ describe('NotificationService', () => {
       ]);
 
       const result = await service.getUserNotifications('user-1', 'tenant-1');
-      expect(result[0].channels).toEqual(['email']);
+      expect(result.data[0].channels).toEqual(['email']);
     });
   });
 
@@ -483,9 +483,10 @@ describe('NotificationService', () => {
       await service.registerDeviceToken('user-1', 'new-token', 'ios');
 
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
-      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(1);
-      // Eviction and bind both execute through the transaction client.
-      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
+      // Token lock + global ownership discovery share the transaction.
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
+      // No other owner rows were returned, so only the own-user bind updates.
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(1);
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
       const allValues = mockPrismaService.$executeRaw.mock.calls.flatMap(
         (c) => (c[0] as { values: unknown[] }).values,
@@ -518,8 +519,8 @@ describe('NotificationService', () => {
         'ios',
       );
 
-      expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
-      expect(tx.$executeRaw).toHaveBeenCalledTimes(2);
+      expect(tx.$queryRaw).toHaveBeenCalledTimes(2);
+      expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
       expect(mockPrismaService.$executeRaw).not.toHaveBeenCalled();
       const lockValues = (
         tx.$queryRaw.mock.calls[0][0] as { values: unknown[] }
@@ -630,9 +631,9 @@ describe('NotificationService', () => {
       ]);
 
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(2);
-      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
-      // Each register performs eviction + bind inside its token-locked tx.
-      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(4);
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(4);
+      // Discovery returned no prior owners; each registration binds once.
+      expect(mockPrismaService.$executeRaw).toHaveBeenCalledTimes(2);
       // No lost-update-prone read-modify-write: no whole-column findFirst read
       // feeding an update(), and no update() at all on this path.
       expect(mockPrismaService.tenant_settings.update).not.toHaveBeenCalled();
@@ -3272,10 +3273,10 @@ describe('NotificationService', () => {
 
       const result = await service.getUserNotifications('u1', 'tn1');
 
-      expect(result[0].tenantId).toBe('');
-      expect(result[0].title).toBe('');
-      expect(result[0].type).toBe('info');
-      expect(result[0].channels).toEqual(['push']);
+      expect(result.data[0].tenantId).toBe('');
+      expect(result.data[0].title).toBe('');
+      expect(result.data[0].type).toBe('info');
+      expect(result.data[0].channels).toEqual(['push']);
     });
   });
 

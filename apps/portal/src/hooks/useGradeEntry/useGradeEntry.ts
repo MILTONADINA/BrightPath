@@ -8,12 +8,12 @@ import {
 } from "@/hooks/useGrades";
 import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
-import { exportAssessmentGrades } from "@/lib/exportUtils";
 import { trackEvent } from "@/lib/posthog";
 import { toast } from "sonner";
 import type { GradeScaleItem } from "@/lib/api/grades";
 import { letterFromScale } from "@/lib/grades/letter-from-scale";
 import type { GradeData, StudentInfo } from "./helpers";
+import { useAssessmentGradeExport } from "@/hooks/useGradeExportActions";
 import {
   buildGradeEntryEvent,
   buildGradesToSave,
@@ -47,6 +47,11 @@ export function useGradeEntry(
   const bulkUpsertMutation = useBulkUpsertGrades();
   const updateStatusMutation = useUpdateAssessmentStatus();
   const { isOnline, queueOperation, pendingCount } = useOfflineSync();
+  const { handleExport, isExporting } = useAssessmentGradeExport(
+    existingGrades,
+    assessment,
+    stats
+  );
 
   const [grades, setGrades] = useState<Record<string, GradeData>>({});
   const [importDialogOpen, setImportDialogOpen] = useState(false);
@@ -191,11 +196,8 @@ export function useGradeEntry(
     if (!isOnline) {
       await queueGradesOffline(queueOperation, gradesToSave);
       if (submitForVerification) {
-        queueOperation({
-          type: "update",
-          table: "assessments",
-          data: { id: assessmentId, workflow_status: "submitted" },
-        });
+        toast.info('Grades saved offline. Connect to submit the assessment for verification.');
+        return;
       }
       toast.success("Grades saved offline", { description: "Will sync when back online" });
       return;
@@ -253,19 +255,6 @@ export function useGradeEntry(
     setGrades(newGrades);
   };
 
-  const handleExport = () => {
-    try {
-      if (!existingGrades || existingGrades.length === 0) {
-        toast.error("No grades to export");
-        return;
-      }
-      exportAssessmentGrades(existingGrades, assessment, stats);
-      toast.success("Grades exported successfully");
-    } catch {
-      toast.error("Failed to export grades");
-    }
-  };
-
   const students: StudentInfo[] =
     enrollments?.map((e) => ({
       id: e.student_id,
@@ -295,5 +284,6 @@ export function useGradeEntry(
     handleSaveGrades,
     handleImportSuccess,
     handleExport,
+    isExporting,
   };
 }

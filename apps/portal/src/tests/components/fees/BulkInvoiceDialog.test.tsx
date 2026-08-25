@@ -10,12 +10,24 @@ import { lightTheme } from '@/theme/muiTheme';
 
 // Mock hooks
 const mockMutateAsync = vi.fn();
-vi.mock('@/hooks/useBulkOperations', () => ({
-  useBulkGenerateInvoices: () => ({
-    mutateAsync: mockMutateAsync,
-    isPending: false,
-  }),
-}));
+vi.mock('@/hooks/useBulkOperations', async () => {
+  const ReactActual = await vi.importActual<typeof import('react')>('react');
+  return {
+    useBulkGenerateInvoices: () => {
+      const [data, setData] = ReactActual.useState<any>();
+      return {
+        mutateAsync: async (...args: unknown[]) => {
+          const result = await mockMutateAsync(...args);
+          setData(result);
+          return result;
+        },
+        data,
+        isPending: false,
+        reset: vi.fn(),
+      };
+    },
+  };
+});
 
 vi.mock('@/hooks/useAcademicData', () => ({
   useTerms: () => ({
@@ -165,7 +177,12 @@ describe('BulkInvoiceDialog', () => {
   });
 
   it('submits a body matching BulkInvoiceDto (academicYearId + feeStructureIds, no feeProfileIds)', async () => {
-    mockMutateAsync.mockResolvedValueOnce({ created: 1, failed: 0 });
+    mockMutateAsync.mockResolvedValueOnce({
+      created: 1,
+      success: 1,
+      failed: 0,
+      outcomes: [{ requestedId: 's1', status: 'succeeded' }],
+    });
     renderDialog();
 
     // Select the first student and the first fee profile via their checkboxes.
@@ -193,5 +210,36 @@ describe('BulkInvoiceDialog', () => {
         dueDate: '2026-09-01',
       }),
     );
+  });
+
+  it('keeps the failed student selected and the dialog open after partial invoice generation', async () => {
+    mockMutateAsync.mockResolvedValueOnce({
+      created: 1,
+      success: 1,
+      failed: 1,
+      outcomes: [
+        { requestedId: 's1', status: 'succeeded' },
+        { requestedId: 's2', status: 'failed', reason: 'No fee profile' },
+      ],
+    });
+    const onOpenChange = vi.fn();
+    renderDialog({ onOpenChange });
+
+    const checkboxes = screen.getAllByRole('checkbox') as HTMLInputElement[];
+    fireEvent.click(checkboxes[0]);
+    fireEvent.click(checkboxes[1]);
+    fireEvent.click(checkboxes[3]);
+    fireEvent.mouseDown(screen.getByText('Select term'));
+    fireEvent.click(await screen.findByText(/Term 1 2026/));
+    const dueDate = document.querySelector('input[type="date"]') as HTMLInputElement;
+    fireEvent.change(dueDate, { target: { value: '2026-09-01' } });
+    fireEvent.click(screen.getByText('Generate 2 Invoices'));
+
+    await vi.waitFor(() => expect(screen.getByText('Partial completion')).toBeInTheDocument());
+    expect(screen.getByText(/Jane Smith: No fee profile/)).toBeInTheDocument();
+    expect(screen.getByText('Generate 1 Invoices')).toBeInTheDocument();
+    expect(checkboxes[0]).not.toBeChecked();
+    expect(checkboxes[1]).toBeChecked();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
 });

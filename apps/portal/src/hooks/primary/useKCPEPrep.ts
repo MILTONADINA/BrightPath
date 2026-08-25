@@ -4,21 +4,28 @@ import {
   fetchKCPEStudentProgress,
   updateKCPEStudentProgress,
   getKCPEStats,
-  fetchActiveStudents,
   type KCPEPrepModule,
 } from "@/lib/api/institution";
+import { fetchStudents } from "@/lib/api/students";
 import { toast } from "sonner";
 
 export function useKCPEPrep(
   tenantId?: string,
   selectedSubject: string = "all",
-  selectedStudent: string = ""
+  selectedStudent: string = "",
+  studentSearch: string = "",
+  studentPage: number = 1,
 ) {
   const queryClient = useQueryClient();
 
   const studentsQuery = useQuery({
-    queryKey: ["primary-students", tenantId],
-    queryFn: () => fetchActiveStudents(),
+    queryKey: ["primary-students", tenantId, studentSearch, studentPage],
+    queryFn: () => fetchStudents({
+      status: "active",
+      search: studentSearch.trim() || undefined,
+      limit: 100,
+      offset: (studentPage - 1) * 100,
+    }),
     enabled: !!tenantId,
   });
 
@@ -50,7 +57,7 @@ export function useKCPEPrep(
       // is_complete (forbidNonWhitelisted); map the toggle status onto those.
       updateKCPEStudentProgress(tenantId!, selectedStudent, moduleId, {
         is_complete: status === "completed",
-        progress_percentage: status === "completed" ? 100 : 50,
+        progress_percentage: status === "completed" ? 100 : 0,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["kcpe-progress"] });
@@ -63,11 +70,17 @@ export function useKCPEPrep(
   });
 
   return {
-    students: studentsQuery.data,
+    students: studentsQuery.data?.students,
+    studentTotal: studentsQuery.data?.total ?? 0,
+    studentHasMore: studentPage * 100 < (studentsQuery.data?.total ?? 0),
     modules: modulesQuery.data,
     studentProgress: progressQuery.data,
     stats: statsQuery.data,
     isLoading: modulesQuery.isLoading || studentsQuery.isLoading,
+    isModulesLoading: modulesQuery.isLoading,
+    isStatsLoading: statsQuery.isPending,
+    isStudentProgressLoading:
+      !!selectedStudent && (progressQuery.isPending || statsQuery.isPending),
     error:
       modulesQuery.error || studentsQuery.error || progressQuery.error || statsQuery.error,
     refetch: () => Promise.all([

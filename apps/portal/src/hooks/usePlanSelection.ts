@@ -15,6 +15,8 @@ import {
   type PlanDefinition,
   type PlanEntitlement
 } from "@/lib/api/plans";
+import { createStripePaymentIntent } from "@/lib/services/edgeFunctionService";
+import { getPlatformStripeSettings } from "@/lib/api/payments";
 
 // ============================================================================
 // TYPES
@@ -53,24 +55,56 @@ export function useUpgradePlan(_currentPlanId?: string | undefined) {
 
       // The backend (/organization/plan/upgrade) takes the plan_catalog UUID
       // and derives the tenant from the JWT.
-      const newPlan = await upgradeTenantPlan(planId, billingCycle);
+      const change = await upgradeTenantPlan(planId, billingCycle);
+
+      if (change.kind === "checkout") {
+        const settings = await getPlatformStripeSettings();
+        if (!settings?.enabled || !settings.publishable_key) {
+          throw new Error("Card checkout is not currently available");
+        }
+        // The edge function derives amount/currency from this tenant invoice;
+        // these display fields are never trusted as payment authorization.
+        const intent = await createStripePaymentIntent({
+          invoice_id: change.invoice_id,
+        });
+        if (!intent?.client_secret) {
+          throw new Error("Payment provider did not return a checkout session");
+        }
+        await logAuditEvent({
+          userId: profile.id,
+          tenantId: profile.tenant_id,
+          action: "plan.checkout_started",
+          entityType: "subscription_invoice",
+          entityId: change.invoice_id,
+          details: { planTier, billingCycle },
+        });
+        return {
+          ...change,
+          client_secret: intent.client_secret,
+          publishable_key: settings.publishable_key,
+        };
+      }
 
       await logAuditEvent({
         userId: profile.id,
         tenantId: profile.tenant_id,
         action: "plan.upgraded",
         entityType: "tenant_plan",
-        entityId: newPlan?.id ?? planId,
+        entityId: change.subscription?.id ?? planId,
         details: { planTier, billingCycle },
       });
 
-      return newPlan;
+      return change;
     },
-    onSuccess: () => {
+    onSuccess: (change) => {
       queryClient.invalidateQueries({ queryKey: ["tenant-plan"] });
       queryClient.invalidateQueries({ queryKey: ["entitlements"] });
-      toast.success("Plan updated successfully");
-      navigate("/");
+      if (change.kind === "checkout") {
+        toast.info("Complete payment to activate this plan");
+      } else {
+        toast.success("Plan updated successfully");
+        navigate("/");
+      }
     },
     onError: (error: Error) => {
       toast.error(`Failed to update plan: ${error.message}`);

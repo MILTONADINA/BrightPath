@@ -170,7 +170,7 @@ void main() {
   // -------------------------------------------------------------------------
   group('AttendanceSaveService default (WidgetRef) constructor', () {
     testWidgets(
-        'online success POSTs present + absent to /attendance/records/bulk',
+        'online success POSTs one atomic roster to the sync record endpoint',
         (tester) async {
       final ctx = await _container(isOnline: true, apiThrows: false);
       addTearDown(ctx.container.dispose);
@@ -185,10 +185,12 @@ void main() {
         expect(result.success, isTrue);
         expect(result.savedOffline, isFalse);
         expect(result.errorMessage, isNull);
-        // Both present and absent payloads posted through the Ref-wired closure.
-        expect(ctx.api.posts, hasLength(2));
-        expect(ctx.api.posts.first.path, '/attendance/records/bulk');
-        expect(ctx.api.posts.last.path, '/attendance/records/bulk');
+        expect(ctx.api.posts, hasLength(1));
+        expect(
+          ctx.api.posts.single.path,
+          '/sync/record/attendance_records',
+        );
+        expect((ctx.api.posts.single.data as Map)['entries'], hasLength(3));
         // Nothing queued offline on the happy path.
         expect(ctx.queue.pendingCount, 0);
       });

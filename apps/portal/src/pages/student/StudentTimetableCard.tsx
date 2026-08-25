@@ -15,6 +15,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Box from "@mui/material/Box";
+import { compareExactMoney } from '@/lib/exact-money';
+import { formatStoredFeeMoney } from '@/lib/fee-currency';
 import { alpha } from "@mui/material/styles";
 
 type TimetableSlot = {
@@ -147,13 +149,17 @@ interface StatsCardsProps {
   coursesCount: number | null;
   todaySlotsCount: number | null;
   recentGradesCount: number | null;
-  outstandingFees: number | null;
+  outstandingFees: string | null;
+  // Undefined means the aggregate denomination is unknown. `null` is not
+  // accepted here because the stored-row fee contract assigns legacy NULL
+  // currencies to KES, while this summary is not a stored row.
+  outstandingFeesCurrency?: string;
 }
 
 /** `—` for an unavailable read; the real figure (including a genuine 0) otherwise. */
 const statValue = (n: number | null) => (n === null ? "\u2014" : n.toLocaleString());
 
-export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesCount, outstandingFees }: StatsCardsProps) {
+export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesCount, outstandingFees, outstandingFeesCurrency }: StatsCardsProps) {
   const navigate = useNavigate();
 
   return (
@@ -200,14 +206,14 @@ export function StudentStatsCards({ coursesCount, todaySlotsCount, recentGradesC
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
             {outstandingFees === null
               ? "\u2014"
-              : outstandingFees > 0
-                ? `${outstandingFees.toLocaleString()}`
+              : compareExactMoney(outstandingFees, '0.00') === 1
+                ? formatStoredFeeMoney(outstandingFees, outstandingFeesCurrency)
                 : "None"}
           </Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
             {outstandingFees === null
               ? "Balance unavailable"
-              : outstandingFees > 0
+              : compareExactMoney(outstandingFees, '0.00') === 1
                 ? "Payment required"
                 : "All clear"}
           </Box>

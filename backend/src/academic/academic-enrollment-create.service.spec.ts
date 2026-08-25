@@ -12,6 +12,7 @@ describe('AcademicEnrollmentCreateService', () => {
 
   const mockPrisma: any = {
     profiles: { findUnique: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     students: { findFirst: jest.fn() },
     classes: { findFirst: jest.fn() },
     enrollment_history: {
@@ -26,6 +27,9 @@ describe('AcademicEnrollmentCreateService', () => {
   const baseDto = { student_id: 's-1', class_id: 'c-1' };
 
   beforeEach(async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'registrar', organization_id: 'org-1' },
+    ]);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AcademicEnrollmentCreateService,
@@ -73,9 +77,15 @@ describe('AcademicEnrollmentCreateService', () => {
 
   it('validates the transfer source class when provided', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 's-1',
+      organization_id: 'org-1',
+    });
     mockPrisma.classes.findFirst
-      .mockResolvedValueOnce({ id: 'c-1' })
+      .mockResolvedValueOnce({
+        id: 'c-1',
+        organization_id: 'org-1',
+      })
       .mockResolvedValueOnce(null);
     await expect(
       service.create('user-1', { ...baseDto, transfer_from_class_id: 'c-0' }),
@@ -88,8 +98,14 @@ describe('AcademicEnrollmentCreateService', () => {
 
   it('returns the existing open placement instead of creating a duplicate', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
-    mockPrisma.classes.findFirst.mockResolvedValue({ id: 'c-1' });
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 's-1',
+      organization_id: 'org-1',
+    });
+    mockPrisma.classes.findFirst.mockResolvedValue({
+      id: 'c-1',
+      organization_id: 'org-1',
+    });
     const open = { id: 'eh-existing' };
     mockPrisma.enrollment_history.findFirst.mockResolvedValue(open);
 
@@ -111,8 +127,14 @@ describe('AcademicEnrollmentCreateService', () => {
 
   it('creates a placement with defaults when none is open', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
-    mockPrisma.classes.findFirst.mockResolvedValue({ id: 'c-1' });
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 's-1',
+      organization_id: 'org-1',
+    });
+    mockPrisma.classes.findFirst.mockResolvedValue({
+      id: 'c-1',
+      organization_id: 'org-1',
+    });
     mockPrisma.enrollment_history.findFirst.mockResolvedValue(null);
     const created = { id: 'eh-new' };
     mockPrisma.enrollment_history.create.mockResolvedValue(created);
@@ -133,8 +155,14 @@ describe('AcademicEnrollmentCreateService', () => {
 
   it('honors the supplied enrolled_at, flags and house', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
-    mockPrisma.classes.findFirst.mockResolvedValue({ id: 'c-1' });
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 's-1',
+      organization_id: 'org-1',
+    });
+    mockPrisma.classes.findFirst.mockResolvedValue({
+      id: 'c-1',
+      organization_id: 'org-1',
+    });
     mockPrisma.enrollment_history.findFirst.mockResolvedValue(null);
     mockPrisma.enrollment_history.create.mockResolvedValue({ id: 'eh-new' });
 
@@ -159,8 +187,15 @@ describe('AcademicEnrollmentCreateService', () => {
   // into a full class must be rejected before any insert.
   it('rejects enrolling into a class that is at full capacity', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
-    mockPrisma.classes.findFirst.mockResolvedValue({ id: 'c-1', capacity: 2 });
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 's-1',
+      organization_id: 'org-1',
+    });
+    mockPrisma.classes.findFirst.mockResolvedValue({
+      id: 'c-1',
+      capacity: 2,
+      organization_id: 'org-1',
+    });
     mockPrisma.enrollment_history.findFirst.mockResolvedValue(null);
     mockPrisma.enrollment_history.count.mockResolvedValue(2);
 
@@ -172,8 +207,15 @@ describe('AcademicEnrollmentCreateService', () => {
 
   it('allows enrolling when the class still has a free seat', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
-    mockPrisma.classes.findFirst.mockResolvedValue({ id: 'c-1', capacity: 2 });
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 's-1',
+      organization_id: 'org-1',
+    });
+    mockPrisma.classes.findFirst.mockResolvedValue({
+      id: 'c-1',
+      capacity: 2,
+      organization_id: 'org-1',
+    });
     mockPrisma.enrollment_history.findFirst.mockResolvedValue(null);
     mockPrisma.enrollment_history.count.mockResolvedValue(1);
     mockPrisma.enrollment_history.create.mockResolvedValue({ id: 'eh-new' });
@@ -186,10 +228,14 @@ describe('AcademicEnrollmentCreateService', () => {
 
   it('treats a null class capacity as unlimited', async () => {
     mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
-    mockPrisma.students.findFirst.mockResolvedValue({ id: 's-1' });
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 's-1',
+      organization_id: 'org-1',
+    });
     mockPrisma.classes.findFirst.mockResolvedValue({
       id: 'c-1',
       capacity: null,
+      organization_id: 'org-1',
     });
     mockPrisma.enrollment_history.findFirst.mockResolvedValue(null);
     mockPrisma.enrollment_history.count.mockResolvedValue(9999);
@@ -200,5 +246,66 @@ describe('AcademicEnrollmentCreateService', () => {
     expect(result).toEqual({ id: 'eh-new' });
     expect(mockPrisma.enrollment_history.count).not.toHaveBeenCalled();
     expect(mockPrisma.enrollment_history.create).toHaveBeenCalled();
+  });
+
+  it('rejects a same-tenant student from another school', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 's-b',
+      organization_id: 'org-b',
+    });
+    mockPrisma.classes.findFirst.mockResolvedValue({
+      id: 'c-b',
+      organization_id: 'org-b',
+      capacity: null,
+    });
+
+    await expect(
+      service.create('user-1', { student_id: 's-b', class_id: 'c-b' }),
+    ).rejects.toThrow('Your role is not scoped to the enrollment school');
+    expect(mockPrisma.enrollment_history.create).not.toHaveBeenCalled();
+  });
+
+  it('does not combine registrar authority in A with an unrelated role in B', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'registrar', organization_id: 'org-a' },
+      { role: 'student', organization_id: 'org-b' },
+    ]);
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 's-b',
+      organization_id: 'org-b',
+    });
+    mockPrisma.classes.findFirst.mockResolvedValue({
+      id: 'c-b',
+      organization_id: 'org-b',
+      capacity: null,
+    });
+
+    await expect(
+      service.create('user-1', { student_id: 's-b', class_id: 'c-b' }),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
+  it('preserves tenant-wide enrollment authority', async () => {
+    mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: 't-1' });
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'registrar', organization_id: null },
+    ]);
+    mockPrisma.students.findFirst.mockResolvedValue({
+      id: 's-b',
+      organization_id: 'org-b',
+    });
+    mockPrisma.classes.findFirst.mockResolvedValue({
+      id: 'c-b',
+      organization_id: 'org-b',
+      capacity: null,
+    });
+    mockPrisma.enrollment_history.findFirst.mockResolvedValue(null);
+    mockPrisma.enrollment_history.create.mockResolvedValue({ id: 'eh-b' });
+
+    await expect(
+      service.create('user-1', { student_id: 's-b', class_id: 'c-b' }),
+    ).resolves.toEqual({ id: 'eh-b' });
   });
 });

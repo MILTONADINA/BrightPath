@@ -6,6 +6,11 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { AssignCompetencyInstructorDto } from './dto/assign-competency-instructor.dto';
+import {
+  competencyUnitOrganizationWhere,
+  TvetOrganizationCaller,
+  unitInstructorOrganizationWhere,
+} from './tvet-organization-scope.helper';
 
 /**
  * TvetUnitInstructorService — assign an instructor (staff) to a competency
@@ -31,24 +36,55 @@ export class TvetUnitInstructorService {
     return profile.tenant_id;
   }
 
-  async assign(dto: AssignCompetencyInstructorDto, userId: string) {
+  async assign(
+    dto: AssignCompetencyInstructorDto,
+    userId: string,
+    caller?: TvetOrganizationCaller,
+  ) {
     const tenantId = await this.resolveTenantId(userId);
 
     const unit = await this.prisma.competency_units.findFirst({
-      where: { id: dto.unitId, tenant_id: tenantId },
-      select: { id: true },
+      where: {
+        id: dto.unitId,
+        tenant_id: tenantId,
+        ...(caller
+          ? competencyUnitOrganizationWhere(caller.organizationScope)
+          : {}),
+      },
+      select: { id: true, programs: { select: { organization_id: true } } },
     });
     if (!unit) {
       throw new NotFoundException('Competency unit not found for this tenant');
     }
 
     const instructor = await this.prisma.staff.findFirst({
-      where: { id: dto.instructorId, tenant_id: tenantId },
-      select: { id: true },
+      where: {
+        id: dto.instructorId,
+        tenant_id: tenantId,
+        ...(caller?.organizationScope.tenantWide
+          ? {}
+          : caller
+            ? {
+                organization_id: {
+                  in: caller.organizationScope.organizationIds,
+                },
+              }
+            : {}),
+      },
+      select: { id: true, organization_id: true },
     });
     if (!instructor) {
       throw new NotFoundException('Instructor not found for this tenant');
     }
+    if (unit.programs.organization_id !== instructor.organization_id) {
+      throw new BadRequestException(
+        'Competency unit and instructor must belong to the same organization',
+      );
+    }
+
+    const assignmentOrganizationWhere = caller
+      ? unitInstructorOrganizationWhere(caller.organizationScope)
+      : {};
 
     // Idempotent: reactivate / return the existing active assignment instead of
     // duplicating it. The find-existing + create are wrapped in a single
@@ -66,6 +102,7 @@ export class TvetUnitInstructorService {
             tenant_id: tenantId,
             competency_unit_id: dto.unitId,
             instructor_id: dto.instructorId,
+            ...assignmentOrganizationWhere,
           },
           select: { id: true, is_active: true },
         });
@@ -103,6 +140,7 @@ export class TvetUnitInstructorService {
             tenant_id: tenantId,
             competency_unit_id: dto.unitId,
             instructor_id: dto.instructorId,
+            ...assignmentOrganizationWhere,
           },
         });
       }

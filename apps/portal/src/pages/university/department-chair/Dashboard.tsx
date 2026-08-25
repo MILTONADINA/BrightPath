@@ -135,17 +135,22 @@ export default function DepartmentChairDashboard() {
             Manage courses, schedules, and staff assignments
           </Box>
         </div>
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <Select value={selectedSemester} onValueChange={setSelectedSemester}>
-            <SelectTrigger sx={{ width: 160 }}>
-              <SelectValue placeholder="Semester" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="fall">Fall Semester</SelectItem>
-              <SelectItem value="spring">Spring Semester</SelectItem>
-              <SelectItem value="summer">Summer Session</SelectItem>
-            </SelectContent>
-          </Select>
+        <Box sx={{ display: 'flex', alignItems: 'end', gap: 1 }}>
+          <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+            <Box component="span" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+              New section semester
+            </Box>
+            <Select value={selectedSemester} onValueChange={setSelectedSemester}>
+              <SelectTrigger sx={{ width: 160 }} aria-label="New section semester">
+                <SelectValue placeholder="Semester" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fall">Fall Semester</SelectItem>
+                <SelectItem value="spring">Spring Semester</SelectItem>
+                <SelectItem value="summer">Summer Session</SelectItem>
+              </SelectContent>
+            </Select>
+          </Box>
           <Button disabled title="Department report generation is not available yet">
             <DescriptionIcon sx={{ mr: 1, height: 16, width: 16 }} />
             Generate Report

@@ -15,6 +15,8 @@ import {
   writeSensitiveActionAudit,
 } from './security-sensitive-action-audit.helper';
 import { resolveSecurityAuditEvent } from './security-audit-resolution.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { assertGatePassInScope } from './security-gate-pass-scope.helper';
 
 /**
  * SecurityWriteService — mutation side of the portal's security console:
@@ -33,14 +35,11 @@ export class SecurityWriteService {
     passId: string,
     status: 'approved' | 'rejected',
     securityNotes?: string,
+    scope?: ActorOrganizationScope,
   ) {
     const tenantId = await tenantOf(this.prisma, callerId);
     if (!tenantId) throw new ForbiddenException('Tenant context required');
-    const pass = await this.prisma.gate_passes.findFirst({
-      where: { id: passId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!pass) throw new NotFoundException('Gate pass not found');
+    await assertGatePassInScope(this.prisma, tenantId, passId, scope);
     // TOCTOU: atomic compare-and-set on status='pending' — a concurrent
     // approve/reject makes count===0 -> 409 (no double-decision overwrite).
     const claimed = await this.prisma.gate_passes.updateMany({
@@ -77,8 +76,18 @@ export class SecurityWriteService {
   }
 
   /** Terminate a specific set of a user's sessions (tenant-scoped). */
-  async deleteSessions(callerId: string, userId: string, sessionIds: string[]) {
-    const tenantId = await tenantForTarget(this.prisma, callerId, userId);
+  async deleteSessions(
+    callerId: string,
+    userId: string,
+    sessionIds: string[],
+    scope?: ActorOrganizationScope,
+  ) {
+    const tenantId = await tenantForTarget(
+      this.prisma,
+      callerId,
+      userId,
+      scope,
+    );
     return this.prisma.user_sessions.updateMany({
       where: {
         user_id: userId,
@@ -91,8 +100,17 @@ export class SecurityWriteService {
   }
 
   /** Terminate ALL of a user's sessions (sign-out-all / revoke-all). */
-  async signOutAll(callerId: string, userId: string) {
-    const tenantId = await tenantForTarget(this.prisma, callerId, userId);
+  async signOutAll(
+    callerId: string,
+    userId: string,
+    scope?: ActorOrganizationScope,
+  ) {
+    const tenantId = await tenantForTarget(
+      this.prisma,
+      callerId,
+      userId,
+      scope,
+    );
     return revokeAllUserSessions(this.prisma, userId, { tenantId });
   }
 
@@ -111,8 +129,17 @@ export class SecurityWriteService {
   }
 
   /** Clear login attempts for a user the caller administers. */
-  async clearLoginAttempts(callerId: string, userId: string) {
-    const tenantId = await tenantForTarget(this.prisma, callerId, userId);
+  async clearLoginAttempts(
+    callerId: string,
+    userId: string,
+    scope?: ActorOrganizationScope,
+  ) {
+    const tenantId = await tenantForTarget(
+      this.prisma,
+      callerId,
+      userId,
+      scope,
+    );
     return this.prisma.login_attempts.deleteMany({
       where: { user_id: userId, tenant_id: tenantId },
     });

@@ -3,6 +3,7 @@ import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { SecurityMfaService } from './security-mfa.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
+import { deriveAppliedMfaFactorVersion } from '../auth/user-mfa-version-fallback.helper';
 
 /**
  * Focused coverage for the by-id MFA-method operations added for the portal's
@@ -163,24 +164,70 @@ describe('SecurityMfaService (methods by id)', () => {
   describe('enrollment lifecycle', () => {
     it('clears stale verification when rotating an existing MFA secret', async () => {
       mockEncryption.encrypt.mockReturnValue('encrypted-new-secret');
+      const updatedAt = new Date('2026-08-24T10:00:00.000Z');
       mockPrisma.user_mfa.findFirst.mockResolvedValue({
         id: 'mfa-1',
+        user_id: 'user-1',
+        method: 'totp',
+        is_enabled: true,
+        secret_encrypted: 'encrypted-old-secret',
         verified_at: new Date(),
+        created_at: new Date(),
+        updated_at: updatedAt,
+        version: 3,
       });
-      mockPrisma.user_mfa.update.mockResolvedValue({});
+      mockPrisma.user_mfa.updateMany.mockResolvedValue({ count: 1 });
 
       await service.enableMFA('user-1', 'totp', 'new-secret');
 
-      expect(mockPrisma.user_mfa.update).toHaveBeenCalledWith({
-        where: { id: 'mfa-1' },
+      expect(mockPrisma.user_mfa.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: 'mfa-1',
+          user_id: 'user-1',
+          method: 'totp',
+          is_enabled: true,
+          secret_encrypted: 'encrypted-old-secret',
+          verified_at: expect.any(Date),
+          updated_at: updatedAt,
+        },
         data: {
           is_enabled: true,
           secret_encrypted: 'encrypted-new-secret',
           verified_at: null,
-          version: { increment: 1 },
           updated_at: expect.any(Date),
         },
       });
+      expect(
+        mockPrisma.user_mfa.findFirst.mock.calls[0][0].select,
+      ).not.toHaveProperty('version');
+    });
+
+    it('rotates with one applied-column read and CAS', async () => {
+      const updatedAt = new Date('2026-08-24T10:00:00.000Z');
+      mockEncryption.encrypt.mockReturnValue('encrypted-new-secret');
+      mockPrisma.user_mfa.findFirst.mockResolvedValueOnce({
+        id: 'mfa-1',
+        user_id: 'user-1',
+        method: 'totp',
+        is_enabled: true,
+        secret_encrypted: 'encrypted-old-secret',
+        verified_at: new Date(),
+        created_at: new Date(),
+        updated_at: updatedAt,
+      });
+      mockPrisma.user_mfa.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.enableMFA('user-1', 'totp', 'new-secret');
+
+      expect(mockPrisma.user_mfa.findFirst).toHaveBeenCalledTimes(1);
+      const claim = mockPrisma.user_mfa.updateMany.mock.calls[0][0];
+      expect(claim.where).toMatchObject({
+        id: 'mfa-1',
+        secret_encrypted: 'encrypted-old-secret',
+        updated_at: updatedAt,
+      });
+      expect(claim.where).not.toHaveProperty('version');
+      expect(claim.data).not.toHaveProperty('version');
     });
 
     it('clears verification when disabling MFA', async () => {
@@ -193,10 +240,19 @@ describe('SecurityMfaService (methods by id)', () => {
         data: {
           is_enabled: false,
           verified_at: null,
-          version: { increment: 1 },
           updated_at: expect.any(Date),
         },
       });
+    });
+
+    it('propagates a genuine disable write outage without retrying', async () => {
+      mockPrisma.user_mfa.updateMany.mockRejectedValueOnce(
+        new Error('connection unavailable'),
+      );
+      await expect(service.disableMFA('user-1')).rejects.toThrow(
+        'connection unavailable',
+      );
+      expect(mockPrisma.user_mfa.updateMany).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -207,10 +263,15 @@ describe('SecurityMfaService (methods by id)', () => {
         .mockResolvedValue({ count: 1 });
       const expected = {
         id: 'factor-tagged',
-        version: 7,
+        version: deriveAppliedMfaFactorVersion(
+          'factor-tagged',
+          'cipher-tagged',
+          new Date('2026-08-24T10:00:00.000Z'),
+        ),
         secret: 'plain-tagged',
         secretEncrypted: 'cipher-tagged',
         verifiedAt: null,
+        updatedAt: new Date('2026-08-24T10:00:00.000Z'),
       };
       const out = await service.markVerified('user-1', expected);
       const arg = (mockPrisma.user_mfa as any).updateMany.mock.calls[0][0];
@@ -218,25 +279,30 @@ describe('SecurityMfaService (methods by id)', () => {
         id: 'factor-tagged',
         user_id: 'user-1',
         is_enabled: true,
-        version: 7,
         secret_encrypted: 'cipher-tagged',
         verified_at: null,
+        updated_at: expected.updatedAt,
       });
       expect(arg.data.verified_at).toBeInstanceOf(Date);
       expect(out).toMatchObject({
         factorId: 'factor-tagged',
-        factorVersion: 7,
       });
+      expect(out?.factorVersion).toEqual(expect.any(Number));
     });
 
     it('returns no proof when the expected factor version lost the CAS', async () => {
       mockPrisma.user_mfa.updateMany.mockResolvedValue({ count: 0 });
       const expected = {
         id: 'old-factor',
-        version: 3,
+        version: deriveAppliedMfaFactorVersion(
+          'old-factor',
+          'old-cipher',
+          null,
+        ),
         secret: 'old-secret',
         secretEncrypted: 'old-cipher',
         verifiedAt: null,
+        updatedAt: null,
       };
 
       await expect(
@@ -246,7 +312,6 @@ describe('SecurityMfaService (methods by id)', () => {
         where: expect.objectContaining({
           id: 'old-factor',
           user_id: 'user-1',
-          version: 3,
           secret_encrypted: 'old-cipher',
         }),
         data: expect.any(Object),
@@ -263,9 +328,12 @@ describe('SecurityMfaService (methods by id)', () => {
     });
 
     it('returns the decrypted secret when decryption succeeds', async () => {
-      (mockPrisma.user_mfa as any).findFirst = jest
-        .fn()
-        .mockResolvedValue({ secret_encrypted: 'cipher' });
+      (mockPrisma.user_mfa as any).findFirst = jest.fn().mockResolvedValue({
+        id: 'factor-1',
+        secret_encrypted: 'cipher',
+        verified_at: null,
+        updated_at: null,
+      });
       mockEncryption.decrypt.mockReturnValue('plain-secret');
       await expect(service.getMFASecret('user-1')).resolves.toBe(
         'plain-secret',
@@ -274,9 +342,12 @@ describe('SecurityMfaService (methods by id)', () => {
     });
 
     it('falls back to the stored value when decryption throws (legacy plaintext)', async () => {
-      (mockPrisma.user_mfa as any).findFirst = jest
-        .fn()
-        .mockResolvedValue({ secret_encrypted: 'legacy-plaintext' });
+      (mockPrisma.user_mfa as any).findFirst = jest.fn().mockResolvedValue({
+        id: 'factor-1',
+        secret_encrypted: 'legacy-plaintext',
+        verified_at: null,
+        updated_at: null,
+      });
       mockEncryption.decrypt.mockImplementation(() => {
         throw new Error('not ciphertext');
       });

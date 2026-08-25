@@ -11,7 +11,7 @@ const verifySource = await Deno.readTextFile(
 );
 
 Deno.test("send-email-otp atomically counts and persists a tagged slot before delivery", () => {
-  const reservationAt = sendSource.indexOf("reserveRateLimitedAction({");
+  const reservationAt = sendSource.indexOf("dependencies.reserveAction({");
   const countAt = sendSource.indexOf('.from("email_otps")', reservationAt);
   const insertAt = sendSource.indexOf(".insert({", countAt);
   const deliveryAt = sendSource.indexOf("supabase.functions", insertAt);
@@ -29,23 +29,36 @@ Deno.test("send-email-otp atomically counts and persists a tagged slot before de
   );
 });
 
-Deno.test("verify-email-otp atomically persists the exact guess slot before lookup", () => {
-  const reservationAt = verifySource.indexOf("reserveRateLimitedAction({");
+Deno.test("verify-email-otp persists a guess and replay receipt before consume", () => {
+  const reservationAt = verifySource.indexOf("dependencies.reserveAction({");
   const countAt = verifySource.indexOf(
     '.from("login_attempts")',
     reservationAt,
   );
   const insertAt = verifySource.indexOf(".insert({", countAt);
-  const lookupAt = verifySource.indexOf("lookupOtp:", insertAt);
+  const lookupAt = verifySource.indexOf(
+    "loadReceiptOtp(supabase, receiptPayload)",
+    insertAt,
+  );
+  const receiptAt = verifySource.indexOf(
+    "reserveOtpVerificationReceipt({",
+    lookupAt,
+  );
+  const consumeAt = verifySource.indexOf(
+    "finishReceiptVerification(",
+    receiptAt,
+  );
 
   assert(reservationAt >= 0);
   assert(countAt > reservationAt);
   assert(insertAt > countAt);
   assert(lookupAt > insertAt);
+  assert(receiptAt > lookupAt);
+  assert(consumeAt > receiptAt);
   assertEquals(verifySource.includes('namespace: "email-otp-verify"'), true);
   assertEquals(verifySource.includes("limit: 10"), true);
   assertEquals(
-    verifySource.includes("data: { id: attemptSlot.value }"),
+    verifySource.includes('.eq("id", attemptSlot.value)'),
     true,
   );
 });

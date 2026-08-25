@@ -23,7 +23,6 @@ interface HelpArticle {
   category: string;
   tags: string[];
   content?: string;
-  videoUrl?: string;
   externalLink?: string;
   type: "article" | "video" | "external";
 }
@@ -31,7 +30,7 @@ interface HelpArticle {
 const HELP_ARTICLES: HelpArticle[] = [
   {
     id: "getting-started",
-    title: "Getting Started with SchoolHub",
+    title: "Getting Started with BrightPath",
     description: "Learn the basics of setting up your school on the platform",
     category: "Getting Started",
     tags: ["onboarding", "setup", "basics"],
@@ -84,7 +83,6 @@ const HELP_ARTICLES: HelpArticle[] = [
     category: "Tutorials",
     tags: ["video", "dashboard", "tutorial"],
     type: "video",
-    videoUrl: "https://example.com/video/dashboard-overview",
   },
 ];
 
@@ -111,7 +109,7 @@ export function HelpCenter() {
       <Box>
         <Box component="h1" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>Help Center</Box>
         <Box component="p" sx={{ color: 'text.secondary' }}>
-          Find answers to common questions and learn how to use SchoolHub
+          Find answers to common questions and learn how to use BrightPath
         </Box>
       </Box>
 

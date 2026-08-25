@@ -24,6 +24,8 @@ import '../../helpers/fake_secure_storage.dart';
 
 const _pageSize = 100;
 const _calendarDay = '2026-08-12';
+const _snapshotVersion =
+    'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 final _tenantClock = TenantClock(
   'Africa/Nairobi',
   instant: () => DateTime.utc(2026, 8, 12, 12),
@@ -94,6 +96,7 @@ Map<String, dynamic> _envelope(
         'page': page,
         'limit': _pageSize,
         'hasMore': hasMore,
+        'snapshotVersion': _snapshotVersion,
       },
     };
 
@@ -144,14 +147,14 @@ Future<void> _seed(AppDatabase db, List<ClinicVisit> visits) =>
           id: visit.id,
           data: jsonEncode(visit.toJson()),
           tenantId: 'tenant-1',
-          userId: 'nurse-1',
+          userId: 'nurse-1@no-organization',
           syncedAt: DateTime.utc(2026, 8, 12),
         ),
     ]);
 
 Future<List<ClinicVisit>> _cached(ProviderContainer container) => container
     .read(clinicVisitHistoryCacheProvider)
-    .read(tenantId: 'tenant-1', userId: 'nurse-1');
+    .read(tenantId: 'tenant-1', userId: 'nurse-1@no-organization');
 
 void main() {
   late AppDatabase db;
@@ -201,7 +204,7 @@ void main() {
     expect(client.queries[1], containsPair('limit', _pageSize));
   });
 
-  test('[R101 I2] an in-flight partial page never prunes beyond-page history',
+  test('[R101 I2] an in-flight partial page never changes durable history',
       () async {
     await _seed(
       db,
@@ -237,8 +240,7 @@ void main() {
     await client.pageTwoRequested.future.timeout(const Duration(seconds: 2));
     try {
       final duringPartialPage = await _cached(container);
-      expect(duringPartialPage.length, greaterThan(_pageSize));
-      expect(duringPartialPage, hasLength(101));
+      expect(duringPartialPage, hasLength(1));
       expect(
         duringPartialPage
             .singleWhere((visit) => visit.id == 'beyond-page-one')
@@ -395,7 +397,11 @@ void main() {
     ]);
     final client = _PagedClinicClient(
       const {},
-      error: StateError('offline before page one'),
+      error: DioException(
+        requestOptions: RequestOptions(path: '/clinic-visits'),
+        type: DioExceptionType.connectionError,
+        message: 'offline before page one',
+      ),
     );
     final container = _container(client, db);
 
@@ -460,6 +466,7 @@ void main() {
 
   test('all-time history refuses to materialise beyond its explicit ceiling',
       () async {
+    var applied = false;
     final client = _PagedClinicClient({
       1: _envelope(
         [
@@ -475,7 +482,9 @@ void main() {
     await expectLater(
       loadClinicVisitPages(
         api: ClinicApi(client),
-        applyRows: (_, {required responseIsPartialOrCapped}) async {},
+        applyRows: (_, {required responseIsPartialOrCapped}) async {
+          applied = true;
+        },
         maxRows: 1,
       ),
       throwsA(
@@ -486,6 +495,7 @@ void main() {
         ),
       ),
     );
+    expect(applied, isFalse);
   });
 
   test('[R101 today] complete non-empty date scope prunes only that day',

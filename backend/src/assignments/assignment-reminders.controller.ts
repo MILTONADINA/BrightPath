@@ -49,7 +49,11 @@ export class AssignmentRemindersController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthenticatedRequest,
   ) {
-    return this.remindersService.listReminders(id, req.user?.sub ?? '');
+    return this.remindersService.listReminders(
+      id,
+      req.user?.sub ?? '',
+      req.authorizedRoles ?? req.userRoles ?? [],
+    );
   }
 
   @Post(':id/reminders')
@@ -67,7 +71,7 @@ export class AssignmentRemindersController {
       id,
       body.reminders,
       req.user?.sub ?? '',
-      req.userRoles,
+      req.authorizedRoles ?? req.userRoles,
     );
   }
 
@@ -86,7 +90,7 @@ export class AssignmentRemindersController {
       reminderId,
       body,
       req.user?.sub ?? '',
-      req.userRoles,
+      req.authorizedRoles ?? req.userRoles,
     );
   }
 }

@@ -28,23 +28,30 @@ export interface ClassPerformanceExportRow {
   Score: number;
 }
 
+export function formatScoreRange(
+  lowestScore: number | null | undefined,
+  highestScore: number | null | undefined,
+): string {
+  return lowestScore == null || highestScore == null
+    ? 'No scores'
+    : `${lowestScore} - ${highestScore}`;
+}
+
 export function buildClassPerformanceExportRows(
-  performanceData: ClassPerformanceData
+  performanceData: ClassPerformanceData,
 ): ClassPerformanceExportRow[] {
   const grades = performanceData.grades || [];
   const students = performanceData.students || [];
   const profileMap = performanceData.profileMap || {};
 
   return grades.map((grade) => {
-    const enrollment = students.find(
-      (s) => s.student_id === grade.student_id
-    );
+    const enrollment = students.find((s) => s.student_id === grade.student_id);
     const profileId = enrollment?.students?.profile_id;
-    const studentName = profileMap[profileId || ""] || "N/A";
+    const studentName = profileMap[profileId || ''] || 'N/A';
 
     return {
       Student: studentName,
-      Assessment: grade.assessments?.name || "N/A",
+      Assessment: grade.assessments?.name || 'N/A',
       Score: grade.score,
     };
   });

@@ -19,7 +19,10 @@ describe('SecurityOpsController', () => {
     list: jest.fn().mockResolvedValue({ data: [], meta: {} }),
     create: jest.fn().mockResolvedValue({ id: 'i1' }),
   };
-  const req = { user: { sub: 'user-1' } };
+  const req = {
+    user: { sub: 'user-1' },
+    organizationScope: { tenantWide: false, organizationIds: ['school-A'] },
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -41,7 +44,7 @@ describe('SecurityOpsController', () => {
 
   it('roundsToday hoists the authoritative total beside the preview', async () => {
     const result = await controller.roundsToday(req);
-    expect(rounds.today).toHaveBeenCalledWith('user-1');
+    expect(rounds.today).toHaveBeenCalledWith('user-1', req.organizationScope);
     expect(result).toEqual({
       success: true,
       data: [{ id: 'today-W012' }],
@@ -52,7 +55,11 @@ describe('SecurityOpsController', () => {
   it('listRounds delegates query + caller sub', () => {
     const q = { page: 1, limit: 25 };
     controller.listRounds(q, req);
-    expect(rounds.list).toHaveBeenCalledWith('user-1', q);
+    expect(rounds.list).toHaveBeenCalledWith(
+      'user-1',
+      q,
+      req.organizationScope,
+    );
   });
 
   // R78: roles MUST reach the service — they are what confines a plain officer
@@ -60,19 +67,33 @@ describe('SecurityOpsController', () => {
   it('createRound forwards body + caller sub + caller roles', () => {
     const body = { checkpoint: 'Main Gate' };
     controller.createRound(body as any, { ...req, userRoles: ['security'] });
-    expect(rounds.create).toHaveBeenCalledWith(body, 'user-1', ['security']);
+    expect(rounds.create).toHaveBeenCalledWith(
+      body,
+      'user-1',
+      ['security'],
+      req.organizationScope,
+    );
   });
 
   it('createRound forwards undefined roles when RolesGuard attached none', () => {
     const body = { checkpoint: 'Main Gate' };
     controller.createRound(body as any, req);
-    expect(rounds.create).toHaveBeenCalledWith(body, 'user-1', undefined);
+    expect(rounds.create).toHaveBeenCalledWith(
+      body,
+      'user-1',
+      undefined,
+      req.organizationScope,
+    );
   });
 
   it('listIncidents delegates query + caller sub', () => {
     const q = { page: 1, limit: 25 };
     controller.listIncidents(q, req);
-    expect(incidents.list).toHaveBeenCalledWith('user-1', q);
+    expect(incidents.list).toHaveBeenCalledWith(
+      'user-1',
+      q,
+      req.organizationScope,
+    );
   });
 
   it('createIncident delegates body + caller sub', () => {
@@ -84,6 +105,10 @@ describe('SecurityOpsController', () => {
       location: 'Lab',
     };
     controller.createIncident(body as any, req);
-    expect(incidents.create).toHaveBeenCalledWith(body, 'user-1');
+    expect(incidents.create).toHaveBeenCalledWith(
+      body,
+      'user-1',
+      req.organizationScope,
+    );
   });
 });

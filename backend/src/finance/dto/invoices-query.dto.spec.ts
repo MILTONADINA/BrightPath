@@ -11,8 +11,8 @@ import { InvoicesQueryDto } from './invoices-query.dto';
 describe('InvoicesQueryDto', () => {
   it('accepts the export dialog filter params without error', async () => {
     const dto = plainToInstance(InvoicesQueryDto, {
-      start_date: '2026-01-01T00:00:00.000Z',
-      end_date: '2026-03-31T23:59:59.999Z',
+      start_date: '2026-01-01',
+      end_date: '2026-03-31',
       status: 'pending',
       term_id: '11111111-2222-4333-8444-555555555555',
       student_id: 'stu-1',
@@ -31,6 +31,14 @@ describe('InvoicesQueryDto', () => {
 
   it('rejects a non-ISO start_date', async () => {
     const dto = plainToInstance(InvoicesQueryDto, { start_date: '03/2026' });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'start_date')).toBe(true);
+  });
+
+  it('rejects timestamp instants for DATE-column filters', async () => {
+    const dto = plainToInstance(InvoicesQueryDto, {
+      start_date: '2026-03-01T00:00:00.000Z',
+    });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'start_date')).toBe(true);
   });

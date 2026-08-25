@@ -30,6 +30,21 @@ function prismaMock() {
       findMany: jest.fn(),
       count: jest.fn(),
     },
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([
+        { role: 'admin', organization_id: null },
+        { role: 'teacher', organization_id: null },
+        { role: 'class_teacher', organization_id: null },
+        { role: 'hod', organization_id: null },
+        { role: 'hod_tvet', organization_id: null },
+        { role: 'exam_officer', organization_id: null },
+      ]),
+    },
+    classes: {
+      findFirst: jest.fn().mockResolvedValue({
+        organization_id: 'school-a',
+      }),
+    },
     grades: { findMany: jest.fn(), count: jest.fn() },
     class_subjects: { findMany: jest.fn(), findFirst: jest.fn() },
     tenants: {
@@ -37,6 +52,7 @@ function prismaMock() {
     },
     hod_assignments: { findMany: jest.fn().mockResolvedValue([]) },
     staff: { findFirst: jest.fn().mockResolvedValue(null) },
+    subjects: { findFirst: jest.fn().mockResolvedValue(null) },
     departments: { findMany: jest.fn().mockResolvedValue([]) },
     trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
     staff_subject_assignments: { findMany: jest.fn().mockResolvedValue([]) },
@@ -134,6 +150,60 @@ describe('assessment-read.helper — caller identity', () => {
   });
 });
 
+describe('assessment-read.helper — same-row school capability', () => {
+  it('does not let ADMIN@A turn TEACHER@B into full-school privileged access', async () => {
+    const prisma = prismaMock();
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'school-a' },
+      { role: 'teacher', organization_id: 'school-b' },
+    ]);
+    prisma.class_subjects.findMany.mockResolvedValue([
+      {
+        subject_id: 'subject-taught-b',
+        class_sections: { class_id: 'class-taught-b' },
+      },
+    ]);
+    prisma.assessments.count.mockResolvedValue(0);
+    prisma.assessments.findMany.mockResolvedValue([]);
+
+    await findReadableAssessments(
+      prisma,
+      'tenant-1',
+      {},
+      {
+        userId: 'multi-role-user',
+        roles: ['admin', 'teacher'],
+      },
+    );
+
+    expect(prisma.assessments.findMany.mock.calls[0][0].where).toEqual({
+      tenant_id: 'tenant-1',
+      OR: [
+        {
+          AND: [
+            {
+              classes: {
+                is: { organization_id: { in: ['school-a'] } },
+              },
+            },
+          ],
+        },
+        {
+          AND: [
+            {
+              classes: {
+                is: { organization_id: { in: ['school-b'] } },
+              },
+            },
+          ],
+          class_section_id: 'class-taught-b',
+          subject_id: 'subject-taught-b',
+        },
+      ],
+    });
+  });
+});
+
 describe('assessment-read.helper — tenant-wide roles', () => {
   it.each(['admin', 'exam_officer'])(
     'gives %s the whole tenant and nothing beyond it',
@@ -156,6 +226,33 @@ describe('assessment-read.helper — tenant-wide roles', () => {
       expect(prisma.assessments.count).toHaveBeenCalledWith({ where });
     },
   );
+
+  it('keeps an admin grant paired with its own school role row', async () => {
+    const prisma = prismaMock();
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'school-a' },
+      { role: 'student', organization_id: 'school-b' },
+    ]);
+    prisma.assessments.count.mockResolvedValue(0);
+    prisma.assessments.findMany.mockResolvedValue([]);
+
+    await findReadableAssessments(prisma, 'tenant-1', {}, ADMIN);
+
+    expect(prisma.assessments.findMany.mock.calls[0][0].where).toEqual({
+      tenant_id: 'tenant-1',
+      OR: [
+        {
+          AND: [
+            {
+              classes: {
+                is: { organization_id: { in: ['school-a'] } },
+              },
+            },
+          ],
+        },
+      ],
+    });
+  });
 
   it('layers every optional filter on top of the tenant predicate', async () => {
     const prisma = prismaMock();
@@ -239,6 +336,13 @@ describe('assessment-read.helper — HOD department binding', () => {
     subjectToStaff: Record<string, string>,
     staffToDept: Record<string, string>,
   ) {
+    prisma.subjects.findFirst.mockImplementation((args: any) => {
+      const staffId = subjectToStaff[args.where.id as string];
+      const departmentId = staffId ? staffToDept[staffId] : undefined;
+      return Promise.resolve(
+        departmentId ? { department_id: departmentId } : null,
+      );
+    });
     prisma.staff_subject_assignments.findMany.mockImplementation(
       (args: any) => {
         const staffId = subjectToStaff[args.where.subject_id as string];

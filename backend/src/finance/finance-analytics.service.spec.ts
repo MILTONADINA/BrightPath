@@ -17,7 +17,12 @@ describe('FinanceAnalyticsService', () => {
   };
 
   /** KES is the schema default, so legacy NULL rows belong to it. */
-  const KES_WHERE = { OR: [{ currency: 'KES' }, { currency: null }] };
+  const KES_WHERE = {
+    OR: [
+      { currency: { equals: 'KES', mode: 'insensitive' } },
+      { currency: null },
+    ],
+  };
 
   beforeEach(async () => {
     prisma = {
@@ -203,6 +208,18 @@ describe('FinanceAnalyticsService', () => {
     });
   });
 
+  it('avgInvoice rounds exact decimal ties without an IEEE float detour', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([
+      { average_amount: '1.005', median_amount: '2.675', total_invoices: 2 },
+    ]);
+    await expect(service.avgInvoice(U)).resolves.toEqual({
+      currency: 'KES',
+      average_amount: 1.01,
+      median_amount: 2.68,
+      total_invoices: 2,
+    });
+  });
+
   it('collectionRate divides collected by invoiced', async () => {
     prisma.invoices.aggregate.mockResolvedValueOnce({
       _sum: { total_amount: 10000, amount_paid: 7500 },
@@ -281,12 +298,12 @@ describe('FinanceAnalyticsService', () => {
       .mockResolvedValueOnce([{ method: 'cash', count: 2, amount: 8000 }])
       .mockResolvedValueOnce([{ days: '4.2' }]);
     const res = await service.paymentAnalytics(U);
-    expect(res.total_collected).toBe(8000);
-    expect(res.total_pending).toBe(4000); // 5000 - 1000
-    expect(res.total_overdue).toBe(2000); // 3000 - 1000
+    expect(res.total_collected).toBe('8000.00');
+    expect(res.total_pending).toBe('4000.00'); // 5000 - 1000
+    expect(res.total_overdue).toBe('2000.00'); // 3000 - 1000
     expect(res.avg_payment_time_days).toBe(4.2);
     expect(res.payment_method_breakdown).toEqual([
-      { method: 'cash', amount: 8000, count: 2 },
+      { method: 'cash', amount: '8000.00', count: 2 },
     ]);
     // The method breakdown is a collected-money rollup: only settled rows.
     expect(prisma.$queryRaw.mock.calls[0][0].strings.join('?')).toContain(
@@ -352,7 +369,9 @@ describe('FinanceAnalyticsService', () => {
       expect(res.currency).toBe('NGN');
       expect(prisma.invoices.aggregate).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({ currency: 'NGN' }),
+          where: expect.objectContaining({
+            currency: { equals: 'NGN', mode: 'insensitive' },
+          }),
         }),
       );
     });
@@ -374,10 +393,12 @@ describe('FinanceAnalyticsService', () => {
         .mockResolvedValueOnce([{ days: 0 }]);
       const res = await service.paymentAnalytics(U);
       expect(res.currency).toBe('NGN');
-      expect(prisma.invoices.aggregate).toHaveBeenCalledTimes(3);
+      expect(prisma.invoices.aggregate).toHaveBeenCalledTimes(2);
       for (const call of prisma.invoices.aggregate.mock.calls) {
         expect(call[0].where).toEqual(
-          expect.objectContaining({ currency: 'NGN' }),
+          expect.objectContaining({
+            currency: { equals: 'NGN', mode: 'insensitive' },
+          }),
         );
       }
       // The settlement-timing average joins payments; it must be narrowed too,
@@ -391,6 +412,75 @@ describe('FinanceAnalyticsService', () => {
       prisma.$queryRaw.mockResolvedValueOnce([]);
       await service.paymentMethods(U);
       expect(rawSql(0).text).toContain('p.currency IS NULL');
+    });
+  });
+
+  describe('REGRESSION: every endpoint preserves the authorizing school scope', () => {
+    const schoolScope = {
+      tenantWide: false,
+      organizationIds: ['00000000-0000-0000-0000-0000000000aa'],
+    };
+    const expectRawScoped = (call: number) => {
+      const query = prisma.$queryRaw.mock.calls[call][0];
+      expect(query.strings.join('?')).toContain(
+        'scope_student.organization_id',
+      );
+      expect(query.values).toContain(schoolScope.organizationIds[0]);
+    };
+
+    it('scopes monthly revenue', async () => {
+      prisma.$queryRaw.mockResolvedValueOnce([]);
+      await service.monthlyRevenue(U, schoolScope);
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expectRawScoped(0);
+    });
+
+    it('scopes both MRR settlement windows', async () => {
+      prisma.$queryRaw
+        .mockResolvedValueOnce([{ amount: 1 }])
+        .mockResolvedValueOnce([{ amount: 1 }]);
+      await service.mrr(U, schoolScope);
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+      expectRawScoped(0);
+      expectRawScoped(1);
+    });
+
+    it('scopes average invoice and collection-rate obligations', async () => {
+      prisma.$queryRaw.mockResolvedValueOnce([{}]);
+      prisma.invoices.aggregate.mockResolvedValueOnce({
+        _sum: { total_amount: 0, amount_paid: 0 },
+      });
+      await service.avgInvoice(U, schoolScope);
+      await service.collectionRate(U, schoolScope);
+      expectRawScoped(0);
+      expect(
+        JSON.stringify(prisma.invoices.aggregate.mock.calls[0][0].where),
+      ).toContain(schoolScope.organizationIds[0]);
+    });
+
+    it('scopes the standalone payment-method rollup', async () => {
+      prisma.$queryRaw.mockResolvedValueOnce([]);
+      await service.paymentMethods(U, schoolScope);
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expectRawScoped(0);
+    });
+
+    it('scopes every payment-analytics obligation and settlement projection', async () => {
+      prisma.invoices.aggregate.mockResolvedValue({
+        _sum: { total_amount: 0, amount_paid: 0 },
+      });
+      prisma.$queryRaw
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ days: 0 }]);
+      await service.paymentAnalytics(U, undefined, schoolScope);
+      expect(prisma.invoices.aggregate.mock.calls).toHaveLength(2);
+      for (const call of prisma.invoices.aggregate.mock.calls) {
+        expect(JSON.stringify(call[0].where)).toContain(
+          schoolScope.organizationIds[0],
+        );
+      }
+      expectRawScoped(0);
+      expectRawScoped(1);
     });
   });
 
@@ -409,6 +499,6 @@ describe('FinanceAnalyticsService', () => {
     expect((await service.avgInvoice(U)).total_invoices).toBe(0);
     expect((await service.collectionRate(U)).collection_rate).toBe(0);
     expect(await service.paymentMethods(U)).toEqual([]);
-    expect((await service.paymentAnalytics(U)).total_collected).toBe(0);
+    expect((await service.paymentAnalytics(U)).total_collected).toBe('0.00');
   });
 });

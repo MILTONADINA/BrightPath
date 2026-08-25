@@ -18,14 +18,15 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useStudentFinancialSummary, useStudentInvoices, useStudentPayments } from "@/hooks/queries/useFinancial";
-import type { Invoice } from "@/lib/api/financial";
+import type { MappedInvoiceWireRow } from "@/lib/api/financial/invoice-row-mapper";
 import { feeLedgerMatchesSummary, formatFeeAggregate, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
 
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { compareExactMoney, exactMoneyRatioPercent } from '@/lib/exact-money';
 
-interface FinancialSummary { totalInvoiced: number; totalPaid: number; totalBalance: number; invoiceCount: number; paymentCount: number; }
-interface Payment { id: string; amount: number; currency?: string | null; payment_date: string; payment_method: string; reference?: string; }
+interface FinancialSummary { totalInvoiced: string; totalPaid: string; totalBalance: string; invoiceCount: number; paymentCount: number; }
+interface Payment { id: string; amount: string; currency?: string | null; payment_date: string; payment_method: string; reference?: string; }
 
 const NON_OWING_STATUSES = new Set(["draft", "cancelled", "refunded"]);
 
@@ -44,8 +45,8 @@ export default function StudentFinancialSummary() {
     paymentsError && "payment history",
   ].filter((label): label is string => Boolean(label));
 
-  const typedSummary = (summary || { totalInvoiced: 0, totalPaid: 0, totalBalance: 0, invoiceCount: 0, paymentCount: 0 }) as FinancialSummary;
-  const typedInvoices: Invoice[] = invoices || [];
+  const typedSummary = (summary || { totalInvoiced: '0.00', totalPaid: '0.00', totalBalance: '0.00', invoiceCount: 0, paymentCount: 0 }) as FinancialSummary;
+  const typedInvoices: MappedInvoiceWireRow[] = invoices || [];
   const typedPayments = (payments || []) as unknown as Payment[];
   const owingInvoices = typedInvoices.filter((invoice) => !NON_OWING_STATUSES.has(invoice.status));
   // Both backend list paths cap at 100. At the cap, hidden rows may use another
@@ -57,7 +58,7 @@ export default function StudentFinancialSummary() {
   });
   const summaryCurrency = resolveFeeAggregateCurrency(owingInvoices, hasCompleteLedger);
   const canCalculateRate = summaryCurrency.kind === "single" ||
-    (summaryCurrency.kind === "empty" && typedSummary.totalInvoiced === 0);
+    (summaryCurrency.kind === "empty" && compareExactMoney(typedSummary.totalInvoiced, '0.00') === 0);
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { paid: "success", pending: "warning", overdue: "destructive", cancelled: "outline" };
 
@@ -109,7 +110,7 @@ export default function StudentFinancialSummary() {
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Payment Rate</CardTitle>
                 <TrendingUpIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{canCalculateRate ? `${typedSummary.totalInvoiced ? ((typedSummary.totalPaid / typedSummary.totalInvoiced) * 100).toFixed(0) : 0}%` : "—"}</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{canCalculateRate ? `${Math.round(exactMoneyRatioPercent(typedSummary.totalPaid, typedSummary.totalInvoiced) ?? 0)}%` : "—"}</Box></CardContent>
             </Card>
           </Box>
 

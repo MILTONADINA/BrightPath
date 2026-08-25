@@ -1,8 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const aiSettingsMock = vi.hoisted(() => ({ result: {} as any }));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -14,11 +16,17 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useAI', () => ({
-  useAISettings: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAIMessageDraft: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAIHomeworkCreator: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useAITranslation: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  SUPPORTED_LANGUAGES: ['en', 'fr', 'sw']
+  useAISettings: () => aiSettingsMock.result,
+  useAIMessageDraft: () => ({ suggestMessage: vi.fn(), isLoading: false, suggestion: null }),
+  useAIHomeworkCreator: () => ({ generateHomework: vi.fn(), isLoading: false, homework: null }),
+  useAITranslation: () => ({ translate: vi.fn(), isLoading: false, translation: null }),
+  SUPPORTED_LANGUAGES: [{ code: 'en', name: 'English' }, { code: 'fr', name: 'French' }, { code: 'sw', name: 'Swahili' }]
+}));
+
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title, retry }: { title: string; retry?: () => void }) => (
+    <div><span>{title}</span>{retry && <button onClick={retry}>Retry</button>}</div>
+  ),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
@@ -58,10 +66,10 @@ vi.mock('@/components/ui/select', () => ({
 }));
 
 vi.mock('@/components/ui/tabs', () => ({
-  Tabs: ({ children, ...props }: any) => <div data-testid="tabs" {...props}>{children}</div>,
+  Tabs: ({ children, defaultValue }: any) => <div data-testid="tabs" data-default-value={defaultValue}>{children}</div>,
   TabsContent: ({ children, ...props }: any) => <div data-testid="tabscontent" {...props}>{children}</div>,
   TabsList: ({ children, ...props }: any) => <div data-testid="tabslist" {...props}>{children}</div>,
-  TabsTrigger: ({ children, ...props }: any) => <div data-testid="tabstrigger" {...props}>{children}</div>
+  TabsTrigger: ({ children, disabled }: any) => <button data-testid="tabstrigger" disabled={disabled}>{children}</button>
 }));
 
 import AIToolsPage from '@/pages/admin/AIToolsPage';
@@ -72,8 +80,51 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('AIToolsPage', () => {
+  beforeEach(() => {
+    aiSettingsMock.result = {
+      capabilities: { messageSuggestions: true, homeworkGeneration: true, translation: true },
+      isAIEnabled: true,
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    };
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<AIToolsPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders a retryable unknown state when capability discovery fails', () => {
+    const refetch = vi.fn();
+    aiSettingsMock.result = {
+      capabilities: null,
+      isAIEnabled: null,
+      isLoading: false,
+      error: new Error('settings offline'),
+      refetch,
+    };
+
+    wrap(<AIToolsPage />);
+
+    expect(screen.getByText('AI tools unavailable')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(refetch).toHaveBeenCalledOnce();
+    expect(screen.queryByText('AI Status')).not.toBeInTheDocument();
+  });
+
+  it('uses each operation toggle independently in a mixed configuration', () => {
+    aiSettingsMock.result = {
+      ...aiSettingsMock.result,
+      capabilities: { messageSuggestions: false, homeworkGeneration: true, translation: false },
+      isAIEnabled: true,
+    };
+
+    wrap(<AIToolsPage />);
+
+    expect(screen.getByRole('button', { name: 'Message Draft' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Homework' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Translate' })).toBeDisabled();
+    expect(screen.getByTestId('tabs')).toHaveAttribute('data-default-value', 'homework');
   });
 });

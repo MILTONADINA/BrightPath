@@ -14,11 +14,19 @@
  * trail and left `total_earned` masquerading as "paid".
  */
 
+import {
+  compareExactMoney,
+  exactMoneyDisplayNumber,
+  normalizeExactMoney,
+  subtractExactMoney,
+  sumExactMoney,
+} from '@/lib/exact-money';
+
 export interface ReferralPayoutRecord {
   /** Deterministic from partner + reference, so a replay is detectable. */
   id: string;
   /** Settled amount in the explicitly recorded ISO-4217 currency. */
-  amount: number;
+  amount: string;
   currency: string;
   /** External transfer reference — the proof the money actually moved. */
   reference: string;
@@ -33,27 +41,28 @@ export interface ReferralPayoutRecord {
 export interface PayablePartner {
   id: string;
   currency?: string | null;
-  pending_payout: number;
-  total_paid?: number;
+  pending_payout: string;
+  total_paid?: string;
   payouts?: ReferralPayoutRecord[];
 }
 
 export interface RecordPayoutInput {
-  amount: number;
+  amount: string;
   reference: string;
   method: string;
   paidAt: string;
   recordedBy: string;
 }
 
-export type RecordPayoutResult<T> =
-  | { ok: true; partner: T; settlement: ReferralPayoutRecord }
-  | { ok: false; error: string };
+export type SettledPartner<T extends PayablePartner> = T & {
+  pending_payout: string;
+  total_paid: string;
+  payouts: ReferralPayoutRecord[];
+};
 
-/** Money is held to 2dp; float addition alone drifts (0.1 + 0.2). */
-export function roundMoney(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
-}
+export type RecordPayoutResult<T extends PayablePartner> =
+  | { ok: true; partner: SettledPartner<T>; settlement: ReferralPayoutRecord }
+  | { ok: false; error: string };
 
 function normalizeReference(reference: string): string {
   return reference.trim().replace(/\s+/g, ' ').toUpperCase();
@@ -65,12 +74,14 @@ export function normalizeReferralCurrency(currency: string | null | undefined): 
 }
 
 export function formatReferralMoney(
-  value: number,
+  value: unknown,
   currency: string | null | undefined,
 ): string {
   const code = normalizeReferralCurrency(currency);
   if (!code) return 'Currency not recorded';
-  return `${code} ${roundMoney(value).toLocaleString('en-US', {
+  const display = exactMoneyDisplayNumber(value);
+  if (display === null) return 'Amount unavailable';
+  return `${code} ${display.toLocaleString('en-US', {
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })}`;
@@ -100,13 +111,16 @@ export function recordPartnerPayout<T extends PayablePartner>(
     };
   }
 
-  if (!Number.isFinite(input.amount) || input.amount <= 0) {
+  const amount = normalizeExactMoney(input.amount);
+  if (amount === null || compareExactMoney(amount, '0.00') !== 1) {
     return { ok: false, error: 'Enter a payout amount greater than zero.' };
   }
 
-  const pending = roundMoney(partner.pending_payout || 0);
-  const amount = roundMoney(input.amount);
-  if (amount > pending) {
+  const pending = normalizeExactMoney(partner.pending_payout);
+  if (pending === null) {
+    return { ok: false, error: 'The pending payout balance is invalid.' };
+  }
+  if (compareExactMoney(amount, pending) === 1) {
     return {
       ok: false,
       error: `Payout of ${formatReferralMoney(amount, currency)} exceeds the ${formatReferralMoney(pending, currency)} pending balance.`,
@@ -138,8 +152,8 @@ export function recordPartnerPayout<T extends PayablePartner>(
     settlement,
     partner: {
       ...partner,
-      pending_payout: roundMoney(pending - amount),
-      total_paid: roundMoney((partner.total_paid || 0) + amount),
+      pending_payout: subtractExactMoney(pending, amount)!,
+      total_paid: sumExactMoney([partner.total_paid ?? '0.00', amount], 'total paid'),
       payouts: [...existing, settlement],
     },
   };

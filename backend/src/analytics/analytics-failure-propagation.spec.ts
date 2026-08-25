@@ -52,8 +52,16 @@ describe('analytics dependency failure HTTP contract', () => {
       .useValue({
         canActivate: (context: ExecutionContext) => {
           context.switchToHttp().getRequest().user = {
+            sub: 'tagged-user',
             userId: 'tagged-user',
             tenant_id: 'tagged-tenant',
+          };
+          context.switchToHttp().getRequest().authorizedRoleRows = [
+            { role: 'admin', organization_id: null },
+          ];
+          context.switchToHttp().getRequest().organizationScope = {
+            tenantWide: true,
+            organizationIds: [],
           };
           return true;
         },

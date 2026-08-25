@@ -37,11 +37,11 @@ const wrap = (ui: React.ReactElement) => render(
 
 const defaultProps = {
   currency: 'KES' as string | null,
-  totalCollected: 100000,
-  totalPending: 20000,
+  totalCollected: '100000.00',
+  totalPending: '20000.00',
   pendingCount: 5,
   collectionRate: 83.3,
-  totalInvoiced: 120000,
+  totalInvoiced: '120000.00',
 };
 
 describe('FinanceMetricsCards', () => {
@@ -58,11 +58,12 @@ describe('FinanceMetricsCards', () => {
   it('renders with zero values', () => {
     const { container } = wrap(
       <FinanceMetricsCards
-        totalCollected={0}
-        totalPending={0}
+        currency="KES"
+        totalCollected="0.00"
+        totalPending="0.00"
         pendingCount={0}
         collectionRate={0}
-        totalInvoiced={0}
+        totalInvoiced="0.00"
       />
     );
     expect(container).toBeTruthy();

@@ -35,6 +35,14 @@ vi.mock('@/hooks/useSMS', () => ({
   useSMS: () => ({ sendSMSAsync: vi.fn() }),
 }));
 
+let tenantConfigLoading = false;
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    locale: { timezone: 'Africa/Nairobi' },
+    isLoading: tenantConfigLoading,
+  }),
+}));
+
 vi.mock('@/lib/api/financial', () => ({
   fetchInvoiceStudentProfile: vi.fn().mockResolvedValue({
     students: { profiles: { email: 'parent@example.com' } },
@@ -156,10 +164,18 @@ const mockInvoice = {
   id: 'inv-1',
   invoice_number: 'INV-2024-001',
   student_id: 'stu-1',
-  total_amount: 10000,
-  paid_amount: 2000,
-  status: 'partially_paid',
+  term_id: 'term-1',
+  total_amount: '10000.00',
+  paid_amount: '2000.00',
+  currency: 'KES',
+  status: 'partial' as const,
   due_date: '2024-03-31',
+  created_at: '2024-01-01T00:00:00.000Z',
+  updated_at: '2024-01-01T00:00:00.000Z',
+  created_by: null,
+  notes: null,
+  last_reminder_sent_at: null,
+  reminder_count: 0,
 };
 
 describe('RecordPaymentDialog', () => {
@@ -167,6 +183,7 @@ describe('RecordPaymentDialog', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    tenantConfigLoading = false;
   });
 
   afterEach(() => {
@@ -179,58 +196,58 @@ describe('RecordPaymentDialog', () => {
 
   it('renders without crashing when open', () => {
     const { container } = wrap(
-      <RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />
+      <RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />
     );
     expect(container).toBeTruthy();
   });
 
   it('does not render when closed', () => {
-    wrap(<RecordPaymentDialog open={false} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={false} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     expect(screen.queryByTestId('dialog')).not.toBeInTheDocument();
   });
 
   it('shows Record Payment title', () => {
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     expect(screen.getAllByText('Record Payment').length).toBeGreaterThanOrEqual(1);
   });
 
   it('shows invoice number in description', () => {
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     expect(screen.getAllByText(/INV-2024-001/).length).toBeGreaterThanOrEqual(1);
   });
 
   it('renders RecordPaymentForm', () => {
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     expect(screen.getByTestId('record-payment-form')).toBeInTheDocument();
   });
 
   it('renders ReceiptOptions', () => {
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     expect(screen.getByTestId('receipt-options')).toBeInTheDocument();
   });
 
   it('shows Cancel button', () => {
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     expect(screen.getByText('Cancel')).toBeInTheDocument();
   });
 
   it('shows Record Payment submit button', () => {
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     expect(screen.getAllByText('Record Payment').length).toBeGreaterThanOrEqual(1);
   });
 
   it('passes invoice to RecordPaymentForm', () => {
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     expect(screen.getByText('Invoice: INV-2024-001')).toBeInTheDocument();
   });
 
   it('passes balance to RecordPaymentForm', () => {
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
-    expect(screen.getByText('Balance: 8000')).toBeInTheDocument();
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
+    expect(screen.getByText('Balance: 8000.00')).toBeInTheDocument();
   });
 
   it('blocks a referenced mobile-money payment until duplicate verification succeeds', async () => {
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Use checked reference' }));
     const submit = screen.getByRole('button', { name: 'Record Payment' });
@@ -253,13 +270,14 @@ describe('RecordPaymentDialog', () => {
     // day. Pin the zone: the instant below is 2026-08-10 in Nairobi but still
     // 2026-08-09 in UTC, and without pinning this expectation silently depends
     // on the runner's own zone (it failed on America/Chicago and on UTC CI).
-    process.env.TZ = 'Africa/Nairobi';
+    process.env.TZ = 'America/Chicago';
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-08-10T00:30:00+03:00'));
-    // Proves the assertion below discriminates local formatting from
-    // toISOString().slice(0, 10) rather than agreeing with both.
+    // Proves the assertion below discriminates the tenant day from both UTC
+    // and the submitting browser's local calendar day.
     expect(new Date().toISOString().slice(0, 10)).toBe('2026-08-09');
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    expect(new Date().getDate()).toBe(9);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
     await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
     const payload = mockRecordPayment.mock.calls[0][0];
@@ -275,8 +293,16 @@ describe('RecordPaymentDialog', () => {
     expect(payload).not.toHaveProperty('paid_at');
   });
 
+  it('does not allow submission before the tenant timezone is resolved', () => {
+    tenantConfigLoading = true;
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
+
+    expect(screen.getByRole('button', { name: 'Record Payment' })).toBeDisabled();
+    expect(mockRecordPayment).not.toHaveBeenCalled();
+  });
+
   it('generates and downloads a receipt for the recorded payment when selected', async () => {
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
 
     await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
@@ -288,7 +314,7 @@ describe('RecordPaymentDialog', () => {
 
   it('does not generate a receipt when the checkbox is cleared', async () => {
     const onOpenChange = vi.fn();
-    wrap(<RecordPaymentDialog open={true} onOpenChange={onOpenChange} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={onOpenChange} invoice={mockInvoice} balance="8000.00" />);
     fireEvent.click(screen.getByRole('button', { name: 'Disable generated receipt' }));
     fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
 
@@ -302,7 +328,7 @@ describe('RecordPaymentDialog', () => {
       sent: false,
       message: 'Email provider not configured',
     });
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Enable email receipt' }));
     fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
@@ -322,7 +348,7 @@ describe('RecordPaymentDialog', () => {
   // assert the TYPE on the wire, not just the value.
   // ---------------------------------------------------------------------
   it('sends amount to POST /finance/payments as an exact decimal STRING, never a JSON number', async () => {
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
 
     await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
@@ -333,7 +359,7 @@ describe('RecordPaymentDialog', () => {
   });
 
   it('forwards the typed two-decimal amount verbatim, without a float round-trip', async () => {
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     fireEvent.click(screen.getByRole('button', { name: 'Type 3200.55' }));
     fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
 
@@ -344,7 +370,7 @@ describe('RecordPaymentDialog', () => {
   });
 
   it('refuses an amount that cannot be sent exactly instead of silently rounding it', async () => {
-    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance={8000} />);
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
     fireEvent.click(screen.getByRole('button', { name: 'Type 3200.555' }));
     fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
 

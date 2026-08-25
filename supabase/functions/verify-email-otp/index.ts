@@ -10,13 +10,102 @@ import {
 } from "../_shared/identifier-rate-limit.ts";
 import {
   requireFailedAttemptCount,
+  requireOtpLookup,
   requireVerifyAttemptReservation,
   VerifyOtpIntegrityError,
-  verifyOtpWithReservedAttempt,
 } from "./integrity.ts";
 import { verifyWindowStartIso } from "./rate-limit.ts";
+import {
+  completeOtpVerificationReceipt,
+  findOtpVerificationReceipt,
+  type OtpVerificationReceipt,
+  OtpVerificationReceiptError,
+  type OtpVerificationReceiptPayload,
+  type ReceiptOtpRow,
+  reconcileOtpVerification,
+  reserveOtpVerificationReceipt,
+} from "./verification-receipt.ts";
 
-serve(async (req: Request) => {
+interface VerifyEmailOtpDependencies {
+  // deno-lint-ignore no-explicit-any
+  createClient: (url: string, key: string) => any;
+  reserveAction: typeof reserveRateLimitedAction;
+}
+
+const DEFAULT_DEPENDENCIES: VerifyEmailOtpDependencies = {
+  createClient,
+  reserveAction: reserveRateLimitedAction,
+};
+
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+interface ReceiptQueryResult {
+  data: unknown;
+  error: { message?: string } | null;
+}
+interface ReceiptQuery extends PromiseLike<ReceiptQueryResult> {
+  select(columns: string): ReceiptQuery;
+  eq(column: string, value: unknown): ReceiptQuery;
+  gt(column: string, value: unknown): ReceiptQuery;
+  update(values: Record<string, unknown>): ReceiptQuery;
+  maybeSingle(): PromiseLike<ReceiptQueryResult>;
+}
+interface ReceiptDatabase {
+  from(table: string): ReceiptQuery;
+}
+
+async function loadReceiptOtp(
+  db: ReceiptDatabase,
+  payload: OtpVerificationReceiptPayload,
+) {
+  const result = await db
+    .from("email_otps")
+    .select("id, used, expires_at")
+    .eq("id", payload.verification_id)
+    .eq("email", payload.email)
+    .eq("otp", payload.otp_hash)
+    .maybeSingle();
+  return requireOtpLookup<ReceiptOtpRow>({
+    data: result.data as ReceiptOtpRow | null,
+    error: result.error,
+  });
+}
+
+async function finishReceiptVerification(
+  db: ReceiptDatabase,
+  receipt: OtpVerificationReceipt,
+  nowMs: number,
+): Promise<"verified" | "expired"> {
+  return await reconcileOtpVerification({
+    receipt,
+    nowMs,
+    loadOtp: () => loadReceiptOtp(db, receipt.payload),
+    consumeOtp: async (otp, nowIso) => {
+      const result = await db
+        .from("email_otps")
+        .update({ used: true })
+        .eq("id", otp.id)
+        .eq("email", receipt.payload.email)
+        .eq("otp", receipt.payload.otp_hash)
+        .eq("used", false)
+        .gt("expires_at", nowIso)
+        .select("id");
+      if (result.error) {
+        throw new VerifyOtpIntegrityError(
+          "otp_consume_failed",
+          result.error.message ?? "OTP consume failed",
+        );
+      }
+      return (result.data as Array<{ id?: string }> | null)?.length === 1;
+    },
+    complete: () => completeOtpVerificationReceipt({ db, receipt }),
+  });
+}
+
+export async function handleVerifyEmailOtp(
+  req: Request,
+  dependencies: VerifyEmailOtpDependencies = DEFAULT_DEPENDENCIES,
+): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response("ok", {
       headers: corsHeaders(req.headers.get("origin")),
@@ -38,23 +127,94 @@ serve(async (req: Request) => {
       );
     }
 
-    const { email, otp } = await req.json();
+    const body = await req.json();
+    const { email, otp } = body;
+    const verificationId = String(body.verification_id ?? "");
+    const operationId = String(
+      body.operation_id ?? req.headers.get("x-idempotency-key") ?? "",
+    );
 
-    if (!email || !otp) {
-      return new Response(JSON.stringify({ error: "Missing email or OTP" }), {
-        status: 400,
+    if (!email || !otp || !verificationId || !operationId) {
+      return new Response(
+        JSON.stringify({
+          error: "Missing email, OTP, verification_id, or operation_id",
+        }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+    if (!UUID_PATTERN.test(verificationId) || !UUID_PATTERN.test(operationId)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid operation identity" }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const hashBuffer = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(String(otp)),
+    );
+    const otpHash = [...new Uint8Array(hashBuffer)]
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = dependencies.createClient(supabaseUrl, supabaseServiceKey);
+    const nowMs = Date.now();
+    const receiptPayload: OtpVerificationReceiptPayload = {
+      kind: "email_otp_verification_v1",
+      operation_id: operationId,
+      verification_id: verificationId,
+      email: normalizedEmail,
+      otp_hash: otpHash,
+    };
+
+    // An exact client retry reconciles before consuming another guess slot.
+    // A changed operation/code for this OTP receives a receipt conflict.
+    const existingReceipt = await findOtpVerificationReceipt({
+      db: supabase,
+      payload: receiptPayload,
+      nowMs,
+    });
+    if (existingReceipt) {
+      const replay = await finishReceiptVerification(
+        supabase,
+        existingReceipt,
+        nowMs,
+      );
+      if (replay === "expired") {
+        return new Response(
+          JSON.stringify({ success: false, error: "Invalid or expired OTP" }),
+          {
+            status: 400,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+      return new Response(JSON.stringify({ success: true, verified: true }), {
+        status: 200,
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",
         },
       });
     }
-
-    const normalizedEmail = String(email).toLowerCase();
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const clientIp =
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
@@ -66,7 +226,7 @@ serve(async (req: Request) => {
     // FAILED verify attempts for this email and lock out once the cap is hit.
     // Attempts are recorded in `login_attempts` (RLS insert WITH CHECK (true)),
     // mirroring the send-email-otp "count rows in a window" approach.
-    const attemptSlot = await reserveRateLimitedAction({
+    const attemptSlot = await dependencies.reserveAction({
       store: createSupabaseIdentifierLockStore(supabase),
       namespace: "email-otp-verify",
       identifier: normalizedEmail,
@@ -81,8 +241,8 @@ serve(async (req: Request) => {
             .eq("failure_reason", "email_otp_verify")
             .gte("created_at", verifyWindowStartIso()),
         ),
-      // Reserve success=false while the identifier lock is held. The OTP lookup
-      // happens only after this durable guess slot exists.
+      // Persist the failed-attempt slot only after the atomic counter admits
+      // this ticket. The OTP lookup happens only after both durable records exist.
       reserve: async () =>
         requireVerifyAttemptReservation(
           await supabase
@@ -115,54 +275,12 @@ serve(async (req: Request) => {
       );
     }
 
-    // Hash the submitted OTP with SHA-256 to compare against stored hash
-    const encoder = new TextEncoder();
-    const hashBuffer = await crypto.subtle.digest(
-      "SHA-256",
-      encoder.encode(otp),
-    );
-    const otpHash = Array.from(new Uint8Array(hashBuffer))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-
-    const verification = await verifyOtpWithReservedAttempt({
-      // The database row was atomically reserved above, before this OTP lookup.
-      reserveAttempt: () =>
-        Promise.resolve({ data: { id: attemptSlot.value }, error: null }),
-      lookupOtp: async () =>
-        await supabase
-          .from("email_otps")
-          .select()
-          .eq("email", normalizedEmail)
-          .eq("otp", otpHash)
-          .eq("used", false)
-          .gt("expires_at", new Date().toISOString())
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      // Compare-and-set makes a racing replay invalid: exactly one request can
-      // change used=false to true.
-      consumeOtp: async (otpRecord) =>
-        await supabase
-          .from("email_otps")
-          .update({ used: true })
-          .eq("id", otpRecord.id)
-          .eq("used", false)
-          .select("id"),
-      // Reclassify the exact reserved row; never insert a second success row.
-      markAttemptSuccessful: async (attemptId) =>
-        await supabase
-          .from("login_attempts")
-          .update({ success: true })
-          .eq("id", attemptId)
-          .eq("email", normalizedEmail)
-          .eq("success", false)
-          .eq("failure_reason", "email_otp_verify")
-          .select("id")
-          .maybeSingle(),
-    });
-
-    if (verification.state === "invalid") {
+    // Wrong, expired, or legacy-consumed credentials cannot create a receipt.
+    // The durable rate-limit attempt above remains charged in every case.
+    const otpRecord = await loadReceiptOtp(supabase, receiptPayload);
+    if (
+      !otpRecord || otpRecord.used || Date.parse(otpRecord.expires_at) <= nowMs
+    ) {
       return new Response(
         JSON.stringify({ success: false, error: "Invalid or expired OTP" }),
         {
@@ -175,12 +293,44 @@ serve(async (req: Request) => {
       );
     }
 
-    if (!verification.successAuditRecorded) {
-      // The credential is already consumed. The reservation remains a counted
-      // failure (fail-closed), but the caller must not retry a single-use code.
+    const receipt = await reserveOtpVerificationReceipt({
+      db: supabase,
+      payload: receiptPayload,
+      nowMs,
+    });
+    const verification = await finishReceiptVerification(
+      supabase,
+      receipt,
+      nowMs,
+    );
+    if (verification === "expired") {
+      return new Response(
+        JSON.stringify({ success: false, error: "Invalid or expired OTP" }),
+        {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
+    // Reclassify the exact reserved rate-limit row; receipt completion already
+    // makes a response-loss retry truthful even if this audit update is lost.
+    const successAudit = await supabase
+      .from("login_attempts")
+      .update({ success: true })
+      .eq("id", attemptSlot.value)
+      .eq("email", normalizedEmail)
+      .eq("success", false)
+      .eq("failure_reason", "email_otp_verify")
+      .select("id")
+      .maybeSingle();
+    if (successAudit.error || successAudit.data?.id !== attemptSlot.value) {
       console.error(
         "verify-email-otp: failed to mark reserved attempt successful",
-        verification.attemptId,
+        attemptSlot.value,
       );
     }
 
@@ -193,8 +343,10 @@ serve(async (req: Request) => {
     });
   } catch (error) {
     console.error("Verify OTP error:", error);
-    const status = error instanceof VerifyOtpIntegrityError ||
-        error instanceof IdentifierRateLimitError
+    const status = error instanceof OtpVerificationReceiptError
+      ? error.code === "conflict" ? 409 : error.code === "expired" ? 400 : 503
+      : error instanceof VerifyOtpIntegrityError ||
+          error instanceof IdentifierRateLimitError
       ? 503
       : 500;
     return new Response(
@@ -208,4 +360,6 @@ serve(async (req: Request) => {
       },
     );
   }
-});
+}
+
+if (import.meta.main) serve((req) => handleVerifyEmailOtp(req));

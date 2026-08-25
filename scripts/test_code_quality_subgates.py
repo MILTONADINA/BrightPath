@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 MODULE_PATH = Path(__file__).with_name("code-quality-subgates.py")
@@ -56,6 +57,24 @@ class UnboundedQueryTests(unittest.TestCase):
     def test_unmatched_query_fails_closed(self) -> None:
         self.assertEqual(gate.unbounded_find_many("db.x.findMany({ where: {}"), (1, [1]))
 
+    def test_no_argument_query_is_maximally_unbounded(self) -> None:
+        self.assertEqual(gate.unbounded_find_many("await db.students.findMany();"), (1, [1]))
+
+    def test_variable_argument_cannot_hide_the_bound(self) -> None:
+        self.assertEqual(
+            gate.unbounded_find_many("await db.students.findMany(args);"),
+            (1, [1]),
+        )
+
+    def test_reviewed_variable_argument_requires_an_explicit_marker(self) -> None:
+        source = (
+            "await db.students.findMany(\n"
+            "  // prisma-scan-allow-unbounded: bounded by shared pager\n"
+            "  args,\n"
+            ");\n"
+        )
+        self.assertEqual(gate.unbounded_find_many(source), (1, []))
+
     def test_missing_backend_tree_is_not_clean(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             with self.assertRaisesRegex(gate.GateFailure, "required source tree is missing"):
@@ -72,7 +91,7 @@ class UnboundedQueryTests(unittest.TestCase):
             source = Path(directory) / "backend/src/ok.ts"
             source.parent.mkdir(parents=True)
             source.write_text("export const ok = true;\n", encoding="utf-8")
-            with self.assertRaisesRegex(gate.GateFailure, "inspected only 0 literal calls"):
+            with self.assertRaisesRegex(gate.GateFailure, "inspected only 0 calls"):
                 gate.check_unbounded_queries(Path(directory), minimum_files=1, minimum_calls=1)
 
 
@@ -87,9 +106,59 @@ class GodFileTests(unittest.TestCase):
             path = Path(directory) / "large.ts"
             path.write_text("x\n" * 201, encoding="utf-8")
             cls = gate.FileClass("canary", [path], 1, 200)
-            gate._require_floor(cls.label, cls.files, cls.minimum)
-            lines = path.read_text(encoding="utf-8").count("\n")
-            self.assertGreater(lines, cls.limit)
+            with patch.object(gate, "god_file_classes", return_value=[cls]):
+                total, violations = gate.check_god_files(Path(directory))
+            self.assertEqual(total, 1)
+            self.assertEqual(
+                violations,
+                ["large.ts: 201 lines (limit 200)"],
+            )
+
+    def test_css_arb_and_previously_skipped_sources_are_capped(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            backend = root / "backend/src"
+            portal = root / "apps/portal/src"
+            flutter = root / "apps/flutter/lib"
+            backend.mkdir(parents=True)
+            (portal / "lib/rbac").mkdir(parents=True)
+            (flutter / "l10n").mkdir(parents=True)
+            css = portal / "index.css"
+            roles = portal / "lib/rbac/roles.ts"
+            arb = flutter / "l10n/app_en.arb"
+            css.write_text("x\n", encoding="utf-8")
+            roles.write_text("x\n", encoding="utf-8")
+            arb.write_text("x\n", encoding="utf-8")
+            classes = gate.god_file_classes(root)
+            portal_files = next(item.files for item in classes if item.label == "portal source")
+            flutter_files = next(item.files for item in classes if item.label == "Flutter source")
+            self.assertEqual(portal_files, [css, roles])
+            self.assertEqual(flutter_files, [arb])
+
+    def test_nonstandard_controller_filename_is_still_capped(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            backend = root / "backend/src"
+            backend.mkdir(parents=True)
+            (root / "apps/portal/src").mkdir(parents=True)
+            (root / "apps/flutter/lib").mkdir(parents=True)
+            route = backend / "events.gateway.ts"
+            route.write_text(
+                "import { Controller } from '@nestjs/common';\n"
+                "@Controller('events')\n"
+                "export class EventsGateway {}\n",
+                encoding="utf-8",
+            )
+            classes = gate.god_file_classes(root)
+            controllers = next(item for item in classes if item.label == "backend controllers")
+            self.assertEqual(controllers.files, [route])
+
+    def test_controller_prose_cannot_manufacture_a_route_owner(self) -> None:
+        self.assertFalse(
+            gate.source_has_controller_decorator(
+                "const prose = \"@Controller('fake')\"; // @Controller('also-fake')\n"
+            )
+        )
 
     def test_per_tree_floor_cannot_be_paid_by_healthy_sibling(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

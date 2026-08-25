@@ -89,12 +89,12 @@ describe('teacherPortalService', () => {
       expect(result[0].courses.map((c) => c.code)).toEqual(['MATH']);
     });
 
-    it('keeps the class list when the count call fails', async () => {
+    it('propagates a failed class-count read instead of inventing zero students', async () => {
       mockGet.mockResolvedValue({ data: timetableRows });
       mockPost.mockRejectedValue(new Error('boom'));
-      const result = await teacherPortalService.getTeacherClasses('staff-1', 'tenant-1');
-      expect(result).toHaveLength(2);
-      expect(result[0].studentCount).toBe(0);
+      await expect(
+        teacherPortalService.getTeacherClasses('staff-1', 'tenant-1'),
+      ).rejects.toThrow('boom');
     });
 
     it('returns empty array when no classes', async () => {
@@ -166,7 +166,13 @@ describe('teacherPortalService', () => {
   describe('getLMSStats', () => {
     it('maps the JWT-derived /teacher/lms/stats response into the LMSStats shape', async () => {
       mockGet.mockResolvedValue({
-        data: { assignments: 10, pendingSubmissions: 3, forumPosts: 2, materials: 15 },
+        data: {
+          assignments: 10,
+          pendingSubmissions: 3,
+          gradedSubmissions: 6,
+          forumPosts: 2,
+          materials: 15,
+        },
       });
       const result = await teacherPortalService.getLMSStats('user-1', 'tenant-1');
       expect(mockGet).toHaveBeenCalledWith('/teacher/lms/stats');
@@ -174,7 +180,7 @@ describe('teacherPortalService', () => {
       expect(result.pendingSubmissions).toBe(3);
       expect(result.totalForums).toBe(2);
       expect(result.totalMaterials).toBe(15);
-      expect(result.gradedSubmissions).toBe(0);
+      expect(result.gradedSubmissions).toBe(6);
       expect(result.recentActivity).toBe(0);
     });
   });

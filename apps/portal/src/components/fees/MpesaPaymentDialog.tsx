@@ -12,7 +12,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useInitiateMpesaPayment, usePaymentStatus } from "@/hooks/useMpesa";
-import { Invoice } from "@/types/common";
 import { MpesaPaymentStatusDisplay } from "./MpesaPaymentStatus";
 import { ErrorDisplay } from "@/components/error/ErrorDisplay";
 import { useToast } from "@/hooks/useToast";
@@ -20,8 +19,8 @@ import { useToast } from "@/hooks/useToast";
 interface MpesaPaymentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  invoice: Invoice;
-  balance: number;
+  invoice: { id: string };
+  balance: string;
 }
 
 export function MpesaPaymentDialog({ open, onOpenChange, invoice, balance }: MpesaPaymentDialogProps) {

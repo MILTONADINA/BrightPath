@@ -143,6 +143,20 @@ Map<String, dynamic> _studentRow() => {
       ],
     };
 
+Map<String, dynamic> _assessmentRoster() => {
+      'data': {
+        'students': [
+          {
+            'student_id': kStu1,
+            'name': 'Alice Learner',
+            'class_section_id': kSec,
+          },
+        ],
+        'hasMore': false,
+        'nextCursor': null,
+      },
+    };
+
 class _FakeAuthNotifier extends FakeAuthNotifier {
   _FakeAuthNotifier()
       : super(
@@ -171,6 +185,7 @@ void main() {
       },
     ];
     api.getResponses['/students'] = [_studentRow()];
+    api.getResponses['/teacher/assessments'] = _assessmentRoster();
     // Insertion order matters: this fake matches by substring, so the broader
     // '/grades' key must come after '/grades/assessments'.
     api.getResponses['/grades'] = _gradesPage(const []);
@@ -251,6 +266,7 @@ void main() {
       },
     ];
     api.getResponses['/students'] = [_studentRow()];
+    api.getResponses['/teacher/assessments'] = _assessmentRoster();
     // Insertion order matters: this fake matches by substring, so the broader
     // '/grades' key must come after '/grades/assessments'.
     api.getResponses['/grades'] = _gradesPage(const []);

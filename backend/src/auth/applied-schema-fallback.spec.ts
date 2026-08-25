@@ -17,6 +17,7 @@ import {
   isMissingColumnError,
   isMissingRelationError,
 } from './applied-schema-fallback.helper';
+import { deriveAppliedMfaFactorVersion } from './user-mfa-version-fallback.helper';
 
 /**
  * INV-CONTRACT-008 — shipped code may depend only on the APPLIED schema.
@@ -237,6 +238,8 @@ describe('MfaPolicyGuard authorises without user_mfa.version', () => {
   } as unknown as ExecutionContext;
 
   const VERIFIED_AT = new Date('2026-02-01T00:00:00.000Z');
+  const UPDATED_AT = new Date('2026-02-01T00:00:01.000Z');
+  const FACTOR_SECRET = 'encrypted-factor-1';
 
   beforeEach(() => {
     jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -253,7 +256,12 @@ describe('MfaPolicyGuard authorises without user_mfa.version', () => {
         findFirst: jest.fn((args: { select?: Record<string, unknown> }) =>
           args.select?.version
             ? Promise.reject(new MissingColumn('version'))
-            : Promise.resolve({ id: 'factor-1', verified_at: VERIFIED_AT }),
+            : Promise.resolve({
+                id: 'factor-1',
+                verified_at: VERIFIED_AT,
+                secret_encrypted: FACTOR_SECRET,
+                updated_at: UPDATED_AT,
+              }),
         ),
       },
       user_sessions: { findFirst: jest.fn().mockResolvedValue(null) },
@@ -282,7 +290,11 @@ describe('MfaPolicyGuard authorises without user_mfa.version', () => {
       device_info: {
         mfa_verified_at: new Date(VERIFIED_AT.getTime() + 1000).toISOString(),
         mfa_factor_id: 'factor-1',
-        mfa_factor_version: 1,
+        mfa_factor_version: deriveAppliedMfaFactorVersion(
+          'factor-1',
+          FACTOR_SECRET,
+          UPDATED_AT,
+        ),
       },
     });
 
@@ -307,12 +319,11 @@ describe('SupabaseStrategy auto-unlock survives the dropped profiles.school_id',
   const prisma = {
     profiles: {
       findUnique: jest.fn(),
-      // The live profiles table has NO school_id: an unprojected update names
-      // it in RETURNING and Postgres answers 42703.
-      update: jest.fn((args: { select?: unknown }) => {
-        if (!args.select) return Promise.reject(new MissingColumn('school_id'));
+      // updateMany does not emit an all-column RETURNING projection, so it is
+      // compatible with the applied table while also providing CAS semantics.
+      updateMany: jest.fn((args: Record<string, unknown>) => {
         updated.push(args as Record<string, unknown>);
-        return Promise.resolve({ id: 'user-1' });
+        return Promise.resolve({ count: 1 });
       }),
     },
     tenants: {

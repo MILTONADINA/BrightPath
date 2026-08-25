@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { compareExactMoney } from "@/lib/exact-money";
+import { formatExactMoneyForDisplay } from "@/lib/exact-money-display";
 
 export type PlanConfig = {
   features: Record<string, boolean>;
@@ -22,12 +24,13 @@ export type PlanConfig = {
 interface OwnerPlanConfigPanelProps {
   config: PlanConfig;
   setConfig: (config: PlanConfig) => void;
-  features: Array<{ id: string; key: string; name: string; description: string; base_price: number | null; dependencies?: string[] }> | undefined;
+  features: Array<{ id: string; key: string; name: string; description: string; base_price: string | null; dependencies?: string[] }> | undefined;
   parameters: Array<{ id: string; key: string; name: string; description: string; unit: string }> | undefined;
-  addons: Array<{ id: string; key: string; name: string; description: string; price: number }> | undefined;
+  addons: Array<{ id: string; key: string; name: string; description: string; price: string }> | undefined;
+  pricingRules?: Array<{ rule_type: string; config?: Record<string, unknown> }>;
 }
 
-export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, addons }: OwnerPlanConfigPanelProps) {
+export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, addons, pricingRules }: OwnerPlanConfigPanelProps) {
   const toggleFeature = (key: string) => {
     setConfig({
       ...config,
@@ -42,6 +45,20 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
         ? config.addons.filter((k) => k !== key)
         : [...config.addons, key],
     });
+  };
+
+  const institutionConfig = pricingRules?.find((rule) => rule.rule_type === "institution_multiplier")?.config;
+  const multiplierFor = (level: PlanConfig["institutionLevel"]): number | undefined => {
+    const value = institutionConfig?.[level];
+    return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+  };
+  const annualConfig = pricingRules?.find((rule) => rule.rule_type === "annual_prepay")?.config;
+  const annualDiscount = typeof annualConfig?.discount_pct === "number"
+    ? annualConfig.discount_pct
+    : undefined;
+  const optionLabel = (name: string, level: PlanConfig["institutionLevel"]) => {
+    const multiplier = multiplierFor(level);
+    return multiplier === undefined ? name : `${name} (x${multiplier.toFixed(2)})`;
   };
 
   return (
@@ -69,9 +86,9 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
                   sx={{ fontSize: '0.875rem', fontWeight: 500, cursor: 'pointer' }}
                 >
                   {feature.name}
-                  {feature.base_price !== null && feature.base_price !== undefined && feature.base_price > 0 && (
+                  {feature.base_price !== null && feature.base_price !== undefined && compareExactMoney(feature.base_price, "0.00") === 1 && (
                     <Badge variant="outline" sx={{ ml: 1 }}>
-                      +{Number(feature.base_price).toLocaleString()}
+                      +{formatExactMoneyForDisplay(feature.base_price) ?? "Amount unavailable"}
                     </Badge>
                   )}
                 </Label>
@@ -144,7 +161,7 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
                 >
                   {addon.name}
                   <Badge variant="outline" sx={{ ml: 1 }}>
-                    +{Number(addon.price).toLocaleString()}
+                    +{formatExactMoneyForDisplay(addon.price) ?? "Amount unavailable"}
                   </Badge>
                 </Label>
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
@@ -176,7 +193,9 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="monthly">Monthly</SelectItem>
-                <SelectItem value="annual">Annual (15% discount)</SelectItem>
+                <SelectItem value="annual">
+                  {annualDiscount === undefined ? "Annual" : `Annual (${annualDiscount}% discount)`}
+                </SelectItem>
               </SelectContent>
             </Select>
           </Box>
@@ -193,10 +212,10 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="primary">Primary (x1.00)</SelectItem>
-                <SelectItem value="secondary">Secondary (x1.05)</SelectItem>
-                <SelectItem value="tvet">TVET (x1.10)</SelectItem>
-                <SelectItem value="university">University (x1.20)</SelectItem>
+                <SelectItem value="primary">{optionLabel("Primary", "primary")}</SelectItem>
+                <SelectItem value="secondary">{optionLabel("Secondary", "secondary")}</SelectItem>
+                <SelectItem value="tvet">{optionLabel("TVET", "tvet")}</SelectItem>
+                <SelectItem value="university">{optionLabel("University", "university")}</SelectItem>
               </SelectContent>
             </Select>
           </Box>

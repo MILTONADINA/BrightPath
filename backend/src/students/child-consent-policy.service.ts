@@ -13,6 +13,7 @@ import {
 } from './child-consent-policy.types';
 
 type Tx = Prisma.TransactionClient;
+type PolicyReader = Pick<PrismaService, 'tenant_settings'>;
 
 // Types, defaults and clampInt live in child-consent-policy.types.ts (keeps this
 // service under the god-file line limit). Re-exported so existing imports of
@@ -28,8 +29,11 @@ export class ChildConsentPolicyService {
   constructor(private prisma: PrismaService) {}
 
   /** Resolve a tenant's policy, merged over safe defaults (never throws). */
-  async getPolicy(tenantId: string): Promise<ChildConsentPolicy> {
-    const row = await this.prisma.tenant_settings.findFirst({
+  async getPolicy(
+    tenantId: string,
+    reader: PolicyReader = this.prisma,
+  ): Promise<ChildConsentPolicy> {
+    const row = await reader.tenant_settings.findFirst({
       where: {
         tenant_id: tenantId,
         setting_category: CHILD_CONSENT_SETTING_CATEGORY,

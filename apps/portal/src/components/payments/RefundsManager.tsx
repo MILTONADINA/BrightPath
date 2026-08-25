@@ -13,6 +13,8 @@ import { useRefunds, useApproveRefund, useRejectRefund, useProcessRefund } from 
 import { useToast } from '@/hooks/useToast';
 import { useAuth } from '@/contexts/AuthContext';
 import { Box } from "@mui/material";
+import { canRunRefundTransition } from "./refund-transition-capabilities";
+import { formatCurrency } from "@/lib/utils";
 
 const REFUNDS_PAGE_SIZE = 25;
 
@@ -33,7 +35,8 @@ export function RefundsManager() {
     const rejectMutation = useRejectRefund();
     const processMutation = useProcessRefund();
     const { hasRole } = useAuth();
-    const canProcessRefund = hasRole('admin') || hasRole('finance');
+    const canApproveRefund = canRunRefundTransition("approve", hasRole);
+    const canProcessRefund = canRunRefundTransition("process", hasRole);
 
     const approveRefund = {
         mutate: (id: string) => approveMutation.mutate(id),
@@ -108,13 +111,13 @@ export function RefundsManager() {
                                             <TableCell sx={{ fontWeight: 500 }}>{refund.student.full_name}</TableCell>
                                             <TableCell sx={{ fontFamily: 'monospace', fontSize: '0.875rem' }}>{refund.payment.reference}</TableCell>
                                             <TableCell>
-                                                {refund.currency} {refund.amount.toFixed(2)}
+                                                {formatCurrency(refund.amount, refund.currency)}
                                             </TableCell>
                                             <TableCell sx={{ maxWidth: 'xs', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{refund.reason || '-'}</TableCell>
                                             <TableCell>{getStatusBadge(refund.status)}</TableCell>
                                             <TableCell>{new Date(refund.created_at).toLocaleDateString()}</TableCell>
                                             <TableCell>
-                                                {refund.status === 'pending' && (
+                                                {refund.status === 'pending' && canApproveRefund && (
                                                     <Box sx={{ display: 'flex', gap: 1 }}>
                                                         <Button
                                                             size="sm"
@@ -134,6 +137,11 @@ export function RefundsManager() {
                                                             <CancelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
                                                             Reject
                                                         </Button>
+                                                    </Box>
+                                                )}
+                                                {refund.status === 'pending' && !canApproveRefund && canProcessRefund && (
+                                                    <Box sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                                                        Awaiting approval by an administrator or principal
                                                     </Box>
                                                 )}
                                                 {refund.status === 'approved' && canProcessRefund && (

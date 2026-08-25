@@ -12,7 +12,7 @@ interface CardPaymentFormProps {
   stripePublishableKey: string | null;
   stripeInitializing: boolean;
   stripeError: string | null;
-  amount: number;
+  amount: unknown;
   /** Unit of the PaymentIntent this form confirms. */
   currency: string;
   onSuccess: () => void;

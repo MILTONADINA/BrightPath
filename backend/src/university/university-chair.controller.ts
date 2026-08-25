@@ -16,6 +16,7 @@ const CHAIR_ROLES = [
   UserRole.ADMIN,
   UserRole.VICE_CHANCELLOR,
   UserRole.DEAN,
+  UserRole.ASSOCIATE_DEAN,
   UserRole.DEPARTMENT_CHAIR,
   UserRole.PROGRAM_COORDINATOR,
 ] as const;

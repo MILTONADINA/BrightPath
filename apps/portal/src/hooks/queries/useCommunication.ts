@@ -4,7 +4,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
-import { sendMessage, fetchInbox, fetchSentMessages, markMessageRead, deleteMessage, createAnnouncement, fetchAnnouncements, updateAnnouncement, deleteAnnouncement, fetchNotifications, markNotificationRead, markAllNotificationsRead, getUnreadNotificationCount, type SendMessageInput, type CreateAnnouncementInput } from '@/lib/api/communication';
+import { sendMessage, fetchInbox, fetchSentMessages, fetchMessageStats, markMessageRead, deleteMessage, createAnnouncement, fetchAnnouncements, updateAnnouncement, deleteAnnouncement, fetchNotifications, markNotificationRead, markAllNotificationsRead, getUnreadNotificationCount, type SendMessageInput, type CreateAnnouncementInput } from '@/lib/api/communication';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { logAuditEvent } from '@/lib/audit/auditLogger';
 
@@ -17,6 +17,7 @@ export const communicationKeys = {
   announcements: (params?: AnnouncementParams) => [...communicationKeys.all, 'announcements', params] as const,
   notifications: (userId: string) => [...communicationKeys.all, 'notifications', userId] as const,
   unreadCount: (userId: string) => [...communicationKeys.all, 'unread', userId] as const,
+  messageStats: (userId: string) => [...communicationKeys.all, 'message-stats', userId] as const,
 };
 
 // Queries
@@ -25,6 +26,7 @@ export function useSentMessages(limit = 50) { const { user } = useAuth(); return
 export function useAnnouncements(params?: AnnouncementParams) { return useQuery({ queryKey: communicationKeys.announcements(params), queryFn: () => fetchAnnouncements(params) }); }
 export function useNotifications(limit = 50) { const { user } = useAuth(); return useQuery({ queryKey: communicationKeys.notifications(user?.id || ''), queryFn: () => fetchNotifications(user?.id || '', limit), enabled: !!user?.id, refetchInterval: 30000 }); }
 export function useUnreadNotificationCount() { const { user } = useAuth(); return useQuery({ queryKey: communicationKeys.unreadCount(user?.id || ''), queryFn: () => getUnreadNotificationCount(user?.id || ''), enabled: !!user?.id, refetchInterval: 30000 }); }
+export function useMessageStats() { const { user } = useAuth(); return useQuery({ queryKey: communicationKeys.messageStats(user?.id || ''), queryFn: fetchMessageStats, enabled: !!user?.id, refetchInterval: 30000 }); }
 
 // Mutations
 export function useSendMessage() {

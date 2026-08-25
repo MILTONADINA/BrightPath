@@ -1,6 +1,9 @@
-import { Request } from 'express';
 import { AuditService } from '../audit/audit.service';
 import { UserRole } from '../auth/roles.decorator';
+
+interface CounselingAuditRequest {
+  user?: { sub?: string; tenant_id?: string };
+}
 
 /** Roles allowed to read/write counseling + welfare data. */
 export const COUNSELING_ROLES = [
@@ -18,7 +21,7 @@ export type AuditAction = 'CREATE' | 'UPDATE' | 'DELETE' | 'READ';
  */
 function auditResource(
   audit: AuditService,
-  req: Request,
+  req: CounselingAuditRequest,
   resourceType: string,
   action: AuditAction,
   scope: string,
@@ -36,7 +39,7 @@ function auditResource(
 
 export function auditCounseling(
   audit: AuditService,
-  req: Request,
+  req: CounselingAuditRequest,
   action: AuditAction,
   scope: string,
   id?: string,
@@ -46,7 +49,7 @@ export function auditCounseling(
 
 export function auditWelfare(
   audit: AuditService,
-  req: Request,
+  req: CounselingAuditRequest,
   action: AuditAction,
   scope: string,
   id?: string,

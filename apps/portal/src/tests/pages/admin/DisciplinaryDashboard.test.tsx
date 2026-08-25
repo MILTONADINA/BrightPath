@@ -118,6 +118,20 @@ describe('DisciplinaryDashboard', () => {
     expect(container.textContent).toContain('scheduled');
   });
 
+  it('renders the authoritative total-sanctions aggregate, not the loaded row count', () => {
+    mockSanctions.push({ id: 's1', status: 'active' });
+    mockStats = {
+      totalIncidents: 0,
+      activeSanctions: 1,
+      pendingHearings: 0,
+      totalSanctions: 137,
+    };
+
+    const { getByText } = wrap(<DisciplinaryDashboard />);
+
+    expect(getByText('137')).toBeInTheDocument();
+  });
+
   it.each([
     ['incidentsError', 'refetchIncidents'],
     ['hearingsError', 'refetchHearings'],

@@ -20,7 +20,8 @@ part 'create_maintenance_dto.g.dart';
 /// * [cost] - Cost estimate
 /// * [notes] - Notes
 @BuiltValue()
-abstract class CreateMaintenanceDto implements Built<CreateMaintenanceDto, CreateMaintenanceDtoBuilder> {
+abstract class CreateMaintenanceDto
+    implements Built<CreateMaintenanceDto, CreateMaintenanceDtoBuilder> {
   /// Equipment ID
   @BuiltValueField(wireName: r'equipment_id')
   String get equipmentId;
@@ -55,18 +56,24 @@ abstract class CreateMaintenanceDto implements Built<CreateMaintenanceDto, Creat
 
   CreateMaintenanceDto._();
 
-  factory CreateMaintenanceDto([void updates(CreateMaintenanceDtoBuilder b)]) = _$CreateMaintenanceDto;
+  factory CreateMaintenanceDto([void updates(CreateMaintenanceDtoBuilder b)]) =
+      _$CreateMaintenanceDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateMaintenanceDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateMaintenanceDto> get serializer => _$CreateMaintenanceDtoSerializer();
+  static Serializer<CreateMaintenanceDto> get serializer =>
+      _$CreateMaintenanceDtoSerializer();
 }
 
-class _$CreateMaintenanceDtoSerializer implements PrimitiveSerializer<CreateMaintenanceDto> {
+class _$CreateMaintenanceDtoSerializer
+    implements PrimitiveSerializer<CreateMaintenanceDto> {
   @override
-  final Iterable<Type> types = const [CreateMaintenanceDto, _$CreateMaintenanceDto];
+  final Iterable<Type> types = const [
+    CreateMaintenanceDto,
+    _$CreateMaintenanceDto,
+  ];
 
   @override
   final String wireName = r'CreateMaintenanceDto';
@@ -134,7 +141,11 @@ class _$CreateMaintenanceDtoSerializer implements PrimitiveSerializer<CreateMain
     CreateMaintenanceDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -150,59 +161,72 @@ class _$CreateMaintenanceDtoSerializer implements PrimitiveSerializer<CreateMain
       final value = serializedList[i + 1];
       switch (key) {
         case r'equipment_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.equipmentId = valueDes;
           break;
         case r'type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.type = valueDes;
           break;
         case r'scheduled_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.scheduledDate = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
           break;
         case r'performed_by':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.performedBy = valueDes;
           break;
         case r'cost':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.cost = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -233,4 +257,3 @@ class _$CreateMaintenanceDtoSerializer implements PrimitiveSerializer<CreateMain
     return result.build();
   }
 }
-

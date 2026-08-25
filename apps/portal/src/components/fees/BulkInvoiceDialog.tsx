@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { StudentWithProfile } from "@/types/common";
 import { Box } from "@mui/material";
 import { formatFeeAggregate, resolveNamedFeeCurrency } from "@/lib/fee-currency";
+import { BulkPartialResultAlert } from "@/components/shared/BulkPartialResultAlert";
 
 interface BulkInvoiceDialogProps {
   open: boolean;
@@ -68,7 +69,7 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
       return;
     }
 
-    await bulkInvoiceMutation.mutateAsync({
+    const result = await bulkInvoiceMutation.mutateAsync({
       studentIds: selectedStudentIds,
       academicYearId,
       termId,
@@ -76,6 +77,16 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
       dueDate,
     });
 
+    if (result.failed > 0) {
+      setSelectedStudentIds(
+        result.outcomes
+          .filter((outcome) => outcome.status === "failed")
+          .map((outcome) => outcome.requestedId),
+      );
+      return;
+    }
+
+    bulkInvoiceMutation.reset?.();
     onOpenChange(false);
     setSelectedStudentIds([]);
     setSelectedFeeProfileIds([]);
@@ -199,6 +210,14 @@ export function BulkInvoiceDialog({ open, onOpenChange, students }: BulkInvoiceD
             </Box>
           </Box>
         </Box>
+
+        <BulkPartialResultAlert
+          outcomes={bulkInvoiceMutation.data?.outcomes}
+          labelFor={(id) => {
+            const student = students.find((row) => row.id === id);
+            return student?.profiles?.full_name || student?.admission_number || id;
+          }}
+        />
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

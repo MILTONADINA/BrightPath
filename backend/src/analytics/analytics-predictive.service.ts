@@ -11,6 +11,10 @@ import {
   loadPredictiveAttendanceRows,
   loadPredictiveGradeRows,
 } from './analytics-predictive-complete-read.helper';
+import {
+  type AnalyticsAccessContext,
+  assertAnalyticsStudentAccess,
+} from './analytics-access-scope.helper';
 
 /**
  * Predictive per-student reads: grade trends over calendar months and
@@ -33,9 +37,13 @@ export class AnalyticsPredictiveService {
     userId: string,
     studentId: string,
     periods = 6,
+    context?: AnalyticsAccessContext,
   ): Promise<GradeTrend[]> {
-    const tenantId = await this.tenant(userId);
+    const tenantId = context?.tenantId ?? (await this.tenant(userId));
     if (!tenantId) return [];
+    if (context) {
+      await assertAnalyticsStudentAccess(this.prisma, context, studentId);
+    }
     const rows = await loadPredictiveGradeRows(
       this.prisma,
       tenantId,
@@ -60,6 +68,7 @@ export class AnalyticsPredictiveService {
   async attendancePatterns(
     userId: string,
     studentId: string,
+    context?: AnalyticsAccessContext,
   ): Promise<AttendancePattern> {
     const empty: AttendancePattern = {
       student_id: studentId,
@@ -68,8 +77,11 @@ export class AnalyticsPredictiveService {
       frequent_absence_days: [],
       consecutive_absences: 0,
     };
-    const tenantId = await this.tenant(userId);
+    const tenantId = context?.tenantId ?? (await this.tenant(userId));
     if (!tenantId) return empty;
+    if (context) {
+      await assertAnalyticsStudentAccess(this.prisma, context, studentId);
+    }
     const rows = await loadPredictiveAttendanceRows(
       this.prisma,
       tenantId,
@@ -88,7 +100,8 @@ export class AnalyticsPredictiveService {
   detectPatterns(
     userId: string,
     studentId: string,
+    context?: AnalyticsAccessContext,
   ): Promise<AttendancePattern> {
-    return this.attendancePatterns(userId, studentId);
+    return this.attendancePatterns(userId, studentId, context);
   }
 }

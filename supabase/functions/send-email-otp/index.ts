@@ -25,8 +25,23 @@ import {
   requireRateLimitCount,
 } from "./integrity.ts";
 import { generateNumericOtp } from "./otp.ts";
+import { classifyOtpDelivery } from "./delivery-outcome.ts";
 
-serve(async (req: Request) => {
+interface SendEmailOtpDependencies {
+  // deno-lint-ignore no-explicit-any
+  createClient: (url: string, key: string) => any;
+  reserveAction: typeof reserveRateLimitedAction;
+}
+
+const DEFAULT_DEPENDENCIES: SendEmailOtpDependencies = {
+  createClient,
+  reserveAction: reserveRateLimitedAction,
+};
+
+export async function handleSendEmailOtp(
+  req: Request,
+  dependencies: SendEmailOtpDependencies = DEFAULT_DEPENDENCIES,
+): Promise<Response> {
   if (req.method === "OPTIONS") {
     return new Response("ok", {
       headers: corsHeaders(req.headers.get("origin")),
@@ -36,7 +51,10 @@ serve(async (req: Request) => {
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const rateLimitClient = createClient(supabaseUrl, supabaseServiceKey);
+    const rateLimitClient = dependencies.createClient(
+      supabaseUrl,
+      supabaseServiceKey,
+    );
 
     const { email } = await req.json();
 
@@ -73,12 +91,12 @@ serve(async (req: Request) => {
 
     const supabase = rateLimitClient;
 
-    // Serialize the recent-count read and OTP-row insert for this email. The row
-    // itself is the durable slot reservation, so a worker termination cannot let
-    // parallel callers all pass the same stale count.
+    // Charge an atomic per-email counter ticket before the OTP-row insert. The
+    // durable ticket prevents parallel callers from all passing one stale
+    // historical count, even if an isolate pauses or terminates.
     const fifteenMinutesAgo = new Date(Date.now() - 15 * 60 * 1000)
       .toISOString();
-    const slot = await reserveRateLimitedAction({
+    const slot = await dependencies.reserveAction({
       store: createSupabaseIdentifierLockStore(supabase),
       namespace: "email-otp-send",
       identifier: normalizedEmail,
@@ -140,33 +158,38 @@ serve(async (req: Request) => {
         },
       );
 
-    const acknowledgement = sendData as {
-      success?: boolean;
-      simulation?: boolean;
-    } | null;
-    if (
-      sendError || !acknowledgement?.success ||
-      acknowledgement.simulation === true
-    ) {
+    const deliveryOutcome = await classifyOtpDelivery(sendData, sendError);
+    if (deliveryOutcome !== "delivered") {
       // Roll back the orphaned OTP row so a failed send does not consume the
-      // recipient's rate-limit budget (id is a confirmed email_otps column).
-      const cleaned = await cleanupUndeliveredOtp(async () =>
-        await supabase
-          .from("email_otps")
-          .delete()
-          .eq("id", otpRowId)
-          .select("id")
-      );
-      if (!cleaned) {
-        console.error(
-          "send-email-otp: failed to remove the OTP after email delivery failed",
-          { otpRowId },
+      // recipient's rate-limit budget only when non-delivery is proved. An
+      // in-doubt response can follow provider acceptance, so the delivered code
+      // must remain verifiable until its short expiry.
+      if (deliveryOutcome === "definite_failure") {
+        const cleaned = await cleanupUndeliveredOtp(async () =>
+          await supabase
+            .from("email_otps")
+            .delete()
+            .eq("id", otpRowId)
+            .select("id")
         );
+        if (!cleaned) {
+          console.error(
+            "send-email-otp: failed to remove the OTP after email delivery failed",
+            { otpRowId },
+          );
+        }
       }
       return new Response(
-        JSON.stringify({ error: "Failed to send OTP" }),
+        JSON.stringify({
+          error: deliveryOutcome === "in_doubt"
+            ? "OTP delivery outcome is unresolved"
+            : "Failed to send OTP",
+          ...(deliveryOutcome === "in_doubt"
+            ? { code: "OTP_DELIVERY_IN_DOUBT", in_doubt: true }
+            : {}),
+        }),
         {
-          status: 502,
+          status: deliveryOutcome === "in_doubt" ? 503 : 502,
           headers: {
             ...corsHeaders(req.headers.get("origin")),
             "Content-Type": "application/json",
@@ -176,7 +199,11 @@ serve(async (req: Request) => {
     }
 
     return new Response(
-      JSON.stringify({ success: true, message: "OTP sent" }),
+      JSON.stringify({
+        success: true,
+        message: "OTP sent",
+        verification_id: otpRowId,
+      }),
       {
         status: 200,
         headers: {
@@ -202,4 +229,6 @@ serve(async (req: Request) => {
       },
     );
   }
-});
+}
+
+if (import.meta.main) serve((req) => handleSendEmailOtp(req));

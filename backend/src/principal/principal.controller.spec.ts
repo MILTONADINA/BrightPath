@@ -48,7 +48,14 @@ describe('PrincipalController', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  const req = { user: { sub: 'user-1', tenant_id: 'tenant-1' } } as never;
+  const organizationScope = {
+    tenantWide: false,
+    organizationIds: ['school-1'],
+  };
+  const req = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope,
+  } as never;
 
   it('should be defined', () => {
     expect(controller).toBeDefined();
@@ -193,10 +200,14 @@ describe('PrincipalController', () => {
         cursor: '00000000-0000-4000-8000-000000000012',
         limit: 25,
       });
-      expect(mockHod.orphanedHods).toHaveBeenCalledWith('tenant-1', {
-        cursor: '00000000-0000-4000-8000-000000000012',
-        limit: 25,
-      });
+      expect(mockHod.orphanedHods).toHaveBeenCalledWith(
+        'tenant-1',
+        organizationScope,
+        {
+          cursor: '00000000-0000-4000-8000-000000000012',
+          limit: 25,
+        },
+      );
       expect(result).toEqual(page);
     });
 

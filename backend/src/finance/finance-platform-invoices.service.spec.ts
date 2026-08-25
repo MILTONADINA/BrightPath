@@ -23,23 +23,26 @@ const invoiceRow = (over: Record<string, unknown> = {}) => ({
 describe('FinancePlatformInvoicesService', () => {
   let service: FinancePlatformInvoicesService;
   let prisma: {
+    $transaction: jest.Mock;
+    $queryRaw: jest.Mock;
     subscription_invoices: {
       count: jest.Mock;
       findMany: jest.Mock;
-      groupBy: jest.Mock;
     };
     tenants: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
     prisma = {
+      $transaction: jest.fn(),
+      $queryRaw: jest.fn().mockResolvedValue([]),
       subscription_invoices: {
         count: jest.fn().mockResolvedValue(0),
         findMany: jest.fn().mockResolvedValue([]),
-        groupBy: jest.fn().mockResolvedValue([]),
       },
       tenants: { findMany: jest.fn().mockResolvedValue([]) },
     };
+    prisma.$transaction.mockImplementation((callback: any) => callback(prisma));
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinancePlatformInvoicesService,
@@ -62,8 +65,8 @@ describe('FinancePlatformInvoicesService', () => {
       }),
     ]);
     prisma.tenants.findMany.mockResolvedValueOnce([
-      { id: TENANT_A, name: 'Alpha Academy' },
-      { id: TENANT_B, name: 'Beta College' },
+      { id: TENANT_A, name: 'Alpha Academy', timezone: 'Africa/Nairobi' },
+      { id: TENANT_B, name: 'Beta College', timezone: 'Africa/Accra' },
     ]);
 
     const res = await service.listAllTenantInvoices(1, 100);
@@ -88,7 +91,7 @@ describe('FinancePlatformInvoicesService', () => {
       Array.from({ length: 100 }, (_, i) => invoiceRow({ id: `inv-${i}` })),
     );
     prisma.tenants.findMany.mockResolvedValueOnce([
-      { id: TENANT_A, name: 'Alpha Academy' },
+      { id: TENANT_A, name: 'Alpha Academy', timezone: 'Africa/Nairobi' },
     ]);
 
     const res = await service.listAllTenantInvoices(2, 100);
@@ -113,7 +116,7 @@ describe('FinancePlatformInvoicesService', () => {
       invoiceRow({ id: 'inv-3' }),
     ]);
     prisma.tenants.findMany.mockResolvedValueOnce([
-      { id: TENANT_A, name: 'Alpha Academy' },
+      { id: TENANT_A, name: 'Alpha Academy', timezone: 'Africa/Nairobi' },
     ]);
 
     const res = await service.listAllTenantInvoices(3, 1);
@@ -134,57 +137,80 @@ describe('FinancePlatformInvoicesService', () => {
   it('sums money totals over ALL invoices, per currency, not just the page', async () => {
     prisma.subscription_invoices.count.mockResolvedValueOnce(4);
     prisma.subscription_invoices.findMany.mockResolvedValueOnce([]);
-    // groupBy call order: paid, overdue, pending
-    prisma.subscription_invoices.groupBy
-      .mockResolvedValueOnce([
-        { currency: 'USD', _sum: { total_amount: 1200 } },
-        { currency: 'KES', _sum: { total_amount: 50 } },
-      ])
-      .mockResolvedValueOnce([
-        { status: 'pending', currency: 'USD', _sum: { total_amount: 300 } },
-        { status: 'cancelled', currency: 'USD', _sum: { total_amount: 999 } },
-      ])
-      .mockResolvedValueOnce([
-        { status: 'draft', currency: 'USD', _sum: { total_amount: 70 } },
-        { status: null, currency: null, _sum: { total_amount: 5 } },
-      ]);
+    prisma.$queryRaw.mockResolvedValueOnce([
+      { bucket: 'paid', currency: 'USD', total_amount: '1200' },
+      { bucket: 'paid', currency: 'KES', total_amount: '50' },
+      { bucket: 'overdue', currency: 'USD', total_amount: '300' },
+      { bucket: 'pending', currency: 'USD', total_amount: '75' },
+    ]);
 
     const res = await service.listAllTenantInvoices();
 
     expect(res.totals.paid).toEqual([
-      { currency: 'KES', amount: 50 },
-      { currency: 'USD', amount: 1200 },
+      { currency: 'KES', amount: '50.00' },
+      { currency: 'USD', amount: '1200.00' },
     ]);
     // cancelled invoices are written off — never counted as receivable
-    expect(res.totals.overdue).toEqual([{ currency: 'USD', amount: 300 }]);
+    expect(res.totals.overdue).toEqual([{ currency: 'USD', amount: '300.00' }]);
     // a null currency falls back to the platform default (USD), not KES
-    expect(res.totals.pending).toEqual([{ currency: 'USD', amount: 75 }]);
+    expect(res.totals.pending).toEqual([{ currency: 'USD', amount: '75.00' }]);
+    const sql = prisma.$queryRaw.mock.calls[0][0].strings.join(' ');
+    expect(sql).toContain('subscription_payments');
+    expect(sql).toContain('GREATEST');
+    expect(sql).toMatch(/status[\s\S]*completed/);
+    expect(sql).toMatch(/pc\.tenant_id = i\.tenant_id/);
+    expect(sql).toMatch(/pc\.invoice_id = i\.id/);
+    expect(sql).toMatch(/pc\.currency = COALESCE\(i\.currency/);
+    expect(sql).toContain('i.total_amount - COALESCE(pc.paid_amount, 0)');
   });
 
-  it('splits overdue from pending on the due DAY boundary and excludes paid rows', async () => {
-    await service.listAllTenantInvoices();
+  it('preserves aggregate cents beyond IEEE-754 safe integer precision', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([
+      {
+        bucket: 'paid',
+        currency: 'USD',
+        total_amount: '90071992547409.91',
+      },
+    ]);
 
-    const [, overdueArgs, pendingArgs] =
-      prisma.subscription_invoices.groupBy.mock.calls.map((c) => c[0]);
-    const startOfToday = new Date();
-    startOfToday.setUTCHours(0, 0, 0, 0);
+    const res = await service.listAllTenantInvoices();
 
-    expect(overdueArgs.where.paid_at).toBeNull();
-    expect(overdueArgs.where.due_date.lt.toISOString()).toBe(
-      startOfToday.toISOString(),
-    );
-    expect(pendingArgs.where.paid_at).toBeNull();
-    expect(pendingArgs.where.due_date.gte.toISOString()).toBe(
-      startOfToday.toISOString(),
-    );
+    expect(res.totals.paid).toEqual([
+      { currency: 'USD', amount: '90071992547409.91' },
+    ]);
   });
 
-  it('counts an invoice as paid when paid_at is set even if status lags', async () => {
+  it('reads rows, tenant calendars, payment coverage, and totals from one repeatable snapshot', async () => {
     await service.listAllTenantInvoices();
-    const paidArgs = prisma.subscription_invoices.groupBy.mock.calls[0][0];
-    expect(paidArgs.where).toEqual({
-      OR: [{ status: 'paid' }, { paid_at: { not: null } }],
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: 'RepeatableRead',
     });
+    expect(prisma.subscription_invoices.count).toHaveBeenCalledTimes(1);
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('classifies a tenant-local due-day boundary instead of using the server UTC day', async () => {
+    const now = new Date('2026-08-25T00:30:00.000Z');
+    prisma.subscription_invoices.count.mockResolvedValueOnce(2);
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([
+      invoiceRow({ id: 'adak', due_date: new Date('2026-08-24') }),
+      invoiceRow({
+        id: 'kiritimati',
+        tenant_id: TENANT_B,
+        due_date: new Date('2026-08-25'),
+      }),
+    ]);
+    prisma.tenants.findMany.mockResolvedValueOnce([
+      { id: TENANT_A, name: 'Adak', timezone: 'America/Adak' },
+      { id: TENANT_B, name: 'Kiritimati', timezone: 'Pacific/Kiritimati' },
+    ]);
+
+    const res = await service.listAllTenantInvoices(1, 100, now);
+
+    expect(res.data.map(({ id, status }) => ({ id, status }))).toEqual([
+      { id: 'adak', status: 'pending' },
+      { id: 'kiritimati', status: 'pending' },
+    ]);
   });
 
   it('maps row fields the platform console renders, with defaults', async () => {
@@ -205,7 +231,7 @@ describe('FinancePlatformInvoicesService', () => {
     expect(res.data[0]).toMatchObject({
       amount: 42,
       currency: 'USD',
-      status: 'pending',
+      status: 'paid',
       tenant_name: '',
       invoice_number: 'INV-A-0001',
     });

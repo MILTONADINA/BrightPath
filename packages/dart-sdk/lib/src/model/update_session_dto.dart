@@ -12,44 +12,53 @@ part 'update_session_dto.g.dart';
 ///
 /// Properties:
 /// * [sessionDate] - Session date
-/// * [startTime] - Start time
-/// * [endTime] - End time
-/// * [notes] - Notes
-/// * [status] - Status
+/// * [startTime] - Start time (HH:mm) → session_time
+/// * [endTime] - End time (HH:mm) → duration_minutes
+/// * [location] - Location/venue
+/// * [notes] - Notes → description column
+/// * [status] - Status → outcome column
 @BuiltValue()
-abstract class UpdateSessionDto implements Built<UpdateSessionDto, UpdateSessionDtoBuilder> {
+abstract class UpdateSessionDto
+    implements Built<UpdateSessionDto, UpdateSessionDtoBuilder> {
   /// Session date
   @BuiltValueField(wireName: r'session_date')
   String? get sessionDate;
 
-  /// Start time
+  /// Start time (HH:mm) → session_time
   @BuiltValueField(wireName: r'start_time')
   String? get startTime;
 
-  /// End time
+  /// End time (HH:mm) → duration_minutes
   @BuiltValueField(wireName: r'end_time')
   String? get endTime;
 
-  /// Notes
+  /// Location/venue
+  @BuiltValueField(wireName: r'location')
+  String? get location;
+
+  /// Notes → description column
   @BuiltValueField(wireName: r'notes')
   String? get notes;
 
-  /// Status
+  /// Status → outcome column
   @BuiltValueField(wireName: r'status')
   String? get status;
 
   UpdateSessionDto._();
 
-  factory UpdateSessionDto([void updates(UpdateSessionDtoBuilder b)]) = _$UpdateSessionDto;
+  factory UpdateSessionDto([void updates(UpdateSessionDtoBuilder b)]) =
+      _$UpdateSessionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateSessionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateSessionDto> get serializer => _$UpdateSessionDtoSerializer();
+  static Serializer<UpdateSessionDto> get serializer =>
+      _$UpdateSessionDtoSerializer();
 }
 
-class _$UpdateSessionDtoSerializer implements PrimitiveSerializer<UpdateSessionDto> {
+class _$UpdateSessionDtoSerializer
+    implements PrimitiveSerializer<UpdateSessionDto> {
   @override
   final Iterable<Type> types = const [UpdateSessionDto, _$UpdateSessionDto];
 
@@ -82,6 +91,13 @@ class _$UpdateSessionDtoSerializer implements PrimitiveSerializer<UpdateSessionD
         specifiedType: const FullType(String),
       );
     }
+    if (object.location != null) {
+      yield r'location';
+      yield serializers.serialize(
+        object.location,
+        specifiedType: const FullType(String),
+      );
+    }
     if (object.notes != null) {
       yield r'notes';
       yield serializers.serialize(
@@ -104,7 +120,11 @@ class _$UpdateSessionDtoSerializer implements PrimitiveSerializer<UpdateSessionD
     UpdateSessionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -120,38 +140,57 @@ class _$UpdateSessionDtoSerializer implements PrimitiveSerializer<UpdateSessionD
       final value = serializedList[i + 1];
       switch (key) {
         case r'session_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.sessionDate = valueDes;
           break;
         case r'start_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startTime = valueDes;
           break;
         case r'end_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endTime = valueDes;
           break;
+        case r'location':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.location = valueDes;
+          break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
           break;
         default:
@@ -182,4 +221,3 @@ class _$UpdateSessionDtoSerializer implements PrimitiveSerializer<UpdateSessionD
     return result.build();
   }
 }
-

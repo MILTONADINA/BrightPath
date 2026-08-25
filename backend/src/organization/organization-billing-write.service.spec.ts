@@ -135,6 +135,7 @@ describe('OrganizationBillingWriteService', () => {
       ).rejects.toThrow(NotFoundException);
       expect(prisma.subscription_invoices.findFirst).toHaveBeenCalledWith({
         where: { id: 'inv-1', tenant_id: 't1' },
+        omit: { plan_instance_id: true },
       });
     });
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "pnpm install",
-  "buildCommand": "pnpm --filter @brightpath/portal typecheck && pnpm --filter @brightpath/portal build",
+  "buildCommand": "bash scripts/portal-typecheck-ratchet.sh && pnpm --filter @brightpath/portal --fail-if-no-match build",
   "outputDirectory": "apps/portal/dist",
   "framework": null,
   "rewrites": [

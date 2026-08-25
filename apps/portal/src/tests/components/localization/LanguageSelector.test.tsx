@@ -1,36 +1,82 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('react-router-dom', async () => {
-  const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => vi.fn(), useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
-});
-
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
-
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+const localeMock = vi.hoisted(() => ({
+  state: {
+    supportedLocales: [],
+    currentLocale: undefined as string | undefined,
+    updatePreference: vi.fn(),
+    isUpdating: false,
+    isLoading: false,
+    error: null as Error | null,
+    retry: vi.fn(),
+  },
+}));
 
 vi.mock('@/hooks/useLocale', () => ({
-  useLocale: () => ({ data: null, isLoading: true, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useLocale: () => localeMock.state,
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, sx: _sx, variant: _variant, size: _size, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { sx?: unknown; variant?: string; size?: string }) => (
+    <button {...props}>{children}</button>
+  ),
+}));
+
+vi.mock('@/components/ui/dropdown-menu', () => ({
+  DropdownMenu: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DropdownMenuTrigger: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DropdownMenuContent: ({ children, ...props }: React.HTMLAttributes<HTMLDivElement>) => <div {...props}>{children}</div>,
+  DropdownMenuItem: ({ children, sx: _sx, ...props }: React.HTMLAttributes<HTMLButtonElement> & { sx?: unknown }) => (
+    <button {...props}>{children}</button>
+  ),
 }));
 
 import { LanguageSelector } from '@/components/localization/LanguageSelector';
 
-const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
-
 describe('LanguageSelector', () => {
-  it('renders LanguageSelector without crashing', () => {
-    const { container } = wrap(<LanguageSelector />);
-    expect(container).toBeTruthy();
+  beforeEach(() => {
+    localeMock.state.supportedLocales = [];
+    localeMock.state.currentLocale = undefined;
+    localeMock.state.updatePreference.mockReset();
+    localeMock.state.isUpdating = false;
+    localeMock.state.isLoading = false;
+    localeMock.state.error = null;
+    localeMock.state.retry.mockReset();
+  });
+
+  it('shows a disabled, non-claiming state while the preference is unknown', () => {
+    localeMock.state.isLoading = true;
+
+    render(<LanguageSelector />);
+
+    expect(screen.getByRole('button', { name: 'Loading language preference' })).toBeDisabled();
+    expect(screen.queryByText('English')).not.toBeInTheDocument();
+  });
+
+  it('shows a retryable unavailable state instead of claiming a locale on failure', () => {
+    localeMock.state.error = new Error('locale service unavailable');
+
+    render(<LanguageSelector />);
+    fireEvent.click(screen.getByRole('button', { name: 'Language preference unavailable. Retry' }));
+
+    expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('English')).not.toBeInTheDocument();
+    expect(localeMock.state.retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders the resolved locale and forwards an explicit selection', () => {
+    localeMock.state.supportedLocales = [
+      { id: 'en', locale_code: 'en', locale_name: 'English', is_default: true },
+      { id: 'fr', locale_code: 'fr', locale_name: 'Français', is_default: false },
+    ] as never[];
+    localeMock.state.currentLocale = 'en';
+
+    render(<LanguageSelector />);
+    fireEvent.click(screen.getByRole('button', { name: 'Français' }));
+
+    expect(screen.getByRole('button', { name: 'Change language. Current language: English' })).toBeInTheDocument();
+    expect(localeMock.state.updatePreference).toHaveBeenCalledWith({ locale_code: 'fr' });
   });
 });

@@ -97,6 +97,12 @@ Future<void> _pumpTallForm(
   SyncQueueManager? queue,
   bool isOnline = true,
 }) async {
+  final activeQueue = queue ??
+      SyncQueueManager(
+        storage: FakeSecureStorage(),
+        lock: InMemorySyncQueueLock(),
+      );
+  if (queue == null) await activeQueue.init();
   // The incident form (6 fields incl. a multiline description + the button) is
   // taller than the default viewport; a generously tall surface lays out every
   // item — including the button at the bottom of the lazy list — so all are
@@ -104,7 +110,7 @@ Future<void> _pumpTallForm(
   await tester.binding.setSurfaceSize(const Size(800, 3000));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
-    _buildForm(api: api, queue: queue, isOnline: isOnline),
+    _buildForm(api: api, queue: activeQueue, isOnline: isOnline),
   );
   await tester.pumpAndSettle();
 }

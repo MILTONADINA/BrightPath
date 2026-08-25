@@ -5,9 +5,27 @@ import { useAuth } from "@/contexts/AuthContext";
 import { requirePermission } from "@/lib/authorization/checkPermissions";
 import { logAuditEvent } from "@/lib/audit/auditLogger";
 import { neutralizeSpreadsheetValue } from "@/lib/spreadsheet-safe";
+import { subtractExactMoney, sumExactMoney } from "@/lib/exact-money";
 
-interface Invoice { invoice_number: string; organization_id: string; billing_period_start: string; billing_period_end: string; created_at: string; issued_at?: string; due_date?: string; subtotal?: number; tax_amount?: number; total_amount: number; paid_amount?: number; status: string; }
-interface Payment { payment_reference: string; subscription_invoice_id: string; paid_at?: string; created_at: string; amount: number; payment_method: string; transaction_ref?: string; phone_number?: string; status: string; }
+interface Invoice {
+  id?: string;
+  invoice_number?: string;
+  organization_id?: string | null;
+  tenant_id?: string | null;
+  billing_period_start?: string;
+  billing_period_end?: string;
+  created_at?: string;
+  issued_at?: string | null;
+  paid_date?: string;
+  due_date?: string | null;
+  subtotal?: string;
+  tax_amount?: string;
+  amount?: string;
+  total_amount?: string;
+  paid_amount?: string;
+  status: string;
+}
+interface Payment { payment_reference: string; subscription_invoice_id: string; paid_at?: string; created_at: string; amount: string; payment_method: string; transaction_ref?: string; phone_number?: string; status: string; }
 interface BillingHistory { created_at: string; event_type: string; entity_type: string; description: string; }
 
 export function useBillingExport() {
@@ -66,7 +84,25 @@ export function useBillingExport() {
 
 function generateInvoiceCSV(invoices: Invoice[]): string {
   const headers = ['Invoice Number', 'Organization', 'Billing Period Start', 'Billing Period End', 'Issue Date', 'Due Date', 'Subtotal', 'Tax Amount', 'Total Amount', 'Paid Amount', 'Balance', 'Status'];
-  const rows = invoices.map(inv => [inv.invoice_number, inv.organization_id, inv.billing_period_start, inv.billing_period_end, inv.issued_at ? new Date(inv.issued_at).toLocaleDateString() : new Date(inv.created_at).toLocaleDateString(), formatDbDate(inv.due_date, "PP", ""), inv.subtotal ?? 0, inv.tax_amount ?? 0, inv.total_amount, inv.paid_amount || 0, inv.total_amount - (inv.paid_amount || 0), inv.status]);
+  const rows = invoices.map((inv) => {
+    const total = inv.total_amount ?? inv.amount ?? '0.00';
+    const paid = inv.status === 'paid' ? total : (inv.paid_amount ?? '0.00');
+    const issueDate = inv.issued_at ?? inv.created_at ?? inv.paid_date ?? inv.due_date;
+    return [
+      inv.invoice_number ?? inv.id ?? '',
+      inv.organization_id ?? inv.tenant_id ?? '',
+      inv.billing_period_start ?? '',
+      inv.billing_period_end ?? '',
+      issueDate ? new Date(issueDate).toLocaleDateString() : '',
+      formatDbDate(inv.due_date, 'PP', ''),
+      inv.subtotal ?? '0.00',
+      inv.tax_amount ?? '0.00',
+      total,
+      paid,
+      subtractExactMoney(total, paid) ?? '',
+      inv.status,
+    ];
+  });
   return [headers, ...rows].map(row => row.map(neutralizeSpreadsheetValue).join(',')).join('\n');
 }
 
@@ -84,9 +120,21 @@ function generateHistoryCSV(history: BillingHistory[]): string {
 
 function generateRevenueReportCSV(invoices: Invoice[], _startDate: string, _endDate: string): string {
   const headers = ['Period', 'Total Invoiced', 'Total Collected', 'Outstanding', 'Invoice Count'];
-  const monthlyData = new Map<string, { invoiced: number; collected: number; count: number }>();
-  invoices.forEach(inv => { const month = new Date(inv.created_at).toISOString().substring(0, 7); const existing = monthlyData.get(month) || { invoiced: 0, collected: 0, count: 0 }; monthlyData.set(month, { invoiced: existing.invoiced + inv.total_amount, collected: existing.collected + (inv.paid_amount || 0), count: existing.count + 1 }); });
-  const rows = Array.from(monthlyData.entries()).map(([month, data]) => [month, data.invoiced, data.collected, data.invoiced - data.collected, data.count]);
+  const monthlyData = new Map<string, { invoiced: string; collected: string; count: number }>();
+  invoices.forEach((inv) => {
+    const timestamp = inv.created_at ?? inv.issued_at ?? inv.paid_date ?? inv.due_date;
+    if (!timestamp) return;
+    const month = new Date(timestamp).toISOString().substring(0, 7);
+    const existing = monthlyData.get(month) || { invoiced: "0.00", collected: "0.00", count: 0 };
+    const total = inv.total_amount ?? inv.amount ?? '0.00';
+    const paid = inv.status === 'paid' ? total : (inv.paid_amount ?? '0.00');
+    monthlyData.set(month, {
+      invoiced: sumExactMoney([existing.invoiced, total], "monthly invoiced export"),
+      collected: sumExactMoney([existing.collected, paid], "monthly collected export"),
+      count: existing.count + 1,
+    });
+  });
+  const rows = Array.from(monthlyData.entries()).map(([month, data]) => [month, data.invoiced, data.collected, subtractExactMoney(data.invoiced, data.collected) ?? "", data.count]);
   return [headers, ...rows].map(row => row.join(',')).join('\n');
 }
 

@@ -26,7 +26,10 @@ vi.mock('papaparse', () => ({
 }));
 
 vi.mock('sonner', () => ({
-  toast: { success: (...a: unknown[]) => toastSuccess(...a), error: (...a: unknown[]) => toastError(...a) },
+  toast: {
+    success: (...a: unknown[]) => toastSuccess(...a),
+    error: (...a: unknown[]) => toastError(...a),
+  },
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -37,7 +40,8 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: { id: 'u1', tenant_id: 't1', school_id: 's1' },
     user: { id: 'u1' },
-    tenantId: 't1', getCurrentTenantId: () => 't1',
+    tenantId: 't1',
+    getCurrentTenantId: () => 't1',
     roles: [{ role: 'admin' }],
     hasRole: () => true,
   }),
@@ -99,9 +103,7 @@ describe('useImport', () => {
       { student_id: 's1', score: 80 },
       { student_id: 's2', score: 55 },
     ]);
-    expect(importGrades).toHaveBeenCalledWith('a2', [
-      { student_id: 's3', score: 90 },
-    ]);
+    expect(importGrades).toHaveBeenCalledWith('a2', [{ student_id: 's3', score: 90 }]);
     // Aggregates real API fields (imported_count/error_count), not successful/failed.
     expect(toastSuccess).toHaveBeenCalledWith('Imported 4 grades');
     expect(toastError).not.toHaveBeenCalled();
@@ -122,5 +124,23 @@ describe('useImport', () => {
     expect(toastError).toHaveBeenCalledWith(
       expect.stringContaining('Missing required fields: assessment_id')
     );
+  });
+
+  it('rejects the whole CSV when one data row is invalid instead of importing a prefix', async () => {
+    parse.mockReturnValue({
+      data: [
+        { assessment_id: 'a1', student_id: 's1', score: '80' },
+        { assessment_id: 'a1', student_id: 's2', score: 'not-a-score' },
+      ],
+      errors: [],
+    });
+
+    const { result } = renderHook(() => useImport());
+    await act(async () => {
+      await result.current.importGrades(fakeFile('csv'));
+    });
+
+    expect(importGrades).not.toHaveBeenCalled();
+    expect(toastError).toHaveBeenCalledWith(expect.stringContaining('row 3: invalid score'));
   });
 });

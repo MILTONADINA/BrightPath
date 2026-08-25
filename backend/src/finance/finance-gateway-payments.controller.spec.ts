@@ -147,7 +147,12 @@ describe('FinanceGatewayPaymentsController', () => {
       amount: 100,
       reference: 'ref-1',
     };
-    const bankDto = { invoice_id: 'inv-1', amount: 100 };
+    const bankDto = {
+      invoice_id: 'inv-1',
+      amount: '100.00',
+      payment_reference: 'REF-1',
+      bank_account_id: 'acc-1',
+    };
 
     await controller.mpesa(req, mpesaDto);
     await controller.mpesaStatus(req, 'checkout-1');
@@ -185,8 +190,14 @@ describe('FinanceGatewayPaymentsController', () => {
   });
 
   it('bankTransferAccounts delegates with the caller sub', async () => {
-    const res = await controller.bankTransferAccounts(req);
-    expect(bankTransfer.listPayableAccounts).toHaveBeenCalledWith('u-1');
+    const res = await controller.bankTransferAccounts(req, {
+      invoice_id: 'inv-1',
+    });
+    expect(bankTransfer.listPayableAccounts).toHaveBeenCalledWith(
+      'u-1',
+      'inv-1',
+      ['parent'],
+    );
     expect(res).toEqual([
       {
         id: 'acc-1',

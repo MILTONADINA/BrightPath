@@ -28,6 +28,8 @@ const REPORT_ROLES = [
   UserRole.ADMIN,
   UserRole.SCHOOL_ADMIN,
   UserRole.PRINCIPAL,
+  UserRole.DEPUTY_ACADEMICS,
+  UserRole.DIRECTOR_OF_STUDIES,
   UserRole.HOD,
   UserRole.PARENT,
   UserRole.STUDENT,
@@ -56,18 +58,25 @@ export class GradesStudentReportController {
     @Query() query: StudentStatsQueryDto,
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
+    const caller = {
+      userId: req.user.sub,
+      roles: req.authorizedRoles ?? req.userRoles ?? [],
+    };
     if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
       return this.statsService.studentStats(
         req.user.sub,
         studentId,
         query.termId,
         true,
+        caller,
       );
     }
     return this.statsService.studentStats(
       req.user.sub,
       studentId,
       query.termId,
+      false,
+      caller,
     );
   }
 
@@ -80,10 +89,19 @@ export class GradesStudentReportController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
+    const caller = {
+      userId: req.user.sub,
+      roles: req.authorizedRoles ?? req.userRoles ?? [],
+    };
     if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
-      return this.reportService.gradeCard(req.user.sub, studentId, true);
+      return this.reportService.gradeCard(
+        req.user.sub,
+        studentId,
+        true,
+        caller,
+      );
     }
-    return this.reportService.gradeCard(req.user.sub, studentId);
+    return this.reportService.gradeCard(req.user.sub, studentId, false, caller);
   }
 
   @Get('student/:studentId/subject-performance')
@@ -95,13 +113,23 @@ export class GradesStudentReportController {
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Req() req: AuthenticatedRequest & { userRoles?: string[] },
   ) {
+    const caller = {
+      userId: req.user.sub,
+      roles: req.authorizedRoles ?? req.userRoles ?? [],
+    };
     if (isLearnerOnly(req.authorizedRoles ?? req.userRoles)) {
       return this.reportService.subjectPerformance(
         req.user.sub,
         studentId,
         true,
+        caller,
       );
     }
-    return this.reportService.subjectPerformance(req.user.sub, studentId);
+    return this.reportService.subjectPerformance(
+      req.user.sub,
+      studentId,
+      false,
+      caller,
+    );
   }
 }

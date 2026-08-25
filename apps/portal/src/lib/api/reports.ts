@@ -196,10 +196,17 @@ export async function generateSubscriptionInvoicePDF(
  * email is sent in the request body.
  */
 export async function generateAndEmailInvoicePDF(
-  invoiceId: string
+  invoiceId: string,
+  sendOperationId: string,
 ): Promise<InvoiceEmailResult> {
   const { data } = await backendApi.post<InvoiceEmailResult>(
-    `/finance/subscription-invoices/${invoiceId}/resend`
+    `/finance/subscription-invoices/${invoiceId}/resend`,
+    undefined,
+    {
+      headers: {
+        'idempotency-key': `subscription-invoice:${invoiceId}:${sendOperationId}`,
+      },
+    },
   );
   return data;
 }

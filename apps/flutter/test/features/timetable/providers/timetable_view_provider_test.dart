@@ -20,15 +20,17 @@ import 'package:supabase_flutter/supabase_flutter.dart' show User;
 import '../../../helpers/map_api_client.dart';
 
 class _FakeAuth extends AuthNotifier {
-  _FakeAuth({this.roles = const [], this.userId});
+  _FakeAuth({this.roles = const [], this.userId, this.organizationId});
   final List<String> roles;
   final String? userId;
+  final String? organizationId;
 
   @override
   AuthState build() => AuthState(
         status: AuthStatus.authenticated,
         roles: roles,
         tenantId: 'tenant-1',
+        organizationId: organizationId,
         // tenantClockProvider fails closed for a signed-in tenant with no zone
         tenantTimezone: 'Africa/Nairobi',
         user: userId == null
@@ -47,6 +49,7 @@ class _FakeAuth extends AuthNotifier {
       status: AuthStatus.authenticated,
       roles: roles,
       tenantId: 'tenant-1',
+      organizationId: state.organizationId,
       // tenantClockProvider fails closed for a signed-in tenant with no zone
       tenantTimezone: 'Africa/Nairobi',
       user: User(
@@ -56,6 +59,17 @@ class _FakeAuth extends AuthNotifier {
         aud: 'authenticated',
         createdAt: '2026-01-01T00:00:00Z',
       ),
+    );
+  }
+
+  void replaceOrganization(String replacementOrganizationId) {
+    state = AuthState(
+      status: AuthStatus.authenticated,
+      roles: roles,
+      tenantId: 'tenant-1',
+      tenantTimezone: 'Africa/Nairobi',
+      organizationId: replacementOrganizationId,
+      user: state.user,
     );
   }
 }
@@ -188,6 +202,7 @@ ProviderContainer _container(
   MapApiClient api, {
   List<String> roles = const [],
   String? userId,
+  String? organizationId,
   AppDatabase? database,
 }) {
   // The provider now caches to / falls back on the offline timetable DAO
@@ -201,7 +216,13 @@ ProviderContainer _container(
     retry: _noRetry,
     overrides: [
       apiClientProvider.overrideWithValue(api),
-      authProvider.overrideWith(() => _FakeAuth(roles: roles, userId: userId)),
+      authProvider.overrideWith(
+        () => _FakeAuth(
+          roles: roles,
+          userId: userId,
+          organizationId: organizationId,
+        ),
+      ),
       appDatabaseProvider.overrideWithValue(db),
     ],
   );
@@ -467,7 +488,7 @@ void main() {
       final db = AppDatabase(NativeDatabase.memory());
       // Cache rows are keyed '<feedScope>::<serverId>' and read back through a
       // prefix filter, so the seed MUST use the same scope the provider will
-      // derive — 'u1:teacher' for a teacher. Seeding unscoped writes id
+      // derive — 'u1:no-organization:teacher' for a teacher. Seeding unscoped writes id
       // 'cached-1', which the scoped read skips, leaving the offline fallback
       // with nothing to serve and rethrowing the connectivity error instead.
       await cacheTimetableRows(
@@ -476,7 +497,7 @@ void main() {
         [
           {'id': 'cached-1', 'day_of_week': 'wednesday'},
         ],
-        feedScope: 'u1:teacher',
+        feedScope: 'u1:no-organization:teacher',
       );
       final api = _OfflineApi();
       final container = _container(
@@ -500,7 +521,7 @@ void main() {
         db.timetableDao,
         'tenant-1',
         const [],
-        feedScope: 'u1:teacher',
+        feedScope: 'u1:no-organization:teacher',
       );
       final container = _container(
         _OfflineApi(),
@@ -525,7 +546,7 @@ void main() {
         [
           {'id': 'stale-slot', 'subject': 'Old class'},
         ],
-        feedScope: 'stu-user:student',
+        feedScope: 'stu-user:no-organization:student',
       );
       await cacheTimetableRows(
         db.timetableDao,
@@ -533,12 +554,12 @@ void main() {
         [
           {'id': 'sibling-slot', 'subject': 'Sibling class'},
         ],
-        feedScope: 'sibling:student',
+        feedScope: 'sibling:no-organization:student',
       );
       final before = await readCachedTimetable(
         db.timetableDao,
         'tenant-1',
-        feedScope: 'stu-user:student',
+        feedScope: 'stu-user:no-organization:student',
       );
       expect(before.rows, isNotEmpty);
 
@@ -561,12 +582,12 @@ void main() {
       final cleared = await readCachedTimetable(
         db.timetableDao,
         'tenant-1',
-        feedScope: 'stu-user:student',
+        feedScope: 'stu-user:no-organization:student',
       );
       final sibling = await readCachedTimetable(
         db.timetableDao,
         'tenant-1',
-        feedScope: 'sibling:student',
+        feedScope: 'sibling:no-organization:student',
       );
       expect(cleared.rows, isEmpty);
       expect(cleared.cachedAt, isNotNull);
@@ -608,16 +629,55 @@ void main() {
       final bCache = await readCachedTimetable(
         db.timetableDao,
         'tenant-1',
-        feedScope: 'user-b:teacher',
+        feedScope: 'user-b:no-organization:teacher',
       );
       expect(bCache.rows, isNotEmpty);
       expect(bCache.rows.single['id'], 'b-slot');
       final aCache = await readCachedTimetable(
         db.timetableDao,
         'tenant-1',
-        feedScope: 'user-a:teacher',
+        feedScope: 'user-a:no-organization:teacher',
       );
       expect(aCache.rows, isEmpty);
+    });
+
+    test('an observed same-tenant school transfer cannot reuse the old feed',
+        () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      await cacheTimetableRows(
+        db.timetableDao,
+        'tenant-1',
+        [
+          {'id': 'school-a-slot', 'subject': 'School A only'},
+        ],
+        feedScope: 'u1:school-a:teacher',
+      );
+      final api = _OfflineApi();
+      final container = _container(
+        api,
+        roles: ['teacher'],
+        userId: 'u1',
+        database: db,
+        organizationId: 'school-a',
+      );
+
+      expect(
+        (await container.read(timetableFeedProvider.future)).rows.single['id'],
+        'school-a-slot',
+      );
+      (container.read(authProvider.notifier) as _FakeAuth)
+          .replaceOrganization('school-b');
+
+      await expectLater(
+        container.read(timetableFeedProvider.future),
+        throwsA(isA<DioException>()),
+      );
+      final schoolB = await readCachedTimetable(
+        db.timetableDao,
+        'tenant-1',
+        feedScope: 'u1:school-b:teacher',
+      );
+      expect(schoolB.rows, isEmpty);
     });
   });
 }

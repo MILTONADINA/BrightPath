@@ -10,6 +10,7 @@ import FilterListIcon from "@mui/icons-material/FilterList";
 import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import {
   Select,
@@ -19,8 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  useActivities,
-  useActivitiesByType,
+  useActivityPage,
   getActivityIcon,
   getActivityColor,
   formatActivityDescription,
@@ -30,29 +30,17 @@ import { formatDistanceToNow } from "date-fns";
 
 import Box from "@mui/material/Box";
 
-const activityTypes = [
-  { value: "all", label: "All Activities" },
-  { value: "student_enrolled", label: "Student Enrolled" },
-  { value: "grades_recorded", label: "Grades Recorded" },
-  { value: "payment_received", label: "Payment Received" },
-  { value: "attendance_marked", label: "Attendance Marked" },
-  { value: "staff_added", label: "Staff Added" },
-];
-
 export default function ActivityFeed() {
 
-  const [activityType, setActivityType] = useState("all");
+  const [activityType, setActivityType] = useState("");
   const [limit, setLimit] = useState(50);
+  const [offset, setOffset] = useState(0);
 
-  const { data: allActivities, isLoading: allLoading, error } = useActivities(limit);
-  const { data: filteredActivities, isLoading: filteredLoading, error: filteredError } = useActivitiesByType(
-    activityType,
-    limit
-  );
-
-  const activities = activityType === "all" ? allActivities : filteredActivities;
-  const isLoading = activityType === "all" ? allLoading : filteredLoading;
-  const currentError = activityType === "all" ? error : filteredError;
+  const pageQuery = useActivityPage({ limit, offset, category: activityType });
+  const page = pageQuery.data;
+  const activities = page?.data;
+  const isLoading = pageQuery.isLoading;
+  const currentError = pageQuery.error;
 
   if (isLoading) {
     return (
@@ -69,6 +57,7 @@ export default function ActivityFeed() {
         error={currentError}
         title="Failed to load"
         message="Please try again or contact support."
+        retry={() => void pageQuery.refetch()}
       />
     );
   }
@@ -90,12 +79,19 @@ export default function ActivityFeed() {
         <CardContent>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
             <Box sx={{ width: '200px' }}>
-              <Select value={activityType} onValueChange={setActivityType}>
+              <Select
+                value={activityType || "all"}
+                onValueChange={(value) => {
+                  setActivityType(value === "all" ? "" : value);
+                  setOffset(0);
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Filter by type" />
                 </SelectTrigger>
                 <SelectContent>
-                  {activityTypes.map((type) => (
+                  <SelectItem value="all">All activities</SelectItem>
+                  {page?.meta.categories.map((type) => (
                     <SelectItem key={type.value} value={type.value}>
                       {type.label}
                     </SelectItem>
@@ -104,7 +100,13 @@ export default function ActivityFeed() {
               </Select>
             </Box>
             <Box sx={{ width: '120px' }}>
-              <Select value={limit.toString()} onValueChange={(v) => setLimit(parseInt(v))}>
+              <Select
+                value={limit.toString()}
+                onValueChange={(value) => {
+                  setLimit(parseInt(value, 10));
+                  setOffset(0);
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Limit" />
                 </SelectTrigger>
@@ -119,12 +121,11 @@ export default function ActivityFeed() {
         </CardContent>
       </Card>
 
-      {/* INV-TRUTH-004: this hook returns a selected newest-first cap, so the displayed count describes loaded rows rather than every matching activity. */}
       <Card>
         <CardHeader>
           <CardTitle>Recent Activities</CardTitle>
           <CardDescription>
-            {activities?.length || 0} activities loaded ({limit} maximum, newest first)
+            Showing {activities?.length || 0} of {page?.meta.total ?? 0} matching activities
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -173,6 +174,22 @@ export default function ActivityFeed() {
             </Box>
           )}
         </CardContent>
+        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, p: 2 }}>
+          <Button
+            variant="outline"
+            disabled={offset === 0}
+            onClick={() => setOffset(Math.max(0, offset - limit))}
+          >
+            Previous
+          </Button>
+          <Button
+            variant="outline"
+            disabled={!page?.meta.hasMore}
+            onClick={() => setOffset(offset + limit)}
+          >
+            Next
+          </Button>
+        </Box>
       </Card>
     </Box>
   );

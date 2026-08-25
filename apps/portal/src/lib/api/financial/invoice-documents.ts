@@ -17,9 +17,9 @@ export interface InvoiceWithDetails {
   id: string;
   invoice_number: string;
   currency?: string | null;
-  total_amount?: number | null;
-  amount_paid?: number | null;
-  paid_amount?: number | null;
+  total_amount?: string | null;
+  amount_paid?: string | null;
+  paid_amount?: string | null;
   due_date?: string | null;
   created_at: string;
   /**
@@ -29,7 +29,7 @@ export interface InvoiceWithDetails {
    * name rendered the fallback invoice with a total and an EMPTY line-item
    * table.
    */
-  invoiceItems?: Array<{ description?: string | null; amount?: number | null }>;
+  invoiceItems?: Array<{ description?: string | null; amount?: string | null }>;
   students?: {
     admission_number?: string | null;
     profiles?: { full_name?: string | null } | null;

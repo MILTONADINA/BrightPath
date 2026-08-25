@@ -18,7 +18,8 @@ part 'update_timetable_entry_dto.g.dart';
 /// * [endTime] - End time (HH:MM)
 /// * [room] - Room/venue name
 @BuiltValue()
-abstract class UpdateTimetableEntryDto implements Built<UpdateTimetableEntryDto, UpdateTimetableEntryDtoBuilder> {
+abstract class UpdateTimetableEntryDto
+    implements Built<UpdateTimetableEntryDto, UpdateTimetableEntryDtoBuilder> {
   /// Subject ID
   @BuiltValueField(wireName: r'subject_id')
   String? get subjectId;
@@ -45,18 +46,25 @@ abstract class UpdateTimetableEntryDto implements Built<UpdateTimetableEntryDto,
 
   UpdateTimetableEntryDto._();
 
-  factory UpdateTimetableEntryDto([void updates(UpdateTimetableEntryDtoBuilder b)]) = _$UpdateTimetableEntryDto;
+  factory UpdateTimetableEntryDto([
+    void updates(UpdateTimetableEntryDtoBuilder b),
+  ]) = _$UpdateTimetableEntryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateTimetableEntryDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateTimetableEntryDto> get serializer => _$UpdateTimetableEntryDtoSerializer();
+  static Serializer<UpdateTimetableEntryDto> get serializer =>
+      _$UpdateTimetableEntryDtoSerializer();
 }
 
-class _$UpdateTimetableEntryDtoSerializer implements PrimitiveSerializer<UpdateTimetableEntryDto> {
+class _$UpdateTimetableEntryDtoSerializer
+    implements PrimitiveSerializer<UpdateTimetableEntryDto> {
   @override
-  final Iterable<Type> types = const [UpdateTimetableEntryDto, _$UpdateTimetableEntryDto];
+  final Iterable<Type> types = const [
+    UpdateTimetableEntryDto,
+    _$UpdateTimetableEntryDto,
+  ];
 
   @override
   final String wireName = r'UpdateTimetableEntryDto';
@@ -116,7 +124,11 @@ class _$UpdateTimetableEntryDtoSerializer implements PrimitiveSerializer<UpdateT
     UpdateTimetableEntryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -132,45 +144,57 @@ class _$UpdateTimetableEntryDtoSerializer implements PrimitiveSerializer<UpdateT
       final value = serializedList[i + 1];
       switch (key) {
         case r'subject_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.subjectId = valueDes;
           break;
         case r'teacher_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.teacherId = valueDes;
           break;
         case r'day_of_week':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.dayOfWeek = valueDes;
           break;
         case r'start_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startTime = valueDes;
           break;
         case r'end_time':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endTime = valueDes;
           break;
         case r'room':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.room = valueDes;
           break;
         default:
@@ -201,4 +225,3 @@ class _$UpdateTimetableEntryDtoSerializer implements PrimitiveSerializer<UpdateT
     return result.build();
   }
 }
-

@@ -57,6 +57,7 @@ describe('listPlatformTransferRequests', () => {
     expect(prisma.principal_transfer_requests.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { status: 'pending' },
+        omit: { school_id: true },
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         take: 101,
       }),

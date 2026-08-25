@@ -68,6 +68,7 @@ describe('TimetableOptionsController', () => {
       expect(options[handler]).toHaveBeenCalledWith(
         'tenant-tagged',
         pagination,
+        '',
       );
     },
   );
@@ -79,7 +80,7 @@ describe('TimetableOptionsController', () => {
 
       await controller[handler]({ user: { sub: 'u-tagged' } } as any, query());
 
-      expect(options[handler]).toHaveBeenCalledWith('', query());
+      expect(options[handler]).toHaveBeenCalledWith('', query(), 'u-tagged');
     },
   );
 
@@ -88,6 +89,6 @@ describe('TimetableOptionsController', () => {
 
     await controller.classes({} as any, query());
 
-    expect(options.classes).toHaveBeenCalledWith('', query());
+    expect(options.classes).toHaveBeenCalledWith('', query(), '');
   });
 });

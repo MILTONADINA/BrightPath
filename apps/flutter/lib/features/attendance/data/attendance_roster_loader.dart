@@ -1,4 +1,5 @@
 import '../../../core/api/api_client.dart';
+import '../../../core/api/snapshot_materialization_limit.dart';
 import '../../../core/database/daos/attendance_dao.dart';
 import '../../../core/database/daos/students_dao.dart';
 import '../../../core/offline/cache_refresh_contract.dart';
@@ -27,10 +28,6 @@ class AttendanceRosterLoad {
 }
 
 /// Fetch and cache a class roster, falling back only for connectivity failures.
-///
-/// This makes the save bar reachable on a cold offline classroom start; the
-/// former network-only load returned an error before the offline queue UI was
-/// mounted, so the teacher could not capture that day's attendance at all.
 Future<AttendanceRosterLoad> loadAttendanceRoster({
   required ApiClient api,
   required StudentsDao dao,
@@ -40,6 +37,7 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
   required String calendarDay,
   String? userId,
   Iterable<SyncOperation> Function()? pendingOperations,
+  int maxRows = defaultSnapshotMaterializationMaxRows,
 }) async {
   final date = calendarDay;
   final cacheToken = tenantId == null
@@ -50,13 +48,9 @@ Future<AttendanceRosterLoad> loadAttendanceRoster({
     // GET /enrollments/class/:id expects a class_sections.id but got a
     // classes.id — roster always EMPTY.
     //
-    // `limit` is the PAGE SIZE, not a ceiling. A single limit=100 call silently
-    // dropped every student past the hundredth, so a class of 101+ could never
-    // have its tail marked present or absent — and the truncated roster was
-    // then cached for offline use, persisting the loss. Page until the server
-    // says stop, matching loadGradeAssessmentsForClass and the portal's
-    // students list loader.
-    final rows = await _loadRosterPages(api, classId);
+    // `limit` is the page size. Exhaust it without allowing a hostile or
+    // implausibly large response to exhaust a low-memory classroom device.
+    final rows = await _loadRosterPages(api, classId, maxRows);
     final snapshot = await fetchAttendanceSnapshot(
       api,
       classId,
@@ -163,6 +157,7 @@ const _rosterPageSize = 100;
 Future<List<Map<String, dynamic>>> _loadRosterPages(
   ApiClient api,
   String classId,
+  int maxRows,
 ) async {
   final rows = <Map<String, dynamic>>[];
   var page = 1;
@@ -176,6 +171,12 @@ Future<List<Map<String, dynamic>>> _loadRosterPages(
       },
     );
     final decoded = decodeAttendanceRosterPage(response.data);
+    assertSnapshotMaterializationWithinLimit(
+      snapshotName: 'Attendance roster',
+      currentRows: rows.length,
+      incomingRows: decoded.rows.length,
+      maxRows: maxRows,
+    );
     rows.addAll(decoded.rows);
     if (decoded.rows.isEmpty || !decoded.hasMore) break;
     page++;

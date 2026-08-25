@@ -232,7 +232,7 @@ describe('useGradeEntry — offline queue fan-out (HIGH regression B)', () => {
     ).toBe(true);
   });
 
-  it('submit-for-verification still queues exactly one assessments op alongside the per-grade ops', async () => {
+  it('queues only durable grade rows offline and defers verification until reconnect', async () => {
     const { result } = renderHook(() => useGradeEntry('a1'));
     await waitFor(() => expect(result.current.grades.s2?.score).toBe(90));
 
@@ -244,7 +244,8 @@ describe('useGradeEntry — offline queue fan-out (HIGH regression B)', () => {
       [{ table: string; data: unknown }]
     >;
     expect(calls.filter(([op]) => op.table === 'grades')).toHaveLength(2);
-    expect(calls.filter(([op]) => op.table === 'assessments')).toHaveLength(1);
+    expect(calls.filter(([op]) => op.table === 'assessments')).toHaveLength(0);
+    expect(statusMutateAsync).not.toHaveBeenCalled();
   });
 
   it('the network-error fallback path also fans out per grade', async () => {

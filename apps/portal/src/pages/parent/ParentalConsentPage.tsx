@@ -124,7 +124,7 @@ export default function ParentalConsentPage() {
         studentName={students?.find((s) => s.id === selectedStudent)?.first_name || ""}
         currentConsents={consents || []}
         consentTypes={CONSENT_TYPES}
-        onSubmit={(consents) => submitConsentsMutation.mutate(consents)}
+        onSubmit={(consents) => submitConsentsMutation.mutateAsync(consents)}
         isLoading={submitConsentsMutation.isPending}
       />
     </Box>

@@ -35,9 +35,11 @@ export async function upsertSecurityRound(
     capturedAt &&
     capturedAt.getTime() > Date.now() + MAX_SECURITY_ROUND_CLOCK_SKEW_MS
   ) {
-    throw new BadRequestException(
-      'round_time cannot be more than 5 minutes in the future',
-    );
+    throw new BadRequestException({
+      code: 'SYNC.ROUND_TIME_AHEAD',
+      message: 'round_time cannot be more than 5 minutes in the future',
+      corrected_round_time: new Date().toISOString(),
+    });
   }
   const data = {
     checkpoint: dto.checkpoint,

@@ -14,7 +14,8 @@ part 'create_asset_category_dto.g.dart';
 /// * [categoryName] - Category name
 /// * [description] - Category description
 @BuiltValue()
-abstract class CreateAssetCategoryDto implements Built<CreateAssetCategoryDto, CreateAssetCategoryDtoBuilder> {
+abstract class CreateAssetCategoryDto
+    implements Built<CreateAssetCategoryDto, CreateAssetCategoryDtoBuilder> {
   /// Category name
   @BuiltValueField(wireName: r'category_name')
   String get categoryName;
@@ -25,18 +26,25 @@ abstract class CreateAssetCategoryDto implements Built<CreateAssetCategoryDto, C
 
   CreateAssetCategoryDto._();
 
-  factory CreateAssetCategoryDto([void updates(CreateAssetCategoryDtoBuilder b)]) = _$CreateAssetCategoryDto;
+  factory CreateAssetCategoryDto([
+    void updates(CreateAssetCategoryDtoBuilder b),
+  ]) = _$CreateAssetCategoryDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateAssetCategoryDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateAssetCategoryDto> get serializer => _$CreateAssetCategoryDtoSerializer();
+  static Serializer<CreateAssetCategoryDto> get serializer =>
+      _$CreateAssetCategoryDtoSerializer();
 }
 
-class _$CreateAssetCategoryDtoSerializer implements PrimitiveSerializer<CreateAssetCategoryDto> {
+class _$CreateAssetCategoryDtoSerializer
+    implements PrimitiveSerializer<CreateAssetCategoryDto> {
   @override
-  final Iterable<Type> types = const [CreateAssetCategoryDto, _$CreateAssetCategoryDto];
+  final Iterable<Type> types = const [
+    CreateAssetCategoryDto,
+    _$CreateAssetCategoryDto,
+  ];
 
   @override
   final String wireName = r'CreateAssetCategoryDto';
@@ -66,7 +74,11 @@ class _$CreateAssetCategoryDtoSerializer implements PrimitiveSerializer<CreateAs
     CreateAssetCategoryDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -82,17 +94,21 @@ class _$CreateAssetCategoryDtoSerializer implements PrimitiveSerializer<CreateAs
       final value = serializedList[i + 1];
       switch (key) {
         case r'category_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.categoryName = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
         default:
@@ -123,4 +139,3 @@ class _$CreateAssetCategoryDtoSerializer implements PrimitiveSerializer<CreateAs
     return result.build();
   }
 }
-

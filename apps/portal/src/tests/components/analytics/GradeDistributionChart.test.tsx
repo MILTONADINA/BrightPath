@@ -81,4 +81,11 @@ describe('GradeDistributionChart (analytics)', () => {
     await waitFor(() => expect(screen.getByText('No grade data available')).toBeTruthy());
     expect(screen.queryByTestId('barchart')).toBeNull();
   });
+
+  it('shows a retryable failure instead of the genuine empty state', async () => {
+    fetchGradeDistributionChartData.mockRejectedValue(new Error('grade read failed'));
+    wrap(<GradeDistributionChart />);
+    await waitFor(() => expect(screen.getByText('Grade distribution unavailable')).toBeTruthy());
+    expect(screen.queryByText('No grade data available')).toBeNull();
+  });
 });

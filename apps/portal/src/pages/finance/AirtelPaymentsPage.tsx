@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAirtelPaymentStatus } from "@/hooks/useAirtelMoney";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
+import { ErrorState } from '@/components/shared/ErrorState';
 
 import Box from "@mui/material/Box";
 
@@ -24,10 +25,27 @@ export default function AirtelPaymentsPage() {
 
   const [searchParams] = useSearchParams();
   const paymentId = searchParams.get("id") || null;
-  const { data: payment, isLoading, } = useAirtelPaymentStatus(paymentId);
+  const {
+    data: payment,
+    isLoading,
+    error: statusError,
+    refetch: refetchStatus,
+  } = useAirtelPaymentStatus(paymentId);
 
   if (isLoading && paymentId) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
+  }
+
+  if (paymentId && statusError) {
+    return (
+      <ErrorState
+        error={statusError}
+        title="Payment status unavailable"
+        message="The payment may still be processing. Retry this status check before taking another action."
+        retry={() => void refetchStatus()}
+        retryLabel="Retry status"
+      />
+    );
   }
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { completed: "success", paid: "success", pending: "warning", failed: "destructive" };

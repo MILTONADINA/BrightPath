@@ -20,6 +20,17 @@ const submission = (createdBy = 'teacher-owner', subjectId = 'science') => ({
 function prismaMock() {
   return {
     assignment_submissions: { findFirst: jest.fn() },
+    classes: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-a' }),
+    },
+    user_roles: {
+      findMany: jest
+        .fn()
+        .mockResolvedValue([{ role: 'teacher', organization_id: 'school-a' }]),
+    },
+    subjects: {
+      findFirst: jest.fn().mockResolvedValue({ department_id: 'dept-science' }),
+    },
     class_subjects: { findFirst: jest.fn() },
     rubric_criteria: { findFirst: jest.fn() },
     rubric_levels: { findFirst: jest.fn() },
@@ -72,6 +83,9 @@ describe('W011 rubric scoring invariants', () => {
     ).resolves.toBeUndefined();
 
     const adminPrisma = prismaMock();
+    adminPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'school-a' },
+    ]);
     adminPrisma.assignment_submissions.findFirst.mockResolvedValue(
       submission('another-teacher'),
     );
@@ -85,6 +99,9 @@ describe('W011 rubric scoring invariants', () => {
 
   it('department-binds a plain HOD to the parent assignment subject', async () => {
     const prisma = prismaMock();
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'hod', organization_id: 'school-a' },
+    ]);
     prisma.assignment_submissions.findFirst
       .mockResolvedValueOnce(submission('another-teacher', 'history'))
       .mockResolvedValueOnce(submission('another-teacher', 'history'))
@@ -95,6 +112,9 @@ describe('W011 rubric scoring invariants', () => {
     prisma.staff_subject_assignments.findMany.mockResolvedValue([
       { staff_id: 'history-teacher' },
     ]);
+    prisma.subjects.findFirst.mockResolvedValue({
+      department_id: 'history-department',
+    });
     prisma.staff_departments.findMany.mockResolvedValue([
       { department_id: 'history-department' },
     ]);

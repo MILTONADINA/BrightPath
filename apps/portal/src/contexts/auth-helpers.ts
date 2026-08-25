@@ -4,16 +4,16 @@
  */
 
 import type { Session } from "@supabase/supabase-js";
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { RateLimiter } from "@/lib/rate-limiter";
 import { prodConsole } from "@/lib/production-logger";
 import {
-  logLoginSuccess,
   logLoginFailure,
   logLogout,
 } from "@/lib/auth/securityAuditLogger";
 import { backendApi } from "@/lib/api/backendApi";
 import type { TenantSetupData } from "./auth-types";
+import { recordSuccessfulLogin } from "./auth-login-recording";
 
 export async function signUpUser(
   email: string,
@@ -51,7 +51,8 @@ export async function signUpUser(
 
     // Ensure we have a session before initializing (RPC requires auth)
     const getOrCreateSession = async () => {
-      const { data } = await supabase.auth.getSession();
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) return { session: null as Session | null, error: sessionError };
       if (!data.session) {
         const { error: loginErr } = await supabase.auth.signInWithPassword({
           email,
@@ -59,8 +60,8 @@ export async function signUpUser(
         });
         if (loginErr)
           return { session: null as Session | null, error: loginErr };
-        const { data: data2 } = await supabase.auth.getSession();
-        return { session: data2.session, error: null };
+        const { data: data2, error: retrySessionError } = await supabase.auth.getSession();
+        return { session: data2.session, error: retrySessionError };
       }
       return { session: data.session, error: null };
     };
@@ -116,60 +117,21 @@ export async function signInUser(
     };
   }
 
-  // Check if identifier is email or username
+  // Public username-to-email lookup is intentionally disabled until a
+  // server-derived school context exists; otherwise it is a cross-tenant PII
+  // oracle. Keep the live sign-in contract email-only and honest.
   const isEmail = identifier.includes("@");
-  let email = identifier;
-
-  // If username, look up email via backend API
   if (!isEmail) {
-    try {
-      const { data: resolved } = await backendApi.get<{ email: string }>(
-        `/auth/resolve-username/${encodeURIComponent(identifier.toLowerCase())}`
-      );
-
-      if (resolved?.email) {
-        email = resolved.email;
-      }
-    } catch {
-      prodConsole.debug("Username lookup skipped");
-    }
+    return { error: new Error("Please sign in with your email address") };
   }
 
   const { error } = await supabase.auth.signInWithPassword({
-    email,
+    email: identifier,
     password,
   });
 
   if (!error) {
-    try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (user) {
-        // Removed: POST /auth/update-reauth-timestamp had no backend route and
-        // no profiles column to persist a re-auth timestamp (it 404'd into a
-        // swallowed catch on every login). Supabase already tracks last_sign_in
-        // on the auth user; reintroduce only if a profiles.last_reauth column is
-        // added via migration and a consumer needs it.
-
-        // Record the login server-side: POST /auth/session/login writes the
-        // login_attempts row (anchors the failed-login lockout window) AND the
-        // SG-2 'auth' security_audit_events row, derived from the JWT. This
-        // self-service route is open to every role, unlike logLoginSuccess()
-        // which posts to the admin-gated /security/events and 403'd for
-        // non-admins (so the audit was dead for most users).
-        try {
-          await backendApi.post("/auth/session/login");
-        } catch (recordErr) {
-          // Best-effort: a logging failure must never block sign-in. Fall back
-          // to the legacy audit logger so admins still get an event row.
-          prodConsole.debug("Login audit record skipped", recordErr);
-          await logLoginSuccess(user.id);
-        }
-      }
-    } catch {
-      prodConsole.debug("Post-login update skipped");
-    }
+    await recordSuccessfulLogin();
 
     // Reset rate limit on successful login
     await loginRateLimiter.reset(identifierKey);

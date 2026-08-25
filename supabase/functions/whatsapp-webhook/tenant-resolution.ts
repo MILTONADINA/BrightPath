@@ -24,6 +24,10 @@
 // claiming one `phone_number_id` is an operator problem, and picking one at
 // random is exactly the cross-tenant misdelivery above.
 
+import { fetchAllPaginatedRows } from "../_shared/paginated-read.ts";
+
+export const LEGACY_TENANT_PAGE_SIZE = 100;
+
 export interface TenantLookupError {
   code?: string;
   message?: string;
@@ -106,6 +110,19 @@ interface LegacyTenantRow {
   settings?: { whatsapp?: { phone_number_id?: unknown } } | null;
 }
 
+export function fetchAllLegacyTenantRows<T>(
+  loadPage: (
+    from: number,
+    to: number,
+  ) => PromiseLike<{ data: T[] | null; error: unknown }>,
+): Promise<T[]> {
+  return fetchAllPaginatedRows(
+    loadPage,
+    LEGACY_TENANT_PAGE_SIZE,
+    "WhatsApp inbound legacy-tenant scan",
+  );
+}
+
 /**
  * Find the owning tenant for an inbound WhatsApp message by Meta's
  * `phone_number_id` — the opaque business-number id echoed in
@@ -144,23 +161,24 @@ export async function resolveInboundTenant(
   const target = normalizePhone(phoneNumberId);
   if (!target) return { disposition: "no_match" };
 
-  const legacy = await supabase
-    .from("tenants")
-    .select("id, settings")
-    .contains("settings", { whatsapp: {} });
-
-  if ((legacy as { error: TenantLookupError | null }).error) {
+  let candidates: LegacyTenantRow[];
+  try {
+    candidates = await fetchAllLegacyTenantRows((from, to) =>
+      supabase
+        .from("tenants")
+        .select("id, settings")
+        .contains("settings", { whatsapp: {} })
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
+  } catch (error) {
     return {
       disposition: "error",
       reason: `legacy tenants.settings lookup failed (${
-        describe((legacy as { error: TenantLookupError | null }).error)
+        error instanceof Error ? error.message : "unknown error"
       })`,
     };
   }
-
-  const candidates =
-    ((legacy as { data: LegacyTenantRow[] | null }).data ?? []) as
-      LegacyTenantRow[];
   const matches = [
     ...new Set(
       candidates

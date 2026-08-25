@@ -189,23 +189,42 @@ describe('enrollments API', () => {
   // ========== Bulk Operations with Auth ==========
 
   it('bulkEnrollWithAuth posts to /enrollments/bulk-students with gradeLevelId', async () => {
-    // endpoint returns the created enrollments array; success = its length
-    mockPost.mockResolvedValueOnce({ data: [{ id: 'e1' }, { id: 'e2' }] } as any);
+    mockPost.mockResolvedValueOnce({
+      data: { enrolled: [{ id: 'e1' }, { id: 'e2' }], failed: [] },
+    } as any);
     const result = await bulkEnrollWithAuth(['s1', 's2'], 'cs1', 'gl1', 'ay1');
     expect(mockPost).toHaveBeenCalledWith('/enrollments/bulk-students', {
       studentIds: ['s1', 's2'], classSectionId: 'cs1', gradeLevelId: 'gl1', academicYearId: 'ay1',
     });
-    expect(result).toEqual({ success: 2, failed: 0 });
+    expect(result).toEqual({
+      success: 2,
+      failed: 0,
+      outcomes: [
+        { requestedId: 's1', status: 'succeeded' },
+        { requestedId: 's2', status: 'succeeded' },
+      ],
+    });
   });
 
   it('bulkPromoteWithAuth posts to /enrollments/batch-promote with toGradeLevelId', async () => {
-    // endpoint returns a bare array of per-item results
-    mockPost.mockResolvedValueOnce({ data: [{ success: true }, { success: false }] } as any);
+    mockPost.mockResolvedValueOnce({
+      data: [
+        { enrollmentId: 'e1', success: true },
+        { enrollmentId: 'e2', success: false, error: 'Capacity reached' },
+      ],
+    } as any);
     const result = await bulkPromoteWithAuth(['e1', 'e2'], 'cs2', 'gl2', 'ay2');
     expect(mockPost).toHaveBeenCalledWith('/enrollments/batch-promote', {
       enrollmentIds: ['e1', 'e2'], toClassSectionId: 'cs2', toGradeLevelId: 'gl2', academicYearId: 'ay2',
     });
-    expect(result).toEqual({ success: 1, failed: 1 });
+    expect(result).toEqual({
+      success: 1,
+      failed: 1,
+      outcomes: [
+        { requestedId: 'e1', status: 'succeeded' },
+        { requestedId: 'e2', status: 'failed', reason: 'Capacity reached' },
+      ],
+    });
   });
 
   // ========== Detailed CRUD ==========

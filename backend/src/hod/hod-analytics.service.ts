@@ -10,6 +10,7 @@ import type {
   DepartmentCoverageItem,
 } from './hod-analytics.types';
 import { requireHodAppliedSchema } from './hod-applied-schema.helper';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
 
 /**
  * HOD department analytics: courses (detailed + minimal) and assessment
@@ -27,12 +28,14 @@ export class HodAnalyticsService {
     userId: string,
     departmentId: string,
     roles?: string[],
+    roleRows: readonly ActorRoleRow[] = [],
   ): Promise<DepartmentCourseDetailed[]> {
     const d = await resolveHeadedDepartment(
       this.prisma,
       userId,
       departmentId,
       roles,
+      roleRows,
     );
     if (!d) return [];
     const rows = await requireHodAppliedSchema('HOD course analytics', () =>
@@ -62,12 +65,14 @@ export class HodAnalyticsService {
     userId: string,
     departmentId: string,
     roles?: string[],
+    roleRows: readonly ActorRoleRow[] = [],
   ): Promise<DepartmentAnalyticsCourse[]> {
     const d = await resolveHeadedDepartment(
       this.prisma,
       userId,
       departmentId,
       roles,
+      roleRows,
     );
     if (!d) return [];
     const rows = await requireHodAppliedSchema('HOD course analytics', () =>
@@ -85,12 +90,14 @@ export class HodAnalyticsService {
     userId: string,
     departmentId: string,
     roles?: string[],
+    roleRows: readonly ActorRoleRow[] = [],
   ): Promise<DepartmentCoverageItem[]> {
     const d = await resolveHeadedDepartment(
       this.prisma,
       userId,
       departmentId,
       roles,
+      roleRows,
     );
     if (!d) return [];
     const subs = await requireHodAppliedSchema('HOD assessment coverage', () =>

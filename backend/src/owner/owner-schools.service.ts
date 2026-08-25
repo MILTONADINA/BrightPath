@@ -54,7 +54,6 @@ export class OwnerSchoolsService {
       take: 100,
     });
   }
-
   async findSchoolById(schoolId: string, tenantId: string) {
     const school = await this.prisma.schools.findFirst({
       where: { id: schoolId, tenant_id: tenantId },
@@ -81,6 +80,7 @@ export class OwnerSchoolsService {
       tenantId,
       organizationId,
       actorUserId,
+      ['owner'],
     );
     return this.prisma.schools.create({
       data: {

@@ -24,6 +24,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
+import { ASSIGNMENT_GRADER_ROLES } from './assignment-route-roles';
 
 /**
  * Submission endpoints for assignment_submissions — shares the @Controller('assignments')
@@ -69,7 +70,7 @@ export class AssignmentSubmissionsController {
   }
 
   @Get(':id/submissions')
-  @Roles(UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN)
+  @Roles(...ASSIGNMENT_GRADER_ROLES)
   @ApiOperation({
     summary: 'List submissions for an assignment (grading view)',
   })
@@ -85,12 +86,12 @@ export class AssignmentSubmissionsController {
       id,
       tenantId,
       req.user?.sub,
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
   @Post('submissions/:id/grade')
-  @Roles(UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN)
+  @Roles(...ASSIGNMENT_GRADER_ROLES)
   @ApiOperation({ summary: 'Grade an assignment submission' })
   @ApiResponse({ status: 201, description: 'Submission graded' })
   @ApiResponse({ status: 403, description: 'Forbidden - not your assignment' })
@@ -106,12 +107,12 @@ export class AssignmentSubmissionsController {
       tenantId,
       dto,
       req.user?.sub,
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
   @Patch('submissions/:id/return')
-  @Roles(UserRole.TEACHER, UserRole.HOD, UserRole.ADMIN)
+  @Roles(...ASSIGNMENT_GRADER_ROLES)
   @ApiOperation({ summary: 'Return a graded submission to the student' })
   @ApiResponse({ status: 200, description: 'Submission returned' })
   @ApiResponse({ status: 403, description: 'Forbidden - not your assignment' })
@@ -127,7 +128,7 @@ export class AssignmentSubmissionsController {
       tenantId,
       dto,
       req.user?.sub,
-      req.userRoles ?? [],
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 

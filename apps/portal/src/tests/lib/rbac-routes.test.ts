@@ -133,7 +133,7 @@ describe('RBAC route access (real useCapabilities)', () => {
 describe('getHomeRoute (real useCapabilities)', () => {
   const LANDING: Array<[string, string]> = [
     ['platform_admin', '/platform-admin'],
-    ['vendor', '/platform-admin/subscriptions'],
+    ['vendor', '/vendor/dashboard'],
     ['owner', '/owner/dashboard'],
     ['admin', '/admin/dashboard'],
     ['principal', '/principal/dashboard'],

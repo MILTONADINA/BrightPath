@@ -7,6 +7,7 @@ import {
   lockLiveLibraryBorrower,
 } from './library.helpers';
 import {
+  resolveTenantCalendarDateInput,
   resolveTenantLocalDate,
   startOfTenantLocalDay,
 } from '../common/tenant-timezone.util';
@@ -18,6 +19,9 @@ import {
   resolveLibraryActorScope,
 } from './library-organization-scope.helper';
 import { returnLibraryBook } from './library-return.helper';
+import { attachLibraryBorrowerIdentities } from './library-borrower-identity.helper';
+import type { ActorRoleRow } from '../common/organization-scope.helper';
+import { authorizeStudentTarget } from '../common/student-target-access.helper';
 
 @Injectable()
 export class LibraryBorrowingsService {
@@ -29,13 +33,14 @@ export class LibraryBorrowingsService {
     borrowerId: string;
     borrowerType: 'student' | 'staff';
     tenantId: string;
-    dueDate: Date;
+    dueDate: Date | string;
     issuedBy: string;
   }) {
     const scope = await resolveLibraryActorScope(
       this.prisma,
       data.tenantId,
       data.issuedBy,
+      ['admin', 'librarian'],
     );
     // borrowed_date is @db.Date — store the tenant-local calendar date so a
     // `new Date()` instant near tenant-local midnight is not truncated to the
@@ -44,6 +49,14 @@ export class LibraryBorrowingsService {
       this.prisma,
       data.tenantId,
     );
+    const dueDate =
+      typeof data.dueDate === 'string'
+        ? await resolveTenantCalendarDateInput(
+            this.prisma,
+            data.tenantId,
+            data.dueDate,
+          )
+        : data.dueDate;
     return this.prisma.$transaction(async (tx) => {
       const book = await tx.library_books.findFirst({
         where: {
@@ -90,7 +103,7 @@ export class LibraryBorrowingsService {
           borrower_id: data.borrowerId,
           borrower_type: data.borrowerType,
           borrowed_date: borrowedDate,
-          due_date: data.dueDate,
+          due_date: dueDate,
           tenant_id: data.tenantId,
           issued_by: data.issuedBy,
         },
@@ -103,6 +116,7 @@ export class LibraryBorrowingsService {
       this.prisma,
       tenantId,
       actorUserId,
+      ['admin', 'librarian'],
     );
     return returnLibraryBook(this.prisma, borrowingId, tenantId, scope);
   }
@@ -121,6 +135,7 @@ export class LibraryBorrowingsService {
       this.prisma,
       tenantId,
       actorUserId,
+      ['admin', 'librarian', 'teacher'],
     );
     // due_date is @db.Date: compare against tenant-local start-of-today (UTC
     // midnight), not the current instant, so a book due TODAY is not flagged
@@ -141,6 +156,31 @@ export class LibraryBorrowingsService {
     // INV-TRUTH-004: the cap used to be applied BEFORE the overdue predicate
     // under `borrowed_date desc`, so it dropped the oldest — most overdue —
     // loans, and the portal counted the residue as the overdue total.
-    return readAllLibraryBorrowings(this.prisma, where);
+    const rows = await readAllLibraryBorrowings(this.prisma, where);
+    return attachLibraryBorrowerIdentities(this.prisma, tenantId, rows);
+  }
+
+  async findStudentBorrowings(
+    tenantId: string,
+    actorUserId: string,
+    studentId: string,
+    authorizedRoleRows: readonly ActorRoleRow[],
+  ) {
+    const target = await authorizeStudentTarget(this.prisma, {
+      tenantId,
+      actorUserId,
+      studentId,
+      authorizedRoleRows,
+      staffCapabilities: ['admin', 'librarian', 'teacher'],
+    });
+    const rows = await readAllLibraryBorrowings(this.prisma, {
+      tenant_id: tenantId,
+      borrower_id: target.id,
+      borrower_type: 'student',
+      // Retain the authorized school on the terminal read. The polymorphic
+      // borrower_id has no FK, so the required book relation is the boundary.
+      library_books: { organization_id: target.organizationId },
+    });
+    return attachLibraryBorrowerIdentities(this.prisma, tenantId, rows);
   }
 }

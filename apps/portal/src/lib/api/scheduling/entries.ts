@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllTransportRouteRows } from '../transport-route-pages';
 import { fetchAllBoardingRows } from '../boarding-pagination-helper';
 import type {
   TimetableEntry,
@@ -18,6 +19,7 @@ import { fetchActiveTimetable } from './timetables';
 import { fetchAllNumberedRows } from './numbered-pages';
 import { fetchAllRows } from '../pagination';
 import { fetchAllTimetableEntryRows } from './entry-pages';
+import { fetchAllSubjectRows } from '../subject-pages';
 
 // ============================================================================
 // TIMETABLE ENTRIES
@@ -162,8 +164,7 @@ export async function fetchScheduleCreatorClasses(): Promise<ScheduleClass[]> {
 }
 
 export async function fetchScheduleSubjects(): Promise<ScheduleSubject[]> {
-  const { data } = await backendApi.get<ScheduleSubject[]>('/academic/subjects');
-  return data;
+  return fetchAllSubjectRows<ScheduleSubject>();
 }
 
 export async function fetchScheduleCreatorSubjects(): Promise<ScheduleSubject[]> {
@@ -189,8 +190,7 @@ export async function fetchScheduleRooms(): Promise<ScheduleRoom[]> {
 // ============================================================================
 
 export async function fetchTransportRoutes(): Promise<TransportRoute[]> {
-  const { data } = await backendApi.get<TransportRoute[]>('/transport/routes');
-  return data;
+  return fetchAllTransportRouteRows<TransportRoute>();
 }
 
 export async function createTransportRoute(

@@ -22,7 +22,7 @@ import { onActivate } from "@/lib/a11y/activate";
 interface PrincipalStatsGridProps {
   totalStudents: number;
   totalStaff: number;
-  feeCollectionRate: number;
+  feeCollectionRate: number; // justified: dimensionless collection percentage, not a monetary fee value.
   /** null = the attendance read failed; render as unavailable, never as 0%. */
   attendanceRate: number | null;
   attendancePresent: number | null;

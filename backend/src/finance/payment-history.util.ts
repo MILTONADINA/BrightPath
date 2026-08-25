@@ -10,6 +10,7 @@
 export interface PaymentHistoryItem {
   id: string;
   amount: string;
+  currency: string | null;
   payment_method: string;
   payment_date: string;
   transaction_id: string;
@@ -19,6 +20,7 @@ export interface PaymentHistoryItem {
 interface PaymentRow {
   id: string;
   amount: { toString(): string } | number | null;
+  currency: string | null;
   payment_method: string | null;
   payment_date: Date | string | null;
   payment_reference: string | null;
@@ -33,6 +35,7 @@ export function toPaymentHistoryItem(p: PaymentRow): PaymentHistoryItem {
   return {
     id: p.id,
     amount: p.amount?.toString() ?? '0.00',
+    currency: p.currency ?? null,
     payment_method: p.payment_method ?? 'unknown',
     payment_date: date,
     transaction_id: p.payment_reference ?? p.id,

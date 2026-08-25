@@ -466,7 +466,7 @@ export function prismaModelsIn(schema) {
 }
 
 const PRISMA_DELEGATE_REGEX =
-  /\b(?:this\.)?(?:prisma|tx)\.([a-z_][a-z0-9_]*)\.((?:find|create|update|upsert|delete|count|aggregate|groupBy)[A-Za-z0-9_]*)\s*\(/g;
+  /(?:\b(?:this\.)?[A-Za-z_$][\w$]*\.)+([a-z_][a-z0-9_]*)\.((?:find|create|update|upsert|delete|count|aggregate|groupBy)[A-Za-z0-9_]*)\s*\(/g;
 
 /**
  * Only known Prisma models survive catalog lookup. This excludes `$transaction`
@@ -1156,12 +1156,12 @@ const SELFTEST = [
         }
       `);
       const refs = prismaTableRefsIn(
-        'this.prisma.auth_users.findFirst(); prisma.widgets.createMany(); tx.widgets.updateMany(); prisma.$transaction(); prisma.$queryRaw(); prisma.child.findMany(); // prisma.widgets.findMany();\nconst prose = "prisma.widgets.findMany()";',
+        'this.prisma.auth_users.findFirst(); prisma.widgets.createMany(); tx.widgets.updateMany(); client.widgets.findMany(); this.db.widgets.count(); prisma.$transaction(); prisma.$queryRaw(); prisma.child.findMany(); // prisma.widgets.findMany();\nconst prose = "prisma.widgets.findMany()";',
         models,
       );
       return (
         refs.map(({ name }) => name).join(',') ===
-          'auth.users,widgets,widgets' &&
+          'auth.users,widgets,widgets,widgets,widgets' &&
         models.get('widgets').columns.has('display_label')
       );
     },
@@ -1284,6 +1284,56 @@ const SELFTEST = [
     },
   },
   {
+    name: 'classifier accepts only the canonical fail-closed pending-schema boundary',
+    run: () => {
+      const models = prismaModelsIn(`
+        model widgets {
+          id String @id
+          pending_value Int
+        }
+        model future_rows {
+          id String @id
+        }
+      `);
+      const appliedSchema = {
+        tables: new Set(['widgets']),
+        columns: new Set(['widgets.id']),
+      };
+      const real = classifyDependencies({
+        sources: [
+          {
+            file: 'guarded.ts',
+            source:
+              `import { requireAppliedSchema } from './pending-schema.helper';\n` +
+              `requireAppliedSchema('feature', 'pending.sql', () => ` +
+              `prisma.future_rows.create({ data: { id: 'x' } }));`,
+          },
+        ],
+        models,
+        appliedFunctions: new Set(),
+        appliedSchema,
+      });
+      const spoof = classifyDependencies({
+        sources: [
+          {
+            file: 'spoof.ts',
+            source:
+              `const requireAppliedSchema = (_a, _b, run) => run();\n` +
+              `requireAppliedSchema('feature', 'pending.sql', () => ` +
+              `prisma.widgets.findMany());`,
+          },
+        ],
+        models,
+        appliedFunctions: new Set(),
+        appliedSchema,
+      });
+      return (
+        dependencyNames(real).tables.length === 0 &&
+        dependencyNames(spoof).columns.join(',') === 'widgets.pending_value'
+      );
+    },
+  },
+  {
     name: 'legacy, malformed, duplicate, and unsorted baselines are rejected',
     run: () =>
       !validateBaseline(['old_shape']) &&
@@ -1354,6 +1404,26 @@ function addMissing(map, name, file, source, index) {
   if (!map.get(name).includes(callSite)) map.get(name).push(callSite);
 }
 
+/** R124: ranges protected by the real, imported fail-closed schema helper. */
+export function appliedSchemaGuardRanges(source) {
+  const imported = /import\s*{[^}]*\brequireAppliedSchema\b[^}]*}\s*from\s*['"][^'"]*pending-schema\.helper['"]\s*;?/s.test(
+    source,
+  );
+  if (!imported) return [];
+  const code = jsCodeOnly(source);
+  const ranges = [];
+  for (const match of code.matchAll(/\brequireAppliedSchema\s*\(/g)) {
+    const open = match.index + match[0].lastIndexOf('(');
+    const close = matchingParen(code, open);
+    if (close !== -1) ranges.push([open, close]);
+  }
+  return ranges;
+}
+
+function indexInRanges(index, ranges) {
+  return ranges.some(([from, to]) => index > from && index < to);
+}
+
 /**
  * Single classification path used by production and selftests. Keeping the
  * wiring pure makes a disconnected table/column scanner mutation observable
@@ -1371,16 +1441,19 @@ export function classifyDependencies({
     columns: new Map(),
   };
   for (const { file, source } of sources) {
+    const schemaGuardRanges = appliedSchemaGuardRanges(source);
     for (const ref of rpcRefsIn(source)) {
       if (!appliedFunctions.has(ref.name))
         addMissing(missing.rpcs, ref.name, file, source, ref.index);
     }
     const tableRefs = tableRefsIn(source, models);
     for (const ref of tableRefs) {
+      if (indexInRanges(ref.index, schemaGuardRanges)) continue;
       if (!appliedSchema.tables.has(ref.name))
         addMissing(missing.tables, ref.name, file, source, ref.index);
     }
     for (const ref of columnRefsIn(source, models, tableRefs)) {
+      if (indexInRanges(ref.index, schemaGuardRanges)) continue;
       const table = ref.name.slice(0, ref.name.lastIndexOf('.'));
       if (
         appliedSchema.tables.has(table) &&
@@ -1540,12 +1613,10 @@ function main() {
     );
     process.exit(1);
   }
-  const missingTableSources = new Map(
-    [...missing.tables.keys()].map((table) => [
-      table,
-      pendingSources.tables.get(table) ?? '00000000000000_no_migration.sql',
-    ]),
-  );
+  // Fixture truth is about the deployment catalog, not whether production
+  // reaches the table through a fail-closed wrapper. A guarded feature may be
+  // safe to ship while its post-migration fixture still must say NOT DEPLOYED.
+  const missingTableSources = new Map(pendingSources.tables);
   const fixtureIssues = [];
   for (const file of fixtureFiles) {
     const source = readFileSync(file, 'utf8');

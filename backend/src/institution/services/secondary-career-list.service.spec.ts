@@ -57,6 +57,14 @@ describe('SecondaryCareerListService (R5-14)', () => {
     );
   });
 
+  it('never forwards a non-finite internal limit to Prisma', async () => {
+    findMany.mockResolvedValue([]);
+    await service.listCareerAssessments('u1', Number.NaN);
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ take: 100 }),
+    );
+  });
+
   it('getCareerStats derives unique counseled students + pending follow-ups from full-set DB aggregates', async () => {
     // totalSessions = count without a follow_up_date filter; pendingReviews =
     // count with one. Match on the where shape so the assertion is order-free.

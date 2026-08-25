@@ -8,6 +8,9 @@ import {
   completeStripeIntentReservation,
   reserveStripeIntent,
 } from "./intent-reservation.ts";
+import { toStripeAmount } from "../_shared/stripe-amount.ts";
+
+const TEN_THOUSAND_MINOR = toStripeAmount("100.00", "usd");
 
 function memoryStore() {
   const rows = new Map<
@@ -45,7 +48,7 @@ Deno.test("overlapping full-balance attempts have one reservation winner", async
   const key = buildStripeIntentReservationKey({
     tenantId: "tenant-1",
     invoiceId: "invoice-1",
-    amountInMinor: 10_000,
+    amountInMinor: TEN_THOUSAND_MINOR,
     currency: "usd",
   });
   const outcomes = await Promise.all([
@@ -85,7 +88,7 @@ Deno.test("a canceled provider attempt advances to one stable replacement key", 
   const base = {
     tenantId: "tenant-1",
     invoiceId: "invoice-1",
-    amountInMinor: 10_000,
+    amountInMinor: TEN_THOUSAND_MINOR,
     currency: "usd",
   };
   const first = buildStripeIntentReservationKey(base);

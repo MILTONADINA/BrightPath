@@ -5,6 +5,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
+import { PaymentHistoryQueryDto } from './dto/payment-history-query.dto';
 
 describe('FinancePaymentHistoryController', () => {
   let controller: FinancePaymentHistoryController;
@@ -18,6 +20,7 @@ describe('FinancePaymentHistoryController', () => {
     // payments.amount is Decimal(15,2); Prisma hands back a Decimal, never a
     // JS number. Model that here so the mapper is exercised on the real type.
     amount: new Prisma.Decimal('1500.00'),
+    currency: 'NGN',
     payment_method: 'mpesa',
     payment_date: new Date('2026-01-02T00:00:00.000Z'),
     payment_reference: `ref-${id}`,
@@ -50,12 +53,9 @@ describe('FinancePaymentHistoryController', () => {
   });
 
   it('maps an authoritative non-empty page and exposes real metadata', async () => {
-    const result = await controller.getStudentPaymentHistory(
-      req,
-      'stu-1',
-      undefined,
-      '20',
-    );
+    const result = await controller.getStudentPaymentHistory(req, 'stu-1', {
+      limit: 20,
+    });
 
     expect(result.data.length).toBeGreaterThan(0);
     // R122 / INV-MONEY: the timeline transports money as an exact decimal
@@ -65,6 +65,7 @@ describe('FinancePaymentHistoryController', () => {
       id: 'pay-1',
       transaction_id: 'ref-pay-1',
       amount: '1500',
+      currency: 'NGN',
     });
     expect(result.meta).toEqual({
       total: 2,
@@ -80,12 +81,10 @@ describe('FinancePaymentHistoryController', () => {
     ]);
     prisma.payments.count.mockResolvedValue(1);
 
-    const result = await controller.getStudentPaymentHistory(
-      req,
-      'stu-1',
-      'invoice-target-W007',
-      '20',
-    );
+    const result = await controller.getStudentPaymentHistory(req, 'stu-1', {
+      invoiceId: 'invoice-target-W007',
+      limit: 20,
+    });
 
     expect(result.data.length).toBeGreaterThan(0);
     expect(result.data.map((payment) => payment.id)).toEqual([
@@ -113,30 +112,43 @@ describe('FinancePaymentHistoryController', () => {
     ]);
     prisma.payments.count.mockResolvedValue(202);
 
-    const first = await controller.getStudentPaymentHistory(
-      req,
-      'stu-1',
-      undefined,
-      '2',
-    );
+    const first = await controller.getStudentPaymentHistory(req, 'stu-1', {
+      limit: 2,
+    });
 
     expect(first.data).toHaveLength(2);
     expect(first.meta.hasMore).toBe(true);
     expect(first.meta.nextCursor).toEqual(expect.any(String));
 
     prisma.payments.findMany.mockResolvedValue([row('final-W007')]);
-    const final = await controller.getStudentPaymentHistory(
-      req,
-      'stu-1',
-      undefined,
-      '2',
-      first.meta.nextCursor!,
-    );
+    const final = await controller.getStudentPaymentHistory(req, 'stu-1', {
+      limit: 2,
+      after: first.meta.nextCursor!,
+    });
     expect(final.data).toHaveLength(1);
     expect(final.meta.hasMore).toBe(false);
     expect(prisma.payments.findMany.mock.calls[1][0]).toMatchObject({
       cursor: { id: 'first-unseen-W007' },
       skip: 0,
     });
+  });
+
+  it('binds the validated payment-history DTO at the HTTP query boundary', () => {
+    const args = Reflect.getMetadata(
+      ROUTE_ARGS_METADATA,
+      FinancePaymentHistoryController,
+      'getStudentPaymentHistory',
+    ) as Record<string, { index: number }>;
+    const queryBinding = Object.values(args ?? {}).find(
+      (binding) => binding.index === 2,
+    );
+    const paramTypes = Reflect.getMetadata(
+      'design:paramtypes',
+      FinancePaymentHistoryController.prototype,
+      'getStudentPaymentHistory',
+    ) as unknown[];
+
+    expect(queryBinding).toBeDefined();
+    expect(paramTypes[2]).toBe(PaymentHistoryQueryDto);
   });
 });

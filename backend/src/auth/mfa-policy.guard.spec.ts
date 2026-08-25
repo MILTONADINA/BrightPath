@@ -11,6 +11,7 @@ import { ALLOW_WITHOUT_MFA_KEY } from './allow-without-mfa.decorator';
 import { IS_PUBLIC_KEY } from './public.decorator';
 import { MFA_PROOF_MODE_KEY } from './mfa-proof.decorator';
 import * as jwt from 'jsonwebtoken';
+import { deriveAppliedMfaFactorVersion } from './user-mfa-version-fallback.helper';
 
 /**
  * tenant_security_settings.require_mfa was persisted by POST /security/settings
@@ -76,16 +77,19 @@ describe('MfaPolicyGuard', () => {
   });
 
   it('allows a caller with a current proof for this exact session', async () => {
+    const updatedAt = new Date('2026-01-01T00:00:00.000Z');
+    const version = deriveAppliedMfaFactorVersion('f1', 'cipher-f1', updatedAt);
     prisma.user_mfa.findFirst.mockResolvedValue({
       id: 'f1',
-      version: 2,
+      secret_encrypted: 'cipher-f1',
       verified_at: new Date('2026-01-01T00:00:00.000Z'),
+      updated_at: updatedAt,
     });
     prisma.user_sessions.findFirst.mockResolvedValue({
       device_info: {
         mfa_verified_at: '2026-01-02T00:00:00.000Z',
         mfa_factor_id: 'f1',
-        mfa_factor_version: 2,
+        mfa_factor_version: version,
       },
     });
     await expect(
@@ -246,16 +250,23 @@ describe('MfaPolicyGuard', () => {
     prisma.tenant_security_settings.findUnique.mockResolvedValue({
       require_mfa: false,
     });
+    const updatedAt = new Date('2026-01-01T00:00:00.000Z');
+    const version = deriveAppliedMfaFactorVersion(
+      'factor-1',
+      'cipher-factor-1',
+      updatedAt,
+    );
     prisma.user_mfa.findFirst.mockResolvedValue({
       id: 'factor-1',
-      version: 5,
+      secret_encrypted: 'cipher-factor-1',
       verified_at: new Date('2026-01-01T00:00:00.000Z'),
+      updated_at: updatedAt,
     });
     prisma.user_sessions.findFirst.mockResolvedValue({
       device_info: {
         mfa_verified_at: '2026-01-02T00:00:00.000Z',
         mfa_factor_id: 'factor-1',
-        mfa_factor_version: 5,
+        mfa_factor_version: version,
       },
     });
 

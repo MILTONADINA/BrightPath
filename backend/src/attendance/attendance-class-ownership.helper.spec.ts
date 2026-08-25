@@ -6,7 +6,17 @@ describe('assertCanMarkClass', () => {
     return {
       staff: { findFirst: jest.fn().mockResolvedValue(null) },
       classes: {
-        findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+        findFirst: jest.fn().mockResolvedValue({
+          class_teacher_id: null,
+          organization_id: 'organization-1',
+        }),
+      },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'admin', organization_id: null },
+          { role: 'teacher', organization_id: null },
+          { role: 'hod', organization_id: null },
+        ]),
       },
       class_sections: {
         findMany: jest

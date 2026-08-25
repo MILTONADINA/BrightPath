@@ -14,9 +14,10 @@ part 'create_house_dto.g.dart';
 /// * [name] - House name
 /// * [color] - House color
 /// * [motto] - House motto
-/// * [patronId] - House patron ID
+/// * [houseMasterId] - House master (staff) ID
 @BuiltValue()
-abstract class CreateHouseDto implements Built<CreateHouseDto, CreateHouseDtoBuilder> {
+abstract class CreateHouseDto
+    implements Built<CreateHouseDto, CreateHouseDtoBuilder> {
   /// House name
   @BuiltValueField(wireName: r'name')
   String get name;
@@ -29,22 +30,25 @@ abstract class CreateHouseDto implements Built<CreateHouseDto, CreateHouseDtoBui
   @BuiltValueField(wireName: r'motto')
   String? get motto;
 
-  /// House patron ID
-  @BuiltValueField(wireName: r'patron_id')
-  String? get patronId;
+  /// House master (staff) ID
+  @BuiltValueField(wireName: r'house_master_id')
+  String? get houseMasterId;
 
   CreateHouseDto._();
 
-  factory CreateHouseDto([void updates(CreateHouseDtoBuilder b)]) = _$CreateHouseDto;
+  factory CreateHouseDto([void updates(CreateHouseDtoBuilder b)]) =
+      _$CreateHouseDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateHouseDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateHouseDto> get serializer => _$CreateHouseDtoSerializer();
+  static Serializer<CreateHouseDto> get serializer =>
+      _$CreateHouseDtoSerializer();
 }
 
-class _$CreateHouseDtoSerializer implements PrimitiveSerializer<CreateHouseDto> {
+class _$CreateHouseDtoSerializer
+    implements PrimitiveSerializer<CreateHouseDto> {
   @override
   final Iterable<Type> types = const [CreateHouseDto, _$CreateHouseDto];
 
@@ -75,10 +79,10 @@ class _$CreateHouseDtoSerializer implements PrimitiveSerializer<CreateHouseDto> 
         specifiedType: const FullType(String),
       );
     }
-    if (object.patronId != null) {
-      yield r'patron_id';
+    if (object.houseMasterId != null) {
+      yield r'house_master_id';
       yield serializers.serialize(
-        object.patronId,
+        object.houseMasterId,
         specifiedType: const FullType(String),
       );
     }
@@ -90,7 +94,11 @@ class _$CreateHouseDtoSerializer implements PrimitiveSerializer<CreateHouseDto> 
     CreateHouseDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -106,32 +114,40 @@ class _$CreateHouseDtoSerializer implements PrimitiveSerializer<CreateHouseDto> 
       final value = serializedList[i + 1];
       switch (key) {
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         case r'color':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.color = valueDes;
           break;
         case r'motto':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.motto = valueDes;
           break;
-        case r'patron_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.patronId = valueDes;
+        case r'house_master_id':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.houseMasterId = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -161,4 +177,3 @@ class _$CreateHouseDtoSerializer implements PrimitiveSerializer<CreateHouseDto> 
     return result.build();
   }
 }
-

@@ -1,6 +1,32 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { UpsertCurrencyRateDto } from './currency-rate.dto';
+import {
+  CurrencyRateQueryDto,
+  LatestCurrencyRatesQueryDto,
+  UpsertCurrencyRateDto,
+} from './currency-rate.dto';
+
+describe('currency-rate currency keys', () => {
+  it.each([
+    [CurrencyRateQueryDto, { from: ' usd ', to: ' kes ' }],
+    [LatestCurrencyRatesQueryDto, { to: ' kes ' }],
+    [UpsertCurrencyRateDto, { from: ' usd ', to: ' kes ', rate: '1' }],
+  ])('normalizes supported keys for %p', async (Dto, input) => {
+    const dto = plainToInstance(Dto, input);
+    await expect(validate(dto)).resolves.toHaveLength(0);
+    if ('from' in dto) expect(dto.from).toBe('USD');
+    expect(dto.to).toBe('KES');
+  });
+
+  it.each([
+    [CurrencyRateQueryDto, { from: 'ZZZ', to: 'KES' }],
+    [LatestCurrencyRatesQueryDto, { to: 'ZZZ' }],
+    [UpsertCurrencyRateDto, { from: 'USD', to: 'ZZZ', rate: '1' }],
+  ])('rejects unsupported keys for %p', async (Dto, input) => {
+    const dto = plainToInstance(Dto, input);
+    await expect(validate(dto)).resolves.not.toHaveLength(0);
+  });
+});
 
 /**
  * R120-30 — SPEC GAP candidate (proposed INV-CONTRACT-007): a DTO bound MUST

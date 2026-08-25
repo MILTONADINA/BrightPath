@@ -3,6 +3,7 @@
 //
 
 // ignore_for_file: unused_element
+import 'package:built_collection/built_collection.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -18,7 +19,7 @@ part 'create_student_dto.g.dart';
 /// * [admissionNumber] - Unique admission number
 /// * [dateOfBirth] - Date of birth (ISO 8601)
 /// * [gender] - Gender
-/// * [nationality] - Nationality
+/// * [nationality] - Nationality (ISO 3166-1 alpha-2)
 /// * [nationalId] - National ID or birth certificate number
 /// * [email] - Student email address
 /// * [phone] - Student phone number
@@ -46,10 +47,11 @@ part 'create_student_dto.g.dart';
 /// * [specialDietaryRequirements] - Special dietary requirements
 /// * [classSectionId] - Class section UUID
 /// * [academicYearId] - Academic year UUID
-/// * [tenantId] - Tenant UUID
-/// * [organizationId] - Organization UUID
+/// * [tenantId] - Tenant UUID — ignored if supplied; derived from authenticated user
+/// * [organizationId] - Organization UUID — ignored if supplied; derived from authenticated user
 @BuiltValue()
-abstract class CreateStudentDto implements Built<CreateStudentDto, CreateStudentDtoBuilder> {
+abstract class CreateStudentDto
+    implements Built<CreateStudentDto, CreateStudentDtoBuilder> {
   /// Student first name
   @BuiltValueField(wireName: r'first_name')
   String get firstName;
@@ -76,9 +78,10 @@ abstract class CreateStudentDto implements Built<CreateStudentDto, CreateStudent
 
   /// Gender
   @BuiltValueField(wireName: r'gender')
-  String get gender;
+  CreateStudentDtoGenderEnum get gender;
+  // enum genderEnum {  male,  female,  other,  prefer_not_to_say,  };
 
-  /// Nationality
+  /// Nationality (ISO 3166-1 alpha-2)
   @BuiltValueField(wireName: r'nationality')
   String? get nationality;
 
@@ -144,11 +147,13 @@ abstract class CreateStudentDto implements Built<CreateStudentDto, CreateStudent
 
   /// Blood group
   @BuiltValueField(wireName: r'blood_group')
-  String? get bloodGroup;
+  CreateStudentDtoBloodGroupEnum? get bloodGroup;
+  // enum bloodGroupEnum {  A+,  A-,  B+,  B-,  AB+,  AB-,  O+,  O-,  };
 
   /// Genotype
   @BuiltValueField(wireName: r'genotype')
-  String? get genotype;
+  CreateStudentDtoGenotypeEnum? get genotype;
+  // enum genotypeEnum {  AA,  AS,  AC,  SS,  SC,  };
 
   /// Known allergies
   @BuiltValueField(wireName: r'known_allergies')
@@ -190,26 +195,29 @@ abstract class CreateStudentDto implements Built<CreateStudentDto, CreateStudent
   @BuiltValueField(wireName: r'academic_year_id')
   String? get academicYearId;
 
-  /// Tenant UUID
+  /// Tenant UUID — ignored if supplied; derived from authenticated user
   @BuiltValueField(wireName: r'tenant_id')
-  String get tenantId;
+  String? get tenantId;
 
-  /// Organization UUID
+  /// Organization UUID — ignored if supplied; derived from authenticated user
   @BuiltValueField(wireName: r'organization_id')
-  String get organizationId;
+  String? get organizationId;
 
   CreateStudentDto._();
 
-  factory CreateStudentDto([void updates(CreateStudentDtoBuilder b)]) = _$CreateStudentDto;
+  factory CreateStudentDto([void updates(CreateStudentDtoBuilder b)]) =
+      _$CreateStudentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateStudentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateStudentDto> get serializer => _$CreateStudentDtoSerializer();
+  static Serializer<CreateStudentDto> get serializer =>
+      _$CreateStudentDtoSerializer();
 }
 
-class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentDto> {
+class _$CreateStudentDtoSerializer
+    implements PrimitiveSerializer<CreateStudentDto> {
   @override
   final Iterable<Type> types = const [CreateStudentDto, _$CreateStudentDto];
 
@@ -258,7 +266,7 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
     yield r'gender';
     yield serializers.serialize(
       object.gender,
-      specifiedType: const FullType(String),
+      specifiedType: const FullType(CreateStudentDtoGenderEnum),
     );
     if (object.nationality != null) {
       yield r'nationality';
@@ -374,14 +382,14 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
       yield r'blood_group';
       yield serializers.serialize(
         object.bloodGroup,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(CreateStudentDtoBloodGroupEnum),
       );
     }
     if (object.genotype != null) {
       yield r'genotype';
       yield serializers.serialize(
         object.genotype,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(CreateStudentDtoGenotypeEnum),
       );
     }
     if (object.knownAllergies != null) {
@@ -454,16 +462,20 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
         specifiedType: const FullType(String),
       );
     }
-    yield r'tenant_id';
-    yield serializers.serialize(
-      object.tenantId,
-      specifiedType: const FullType(String),
-    );
-    yield r'organization_id';
-    yield serializers.serialize(
-      object.organizationId,
-      specifiedType: const FullType(String),
-    );
+    if (object.tenantId != null) {
+      yield r'tenant_id';
+      yield serializers.serialize(
+        object.tenantId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.organizationId != null) {
+      yield r'organization_id';
+      yield serializers.serialize(
+        object.organizationId,
+        specifiedType: const FullType(String),
+      );
+    }
   }
 
   @override
@@ -472,7 +484,11 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
     CreateStudentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -488,262 +504,338 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
       final value = serializedList[i + 1];
       switch (key) {
         case r'first_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.firstName = valueDes;
           break;
         case r'middle_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.middleName = valueDes;
           break;
         case r'last_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.lastName = valueDes;
           break;
         case r'preferred_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.preferredName = valueDes;
           break;
         case r'admission_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.admissionNumber = valueDes;
           break;
         case r'date_of_birth':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.dateOfBirth = valueDes;
           break;
         case r'gender':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(CreateStudentDtoGenderEnum),
+                  )
+                  as CreateStudentDtoGenderEnum;
           result.gender = valueDes;
           break;
         case r'nationality':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.nationality = valueDes;
           break;
         case r'national_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.nationalId = valueDes;
           break;
         case r'email':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.email = valueDes;
           break;
         case r'phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.phone = valueDes;
           break;
         case r'special_needs':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.specialNeeds = valueDes;
           break;
         case r'enrollment_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.enrollmentDate = valueDes;
           break;
         case r'guardian_title':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.guardianTitle = valueDes;
           break;
         case r'guardian_first_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.guardianFirstName = valueDes;
           break;
         case r'guardian_last_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.guardianLastName = valueDes;
           break;
         case r'guardian_phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.guardianPhone = valueDes;
           break;
         case r'guardian_phone_secondary':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.guardianPhoneSecondary = valueDes;
           break;
         case r'guardian_email':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.guardianEmail = valueDes;
           break;
         case r'guardian_address':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.guardianAddress = valueDes;
           break;
         case r'guardian_occupation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.guardianOccupation = valueDes;
           break;
         case r'guardian_employer':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.guardianEmployer = valueDes;
           break;
         case r'guardian_relationship':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.guardianRelationship = valueDes;
           break;
         case r'blood_group':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateStudentDtoBloodGroupEnum,
+                    ),
+                  )
+                  as CreateStudentDtoBloodGroupEnum;
           result.bloodGroup = valueDes;
           break;
         case r'genotype':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(CreateStudentDtoGenotypeEnum),
+                  )
+                  as CreateStudentDtoGenotypeEnum;
           result.genotype = valueDes;
           break;
         case r'known_allergies':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.knownAllergies = valueDes;
           break;
         case r'current_medications':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.currentMedications = valueDes;
           break;
         case r'medical_conditions':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.medicalConditions = valueDes;
           break;
         case r'disabilities':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.disabilities = valueDes;
           break;
         case r'insurance_provider':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.insuranceProvider = valueDes;
           break;
         case r'insurance_policy_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.insurancePolicyNumber = valueDes;
           break;
         case r'emergency_medical_contact':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.emergencyMedicalContact = valueDes;
           break;
         case r'special_dietary_requirements':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.specialDietaryRequirements = valueDes;
           break;
         case r'class_section_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.classSectionId = valueDes;
           break;
         case r'academic_year_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.academicYearId = valueDes;
           break;
         case r'tenant_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.tenantId = valueDes;
           break;
         case r'organization_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.organizationId = valueDes;
           break;
         default:
@@ -775,3 +867,123 @@ class _$CreateStudentDtoSerializer implements PrimitiveSerializer<CreateStudentD
   }
 }
 
+class CreateStudentDtoGenderEnum extends EnumClass {
+  /// Gender
+  @BuiltValueEnumConst(wireName: r'male')
+  static const CreateStudentDtoGenderEnum male =
+      _$createStudentDtoGenderEnum_male;
+
+  /// Gender
+  @BuiltValueEnumConst(wireName: r'female')
+  static const CreateStudentDtoGenderEnum female =
+      _$createStudentDtoGenderEnum_female;
+
+  /// Gender
+  @BuiltValueEnumConst(wireName: r'other')
+  static const CreateStudentDtoGenderEnum other =
+      _$createStudentDtoGenderEnum_other;
+
+  /// Gender
+  @BuiltValueEnumConst(wireName: r'prefer_not_to_say')
+  static const CreateStudentDtoGenderEnum preferNotToSay =
+      _$createStudentDtoGenderEnum_preferNotToSay;
+
+  static Serializer<CreateStudentDtoGenderEnum> get serializer =>
+      _$createStudentDtoGenderEnumSerializer;
+
+  const CreateStudentDtoGenderEnum._(String name) : super(name);
+
+  static BuiltSet<CreateStudentDtoGenderEnum> get values =>
+      _$createStudentDtoGenderEnumValues;
+  static CreateStudentDtoGenderEnum valueOf(String name) =>
+      _$createStudentDtoGenderEnumValueOf(name);
+}
+
+class CreateStudentDtoBloodGroupEnum extends EnumClass {
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'A+')
+  static const CreateStudentDtoBloodGroupEnum aPlus =
+      _$createStudentDtoBloodGroupEnum_aPlus;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'A-')
+  static const CreateStudentDtoBloodGroupEnum A_ =
+      _$createStudentDtoBloodGroupEnum_A_;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'B+')
+  static const CreateStudentDtoBloodGroupEnum bPlus =
+      _$createStudentDtoBloodGroupEnum_bPlus;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'B-')
+  static const CreateStudentDtoBloodGroupEnum B_ =
+      _$createStudentDtoBloodGroupEnum_B_;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'AB+')
+  static const CreateStudentDtoBloodGroupEnum aBPlus =
+      _$createStudentDtoBloodGroupEnum_aBPlus;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'AB-')
+  static const CreateStudentDtoBloodGroupEnum AB_ =
+      _$createStudentDtoBloodGroupEnum_AB_;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'O+')
+  static const CreateStudentDtoBloodGroupEnum oPlus =
+      _$createStudentDtoBloodGroupEnum_oPlus;
+
+  /// Blood group
+  @BuiltValueEnumConst(wireName: r'O-')
+  static const CreateStudentDtoBloodGroupEnum O_ =
+      _$createStudentDtoBloodGroupEnum_O_;
+
+  static Serializer<CreateStudentDtoBloodGroupEnum> get serializer =>
+      _$createStudentDtoBloodGroupEnumSerializer;
+
+  const CreateStudentDtoBloodGroupEnum._(String name) : super(name);
+
+  static BuiltSet<CreateStudentDtoBloodGroupEnum> get values =>
+      _$createStudentDtoBloodGroupEnumValues;
+  static CreateStudentDtoBloodGroupEnum valueOf(String name) =>
+      _$createStudentDtoBloodGroupEnumValueOf(name);
+}
+
+class CreateStudentDtoGenotypeEnum extends EnumClass {
+  /// Genotype
+  @BuiltValueEnumConst(wireName: r'AA')
+  static const CreateStudentDtoGenotypeEnum AA =
+      _$createStudentDtoGenotypeEnum_AA;
+
+  /// Genotype
+  @BuiltValueEnumConst(wireName: r'AS')
+  static const CreateStudentDtoGenotypeEnum AS =
+      _$createStudentDtoGenotypeEnum_AS;
+
+  /// Genotype
+  @BuiltValueEnumConst(wireName: r'AC')
+  static const CreateStudentDtoGenotypeEnum AC =
+      _$createStudentDtoGenotypeEnum_AC;
+
+  /// Genotype
+  @BuiltValueEnumConst(wireName: r'SS')
+  static const CreateStudentDtoGenotypeEnum SS =
+      _$createStudentDtoGenotypeEnum_SS;
+
+  /// Genotype
+  @BuiltValueEnumConst(wireName: r'SC')
+  static const CreateStudentDtoGenotypeEnum SC =
+      _$createStudentDtoGenotypeEnum_SC;
+
+  static Serializer<CreateStudentDtoGenotypeEnum> get serializer =>
+      _$createStudentDtoGenotypeEnumSerializer;
+
+  const CreateStudentDtoGenotypeEnum._(String name) : super(name);
+
+  static BuiltSet<CreateStudentDtoGenotypeEnum> get values =>
+      _$createStudentDtoGenotypeEnumValues;
+  static CreateStudentDtoGenotypeEnum valueOf(String name) =>
+      _$createStudentDtoGenotypeEnumValueOf(name);
+}

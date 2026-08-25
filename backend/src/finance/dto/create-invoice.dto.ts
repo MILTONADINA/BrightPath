@@ -8,6 +8,7 @@ import {
   IsOptional,
   ValidateNested,
   IsDateString,
+  Matches,
   IsArray,
   IsIn,
   Min,
@@ -17,6 +18,7 @@ import {
 import { Type } from 'class-transformer';
 import { CLIENT_AUTHORED_INVOICE_STATUSES } from '../invoice-status';
 import { IsExactMoney } from '../../common/exact-money.decorator';
+import { IsDateOnOrAfter } from '../../common/is-date-on-or-after.decorator';
 
 // F-018: every monetary field is bounded to (0.01 .. 10,000,000) with at most
 // two decimal places, mirroring finance/dto/create-payment.dto.ts:41-42. Without
@@ -98,12 +100,17 @@ export class CreateInvoiceWithItemsDto {
 
   @ApiProperty({ description: 'Invoice issue date', example: '2026-03-01' })
   @IsNotEmpty()
-  @IsDateString()
+  @IsDateString({ strict: true, strictSeparator: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
   issue_date!: string;
 
   @ApiProperty({ description: 'Invoice due date', example: '2026-03-31' })
   @IsNotEmpty()
-  @IsDateString()
+  @IsDateString({ strict: true, strictSeparator: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  @IsDateOnOrAfter('issue_date', {
+    message: 'due_date must be on or after issue_date',
+  })
   due_date!: string;
 
   @ApiPropertyOptional({

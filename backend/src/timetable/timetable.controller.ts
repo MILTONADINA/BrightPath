@@ -22,14 +22,14 @@ import { Request } from 'express';
 import { TimetableService } from './timetable.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import {
   CreateTimetableDto,
   UpdateTimetableDto,
   TimetableQueryDto,
 } from './dto/timetable.dto';
 import {
-  TIMETABLE_ACTIVE_READ_ROLES,
+  TIMETABLE_DESTRUCTIVE_ROLES,
   TIMETABLE_READ_ROLES,
   TIMETABLE_WRITE_ROLES,
 } from './timetable-policy.roles';
@@ -49,7 +49,7 @@ export class TimetableController {
   @ApiResponse({ status: 201, description: 'Timetable created' })
   create(@Body() dto: CreateTimetableDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.create(dto, tenantId);
+    return this.timetableService.create(dto, tenantId, req.user?.sub ?? '');
   }
 
   @Get()
@@ -57,32 +57,20 @@ export class TimetableController {
   @ApiOperation({ summary: 'List timetables with optional filters' })
   findAll(@Req() req: Request, @Query() query: TimetableQueryDto) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.timetableService.findAll(tenantId, {
-      academicYearId: query.academicYearId,
-      termId: query.termId,
-      isActive:
-        query.isActive === 'true'
-          ? true
-          : query.isActive === 'false'
-            ? false
-            : undefined,
-    });
-  }
-
-  @Get('active')
-  @Roles(...TIMETABLE_ACTIVE_READ_ROLES)
-  @ApiOperation({ summary: 'Get the currently active timetable' })
-  findActive(@Req() req: Request) {
-    return this.timetableService.findActive(req.user?.tenant_id ?? '');
-  }
-
-  @Get('stats')
-  @Roles(...TIMETABLE_WRITE_ROLES)
-  @ApiOperation({
-    summary: 'Get timetable statistics (coverage, conflicts, etc.)',
-  })
-  getStats(@Req() req: Request) {
-    return this.timetableService.getStats(req.user?.tenant_id ?? '');
+    return this.timetableService.findAll(
+      tenantId,
+      {
+        academicYearId: query.academicYearId,
+        termId: query.termId,
+        isActive:
+          query.isActive === 'true'
+            ? true
+            : query.isActive === 'false'
+              ? false
+              : undefined,
+      },
+      req.user?.sub ?? '',
+    );
   }
 
   @Get(':id')
@@ -90,7 +78,11 @@ export class TimetableController {
   @ApiOperation({ summary: 'Get a timetable by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.timetableService.findById(id, req.user?.tenant_id ?? '');
+    return this.timetableService.findById(
+      id,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+    );
   }
 
   @Patch(':id')
@@ -102,32 +94,35 @@ export class TimetableController {
     @Body() dto: UpdateTimetableDto,
     @Req() req: Request,
   ) {
-    return this.timetableService.update(id, req.user?.tenant_id ?? '', dto);
+    return this.timetableService.update(
+      id,
+      req.user?.tenant_id ?? '',
+      dto,
+      req.user?.sub ?? '',
+    );
   }
 
   @Delete(':id')
-  @Roles(UserRole.ADMIN)
+  @Roles(...TIMETABLE_DESTRUCTIVE_ROLES)
   @ApiOperation({ summary: 'Delete a timetable' })
   @ApiParam({ name: 'id', format: 'uuid' })
   remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.timetableService.delete(id, req.user?.tenant_id ?? '');
-  }
-
-  @Post(':id/activate')
-  @Roles(...TIMETABLE_WRITE_ROLES)
-  @ApiOperation({
-    summary: 'Set a timetable as the active timetable (deactivates others)',
-  })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  setActive(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.timetableService.setActive(id, req.user?.tenant_id ?? '');
+    return this.timetableService.delete(
+      id,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+    );
   }
 
   @Post(':id/clear')
-  @Roles(...TIMETABLE_WRITE_ROLES)
+  @Roles(...TIMETABLE_DESTRUCTIVE_ROLES)
   @ApiOperation({ summary: 'Remove all entries from a timetable' })
   @ApiParam({ name: 'id', format: 'uuid' })
   clearTimetable(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.timetableService.clearTimetable(id, req.user?.tenant_id ?? '');
+    return this.timetableService.clearTimetable(
+      id,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+    );
   }
 }

@@ -14,6 +14,7 @@ import type {
   FeatureFlag,
   TenantFeatureFlag,
 } from './plans';
+import { formatExactMoneyMinorUnits } from '@/lib/exact-money';
 
 // GET /entitlements/subscription -> one tenant_subscription row with the joined
 // plan_catalog.
@@ -34,7 +35,7 @@ export interface PlanCatalogResponse {
   id: string;
   name: string;
   display_name?: string | null;
-  monthly_price_cents?: number | null;
+  monthly_price_cents?: number | null; // justified: integer minor-unit catalog field, never a Decimal major-unit float.
   features?: Record<string, unknown> | null;
   is_active?: boolean | null;
 }
@@ -90,13 +91,13 @@ export function featureFlagRowToTenantFlag(
 }
 
 export function planCatalogToDefinition(plan: PlanCatalogResponse): PlanDefinition {
-  const monthly = (plan.monthly_price_cents ?? 0) / 100;
+  const monthlyCents = plan.monthly_price_cents ?? 0;
   return {
     id: plan.id,
     name: plan.display_name ?? plan.name,
     tier: plan.name,
-    monthly_price: monthly,
-    yearly_price: monthly * 12,
+    monthly_price: formatExactMoneyMinorUnits(BigInt(monthlyCents)),
+    yearly_price: formatExactMoneyMinorUnits(BigInt(monthlyCents * 12)),
     features: plan.features ?? {},
     is_active: plan.is_active ?? true,
   };

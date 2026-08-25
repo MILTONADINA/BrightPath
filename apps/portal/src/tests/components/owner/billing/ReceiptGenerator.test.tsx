@@ -20,10 +20,10 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 import { toast as sonnerToast } from 'sonner';
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: { functions: { invoke: vi.fn() } },
 }));
-import { supabase } from '@/integrations/supabase/client';
+import { supabase } from '@/lib/auth/supabase-client';
 
 vi.mock('lucide-react', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;

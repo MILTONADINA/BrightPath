@@ -27,6 +27,23 @@ describe('AssignmentFilesService', () => {
       students: { findFirst: jest.fn() },
       assignment_submissions: { findFirst: jest.fn() },
       class_subjects: { findFirst: jest.fn() },
+      classes: {
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+      },
+      user_roles: {
+        findMany: jest
+          .fn()
+          .mockResolvedValue(
+            [
+              'admin',
+              'teacher',
+              'class_teacher',
+              'principal',
+              'hod',
+              'hod_tvet',
+            ].map((role) => ({ role, organization_id: null })),
+          ),
+      },
       assignment_reminders: { findFirst: jest.fn(), updateMany: jest.fn() },
       lms_assignments: { findFirst: jest.fn() },
     };
@@ -66,7 +83,7 @@ describe('AssignmentFilesService', () => {
       });
       expect(prisma.lms_assignments.findFirst).toHaveBeenCalledWith({
         where: { id: 'a1', tenant_id: 't1' },
-        select: { created_by: true },
+        select: { created_by: true, class_id: true, subject_id: true },
       });
       expect(prisma.assignment_files.deleteMany).toHaveBeenCalledWith({
         where: { id: 'f1', tenant_id: 't1' },
@@ -500,7 +517,7 @@ describe('AssignmentFilesService', () => {
       });
       expect(prisma.lms_assignments.findFirst).toHaveBeenCalledWith({
         where: { id: 'a1', tenant_id: 't1' },
-        select: { created_by: true },
+        select: { created_by: true, class_id: true, subject_id: true },
       });
       expect(prisma.assignment_reminders.updateMany).toHaveBeenCalledWith({
         where: { id: 'r1', tenant_id: 't1', deleted_at: null },

@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { changePassword } from "@/lib/services/authService";
 import { toast } from "sonner";
 import { Box } from "@mui/material";
+import { strongPasswordSchema } from "@/lib/auth/password-schema";
 
 export function PasswordSettings() {
   const [passwordSettings, setPasswordSettings] = useState({
@@ -39,8 +40,9 @@ export function PasswordSettings() {
       return;
     }
 
-    if (passwordSettings.newPassword.length < 8) {
-      toast.error("Password must be at least 8 characters long");
+    const passwordResult = strongPasswordSchema.safeParse(passwordSettings.newPassword);
+    if (!passwordResult.success) {
+      toast.error(passwordResult.error.issues[0]?.message ?? "Password does not meet policy");
       return;
     }
 

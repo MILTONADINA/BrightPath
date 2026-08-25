@@ -13,23 +13,27 @@ part 'void_assessment_dto.g.dart';
 /// Properties:
 /// * [reason] - Reason for rejecting/voiding the assessment
 @BuiltValue()
-abstract class VoidAssessmentDto implements Built<VoidAssessmentDto, VoidAssessmentDtoBuilder> {
+abstract class VoidAssessmentDto
+    implements Built<VoidAssessmentDto, VoidAssessmentDtoBuilder> {
   /// Reason for rejecting/voiding the assessment
   @BuiltValueField(wireName: r'reason')
   String get reason;
 
   VoidAssessmentDto._();
 
-  factory VoidAssessmentDto([void updates(VoidAssessmentDtoBuilder b)]) = _$VoidAssessmentDto;
+  factory VoidAssessmentDto([void updates(VoidAssessmentDtoBuilder b)]) =
+      _$VoidAssessmentDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(VoidAssessmentDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<VoidAssessmentDto> get serializer => _$VoidAssessmentDtoSerializer();
+  static Serializer<VoidAssessmentDto> get serializer =>
+      _$VoidAssessmentDtoSerializer();
 }
 
-class _$VoidAssessmentDtoSerializer implements PrimitiveSerializer<VoidAssessmentDto> {
+class _$VoidAssessmentDtoSerializer
+    implements PrimitiveSerializer<VoidAssessmentDto> {
   @override
   final Iterable<Type> types = const [VoidAssessmentDto, _$VoidAssessmentDto];
 
@@ -54,7 +58,11 @@ class _$VoidAssessmentDtoSerializer implements PrimitiveSerializer<VoidAssessmen
     VoidAssessmentDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -70,10 +78,12 @@ class _$VoidAssessmentDtoSerializer implements PrimitiveSerializer<VoidAssessmen
       final value = serializedList[i + 1];
       switch (key) {
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reason = valueDes;
           break;
         default:
@@ -104,4 +114,3 @@ class _$VoidAssessmentDtoSerializer implements PrimitiveSerializer<VoidAssessmen
     return result.build();
   }
 }
-

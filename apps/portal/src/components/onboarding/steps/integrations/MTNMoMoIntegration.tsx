@@ -43,7 +43,6 @@ export function MTNMoMoIntegration({
     correlationId,
 }: MTNMoMoIntegrationProps) {
     const [isLoading, setIsLoading] = useState(false);
-    const [isTestingConnection, setIsTestingConnection] = useState(false);
     const { toast } = useToast();
     const { profile } = useAuth();
 
@@ -63,30 +62,6 @@ export function MTNMoMoIntegration({
 
     const _environment = watch("environment");
     const _product = watch("product");
-
-    const testConnection = async (_data: MTNMoMoForm) => {
-        setIsTestingConnection(true);
-        try {
-            // In production, this would call an edge function to test the MTN MoMo API
-            await new Promise((resolve) => setTimeout(resolve, 1500));
-
-            toast({
-                title: "Connection Successful",
-                description: "MTN MoMo API credentials are valid",
-            });
-
-            return true;
-        } catch (error) {
-            toast({
-                title: "Connection Failed",
-                description: error instanceof Error ? error.message : "Invalid credentials",
-                variant: "destructive",
-            });
-            return false;
-        } finally {
-            setIsTestingConnection(false);
-        }
-    };
 
     const onSubmit = async (data: MTNMoMoForm) => {
         setIsLoading(true);
@@ -252,16 +227,18 @@ export function MTNMoMoIntegration({
                         <Button
                             type="button"
                             variant="outline"
-                            onClick={() => handleSubmit(testConnection)()}
-                            disabled={isTestingConnection || isLoading}
+                            disabled
+                            title="A server-side MTN credential probe is not available yet"
                         >
-                            {isTestingConnection && <CircularProgress size={16} sx={{ mr: 1 }} />}
-                            Test Connection
+                            Test Connection (Unavailable)
                         </Button>
-                        <Button type="submit" disabled={isLoading || isTestingConnection}>
+                        <Button type="submit" disabled={isLoading}>
                             {isLoading && <CircularProgress size={16} sx={{ mr: 1 }} />}
                             Save Configuration
                         </Button>
+                    </Box>
+                    <Box role="status" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
+                        BrightPath cannot verify MTN credentials yet. Saving stores the configuration but does not claim the credentials are valid.
                     </Box>
                 </Box>
             </CardContent>

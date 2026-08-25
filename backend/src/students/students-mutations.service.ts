@@ -12,6 +12,7 @@ import { runStudentSerializableTransaction } from './student-transaction.helper'
 import { auditCreatedStudent } from './student-create-audit.helper';
 import { assertTenantSeatAvailable } from '../entitlements/tenant-seat-quota.helper';
 import { QuotaCounterKey } from '../entitlements/quota-counter-key';
+import { resolveStudentCreationCalendarDates } from './student-creation-calendar-date.helper';
 
 @Injectable()
 export class StudentsMutationsService {
@@ -24,29 +25,14 @@ export class StudentsMutationsService {
     private consentPolicy: ChildConsentPolicyService,
   ) {}
 
-  /** Parse a required date string; reject blank/Invalid Date with a clean 400. */
-  private parseRequiredDate(
-    value: string | undefined | null,
-    field: string,
-  ): Date {
-    if (value === undefined || value === null || value === '')
-      throw new DomainException(
-        ErrorCode.VALIDATION_FIELD_REQUIRED,
-        `${field} is required`,
-      );
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime()))
-      throw new DomainException(
-        ErrorCode.VALIDATION_FIELD_INVALID,
-        `${field} is not a valid date`,
-      );
-    return d;
-  }
-
   async create(
     data: CreateStudentDto,
     userId: string,
-    options: { profileId?: string; currentStatus?: string } = {},
+    options: {
+      profileId?: string;
+      currentStatus?: string;
+      organizationId?: string;
+    } = {},
   ) {
     const user = userId
       ? await this.prisma.profiles.findUnique({
@@ -55,7 +41,8 @@ export class StudentsMutationsService {
         })
       : null;
     const tenant_id = user?.tenant_id ?? '';
-    const organization_id = user?.organization_id ?? '';
+    const organization_id =
+      options.organizationId ?? user?.organization_id ?? '';
     if (!tenant_id)
       throw new DomainException(
         ErrorCode.TENANT_NOT_FOUND,
@@ -76,31 +63,23 @@ export class StudentsMutationsService {
         'Organization ID is required and could not be resolved',
       );
 
-    const consentPolicy = await this.consentPolicy.getPolicy(tenant_id);
-    const { age, isMinor } = this.consentPolicy.enforceAtCreation(
-      data,
-      consentPolicy,
-    );
-
-    const dob = this.parseRequiredDate(data.date_of_birth, 'date_of_birth');
-    // A future date_of_birth would persist a negative age (and mislead the
-    // consent/minor gate). Reject anything after the end of today.
-    const endOfToday = new Date();
-    endOfToday.setHours(23, 59, 59, 999);
-    if (dob.getTime() > endOfToday.getTime())
-      throw new DomainException(
-        ErrorCode.VALIDATION_FIELD_INVALID,
-        'date_of_birth cannot be in the future',
-      );
-    const enrollmentDate = this.parseRequiredDate(
-      data.enrollment_date,
-      'enrollment_date',
-    );
+    const { dateOfBirth: dob, enrollmentDate } =
+      await resolveStudentCreationCalendarDates(this.prisma, tenant_id, {
+        dateOfBirth: data.date_of_birth,
+        enrollmentDate: data.enrollment_date,
+      });
     const admissionNumber = normalizeAdmissionNumber(data.admission_number);
 
     const student = await runStudentSerializableTransaction(
       this.prisma,
       async (tx) => {
+        // INV-CONC-030: policy decision, student, and legal basis share one
+        // serializable history, so no pre-transaction policy snapshot commits.
+        const consentPolicy = await this.consentPolicy.getPolicy(tenant_id, tx);
+        const { age, isMinor } = this.consentPolicy.enforceAtCreation(
+          data,
+          consentPolicy,
+        );
         await assertTenantSeatAvailable(
           tx,
           tenant_id,
@@ -147,7 +126,6 @@ export class StudentsMutationsService {
           tenant_id,
         );
 
-        // Document the legal basis for processing a minor's data (audit trail).
         if (consentPolicy.enabled && isMinor) {
           await this.consentPolicy.recordConsent(tx, {
             tenantId: tenant_id,
@@ -170,8 +148,7 @@ export class StudentsMutationsService {
   async bulkImport(students: unknown[], tenantId: string, userId: string) {
     let successful = 0;
     let failed = 0;
-    // Collect a diagnostic per failed row instead of discarding the error —
-    // the caller (and the importing user) needs to know WHICH rows broke and why.
+    // Preserve a safe diagnostic per failed input row.
     const errors: { row: number; message: string }[] = [];
     const rows = students as Record<string, unknown>[];
     for (let i = 0; i < rows.length; i++) {
@@ -183,9 +160,7 @@ export class StudentsMutationsService {
         successful++;
       } catch (e) {
         failed++;
-        // Log the raw error server-side but return only a client-safe message —
-        // a raw Prisma error leaks column/constraint names and other tenants'
-        // values.
+        // sanitizeImportError logs raw detail and returns only a safe message.
         errors.push({
           row: i,
           message: sanitizeImportError(this.logger, e, i),

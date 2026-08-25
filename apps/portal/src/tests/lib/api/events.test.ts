@@ -33,7 +33,7 @@ describe('api/events', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGet.mockResolvedValue({ data: [] });
-    mockPost.mockResolvedValue({ data: { id: 'e1' } });
+    mockPost.mockResolvedValue({ data: { id: 'e1', title: 'Event', type: 'event', startDate: '2026-08-20', endDate: '2026-08-20' } });
     mockPatch.mockResolvedValue({ data: { id: 'e1' } });
     mockPut.mockResolvedValue({ data: { id: 'e1' } });
     mockDelete.mockResolvedValue({ data: undefined });
@@ -53,18 +53,22 @@ describe('api/events', () => {
     });
 
     it('returns data array', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'e1', title: 'Sports Day' }] });
+      mockGet.mockResolvedValue({ data: [{ id: 'e1', tenantId: 't1', title: 'Sports Day', type: 'sports', startDate: '2026-08-20T00:00:00.000Z', endDate: '2026-08-21T00:00:00.000Z', allDay: true }] });
       const result = await fetchEvents();
-      expect(result).toEqual([{ id: 'e1', title: 'Sports Day' }]);
+      expect(result).toEqual([expect.objectContaining({
+        id: 'e1', tenant_id: 't1', title: 'Sports Day', event_type: 'sports',
+        start_date: '2026-08-20', end_date: '2026-08-21',
+      })]);
+      expect(result[0]).not.toHaveProperty('startDate');
     });
   });
 
   describe('fetchEventById', () => {
     it('calls GET /calendar/events/:id', async () => {
-      mockGet.mockResolvedValue({ data: { id: 'e1' } });
+      mockGet.mockResolvedValue({ data: { id: 'e1', title: 'Event', type: 'meeting', startDate: '2026-08-20', endDate: '2026-08-20' } });
       const result = await fetchEventById('e1');
       expect(mockGet).toHaveBeenCalledWith('/calendar/events/e1');
-      expect(result).toEqual({ id: 'e1' });
+      expect(result).toEqual(expect.objectContaining({ id: 'e1', event_type: 'meeting' }));
     });
   });
 
@@ -122,7 +126,7 @@ describe('api/events', () => {
     });
 
     it('returns created event', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'e2', title: 'Annual Day' } });
+      mockPost.mockResolvedValue({ data: { id: 'e2', title: 'Annual Day', type: 'cultural', startDate: '2026-05-01', endDate: '2026-05-01' } });
       const result = await createEvent({
         organization_id: 'org1',
         title: 'Annual Day',
@@ -136,7 +140,7 @@ describe('api/events', () => {
 
   describe('updateEvent', () => {
     it('calls PUT /calendar/events/:id', async () => {
-      mockPut.mockResolvedValue({ data: { id: 'e1', title: 'Updated' } });
+      mockPut.mockResolvedValue({ data: { id: 'e1', title: 'Updated', type: 'event', startDate: '2026-08-20', endDate: '2026-08-20' } });
       await updateEvent('e1', { title: 'Updated' });
       expect(mockPut).toHaveBeenCalledWith('/calendar/events/e1', { title: 'Updated' });
     });
@@ -159,51 +163,57 @@ describe('api/events', () => {
 
   describe('fetchEventAttendees', () => {
     it('calls the real GET /calendar/events/:id/attendees route (not the dead /events/:id/attendees)', async () => {
+      mockGet.mockResolvedValue({ data: { data: [], meta: { page: 1, limit: 100, total: 0, hasMore: false }, statistics: { totalInvited: 0, attending: 0, declined: 0, checkedIn: 0 } } });
       await fetchEventAttendees('e1');
-      expect(mockGet).toHaveBeenCalledWith('/calendar/events/e1/attendees');
+      expect(mockGet).toHaveBeenCalledWith('/calendar/events/e1/attendees', { params: { page: 1, limit: 100 } });
       expect(mockGet).not.toHaveBeenCalledWith('/events/e1/attendees');
     });
 
     it('maps raw event_attendees rows to the page view shape', async () => {
       mockGet.mockResolvedValue({
-        data: [
-          { id: 'a1', event_id: 'e1', user_id: 'u1', attendee_type: 'student', response_status: 'going', attended: true, created_at: 't1' },
+        data: { data: [
+          { id: 'a1', event_id: 'e1', user_id: 'u1', attendee_type: 'student', response_status: 'going', attended: true, created_at: 't1', profile: { full_name: 'Ada Mensah', email: 'ada@example.test' } },
           { id: 'a2', event_id: 'e1', user_id: null, attendee_type: 'staff', response_status: 'not_going', attended: false, created_at: 't2' },
           { id: 'a3', event_id: 'e1', user_id: 'u3', attendee_type: 'parent', response_status: null, attended: false, created_at: 't3' },
-        ],
+        ], meta: { page: 1, limit: 100, total: 3, hasMore: false }, statistics: { totalInvited: 3, attending: 1, declined: 1, checkedIn: 1 } },
       });
       const result = await fetchEventAttendees('e1');
       expect(result).toEqual([
-        { id: 'a1', event_id: 'e1', user_id: 'u1', name: 'u1', email: '', rsvp_status: 'attending', attended: true, created_at: 't1' },
-        { id: 'a2', event_id: 'e1', user_id: null, name: 'staff', email: '', rsvp_status: 'declined', attended: false, created_at: 't2' },
-        { id: 'a3', event_id: 'e1', user_id: 'u3', name: 'u3', email: '', rsvp_status: 'pending', attended: false, created_at: 't3' },
+        { id: 'a1', event_id: 'e1', user_id: 'u1', name: 'Ada Mensah', email: 'ada@example.test', rsvp_status: 'attending', attended: true, created_at: 't1' },
+        { id: 'a2', event_id: 'e1', user_id: null, name: null, email: null, rsvp_status: 'declined', attended: false, created_at: 't2' },
+        { id: 'a3', event_id: 'e1', user_id: 'u3', name: null, email: null, rsvp_status: 'pending', attended: false, created_at: 't3' },
       ]);
     });
 
-    it('tolerates a null/empty payload', async () => {
+    it('rejects a payload without authoritative page metadata', async () => {
       mockGet.mockResolvedValue({ data: null });
-      await expect(fetchEventAttendees('e1')).resolves.toEqual([]);
+      await expect(fetchEventAttendees('e1')).rejects.toThrow('page contract');
+    });
+
+    it('materializes attendee 101 instead of treating page one as complete', async () => {
+      const row = (id: string) => ({ id, event_id: 'e1', user_id: id, attendee_type: 'student', response_status: 'going', attended: false, created_at: id });
+      mockGet
+        .mockResolvedValueOnce({ data: { data: Array.from({ length: 100 }, (_, i) => row(`a${i + 1}`)), meta: { page: 1, limit: 100, total: 101, hasMore: true }, statistics: { totalInvited: 101, attending: 101, declined: 0, checkedIn: 0 } } })
+        .mockResolvedValueOnce({ data: { data: [row('a101')], meta: { page: 2, limit: 100, total: 101, hasMore: false }, statistics: { totalInvited: 101, attending: 101, declined: 0, checkedIn: 0 } } });
+      const result = await fetchEventAttendees('e1');
+      expect(result).toHaveLength(101);
+      expect(result[100].id).toBe('a101');
     });
   });
 
   describe('getEventStatistics', () => {
-    it('derives stats from /calendar/events/:id/attendees (no dead /events/:id/statistics call)', async () => {
+    it('uses authoritative database stats from the paged attendee contract', async () => {
       mockGet.mockResolvedValue({
-        data: [
-          { id: 'a1', event_id: 'e1', user_id: 'u1', attendee_type: 'student', response_status: 'going', attended: true, created_at: 't1' },
-          { id: 'a2', event_id: 'e1', user_id: 'u2', attendee_type: 'student', response_status: 'going', attended: false, created_at: 't2' },
-          { id: 'a3', event_id: 'e1', user_id: 'u3', attendee_type: 'staff', response_status: 'not_going', attended: false, created_at: 't3' },
-          { id: 'a4', event_id: 'e1', user_id: 'u4', attendee_type: 'parent', response_status: 'maybe', attended: true, created_at: 't4' },
-        ],
+        data: { data: [], meta: { page: 1, limit: 1, total: 401, hasMore: true }, statistics: { totalInvited: 401, attending: 220, declined: 31, checkedIn: 119 } },
       });
       const stats = await getEventStatistics('e1');
-      expect(mockGet).toHaveBeenCalledWith('/calendar/events/e1/attendees');
+      expect(mockGet).toHaveBeenCalledWith('/calendar/events/e1/attendees', { params: { page: 1, limit: 1 } });
       expect(mockGet).not.toHaveBeenCalledWith('/events/e1/statistics');
-      expect(stats).toEqual({ totalInvited: 4, attending: 2, declined: 1, checkedIn: 2 });
+      expect(stats).toEqual({ totalInvited: 401, attending: 220, declined: 31, checkedIn: 119 });
     });
 
     it('returns zeroed stats for an event with no attendees', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({ data: { data: [], meta: { page: 1, limit: 1, total: 0, hasMore: false }, statistics: { totalInvited: 0, attending: 0, declined: 0, checkedIn: 0 } } });
       const stats = await getEventStatistics('e1');
       expect(stats).toEqual({ totalInvited: 0, attending: 0, declined: 0, checkedIn: 0 });
     });

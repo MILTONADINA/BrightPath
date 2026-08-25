@@ -1,4 +1,11 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiTags,
   ApiOperation,
@@ -8,10 +15,10 @@ import {
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { CurrentUser } from '../auth/current-user.decorator';
-import { AuthCalendarBillingService } from './auth-calendar-billing.service';
 import { DataHealthService, HealthCheckResult } from './data-health.service';
 import { DataHealthQueryDto } from './dto/auth-calendar-billing.dto';
+import type { RoleScopedRequest } from '../auth/roles.guard';
+import { CrossTenantResourceTarget } from '../auth/cross-tenant-resource-target.decorator';
 
 /**
  * Admin data-health report — per-check counts of data-quality issues for the
@@ -22,12 +29,10 @@ import { DataHealthQueryDto } from './dto/auth-calendar-billing.dto';
 @Controller('admin')
 @UseGuards(SupabaseGuard, RolesGuard)
 export class DataHealthController {
-  constructor(
-    private readonly authService: AuthCalendarBillingService,
-    private readonly dataHealthService: DataHealthService,
-  ) {}
+  constructor(private readonly dataHealthService: DataHealthService) {}
 
   @Get('data-health')
+  @CrossTenantResourceTarget({ query: ['tenantId'] })
   @Roles(
     UserRole.ADMIN,
     UserRole.SCHOOL_ADMIN,
@@ -39,10 +44,18 @@ export class DataHealthController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Forbidden - admin only' })
   async getDataHealth(
-    @CurrentUser() user: { sub: string },
-    @Query() _query: DataHealthQueryDto,
+    @Req() req: RoleScopedRequest,
+    @Query() query: DataHealthQueryDto,
   ): Promise<HealthCheckResult[]> {
-    const tenantId = await this.authService.getTenantId(user.sub);
-    return this.dataHealthService.getDataHealth(tenantId);
+    const tenantId = req.user.tenant_id ?? query.tenantId;
+    if (!tenantId) {
+      throw new BadRequestException(
+        'A target tenant is required for platform data-health checks',
+      );
+    }
+    const scope = req.user.tenant_id
+      ? req.organizationScope
+      : { tenantWide: true, organizationIds: [] };
+    return this.dataHealthService.getDataHealth(tenantId, scope);
   }
 }

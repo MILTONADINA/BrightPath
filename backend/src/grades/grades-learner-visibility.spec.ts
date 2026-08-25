@@ -42,6 +42,7 @@ describe('learner grade visibility', () => {
     expect(grades.findAll).toHaveBeenCalledWith(
       'tenant-1',
       expect.objectContaining({ learnerOnly: true }),
+      { userId: undefined, roles: ['parent'] },
     );
     expect(grades.findByStudent).toHaveBeenCalledWith(
       'student-1',
@@ -49,6 +50,7 @@ describe('learner grade visibility', () => {
       'term-1',
       true,
       query,
+      { userId: undefined, roles: ['parent'] },
     );
     expect(grades.calculateStudentAverage).toHaveBeenCalledWith(
       'student-1',
@@ -56,6 +58,7 @@ describe('learner grade visibility', () => {
       'term-1',
       'tenant-1',
       true,
+      { userId: undefined, roles: ['parent'] },
     );
   });
 
@@ -79,6 +82,7 @@ describe('learner grade visibility', () => {
     expect(grades.findAll).toHaveBeenCalledWith(
       'tenant-1',
       expect.objectContaining({ studentId: 'student-1', learnerOnly: true }),
+      { userId: undefined, roles: ['student'] },
     );
     expect(grades.findByStudent).toHaveBeenCalledWith(
       'student-1',
@@ -86,6 +90,7 @@ describe('learner grade visibility', () => {
       'term-1',
       true,
       query,
+      { userId: undefined, roles: ['student'] },
     );
     expect(grades.calculateStudentAverage).toHaveBeenCalledWith(
       'student-1',
@@ -93,6 +98,7 @@ describe('learner grade visibility', () => {
       'term-1',
       'tenant-1',
       true,
+      { userId: undefined, roles: ['student'] },
     );
   });
 
@@ -337,12 +343,17 @@ describe('learner grade visibility', () => {
       'student-1',
       undefined,
       true,
+      { userId: 'user-1', roles: ['parent'] },
     );
-    expect(report.gradeCard).toHaveBeenCalledWith('user-1', 'student-1', true);
+    expect(report.gradeCard).toHaveBeenCalledWith('user-1', 'student-1', true, {
+      userId: 'user-1',
+      roles: ['parent'],
+    });
     expect(report.subjectPerformance).toHaveBeenCalledWith(
       'user-1',
       'student-1',
       true,
+      { userId: 'user-1', roles: ['parent'] },
     );
 
     const recent = { recentGradesWithAssessments: jest.fn() };
@@ -396,11 +407,20 @@ describe('learner grade visibility', () => {
       'teacher-1',
       'student-1',
       undefined,
+      false,
+      { userId: 'teacher-1', roles: ['parent', 'teacher'] },
     );
-    expect(report.gradeCard).toHaveBeenCalledWith('teacher-1', 'student-1');
+    expect(report.gradeCard).toHaveBeenCalledWith(
+      'teacher-1',
+      'student-1',
+      false,
+      { userId: 'teacher-1', roles: ['parent', 'teacher'] },
+    );
     expect(report.subjectPerformance).toHaveBeenCalledWith(
       'teacher-1',
       'student-1',
+      false,
+      { userId: 'teacher-1', roles: ['parent', 'teacher'] },
     );
   });
 

@@ -2,18 +2,21 @@
  * Locale-aware formatting utilities
  * Formats currency, numbers, and dates consistently
  */
+import { exactMoneyDisplayNumber } from "@/lib/exact-money";
 
 export function formatMoney(
-  amount: number,
+  amount: unknown,
   currency: string = "KES",
   locale: string = "en-KE"
 ): string {
+  const displayAmount = exactMoneyDisplayNumber(amount);
+  if (displayAmount === null) return "Amount unavailable";
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
-  }).format(amount);
+  }).format(displayAmount);
 }
 
 export function formatNumber(

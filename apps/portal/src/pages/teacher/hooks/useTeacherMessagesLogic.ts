@@ -15,6 +15,7 @@ import { fetchClassParents } from "@/lib/api/students";
 import { fetchAllParents as fetchTeacherParents } from "@/lib/api/teacher";
 import { fetchSentNotifications } from "@/lib/api/notifications";
 import { toast } from "sonner";
+import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 
 export type MessageChannel = "email" | "sms" | "whatsapp";
 export type RecipientType = "all_parents" | "class" | "individual";
@@ -68,7 +69,13 @@ export function useTeacherMessagesLogic() {
   const emailQuota = useQuota("email_messages");
   const smsQuota = useQuota("sms_messages");
   const whatsappQuota = useQuota("whatsapp_messages");
-  const { suggestMessage, isLoading: aiLoading } = useAIMessageDraft();
+  const {
+    suggestMessage,
+    isLoading: aiLoading,
+    isAvailable: aiAvailable,
+    isCapabilityLoading: aiCapabilityLoading,
+    capabilityError: aiCapabilityError,
+  } = useAIMessageDraft();
 
   const { messages: sentMessagesList, isLoading: messagesLoading, sendMessage, isSending: isSendingMessageHook, error: messagesError, refetch: refetchMessages } = useMessages({ type: 'sent' });
 
@@ -146,6 +153,10 @@ export function useTeacherMessagesLogic() {
   };
 
   const handleSend = async () => {
+    if (channel === "whatsapp" && !WHATSAPP_CAPABILITY.available) {
+      toast.error(WHATSAPP_CAPABILITY.reason);
+      return;
+    }
     if (!subject.trim() || !body.trim()) { toast.error("Please fill in subject and message"); return; }
     if (recipientType === "class" && !selectedClassId) { toast.error("Please select a class"); return; }
     if (recipientType === "individual" && selectedRecipients.length === 0) { toast.error("Please select at least one recipient"); return; }
@@ -243,7 +254,8 @@ export function useTeacherMessagesLogic() {
     subject, setSubject, body, setBody, selectedTemplate, setSelectedTemplate,
     showSentMessages, setShowSentMessages, isLoading, isSendingMessage,
     teacherCourses, classParents, allParents, recipientCount, quotaBlocked,
-    aiLoading, handleAISuggest, handleTemplateSelect, handleSend, allSentMessages,
+    aiLoading, aiAvailable, aiCapabilityLoading, aiCapabilityError,
+    handleAISuggest, handleTemplateSelect, handleSend, allSentMessages,
     messagesError, refetchMessages,
   };
 }

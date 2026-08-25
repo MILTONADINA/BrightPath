@@ -45,6 +45,7 @@ describe('AttendanceService', () => {
     },
     attendance_entries: {
       findMany: jest.fn(),
+      upsert: jest.fn(),
       create: jest.fn(),
       createMany: jest.fn(),
       update: jest.fn(),
@@ -89,7 +90,17 @@ describe('AttendanceService', () => {
       findFirst: jest.fn().mockResolvedValue(null),
     },
     classes: {
-      findFirst: jest.fn().mockResolvedValue({ class_teacher_id: null }),
+      findFirst: jest.fn().mockResolvedValue({
+        class_teacher_id: null,
+        organization_id: 'organization-1',
+      }),
+    },
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([
+        { role: 'admin', organization_id: null },
+        { role: 'teacher', organization_id: null },
+        { role: 'hod', organization_id: null },
+      ]),
     },
     class_enrollments: {
       findMany: jest.fn(),
@@ -151,6 +162,24 @@ describe('AttendanceService', () => {
       .mockImplementation(({ where }: any) =>
         Promise.resolve((where.id?.in ?? []).map((id: string) => ({ id }))),
       );
+  };
+
+  const withAttendanceVersion = (tx: any) => {
+    tx.attendance_records ??= {};
+    tx.attendance_records.findMany ??= jest
+      .fn()
+      .mockImplementation(({ where }: any) =>
+        (where.id?.in ?? []).map((id: string) => ({
+          id,
+          updated_at: new Date('2026-08-24T07:00:00.000Z'),
+        })),
+      );
+    tx.attendance_records.updateMany ??= jest
+      .fn()
+      .mockImplementation(({ where }: any) => ({
+        count: (where.id?.in ?? [where.id]).filter(Boolean).length,
+      }));
+    return tx;
   };
 
   it('should be defined', () => {
@@ -391,16 +420,14 @@ describe('AttendanceService', () => {
       allowEntryRefs();
       const mockTx = {
         attendance_entries: {
-          findFirst: jest.fn().mockResolvedValue({ id: 'entry-1' }),
-          update: jest
+          upsert: jest
             .fn()
             .mockResolvedValue({ id: 'entry-1', status: 'present' }),
-          create: jest.fn(),
         },
       };
       (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockImplementation(async (fn) => fn(mockTx));
+        .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       const result = await service.upsertEntry(
         {
@@ -412,8 +439,7 @@ describe('AttendanceService', () => {
         'tenant-1',
       );
 
-      expect(mockTx.attendance_entries.update).toHaveBeenCalled();
-      expect(mockTx.attendance_entries.create).not.toHaveBeenCalled();
+      expect(mockTx.attendance_entries.upsert).toHaveBeenCalled();
       expect(result.status).toBe('present');
     });
 
@@ -421,16 +447,14 @@ describe('AttendanceService', () => {
       allowEntryRefs();
       const mockTx = {
         attendance_entries: {
-          findFirst: jest.fn().mockResolvedValue(null),
-          update: jest.fn(),
-          create: jest
+          upsert: jest
             .fn()
             .mockResolvedValue({ id: 'entry-new', status: 'absent' }),
         },
       };
       (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockImplementation(async (fn) => fn(mockTx));
+        .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       const result = await service.upsertEntry(
         {
@@ -442,8 +466,7 @@ describe('AttendanceService', () => {
         'tenant-1',
       );
 
-      expect(mockTx.attendance_entries.create).toHaveBeenCalled();
-      expect(mockTx.attendance_entries.update).not.toHaveBeenCalled();
+      expect(mockTx.attendance_entries.upsert).toHaveBeenCalled();
       expect(result.status).toBe('absent');
     });
 
@@ -490,16 +513,16 @@ describe('AttendanceService', () => {
       const allowWrite = () => {
         const mockTx = {
           attendance_entries: {
-            findFirst: jest.fn().mockResolvedValue(null),
-            update: jest.fn(),
-            create: jest
+            upsert: jest
               .fn()
               .mockResolvedValue({ id: 'e-new', status: 'present' }),
           },
         };
         (mockPrismaService as any).$transaction = jest
           .fn()
-          .mockImplementation(async (fn: any) => fn(mockTx));
+          .mockImplementation(async (fn: any) =>
+            fn(withAttendanceVersion(mockTx)),
+          );
       };
 
       it('REJECTS a non-assigned plain teacher (ForbiddenException)', async () => {
@@ -637,7 +660,7 @@ describe('AttendanceService', () => {
       };
       (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockImplementation(async (fn) => fn(mockTx));
+        .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       const data = [
         {
@@ -695,7 +718,7 @@ describe('AttendanceService', () => {
       };
       (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockImplementation(async (fn) => fn(mockTx));
+        .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       const data = [
         {
@@ -831,6 +854,7 @@ describe('AttendanceService', () => {
           attendance_records: { date: new Date('2026-04-15T00:00:00.000Z') },
         },
       ]);
+      mockPrismaService.attendance_entries.count.mockResolvedValue(1);
       const from = new Date('2026-04-01');
       const to = new Date('2026-04-30');
       const result = await service.findStudentRecords(
@@ -840,17 +864,20 @@ describe('AttendanceService', () => {
         to,
       );
       // Mapped to per-day { status, date } (date-only string) for the calendar.
-      expect(result).toEqual([{ status: 'present', date: '2026-04-15' }]);
+      expect(result).toEqual({
+        data: [{ status: 'present', date: '2026-04-15' }],
+        meta: { total: 1, page: 1, limit: 25, hasMore: false },
+      });
       expect(
         mockPrismaService.attendance_entries.findMany,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
             student_id: 'stu-1',
-            attendance_records: {
+            attendance_records: expect.objectContaining({
               tenant_id: 'tenant-1',
               date: { gte: from, lte: to },
-            },
+            }),
           },
         }),
       );
@@ -1258,7 +1285,7 @@ describe('AttendanceService', () => {
       };
       (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockImplementation(async (fn) => fn(mockTx));
+        .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       const result = await service.markBulkAttendance(
         'user-1',
@@ -1313,7 +1340,7 @@ describe('AttendanceService', () => {
       };
       (mockPrismaService as any).$transaction = jest
         .fn()
-        .mockImplementation(async (fn) => fn(mockTx));
+        .mockImplementation(async (fn) => fn(withAttendanceVersion(mockTx)));
 
       await service.markBulkAttendance(
         'user-1',

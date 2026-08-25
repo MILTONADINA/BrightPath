@@ -29,14 +29,16 @@ vi.mock('@/lib/date/calendar-day-value', () => ({
 
 vi.mock('@/lib/api/attendance', () => ({
   fetchClassSectionsForAttendance: vi.fn().mockResolvedValue([]),
-  fetchCoursesForAttendance: vi.fn().mockResolvedValue([]),
   createAttendanceSession: vi.fn().mockResolvedValue({ id: 'session-1' }),
 }));
 
 // Passthrough resolver so handleSubmit reaches onSubmit (the mocked FormFields
 // don't wire real values), letting us exercise the mutation's onSuccess guard.
 vi.mock('@hookform/resolvers/zod', () => ({
-  zodResolver: () => async (values: Record<string, unknown>) => ({ values, errors: {} }),
+  zodResolver: () => async (values: Record<string, unknown>) => ({
+    values: { ...values, class_section_id: 'class-section-1' },
+    errors: {},
+  }),
 }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -131,14 +133,14 @@ describe('CreateSessionDialog', () => {
     expect(getByText(/set up a new attendance session/i)).toBeTruthy();
   });
 
-  it('renders form fields for class, course, date, and session type', () => {
-    const { getByTestId } = wrap(
+  it('renders only fields the backend persists', () => {
+    const { getByTestId, queryByTestId } = wrap(
       <CreateSessionDialog open={true} onOpenChange={vi.fn()} />
     );
     expect(getByTestId('form-field-class_section_id')).toBeTruthy();
-    expect(getByTestId('form-field-course_id')).toBeTruthy();
     expect(getByTestId('form-field-date')).toBeTruthy();
-    expect(getByTestId('form-field-session_type')).toBeTruthy();
+    expect(queryByTestId('form-field-course_id')).toBeNull();
+    expect(queryByTestId('form-field-session_type')).toBeNull();
   });
 
   it('renders cancel and submit buttons', () => {
@@ -156,14 +158,16 @@ describe('CreateSessionDialog', () => {
     expect(getByText(/Create & Mark Attendance/i)).toBeTruthy();
   });
 
-  it('navigates to the mark page when a session id is returned', async () => {
+  it('routes with the submitted class id and date, never the returned session id', async () => {
     navigateMock.mockClear();
     vi.mocked(createAttendanceSession).mockResolvedValueOnce({ id: 'session-1' } as never);
     const { getAllByTestId } = wrap(
       <CreateSessionDialog open={true} onOpenChange={vi.fn()} />
     );
     submit(getAllByTestId);
-    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith('/attendance/mark/session-1'));
+    await waitFor(() => expect(navigateMock).toHaveBeenCalledWith(
+      '/attendance/mark/class-section-1?date=2026-08-22',
+    ));
   });
 
   it('submits the tenant calendar day rather than formatting the browser instant', async () => {
@@ -179,7 +183,7 @@ describe('CreateSessionDialog', () => {
     expect(tenantTodayAsLocalDateMock).toHaveBeenCalledWith('Africa/Nairobi');
     expect(localDateToCalendarDayMock).toHaveBeenCalled();
     expect(createAttendanceSession).toHaveBeenCalledWith(
-      expect.objectContaining({ date: '2026-08-22' }),
+      { class_section_id: 'class-section-1', date: '2026-08-22' },
     );
   });
 

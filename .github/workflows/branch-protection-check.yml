@@ -53,6 +53,9 @@ jobs:
               'No unbounded Prisma queries',
               'sast-semgrep',
               'Secret & Credential Scanning',
+              'Enforcement machinery',
+              'Build & Test Backend',
+              'workflow-guards',
             ];
 
             const hasAdminToken = process.env.HAS_ADMIN_TOKEN === 'true';

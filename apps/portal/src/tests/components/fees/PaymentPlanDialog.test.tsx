@@ -88,7 +88,11 @@ vi.mock('@/hooks/usePaymentPlans', () => ({
   usePaymentPlans: () => ({ createPlan: mockCreatePlan, isCreating: mockIsCreating }),
 }));
 vi.mock('@/hooks/useTenantConfig', () => ({
-  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+  useTenantConfig: () => ({
+    locale: { timezone: 'Pacific/Kiritimati' },
+    currency: { code: 'GHS' },
+    availability: 'ready',
+  }),
 }));
 
 const mockStudents = [
@@ -239,7 +243,7 @@ describe('CreatePaymentPlanDialog', () => {
       totalAmount: '150000.00',
       installmentsCount: 1,
       frequency: 'monthly',
-      currency: 'KES',
+      currency: 'GHS',
     });
     expect(payload.startDate).toBe('2026-08-22');
     // Must be camelCase only — no snake_case keys the ValidationPipe would reject.

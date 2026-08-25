@@ -6,6 +6,11 @@
  */
 
 import { backendApi } from './backendApi';
+import {
+  fetchAllSubjectRows,
+  fetchSubjectPageRows,
+  type SubjectCategoryCount,
+} from './subject-pages';
 
 // ============================================================================
 // TYPES
@@ -35,6 +40,19 @@ export interface OptionGroup {
   subjects_count: number;
 }
 
+export interface SubjectPage {
+  items: SubjectWithUI[];
+  meta: { total: number; page: number; limit: number; hasMore: boolean };
+  categoryCounts: SubjectCategoryCount[];
+}
+
+const toSubjectWithUI = (subject: Subject): SubjectWithUI => ({
+  ...subject,
+  subject_code: subject.code,
+  is_core: subject.category === 'core',
+  applicable_levels: [],
+});
+
 export interface CreateSubjectInput {
   code: string;
   name: string;
@@ -58,13 +76,20 @@ export interface CreateSubjectUIInput {
  * Fetch all subjects for a tenant
  */
 export async function fetchSubjects(_tenantId?: string): Promise<SubjectWithUI[]> {
-  const { data } = await backendApi.get<Subject[]>('/academic/subjects');
-  return (data || []).map((subject) => ({
-    ...subject,
-    subject_code: subject.code,
-    is_core: subject.category === 'core',
-    applicable_levels: [],
-  }));
+  const rows = await fetchAllSubjectRows<Subject>();
+  return rows.map(toSubjectWithUI);
+}
+
+export async function fetchSubjectsPage(
+  page: number,
+  category?: string,
+): Promise<SubjectPage> {
+  const envelope = await fetchSubjectPageRows<Subject>({ page, limit: 50, category });
+  return {
+    items: envelope.data.map(toSubjectWithUI),
+    meta: envelope.meta,
+    categoryCounts: envelope.categoryCounts,
+  };
 }
 
 /**
@@ -112,19 +137,9 @@ export async function deleteSubject(id: string): Promise<void> {
  * Fetch option groups (categories) for a tenant
  */
 export async function fetchOptionGroups(_tenantId?: string): Promise<OptionGroup[]> {
-  const { data } = await backendApi.get<Subject[]>('/academic/subjects');
-
-  const categoryMap = new Map<string, number>();
-  (data || []).forEach((s) => {
-    if (s.category) {
-      categoryMap.set(s.category, (categoryMap.get(s.category) || 0) + 1);
-    }
-  });
-
-  return Array.from(categoryMap.entries()).map(([category, count]) => ({
-    id: category,
-    category,
-    subjects_count: count,
+  const page = await fetchSubjectPageRows<Subject>({ page: 1, limit: 1 });
+  return page.categoryCounts.map(({ category, count }) => ({
+    id: category, category, subjects_count: count,
   }));
 }
 
@@ -132,27 +147,15 @@ export async function fetchOptionGroups(_tenantId?: string): Promise<OptionGroup
  * Fetch only active subjects for a tenant
  */
 export async function fetchActiveSubjects(_tenantId?: string): Promise<Subject[]> {
-  const { data } = await backendApi.get<Subject[]>('/academic/subjects', {
-    params: { isActive: 'true' },
-  });
-  return data;
+  return fetchAllSubjectRows<Subject>({ isActive: true });
 }
 
 /**
  * Fetch subject categories with counts for a tenant
  */
 export async function fetchSubjectCategories(_tenantId?: string) {
-  const { data } = await backendApi.get<Subject[]>('/academic/subjects');
-
-  const categoryMap = new Map<string, number>();
-  data?.forEach((s) => {
-    categoryMap.set(s.category, (categoryMap.get(s.category) || 0) + 1);
-  });
-
-  return Array.from(categoryMap.entries()).map(([category, count]) => ({
-    category,
-    count,
-  }));
+  const page = await fetchSubjectPageRows<Subject>({ page: 1, limit: 1 });
+  return page.categoryCounts;
 }
 
 /**

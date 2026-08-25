@@ -16,7 +16,8 @@ part 'award_house_points_dto.g.dart';
 /// * [reason] - Reason for awarding points
 /// * [category] - Category (academic, sports, discipline, etc.)
 @BuiltValue()
-abstract class AwardHousePointsDto implements Built<AwardHousePointsDto, AwardHousePointsDtoBuilder> {
+abstract class AwardHousePointsDto
+    implements Built<AwardHousePointsDto, AwardHousePointsDtoBuilder> {
   /// Student who earned the points
   @BuiltValueField(wireName: r'studentId')
   String? get studentId;
@@ -35,18 +36,24 @@ abstract class AwardHousePointsDto implements Built<AwardHousePointsDto, AwardHo
 
   AwardHousePointsDto._();
 
-  factory AwardHousePointsDto([void updates(AwardHousePointsDtoBuilder b)]) = _$AwardHousePointsDto;
+  factory AwardHousePointsDto([void updates(AwardHousePointsDtoBuilder b)]) =
+      _$AwardHousePointsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(AwardHousePointsDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<AwardHousePointsDto> get serializer => _$AwardHousePointsDtoSerializer();
+  static Serializer<AwardHousePointsDto> get serializer =>
+      _$AwardHousePointsDtoSerializer();
 }
 
-class _$AwardHousePointsDtoSerializer implements PrimitiveSerializer<AwardHousePointsDto> {
+class _$AwardHousePointsDtoSerializer
+    implements PrimitiveSerializer<AwardHousePointsDto> {
   @override
-  final Iterable<Type> types = const [AwardHousePointsDto, _$AwardHousePointsDto];
+  final Iterable<Type> types = const [
+    AwardHousePointsDto,
+    _$AwardHousePointsDto,
+  ];
 
   @override
   final String wireName = r'AwardHousePointsDto';
@@ -88,7 +95,11 @@ class _$AwardHousePointsDtoSerializer implements PrimitiveSerializer<AwardHouseP
     AwardHousePointsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -104,31 +115,36 @@ class _$AwardHousePointsDtoSerializer implements PrimitiveSerializer<AwardHouseP
       final value = serializedList[i + 1];
       switch (key) {
         case r'studentId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'points':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.points = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reason = valueDes;
           break;
         case r'category':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.category = valueDes;
           break;
         default:
@@ -159,4 +175,3 @@ class _$AwardHousePointsDtoSerializer implements PrimitiveSerializer<AwardHouseP
     return result.build();
   }
 }
-

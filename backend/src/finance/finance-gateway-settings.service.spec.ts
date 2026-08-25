@@ -28,7 +28,11 @@ describe('FinanceGatewaySettingsService', () => {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       payment_gateway_settings: {
         findFirst: jest.fn().mockResolvedValue(null),
-        create: jest.fn().mockResolvedValue({ id: 's-1' }),
+        create: jest
+          .fn()
+          .mockImplementation(({ data }) =>
+            Promise.resolve({ id: 's-1', ...data, updated_at: null }),
+          ),
         update: jest.fn().mockResolvedValue({ id: 's-1' }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -135,6 +139,8 @@ describe('FinanceGatewaySettingsService', () => {
     expect(charge).toMatchObject({
       consumer_key: 'ck',
       consumer_secret: 'cs',
+      business_shortcode: '174379',
+      passkey: 'pk',
       passkey: 'pk',
       business_shortcode: '174379',
       is_enabled: true,
@@ -183,11 +189,18 @@ describe('FinanceGatewaySettingsService', () => {
     await service.upsert(U, 'mpesa', {
       consumer_key: 'ck',
       consumer_secret: 'cs',
+      business_shortcode: '174379',
+      passkey: 'pk',
       is_enabled: true,
       is_sandbox: false,
     });
     expect(enc.encrypt).toHaveBeenCalledWith(
-      JSON.stringify({ consumer_key: 'ck', consumer_secret: 'cs' }),
+      JSON.stringify({
+        consumer_key: 'ck',
+        consumer_secret: 'cs',
+        business_shortcode: '174379',
+        passkey: 'pk',
+      }),
     );
     const data = prisma.payment_gateway_settings.create.mock.calls[0][0].data;
     expect(data).toMatchObject({
@@ -222,6 +235,7 @@ describe('FinanceGatewaySettingsService', () => {
           consumer_key: 'ck',
           consumer_secret: 'cs',
           passkey: 'pk',
+          business_shortcode: '174379',
         })}]`,
       },
     });
@@ -232,8 +246,53 @@ describe('FinanceGatewaySettingsService', () => {
         consumer_key: 'ck',
         consumer_secret: 'cs',
         passkey: 'pk',
+        business_shortcode: '174379',
       }),
     );
+  });
+
+  it('preserves the sandbox environment when an enablement-only patch omits it', async () => {
+    const version = new Date('2026-08-20T10:00:00Z');
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      id: 's-sandbox',
+      settings: {
+        _enc: `ENC[${JSON.stringify({
+          consumer_key: 'ck',
+          consumer_secret: 'cs',
+          passkey: 'pk',
+          business_shortcode: '174379',
+        })}]`,
+      },
+      is_active: true,
+      test_mode: true,
+      updated_at: version,
+    });
+
+    await service.upsert(U, 'mpesa', { is_enabled: false });
+
+    expect(prisma.payment_gateway_settings.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 's-sandbox', updated_at: version },
+        data: expect.objectContaining({ is_active: false, test_mode: true }),
+      }),
+    );
+  });
+
+  it('refuses to enable an incomplete provider configuration', async () => {
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      id: 's-incomplete',
+      settings: {
+        _enc: `ENC[${JSON.stringify({ consumer_secret: 'only-one' })}]`,
+      },
+      is_active: false,
+      test_mode: true,
+      updated_at: new Date('2026-08-20T10:00:00Z'),
+    });
+
+    await expect(
+      service.upsert(U, 'mpesa', { is_enabled: true }),
+    ).rejects.toThrow('Complete mpesa credentials');
+    expect(prisma.payment_gateway_settings.updateMany).not.toHaveBeenCalled();
   });
 
   it('upsert overwrites only the re-entered secret, preserving the rest', async () => {
@@ -244,6 +303,7 @@ describe('FinanceGatewaySettingsService', () => {
           consumer_key: 'ck',
           consumer_secret: 'old',
           passkey: 'pk',
+          business_shortcode: '174379',
         })}]`,
       },
     });
@@ -257,6 +317,7 @@ describe('FinanceGatewaySettingsService', () => {
         consumer_key: 'ck',
         consumer_secret: 'new',
         passkey: 'pk',
+        business_shortcode: '174379',
       }),
     );
   });
@@ -264,13 +325,15 @@ describe('FinanceGatewaySettingsService', () => {
   it('test returns not-configured when no settings', async () => {
     expect(await service.test(U, 'mpesa')).toEqual({
       success: false,
-      message: 'Gateway not configured',
+      message: 'Gateway configuration is incomplete',
     });
   });
 
   it('test succeeds on a 200 from the gateway (stripe)', async () => {
     prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
-      settings: { _enc: `ENC[${JSON.stringify({ secret_key: 'sk' })}]` },
+      settings: {
+        _enc: `ENC[${JSON.stringify({ publishable_key: 'pk', secret_key: 'sk' })}]`,
+      },
       is_active: true,
     });
     mockedAxios.get.mockResolvedValueOnce({ data: {} } as any);
@@ -287,7 +350,12 @@ describe('FinanceGatewaySettingsService', () => {
   it('test fails gracefully on a gateway error (mpesa)', async () => {
     prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
       settings: {
-        _enc: `ENC[${JSON.stringify({ consumer_key: 'ck', consumer_secret: 'cs' })}]`,
+        _enc: `ENC[${JSON.stringify({
+          consumer_key: 'ck',
+          consumer_secret: 'cs',
+          business_shortcode: '174379',
+          passkey: 'pk',
+        })}]`,
       },
       is_active: true,
       test_mode: true,
@@ -301,19 +369,99 @@ describe('FinanceGatewaySettingsService', () => {
     });
   });
 
-  it('configureGateway encrypts config + 404s when absent', async () => {
+  it('configureGateway aliases the historical id into the canonical writer', async () => {
+    prisma.payment_gateways.findFirst.mockImplementation(({ where }: any) =>
+      Promise.resolve(
+        where.id
+          ? { provider: 'mtn' }
+          : {
+              config_encrypted: null,
+              is_active: false,
+              environment: 'sandbox',
+            },
+      ),
+    );
     await service.configureGateway(U, 'g-1', { apiKey: 'x' });
-    expect(
-      prisma.payment_gateways.updateMany.mock.calls[0][0].data.config_encrypted,
-    ).toContain('ENC[');
-    prisma.payment_gateways.updateMany.mockResolvedValueOnce({ count: 0 });
+    expect(prisma.payment_gateway_settings.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: 's-1' }),
+      }),
+    );
+    expect(prisma.payment_gateways.updateMany).not.toHaveBeenCalled();
+    prisma.payment_gateways.findFirst.mockResolvedValue(null);
     await expect(service.configureGateway(U, 'g-x', {})).rejects.toThrow(
       NotFoundException,
     );
   });
 
+  it('preserves omitted credentials during a one-key rotation', async () => {
+    prisma.payment_gateways.findFirst.mockResolvedValue({ provider: 'mpesa' });
+    prisma.payment_gateway_settings.findFirst.mockImplementation(
+      ({ where }: any) =>
+        Promise.resolve(
+          where.id
+            ? null
+            : {
+                id: 'canonical-mpesa',
+                tenant_id: T,
+                gateway: 'mpesa',
+                settings: {
+                  _enc: `ENC[${JSON.stringify({
+                    consumer_key: 'key-old',
+                    consumer_secret: 'secret-keep',
+                    passkey: 'passkey-keep',
+                    business_shortcode: '174379',
+                    currency: 'KES',
+                  })}]`,
+                },
+                is_active: true,
+                test_mode: true,
+                updated_at: new Date('2026-08-01T00:00:00Z'),
+              },
+        ),
+    );
+
+    await service.configureGateway(U, 'g-mpesa', {
+      consumer_key: 'key-rotated',
+    });
+
+    const encrypted = enc.encrypt.mock.calls.at(-1)?.[0];
+    expect(encrypted).toBe(
+      JSON.stringify({
+        consumer_key: 'key-rotated',
+        consumer_secret: 'secret-keep',
+        passkey: 'passkey-keep',
+        business_shortcode: '174379',
+        currency: 'KES',
+      }),
+    );
+  });
+
+  it('preserves every credential during a currency-only update', async () => {
+    prisma.payment_gateways.findFirst.mockResolvedValue({ provider: 'mtn' });
+    prisma.payment_gateway_settings.findFirst.mockResolvedValue({
+      id: 'canonical-mtn',
+      tenant_id: T,
+      gateway: 'mtn',
+      settings: {
+        _enc: `ENC[${JSON.stringify({
+          api_key: 'api-keep',
+          subscription_key: 'subscription-keep',
+          currency: 'KES',
+        })}]`,
+      },
+      updated_at: null,
+    });
+
+    await service.configureGateway(U, 'g-momo', { currency: 'UGX' });
+    const encrypted = enc.encrypt.mock.calls.at(-1)?.[0] ?? '';
+    expect(encrypted).toContain('api-keep');
+    expect(encrypted).toContain('subscription-keep');
+    expect(encrypted).toContain('UGX');
+  });
+
   it.each(['mpesa', 'stripe', 'airtel', 'mtn'])(
-    'makes legacy %s toggle/config authoritative for live charge reads',
+    'keeps canonical %s state authoritative over a retained legacy row',
     async (provider) => {
       prisma.payment_gateway_settings.findFirst.mockResolvedValue({
         settings: {
@@ -330,10 +478,10 @@ describe('FinanceGatewaySettingsService', () => {
       const charge = await service.getForCharge(U, provider);
 
       expect(charge).toMatchObject({
-        api_key: 'rotated-key-W007',
-        is_enabled: false,
+        api_key: 'stale-key-W007',
+        is_enabled: true,
       });
-      expect(charge?.api_key).not.toBe('stale-key-W007');
+      expect(charge?.api_key).not.toBe('rotated-key-W007');
     },
   );
 

@@ -17,6 +17,8 @@ describe('LmsForumsService', () => {
   };
 
   const D = new Date('2026-01-02T03:04:05.000Z');
+  const AUTHOR_ROWS = [{ role: 'teacher', organization_id: null }];
+  const STUDENT_ROWS = [{ role: 'student', organization_id: null }];
 
   beforeEach(() => {
     prisma = {
@@ -63,7 +65,11 @@ describe('LmsForumsService', () => {
     it('inserts tenant-scoped and maps the row with ISO dates', async () => {
       tenant();
       prisma.$queryRaw.mockResolvedValueOnce([forumRow]);
-      const out = await service.createForum('u1', { title: 'Week 1' } as any);
+      const out = await service.createForum(
+        'u1',
+        { title: 'Week 1' } as any,
+        AUTHOR_ROWS,
+      );
       expect(out).toEqual({
         ...forumRow,
         created_at: '2026-01-02T03:04:05.000Z',
@@ -79,10 +85,14 @@ describe('LmsForumsService', () => {
       prisma.$queryRaw.mockResolvedValueOnce([forumRow]);
 
       await expect(
-        service.createForum('u1', {
-          title: 'Foreign course',
-          course_id: 'course-foreign',
-        } as any),
+        service.createForum(
+          'u1',
+          {
+            title: 'Foreign course',
+            course_id: 'course-foreign',
+          } as any,
+          AUTHOR_ROWS,
+        ),
       ).rejects.toBeInstanceOf(ForbiddenException);
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
@@ -104,9 +114,12 @@ describe('LmsForumsService', () => {
 
     it('returns null when the user has no tenant', async () => {
       noTenant();
-      const out = await service.createPost('u1', 'forum-1', {
-        content: 'hi',
-      } as any);
+      const out = await service.createPost(
+        'u1',
+        'forum-1',
+        { content: 'hi' } as any,
+        STUDENT_ROWS,
+      );
       expect(out).toBeNull();
       expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
@@ -115,61 +128,118 @@ describe('LmsForumsService', () => {
       tenant();
       prisma.$queryRaw.mockResolvedValueOnce([]);
       await expect(
-        service.createPost('u1', 'forum-1', { content: 'hi' } as any),
+        service.createPost(
+          'u1',
+          'forum-1',
+          { content: 'hi' } as any,
+          STUDENT_ROWS,
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
 
     it('throws Forbidden when the forum is locked', async () => {
       tenant();
       prisma.$queryRaw.mockResolvedValueOnce([
-        { id: 'forum-1', is_locked: true },
+        {
+          id: 'forum-1',
+          is_locked: true,
+          course_id: null,
+          subject_id: null,
+          class_id: null,
+        },
       ]);
       await expect(
-        service.createPost('u1', 'forum-1', { content: 'hi' } as any),
+        service.createPost(
+          'u1',
+          'forum-1',
+          { content: 'hi' } as any,
+          STUDENT_ROWS,
+        ),
       ).rejects.toBeInstanceOf(ForbiddenException);
     });
 
     it('inserts a top-level post and maps the row', async () => {
       tenant();
       prisma.$queryRaw
-        .mockResolvedValueOnce([{ id: 'forum-1', is_locked: false }])
+        .mockResolvedValueOnce([
+          {
+            id: 'forum-1',
+            is_locked: false,
+            course_id: null,
+            subject_id: null,
+            class_id: null,
+          },
+        ])
         .mockResolvedValueOnce([postRow]);
-      const out = await service.createPost('u1', 'forum-1', {
-        content: 'hi',
-      } as any);
+      const out = await service.createPost(
+        'u1',
+        'forum-1',
+        { content: 'hi' } as any,
+        STUDENT_ROWS,
+      );
       expect(out).toMatchObject({
         id: 'p1',
         attachments: null,
         is_pinned: false,
         created_at: '2026-01-02T03:04:05.000Z',
       });
+      const forumLookupSql = (
+        prisma.$queryRaw.mock.calls[0][0] as string[]
+      ).join(' ');
+      expect(forumLookupSql).toContain('FROM discussion_forums');
       expect(allValues()).toEqual(expect.arrayContaining(['t1', 'u1']));
     });
 
     it('throws BadRequest when the parent post is not in the forum', async () => {
       tenant();
       prisma.$queryRaw
-        .mockResolvedValueOnce([{ id: 'forum-1', is_locked: false }])
+        .mockResolvedValueOnce([
+          {
+            id: 'forum-1',
+            is_locked: false,
+            course_id: null,
+            subject_id: null,
+            class_id: null,
+          },
+        ])
         .mockResolvedValueOnce([]);
       await expect(
-        service.createPost('u1', 'forum-1', {
-          content: 'hi',
-          parent_post_id: 'parent-1',
-        } as any),
+        service.createPost(
+          'u1',
+          'forum-1',
+          {
+            content: 'hi',
+            parent_post_id: 'parent-1',
+          } as any,
+          STUDENT_ROWS,
+        ),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
     it('serializes attachments and validates the parent reply', async () => {
       tenant();
       prisma.$queryRaw
-        .mockResolvedValueOnce([{ id: 'forum-1', is_locked: false }])
+        .mockResolvedValueOnce([
+          {
+            id: 'forum-1',
+            is_locked: false,
+            course_id: null,
+            subject_id: null,
+            class_id: null,
+          },
+        ])
         .mockResolvedValueOnce([{ id: 'parent-1' }])
         .mockResolvedValueOnce([{ ...postRow, attachments: { a: 1 } }]);
-      const out = await service.createPost('u1', 'forum-1', {
-        content: 'reply',
-        parent_post_id: 'parent-1',
-        attachments: { a: 1 },
-      } as any);
+      const out = await service.createPost(
+        'u1',
+        'forum-1',
+        {
+          content: 'reply',
+          parent_post_id: 'parent-1',
+          attachments: { a: 1 },
+        } as any,
+        STUDENT_ROWS,
+      );
       expect(out?.attachments).toEqual({ a: 1 });
       // attachments are persisted as a JSON string cast to jsonb
       expect(allValues()).toContain('{"a":1}');

@@ -18,7 +18,8 @@ part 'check_conflict_dto.g.dart';
 /// * [endTime] - End time (HH:MM)
 /// * [excludeEntryId] - Exclude this entry from conflict check (for updates)
 @BuiltValue()
-abstract class CheckConflictDto implements Built<CheckConflictDto, CheckConflictDtoBuilder> {
+abstract class CheckConflictDto
+    implements Built<CheckConflictDto, CheckConflictDtoBuilder> {
   /// Class section ID
   @BuiltValueField(wireName: r'classSectionId')
   String? get classSectionId;
@@ -45,16 +46,19 @@ abstract class CheckConflictDto implements Built<CheckConflictDto, CheckConflict
 
   CheckConflictDto._();
 
-  factory CheckConflictDto([void updates(CheckConflictDtoBuilder b)]) = _$CheckConflictDto;
+  factory CheckConflictDto([void updates(CheckConflictDtoBuilder b)]) =
+      _$CheckConflictDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CheckConflictDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CheckConflictDto> get serializer => _$CheckConflictDtoSerializer();
+  static Serializer<CheckConflictDto> get serializer =>
+      _$CheckConflictDtoSerializer();
 }
 
-class _$CheckConflictDtoSerializer implements PrimitiveSerializer<CheckConflictDto> {
+class _$CheckConflictDtoSerializer
+    implements PrimitiveSerializer<CheckConflictDto> {
   @override
   final Iterable<Type> types = const [CheckConflictDto, _$CheckConflictDto];
 
@@ -110,7 +114,11 @@ class _$CheckConflictDtoSerializer implements PrimitiveSerializer<CheckConflictD
     CheckConflictDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -126,45 +134,57 @@ class _$CheckConflictDtoSerializer implements PrimitiveSerializer<CheckConflictD
       final value = serializedList[i + 1];
       switch (key) {
         case r'classSectionId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.classSectionId = valueDes;
           break;
         case r'teacherId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.teacherId = valueDes;
           break;
         case r'dayOfWeek':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.dayOfWeek = valueDes;
           break;
         case r'startTime':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.startTime = valueDes;
           break;
         case r'endTime':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.endTime = valueDes;
           break;
         case r'excludeEntryId':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.excludeEntryId = valueDes;
           break;
         default:
@@ -195,4 +215,3 @@ class _$CheckConflictDtoSerializer implements PrimitiveSerializer<CheckConflictD
     return result.build();
   }
 }
-

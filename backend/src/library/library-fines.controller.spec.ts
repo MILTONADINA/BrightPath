@@ -3,6 +3,10 @@ import { LibraryFinesController } from './library-fines.controller';
 import { LibraryService } from './library.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
+import { BadRequestException, ParseEnumPipe } from '@nestjs/common';
+import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
+import { DECORATORS } from '@nestjs/swagger';
+import { LibraryFineStatus } from './library-query.enums';
 
 describe('LibraryFinesController', () => {
   let controller: LibraryFinesController;
@@ -70,6 +74,33 @@ describe('LibraryFinesController', () => {
         'u1',
       );
       expect(result).toEqual({ waived: true });
+    });
+
+    it('rejects a fine status outside the same enum OpenAPI publishes', async () => {
+      const args = Reflect.getMetadata(
+        ROUTE_ARGS_METADATA,
+        LibraryFinesController,
+        'findFines',
+      ) as Record<string, { pipes?: unknown[] }>;
+      const pipe = Object.values(args ?? {})
+        .flatMap((entry) => entry.pipes ?? [])
+        .find((entry) => entry instanceof ParseEnumPipe) as
+        ParseEnumPipe | undefined;
+      expect(pipe).toBeInstanceOf(ParseEnumPipe);
+      await expect(
+        pipe!.transform('invented', { type: 'query' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      await expect(
+        pipe!.transform(undefined, { type: 'query' }),
+      ).resolves.toBeUndefined();
+
+      const parameters = Reflect.getMetadata(
+        DECORATORS.API_PARAMETERS,
+        LibraryFinesController.prototype.findFines,
+      ) as Array<{ name: string; schema?: { enum?: string[] } }>;
+      expect(
+        parameters.find(({ name }) => name === 'status')?.schema?.enum,
+      ).toEqual(Object.values(LibraryFineStatus));
     });
   });
 

@@ -12,15 +12,16 @@ part 'immunization_record.g.dart';
 ///
 /// Properties:
 /// * [vaccine] - Vaccine name
-/// * [date] - Date administered
+/// * [date] - Date administered (ISO-8601)
 /// * [doses] - Number of doses
 @BuiltValue()
-abstract class ImmunizationRecord implements Built<ImmunizationRecord, ImmunizationRecordBuilder> {
+abstract class ImmunizationRecord
+    implements Built<ImmunizationRecord, ImmunizationRecordBuilder> {
   /// Vaccine name
   @BuiltValueField(wireName: r'vaccine')
   String get vaccine;
 
-  /// Date administered
+  /// Date administered (ISO-8601)
   @BuiltValueField(wireName: r'date')
   String get date;
 
@@ -30,16 +31,19 @@ abstract class ImmunizationRecord implements Built<ImmunizationRecord, Immunizat
 
   ImmunizationRecord._();
 
-  factory ImmunizationRecord([void updates(ImmunizationRecordBuilder b)]) = _$ImmunizationRecord;
+  factory ImmunizationRecord([void updates(ImmunizationRecordBuilder b)]) =
+      _$ImmunizationRecord;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(ImmunizationRecordBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<ImmunizationRecord> get serializer => _$ImmunizationRecordSerializer();
+  static Serializer<ImmunizationRecord> get serializer =>
+      _$ImmunizationRecordSerializer();
 }
 
-class _$ImmunizationRecordSerializer implements PrimitiveSerializer<ImmunizationRecord> {
+class _$ImmunizationRecordSerializer
+    implements PrimitiveSerializer<ImmunizationRecord> {
   @override
   final Iterable<Type> types = const [ImmunizationRecord, _$ImmunizationRecord];
 
@@ -76,7 +80,11 @@ class _$ImmunizationRecordSerializer implements PrimitiveSerializer<Immunization
     ImmunizationRecord object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -92,24 +100,27 @@ class _$ImmunizationRecordSerializer implements PrimitiveSerializer<Immunization
       final value = serializedList[i + 1];
       switch (key) {
         case r'vaccine':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.vaccine = valueDes;
           break;
         case r'date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.date = valueDes;
           break;
         case r'doses':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.doses = valueDes;
           break;
         default:
@@ -140,4 +151,3 @@ class _$ImmunizationRecordSerializer implements PrimitiveSerializer<Immunization
     return result.build();
   }
 }
-

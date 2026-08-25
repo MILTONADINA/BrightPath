@@ -1,22 +1,27 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
-import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 import { CreateAssignmentDto } from './dto/create-assignment.dto';
 import { UpdateAssignmentDto } from './dto/update-assignment.dto';
 import {
-  assertAssignmentMutator,
   assertAssignmentRefsInTenant,
-  buildAssignmentUpdateData,
   dedupeOrCreateAssignment,
 } from './assignment-tenant-guard';
-import {
-  assertAssignmentHasNoSubmissions,
-  deleteAssignmentWithoutSubmissions,
-} from './assignment-delete-guard';
-import { assertMaxScoreNotBelowGradedSubmissions } from './assignment-max-score-guard';
 import { findAssignmentById, listAssignments } from './assignment-read.helper';
-import { purgeAssignmentAttachments } from './assignment-attachments-purge.helper';
+import type { AssignmentListPage } from './assignment-read.helper';
+import { resolveAssignmentEffectiveRoles } from './assignment-organization-scope.helper';
+import { assertCanGradeAssignment } from './assignment-grade-authz';
+import { listParentChildAssignments } from './assignment-parent-read.helper';
+import {
+  ASSIGNMENT_MUTATE_ROLES,
+  removeScopedAssignment,
+  updateScopedAssignment,
+  verifyAssignmentOwnership,
+} from './assignment-write.helper';
+import {
+  LMS_ASSIGNMENT_METADATA_SELECT,
+  requireAssignmentMetadataSchema,
+} from './assignment-pending-schema.helper';
 
 @Injectable()
 export class AssignmentsService {
@@ -31,12 +36,32 @@ export class AssignmentsService {
     createAssignmentDto: CreateAssignmentDto,
     tenantId: string,
     userId: string,
+    roles: string[] = [],
   ) {
     // R10-06: FK-validate course/class/subject against caller tenant pre-write.
     await assertAssignmentRefsInTenant(this.prisma, tenantId, {
       course_id: createAssignmentDto.course_id,
       class_id: createAssignmentDto.class_section_id,
       subject_id: createAssignmentDto.subject_id,
+      term_id: createAssignmentDto.term_id,
+    });
+    const effectiveRoles = await resolveAssignmentEffectiveRoles(
+      this.prisma,
+      tenantId,
+      createAssignmentDto.class_section_id ?? null,
+      userId,
+      roles,
+      ASSIGNMENT_MUTATE_ROLES,
+    );
+    await assertCanGradeAssignment(this.prisma, {
+      tenantId,
+      assignment: {
+        created_by: null,
+        class_id: createAssignmentDto.class_section_id,
+        subject_id: createAssignmentDto.subject_id ?? null,
+      },
+      userId,
+      roles: effectiveRoles,
     });
     // Idempotency: a double-submit of the create form (no X-Idempotency-Key)
     // must not duplicate the assignment — returns the existing row on a hit.
@@ -55,6 +80,8 @@ export class AssignmentsService {
     termId?: string,
     status?: string,
     roles?: string[],
+    userId?: string,
+    page?: AssignmentListPage,
   ) {
     // Filter build + draft-visibility gate + response shaping live in
     // assignment-read.helper.ts (tenant_id stays in the WHERE there).
@@ -66,6 +93,8 @@ export class AssignmentsService {
       termId,
       status,
       roles,
+      userId,
+      page,
     );
   }
 
@@ -80,18 +109,8 @@ export class AssignmentsService {
     return findAssignmentById(this.prisma, id, tenantId, userId, roles);
   }
 
-  private async verifyOwnership(
-    id: string,
-    tenantId: string,
-    userId?: string,
-    roles?: string[],
-  ) {
-    const assignment = await this.prisma.lms_assignments.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!assignment) throw new NotFoundException(`Assignment not found`);
-    assertAssignmentMutator(assignment.created_by, userId, roles);
-    return assignment;
+  findForChild(tenantId: string, studentId: string) {
+    return listParentChildAssignments(this.prisma, tenantId, studentId);
   }
 
   async update(
@@ -101,25 +120,14 @@ export class AssignmentsService {
     userId?: string,
     roles?: string[],
   ) {
-    const existing = await this.verifyOwnership(id, tenantId, userId, roles);
-    // R10-06: re-pointing any FK at a foreign tenant is the same hole as create.
-    await assertAssignmentRefsInTenant(this.prisma, tenantId, {
-      course_id: updateAssignmentDto.course_id,
-      class_id: updateAssignmentDto.class_section_id,
-      subject_id: updateAssignmentDto.subject_id,
-    });
-    // Refuse to lower max_score below an already-graded submission.
-    await assertMaxScoreNotBelowGradedSubmissions(
+    return updateScopedAssignment(
       this.prisma,
       id,
       tenantId,
-      existing.max_score == null ? null : Number(existing.max_score),
-      updateAssignmentDto.total_points,
+      updateAssignmentDto,
+      userId,
+      roles,
     );
-    return this.prisma.lms_assignments.update({
-      where: { id },
-      data: buildAssignmentUpdateData(updateAssignmentDto),
-    });
   }
 
   async publish(
@@ -128,20 +136,38 @@ export class AssignmentsService {
     userId?: string,
     roles?: string[],
   ) {
-    await this.verifyOwnership(id, tenantId, userId, roles);
-    return this.prisma.lms_assignments.update({
-      where: { id },
-      data: { is_published: true },
-    });
+    const existing = await verifyAssignmentOwnership(
+      this.prisma,
+      id,
+      tenantId,
+      userId,
+      roles,
+    );
+    return requireAssignmentMetadataSchema(() =>
+      this.prisma.lms_assignments.update({
+        where: { id, tenant_id: tenantId, class_id: existing.class_id },
+        data: { is_published: true },
+        select: LMS_ASSIGNMENT_METADATA_SELECT,
+      }),
+    );
   }
 
   async close(id: string, tenantId: string, userId?: string, roles?: string[]) {
-    await this.verifyOwnership(id, tenantId, userId, roles);
+    const existing = await verifyAssignmentOwnership(
+      this.prisma,
+      id,
+      tenantId,
+      userId,
+      roles,
+    );
     // No 'closed' state in the schema; closing simply unpublishes.
-    return this.prisma.lms_assignments.update({
-      where: { id },
-      data: { is_published: false },
-    });
+    return requireAssignmentMetadataSchema(() =>
+      this.prisma.lms_assignments.update({
+        where: { id, tenant_id: tenantId, class_id: existing.class_id },
+        data: { is_published: false },
+        select: LMS_ASSIGNMENT_METADATA_SELECT,
+      }),
+    );
   }
 
   async remove(
@@ -150,37 +176,14 @@ export class AssignmentsService {
     userId?: string,
     roles?: string[],
   ) {
-    await this.verifyOwnership(id, tenantId, userId, roles);
-    // assignment_submissions.assignment_id is ON DELETE CASCADE, so a
-    // submission committed between the count and the delete was never counted
-    // and is then erased — with both requests reporting success. The P2003
-    // branch inside deleteAssignmentWithoutSubmissions cannot catch that: a
-    // cascade raises no foreign-key violation. Holding the assignment locked
-    // across both statements is the only thing that closes the window.
-    return deleteParentWithLockedGuard(
+    return removeScopedAssignment(
       this.prisma,
-      'lms_assignments',
+      this.supabase,
+      this.logger,
       id,
       tenantId,
-      () => new NotFoundException('Assignment not found'),
-      async (tx) => {
-        await assertAssignmentHasNoSubmissions(tx, id, tenantId);
-        // assignment_files.assignment_id has NO foreign key at all, so the
-        // attachment rows neither cascade nor block — they are just orphaned,
-        // and removeAssignmentFile() 404s once the parent is gone, leaving
-        // their public `uploads` objects unpurgeable forever. Purge inside the
-        // lock so a storage failure rolls the whole delete back.
-        await purgeAssignmentAttachments({
-          prisma: tx,
-          client: this.supabase.getClient(),
-          logger: this.logger,
-          assignmentId: id,
-          tenantId,
-        });
-        return deleteAssignmentWithoutSubmissions(tx, id, tenantId);
-      },
-      // Storage round-trips happen inside this lock; 5s is not enough headroom.
-      30_000,
+      userId,
+      roles,
     );
   }
 }

@@ -20,13 +20,16 @@ part 'create_invoice_with_items_dto.g.dart';
 /// * [issueDate] - Invoice issue date
 /// * [dueDate] - Invoice due date
 /// * [subtotal] - Subtotal before discounts
-/// * [discountAmount] - Discount amount
+/// * [discountAmount] - Exact decimal discount amount
 /// * [totalAmount] - Total amount after discounts
-/// * [status] - Invoice status
+/// * [status] - Operator-managed invoice status
 /// * [notes] - Additional notes
+/// * [clientRequestId] - Client-minted idempotency key (UUID). Sent once per logical create; a retry/replay with the same value returns the existing invoice instead of billing the student twice.
 /// * [items] - Invoice line items
 @BuiltValue()
-abstract class CreateInvoiceWithItemsDto implements Built<CreateInvoiceWithItemsDto, CreateInvoiceWithItemsDtoBuilder> {
+abstract class CreateInvoiceWithItemsDto
+    implements
+        Built<CreateInvoiceWithItemsDto, CreateInvoiceWithItemsDtoBuilder> {
   /// Unique invoice number
   @BuiltValueField(wireName: r'invoice_number')
   String get invoiceNumber;
@@ -53,23 +56,28 @@ abstract class CreateInvoiceWithItemsDto implements Built<CreateInvoiceWithItems
 
   /// Subtotal before discounts
   @BuiltValueField(wireName: r'subtotal')
-  num? get subtotal;
+  String? get subtotal;
 
-  /// Discount amount
+  /// Exact decimal discount amount
   @BuiltValueField(wireName: r'discount_amount')
-  num? get discountAmount;
+  String? get discountAmount;
 
   /// Total amount after discounts
   @BuiltValueField(wireName: r'total_amount')
-  num? get totalAmount;
+  String? get totalAmount;
 
-  /// Invoice status
+  /// Operator-managed invoice status
   @BuiltValueField(wireName: r'status')
-  String? get status;
+  CreateInvoiceWithItemsDtoStatusEnum? get status;
+  // enum statusEnum {  draft,  pending,  overdue,  };
 
   /// Additional notes
   @BuiltValueField(wireName: r'notes')
   String? get notes;
+
+  /// Client-minted idempotency key (UUID). Sent once per logical create; a retry/replay with the same value returns the existing invoice instead of billing the student twice.
+  @BuiltValueField(wireName: r'client_request_id')
+  String? get clientRequestId;
 
   /// Invoice line items
   @BuiltValueField(wireName: r'items')
@@ -77,18 +85,25 @@ abstract class CreateInvoiceWithItemsDto implements Built<CreateInvoiceWithItems
 
   CreateInvoiceWithItemsDto._();
 
-  factory CreateInvoiceWithItemsDto([void updates(CreateInvoiceWithItemsDtoBuilder b)]) = _$CreateInvoiceWithItemsDto;
+  factory CreateInvoiceWithItemsDto([
+    void updates(CreateInvoiceWithItemsDtoBuilder b),
+  ]) = _$CreateInvoiceWithItemsDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateInvoiceWithItemsDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateInvoiceWithItemsDto> get serializer => _$CreateInvoiceWithItemsDtoSerializer();
+  static Serializer<CreateInvoiceWithItemsDto> get serializer =>
+      _$CreateInvoiceWithItemsDtoSerializer();
 }
 
-class _$CreateInvoiceWithItemsDtoSerializer implements PrimitiveSerializer<CreateInvoiceWithItemsDto> {
+class _$CreateInvoiceWithItemsDtoSerializer
+    implements PrimitiveSerializer<CreateInvoiceWithItemsDto> {
   @override
-  final Iterable<Type> types = const [CreateInvoiceWithItemsDto, _$CreateInvoiceWithItemsDto];
+  final Iterable<Type> types = const [
+    CreateInvoiceWithItemsDto,
+    _$CreateInvoiceWithItemsDto,
+  ];
 
   @override
   final String wireName = r'CreateInvoiceWithItemsDto';
@@ -134,34 +149,41 @@ class _$CreateInvoiceWithItemsDtoSerializer implements PrimitiveSerializer<Creat
       yield r'subtotal';
       yield serializers.serialize(
         object.subtotal,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
     if (object.discountAmount != null) {
       yield r'discount_amount';
       yield serializers.serialize(
         object.discountAmount,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
     if (object.totalAmount != null) {
       yield r'total_amount';
       yield serializers.serialize(
         object.totalAmount,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
     if (object.status != null) {
       yield r'status';
       yield serializers.serialize(
         object.status,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(CreateInvoiceWithItemsDtoStatusEnum),
       );
     }
     if (object.notes != null) {
       yield r'notes';
       yield serializers.serialize(
         object.notes,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.clientRequestId != null) {
+      yield r'client_request_id';
+      yield serializers.serialize(
+        object.clientRequestId,
         specifiedType: const FullType(String),
       );
     }
@@ -180,7 +202,11 @@ class _$CreateInvoiceWithItemsDtoSerializer implements PrimitiveSerializer<Creat
     CreateInvoiceWithItemsDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -196,87 +222,124 @@ class _$CreateInvoiceWithItemsDtoSerializer implements PrimitiveSerializer<Creat
       final value = serializedList[i + 1];
       switch (key) {
         case r'invoice_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.invoiceNumber = valueDes;
           break;
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'academic_year_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.academicYearId = valueDes;
           break;
         case r'term_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.termId = valueDes;
           break;
         case r'issue_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.issueDate = valueDes;
           break;
         case r'due_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.dueDate = valueDes;
           break;
         case r'subtotal':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.subtotal = valueDes;
           break;
         case r'discount_amount':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.discountAmount = valueDes;
           break;
         case r'total_amount':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.totalAmount = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      CreateInvoiceWithItemsDtoStatusEnum,
+                    ),
+                  )
+                  as CreateInvoiceWithItemsDtoStatusEnum;
           result.status = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
+        case r'client_request_id':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.clientRequestId = valueDes;
+          break;
         case r'items':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(BuiltList, [FullType(InvoiceItemDto)]),
-          ) as BuiltList<InvoiceItemDto>;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [
+                      FullType(InvoiceItemDto),
+                    ]),
+                  )
+                  as BuiltList<InvoiceItemDto>;
           result.items.replace(valueDes);
           break;
         default:
@@ -308,3 +371,29 @@ class _$CreateInvoiceWithItemsDtoSerializer implements PrimitiveSerializer<Creat
   }
 }
 
+class CreateInvoiceWithItemsDtoStatusEnum extends EnumClass {
+  /// Operator-managed invoice status
+  @BuiltValueEnumConst(wireName: r'draft')
+  static const CreateInvoiceWithItemsDtoStatusEnum draft =
+      _$createInvoiceWithItemsDtoStatusEnum_draft;
+
+  /// Operator-managed invoice status
+  @BuiltValueEnumConst(wireName: r'pending')
+  static const CreateInvoiceWithItemsDtoStatusEnum pending =
+      _$createInvoiceWithItemsDtoStatusEnum_pending;
+
+  /// Operator-managed invoice status
+  @BuiltValueEnumConst(wireName: r'overdue')
+  static const CreateInvoiceWithItemsDtoStatusEnum overdue =
+      _$createInvoiceWithItemsDtoStatusEnum_overdue;
+
+  static Serializer<CreateInvoiceWithItemsDtoStatusEnum> get serializer =>
+      _$createInvoiceWithItemsDtoStatusEnumSerializer;
+
+  const CreateInvoiceWithItemsDtoStatusEnum._(String name) : super(name);
+
+  static BuiltSet<CreateInvoiceWithItemsDtoStatusEnum> get values =>
+      _$createInvoiceWithItemsDtoStatusEnumValues;
+  static CreateInvoiceWithItemsDtoStatusEnum valueOf(String name) =>
+      _$createInvoiceWithItemsDtoStatusEnumValueOf(name);
+}

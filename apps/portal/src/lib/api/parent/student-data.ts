@@ -6,6 +6,7 @@
 
 import { backendApi } from '../backendApi';
 import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
+import { subtractExactMoney, toExactMoneyString } from '@/lib/exact-money';
 
 // ============================================================================
 // STUDENT GRADES CARD (direct DB replacement helpers)
@@ -52,16 +53,16 @@ export async function fetchStudentAttendanceStats(studentId: string): Promise<St
 export interface StudentInvoice {
   id: string;
   invoice_number: string;
-  total_amount: number;
-  paid_amount: number;
-  balance: number;
+  total_amount: string;
+  paid_amount: string;
+  balance: string;
   status: string;
   due_date: string;
 }
 
 export interface StudentPayment {
   id: string;
-  amount: number;
+  amount: string;
   payment_method: string;
   transaction_reference: string | null;
   payment_date: string;
@@ -73,20 +74,26 @@ export async function fetchStudentInvoices(studentId: string): Promise<StudentIn
   // (Decimal -> JSON string); the portal reads total_amount / paid_amount. Map at
   // the boundary so Paid/balance render real values, not 0 (R25-02 sibling).
   type RawRow = Omit<StudentInvoice, 'total_amount' | 'paid_amount' | 'balance'> & {
-    total_amount?: number | string | null;
-    amount_paid?: number | string | null;
-    paid_amount?: number | string | null;
-    balance?: number | string | null;
+    total_amount?: string | null;
+    amount_paid?: string | null;
+    paid_amount?: string | null;
+    balance?: string | null;
   };
   const rows = await fetchAllStudentInvoiceRows<RawRow>(studentId);
   return rows.map(({ amount_paid, ...inv }) => {
-    const total = Number(inv.total_amount) || 0;
-    const paid = Number(amount_paid ?? inv.paid_amount) || 0;
+    const total = toExactMoneyString(inv.total_amount ?? '0', 'invoice total');
+    const paid = toExactMoneyString(
+      amount_paid ?? inv.paid_amount ?? '0',
+      'invoice paid amount',
+    );
     return {
       ...inv,
       total_amount: total,
       paid_amount: paid,
-      balance: inv.balance != null ? Number(inv.balance) || 0 : total - paid,
+      balance:
+        inv.balance != null
+          ? toExactMoneyString(inv.balance, 'invoice balance')
+          : subtractExactMoney(total, paid) ?? '0.00',
     };
   });
 }
@@ -128,7 +135,7 @@ export async function fetchStudentPayments(studentId: string): Promise<StudentPa
   }>(`/finance/students/${studentId}/summary`);
   return (data?.payments || []).map((p) => ({
     id: p.id,
-    amount: Number(p.amount) || 0,
+    amount: toExactMoneyString(p.amount, 'payment amount'),
     payment_method: p.payment_method,
     transaction_reference:
       p.transaction_reference ?? p.payment_reference ?? p.receipt_number ?? null,

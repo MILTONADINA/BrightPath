@@ -68,28 +68,28 @@ export default function HODDashboardNew() {
   const statCards = [
     { 
       label: "Department Staff", 
-      value: stats?.staffCount || 0, 
+      value: stats?.staffCount ?? 0,
       icon: PeopleIcon, 
       color: "text-primary",
       action: () => navigate("/hod/department-staff")
     },
     { 
       label: "Active Courses", 
-      value: stats?.coursesCount || 0, 
+      value: stats?.coursesCount ?? 0,
       icon: MenuBookIcon, 
       color: "text-accent",
       action: () => navigate("/hod/department-courses")
     },
     { 
       label: "Pending Verification", 
-      value: stats?.pendingGrades || 0, 
+      value: stats?.pendingGrades ?? 0,
       icon: ErrorIcon, 
       color: "text-warning",
       action: () => navigate("/hod/department-grades")
     },
     { 
       label: "Pass Rate", 
-      value: `${stats?.passRate || 0}%`, 
+      value: `${stats?.passRate ?? 0}%`,
       icon: TrendingUpIcon, 
       color: "text-success"
     },
@@ -148,7 +148,7 @@ export default function HODDashboardNew() {
           </CardHeader>
           <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>
-              {stats?.pendingGrades || 0} assessments awaiting HOD verification
+              {stats?.pendingGrades ?? 0} grade records awaiting HOD verification
             </Box>
             <Button 
               onClick={() => navigate("/hod/department-grades")} 

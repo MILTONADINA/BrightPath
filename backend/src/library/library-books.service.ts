@@ -29,6 +29,7 @@ export class LibraryBooksService {
       data.tenant_id,
       data.organization_id,
       actorUserId,
+      ['admin', 'librarian'],
     );
     return this.prisma.library_books.create({
       data: normalizeBookStockOnCreate(data),
@@ -51,6 +52,7 @@ export class LibraryBooksService {
       this.prisma,
       tenantId,
       actorUserId,
+      ['admin', 'librarian', 'teacher', 'student'],
     );
     const where: Prisma.library_booksWhereInput = {
       tenant_id: tenantId,
@@ -80,6 +82,7 @@ export class LibraryBooksService {
       this.prisma,
       tenantId,
       actorUserId,
+      ['admin', 'librarian', 'teacher', 'student'],
     );
     const book = await this.prisma.library_books.findFirst({
       where: {
@@ -105,6 +108,7 @@ export class LibraryBooksService {
       this.prisma,
       tenantId,
       actorUserId,
+      ['admin', 'librarian'],
     );
     const patch: Prisma.library_booksUncheckedUpdateInput = {
       ...data,
@@ -163,6 +167,7 @@ export class LibraryBooksService {
       this.prisma,
       tenantId,
       actorUserId,
+      ['admin', 'librarian'],
     );
     return deleteUnusedLibraryBook(this.prisma, id, tenantId, scope);
   }
@@ -172,6 +177,7 @@ export class LibraryBooksService {
       this.prisma,
       tenantId,
       actorUserId,
+      ['admin', 'librarian', 'principal'],
     );
     return readLibraryStats(this.prisma, tenantId, scope);
   }

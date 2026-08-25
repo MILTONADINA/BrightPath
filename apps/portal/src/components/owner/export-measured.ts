@@ -8,10 +8,12 @@
  */
 
 import { formatCurrency } from "@/lib/utils";
+import { normalizeExactMoney, sumExactMoney } from "@/lib/exact-money";
 
 export const NOT_MEASURED_CELL = "Not measured";
 
 type Maybe = number | null | undefined;
+type MaybeMoney = string | null | undefined;
 
 const isMeasured = (v: Maybe): v is number => v != null && Number.isFinite(v);
 
@@ -22,10 +24,10 @@ export function measuredCell(value: Maybe, digits = 1): string {
 
 /** A money cell — unreportable without its denomination. */
 export function measuredMoneyCell(
-  value: Maybe,
+  value: MaybeMoney,
   currency: string | null | undefined,
 ): string {
-  return isMeasured(value) && currency
+  return normalizeExactMoney(value) !== null && currency
     ? formatCurrency(value, currency)
     : NOT_MEASURED_CELL;
 }
@@ -47,15 +49,15 @@ export function measuredAverage(
  * Summing across currencies produces a figure in no currency at all.
  */
 export function measuredMoneyTotal(
-  rows: Array<{ amount: Maybe; currency: string | null | undefined }>,
+  rows: Array<{ amount: MaybeMoney; currency: string | null | undefined }>,
 ): string {
   const measured = rows.filter(
-    (r): r is { amount: number; currency: string } =>
-      isMeasured(r.amount) && !!r.currency,
+    (r): r is { amount: string; currency: string } =>
+      normalizeExactMoney(r.amount) !== null && !!r.currency,
   );
   if (measured.length === 0) return NOT_MEASURED_CELL;
   const currencies = new Set(measured.map((r) => r.currency));
   if (currencies.size > 1) return "Mixed currencies — not totalled";
-  const total = measured.reduce((sum, r) => sum + r.amount, 0);
+  const total = sumExactMoney(measured.map((row) => row.amount), "measured revenue total");
   return formatCurrency(total, measured[0].currency);
 }

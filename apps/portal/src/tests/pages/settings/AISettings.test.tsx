@@ -40,6 +40,10 @@ vi.mock('@/components/ui/alert', () => ({
   AlertTitle: ({ children, ...props }: any) => <div data-testid="alerttitle" {...props}>{children}</div>
 }));
 
+vi.mock('@/components/shared/ErrorState', () => ({
+  ErrorState: ({ title }: { title: string }) => <div>{title}</div>,
+}));
+
 vi.mock('@/pages/settings/AISettingsUsageSection', () => ({
   AISettingsUsageSection: (props: any) => <div data-testid="AISettingsUsageSection">{props.children || 'AISettingsUsageSection'}</div>
 }));
@@ -87,5 +91,17 @@ describe('AISettings', () => {
     expect(updateMock.mock.calls[0][0]).toMatchObject({ summaries_enabled: true });
     // Re-fetch happens after the PATCH so the query data is populated.
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+  });
+
+  it('does not initialize defaults when the settings read fails', async () => {
+    vi.clearAllMocks();
+    vi.mocked(settingsApi.fetchAISettingsDetailed).mockRejectedValue(
+      new Error('read failed'),
+    );
+
+    const { findByText } = wrap(<AISettings />);
+
+    expect(await findByText('AI settings unavailable')).toBeTruthy();
+    expect(settingsApi.updateAISettingsDetailed).not.toHaveBeenCalled();
   });
 });

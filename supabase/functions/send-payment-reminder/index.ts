@@ -5,7 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "../_shared/cors.ts";
 import { buildManualPaymentReminderMessage } from "../_shared/fee-reminder-content.ts";
 import { formatCalendarDay } from "../_shared/tenant-calendar.ts";
-import { deliveryOutcomeFromInvoke } from "../process-fee-reminders/delivery-result.ts";
+import { deliveryOutcomeWithUncertainty } from "../process-fee-reminders/delivery-result.ts";
 import {
   authorizeReminderCaller,
   hasFinanceRoleForOrganization,
@@ -15,6 +15,7 @@ import {
   buildReminderLogPayload,
   fetchReminderInvoice,
   type InvoiceQueryClient,
+  isPayableReminderInvoice,
   isValidReminderChannel,
   type LogInsertClient,
   writeReminderLog,
@@ -211,6 +212,25 @@ serve(async (req: Request) => {
       });
     }
 
+    // A reminder is a payment demand. Never send one for a draft/settled row
+    // or a non-positive derived balance, even when the operator acted on a
+    // stale screen (INV-TRUTH-009).
+    if (!isPayableReminderInvoice(invoice)) {
+      return new Response(
+        JSON.stringify({
+          error: "Invoice is not payable",
+          code: "INVOICE_NOT_PAYABLE",
+        }),
+        {
+          status: 409,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
     const studentName = `${invoice.student?.first_name || ""} ${
       invoice.student?.last_name || ""
     }`.trim();
@@ -262,10 +282,11 @@ serve(async (req: Request) => {
     // rejections as "sent" — a fabricated delivery/compliance record. Route
     // through the canonical delivery-result helper instead (same fix as R5-21
     // process-fee-reminders).
-    const delivered = deliveryOutcomeFromInvoke({
+    const deliveryOutcome = await deliveryOutcomeWithUncertainty({
       data: result?.data ?? null,
       error: result?.error ?? null,
-    }) === "delivered";
+    });
+    const delivered = deliveryOutcome === "delivered";
 
     // Log the reminder before acknowledging success. Downstream delivery is
     // protected by the caller's idempotency key, so a retry after this write
@@ -283,7 +304,7 @@ serve(async (req: Request) => {
         invoiceId: invoice.id,
         studentId: invoice.student_id,
         channel,
-        delivered,
+        outcome: deliveryOutcome === "skipped" ? "failed" : deliveryOutcome,
       }),
     );
     if (logErr) {
@@ -303,13 +324,16 @@ serve(async (req: Request) => {
     return new Response(
       JSON.stringify({
         success: delivered,
+        ...(deliveryOutcome === "uncertain" ? { in_doubt: true } : {}),
         channel,
-        message: delivered
+        message: deliveryOutcome === "uncertain"
+          ? "Reminder delivery outcome is unresolved"
+          : delivered
           ? "Reminder sent successfully"
           : "Failed to send reminder",
       }),
       {
-        status: 200,
+        status: deliveryOutcome === "uncertain" ? 409 : 200,
         headers: {
           ...corsHeaders(req.headers.get("origin")),
           "Content-Type": "application/json",

@@ -66,6 +66,11 @@ describe('LmsReadsController', () => {
   it('delegates studentProgress with subject, studentId and courseId', async () => {
     service.studentProgress.mockResolvedValue([]);
     await controller.studentProgress('stud1', req, 'c1');
-    expect(service.studentProgress).toHaveBeenCalledWith('u1', 'stud1', 'c1');
+    expect(service.studentProgress).toHaveBeenCalledWith(
+      'u1',
+      'stud1',
+      'c1',
+      [],
+    );
   });
 });

@@ -122,7 +122,7 @@ describe('napDurationMinutes', () => {
 describe('useLogMeal', () => {
   it('returns mutation with mutate and isPending', () => {
     const resetForm = vi.fn();
-    const { result } = renderHook(() => useLogMeal('stu1', resetForm), { wrapper });
+    const { result } = renderHook(() => useLogMeal('stu1', '2026-08-21', resetForm), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
   });
@@ -131,7 +131,7 @@ describe('useLogMeal', () => {
     mockLogAuditEvent.mockClear();
     vi.mocked(logMeal).mockClear();
     const resetForm = vi.fn();
-    const { result } = renderHook(() => useLogMeal('stu1', resetForm), { wrapper });
+    const { result } = renderHook(() => useLogMeal('stu1', '2026-08-21', resetForm), { wrapper });
     result.current.mutate({
       meal_type: 'lunch',
       ate_amount: 'all',
@@ -146,10 +146,6 @@ describe('useLogMeal', () => {
     expect(logMeal).toHaveBeenCalledWith(
       't1', 'stu1', '2026-08-21', '08:30:45', expect.any(Object), 'u1',
     );
-    expect(tenantTodayMock).toHaveBeenCalledWith(
-      'Pacific/Kiritimati',
-      expect.any(Date),
-    );
     expect(tenantWallClockTimeMock).toHaveBeenCalledWith(
       'Pacific/Kiritimati',
       expect.any(Date),
@@ -160,7 +156,7 @@ describe('useLogMeal', () => {
 describe('useLogNap', () => {
   it('returns mutation object', () => {
     const resetForm = vi.fn();
-    const { result } = renderHook(() => useLogNap('stu1', resetForm), { wrapper });
+    const { result } = renderHook(() => useLogNap('stu1', '2026-08-21', resetForm), { wrapper });
     expect(result.current).toHaveProperty('mutate');
     expect(result.current).toHaveProperty('isPending');
   });
@@ -169,7 +165,7 @@ describe('useLogNap', () => {
     mockLogAuditEvent.mockClear();
     vi.mocked(logNap).mockClear();
     const resetForm = vi.fn();
-    const { result } = renderHook(() => useLogNap('stu1', resetForm), { wrapper });
+    const { result } = renderHook(() => useLogNap('stu1', '2026-08-21', resetForm), { wrapper });
     result.current.mutate({
       nap_start: '13:00',
       nap_end: '14:30',

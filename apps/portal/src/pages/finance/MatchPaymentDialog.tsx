@@ -33,9 +33,9 @@ interface MatchPaymentDialogProps {
          *  columns. The stored `balance` is NOT authoritative — it has no
          *  DEFAULT, so untouched rows carry NULL — and is kept here only
          *  because the wire still sends it. */
-        total_amount: number | string | null;
-        amount_paid?: number | string | null;
-        balance?: number | null;
+        total_amount: string | null;
+        amount_paid?: string | null;
+        balance?: string | null;
         /** Each option states its own unit; matching across currencies must
          *  be visible, not hidden behind a shared "KSh". */
         currency?: string | null;

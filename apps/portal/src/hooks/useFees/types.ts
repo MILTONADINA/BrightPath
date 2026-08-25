@@ -9,7 +9,7 @@ type FeeStructureRow = financialApi.FeeStructure;
 export interface Fee {
     id: string;
     name: string;
-    amount: number;
+    amount: string;
     category: string;
     [key: string]: unknown;
 }
@@ -55,9 +55,9 @@ export interface AcademicYear {
 export interface FeeStats {
     /** ISO-4217 unit of the money fields from /finance/stats; null = unit unknown, never guess a symbol. */
     currency: string | null;
-    totalInvoiced: number;
-    totalCollected: number;
-    totalOutstanding: number;
+    totalInvoiced: string;
+    totalCollected: string;
+    totalOutstanding: string;
     collectionRate: number;
     invoiceCount: number;
     paidInvoices: number;

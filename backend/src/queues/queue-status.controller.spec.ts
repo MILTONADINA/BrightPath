@@ -53,12 +53,14 @@ describe('QueueStatusController', () => {
     const req = {
       user: { sub: 'u1', tenant_id: 'tenant-1' },
       userRoles: [APP_ROLES.ADMIN],
+      organizationScope: { tenantWide: true, organizationIds: [] },
     } as never;
     const result = await controller.getStatus(req);
     expect(getStatus).toHaveBeenCalledWith({
       tenantId: 'tenant-1',
       roles: [APP_ROLES.ADMIN],
       userId: 'u1',
+      organizationScope: { tenantWide: true, organizationIds: [] },
     });
     expect(result).toBe(snapshot);
   });
@@ -66,12 +68,17 @@ describe('QueueStatusController', () => {
   // The controller must NOT collapse a tenant-less caller into "global scope".
   // It forwards the roles so the service can deny a non-platform-admin.
   it('forwards the caller roles for a tenant-less caller', async () => {
-    const req = { user: { sub: 'u1' }, userRoles: [APP_ROLES.ADMIN] } as never;
+    const req = {
+      user: { sub: 'u1' },
+      userRoles: [APP_ROLES.ADMIN],
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as never;
     await controller.getStatus(req);
     expect(getStatus).toHaveBeenCalledWith({
       tenantId: undefined,
       roles: [APP_ROLES.ADMIN],
       userId: 'u1',
+      organizationScope: { tenantWide: true, organizationIds: [] },
     });
   });
 
@@ -79,12 +86,14 @@ describe('QueueStatusController', () => {
     const req = {
       user: { sub: 'u-platform' },
       userRoles: [APP_ROLES.PLATFORM_ADMIN],
+      organizationScope: { tenantWide: true, organizationIds: [] },
     } as never;
     await controller.getStatus(req);
     expect(getStatus).toHaveBeenCalledWith({
       tenantId: undefined,
       roles: [APP_ROLES.PLATFORM_ADMIN],
       userId: 'u-platform',
+      organizationScope: { tenantWide: true, organizationIds: [] },
     });
   });
 
@@ -95,6 +104,7 @@ describe('QueueStatusController', () => {
       tenantId: undefined,
       roles: undefined,
       userId: 'u1',
+      organizationScope: undefined,
     });
   });
 });

@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { FeatureGate } from "@/components/ui/FeatureGate";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
+import { APIKeyAvailabilityNotice } from "@/components/integrations/APIKeyAvailabilityNotice";
 
 interface APIKey {
   id: string;
@@ -22,10 +23,12 @@ interface ApiKeysCardProps {
   apiKeys: APIKey[] | undefined;
   isLoading: boolean;
   isRegenerating: string | null;
+  issuanceAvailable: boolean;
+  enforcementNotes?: string[];
   onRegenerateKey: (keyType: "production" | "test") => void;
 }
 
-export function ApiKeysCard({ apiKeys, isLoading, isRegenerating, onRegenerateKey }: ApiKeysCardProps) {
+export function ApiKeysCard({ apiKeys, isLoading, isRegenerating, issuanceAvailable, enforcementNotes, onRegenerateKey }: ApiKeysCardProps) {
   const productionKey = apiKeys?.find((k) => k.name.toLowerCase().includes("production") && k.is_active);
   const testKey = apiKeys?.find((k) => k.name.toLowerCase().includes("test") && k.is_active);
 
@@ -38,10 +41,11 @@ export function ApiKeysCard({ apiKeys, isLoading, isRegenerating, onRegenerateKe
             API Keys
           </CardTitle>
           <CardDescription>
-            Manage API keys for external integrations
+            Review legacy records; API-key authentication is not active
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <APIKeyAvailabilityNotice notes={enforcementNotes} />
           {isLoading ? (
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
               <LoadingSpinner />
@@ -52,7 +56,7 @@ export function ApiKeysCard({ apiKeys, isLoading, isRegenerating, onRegenerateKe
                 <Box>
                   <Box component="h4" sx={{ fontWeight: 500 }}>Production API Key</Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', fontFamily: 'monospace' }}>
-                    {productionKey ? `${productionKey.key_prefix}••••••••` : "No production key"}
+                    {productionKey ? `Stored record: ${productionKey.key_prefix}••••••••` : "No stored production record"}
                   </Box>
                   {productionKey?.expires_at && (
                     <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
@@ -64,16 +68,17 @@ export function ApiKeysCard({ apiKeys, isLoading, isRegenerating, onRegenerateKe
                   variant="outline"
                   size="sm"
                   onClick={() => onRegenerateKey("production")}
-                  disabled={isRegenerating === "production"}
+                  disabled={!issuanceAvailable || isRegenerating === "production"}
+                  title={!issuanceAvailable ? "Unavailable until API-key authentication is implemented" : undefined}
                 >
-                  {isRegenerating === "production" ? "Regenerating..." : "Regenerate"}
+                  {isRegenerating === "production" ? "Regenerating..." : issuanceAvailable ? "Regenerate" : "Unavailable"}
                 </Button>
               </Box>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: 1 }}>
                 <Box>
                   <Box component="h4" sx={{ fontWeight: 500 }}>Test API Key</Box>
                   <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', fontFamily: 'monospace' }}>
-                    {testKey ? `${testKey.key_prefix}••••••••` : "No test key"}
+                    {testKey ? `Stored record: ${testKey.key_prefix}••••••••` : "No stored test record"}
                   </Box>
                   {testKey?.expires_at && (
                     <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
@@ -85,9 +90,10 @@ export function ApiKeysCard({ apiKeys, isLoading, isRegenerating, onRegenerateKe
                   variant="outline"
                   size="sm"
                   onClick={() => onRegenerateKey("test")}
-                  disabled={isRegenerating === "test"}
+                  disabled={!issuanceAvailable || isRegenerating === "test"}
+                  title={!issuanceAvailable ? "Unavailable until API-key authentication is implemented" : undefined}
                 >
-                  {isRegenerating === "test" ? "Regenerating..." : "Regenerate"}
+                  {isRegenerating === "test" ? "Regenerating..." : issuanceAvailable ? "Regenerate" : "Unavailable"}
                 </Button>
               </Box>
             </Box>

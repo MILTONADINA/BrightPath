@@ -6,6 +6,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateMpesaCharge } from './financial-mpesa-charge.guard';
 import { mpesaInFlightResponse } from './financial-mpesa-idempotency.helper';
@@ -23,75 +24,62 @@ import {
   releaseInvoicePaymentAttempt,
   reserveInvoicePaymentAttempt,
 } from '../finance/pending-payment-idempotency.helper';
+import { FinanceGatewaySettingsService } from '../finance/finance-gateway-settings.service';
+import { isGatewayReady } from '../finance/finance-gateway-settings.util';
+import { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
 
 @Injectable()
 export class FinancialMpesaService {
   private readonly logger = new Logger(FinancialMpesaService.name);
 
-  private readonly mpesaConsumerKey: string | undefined;
-  private readonly mpesaConsumerSecret: string | undefined;
-  private readonly mpesaPasskey: string | undefined;
-  private readonly mpesaShortcode: string;
   private readonly mpesaCallbackUrl: string | undefined;
-  private readonly mpesaBaseUrl: string;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
+    private readonly gateways: FinanceGatewaySettingsService,
   ) {
-    this.mpesaConsumerKey = this.config.get<string>('MPESA_CONSUMER_KEY');
-    this.mpesaConsumerSecret = this.config.get<string>('MPESA_CONSUMER_SECRET');
-    this.mpesaPasskey = this.config.get<string>('MPESA_PASSKEY');
-    this.mpesaShortcode =
-      this.config.get<string>('MPESA_SHORTCODE') || '174379';
     this.mpesaCallbackUrl = this.config.get<string>('MPESA_CALLBACK_URL');
-    this.mpesaBaseUrl =
-      (this.config.get<string>('MPESA_ENVIRONMENT') || 'sandbox') ===
-      'production'
-        ? 'https://api.safaricom.co.ke'
-        : 'https://sandbox.safaricom.co.ke';
-  }
-
-  private get mpesaCredentialsPresent(): boolean {
-    return !!(
-      this.mpesaConsumerKey &&
-      this.mpesaConsumerSecret &&
-      this.mpesaPasskey
-    );
   }
 
   async initiateMpesaPayment(
     tenantId: string,
     userId: string,
-    data: Record<string, unknown>,
+    data: InitiateMpesaPaymentDto,
     userRoles: string[] = [],
   ) {
-    const phoneNumber = data.phone_number as string;
-    const amount = data.amount as number;
-    const accountReference = (data.account_reference as string) || 'BrightPath';
-    const transactionDesc = (data.transaction_desc as string) || 'Fee Payment';
-    const invoiceId = data.invoice_id as string | undefined;
+    const phoneNumber = data.phone_number;
+    const requestedAmount = new Prisma.Decimal(data.amount);
+    const accountReference = 'BrightPath';
+    const transactionDesc = 'Fee Payment';
+    const invoiceId = data.invoice_id;
 
     // Daraja STK Push only accepts whole-unit amounts; reject non-integers
     // (rounding would push a different value than we persist).
-    if (!Number.isInteger(amount)) {
+    if (!requestedAmount.isInteger()) {
       throw new BadRequestException(
-        `M-Pesa amount must be a whole number. Received: ${amount}`,
+        `M-Pesa amount must be a whole number. Received: ${requestedAmount.toString()}`,
       );
     }
+    // justified: Daraja's provider-native amount is a bounded whole-KES safe
+    // integer only after the exact Decimal transport value passes this guard.
+    const darajaWholeKes = requestedAmount.toNumber();
 
     // Anchor the charge to a tenant-scoped invoice BEFORE the STK push (require
     // invoice_id, cap at balance, enforce parent ownership, derive student_id).
-    const { studentId } = await validateMpesaCharge(
+    const { studentId, organizationId } = await validateMpesaCharge(
       this.prisma,
       tenantId,
       userId,
       userRoles,
       invoiceId,
-      amount,
+      requestedAmount,
     );
 
-    if (!this.mpesaCredentialsPresent) {
+    // INV-TENANCY-006: every M-Pesa alias resolves the same tenant-owned,
+    // encrypted payment_gateway_settings row used by /finance/gateways.
+    const gateway = await this.gateways.getForTenant(tenantId, 'mpesa');
+    if (!gateway || !gateway.is_enabled || !isGatewayReady('mpesa', gateway)) {
       // FAIL-CLOSED: no STK push occurred, so do NOT insert a payments row.
       this.logger.error(
         'M-Pesa credentials not configured — refusing to record a payment',
@@ -99,21 +87,27 @@ export class FinancialMpesaService {
       throw new ServiceUnavailableException({
         code: 'MPESA_NOT_CONFIGURED',
         message:
-          'M-Pesa is not configured. Set MPESA_CONSUMER_KEY/SECRET/PASSKEY to enable payments.',
+          'M-Pesa is not configured for this tenant. Configure the canonical payment gateway before charging.',
       });
     }
 
     // R78 idempotency (after the fail-closed gate, before any STK push):
     // re-point a double-tap/replay at the in-flight prompt (helper doc).
     const inFlight = invoiceId
-      ? await mpesaInFlightResponse(this.prisma, tenantId, invoiceId, amount)
+      ? await mpesaInFlightResponse(
+          this.prisma,
+          tenantId,
+          invoiceId,
+          requestedAmount,
+        )
       : null;
     if (inFlight) return inFlight;
 
     const reservation = await reserveInvoicePaymentAttempt(this.prisma, {
       tenantId,
-      invoiceId: invoiceId!,
+      invoiceId: invoiceId,
       paymentMethod: 'mpesa',
+      amount: requestedAmount,
       nowMs: Date.now(),
     });
     if (!reservation) {
@@ -125,9 +119,10 @@ export class FinancialMpesaService {
       attempt = await createMpesaInitiationAttempt(this.prisma, {
         tenantId,
         studentId,
-        invoiceId: invoiceId!,
+        organizationId,
+        invoiceId: invoiceId,
         userId,
-        amount,
+        amount: requestedAmount,
         phoneNumber,
         accountReference,
         transactionDesc,
@@ -140,14 +135,17 @@ export class FinancialMpesaService {
 
     let stkResponse;
     try {
+      const baseUrl = gateway.is_sandbox
+        ? 'https://sandbox.safaricom.co.ke'
+        : 'https://api.safaricom.co.ke';
       stkResponse = await requestMpesaStkPush({
-        baseUrl: this.mpesaBaseUrl,
-        consumerKey: this.mpesaConsumerKey!,
-        consumerSecret: this.mpesaConsumerSecret!,
-        passkey: this.mpesaPasskey!,
-        shortcode: this.mpesaShortcode,
-        callbackUrl: this.mpesaCallbackUrl || `${this.mpesaBaseUrl}/callback`,
-        amount,
+        baseUrl,
+        consumerKey: gateway.consumer_key as string,
+        consumerSecret: gateway.consumer_secret as string,
+        passkey: gateway.passkey as string,
+        shortcode: gateway.business_shortcode as string,
+        callbackUrl: this.mpesaCallbackUrl || `${baseUrl}/callback`,
+        amount: darajaWholeKes,
         phoneNumber,
         accountReference,
         transactionDesc,

@@ -15,6 +15,7 @@ import {
 } from '../../entitlements/feature-entitlement.guard';
 import { PrismaService } from '../../prisma/prisma.service';
 import { APP_ROLES } from '../../auth/app-roles';
+import { ROLES_KEY } from '../../auth/roles.decorator';
 
 describe('ReportCardsController', () => {
   let controller: ReportCardsController;
@@ -24,18 +25,33 @@ describe('ReportCardsController', () => {
         id: 'c1',
         class_id: 'parent-c1',
         class_teacher_id: null,
+        classes: { organization_id: 'org-a' },
+        programs: null,
       }),
     },
     staff: { findFirst: jest.fn() },
     classes: { findFirst: jest.fn() },
     timetable_entries: { findFirst: jest.fn() },
     class_subjects: { findFirst: jest.fn() },
+    subject_assignments: { findFirst: jest.fn() },
     student_enrollments: { findFirst: jest.fn() },
     terms: {
       findFirst: jest.fn().mockResolvedValue({ academic_year_id: 'year-1' }),
     },
-    students: { findFirst: jest.fn() },
+    students: {
+      findFirst: jest.fn().mockResolvedValue({
+        id: 'student-1',
+        profile_id: null,
+        organization_id: 'org-a',
+      }),
+    },
     guardians: { findFirst: jest.fn() },
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([
+        { role: 'admin', organization_id: null },
+        { role: 'teacher', organization_id: null },
+      ]),
+    },
   };
 
   beforeEach(async () => {
@@ -63,6 +79,24 @@ describe('ReportCardsController', () => {
   it('should be defined', () => {
     expect(controller).toBeDefined();
   });
+
+  it.each(['deputy_academics', 'director_of_studies'])(
+    'admits %s on single, bulk, and downstream polling-compatible generation',
+    (role) => {
+      expect(
+        Reflect.getMetadata(
+          ROLES_KEY,
+          ReportCardsController.prototype.generateReportCard,
+        ),
+      ).toContain(role);
+      expect(
+        Reflect.getMetadata(
+          ROLES_KEY,
+          ReportCardsController.prototype.generateBulkReportCards,
+        ),
+      ).toContain(role);
+    },
+  );
 
   describe('generateBulkReportCards', () => {
     it('is backend-gated by the custom_reports entitlement', () => {
@@ -121,6 +155,8 @@ describe('ReportCardsController', () => {
             id: 'foreign-section',
             class_id: 'parent-class',
             class_teacher_id: null,
+            classes: { organization_id: 'org-a' },
+            programs: null,
           }),
         },
         staff: {
@@ -229,6 +265,8 @@ describe('ReportCardsController', () => {
             id: 'foreign-section',
             class_id: 'foreign-class',
             class_teacher_id: null,
+            classes: { organization_id: 'org-a' },
+            programs: null,
           }),
         },
         staff: { findFirst: jest.fn().mockResolvedValue({ id: 'staff-u1' }) },

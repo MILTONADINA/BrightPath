@@ -1,6 +1,8 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import {
   GUARDIAN_LIST_SELECT,
   STUDENT_GUARDIANS_SELECT,
@@ -61,8 +63,23 @@ export async function resolveGuardianListScope(
   prisma: GuardianScopePrisma,
   tenantId: string,
   organizationId?: string | null,
+  actorScope?: ActorOrganizationScope,
 ): Promise<GuardianListScope> {
-  const scopedOrganizationId = normalizeOrganizationId(organizationId);
+  let scopedOrganizationId = normalizeOrganizationId(organizationId);
+
+  if (!actorScope) {
+    throw new BadRequestException('Guardian organization scope is required');
+  }
+
+  // A single school-scoped capability row is an unambiguous server-observed
+  // default. Never invent a school for a tenant-wide or multi-school actor.
+  if (
+    !scopedOrganizationId &&
+    !actorScope.tenantWide &&
+    actorScope.organizationIds.length === 1
+  ) {
+    scopedOrganizationId = actorScope.organizationIds[0];
+  }
 
   if (!scopedOrganizationId) {
     const organizations = await prisma.organizations.count({
@@ -83,6 +100,10 @@ export async function resolveGuardianListScope(
 
   if (!UUID_RE.test(scopedOrganizationId)) {
     throw new BadRequestException('organizationId must be a UUID');
+  }
+
+  if (!scopeCoversOrganization(actorScope, scopedOrganizationId)) {
+    throw new NotFoundException('Organization not found');
   }
 
   const organization = await prisma.organizations.findFirst({

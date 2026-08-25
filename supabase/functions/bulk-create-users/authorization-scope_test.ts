@@ -40,19 +40,20 @@ Deno.test("tenant-wide provisioning roles may target any organization", () => {
   );
 });
 
-Deno.test("bulk-create checks profile/role reads, profile status, and stamps role scope", async () => {
+Deno.test("bulk-create uses the lifecycle principal, checks role scope, and stamps role scope", async () => {
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
   );
 
-  // INV-CONTRACT-008: this assertion used to pin the literal
-  // `.select("tenant_id, school_id, organization_id, status")` — and so pinned
-  // the function to `profiles.school_id`, a column the APPLIED DDL drops
-  // (`ALTER TABLE public.profiles DROP COLUMN IF EXISTS school_id`). PostgREST
-  // errors the whole select with 42703, so the pinned string guaranteed a 503
-  // on every import. The intent — tenant, organization scope and status must
-  // all be read — is asserted per column instead, and the dropped column is
-  // now asserted ABSENT.
+  assert(
+    source.includes('from "../_shared/provisioning-entitlement.ts"') &&
+      source.includes("resolveProvisioningPrincipal(req)"),
+    "the writer must enforce account/session/tenant/subscription lifecycle before effects",
+  );
+
+  // The shared principal proves tenant and profile status. This local lookup
+  // retrieves only the canonical organization scope; profiles.school_id is
+  // dropped in the applied schema and must never be selected.
   const profileSelect = source.match(
     /\.from\("profiles"\)\s*\n\s*\.select\("([^"]+)"\)/,
   );
@@ -60,12 +61,7 @@ Deno.test("bulk-create checks profile/role reads, profile status, and stamps rol
   const selectedProfileColumns = profileSelect[1]
     .split(",")
     .map((column) => column.trim());
-  for (const column of ["tenant_id", "organization_id", "status"]) {
-    assert(
-      selectedProfileColumns.includes(column),
-      `caller profile ${column} must be selected`,
-    );
-  }
+  assertEquals(selectedProfileColumns, ["organization_id"]);
   assertEquals(
     selectedProfileColumns.includes("school_id"),
     false,
@@ -76,17 +72,13 @@ Deno.test("bulk-create checks profile/role reads, profile status, and stamps rol
     "a failed profile SELECT must not become a missing profile",
   );
   assert(
-    source.includes("isDisabledProfileStatus(profile.status)"),
-    "suspended/archived callers must be rejected",
-  );
-  assert(
     source.includes('.select("role, organization_id")') &&
       source.includes("if (callerRolesError)"),
     "the checked role read must include organization scope",
   );
 
-  const roleInsertAt = source.indexOf(
-    '.from("user_roles")\n          .insert({',
+  const roleInsertAt = source.search(
+    /\.from\("user_roles"\)\s*\.insert\(\{/,
   );
   const roleInsert = source.slice(roleInsertAt, roleInsertAt + 500);
   assert(roleInsertAt >= 0, "the target role insert must exist");

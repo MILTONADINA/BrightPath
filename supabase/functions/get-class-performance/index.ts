@@ -2,7 +2,10 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { fetchAllPaginatedRows } from "../_shared/paginated-read.ts";
+import {
+  fetchAllStableKeysetRows,
+  fetchAllStableKeysetRowsByIdBatches,
+} from "../_shared/paginated-read.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { hasReportCardStaffAccess } from "../generate-report-card/report-card-authz.ts";
 import { computeClassStats, toScore } from "./class-performance-helpers.ts";
@@ -147,54 +150,68 @@ export function createClassPerformanceHandler(
         );
       }
 
-
-
       // 1. Get students enrolled in this class for this academic year (tenant-scoped, honor soft-delete)
-      const { data: enrollments, error: enrollError } = await supabase
-        .from("student_enrollments")
-        .select("student_id, students(id, profile_id)")
-        .eq("class_section_id", classSectionId)
-        .eq("academic_year_id", academicYearId)
-        .eq("tenant_id", tenantId)
-        .is("deleted_at", null);
+      const enrollments = await fetchAllStableKeysetRows(
+        (afterId, createdAtCutoff, pageSize) => {
+          let query = supabase
+            .from("student_enrollments")
+            .select("id, student_id, students(id, profile_id)")
+            .eq("class_section_id", classSectionId)
+            .eq("academic_year_id", academicYearId)
+            .eq("tenant_id", tenantId)
+            .is("deleted_at", null)
+            .lte("created_at", createdAtCutoff);
+          if (afterId !== null) query = query.gt("id", afterId);
+          return query.order("id", { ascending: true }).limit(pageSize);
+        },
+        { pageSize: 500, context: "Class performance enrollment roster" },
+      );
 
-      if (enrollError) throw enrollError;
-
-      const studentIds = (enrollments || []).map((e: any) => e.student_id);
-      const profileIds = (enrollments || [])
+      const studentIds = enrollments.map((e: any) => e.student_id);
+      const profileIds = enrollments
         .map((e: any) => e.students?.profile_id)
         .filter(Boolean) as string[];
 
       // 2. Get student profiles (tenant-scoped)
-      const { data: profiles, error: profilesError } = profileIds.length > 0
-        ? await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .in("id", profileIds)
-          .eq("tenant_id", tenantId)
-        : { data: [], error: null };
-
-      if (profilesError) throw profilesError;
+      const profiles = await fetchAllStableKeysetRowsByIdBatches(
+        profileIds,
+        (batchIds, afterId, createdAtCutoff, pageSize) => {
+          let query = supabase
+            .from("profiles")
+            .select("id, full_name")
+            .in("id", batchIds)
+            .eq("tenant_id", tenantId)
+            .or(`created_at.is.null,created_at.lte.${createdAtCutoff}`);
+          if (afterId !== null) query = query.gt("id", afterId);
+          return query.order("id", { ascending: true }).limit(pageSize);
+        },
+        100,
+        { pageSize: 500, context: "Class performance student profiles" },
+      );
 
       const profileMap: Record<string, string> = {};
-      for (const p of (profiles || [])) {
+      for (const p of profiles) {
         profileMap[p.id] = p.full_name;
       }
 
       // Resolve the terms that belong to the requested academic year. A student
       // can have grades from prior years, so student_id + tenant_id alone is not
       // enough to scope the report to the requested class/year.
-      const { data: targetYearTerms, error: termsError } = await supabase
-        .from("terms")
-        .select("id")
-        .eq("academic_year_id", academicYearId)
-        .eq("tenant_id", tenantId);
-
-      if (termsError) throw termsError;
-
-      const targetYearTermIds = (targetYearTerms || []).map((term: any) =>
-        term.id
+      const targetYearTerms = await fetchAllStableKeysetRows(
+        (afterId, createdAtCutoff, pageSize) => {
+          let query = supabase
+            .from("terms")
+            .select("id")
+            .eq("academic_year_id", academicYearId)
+            .eq("tenant_id", tenantId)
+            .lte("created_at", createdAtCutoff);
+          if (afterId !== null) query = query.gt("id", afterId);
+          return query.order("id", { ascending: true }).limit(pageSize);
+        },
+        { pageSize: 500, context: "Class performance academic-year terms" },
       );
+
+      const targetYearTermIds = targetYearTerms.map((term: any) => term.id);
 
       // 3. Get grades for these students in this class and academic year
       //    (tenant-scoped, honor soft-delete). The
@@ -205,17 +222,25 @@ export function createClassPerformanceHandler(
       //    `gradesWhereInput.deleted_at: null`); filter it so soft-deleted grades
       //    are excluded from the stats and the returned/exported grade rows.
       const grades = studentIds.length > 0 && targetYearTermIds.length > 0
-        ? await fetchAllPaginatedRows((from, to) =>
-          supabase
-            .from('grades')
-            .select("percentage, marks_obtained, student_id, assessment_id")
-            .in("student_id", studentIds)
-            .eq("class_section_id", classSectionId)
-            .in("term_id", targetYearTermIds)
-            .eq("tenant_id", tenantId)
-            .is("deleted_at", null)
-            .order('id', { ascending: true })
-            .range(from, to)
+        ? await fetchAllStableKeysetRowsByIdBatches(
+          studentIds,
+          (batchIds, afterId, createdAtCutoff, pageSize) => {
+            let query = supabase
+              .from("grades")
+              .select(
+                "id, percentage, marks_obtained, max_marks, student_id, assessment_id",
+              )
+              .in("student_id", batchIds)
+              .eq("class_section_id", classSectionId)
+              .in("term_id", targetYearTermIds)
+              .eq("tenant_id", tenantId)
+              .is("deleted_at", null)
+              .lte("created_at", createdAtCutoff);
+            if (afterId !== null) query = query.gt("id", afterId);
+            return query.order("id", { ascending: true }).limit(pageSize);
+          },
+          100,
+          { pageSize: 500, context: "Class performance grades" },
         )
         : [];
 
@@ -230,20 +255,30 @@ export function createClassPerformanceHandler(
           (grades || []).map((g: any) => g.assessment_id).filter(Boolean),
         ),
       ];
-      const { data: assessments, error: assessmentsError } =
-        assessmentIds.length > 0
-          ? await supabase
+      const assessments = await fetchAllStableKeysetRowsByIdBatches(
+        assessmentIds,
+        (batchIds, afterId, createdAtCutoff, pageSize) => {
+          let query = supabase
             .from("assessments")
-            .select("id, name, term_id")
-            .in("id", assessmentIds)
+            .select("id, name, term_id, max_marks")
+            .in("id", batchIds)
             .eq("tenant_id", tenantId)
-          : { data: [], error: null };
-
-      if (assessmentsError) throw assessmentsError;
+            .lte("created_at", createdAtCutoff);
+          if (afterId !== null) query = query.gt("id", afterId);
+          return query.order("id", { ascending: true }).limit(pageSize);
+        },
+        100,
+        { pageSize: 500, context: "Class performance assessment details" },
+      );
 
       const assessmentMap: Record<string, any> = {};
-      for (const a of (assessments || [])) {
+      const assessmentMaxMarks = new Map<string, number>();
+      for (const a of assessments) {
         assessmentMap[a.id] = a;
+        const maximum = Number(a.max_marks);
+        if (Number.isFinite(maximum) && maximum > 0) {
+          assessmentMaxMarks.set(a.id, maximum);
+        }
       }
 
       // 5. Enrich grades with assessment info. Expose `score` (0-100, derived from
@@ -254,9 +289,15 @@ export function createClassPerformanceHandler(
         assessments: assessmentMap[g.assessment_id] || null,
       }));
 
-      // 6. Calculate statistics from the real `percentage` figure.
+      // 6. Display statistics use the real percentage, while pass/fail uses
+      //    marks_obtained against each assessment's backend-authoritative
+      //    max_marks rule (50% of maximum), never a local percentage cutoff.
       const totalStudents = (enrollments || []).length;
-      const stats = computeClassStats(grades || [], totalStudents);
+      const stats = computeClassStats(
+        grades || [],
+        totalStudents,
+        assessmentMaxMarks,
+      );
 
       const result = {
         ...stats,

@@ -79,15 +79,19 @@ const StudentAnnouncements = () => {
 
   // Get messages for student
   const {
-    data: messages,
+    data: messageFeed,
     isLoading: messagesLoading,
     error: messagesError,
     refetch: refetchMessages,
   } = useQuery({
     queryKey: ["student-messages", profile?.id, profile?.tenant_id],
     queryFn: async () => {
-      if (!profile?.id || !profile?.tenant_id) return [];
-      return studentPortalService.getStudentMessages(profile.id, profile.tenant_id);
+      if (!profile?.id || !profile?.tenant_id) return { messages: [], unreadCount: 0 };
+      const [messages, unreadCount] = await Promise.all([
+        studentPortalService.getStudentMessages(profile.id, profile.tenant_id),
+        studentPortalService.getStudentUnreadMessageCount(),
+      ]);
+      return { messages, unreadCount };
     },
     enabled: !!profile?.id && !!profile?.tenant_id,
   });
@@ -98,7 +102,8 @@ const StudentAnnouncements = () => {
   };
 
   const isLoading = announcementsLoading || messagesLoading;
-  const unreadCount = messages?.filter((m) => !m.read_at).length || 0;
+  const messages = messageFeed?.messages;
+  const unreadCount = messageFeed?.unreadCount ?? 0;
 
   if (isLoading) {
     return (

@@ -65,7 +65,7 @@ export default function PrincipalDashboard() {
   // Nigerian school's naira debt was labelled "KSh" on the principal's own
   // dashboard. Fall back to the tenant's configured formatter — never to a
   // hard-coded unit — when the server names none.
-  const formatOverdue = (amount: number) =>
+  const formatOverdue = (amount: unknown) =>
     overdueFees?.currency
       ? formatMoneyByCode(amount, overdueFees.currency)
       : formatTenantMoney(amount);

@@ -57,6 +57,7 @@ export class ActivitiesParticipationController {
       ...dto,
       activityId,
       tenantId,
+      actorUserId: req.user?.sub ?? '',
     });
   }
 
@@ -69,7 +70,11 @@ export class ActivitiesParticipationController {
   @ApiResponse({ status: 404, description: 'Participation record not found' })
   unenrollStudent(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.unenrollStudent(id, tenantId);
+    return this.activitiesService.unenrollStudent(
+      id,
+      tenantId,
+      req.user?.sub ?? '',
+    );
   }
 
   @Patch('participation/:id')
@@ -86,7 +91,12 @@ export class ActivitiesParticipationController {
     @Req() req: Request,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.updateParticipation(id, tenantId, dto);
+    return this.activitiesService.updateParticipation(
+      id,
+      tenantId,
+      dto,
+      req.user?.sub ?? '',
+    );
   }
 
   @Get('participation/list')
@@ -99,6 +109,10 @@ export class ActivitiesParticipationController {
     @Query() query: ParticipationQueryDto,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.activitiesService.findParticipation(tenantId, query);
+    return this.activitiesService.findParticipation(
+      tenantId,
+      query,
+      req.user?.sub ?? '',
+    );
   }
 }

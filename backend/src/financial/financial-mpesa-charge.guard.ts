@@ -10,6 +10,8 @@ import { Prisma } from '@prisma/client';
 export interface ValidatedMpesaCharge {
   /** Student id derived from the tenant-scoped invoice (never the client body). */
   studentId: string;
+  /** Organization derived from that same invoice for the pending ledger row. */
+  organizationId: string | null;
   /** Outstanding balance the charge is anchored to. */
   balance: Prisma.Decimal;
 }
@@ -37,7 +39,7 @@ export async function validateMpesaCharge(
   userId: string,
   userRoles: string[],
   invoiceId: string | undefined,
-  amount: number, // justified: whole-KES safe integer checked by isValidMpesaCharge before any effect.
+  amount: Prisma.Decimal.Value,
 ): Promise<ValidatedMpesaCharge> {
   if (!invoiceId) {
     throw new BadRequestException('invoice_id is required for M-Pesa payments');
@@ -69,5 +71,9 @@ export async function validateMpesaCharge(
     tenantId,
   );
 
-  return { studentId: ctx.studentId, balance: ctx.balance };
+  return {
+    studentId: ctx.studentId,
+    organizationId: ctx.organizationId,
+    balance: ctx.balance,
+  };
 }

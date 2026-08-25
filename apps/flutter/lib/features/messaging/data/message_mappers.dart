@@ -92,6 +92,20 @@ List<Message>? applyRealtimeInsert(
   return [...messages, message];
 }
 
+/// Private BrightPath attachments are stored as durable fileId/path metadata.
+/// Realtime cannot mint the guarded signed URL the HTTP mapper supplies, so the
+/// controller must hydrate canonically instead of caching a blank replacement.
+bool realtimeMessageNeedsCanonicalHydration(Map<String, dynamic> record) {
+  final attachments = record['attachments'];
+  if (attachments is! Map) return false;
+  final hasPrivateIdentity = attachments['fileId'] is String ||
+      attachments['file_id'] is String ||
+      attachments['path'] is String;
+  final hasRenderableUrl =
+      attachments['url'] is String && (attachments['url'] as String).isNotEmpty;
+  return hasPrivateIdentity && !hasRenderableUrl;
+}
+
 /// Build a [Message] from a Supabase realtime `conversation_messages` INSERT
 /// payload (snake_case columns).
 Message messageFromRealtimeRecord(Map<String, dynamic> r) => Message(

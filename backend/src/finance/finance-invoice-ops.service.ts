@@ -1,11 +1,18 @@
 import { Injectable, ForbiddenException, Logger } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEFAULT_CURRENCY } from './currency-default';
 import { InvoicesService } from './invoices.service';
 import { BulkInvoiceDto } from './dto/bulk-invoice.dto';
 import { bulkGenerateInvoices } from './bulk-invoice-generation.helper';
-
-const n = (v: unknown) => Number(v ?? 0);
+import type { ActorRoleRow } from '../common/organization-scope.helper';
+import {
+  exactExportMoney,
+  loadCompleteInvoiceExport,
+} from './invoice-export-read.helper';
+import { invoiceCalendarDateRange } from './invoice-date-range.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
 
 /**
  * Invoice operations: PDF data assembly, CSV export rows, and bulk generation
@@ -29,11 +36,20 @@ export class FinanceInvoiceOpsService {
   }
 
   /** Full invoice payload (items + student + profile) for PDF rendering. */
-  async getPdfData(userId: string, invoiceId: string) {
+  async getPdfData(
+    userId: string,
+    invoiceId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) return null;
     return this.prisma.invoices.findFirst({
-      where: { id: invoiceId, tenant_id: t, deleted_at: null },
+      where: {
+        id: invoiceId,
+        tenant_id: t,
+        deleted_at: null,
+        ...invoiceOrganizationWhere(actorScope),
+      },
       include: {
         invoiceItems: true,
         students: {
@@ -50,42 +66,28 @@ export class FinanceInvoiceOpsService {
   }
 
   /** Flat invoice rows for CSV export within an optional issue-date range. */
-  async exportInvoices(userId: string, fromDate?: string, toDate?: string) {
+  async exportInvoices(
+    userId: string,
+    fromDate?: string,
+    toDate?: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const t = await this.tenant(userId);
     if (!t) return [];
-    // Defense-in-depth: the InvoiceExportQueryDto @IsDateString is the primary
-    // guard, but skip any date that still parses to Invalid Date so a bad value
-    // can never reach Prisma as a NaN filter (500).
-    const issue: { gte?: Date; lte?: Date } = {};
-    const parse = (v?: string): Date | undefined => {
-      if (!v) return undefined;
-      const d = new Date(v);
-      return Number.isNaN(d.getTime()) ? undefined : d;
+    const issue = invoiceCalendarDateRange(fromDate, toDate);
+    const where = {
+      tenant_id: t,
+      deleted_at: null,
+      ...(issue ? { issue_date: issue } : {}),
+      ...invoiceOrganizationWhere(actorScope),
     };
-    const gte = parse(fromDate);
-    const lte = parse(toDate);
-    if (gte) issue.gte = gte;
-    if (lte) issue.lte = lte;
-    const rows = await this.prisma.invoices.findMany({
-      where: {
-        tenant_id: t,
-        deleted_at: null,
-        ...(gte || lte ? { issue_date: issue } : {}),
+    const rows = await this.prisma.$transaction(
+      (tx) => loadCompleteInvoiceExport(tx, where),
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        timeout: 30_000,
       },
-      take: 5000,
-      orderBy: { issue_date: 'desc' },
-      include: {
-        students: {
-          select: {
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-            profiles: { select: { email: true } },
-          },
-        },
-        terms: { select: { name: true } },
-      },
-    });
+    );
     return rows.map((i) => ({
       invoice_number: i.invoice_number,
       student_name: i.students
@@ -98,9 +100,11 @@ export class FinanceInvoiceOpsService {
       // opened away from the UI holds bare numbers, and its Total row sums
       // across denominations into a figure in no currency at all.
       currency: i.currency ?? DEFAULT_CURRENCY,
-      total_amount: n(i.total_amount),
-      amount_paid: n(i.amount_paid),
-      balance: n(i.total_amount) - n(i.amount_paid),
+      total_amount: exactExportMoney(i.total_amount),
+      amount_paid: exactExportMoney(i.amount_paid),
+      balance: new Prisma.Decimal(i.total_amount ?? 0)
+        .minus(i.amount_paid ?? 0)
+        .toFixed(2),
       status: i.status,
       issue_date: i.issue_date,
       due_date: i.due_date,
@@ -109,7 +113,12 @@ export class FinanceInvoiceOpsService {
   }
 
   /** Generate one invoice per student from the given fee structures. */
-  async bulkGenerate(userId: string, dto: BulkInvoiceDto, stamp: number) {
+  async bulkGenerate(
+    userId: string,
+    dto: BulkInvoiceDto,
+    stamp: number,
+    authorizedRoleRows?: readonly ActorRoleRow[],
+  ) {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     return bulkGenerateInvoices({
@@ -119,6 +128,7 @@ export class FinanceInvoiceOpsService {
       tenantId: t,
       dto,
       stamp,
+      authorizedRoleRows,
       warn: (message) => this.logger.warn(message),
     });
   }

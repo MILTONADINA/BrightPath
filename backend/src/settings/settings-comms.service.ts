@@ -9,8 +9,8 @@ import {
 import {
   MetaFetch,
   WHATSAPP_META_FETCH,
-  resolveWhatsappRoutingKey,
 } from './settings-comms-whatsapp-claim.helper';
+import { upsertWhatsappSettingsWithClaimLock } from './settings-comms-whatsapp-write.helper';
 import {
   readCanonicalMpesaIntegration,
   upsertCanonicalMpesaIntegration,
@@ -136,55 +136,17 @@ export class SettingsCommsService {
       is_active?: boolean;
     },
   ) {
-    const existing = await this.prisma.whatsapp_settings.findFirst({
-      where: { tenant_id: tenantId },
-      select: { id: true, phone_number_id: true, api_key_encrypted: true },
-    });
-    const apiKey = this.encryption.encryptIfPresent(data.api_key);
-
     // phone_number_id is the inbound-routing key whatsapp-webhook resolves
     // tenants by, and this endpoint is the writer a real user reaches. Claiming a
-    // new one must prove it is unclaimed AND Meta-owned; throws 409/403/503
-    // before anything is persisted. See settings-comms-whatsapp-claim.helper.ts.
-    const routingKey = await resolveWhatsappRoutingKey(
+    // new one must prove it is unclaimed AND Meta-owned, and the final absence
+    // check + write are serialized by the database. See the claim/write helpers.
+    await upsertWhatsappSettingsWithClaimLock(
       this.prisma,
       this.encryption,
-      {
-        tenantId,
-        submitted: data.phone_number_id,
-        submittedApiKey: data.api_key,
-        existingRoutingKey: existing?.phone_number_id,
-        existingApiKeyEncrypted: existing?.api_key_encrypted,
-        fetchImpl: this.metaFetch,
-      },
+      this.metaFetch,
+      tenantId,
+      data,
     );
-
-    if (existing) {
-      await this.prisma.whatsapp_settings.update({
-        where: { id: existing.id },
-        data: {
-          ...(data.provider !== undefined && { provider: data.provider }),
-          ...(apiKey && { api_key_encrypted: apiKey }),
-          ...(routingKey !== undefined && { phone_number_id: routingKey }),
-          ...(data.business_account_id !== undefined && {
-            business_account_id: data.business_account_id,
-          }),
-          ...(data.is_active !== undefined && { is_active: data.is_active }),
-          updated_at: new Date(),
-        },
-      });
-    } else {
-      await this.prisma.whatsapp_settings.create({
-        data: {
-          tenant_id: tenantId,
-          provider: data.provider || 'meta',
-          api_key_encrypted: apiKey,
-          phone_number_id: routingKey ?? null,
-          business_account_id: data.business_account_id || null,
-          is_active: data.is_active ?? false,
-        },
-      });
-    }
     return this.findWhatsappSettings(tenantId);
   }
 

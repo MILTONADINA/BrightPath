@@ -217,9 +217,9 @@ describe('api/student-portal - studentPortalService', () => {
     const result = await studentPortalService.getChildInvoices('s1', 't1');
     // paid_amount must be the real amount_paid coerced from the Decimal string,
     // NOT undefined/0.
-    expect(result[0].paid_amount).toBe(2000);
-    expect(result[0].total_amount).toBe(5000);
-    expect(result[0].balance).toBe(3000);
+    expect(result[0].paid_amount).toBe('2000.00');
+    expect(result[0].total_amount).toBe('5000.00');
+    expect(result[0].balance).toBe('3000.00');
     // No phantom field leaks the raw column name onward.
     expect((result[0] as Record<string, unknown>).amount_paid).toBeUndefined();
   });
@@ -242,8 +242,8 @@ describe('api/student-portal - studentPortalService', () => {
       ],
     });
     const result = await studentPortalService.getChildInvoices('s2', 't1');
-    expect(result[0].paid_amount).toBe(8000);
-    expect(result[0].balance).toBe(0);
+    expect(result[0].paid_amount).toBe('8000.00');
+    expect(result[0].balance).toBe('0.00');
   });
 
   it('getStudentPayments calls GET /finance/payments/by-invoices with invoiceIds', async () => {
@@ -326,14 +326,14 @@ describe('api/student-portal - studentPortalService', () => {
     expect(result[0].issue_date).toBe('2026-01-01');
     expect(result[0].student_id).toBe('s1');
     expect(result[0].return_date).toBeNull();
-    expect(result[0].fine_amount).toBe(5.5);
+    expect(result[0].fine_amount).toBe('5.50');
     expect((result[0] as Record<string, unknown>).borrowed_date).toBeUndefined();
   });
 
   it('getBorrowedBooks coerces a missing fine_amount to 0', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'lt2', book_id: 'b2', borrower_id: 's1', borrowed_date: '2026-02-01', due_date: '2026-02-15', status: 'borrowed' }] });
     const result = await studentPortalService.getBorrowedBooks('s1', 't1');
-    expect(result[0].fine_amount).toBe(0);
+    expect(result[0].fine_amount).toBe('0.00');
   });
 
   // ---- Parent ----
@@ -361,10 +361,10 @@ describe('api/student-portal - studentPortalService', () => {
   // ---- Announcements (read-render field drift) ----
 
   it('getAnnouncements unwraps { data } and hits /communication/announcements', async () => {
-    mockGet.mockResolvedValue({ data: { data: [] } });
+    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, page: 1, limit: 100, hasMore: false } } });
     const result = await studentPortalService.getAnnouncements('t1');
     expect(mockGet).toHaveBeenCalledWith('/communication/announcements', {
-      params: { type: 'announcement', limit: 50 },
+      params: { type: 'announcement', page: 1, limit: 100 },
     });
     expect(result).toEqual([]);
   });
@@ -387,7 +387,7 @@ describe('api/student-portal - studentPortalService', () => {
             publish_at: '2026-01-01T08:00:00Z',
             users: { first_name: 'Grace', last_name: 'Mwangi' },
           },
-        ],
+        ], meta: { total: 1, page: 1, limit: 100, hasMore: false },
       },
     });
     const result = await studentPortalService.getAnnouncements('t1');
@@ -404,7 +404,7 @@ describe('api/student-portal - studentPortalService', () => {
 
   it('getAnnouncements leaves profiles null when the author join is missing', async () => {
     mockGet.mockResolvedValue({
-      data: { data: [{ id: 'a2', title: 'Notice', content: 'Body', created_at: '2026-01-02T00:00:00Z' }] },
+      data: { data: [{ id: 'a2', title: 'Notice', content: 'Body', created_at: '2026-01-02T00:00:00Z' }], meta: { total: 1, page: 1, limit: 100, hasMore: false } },
     });
     const result = await studentPortalService.getAnnouncements('t1');
     expect(result[0].subject).toBe('Notice');
@@ -421,16 +421,37 @@ describe('api/student-portal - studentPortalService', () => {
           created_at: '2026-07-31T08:00:00.000Z',
           read_at: '2026-07-31T09:00:00.000Z',
           sender: { id: 'u2', first_name: 'Grace', last_name: 'Mwangi' },
-        }],
+        }], meta: { total: 1, page: 1, limit: 100, hasMore: false },
       },
     });
 
     const result = await studentPortalService.getStudentMessages('student-1', 'tenant-1');
 
     expect(mockGet).toHaveBeenCalledWith('/communication/messages', {
-      params: { limit: 50 },
+      params: { page: 1, limit: 100 },
     });
     expect(result[0].read_at).toBe('2026-07-31T09:00:00.000Z');
     expect(result[0].sender?.full_name).toBe('Grace Mwangi');
+  });
+
+  it('exhausts communication pages and reads unread count from the mailbox aggregate', async () => {
+    const first = Array.from({ length: 100 }, (_, index) => ({
+      id: `m${index + 1}`, subject: 'Message', body: 'Body', created_at: '2026-01-01T00:00:00Z',
+    }));
+    mockGet
+      .mockResolvedValueOnce({ data: { data: first, meta: { total: 101, page: 1, limit: 100, hasMore: true } } })
+      .mockResolvedValueOnce({ data: { data: [{ id: 'm101', subject: 'Page two', body: 'Body', created_at: '2026-01-01T00:00:00Z' }], meta: { total: 101, page: 2, limit: 100, hasMore: false } } })
+      .mockResolvedValueOnce({ data: { sent: 0, received: 101, unread: 7, total: 101 } });
+
+    const messages = await studentPortalService.getStudentMessages('student-1', 'tenant-1');
+    const unread = await studentPortalService.getStudentUnreadMessageCount();
+
+    expect(messages).toHaveLength(101);
+    expect(messages[100].subject).toBe('Page two');
+    expect(unread).toBe(7);
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/communication/messages', {
+      params: { page: 2, limit: 100 },
+    });
+    expect(mockGet).toHaveBeenLastCalledWith('/communication/messages/stats');
   });
 });

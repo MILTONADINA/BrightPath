@@ -53,20 +53,21 @@ const mockInvoices: Array<BillingInvoice & { currency: string }> = [
   {
     id: 'inv1',
     tenant_id: 't1',
-    organization_id: 'o1',
-    plan_instance_id: 'pi1',
-    invoice_number: 'INV-001',
-    billing_period_start: '2024-01-01',
-    billing_period_end: '2024-01-31',
-    total_amount: 10000,
-    paid_amount: 8000,
+    amount: 8000,
     currency: 'GHS',
     status: 'paid',
-    due_date: '2024-02-15',
-    paid_at: '2024-01-20',
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  },
+    due_date: new Date().toISOString(),
+    paid_date: new Date().toISOString(),
+  } as unknown as BillingInvoice & { currency: string },
+  {
+    id: 'inv2',
+    tenant_id: 't1',
+    amount: 2000,
+    currency: 'GHS',
+    status: 'pending',
+    due_date: new Date().toISOString(),
+    paid_date: null,
+  } as unknown as BillingInvoice & { currency: string },
 ];
 
 describe('CollectionReportCard', () => {

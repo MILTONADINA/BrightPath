@@ -86,7 +86,7 @@ These pages either:
 
 | Gate | Status |
 |------|--------|
-| `npm run typecheck` | ✅ PASSES |
+| `bash scripts/portal-typecheck-ratchet.sh` | ✅ RATCHET PASSES |
 | `npm run build` | ✅ PASSES |
 | `npm run lint` | ⚠️ Minor warnings (pre-existing) |
 

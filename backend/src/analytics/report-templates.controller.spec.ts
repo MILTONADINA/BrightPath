@@ -18,6 +18,10 @@ describe('ReportTemplatesController', () => {
     update: jest.fn().mockResolvedValue({ id: 'r1' }),
     remove: jest.fn().mockResolvedValue({ success: true }),
   };
+  const tenantWideReq = {
+    user: { sub: 'user-1', tenant_id: 'tenant-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+  } as never;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -54,31 +58,48 @@ describe('ReportTemplatesController', () => {
     ).toBe('custom_reports');
   });
 
-  it('delegates list to the service with the caller sub', async () => {
+  it('delegates list with the authenticated tenant', async () => {
     mockService.list.mockResolvedValueOnce([{ id: 'r1' }]);
-    const res = await controller.getReportTemplates({ sub: 'user-1' });
+    const res = await controller.getReportTemplates(tenantWideReq);
     expect(res).toEqual([{ id: 'r1' }]);
-    expect(mockService.list).toHaveBeenCalledWith('user-1');
+    expect(mockService.list).toHaveBeenCalledWith('tenant-1');
   });
 
   it('delegates create to the service', async () => {
-    await controller.createReportTemplate({ name: 'X' }, { sub: 'user-1' });
-    expect(mockService.create).toHaveBeenCalledWith('user-1', { name: 'X' });
+    await controller.createReportTemplate(
+      { name: 'X' },
+      { sub: 'user-1' },
+      tenantWideReq,
+    );
+    expect(mockService.create).toHaveBeenCalledWith('tenant-1', 'user-1', {
+      name: 'X',
+    });
   });
 
   it('delegates update to the service', async () => {
-    await controller.updateReportTemplate(
-      'r1',
-      { name: 'Y' },
-      { sub: 'user-1' },
-    );
-    expect(mockService.update).toHaveBeenCalledWith('user-1', 'r1', {
+    await controller.updateReportTemplate('r1', { name: 'Y' }, tenantWideReq);
+    expect(mockService.update).toHaveBeenCalledWith('tenant-1', 'r1', {
       name: 'Y',
     });
   });
 
   it('delegates delete to the service', async () => {
-    await controller.deleteReportTemplate('r1', { sub: 'user-1' });
-    expect(mockService.remove).toHaveBeenCalledWith('user-1', 'r1');
+    await controller.deleteReportTemplate('r1', tenantWideReq);
+    expect(mockService.remove).toHaveBeenCalledWith('tenant-1', 'r1');
+  });
+
+  it('rejects school-scoped report-template mutation', async () => {
+    const schoolReq = {
+      user: { sub: 'user-1', tenant_id: 'tenant-1' },
+      organizationScope: {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      },
+    } as never;
+
+    expect(() =>
+      controller.updateReportTemplate('r1', { name: 'No' }, schoolReq),
+    ).toThrow(/tenant-wide authority/i);
+    expect(mockService.update).not.toHaveBeenCalled();
   });
 });

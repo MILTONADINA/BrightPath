@@ -64,6 +64,17 @@ describe('AssessmentsReadController', () => {
     },
   );
 
+  it.each(['findAll', 'findOne', 'getStatistics', 'findGrades'] as const)(
+    'preserves the deputy-principal assessment review path on %s',
+    (method) => {
+      const roles = Reflect.getMetadata(
+        ROLES_KEY,
+        AssessmentsReadController.prototype[method],
+      );
+      expect(roles).toContain(UserRole.DEPUTY_PRINCIPAL);
+    },
+  );
+
   describe('findAll', () => {
     it('should delegate with filters including type', async () => {
       mockAssessmentsService.findAll.mockResolvedValue([]);

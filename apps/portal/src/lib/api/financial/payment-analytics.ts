@@ -14,14 +14,14 @@ export interface PaymentAnalytics {
    * the caller has no tenant, which is not the same as "0 KES".
    */
   currency: string | null;
-  total_collected: number;
-  total_pending: number;
-  total_overdue: number;
+  total_collected: string;
+  total_pending: string;
+  total_overdue: string;
   collection_rate: number;
   avg_payment_time_days: number;
   payment_method_breakdown: Array<{
     method: string;
-    amount: number;
+    amount: string;
     count: number;
   }>;
 }

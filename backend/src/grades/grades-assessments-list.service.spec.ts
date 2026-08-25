@@ -14,6 +14,9 @@ describe('GradesAssessmentsListService', () => {
     grades: {
       groupBy: jest.fn(),
     },
+    user_roles: {
+      findMany: jest.fn(),
+    },
   };
 
   beforeEach(async () => {
@@ -72,6 +75,11 @@ describe('GradesAssessmentsListService', () => {
       expect(prisma.assessments.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { tenant_id: 't1' },
+          include: expect.objectContaining({
+            courses: {
+              select: { course_name: true, course_code: true },
+            },
+          }),
           skip: 0,
           take: 25,
         }),
@@ -126,6 +134,39 @@ describe('GradesAssessmentsListService', () => {
           where: { tenant_id: 't1', term_id: 'term-1' },
         }),
       );
+    });
+
+    it('does not let an unrelated school role widen an admin list', async () => {
+      prisma.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-a' },
+        { role: 'student', organization_id: 'school-b' },
+      ]);
+      prisma.assessments.findMany.mockResolvedValue([]);
+
+      await service.listForPortal(
+        't1',
+        undefined,
+        undefined,
+        1,
+        25,
+        undefined,
+        { userId: 'admin-a', roles: ['admin'] },
+      );
+
+      expect(prisma.assessments.findMany.mock.calls[0][0].where).toEqual({
+        tenant_id: 't1',
+        OR: [
+          {
+            AND: [
+              {
+                classes: {
+                  is: { organization_id: { in: ['school-a'] } },
+                },
+              },
+            ],
+          },
+        ],
+      });
     });
   });
 

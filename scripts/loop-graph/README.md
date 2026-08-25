@@ -54,7 +54,7 @@ For every selected scope, the graph creates:
 
 ```text
 detect:<scope> -> verify:<scope> -> fix:<scope>
-all fix:*      -> gate:{backend,local,deno,flutter}
+all fix:*      -> gate:{backend,portal,local,deno,flutter}
 all gate:*     -> report
 ```
 

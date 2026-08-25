@@ -50,6 +50,8 @@ interface Harness {
       update: jest.Mock;
     };
     $queryRaw: jest.Mock;
+    $executeRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
   metaFetch: jest.Mock;
   /** Every uniqueness probe issued against whatsapp_settings. */
@@ -101,7 +103,12 @@ function harness(opts: {
         ? Promise.reject(new Error('statement timeout'))
         : Promise.resolve(opts.legacyRows ?? []),
     ),
+    $executeRaw: jest.fn().mockResolvedValue(1),
+    $transaction: jest.fn(),
   };
+  prisma.$transaction.mockImplementation(
+    (run: (tx: typeof prisma) => Promise<unknown>) => run(prisma),
+  );
 
   const metaFetch = jest.fn(() =>
     Promise.resolve(opts.meta ?? metaOk(FREE_PHONE_ID)),
@@ -320,6 +327,12 @@ describe('PRESERVATION: legitimate WhatsApp settings saves are untouched', () =>
       }),
     );
     expect(h.metaFetch).toHaveBeenCalledTimes(1);
+    expect(h.prisma.$transaction).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({ isolationLevel: 'Serializable' }),
+    );
+    expect(h.prisma.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(h.claimProbes()).toHaveLength(2);
     // Read-back goes through the safe view, which never echoes the secret.
     expect(result ?? {}).not.toHaveProperty('api_key_encrypted');
   });
@@ -353,6 +366,24 @@ describe('PRESERVATION: legitimate WhatsApp settings saves are untouched', () =>
     );
     expect(h.metaFetch).not.toHaveBeenCalled();
     expect(h.claimProbes()).toHaveLength(0);
+  });
+
+  it('serializes a concurrent first claim and rechecks ownership before the winning write', async () => {
+    const h = harness({ meta: metaOk(FREE_PHONE_ID) });
+
+    await h.service.upsertWhatsappSettings(TENANT_B, {
+      api_key: 'owner-token',
+      phone_number_id: FREE_PHONE_ID,
+    });
+
+    const lockOrder = h.prisma.$executeRaw.mock.invocationCallOrder[0];
+    const probeOrders =
+      h.prisma.whatsapp_settings.findFirst.mock.invocationCallOrder;
+    const createOrder =
+      h.prisma.whatsapp_settings.create.mock.invocationCallOrder[0];
+    expect(
+      probeOrders.some((order) => order > lockOrder && order < createOrder),
+    ).toBe(true);
   });
 
   it('PRESERVATION rekey: a blank token falls back to the stored secret and succeeds', async () => {

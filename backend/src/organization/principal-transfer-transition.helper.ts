@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import {
   resolveTransferablePrincipalAssignment,
   transferResolvedPrincipalAssignment,
+  type TransferablePrincipalAssignment,
 } from '../auth/principal-transfer-role.helper';
 
 type TransferClient = Pick<
@@ -111,13 +112,15 @@ export async function decidePrincipalTransfer(
   request: PrincipalTransferRow,
   reviewerId: string,
   approved: boolean,
+  authorizedAssignment?: TransferablePrincipalAssignment,
 ): Promise<'approved' | 'scheduled' | 'rejected'> {
   const assignment = approved
-    ? await resolveTransferablePrincipalAssignment(
+    ? (authorizedAssignment ??
+      (await resolveTransferablePrincipalAssignment(
         prisma,
         request.tenant_id,
         request.from_principal_id,
-      )
+      )))
     : undefined;
   return prisma.$transaction(async (tx) => {
     if (!approved) {
@@ -125,6 +128,7 @@ export async function decidePrincipalTransfer(
         where: {
           id: request.id,
           tenant_id: request.tenant_id,
+          from_principal_id: request.from_principal_id,
           status: 'pending',
         },
         data: {
@@ -161,6 +165,7 @@ export async function decidePrincipalTransfer(
       where: {
         id: request.id,
         tenant_id: request.tenant_id,
+        from_principal_id: request.from_principal_id,
         status: 'pending',
       },
       data: {

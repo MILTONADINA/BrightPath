@@ -11,6 +11,7 @@ import {
   assertGradeRefsOwned,
   assertSyncGradeAuthorized,
   assertSyncGradeMutable,
+  throwSyncConflict,
 } from './sync-upsert.helpers';
 import { upsertSyncedAttendanceEntries } from './sync-attendance-entries';
 import { assertCanMarkClass } from '../attendance/attendance-class-ownership.helper';
@@ -20,6 +21,7 @@ import {
   isStrictGradeReplay,
 } from './sync-grade-revival';
 import { assertAssessmentsAcceptGradeWrites } from '../grades/grades-assessment-write-lock.helper';
+import { gradeReplayEffectMatches } from './sync-grade-replay-equality';
 
 export interface SyncUpsertResult {
   success: true;
@@ -111,8 +113,8 @@ function assertSameAttendanceIdentity(
   }
 }
 
-/** Tenant-scoped, FK-validated, idempotent, LWW upsert of an offline attendance
- *  record. See SyncUpsertService for the full contract. */
+/** Tenant-scoped, FK-validated, version-CAS upsert of offline attendance.
+ *  See SyncUpsertService for the full contract. */
 export async function upsertAttendance(
   prisma: PrismaService,
   audit: AuditService,
@@ -121,107 +123,160 @@ export async function upsertAttendance(
   tenantId: string,
   roles?: string[],
 ): Promise<SyncUpsertResult> {
-  return prisma.$transaction(async (tx) => {
-    const existingById = await tx.attendance_records.findFirst({
-      where: { id: dto.id, tenant_id: tenantId },
-    });
-    const existing =
-      existingById ??
-      (await tx.attendance_records.findFirst({
-        where: {
-          tenant_id: tenantId,
-          class_id: dto.class_id,
-          date: new Date(dto.date),
+  let parentCreateAttempted = false;
+  let parentCreateCompleted = false;
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const attendanceEntries = {
+        attendance_entries: {
+          select: {
+            student_id: true,
+            status: true,
+            notes: true,
+            updated_at: true,
+          },
         },
-      }));
-    const authorizedClassId = existing?.class_id ?? dto.class_id;
-    await assertOwnedInTenant(
-      prisma,
-      'classes',
-      authorizedClassId,
-      tenantId,
-      'Class',
-    );
-    // Authorize the persisted target, not merely the client-claimed class. A
-    // supplied UUID may resolve to another class's record, and that class owns
-    // the object-level permission decision.
-    await assertCanMarkClass(
-      prisma,
-      userId,
-      authorizedClassId,
-      tenantId,
-      roles,
-    );
-    if (existingById) assertSameAttendanceIdentity(existingById, dto);
-    let recordId: string;
-    let updatedAt: Date;
-    let created: boolean;
-    if (existing) {
-      assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
-      // The identity predicate is the database-level backstop: even if another
-      // path retargets the row after our read, this write cannot land on an
-      // object other than the class/date that was authorized above.
-      const [u] = await tx.attendance_records.updateManyAndReturn({
-        where: {
-          id: existing.id,
-          tenant_id: tenantId,
-          class_id: authorizedClassId,
-          date: existing.date,
-        },
-        data: {
-          status: dto.status ?? existing.status,
-          notes: dto.notes ?? existing.notes,
-          updated_at: new Date(),
-        },
+      } as const;
+      const existingById = await tx.attendance_records.findFirst({
+        where: { id: dto.id, tenant_id: tenantId },
+        include: attendanceEntries,
       });
-      if (!u) {
-        throw new DomainException(
-          ErrorCode.SYNC_CONFLICT,
-          'Attendance record identity changed during sync',
-          { server_id: existing.id },
-        );
-      }
-      recordId = existing.id;
-      updatedAt = u.updated_at;
-      created = false;
-      logSync(
-        audit,
+      const existing =
+        existingById ??
+        (await tx.attendance_records.findFirst({
+          where: {
+            tenant_id: tenantId,
+            class_id: dto.class_id,
+            date: new Date(dto.date),
+          },
+          include: attendanceEntries,
+        }));
+      const authorizedClassId = existing?.class_id ?? dto.class_id;
+      await assertOwnedInTenant(
+        prisma,
+        'classes',
+        authorizedClassId,
         tenantId,
-        userId,
-        'UPDATE',
-        existing.id,
-        'AttendanceRecord',
+        'Class',
       );
-    } else {
-      const c = await tx.attendance_records.create({
-        data: {
-          id: dto.id,
+      // Authorize the persisted target, not merely the client-claimed class. A
+      // supplied UUID may resolve to another class's record, and that class owns
+      // the object-level permission decision.
+      await assertCanMarkClass(
+        prisma,
+        userId,
+        authorizedClassId,
+        tenantId,
+        roles,
+      );
+      if (existingById) assertSameAttendanceIdentity(existingById, dto);
+      let recordId: string;
+      let updatedAt: Date;
+      let created: boolean;
+      if (existing) {
+        // An existing aggregate is never an implicit last-write-wins target.
+        // The caller must prove which server version its full-roster snapshot
+        // was based on; a fresh create that lost the class/day uniqueness race
+        // is surfaced as a conflict with both snapshots retained client-side.
+        if (!dto._base_updated_at) throwSyncConflict(existing);
+        assertNoConflict(existing.updated_at, dto._base_updated_at, existing);
+        const expectedVersion = new Date(dto._base_updated_at);
+        const nextVersion = new Date(
+          Math.max(Date.now(), expectedVersion.getTime() + 1),
+        );
+        const [u] = await tx.attendance_records.updateManyAndReturn({
+          where: {
+            id: existing.id,
+            tenant_id: tenantId,
+            class_id: authorizedClassId,
+            date: existing.date,
+            updated_at: expectedVersion,
+          },
+          data: {
+            status: dto.status ?? existing.status,
+            notes: dto.notes ?? existing.notes,
+            updated_at: nextVersion,
+          },
+        });
+        if (!u) {
+          const latest = await tx.attendance_records.findFirst({
+            where: { id: existing.id, tenant_id: tenantId },
+            include: attendanceEntries,
+          });
+          throwSyncConflict(latest ?? existing);
+        }
+        recordId = existing.id;
+        updatedAt = u.updated_at;
+        created = false;
+        logSync(
+          audit,
+          tenantId,
+          userId,
+          'UPDATE',
+          existing.id,
+          'AttendanceRecord',
+        );
+      } else {
+        parentCreateAttempted = true;
+        const c = await tx.attendance_records.create({
+          data: {
+            id: dto.id,
+            class_id: dto.class_id,
+            date: new Date(dto.date),
+            status: dto.status ?? 'draft',
+            notes: dto.notes ?? null,
+            tenant_id: tenantId,
+            marked_by: userId,
+            marked_at: new Date(),
+            updated_at: new Date(),
+          },
+        });
+        parentCreateCompleted = true;
+        recordId = c.id;
+        updatedAt = c.updated_at;
+        created = true;
+        logSync(audit, tenantId, userId, 'CREATE', c.id, 'AttendanceRecord');
+      }
+      // Persist the per-student present/absent marks (the whole point of an
+      // offline attendance submission) — not just the parent record.
+      await upsertSyncedAttendanceEntries(
+        tx,
+        dto.entries ?? [],
+        recordId,
+        tenantId,
+        authorizedClassId,
+        new Date(dto.date),
+      );
+      return result(recordId, updatedAt, created);
+    }, SERIALIZABLE);
+  } catch (error) {
+    if (
+      parentCreateAttempted &&
+      !parentCreateCompleted &&
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2002'
+    ) {
+      const winner = await prisma.attendance_records.findFirst({
+        where: {
+          tenant_id: tenantId,
           class_id: dto.class_id,
           date: new Date(dto.date),
-          status: dto.status ?? 'draft',
-          notes: dto.notes ?? null,
-          tenant_id: tenantId,
-          marked_by: userId,
-          marked_at: new Date(),
-          updated_at: new Date(),
+        },
+        include: {
+          attendance_entries: {
+            select: {
+              student_id: true,
+              status: true,
+              notes: true,
+              updated_at: true,
+            },
+          },
         },
       });
-      recordId = c.id;
-      updatedAt = c.updated_at;
-      created = true;
-      logSync(audit, tenantId, userId, 'CREATE', c.id, 'AttendanceRecord');
+      if (winner) throwSyncConflict(winner);
     }
-    // Persist the per-student present/absent marks (the whole point of an
-    // offline attendance submission) — not just the parent record.
-    await upsertSyncedAttendanceEntries(
-      tx,
-      dto.entries ?? [],
-      recordId,
-      tenantId,
-      authorizedClassId,
-    );
-    return result(recordId, updatedAt, created);
-  }, SERIALIZABLE);
+    throw error;
+  }
 }
 
 /** Tenant-scoped, FK-validated, idempotent, LWW upsert of an offline grade. */
@@ -378,6 +433,19 @@ export async function upsertGrade(
           userId,
           roles,
         );
+        if (
+          existing.deleted_at == null &&
+          !gradeReplayEffectMatches(existing, dto, lockedMax ?? dto.max_marks)
+        ) {
+          throw new DomainException(
+            ErrorCode.SYNC_CONFLICT,
+            'Existing grade differs from the queued create',
+            {
+              server_id: existing.id,
+              server_updated_at: existing.updated_at.toISOString(),
+            },
+          );
+        }
         return result(existing.id, existing.updated_at, false);
       }
 

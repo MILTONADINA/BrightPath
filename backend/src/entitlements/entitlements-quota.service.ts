@@ -33,30 +33,24 @@ export class EntitlementsQuotaService {
     if (isSeatQuotaKey(counterKey)) {
       return this.checkQuotaFallback(tenantId, counterKey, increment);
     }
-    const response = await this.supabase
-      .getClient()
-      .rpc('check_quota_available', {
-        p_tenant_id: tenantId,
-        p_counter_key: counterKey,
-        p_increment: increment,
-      });
+    // INV-CONTRACT-008: check_quota_available exists in neither the applied
+    // schema nor any migration. The applied Prisma policy below is therefore
+    // canonical, not an error fallback hidden behind a guaranteed 404 RPC.
+    const status = await this.checkQuotaFallback(
+      tenantId,
+      counterKey,
+      increment,
+    );
 
-    const { error } = response;
-    const data = response.data as QuotaStatus | null;
-
-    if (error) {
-      this.logger.warn(
-        `Quota RPC failed (${error.message}), using Prisma fallback`,
-      );
-      return this.checkQuotaFallback(tenantId, counterKey, increment);
-    }
-
-    return data!;
+    const { periodEnd } = await tenantLocalMonthInstantBounds(
+      this.prisma,
+      tenantId,
+    );
+    return { ...status, period_end: periodEnd.toISOString() };
   }
 
   /**
-   * The RPC does not exist in supabase/migrations, so this fallback is the
-   * de-facto implementation for counters without a configured RPC result.
+   * Resolve quota state exclusively from applied-schema data.
    * Seat checks resolve the tenant's stored student/staff caps directly.
    */
   private checkQuotaFallback(

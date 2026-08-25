@@ -174,7 +174,7 @@ Deno.test("INV-SEC-003: Airtel sends a whole-unit balance exactly as stored", as
 
   assertEquals(response.status, 200);
   assertEquals(body.success, true);
-  assertEquals(reserveAmounts, [100]);
+  assertEquals(reserveAmounts, ["100.00"]);
   assertEquals(providerCalls.length, 2);
   const collectionCall = providerCalls.find((call) =>
     call.url.endsWith("/merchant/v1/payments/")

@@ -25,7 +25,10 @@ vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 vi.mock('@/hooks/useTenantConfig', () => ({
-  useTenantConfig: () => ({ locale: { timezone: 'Pacific/Kiritimati' }, isLoading: false }),
+  useTenantConfig: () => ({
+    locale: { timezone: 'Pacific/Kiritimati' },
+    isLoading: false,
+  }),
 }));
 
 const mockFetchFinanceSummary = vi.fn();
@@ -39,11 +42,11 @@ vi.mock('@/lib/api/finance', () => ({
 }));
 
 const mockUpdatePayment = vi.fn();
-const mockFetchPayments = vi.fn();
+const mockFetchPaymentsPage = vi.fn();
 
 vi.mock('@/lib/api/financial', () => ({
   updatePayment: (...args: unknown[]) => mockUpdatePayment(...args),
-  fetchPayments: (...args: unknown[]) => mockFetchPayments(...args),
+  fetchPaymentsPage: (...args: unknown[]) => mockFetchPaymentsPage(...args),
 }));
 
 // F0174: the canonical reconcile transition lives on the bursar API module
@@ -81,18 +84,26 @@ describe('useFinance hooks', () => {
       const stats = { totalRevenue: 100000, totalExpenses: 50000 };
       mockFetchFinanceSummary.mockResolvedValue(stats);
 
-      const { result } = renderHook(() => useFinanceStats(), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useFinanceStats(), {
+        wrapper: createWrapper(),
+      });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(result.current.data).toEqual(stats);
-      expect(mockFetchFinanceSummary).toHaveBeenCalledWith('tenant-1', expect.any(String), expect.any(String));
+      expect(mockFetchFinanceSummary).toHaveBeenCalledWith(
+        'tenant-1',
+        expect.any(String),
+        expect.any(String),
+      );
     });
 
     it('anchors DATE-backed finance ranges on the tenant day (INV-TIME-001)', () => {
-      expect(financeDateRange(
-        'Pacific/Kiritimati',
-        new Date('2026-08-21T12:30:00.000Z'),
-      )).toEqual({ startDate: '2026-07-23', endDate: '2026-08-22' });
+      expect(
+        financeDateRange(
+          'Pacific/Kiritimati',
+          new Date('2026-08-21T12:30:00.000Z'),
+        ),
+      ).toEqual({ startDate: '2026-07-23', endDate: '2026-08-22' });
     });
   });
 
@@ -101,7 +112,9 @@ describe('useFinance hooks', () => {
       const invoices = [{ id: '1', invoice_number: 'INV-001' }];
       mockFetchRecentInvoices.mockResolvedValue(invoices);
 
-      const { result } = renderHook(() => useRecentInvoices(), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useRecentInvoices(), {
+        wrapper: createWrapper(),
+      });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(result.current.data).toEqual(invoices);
@@ -111,7 +124,9 @@ describe('useFinance hooks', () => {
     it('respects custom limit', async () => {
       mockFetchRecentInvoices.mockResolvedValue([]);
 
-      const { result } = renderHook(() => useRecentInvoices(5), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useRecentInvoices(5), {
+        wrapper: createWrapper(),
+      });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(mockFetchRecentInvoices).toHaveBeenCalledWith('tenant-1', 5);
@@ -123,7 +138,9 @@ describe('useFinance hooks', () => {
       const payments = [{ id: '1', amount: 5000 }];
       mockFetchRecentPayments.mockResolvedValue(payments);
 
-      const { result } = renderHook(() => useRecentPayments(), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useRecentPayments(), {
+        wrapper: createWrapper(),
+      });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(result.current.data).toEqual(payments);
@@ -146,13 +163,21 @@ describe('useFinance hooks', () => {
       });
       mockUpdatePayment.mockResolvedValue({ id: 'p1', status: 'completed' });
 
-      const { result } = renderHook(() => useReconcilePayment(), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useReconcilePayment(), {
+        wrapper: createWrapper(),
+      });
 
-      result.current.mutate({ paymentId: 'p1', receiptNumber: 'BURSAR-CANONICAL-RECEIPT' });
+      result.current.mutate({
+        paymentId: 'p1',
+        receiptNumber: 'BURSAR-CANONICAL-RECEIPT',
+      });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(mockReconcilePaymentApi).toHaveBeenCalledTimes(1);
-      expect(mockReconcilePaymentApi).toHaveBeenCalledWith('p1', 'BURSAR-CANONICAL-RECEIPT');
+      expect(mockReconcilePaymentApi).toHaveBeenCalledWith(
+        'p1',
+        'BURSAR-CANONICAL-RECEIPT',
+      );
       // The generic PATCH must not be used at all — it is the defect.
       expect(mockUpdatePayment).not.toHaveBeenCalled();
     });
@@ -167,9 +192,14 @@ describe('useFinance hooks', () => {
       };
       mockReconcilePaymentApi.mockResolvedValue(serverResult);
 
-      const { result } = renderHook(() => useReconcilePayment(), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useReconcilePayment(), {
+        wrapper: createWrapper(),
+      });
 
-      result.current.mutate({ paymentId: 'p1', receiptNumber: 'BURSAR-CANONICAL-RECEIPT' });
+      result.current.mutate({
+        paymentId: 'p1',
+        receiptNumber: 'BURSAR-CANONICAL-RECEIPT',
+      });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(result.current.data).toEqual(serverResult);
@@ -182,9 +212,14 @@ describe('useFinance hooks', () => {
         new Error("Payment with status 'processing' cannot be reconciled"),
       );
 
-      const { result } = renderHook(() => useReconcilePayment(), { wrapper: createWrapper() });
+      const { result } = renderHook(() => useReconcilePayment(), {
+        wrapper: createWrapper(),
+      });
 
-      result.current.mutate({ paymentId: 'p9', receiptNumber: 'REC-PROCESSING' });
+      result.current.mutate({
+        paymentId: 'p9',
+        receiptNumber: 'REC-PROCESSING',
+      });
 
       await waitFor(() => expect(result.current.isError).toBe(true));
       expect(result.current.error?.message).toContain('cannot be reconciled');
@@ -194,29 +229,44 @@ describe('useFinance hooks', () => {
 
   describe('usePayments', () => {
     it('fetches payments with options', async () => {
-      mockFetchPayments.mockResolvedValue([{ id: '1' }]);
+      mockFetchPaymentsPage.mockResolvedValue({
+        data: [{ id: '1' }],
+        meta: { hasMore: false, nextCursor: null },
+      });
 
       const { result } = renderHook(
         () => usePayments({ status: 'pending', method: 'mpesa' }),
-        { wrapper: createWrapper() }
+        { wrapper: createWrapper() },
       );
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       // Backend payments-list endpoint reads @Query('method'); the hook maps
       // the `method` option to the `method` param name.
-      expect(mockFetchPayments).toHaveBeenCalledWith({
+      expect(mockFetchPaymentsPage).toHaveBeenCalledWith({
         status: 'pending',
         method: 'mpesa',
+        limit: 100,
+        after: undefined,
       });
     });
 
     it('fetches payments without options', async () => {
-      mockFetchPayments.mockResolvedValue([]);
+      mockFetchPaymentsPage.mockResolvedValue({
+        data: [],
+        meta: { hasMore: false, nextCursor: null },
+      });
 
-      const { result } = renderHook(() => usePayments(), { wrapper: createWrapper() });
+      const { result } = renderHook(() => usePayments(), {
+        wrapper: createWrapper(),
+      });
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
-      expect(mockFetchPayments).toHaveBeenCalledWith({});
+      expect(mockFetchPaymentsPage).toHaveBeenCalledWith({
+        status: undefined,
+        method: undefined,
+        limit: 100,
+        after: undefined,
+      });
     });
   });
 });

@@ -14,13 +14,13 @@ import {
   ApiParam,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { AttendanceService } from './attendance.service';
 import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { assertAttendanceTeacherScope } from './attendance-teacher-scope.helper';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { ATTENDANCE_STAFF_READ_ROLES } from './attendance-access';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import {
   AttendanceStatsQueryDto,
@@ -36,7 +36,7 @@ export class AttendanceStatsController {
   constructor(private readonly attendanceService: AttendanceService) {}
 
   @Get('stats/student/:studentId')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.STUDENT, UserRole.PARENT)
+  @Roles(...ATTENDANCE_STAFF_READ_ROLES, UserRole.STUDENT, UserRole.PARENT)
   @UseGuards(ParentChildGuard)
   @ApiOperation({ summary: 'Get attendance statistics for a specific student' })
   @ApiResponse({
@@ -50,20 +50,21 @@ export class AttendanceStatsController {
       'Student attendance stats (present, absent, late counts and rates)',
   })
   getStudentStats(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
     @Query() query: AttendanceStatsQueryDto,
   ) {
     return this.attendanceService.getStudentStats(
-      req.user!.sub,
+      req.user.sub,
       studentId,
       query.startDate ? new Date(query.startDate) : undefined,
       query.endDate ? new Date(query.endDate) : undefined,
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
   @Get('stats/class/:classId')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({ summary: 'Get attendance statistics for a class' })
   @ApiParam({ name: 'classId', format: 'uuid' })
   @ApiResponse({
@@ -71,35 +72,40 @@ export class AttendanceStatsController {
     description: 'Class attendance stats (per-student breakdown)',
   })
   getClassStats(
-    @Req() req: Request,
+    @Req() req: AuthenticatedRequest,
     @Param('classId', ParseUUIDPipe) classId: string,
     @Query() query: ClassStatsQueryDto,
   ) {
     return this.attendanceService.getClassStats(
-      req.user!.sub,
+      req.user.sub,
       classId,
       // @db.Date exact-equality: pin to UTC midnight so a date-only string
       // (no time component) matches; a server-local Date with a time part
       // would equal ZERO rows in the date column filter.
       query.date ? new Date(`${query.date.slice(0, 10)}T00:00:00Z`) : undefined,
+      req.authorizedRoles ?? req.userRoles ?? [],
     );
   }
 
   @Get('stats/school')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({ summary: 'Get school-wide attendance statistics' })
   @ApiResponse({ status: 200, description: 'School attendance summary' })
-  getSchoolStats(@Req() req: Request, @Query() query: ClassStatsQueryDto) {
+  getSchoolStats(
+    @Req() req: RoleScopedRequest,
+    @Query() query: ClassStatsQueryDto,
+  ) {
     return this.attendanceService.getSchoolStats(
-      req.user!.sub,
+      req.user.sub,
       // @db.Date exact-equality: pin to UTC midnight so a date-only string
       // matches the date column filter (see getClassStats).
       query.date ? new Date(`${query.date.slice(0, 10)}T00:00:00Z`) : undefined,
+      req.organizationScope,
     );
   }
 
   @Get('stats/teacher/:teacherId')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
+  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({
     summary: 'Get attendance statistics for classes taught by a teacher',
   })
@@ -119,13 +125,20 @@ export class AttendanceStatsController {
   }
 
   @Get('trends')
-  @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
+  @Roles(...ATTENDANCE_STAFF_READ_ROLES)
   @ApiOperation({ summary: 'Get attendance trends over a period' })
   @ApiResponse({
     status: 200,
     description: 'Daily attendance rates over the specified period',
   })
-  getTrends(@Req() req: Request, @Query() query: AttendanceTrendsQueryDto) {
-    return this.attendanceService.getTrends(req.user!.sub, query.days ?? 7);
+  getTrends(
+    @Req() req: RoleScopedRequest,
+    @Query() query: AttendanceTrendsQueryDto,
+  ) {
+    return this.attendanceService.getTrends(
+      req.user.sub,
+      query.days ?? 7,
+      req.organizationScope,
+    );
   }
 }

@@ -4,6 +4,7 @@ class SyncFailureBannerView extends StatelessWidget {
   final int failedCount;
   final VoidCallback onRetry;
   final VoidCallback onCopy;
+  final VoidCallback onDiscard;
   final VoidCallback onDismiss;
 
   const SyncFailureBannerView({
@@ -11,6 +12,7 @@ class SyncFailureBannerView extends StatelessWidget {
     required this.failedCount,
     required this.onRetry,
     required this.onCopy,
+    required this.onDiscard,
     required this.onDismiss,
   });
 
@@ -46,6 +48,8 @@ class SyncFailureBannerView extends StatelessWidget {
               _BannerAction(label: 'Copy', onPressed: onCopy),
               const SizedBox(width: 4),
               _BannerAction(label: 'Retry', onPressed: onRetry),
+              const SizedBox(width: 4),
+              _BannerAction(label: 'Discard', onPressed: onDiscard),
               const SizedBox(width: 4),
               IconButton(
                 onPressed: onDismiss,

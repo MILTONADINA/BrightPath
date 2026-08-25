@@ -220,6 +220,7 @@ WITH legacy_roles AS (
   ON CONFLICT (user_id, organization_id) DO NOTHING
   RETURNING user_id
 )
+-- justified: narrows legacy grants to their uniquely derived organization; it does not seed or elevate a role
 UPDATE public.user_roles role_row
 SET organization_id = candidate.organization_id
 FROM sole_candidates candidate

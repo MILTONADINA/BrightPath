@@ -3,7 +3,11 @@
  */
 
 import { backendApi } from '../backend-api-client';
-import { toExactMoneyString } from '@/lib/exact-money';
+import { fetchAllRows } from '../pagination';
+import {
+  fetchSubscriptionInvoicePage,
+  fetchSubscriptionPaymentPage,
+} from './subscription-pages';
 
 // ============================================================================
 // SUBSCRIPTION ANALYTICS
@@ -11,7 +15,9 @@ import { toExactMoneyString } from '@/lib/exact-money';
 
 export interface MonthlyRevenueTrend {
   month: string;
-  revenue: number;
+  /** ISO-4217 unit the backend actually aggregated. */
+  currency: string;
+  revenue: string;
   invoice_count: number;
   paid_count: number;
 }
@@ -27,8 +33,8 @@ export interface MRRData {
 export interface AvgInvoiceData {
   /** ISO-4217 unit these sums are in; null when the caller has no tenant. */
   currency: string | null;
-  average_amount: number;
-  median_amount: number;
+  average_amount: string;
+  median_amount: string;
   total_invoices: number;
 }
 
@@ -42,7 +48,8 @@ export interface SubscriptionInvoice {
   id: string;
   tenant_id: string;
   tenant_name?: string;
-  amount: number;
+  invoice_number?: string;
+  amount: string;
   currency: string;
   status: 'pending' | 'paid' | 'overdue' | 'cancelled';
   due_date: string;
@@ -52,7 +59,7 @@ export interface SubscriptionInvoice {
 export interface PaymentMethodDistribution {
   method: string;
   count: number;
-  total_amount: number;
+  total_amount: string;
   percentage: number;
 }
 
@@ -75,8 +82,12 @@ export interface TenantSummary {
   created_at: string;
 }
 
-export async function fetchMonthlyRevenueTrend(): Promise<MonthlyRevenueTrend[]> {
-  const { data } = await backendApi.get<MonthlyRevenueTrend[]>('/finance/analytics/monthly-revenue');
+export async function fetchMonthlyRevenueTrend(): Promise<
+  MonthlyRevenueTrend[]
+> {
+  const { data } = await backendApi.get<MonthlyRevenueTrend[]>(
+    '/finance/analytics/monthly-revenue',
+  );
   return data;
 }
 
@@ -86,23 +97,33 @@ export async function fetchMRR(): Promise<MRRData> {
 }
 
 export async function fetchAvgInvoice(): Promise<AvgInvoiceData> {
-  const { data } = await backendApi.get<AvgInvoiceData>('/finance/analytics/avg-invoice');
+  const { data } = await backendApi.get<AvgInvoiceData>(
+    '/finance/analytics/avg-invoice',
+  );
   return data;
 }
 
 export async function fetchCollectionRate(): Promise<CollectionRateData> {
-  const { data } = await backendApi.get<CollectionRateData>('/finance/analytics/collection-rate');
+  const { data } = await backendApi.get<CollectionRateData>(
+    '/finance/analytics/collection-rate',
+  );
   return data;
 }
 
-export async function fetchSubscriptionInvoices(): Promise<SubscriptionInvoice[]> {
-  const { data } = await backendApi.get<SubscriptionInvoice[]>('/finance/subscription-invoices');
-  return data;
+export async function fetchSubscriptionInvoices(): Promise<
+  SubscriptionInvoice[]
+> {
+  return fetchAllRows<SubscriptionInvoice>(
+    (after) => fetchSubscriptionInvoicePage(after, 100),
+    { resource: 'Subscription invoices', maxRows: 10_000 },
+  );
 }
 
-export async function downloadSubscriptionInvoicePdf(invoiceId: string): Promise<string> {
+export async function downloadSubscriptionInvoicePdf(
+  invoiceId: string,
+): Promise<string> {
   const { data } = await backendApi.get<{ url: string }>(
-    `/finance/subscription-invoices/${invoiceId}/pdf`
+    `/finance/subscription-invoices/${invoiceId}/pdf`,
   );
   return data.url;
 }
@@ -113,26 +134,27 @@ export interface ResendInvoiceResult {
 }
 
 export async function resendSubscriptionInvoice(
-  invoiceId: string
+  invoiceId: string,
+  sendOperationId: string,
 ): Promise<ResendInvoiceResult> {
   const { data } = await backendApi.post<ResendInvoiceResult>(
-    `/finance/subscription-invoices/${invoiceId}/resend`
+    `/finance/subscription-invoices/${invoiceId}/resend`,
+    undefined,
+    {
+      headers: {
+        'idempotency-key': `subscription-invoice:${invoiceId}:${sendOperationId}`,
+      },
+    },
   );
   return data;
 }
 
-export async function fetchPaymentMethodDistribution(): Promise<PaymentMethodDistribution[]> {
-  const { data } = await backendApi.get<PaymentMethodDistribution[]>('/finance/analytics/payment-methods');
-  return data;
-}
-
-export async function fetchAllPlanInstances(): Promise<PlanInstance[]> {
-  const { data } = await backendApi.get<PlanInstance[]>('/finance/plan-instances');
-  return data;
-}
-
-export async function fetchAllTenants(): Promise<TenantSummary[]> {
-  const { data } = await backendApi.get<TenantSummary[]>('/finance/tenants');
+export async function fetchPaymentMethodDistribution(): Promise<
+  PaymentMethodDistribution[]
+> {
+  const { data } = await backendApi.get<PaymentMethodDistribution[]>(
+    '/finance/analytics/payment-methods',
+  );
   return data;
 }
 
@@ -144,8 +166,8 @@ export interface SubscriptionPayment {
   id: string;
   invoice_id: string;
   tenant_id: string;
-  amount: number;
-  currency: string;
+  amount: string;
+  currency: string | null;
   method: string;
   status: 'pending' | 'completed' | 'failed';
   transaction_id?: string;
@@ -158,61 +180,32 @@ export interface BillingHistoryItem {
   tenant_id: string;
   type: 'invoice' | 'payment' | 'credit' | 'refund';
   description: string;
-  amount: number;
-  balance_after: number;
+  amount: string;
+  balance_after: string;
   created_at: string;
 }
 
 export async function fetchSubscriptionPayments(
-  tenantId?: string
+  _tenantId?: string,
 ): Promise<SubscriptionPayment[]> {
-  const { data } = await backendApi.get<SubscriptionPayment[]>('/finance/subscription-payments', {
-    params: tenantId ? { tenantId } : undefined,
-  });
-  return data;
+  // Tenant authority comes from the authenticated backend principal. Exhaust
+  // the authoritative cursor feed before analytics treats the ledger as
+  // complete; the historical optional tenant argument remains source-compatible
+  // but is intentionally not trusted as a scope selector.
+  return fetchAllRows<SubscriptionPayment>(
+    (after) => fetchSubscriptionPaymentPage(after, 100),
+    { resource: 'Subscription payments', maxRows: 10_000 },
+  );
 }
 
 export async function fetchBillingHistory(
-  tenantId?: string
+  tenantId?: string,
 ): Promise<BillingHistoryItem[]> {
-  const { data } = await backendApi.get<BillingHistoryItem[]>('/finance/billing-history', {
-    params: tenantId ? { tenantId } : undefined,
-  });
-  return data;
-}
-
-/**
- * POST /finance/tenants/:tenantId/invoices.
- *
- * `CreateTenantInvoiceDto.amount` is guarded by `@IsExactMoney`, so the amount
- * crosses the wire as an exact decimal STRING — a JSON number is rejected with
- * 400 (INV-MONEY-002).
- */
-export async function generateSubscriptionInvoice(
-  tenantId: string,
-  params: { amount: string; description: string; due_date: string }
-): Promise<{ invoiceId: string }> {
-  const { data } = await backendApi.post<{ invoiceId: string }>(
-    `/finance/tenants/${tenantId}/invoices`,
-    { ...params, amount: toExactMoneyString(params.amount, 'Invoice amount') }
-  );
-  return data;
-}
-
-/**
- * POST /finance/invoices/:id/payments.
- *
- * `RecordSubscriptionPaymentDto.amount` is guarded by `@IsExactMoney`, so the
- * amount crosses the wire as an exact decimal STRING — a JSON number is
- * rejected with 400 (INV-MONEY-002).
- */
-export async function recordSubscriptionPayment(
-  invoiceId: string,
-  params: { amount: string; method: string; transactionId?: string }
-): Promise<{ paymentId: string }> {
-  const { data } = await backendApi.post<{ paymentId: string }>(
-    `/finance/invoices/${invoiceId}/payments`,
-    { ...params, amount: toExactMoneyString(params.amount, 'Payment amount') }
+  const { data } = await backendApi.get<BillingHistoryItem[]>(
+    '/finance/billing-history',
+    {
+      params: tenantId ? { tenantId } : undefined,
+    },
   );
   return data;
 }
@@ -221,51 +214,53 @@ export async function updateSubscriptionInvoice(
   invoiceId: string,
   // Mirrors the backend UpdateInvoiceDto whitelist (status/due_date/notes).
   // `amount` is intentionally NOT accepted — the DTO rejects it.
-  params: Partial<{ status: string; due_date: string; notes: string }>
+  params: Partial<{ status: string; due_date: string; notes: string }>,
 ): Promise<void> {
   await backendApi.patch(`/finance/invoices/${invoiceId}`, params);
 }
 
 export async function fetchOrganizationBillingContact(
-  orgId: string
+  orgId: string,
 ): Promise<{ name: string; email: string; phone?: string } | null> {
   try {
-    const { data } = await backendApi.get<{ name: string; email: string; phone?: string }>(
-      `/finance/organizations/${orgId}/billing-contact`
-    );
+    const { data } = await backendApi.get<{
+      name: string;
+      email: string;
+      phone?: string;
+    }>(`/finance/organizations/${orgId}/billing-contact`);
     return data;
-  } catch {
-    return null;
+  } catch (error) {
+    if ((error as { response?: { status?: number } })?.response?.status === 404) return null;
+    throw error;
   }
 }
 
-export async function cancelSubscriptionInvoice(invoiceId: string): Promise<void> {
+export async function cancelSubscriptionInvoice(
+  invoiceId: string,
+): Promise<void> {
   await backendApi.post(`/finance/invoices/${invoiceId}/cancel`);
 }
 
-// ============================================================================
-// BILLING DASHBOARD
-// ============================================================================
-
-export async function fetchAllSubscriptionInvoices(): Promise<SubscriptionInvoice[]> {
-  const { data } = await backendApi.get<SubscriptionInvoice[]>('/finance/subscription-invoices/all');
-  return data;
-}
-
-export async function fetchRecentSubscriptionInvoices(
-  limit = 10
-): Promise<SubscriptionInvoice[]> {
-  const { data } = await backendApi.get<SubscriptionInvoice[]>('/finance/subscription-invoices/recent', {
-    params: { limit },
-  });
-  return data;
-}
-
-export async function fetchUpcomingDueInvoices(
-  days = 30
-): Promise<SubscriptionInvoice[]> {
-  const { data } = await backendApi.get<SubscriptionInvoice[]>('/finance/subscription-invoices/upcoming', {
-    params: { days },
-  });
-  return data;
-}
+export {
+  fetchSubscriptionBillingSummary,
+  fetchSubscriptionInvoicePage,
+  fetchSubscriptionPaymentPage,
+} from './subscription-pages';
+export type { SubscriptionBillingSummary } from './subscription-pages';
+export {
+  generateSubscriptionInvoice,
+  recordSubscriptionPayment,
+} from './subscription-writes';
+export {
+  fetchAllSubscriptionInvoices,
+  fetchPlatformSubscriptionInvoicePage,
+  updatePlatformSubscriptionInvoice,
+  downloadPlatformSubscriptionInvoicePdf,
+  resendPlatformSubscriptionInvoice,
+  fetchRecentSubscriptionInvoices,
+  fetchUpcomingDueInvoices,
+} from './subscription-dashboard';
+export type {
+  PlatformInvoiceCurrencyTotal,
+  PlatformSubscriptionInvoicePage,
+} from './subscription-dashboard';

@@ -13,6 +13,12 @@
 //   3. the fee_reminder_logs write — awaited (the builder has no `.catch`), real columns only
 //   4. the per-channel provider body — send-whatsapp keys off `to`, not `phone_number`
 
+import { invoiceOutstandingAmount } from "../_shared/fee-reminder-content.ts";
+import {
+  decimalMinorUnits,
+  type DecimalMoneyString,
+} from "../_shared/exact-money.ts";
+
 /** The only channels this function can actually dispatch. */
 export const ALLOWED_CHANNELS = ["sms", "email", "whatsapp"] as const;
 
@@ -39,8 +45,9 @@ export interface ReminderInvoice {
   tenant_id: string;
   organization_id?: string | null;
   student_id?: string | null;
-  total_amount: number | string;
-  amount_paid?: number | string | null;
+  total_amount: DecimalMoneyString;
+  amount_paid?: DecimalMoneyString | null;
+  status?: string | null;
   /** ISO-4217. A tenant's invoices may be KES, NGN, USD… — never assume one. */
   currency?: string | null;
   due_date: string;
@@ -60,6 +67,7 @@ export const REMINDER_INVOICE_SELECT = `
         student_id,
         total_amount,
         amount_paid,
+        status,
         currency,
         due_date,
         student:students!inner(
@@ -167,7 +175,7 @@ export interface FeeReminderLogRow {
   invoice_id: string;
   student_id: string | null;
   channel: ReminderChannel;
-  status: "sent" | "failed";
+  status: "sent" | "failed" | "uncertain";
   sent_at: string | null;
   created_at: string;
 }
@@ -186,19 +194,35 @@ export function buildReminderLogPayload(params: {
   invoiceId: string;
   studentId?: string | null;
   channel: ReminderChannel;
-  delivered: boolean;
+  outcome: "delivered" | "failed" | "uncertain";
   nowIso?: string;
 }): FeeReminderLogRow {
   const nowIso = params.nowIso ?? new Date().toISOString();
+  const status = params.outcome === "delivered" ? "sent" : params.outcome;
   return {
     tenant_id: params.tenantId,
     invoice_id: params.invoiceId,
     student_id: params.studentId ?? null,
     channel: params.channel,
-    status: params.delivered ? "sent" : "failed",
-    sent_at: params.delivered ? nowIso : null,
+    status,
+    sent_at: params.outcome === "delivered" ? nowIso : null,
     created_at: nowIso,
   };
+}
+
+const OUTSTANDING_INVOICE_STATUSES = new Set([
+  "pending",
+  "partial",
+  "overdue",
+]);
+
+/** A payment demand is valid only for a lifecycle-open, positive ledger debt. */
+export function isPayableReminderInvoice(
+  invoice: Pick<ReminderInvoice, "status" | "total_amount" | "amount_paid">,
+): boolean {
+  return OUTSTANDING_INVOICE_STATUSES.has(
+    String(invoice.status ?? "").toLowerCase(),
+  ) && (decimalMinorUnits(invoiceOutstandingAmount(invoice)) ?? 0n) > 0n;
 }
 
 export interface LogInsertClient {

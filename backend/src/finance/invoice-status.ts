@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 
 /**
  * Canonical invoice-status vocabulary — the single source of truth for the
@@ -144,14 +145,14 @@ export function invoiceStatusForPaid(
 export function assertGenericInvoiceTransition(
   fromStatus: string | null | undefined,
   toStatus: string | null | undefined,
-  amountPaid: number, // justified: current @db.Decimal value is rounded before transition checks.
+  amountPaid: Prisma.Decimal.Value | null | undefined,
 ): void {
   if (toStatus === undefined || toStatus === null) return; // status not changing
   const from = normalizeInvoiceStatus(fromStatus ?? '');
   const to = normalizeInvoiceStatus(String(toStatus));
   if (from === to) return; // no transition
   assertClientInvoiceStatus(to);
-  const paid = Math.round((Number(amountPaid) || 0) * 100) / 100;
+  const paid = new Prisma.Decimal(amountPaid ?? 0);
   // A fully-paid invoice is settled: its only exits are refund/void (dedicated
   // endpoints). The generic PATCH must never downgrade it to an earlier/owing
   // status (hides collected revenue OR re-duns a paid payer).
@@ -163,7 +164,7 @@ export function assertGenericInvoiceTransition(
   // `draft` is pre-obligation (excluded from outstanding + collected reports).
   // An invoice that has collected any money must never revert to draft — that
   // erases the collected amount from every report.
-  if (to === 'draft' && (from === 'partial' || paid > 0)) {
+  if (to === 'draft' && (from === 'partial' || paid.greaterThan(0))) {
     throw new BadRequestException(
       'Invoice has payments recorded and cannot be reverted to draft',
     );

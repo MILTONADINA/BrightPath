@@ -162,11 +162,54 @@ export class LastKnownGoodEntitlements {
 export const lastKnownGoodEntitlements = new LastKnownGoodEntitlements();
 
 /**
+ * Resolve the canonical entitlement set from contracts present in the applied
+ * schema. The former get_tenant_entitlements_v2 RPC exists nowhere, so calling
+ * it first could only add a guaranteed failure before this authoritative read.
+ */
+export async function resolveAppliedEntitlements(
+  prisma: PrismaService,
+  tenantId: string,
+  logger: Logger,
+): Promise<Entitlement[]> {
+  try {
+    const subscription = await prisma.tenant_subscription.findUnique({
+      where: { tenant_id: tenantId },
+      select: {
+        plan_id: true,
+        status: true,
+        updated_at: true,
+        current_period_end: true,
+        plan_catalog: { select: { features: true, updated_at: true } },
+      },
+    });
+    if (
+      !subscription ||
+      !subscriptionGrantsAccess(
+        subscription.status,
+        subscription.current_period_end ?? null,
+      ) ||
+      !subscription.plan_catalog
+    ) {
+      return [];
+    }
+    return planFeaturesToEntitlements(subscription.plan_catalog.features);
+  } catch (error) {
+    logger.error(
+      `Entitlements unavailable for tenant ${tenantId}: applied subscription lookup failed (${(error as Error)?.message ?? String(error)}).`,
+    );
+    throw new ServiceUnavailableException(
+      'Entitlements could not be resolved; retry the request',
+      { cause: error },
+    );
+  }
+}
+
+/**
  * Does this subscription state grant product access at all?
  *
  * Mirrors SubscriptionGuard EXACTLY (active/trial/trialing; past_due inside the
- * 14-day platform grace, and past_due with no period info stays allowed there
- * too; cancelled until the paid period actually ends). Diverging would deny a
+ * 14-day platform grace only when a paid-period end proves it; cancelled until
+ * the paid period actually ends). Diverging would deny a
  * tenant the guard just let through — over-blocking a customer who has paid.
  */
 export function subscriptionGrantsAccess(
@@ -176,7 +219,7 @@ export function subscriptionGrantsAccess(
 ): boolean {
   if (ACCESS_GRANTING_STATUSES.has(status)) return true;
   if (status === 'past_due') {
-    if (!currentPeriodEnd) return true;
+    if (!currentPeriodEnd) return false;
     const daysPastDue =
       (now.getTime() - currentPeriodEnd.getTime()) / 86_400_000;
     return daysPastDue <= MAX_PAST_DUE_GRACE_DAYS;

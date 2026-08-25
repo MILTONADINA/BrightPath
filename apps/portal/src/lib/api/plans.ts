@@ -9,6 +9,10 @@
  */
 
 import { backendApi } from './backendApi';
+import { formatExactMoneyMinorUnits } from '@/lib/exact-money';
+
+const centsToMoney = (cents: number): string =>
+  formatExactMoneyMinorUnits(BigInt(cents));
 
 export interface PlanEntitlement {
   id: string;
@@ -25,8 +29,8 @@ export interface PlanDefinition {
   tier: string;
   name: string;
   description: string | null;
-  monthly_price: number;
-  yearly_price: number;
+  monthly_price: string;
+  yearly_price: string;
   features: Record<string, unknown> | null;
   limits: Record<string, unknown> | null;
   status: string;
@@ -40,8 +44,8 @@ export interface PlanCatalogItem {
   tier_name: string;
   display_name: string;
   description: string | null;
-  monthly_price: number | null;
-  annual_price: number | null;
+  monthly_price: string | null;
+  annual_price: string | null;
   trial_days: number | null;
   is_active: boolean;
   sort_order: number;
@@ -58,13 +62,22 @@ export interface TenantPlan {
   billing_cycle: string;
 }
 
+export type PlanChangeResult =
+  | { kind: 'changed'; subscription: TenantPlan }
+  | {
+      kind: 'checkout';
+      invoice_id: string;
+      amount: string;
+      currency: string;
+    };
+
 // Raw plan_catalog row from GET /entitlements/plans. Prices are stored in cents
 // and monthly-only; there is no separate yearly-price column.
 interface PlanCatalogRow {
   id: string;
   name: string;
   display_name?: string | null;
-  monthly_price_cents?: number | null;
+  monthly_price_cents?: number | null; // justified: integer minor units from the catalog, converted exactly before major-unit presentation.
   features?: Record<string, unknown> | null;
   is_active?: boolean | null;
   created_at?: string | null;
@@ -90,14 +103,14 @@ interface PlanFeatureRow {
 export async function fetchPlatformPlans(): Promise<PlanCatalogItem[]> {
   const { data } = await backendApi.get<PlanCatalogRow[]>('/entitlements/plans');
   return (data ?? []).map((p, i) => {
-    const monthly = (p.monthly_price_cents ?? 0) / 100;
+    const monthlyCents = p.monthly_price_cents ?? 0;
     return {
       id: p.id,
       tier_name: p.name,
       display_name: p.display_name ?? p.name,
       description: null,
-      monthly_price: monthly,
-      annual_price: monthly * 12,
+      monthly_price: centsToMoney(monthlyCents),
+      annual_price: centsToMoney(monthlyCents * 12),
       trial_days: null,
       is_active: p.is_active ?? true,
       sort_order: i,
@@ -118,7 +131,7 @@ export async function fetchPlanDefinitions(): Promise<PlanDefinition[]> {
   const plans = data ?? [];
   return Promise.all(
     plans.map(async (p) => {
-      const monthly = (p.monthly_price_cents ?? 0) / 100;
+      const monthlyCents = p.monthly_price_cents ?? 0;
       let features: PlanFeatureRow[] = [];
       try {
         const res = await backendApi.get<PlanFeatureRow[]>(
@@ -133,8 +146,8 @@ export async function fetchPlanDefinitions(): Promise<PlanDefinition[]> {
         tier: p.name,
         name: p.display_name ?? p.name,
         description: null,
-        monthly_price: monthly,
-        yearly_price: monthly * 12,
+        monthly_price: centsToMoney(monthlyCents),
+        yearly_price: centsToMoney(monthlyCents * 12),
         features: p.features ?? null,
         limits: null,
         status: (p.is_active ?? true) ? 'active' : 'inactive',
@@ -172,8 +185,8 @@ export async function fetchPlanTier(planId: string): Promise<{ tier_name: string
 export async function upgradeTenantPlan(
   planId: string,
   billingCycle: "monthly" | "yearly"
-): Promise<TenantPlan> {
-  const { data } = await backendApi.post<TenantPlan>('/organization/plan/upgrade', {
+): Promise<PlanChangeResult> {
+  const { data } = await backendApi.post<PlanChangeResult>('/organization/plan/upgrade', {
     planId,
     billingCycle,
   });

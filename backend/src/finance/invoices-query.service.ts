@@ -9,8 +9,15 @@ import {
   decodeCreatedAtCursor,
   toCursorPage,
 } from '../common/keyset-pagination.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import {
+  findUnpaidInvoiceCandidates,
+  type ReconciliationPageRequest,
+} from './reconciliation-candidates-page.helper';
+import { readCompleteSet } from '../common/complete-read.helper';
+import { findRecentInvoices } from './invoice-recent-read.helper';
 
-/** InvoicesQueryService — read-side methods (findAll/findOne/findRecent/findUnpaid/getStats) split from InvoicesService. */
 @Injectable()
 export class InvoicesQueryService {
   constructor(private prisma: PrismaService) {}
@@ -21,6 +28,7 @@ export class InvoicesQueryService {
     status?: string,
     filters?: { startDate?: string; endDate?: string; termId?: string },
     pagination?: { limit: number; after?: string },
+    actorScope?: ActorOrganizationScope,
   ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
@@ -34,11 +42,15 @@ export class InvoicesQueryService {
         meta: { total: 0, limit, hasMore: false, nextCursor: null },
       };
     }
-    const where = buildInvoiceListWhere(user.tenant_id, {
-      studentId,
-      status,
-      ...filters,
-    });
+    const where = buildInvoiceListWhere(
+      user.tenant_id,
+      {
+        studentId,
+        status,
+        ...filters,
+      },
+      actorScope,
+    );
     const cursor = decodeCreatedAtCursor(pagination?.after);
     const limit = pagination
       ? Math.min(Math.max(1, Number(pagination.limit) || 100), 100)
@@ -56,7 +68,6 @@ export class InvoicesQueryService {
             admission_number: true,
           },
         },
-        // Term / academic-year labels power the invoice sub-label on the student fees page.
         terms: { select: { name: true } },
         academic_years: { select: { name: true } },
         invoiceItems: true,
@@ -68,20 +79,26 @@ export class InvoicesQueryService {
     return toCursorPage(rows, limit, total);
   }
 
-  async findOne(userId: string, id: string) {
+  async findOne(
+    userId: string,
+    id: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
-
     if (!user?.tenant_id) {
       return null;
     }
-
-    return this.prisma.invoices.findUnique({
-      where: { id, tenant_id: user.tenant_id, deleted_at: null },
+    return this.prisma.invoices.findFirst({
+      where: {
+        id,
+        tenant_id: user.tenant_id,
+        deleted_at: null,
+        ...invoiceOrganizationWhere(actorScope),
+      },
       include: {
-        // Detail page renders student name/admission/guardian + term label.
         students: {
           select: {
             id: true,
@@ -99,74 +116,71 @@ export class InvoicesQueryService {
     });
   }
 
-  async findRecent(userId: string, limit: number) {
+  async findRecent(
+    userId: string,
+    limit: number,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return findRecentInvoices(this.prisma, userId, limit, actorScope);
+  }
+
+  findUnpaid(
+    userId: string,
+    actorScope?: ActorOrganizationScope,
+    pagination?: ReconciliationPageRequest,
+  ) {
+    return findUnpaidInvoiceCandidates(
+      this.prisma,
+      userId,
+      actorScope,
+      pagination,
+    );
+  }
+
+  async findUnpaidByStudent(
+    userId: string,
+    studentId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) return [];
 
-    return this.prisma.invoices.findMany({
-      where: { tenant_id: user.tenant_id, deleted_at: null },
-      take: Math.min(Math.max(Number(limit) || 10, 1), 100),
-      orderBy: { created_at: 'desc' },
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-    });
+    return readCompleteSet(
+      "this student's outstanding invoices for payment matching",
+      (take, cursorId) =>
+        this.prisma.invoices.findMany({
+          where: {
+            tenant_id: user.tenant_id!,
+            student_id: studentId,
+            deleted_at: null,
+            status: { in: OUTSTANDING_INVOICE_STATUSES },
+            ...invoiceOrganizationWhere(actorScope),
+          },
+          take,
+          ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+          include: {
+            students: {
+              select: {
+                first_name: true,
+                last_name: true,
+                admission_number: true,
+              },
+            },
+          },
+          orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
+        }),
+      { pageSize: 100, ceiling: 5_000 },
+    );
   }
 
-  async findUnpaid(userId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
-
-    return this.prisma.invoices.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-        deleted_at: null,
-        status: { in: OUTSTANDING_INVOICE_STATUSES },
-      },
-      take: 100,
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-      orderBy: { due_date: 'asc' },
-    });
-  }
-
-  /** Outstanding invoices for one student (payment-matching / parent fee views). */
-  async findUnpaidByStudent(userId: string, studentId: string) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
-
-    return this.prisma.invoices.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-        student_id: studentId,
-        deleted_at: null,
-        status: { in: OUTSTANDING_INVOICE_STATUSES },
-      },
-      take: 100,
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-      orderBy: { due_date: 'asc' },
-    });
-  }
-
-  getStats(userId: string, scope: InvoiceStatsScope = {}) {
-    return getActorScopedInvoiceStats(this.prisma, userId, scope);
+  getStats(
+    userId: string,
+    scope: InvoiceStatsScope = {},
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return getActorScopedInvoiceStats(this.prisma, userId, scope, actorScope);
   }
 }

@@ -3,7 +3,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 import { corsHeaders } from "../_shared/cors.ts";
-import { visibleReportGrades } from "../_shared/report-grade-visibility.ts";
+import { reportGradeVisibility } from "../_shared/report-grade-visibility.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { hasReportCardStaffAccess } from "../generate-report-card/report-card-authz.ts";
 import { isGuardianLinkedToStudent } from "../_shared/guardian-link.ts";
@@ -14,6 +14,11 @@ import {
   termAttendanceBounds,
 } from "./attendance-entries.ts";
 import {
+  fetchAllStudentGrades,
+  studentGradePage,
+  type StudentGradeQuery,
+} from "./grade-entries.ts";
+import {
   buildRemarks,
   buildStudentName,
   calculateAcademicAverages,
@@ -23,6 +28,24 @@ import { loadCurrentStudentEnrollment } from "./current-enrollment.ts";
 interface ReportRequest {
   studentId: string;
   termId?: string;
+}
+
+interface StudentReportGrade {
+  id: string;
+  subject_id?: string | null;
+  marks_obtained?: string | number | null;
+  max_marks?: string | number | null;
+  percentage?: string | number | null;
+  remarks?: string | null;
+  entered_at?: string | null;
+  verified_at?: unknown;
+  subject?: { name?: string | null; code?: string | null } | null;
+  assessment?: {
+    name?: string | null;
+    status?: string | null;
+    type?: string | null;
+    weight?: string | number | null;
+  } | null;
 }
 
 serve(async (req: Request) => {
@@ -189,10 +212,8 @@ serve(async (req: Request) => {
     // no `score` column — it links to `assessments` via assessment_id, carries
     // a direct `term_id` FK, and stores the mark in `marks_obtained`
     // (DECIMAL) / `percentage`. Query against the real schema.
-    let gradesQuery = supabase
-      .from("grades")
-      .select(
-        `
+    const gradeSelect = `
+        id,
         subject_id,
         marks_obtained,
         max_marks,
@@ -202,23 +223,19 @@ serve(async (req: Request) => {
         verified_at,
         subject:subjects(name, code),
         assessment:assessments(name, type, status, weight)
-      `,
-      )
-      .eq("student_id", studentId)
-      .eq("tenant_id", tenantId)
-      .is("deleted_at", null);
-
-    if (termId) {
-      gradesQuery = gradesQuery.eq("term_id", termId);
-    }
-
-    const gradesResult = await gradesQuery;
-    const visibleGrades = visibleReportGrades(gradesResult.data);
-    const { data: grades, error: gradesError } = {
-      data: visibleGrades,
-      error: gradesResult.error,
-    };
-    if (gradesError) {
+      `;
+    let allGrades: StudentReportGrade[];
+    try {
+      allGrades = await fetchAllStudentGrades(
+        studentGradePage(
+          () =>
+            supabase.from("grades").select(
+              gradeSelect,
+            ) as unknown as StudentGradeQuery<StudentReportGrade>,
+          { studentId, tenantId, ...(termId ? { termId } : {}) },
+        ),
+      );
+    } catch (gradesError) {
       console.error("Generate student report grades query error:", gradesError);
       return new Response(
         JSON.stringify({ error: "Failed to generate report" }),
@@ -231,6 +248,9 @@ serve(async (req: Request) => {
         },
       );
     }
+    const gradeVisibility = reportGradeVisibility(allGrades);
+    const grades = gradeVisibility.visibleRows;
+    const visibleGrades = grades;
     // INV-CONTRACT-006: when the response is stamped with a term
     // (`period: { term_id: termId }` below), the attendance underneath it MUST
     // be that term's. The canonical loader
@@ -328,13 +348,21 @@ serve(async (req: Request) => {
       },
       period: termId ? { term_id: termId } : { type: "cumulative" },
       academics: {
-        overall_average: Math.round(academicAverages.overallAverage * 100) /
-          100,
-        subjects: academicAverages.subjects.map((s) => ({
-          subject: s.subject,
-          average: Math.round(s.average * 100) / 100,
-          grade_count: s.gradeCount,
-        })),
+        publication_state: gradeVisibility.publicationState,
+        totals_final: gradeVisibility.totalsFinal,
+        raw_grade_count: gradeVisibility.rawCount,
+        visible_grade_count: gradeVisibility.visibleCount,
+        hidden_grade_count: gradeVisibility.hiddenCount,
+        overall_average: gradeVisibility.totalsFinal
+          ? Math.round(academicAverages.overallAverage * 100) / 100
+          : null,
+        subjects: gradeVisibility.totalsFinal
+          ? academicAverages.subjects.map((s) => ({
+            subject: s.subject,
+            average: Math.round(s.average * 100) / 100,
+            grade_count: s.gradeCount,
+          }))
+          : [],
         total_exams: visibleGrades.length,
       },
       attendance: {

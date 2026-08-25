@@ -5,14 +5,9 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { SupabaseService } from '../supabase/supabase.service';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 import { Entitlement } from './entitlements.service';
-import {
-  entitlementSourceVersion,
-  lastKnownGoodEntitlements,
-  resolveEntitlementsFallback,
-} from './entitlements-failclosed.helper';
+import { resolveAppliedEntitlements } from './entitlements-failclosed.helper';
 import { buildSelfServiceSubscriptionData } from './self-service-subscription.helper';
 import { cancelTenantSubscription } from './subscription-cancel.helper';
 @Injectable()
@@ -20,58 +15,15 @@ export class EntitlementsPlansService {
   private readonly logger = new Logger(EntitlementsPlansService.name);
 
   constructor(
-    private readonly supabase: SupabaseService,
     private readonly prisma: PrismaService,
     private readonly subscriptionCache: SubscriptionCacheService,
   ) {}
 
   async getTenantEntitlements(tenantId: string): Promise<Entitlement[]> {
-    const response = await this.supabase
-      .getClient()
-      .rpc('get_tenant_entitlements_v2', { p_tenant_id: tenantId });
-
-    const { error } = response;
-    const data = response.data as Entitlement[] | null;
-
-    // R79: this used to substitute a hardcoded all-enabled/unlimited set, so a
-    // single RPC blip turned the paywall off product-wide and dropped every
-    // quota cap. Never invent an entitlement — see
-    // entitlements-failclosed.helper.ts for the resolve-or-deny policy.
-    if (error) {
-      this.logger.error(
-        `Entitlement RPC get_tenant_entitlements_v2 FAILED for tenant ${tenantId}: ${error.message}`,
-      );
-      return resolveEntitlementsFallback(this.prisma, tenantId, this.logger);
-    }
-
-    const resolved = data || [];
-    // Bind the LKG value to the exact live subscription and plan definition.
-    // If this read is unavailable, return the authoritative RPC result but do
-    // not create an unverifiable cache entry that could outlive a downgrade.
-    try {
-      const source = await this.prisma.tenant_subscription.findUnique({
-        where: { tenant_id: tenantId },
-        select: {
-          plan_id: true,
-          status: true,
-          updated_at: true,
-          current_period_end: true,
-          plan_catalog: { select: { features: true, updated_at: true } },
-        },
-      });
-      if (source?.plan_catalog) {
-        lastKnownGoodEntitlements.set(
-          tenantId,
-          resolved,
-          entitlementSourceVersion(source),
-        );
-      }
-    } catch (error) {
-      this.logger.warn(
-        `Entitlement source version lookup failed for tenant ${tenantId}; skipping LKG cache: ${String(error)}`,
-      );
-    }
-    return resolved;
+    // INV-CONTRACT-008: get_tenant_entitlements_v2 is absent from both the
+    // applied schema and migrations. Resolve from the applied subscription and
+    // plan catalogue directly; never manufacture a grant when they disagree.
+    return resolveAppliedEntitlements(this.prisma, tenantId, this.logger);
   }
 
   async getActivePlans() {

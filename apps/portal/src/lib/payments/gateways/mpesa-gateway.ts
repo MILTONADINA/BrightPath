@@ -5,6 +5,7 @@ import {
     PaymentStatusResponse,
 } from '../payment-gateway';
 import { backendApi } from '@/lib/api/backendApi';
+import { exactMoneyMinorUnits } from '@/lib/exact-money';
 
 /**
  * M-Pesa Gateway Implementation
@@ -21,6 +22,12 @@ export class MpesaGateway implements PaymentGateway {
 
         try {
             const idempotencyKey = `${Date.now()}-${crypto.randomUUID()}`;
+            const amountMinor = exactMoneyMinorUnits(request.amount);
+            const wholeShillings = amountMinor === null ? null : amountMinor / 100n;
+            if (
+                amountMinor === null || amountMinor <= 0n || amountMinor % 100n !== 0n ||
+                wholeShillings === null || wholeShillings > BigInt(Number.MAX_SAFE_INTEGER)
+            ) throw new Error('M-Pesa amount must be a safe whole-shilling value');
 
             const { data } = await backendApi.post<{
                 id?: string;
@@ -33,7 +40,7 @@ export class MpesaGateway implements PaymentGateway {
                     invoice_id: request.metadata?.invoiceId as string | undefined,
                     reference: request.reference,
                     phone_number: request.phoneNumber,
-                    amount: request.amount,
+                    amount: Number(wholeShillings),
                     student_id: request.metadata?.studentId as string | undefined,
                 },
                 { headers: { 'idempotency-key': idempotencyKey } },
@@ -67,7 +74,7 @@ export class MpesaGateway implements PaymentGateway {
         const { data: payment } = await backendApi.get<{
             id: string;
             status: string;
-            amount: number;
+            amount: string;
             payment_reference: string | null;
             updated_at: string;
         }>(`/finance/payments/${transactionId}`);

@@ -27,8 +27,8 @@ export async function getMFAStatus(
 export async function enableMFA(
   userId: string,
   method: 'totp' | 'sms' | 'email'
-): Promise<{ secret?: string; qrCode?: string }> {
-  const { data } = await backendApi.post<{ secret?: string; qrCode?: string }>(
+): Promise<{ secret?: string; qrCode?: string; backupCodes?: string[] }> {
+  const { data } = await backendApi.post<{ secret?: string; qrCode?: string; backupCodes?: string[] }>(
     `/security/mfa/${userId}/enable`,
     { method }
   );
@@ -49,6 +49,7 @@ export interface MFAMethod {
   method: 'totp' | 'sms' | 'email';
   secret?: string;
   qrCode?: string;
+  backupCodes?: string[];
   is_verified: boolean;
   created_at: string;
   verified_at?: string;
@@ -75,8 +76,8 @@ export async function setupMFAMethod(
   userId: string,
   method: 'totp' | 'sms' | 'email'
 ): Promise<MFAMethod> {
-  const { secret, qrCode } = await enableMFA(userId, method);
-  return { id: userId, user_id: userId, method, secret, qrCode, is_verified: false, created_at: new Date().toISOString() };
+  const { secret, qrCode, backupCodes } = await enableMFA(userId, method);
+  return { id: userId, user_id: userId, method, secret, qrCode, backupCodes, is_verified: false, created_at: new Date().toISOString() };
 }
 
 export async function verifyMFAMethod(mfaId: string): Promise<void> {

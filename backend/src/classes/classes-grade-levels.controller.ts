@@ -23,12 +23,16 @@ import { ClassesService } from './classes.service';
 
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
-import { Roles, UserRole } from '../auth/roles.decorator';
+import { Roles } from '../auth/roles.decorator';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import {
   CreateGradeLevelDto,
   UpdateGradeLevelDto,
 } from './dto/update-class.dto';
+import {
+  CLASSES_READ_ROLES,
+  CLASSES_WRITE_ROLES,
+} from './classes-policy.roles';
 
 @ApiTags('Classes')
 @ApiBearerAuth('supabase-jwt')
@@ -38,7 +42,7 @@ export class ClassesGradeLevelsController {
   constructor(private readonly classesService: ClassesService) {}
 
   @Get('grade-levels')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...CLASSES_READ_ROLES)
   @ApiOperation({ summary: 'List all grade levels' })
   @ApiResponse({
     status: 200,
@@ -53,7 +57,7 @@ export class ClassesGradeLevelsController {
   // of ClassesController's @Get(':id') param route — backs the attendance,
   // QuickActions and GradePublishing class-section dropdowns.
   @Get('sections')
-  @Roles(UserRole.ADMIN, UserRole.TEACHER)
+  @Roles(...CLASSES_READ_ROLES)
   @ApiOperation({ summary: 'List the tenant class sections for dropdowns' })
   @ApiResponse({ status: 200, description: 'Class sections returned' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -62,7 +66,7 @@ export class ClassesGradeLevelsController {
   }
 
   @Post('grade-levels')
-  @Roles(UserRole.ADMIN)
+  @Roles(...CLASSES_WRITE_ROLES)
   @ApiOperation({ summary: 'Create a new grade level' })
   @ApiResponse({ status: 201, description: 'Grade level created successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
@@ -76,7 +80,7 @@ export class ClassesGradeLevelsController {
   }
 
   @Patch('grade-levels/:id')
-  @Roles(UserRole.ADMIN)
+  @Roles(...CLASSES_WRITE_ROLES)
   @ApiOperation({ summary: 'Update a grade level' })
   @ApiResponse({ status: 200, description: 'Grade level updated successfully' })
   @ApiResponse({ status: 400, description: 'Bad request - invalid data' })
@@ -97,7 +101,7 @@ export class ClassesGradeLevelsController {
   }
 
   @Delete('grade-levels/:id')
-  @Roles(UserRole.ADMIN)
+  @Roles(...CLASSES_WRITE_ROLES)
   @ApiOperation({ summary: 'Delete a grade level' })
   @ApiResponse({ status: 200, description: 'Grade level deleted successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -107,6 +111,10 @@ export class ClassesGradeLevelsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: Request & { user?: { sub: string; tenant_id?: string } },
   ) {
-    return this.classesService.removeGradeLevel(id, req.user?.tenant_id ?? '');
+    return this.classesService.removeGradeLevel(
+      id,
+      req.user?.tenant_id ?? '',
+      req.user?.sub ?? '',
+    );
   }
 }

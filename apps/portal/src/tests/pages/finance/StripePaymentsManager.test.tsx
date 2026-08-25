@@ -25,6 +25,8 @@ const stripe = vi.hoisted(() => ({
     paymentId: 'pay-uuid-1',
   } as Record<string, unknown>,
   status: null as unknown,
+  statusError: null as Error | null,
+  refetchStatus: vi.fn(),
   mutate: vi.fn((_vars: unknown, opts?: { onSuccess?: (d: unknown) => void }) =>
     opts?.onSuccess?.(stripe.intent),
   ),
@@ -32,7 +34,12 @@ const stripe = vi.hoisted(() => ({
 
 vi.mock('@/hooks/useStripe', () => ({
   useInitiateStripePayment: () => ({ mutate: stripe.mutate, isPending: false }),
-  useStripePaymentStatus: () => ({ data: stripe.status, isLoading: false, error: null }),
+  useStripePaymentStatus: () => ({
+    data: stripe.status,
+    isLoading: false,
+    error: stripe.statusError,
+    refetch: stripe.refetchStatus,
+  }),
 }));
 
 vi.mock('@/components/payments/StripeProvider', () => ({
@@ -94,6 +101,8 @@ describe('StripePaymentsManager', () => {
     beforeEach(() => {
       stripe.mutate.mockClear();
       stripe.status = null;
+      stripe.statusError = null;
+      stripe.refetchStatus.mockClear();
     });
 
     const initiate = (view: ReturnType<typeof wrap>) => {
@@ -131,6 +140,17 @@ describe('StripePaymentsManager', () => {
       stripe.status = null;
       const { getByTestId } = wrap(<StripePaymentsManager />);
       expect(getByTestId('payment-currency').textContent).toBe('\u2014');
+    });
+
+    it('surfaces a status outage and prevents a duplicate charge', () => {
+      stripe.statusError = new Error('status unavailable');
+      const view = wrap(<StripePaymentsManager />);
+      initiate(view);
+
+      expect(view.getByText('Payment status unavailable')).toBeTruthy();
+      expect(view.queryByText('Pay with Stripe')).toBeNull();
+      fireEvent.click(view.getByText('Retry status'));
+      expect(stripe.refetchStatus).toHaveBeenCalledTimes(1);
     });
   });
 });

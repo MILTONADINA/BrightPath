@@ -1,5 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { DEPARTMENTS_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import {
   StaffImportAssignClassTeacherDto,
@@ -66,6 +67,7 @@ export async function replaceDepartmentHod(
     prisma.departments.update({
       where: { id: department.id },
       data: { head_of_department_id: staffRow.id },
+      omit: DEPARTMENTS_UNAPPLIED_OMIT,
     }),
     prisma.hod_assignments.upsert({
       where: {

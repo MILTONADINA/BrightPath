@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   CreateUpgradeRequestDto,
@@ -95,25 +96,34 @@ export class BillingUpgradeRequestsService {
     // owner could approve twice. Dedup on the tenant-scoped natural key
     // (tenant + requested template + current plan) limited to pending. Tenant-
     // scoped because the Prisma DB role bypasses RLS. Return the prior row on hit.
-    const existing = await this.prisma.plan_upgrade_requests.findFirst({
-      where: {
-        tenant_id: tenantId,
-        status: 'pending',
-        requested_template_id: dto.requested_template_id ?? null,
-        current_plan_id: dto.current_plan_id ?? null,
+    const requestKey = `${tenantId}:${dto.requested_template_id ?? ''}:${dto.current_plan_id ?? ''}`;
+    return this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw(
+          Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${`plan-upgrade:${requestKey}`}, 0))`,
+        );
+        const existing = await tx.plan_upgrade_requests.findFirst({
+          where: {
+            tenant_id: tenantId,
+            status: 'pending',
+            requested_template_id: dto.requested_template_id ?? null,
+            current_plan_id: dto.current_plan_id ?? null,
+          },
+        });
+        if (existing) return existing;
+        return tx.plan_upgrade_requests.create({
+          data: {
+            tenant_id: tenantId,
+            requested_by: userId,
+            current_plan_id: dto.current_plan_id ?? null,
+            requested_template_id: dto.requested_template_id ?? null,
+            reason: dto.reason ?? null,
+            status: 'pending',
+          },
+        });
       },
-    });
-    if (existing) return existing;
-    return this.prisma.plan_upgrade_requests.create({
-      data: {
-        tenant_id: tenantId,
-        requested_by: userId,
-        current_plan_id: dto.current_plan_id ?? null,
-        requested_template_id: dto.requested_template_id ?? null,
-        reason: dto.reason ?? null,
-        status: 'pending',
-      },
-    });
+      { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
   }
 
   /** Owner approves/rejects a pending request inside their tenant. */

@@ -1,38 +1,59 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolvePlanInvoiceId } from './payment-plan-invoice-link.helper';
-import { toDateOnly } from '../counseling/counseling.helpers';
 import { reconcileCompletedPaymentPlans } from './payment-plan-status-reconciliation.helper';
 import { Prisma } from '@prisma/client';
 import { addUtcMonthsClamped } from './payment-plan-date.helper';
+import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
+import { readCompleteSet } from '../common/complete-read.helper';
+import { splitPlanInstallments } from './payment-plan-money.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  organizationIdScopeSql,
+  paymentPlanOrganizationWhere,
+  studentOrganizationWhere,
+} from './finance-organization-scope.helper';
 
 @Injectable()
 export class PaymentsPlansService {
   constructor(private prisma: PrismaService) {}
 
-  /** Payment plans for the caller's tenant (optionally a single student). */
-  async findPlans(userId: string, studentId?: string) {
+  async findPlans(
+    userId: string,
+    studentId?: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const user = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
     });
     if (!user?.tenant_id) return [];
-    await reconcileCompletedPaymentPlans(this.prisma, user.tenant_id);
-    const rows = await this.prisma.payment_plans.findMany({
-      where: {
-        tenant_id: user.tenant_id,
-        deleted_at: null,
-        ...(studentId ? { student_id: studentId } : {}),
-      },
-      take: 200,
-      orderBy: { created_at: 'desc' },
-    });
+    await reconcileCompletedPaymentPlans(
+      this.prisma,
+      user.tenant_id,
+      actorScope,
+    );
+    const rows = await readCompleteSet(
+      'payment plans visible to this caller',
+      (take, cursorId) =>
+        this.prisma.payment_plans.findMany({
+          where: {
+            tenant_id: user.tenant_id!,
+            deleted_at: null,
+            ...(studentId ? { student_id: studentId } : {}),
+            ...paymentPlanOrganizationWhere(actorScope),
+          },
+          take,
+          ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        }),
+      { pageSize: 200, ceiling: 5_000 },
+    );
     return rows.map((p) => ({
       id: p.id,
       tenant_id: p.tenant_id,
       student_id: p.student_id,
       total_amount: new Prisma.Decimal(p.total_amount ?? 0).toFixed(2),
-      // INV-MONEY-001: the unit is per plan; dropping it made every Decimal obligation unitless.
       currency: p.currency,
       installments: p.installments_count,
       frequency: p.frequency,
@@ -53,24 +74,26 @@ export class PaymentsPlansService {
       /** Invoice this plan pays down; installments credit it as they settle. */
       invoiceId?: string;
     },
+    actorScope?: ActorOrganizationScope,
   ) {
-    // Cross-tenant FK-on-create guard: studentId is client-supplied (the
-    // PARENT role can reach this endpoint). Because the DB role bypasses RLS,
-    // the FK alone only proves the student exists in SOME tenant — confirm it
-    // belongs to the caller's tenant before stamping plan/installment rows,
-    // mirroring counseling.helpers assertStudentInTenant.
     const student = await this.prisma.students.findFirst({
-      where: { id: data.studentId, tenant_id: tenantId, deleted_at: null },
-      select: { id: true },
+      where: {
+        id: data.studentId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...studentOrganizationWhere(actorScope),
+      },
+      select: { id: true, organization_id: true },
     });
     if (!student) {
       throw new NotFoundException(`Student ${data.studentId} not found`);
     }
 
-    // @db.Date columns are date-only: parse the start as explicit UTC midnight
-    // and do ALL arithmetic with UTC mutators so the stored day can't drift on
-    // non-UTC servers (toDateOnly == counseling.helpers, the shared parser).
-    const startDate = toDateOnly(data.startDate);
+    const startDate = await resolveTenantCalendarDateInput(
+      this.prisma,
+      tenantId,
+      data.startDate,
+    );
     let endDate = new Date(startDate);
 
     if (data.frequency === 'monthly') {
@@ -82,34 +105,27 @@ export class PaymentsPlansService {
     }
 
     return this.prisma.$transaction(async (tx) => {
-      // Serialize the natural-key check on the stable student row. Without this
-      // lock, two concurrent submits both observe "no plan" and each create a
-      // full installment schedule, double-billing the student.
-      const locked = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id FROM students
-        WHERE id = ${data.studentId}::uuid
-          AND tenant_id = ${tenantId}::uuid
-          AND deleted_at IS NULL
-        FOR UPDATE`;
+      const locked = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+        SELECT s.id FROM students s
+        WHERE s.id = ${data.studentId}::uuid
+          AND s.tenant_id = ${tenantId}::uuid
+          AND s.deleted_at IS NULL
+          ${organizationIdScopeSql(Prisma.sql`s.organization_id`, actorScope)}
+        FOR UPDATE`);
       if (!locked.length) {
         throw new NotFoundException(`Student ${data.studentId} not found`);
       }
 
-      // Resolve the invoice BEFORE the idempotency lookup: the link is part of
-      // the plan's identity. Matching on everything except invoice_id would
-      // hand back a plan attached to a different invoice (or to none) and
-      // silently discard the caller's link — the request would look like it
-      // succeeded while installments still credited nothing.
       const linkedInvoiceId = await resolvePlanInvoiceId(
         tx,
         tenantId,
         data.studentId,
         data.invoiceId,
         data.currency,
+        data.totalAmount,
+        actorScope,
       );
 
-      // Currency is part of the natural key: reusing a KES plan for a later USD
-      // request returns the wrong monetary obligation and installment currency.
       const existing = await tx.payment_plans.findFirst({
         where: {
           tenant_id: tenantId,
@@ -122,6 +138,7 @@ export class PaymentsPlansService {
           invoice_id: linkedInvoiceId,
           status: 'active',
           deleted_at: null,
+          ...paymentPlanOrganizationWhere(actorScope),
         },
         orderBy: { created_at: 'desc' },
       });
@@ -130,8 +147,6 @@ export class PaymentsPlansService {
       const plan = await tx.payment_plans.create({
         data: {
           tenant_id: tenantId,
-          // Without this the settlement path's credit branch is unreachable:
-          // installments record a payment but never reduce the invoice.
           invoice_id: linkedInvoiceId,
           student_id: data.studentId,
           total_amount: data.totalAmount,
@@ -144,22 +159,12 @@ export class PaymentsPlansService {
         },
       });
 
-      // The request arrives as an exact decimal string. Convert to safe integer
-      // cents with Decimal before splitting the schedule.
-      const totalCents = new Prisma.Decimal(data.totalAmount)
-        .times(100)
-        .toNumber();
-      const baseCents = Math.floor(totalCents / data.installmentsCount);
-      const lastCents = totalCents - baseCents * (data.installmentsCount - 1);
-      const baseAmount = new Prisma.Decimal(baseCents)
-        .dividedBy(100)
-        .toFixed(2);
-      const lastAmount = new Prisma.Decimal(lastCents)
-        .dividedBy(100)
-        .toFixed(2);
+      const installmentAmounts = splitPlanInstallments(
+        data.totalAmount,
+        data.currency,
+        data.installmentsCount,
+      );
 
-      // F-019: build all installment rows up-front and insert them with a single
-      // createMany instead of N per-row creates inside the transaction.
       const installments = Array.from(
         { length: data.installmentsCount },
         (_unused, i) => {
@@ -171,15 +176,11 @@ export class PaymentsPlansService {
           } else if (data.frequency === 'termly') {
             dueDate = addUtcMonthsClamped(startDate, i * 4);
           }
-          const isLast = i === data.installmentsCount - 1;
           return {
-            // R9-13: stamp tenant_id so these schedule rows are tenant-scoped
-            // (the column + FK + index exist for isolation/RLS); the parent
-            // plan already carries tenantId and it is in scope here.
             tenant_id: tenantId,
             payment_plan_id: plan.id,
             installment_number: i + 1,
-            amount: isLast ? lastAmount : baseAmount,
+            amount: installmentAmounts[i],
             due_date: dueDate,
             status: 'pending',
           };

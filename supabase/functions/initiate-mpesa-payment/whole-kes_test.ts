@@ -16,11 +16,13 @@ Deno.test("REGRESSION: initiator preserves the accepted amount exactly", async (
   const source = await Deno.readTextFile(
     new URL("./index.ts", import.meta.url),
   );
-  assert(source.includes("if (!isWholeKesAmount(amount))"));
+  assert(source.includes("positiveWholeProviderUnits(outstandingAmount)"));
+  assert(source.includes("isWholeKesAmount(providerAmount)"));
   assert(source.includes('code: "WHOLE_KES_REQUIRED"'));
   assertEquals(source.includes("amount: Math.round(amount)"), false);
   assertEquals(source.includes("Amount: Math.round(amount)"), false);
   assert(
-    source.includes("amount: amount,") && source.includes("Amount: amount,"),
+    source.includes("amount: outstandingAmount,") &&
+      source.includes("Amount: providerAmount,"),
   );
 });

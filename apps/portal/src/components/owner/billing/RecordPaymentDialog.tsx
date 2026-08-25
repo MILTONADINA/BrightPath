@@ -18,7 +18,6 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { useState } from "react";
 import { useSubscriptionBilling } from "@/hooks/useSubscriptionBilling";
-import { BillingInvoice } from "@/types/common";
 import { Box } from "@mui/material";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { formatSubscriptionMoney } from "@/lib/subscription-currency";
@@ -26,8 +25,13 @@ import {
   exactMoneyMinorUnits,
   formatExactMoneyMinorUnits,
 } from "@/lib/exact-money";
+import type { BillingInvoiceLike } from './billing-invoice-fields';
 
-type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
+type CurrencyBillingInvoice = BillingInvoiceLike & {
+  id: string;
+  amount?: string;
+  currency?: string | null;
+};
 
 /**
  * Outstanding balance as an exact decimal string.
@@ -38,7 +42,7 @@ type CurrencyBillingInvoice = BillingInvoice & { currency?: string | null };
  * seeding the payment with a rounded amount.
  */
 function exactInvoiceBalance(invoice: CurrencyBillingInvoice): string | null {
-  const total = exactMoneyMinorUnits(invoice.total_amount);
+  const total = exactMoneyMinorUnits(invoice.amount ?? invoice.total_amount);
   const paid = exactMoneyMinorUnits(invoice.paid_amount ?? 0);
   if (total === null || paid === null || total < paid) return null;
   return formatExactMoneyMinorUnits(total - paid);
@@ -56,6 +60,9 @@ export function RecordPaymentDialog({
   onOpenChange,
 }: RecordPaymentDialogProps) {
   const { recordPayment } = useSubscriptionBilling();
+  const [clientOperationId, setClientOperationId] = useState(() =>
+    crypto.randomUUID(),
+  );
   const [formData, setFormData] = useState({
     // Money stays TEXT: RecordSubscriptionPaymentDto.amount is @IsExactMoney
     // and rejects a JSON number (INV-MONEY-002).
@@ -74,11 +81,13 @@ export function RecordPaymentDialog({
         invoiceId: invoice.id,
         amount: formData.amount,
         method: formData.paymentMethod,
-        transactionId: formData.transactionRef || formData.paymentReference,
+        transactionId:
+          formData.transactionRef || formData.paymentReference || clientOperationId,
       },
       {
         onSuccess: () => {
           onOpenChange(false);
+          setClientOperationId(crypto.randomUUID());
           setFormData({
             amount: "",
             paymentMethod: "bank_transfer",

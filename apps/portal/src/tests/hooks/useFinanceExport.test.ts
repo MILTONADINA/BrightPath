@@ -342,10 +342,10 @@ describe('useFinanceExport', () => {
   // sheets carried no Currency column to notice it by.
   it('REGRESSION: never sums two denominations into one total', async () => {
     (fetchInvoicesForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
-      { invoice_number: 'K1', currency: 'KES', total_amount: 100, amount_paid: 20, status: 'pending' },
-      { invoice_number: 'N1', currency: 'NGN', total_amount: 900, amount_paid: 400, status: 'pending' },
+      { invoice_number: 'K1', currency: 'KES', total_amount: '100.10', amount_paid: '20.00', balance: '80.10', status: 'pending' },
+      { invoice_number: 'N1', currency: 'NGN', total_amount: '900.00', amount_paid: '400.00', balance: '500.00', status: 'pending' },
       // A legacy NULL is KES by the column default, not a third bucket.
-      { invoice_number: 'L1', currency: null, total_amount: 50, amount_paid: 0, status: 'pending' },
+      { invoice_number: 'L1', currency: null, total_amount: '50.20', amount_paid: '0.00', balance: '50.20', status: 'pending' },
     ]);
 
     let capturedBlob: Blob | undefined;
@@ -380,19 +380,19 @@ describe('useFinanceExport', () => {
 
     // One row per denomination, each holding only its own rows' sum.
     expect(expected).toHaveLength(2);
-    expect(expected).toContainEqual([undefined, 'Total Expected', 'KES', 150]);
-    expect(expected).toContainEqual([undefined, 'Total Expected', 'NGN', 900]);
+    expect(expected).toContainEqual([undefined, 'Total Expected', 'KES', '150.30']);
+    expect(expected).toContainEqual([undefined, 'Total Expected', 'NGN', '900.00']);
     // The old cross-currency scalar must not appear anywhere.
-    expect(rows.some((r) => r[3] === 1050)).toBe(false);
+    expect(rows.some((r) => r[3] === '1050.30')).toBe(false);
   });
 
   it('excludes draft and terminal invoices from expected and outstanding totals', async () => {
     (fetchInvoicesForExport as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
-      { invoice_number: 'PENDING', total_amount: 100, amount_paid: 20, status: 'pending' },
-      { invoice_number: 'PAID', total_amount: 50, amount_paid: 50, status: 'paid' },
-      { invoice_number: 'DRAFT', total_amount: 1000, amount_paid: 0, status: 'draft' },
-      { invoice_number: 'CANCELLED', total_amount: 1000, amount_paid: 0, status: 'cancelled' },
-      { invoice_number: 'REFUNDED', total_amount: 1000, amount_paid: 0, status: 'refunded' },
+      { invoice_number: 'PENDING', total_amount: '100.00', amount_paid: '20.00', balance: '80.00', status: 'pending' },
+      { invoice_number: 'PAID', total_amount: '50.00', amount_paid: '50.00', balance: '0.00', status: 'paid' },
+      { invoice_number: 'DRAFT', total_amount: '1000.00', amount_paid: '0.00', balance: '1000.00', status: 'draft' },
+      { invoice_number: 'CANCELLED', total_amount: '1000.00', amount_paid: '0.00', balance: '1000.00', status: 'cancelled' },
+      { invoice_number: 'REFUNDED', total_amount: '1000.00', amount_paid: '0.00', balance: '1000.00', status: 'refunded' },
     ]);
 
     let capturedBlob: Blob | undefined;
@@ -427,22 +427,22 @@ describe('useFinanceExport', () => {
       undefined,
       'Total Expected',
       'KES',
-      150,
+      '150.00',
     ]);
     expect(summary.getRow(4).values).toEqual([
       undefined,
       'Total Outstanding',
       'KES',
-      80,
+      '80.00',
     ]);
     expect(invoiceRows).toHaveLength(5);
     // Outstanding moved from column 7 to 8 when Currency was inserted at 5.
     expect(invoiceRows?.map((row) => [row.getCell(1).value, row.getCell(8).value])).toEqual([
-      ['PENDING', 80],
-      ['PAID', 0],
-      ['DRAFT', 0],
-      ['CANCELLED', 0],
-      ['REFUNDED', 0],
+      ['PENDING', '80.00'],
+      ['PAID', '0.00'],
+      ['DRAFT', '0.00'],
+      ['CANCELLED', '0.00'],
+      ['REFUNDED', '0.00'],
     ]);
   });
 });

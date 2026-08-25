@@ -66,20 +66,20 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 const mockSchoolComparison = [
-  { school_id: 's1', school_name: 'Sunrise Academy', student_count: 300, staff_count: 25, total_revenue: 1500000, collection_rate: 85, attendance_rate: 92, avg_gpa: 3.5, active_plan: 'Pro' },
+  { school_id: 's1', school_name: 'Sunrise Academy', student_count: 300, staff_count: 25, total_revenue: '1500000.00', collection_rate: 85, attendance_rate: 92, avg_gpa: 3.5, active_plan: 'Pro' },
 ];
 
 const mockAggregatedReport = {
   total_schools: 3,
   total_students: 900,
-  total_revenue: 4500000,
+  total_revenue: '4500000.00',
   currency: 'USD',
   avg_collection_rate: 82,
   total_staff: 75,
   avg_attendance_rate: 91,
   avg_gpa: 3.4,
   enrollment_trend: [{ month: 'Jan', count: 300 }, { month: 'Feb', count: 310 }],
-  revenue_trend: [{ month: 'Jan', amount: 1500000 }, { month: 'Feb', amount: 1550000 }],
+  revenue_trend: [{ month: 'Jan', amount: '1500000.00' }, { month: 'Feb', amount: '1550000.00' }],
 };
 
 const mockResources = [

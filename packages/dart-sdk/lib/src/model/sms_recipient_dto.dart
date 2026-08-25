@@ -14,7 +14,8 @@ part 'sms_recipient_dto.g.dart';
 /// * [phone] - Recipient phone number
 /// * [name] - Recipient name
 @BuiltValue()
-abstract class SmsRecipientDto implements Built<SmsRecipientDto, SmsRecipientDtoBuilder> {
+abstract class SmsRecipientDto
+    implements Built<SmsRecipientDto, SmsRecipientDtoBuilder> {
   /// Recipient phone number
   @BuiltValueField(wireName: r'phone')
   String get phone;
@@ -25,16 +26,19 @@ abstract class SmsRecipientDto implements Built<SmsRecipientDto, SmsRecipientDto
 
   SmsRecipientDto._();
 
-  factory SmsRecipientDto([void updates(SmsRecipientDtoBuilder b)]) = _$SmsRecipientDto;
+  factory SmsRecipientDto([void updates(SmsRecipientDtoBuilder b)]) =
+      _$SmsRecipientDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(SmsRecipientDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<SmsRecipientDto> get serializer => _$SmsRecipientDtoSerializer();
+  static Serializer<SmsRecipientDto> get serializer =>
+      _$SmsRecipientDtoSerializer();
 }
 
-class _$SmsRecipientDtoSerializer implements PrimitiveSerializer<SmsRecipientDto> {
+class _$SmsRecipientDtoSerializer
+    implements PrimitiveSerializer<SmsRecipientDto> {
   @override
   final Iterable<Type> types = const [SmsRecipientDto, _$SmsRecipientDto];
 
@@ -66,7 +70,11 @@ class _$SmsRecipientDtoSerializer implements PrimitiveSerializer<SmsRecipientDto
     SmsRecipientDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -82,17 +90,21 @@ class _$SmsRecipientDtoSerializer implements PrimitiveSerializer<SmsRecipientDto
       final value = serializedList[i + 1];
       switch (key) {
         case r'phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.phone = valueDes;
           break;
         case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.name = valueDes;
           break;
         default:
@@ -123,4 +135,3 @@ class _$SmsRecipientDtoSerializer implements PrimitiveSerializer<SmsRecipientDto
     return result.build();
   }
 }
-

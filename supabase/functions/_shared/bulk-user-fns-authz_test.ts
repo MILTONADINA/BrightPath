@@ -79,9 +79,10 @@ for (const fn of ROLE_GATED_FNS) {
     // sports role and hard-403'd, and a same-level tie made the verdict depend
     // on PostgREST row order.
     assert(
-      /(?:canAnyRoleInvite|canProvisionRoleInOrganization)\(\s*(?:callerRoles|callerRoleRows)\b/.test(
-        src,
-      ),
+      /(?:canAnyRoleInvite|canProvisionRoleInOrganization)\(\s*(?:callerRoles|callerRoleRows)\b/
+        .test(
+          src,
+        ),
       `${fn} must evaluate the complete callerRoles set so a permitting role row wins`,
     );
     // And must NOT reduce the role rows back down to a single winner.
@@ -105,29 +106,30 @@ Deno.test("R7: bulk-create binds provisioning capability to target organization"
   );
 });
 
-Deno.test("R7: parent import authorizes and persists the child's organization", async () => {
+Deno.test("R7: parent import delegates child organization authority to the canonical route", async () => {
   const src = await read("bulk-import-execute");
   const parent = src.slice(src.indexOf("async function importParent("));
   assert(
-    /canProvisionRoleInOrganization\(\s*callerRoleRows,\s*["']parent["'],\s*student\.organization_id/.test(
+    /invokeCanonicalProvisioning\(\s*["']guardians\/import-link["']/.test(
       parent,
     ),
-    "parent import must authorize the child's organization before provisioning",
+    "parent import must delegate the child lookup and organization authorization to NestJS",
   );
   assert(
-    (parent.match(/organization_id:\s*student\.organization_id/g)?.length ??
-        0) >= 2,
-    "parent profile and role must both retain the child's organization",
+    /admission_number:\s*linkInput\.admissionNumber/.test(parent) &&
+      /relationship:\s*linkInput\.relationship/.test(parent),
+    "the canonical route must receive the child identity and guardian relationship",
   );
 });
 
 // R7-13: bulk-import-execute must use a CSPRNG, not Math.random(), for the
 // initial account password.
-Deno.test("R7-13: bulk-import-execute uses crypto.getRandomValues, not Math.random", async () => {
+Deno.test("R7-13: bulk-import-execute delegates credentials and never uses Math.random", async () => {
   const src = await read("bulk-import-execute");
   assert(
-    src.includes("crypto.getRandomValues"),
-    "bulk-import-execute must generate temp passwords with a CSPRNG",
+    src.includes('from "../_shared/canonical-provisioning.ts"') &&
+      src.includes("await invokeCanonicalProvisioning("),
+    "bulk-import-execute must delegate account credentials to canonical provisioning",
   );
   // No Math.random() anywhere that could feed a credential (the only allowed
   // mention is the explanatory comment, which does not call it).
@@ -161,35 +163,39 @@ Deno.test("R7-13: bulk-create-users keeps its CSPRNG password generator", async 
 
 Deno.test("bulk-create-users: students insert uses organization_id, not school_id", async () => {
   const src = await read("bulk-create-users");
-  const studentsInsert = src.slice(src.indexOf('.from("students")'));
-  assert(
-    /organization_id\s*:/.test(studentsInsert),
-    "students insert must supply organization_id (the canonical NOT NULL FK)",
+  const studentProvisioning = src.slice(
+    src.indexOf('"students/provisioned-account"'),
+    src.indexOf("studentCreated = true"),
   );
-  // No `school_id:` key inside the students insert object (students has no such
-  // column). school_id may still appear in the profiles insert, so scope to the
-  // students insert slice up to the studentError handling.
-  const insertObject = studentsInsert.slice(0, studentsInsert.indexOf("studentError"));
   assert(
-    !/school_id\s*:/.test(insertObject),
+    /organization_id\s*:\s*organizationId/.test(studentProvisioning),
+    "canonical student provisioning must supply organization_id",
+  );
+  assert(
+    !/\.from\(\s*["']students["']\s*\)/.test(src) &&
+      !/school_id\s*:/.test(studentProvisioning),
     "students insert must NOT write school_id (no such column on students)",
   );
 });
 
 Deno.test("bulk-create-users: students insert supplies all NOT NULL columns", async () => {
   const src = await read("bulk-create-users");
-  const studentsInsert = src.slice(src.indexOf('.from("students")'));
-  const insertObject = studentsInsert.slice(0, studentsInsert.indexOf("studentError"));
-  for (const col of [
-    "first_name",
-    "last_name",
-    "date_of_birth",
-    "gender",
-    "enrollment_date",
-  ]) {
+  const studentProvisioning = src.slice(
+    src.indexOf('"students/provisioned-account"'),
+    src.indexOf("studentCreated = true"),
+  );
+  for (
+    const col of [
+      "first_name",
+      "last_name",
+      "date_of_birth",
+      "gender",
+      "enrollment_date",
+    ]
+  ) {
     assert(
-      new RegExp(`${col}\\s*[:,]`).test(insertObject),
-      `students insert must supply NOT NULL column ${col}`,
+      new RegExp(`${col}\\s*[:,]`).test(studentProvisioning),
+      `canonical student provisioning must supply NOT NULL column ${col}`,
     );
   }
 });
@@ -210,8 +216,8 @@ Deno.test("bulk-create-users: no longer references a non-existent teachers table
 Deno.test("bulk-create-users: requires secure account-setup delivery", async () => {
   const src = await read("bulk-create-users");
   assert(
-    src.includes('from "../_shared/account-setup-delivery.ts"') &&
-      src.includes("await deliverAccountSetupOrRollback"),
+    src.includes('from "../_shared/provisioning-attempt.ts"') &&
+      src.includes("await completeProvisioningWithDelivery"),
     "bulk-create must generate/deliver a recovery setup link before success",
   );
   assert(
@@ -250,7 +256,10 @@ Deno.test("R7-11/12: a student CANNOT mass-create users / assign any role", () =
 
 Deno.test("R7-11/12: a parent CANNOT provision staff/teacher/parent accounts", () => {
   assertEquals(canInviteRole("parent", "teacher").ok, false);
-  assertEquals(canInviteRole("parent", "staff" /* unknown -> denied */).ok, false);
+  assertEquals(
+    canInviteRole("parent", "staff" /* unknown -> denied */).ok,
+    false,
+  );
   assertEquals(canInviteRole("parent", "parent").ok, false);
 });
 

@@ -1,10 +1,14 @@
 import { test as base, type Page } from '@playwright/test';
+import {
+  requirementLabels,
+  resolvePrincipalCredentials,
+  type AuthPrincipal,
+} from './auth-principals';
 
 /**
- * E2E auth fixture — signs in as a real Supabase user, stores the
- * session JWT in localStorage under the same key the production portal
- * client uses (`sb-<project_ref>-auth-token`), so the rendered page
- * thinks the user is already authenticated.
+ * E2E auth fixtures sign in through the real portal form. This deliberately
+ * avoids direct storage injection: the production client owns encrypted
+ * persistence, auth-state listeners, refresh, and profile hydration.
  *
  * Used by the student-enrollment, tenant-isolation, and any other spec
  * that needs to exercise authenticated UI without going through the
@@ -16,19 +20,19 @@ import { test as base, type Page } from '@playwright/test';
  * fallback: credentials must never live in the repo.
  */
 
-const DEFAULT_SUPABASE_URL =
-  process.env.VITE_SUPABASE_URL ||
-  process.env.E2E_SUPABASE_URL ||
-  'https://goyccjlekcczyyjipcqx.supabase.co';
+const PRINCIPAL_CREDENTIALS = resolvePrincipalCredentials(process.env);
 
-// Publishable (anon) key — safe to ship as a default; it is the public key.
-const DEFAULT_ANON_KEY =
-  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ||
-  process.env.E2E_SUPABASE_ANON_KEY ||
-  'sb_publishable_VEBWzGVt4QLRCbakgtommw_nKOsx9F0';
-
-const DEFAULT_EMAIL = process.env.E2E_USER_EMAIL;
-const DEFAULT_PASSWORD = process.env.E2E_USER_PASSWORD;
+export const authRequirements = Object.fromEntries(
+  (Object.keys(PRINCIPAL_CREDENTIALS) as AuthPrincipal[]).map((principal) => [
+    principal,
+    {
+      available: PRINCIPAL_CREDENTIALS[principal] !== null,
+      notVerified:
+        `NOT VERIFIED: the ${principal} authenticated Playwright journey did not run; ` +
+        `${requirementLabels[principal]} are unset.`,
+    },
+  ]),
+) as Record<AuthPrincipal, { available: boolean; notVerified: string }>;
 
 /**
  * Sign in via the actual login form. Going through the UI ensures every
@@ -37,25 +41,24 @@ const DEFAULT_PASSWORD = process.env.E2E_USER_PASSWORD;
  * injection would skip that lifecycle and the AuthContext would render
  * with `user=null` even though the storage adapter shows a hydrated key.
  */
-async function loginViaUI(page: Page) {
-  if (!DEFAULT_EMAIL || !DEFAULT_PASSWORD) {
+async function loginViaUI(page: Page, principal: AuthPrincipal) {
+  const pair = PRINCIPAL_CREDENTIALS[principal];
+  if (!pair) {
     throw new Error(
-      'E2E_USER_EMAIL and E2E_USER_PASSWORD must be set (use a dedicated test ' +
-        'account, never the platform owner). Provide them via .env.local or CI secrets.',
+      `${requirementLabels[principal]} must be set with a dedicated test account; ` +
+        'never use the platform owner.',
     );
   }
 
   await page.goto('/auth', { waitUntil: 'domcontentloaded' });
 
-  // The shadcn `Input` wrapper drops the `id`/`name` props in some
-  // renders, so target by accessible role / label instead.
-  const emailInput = page.getByRole('textbox', { name: /email or username/i });
-  const passwordInput = page.getByRole('textbox', { name: /^password$/i });
+  const emailInput = page.locator('#email-login, input[name="email"]').first();
+  const passwordInput = page.locator('#password, input[type="password"]').first();
   const submitBtn = page.getByRole('button', { name: /^sign in$/i });
 
   await emailInput.waitFor({ timeout: 10_000 });
-  await emailInput.fill(DEFAULT_EMAIL);
-  await passwordInput.fill(DEFAULT_PASSWORD);
+  await emailInput.fill(pair.email);
+  await passwordInput.fill(pair.password);
   await submitBtn.click();
 
   // Wait until we leave /auth — successful sign-in triggers a route
@@ -65,10 +68,42 @@ async function loginViaUI(page: Page) {
   });
 }
 
-export const test = base.extend<{ authedPage: Page }>({
+type AuthFixtures = {
+  authedPage: Page;
+  adminPage: Page;
+  teacherPage: Page;
+  parentPage: Page;
+  studentPage: Page;
+  financePage: Page;
+};
+
+async function authenticatedPage(
+  page: Page,
+  use: (page: Page) => Promise<void>,
+  principal: AuthPrincipal,
+) {
+  await loginViaUI(page, principal);
+  await use(page);
+}
+
+export const test = base.extend<AuthFixtures>({
   authedPage: async ({ page }, use) => {
-    await loginViaUI(page);
-    await use(page);
+    await authenticatedPage(page, use, 'default');
+  },
+  adminPage: async ({ page }, use) => {
+    await authenticatedPage(page, use, 'admin');
+  },
+  teacherPage: async ({ page }, use) => {
+    await authenticatedPage(page, use, 'teacher');
+  },
+  parentPage: async ({ page }, use) => {
+    await authenticatedPage(page, use, 'parent');
+  },
+  studentPage: async ({ page }, use) => {
+    await authenticatedPage(page, use, 'student');
+  },
+  financePage: async ({ page }, use) => {
+    await authenticatedPage(page, use, 'finance');
   },
 });
 

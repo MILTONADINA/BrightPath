@@ -103,6 +103,7 @@ export class LibraryCirculationService {
       this.prisma,
       tenantId,
       actorUserId,
+      ['admin', 'librarian'],
     );
     const where: Prisma.library_reservationsWhereInput = {
       tenant_id: tenantId,
@@ -127,6 +128,7 @@ export class LibraryCirculationService {
       this.prisma,
       tenantId,
       actorUserId,
+      ['admin', 'librarian'],
     );
     const where: Prisma.library_finesWhereInput = {
       tenant_id: tenantId,
@@ -147,6 +149,7 @@ export class LibraryCirculationService {
       this.prisma,
       tenantId,
       actorUserId,
+      ['admin', 'librarian'],
     );
     return markLibraryFinePaid(this.prisma, fineId, tenantId, scope);
   }
@@ -165,6 +168,7 @@ export class LibraryCirculationService {
       this.prisma,
       tenantId,
       actorUserId,
+      ['admin', 'librarian'],
     );
     return markLibraryFineWaived(
       this.prisma,

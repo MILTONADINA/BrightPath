@@ -171,8 +171,8 @@ describe('MessageComposer', () => {
     expect(screen.getByText('SMS')).toBeTruthy();
   });
 
-  it('renders WhatsApp option in select items', () => {
+  it('labels the WhatsApp option as unavailable', () => {
     wrap(<MessageComposer {...defaultProps} />);
-    expect(screen.getByText('WhatsApp')).toBeTruthy();
+    expect(screen.getByText(/WhatsApp.*Unavailable/)).toBeTruthy();
   });
 });

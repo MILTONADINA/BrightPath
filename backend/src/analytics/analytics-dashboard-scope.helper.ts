@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 /** Trusted dashboard scope derived from the authenticated caller's profile. */
 export interface AnalyticsDashboardScope {
@@ -60,4 +61,48 @@ export function dashboardGradeOrganizationWhere(
   return organizationId
     ? { students: { organization_id: organizationId } }
     : {};
+}
+
+/** Direct organization predicate derived from route-authorizing role rows. */
+export function dashboardRoleScopeOrganizationWhere(
+  scope: ActorOrganizationScope,
+): { organization_id?: { in: string[] } } {
+  return scope.tenantWide
+    ? {}
+    : { organization_id: { in: scope.organizationIds } };
+}
+
+export function dashboardRoleScopeInvitationWhere(
+  scope: ActorOrganizationScope,
+): Prisma.user_invitations_v2WhereInput {
+  if (scope.tenantWide) return {};
+  return {
+    OR: [
+      { organization_id: { in: scope.organizationIds } },
+      {
+        organization_id: null,
+        school_id: { in: scope.organizationIds },
+      },
+    ],
+  };
+}
+
+export function dashboardRoleScopeAttendanceWhere(
+  scope: ActorOrganizationScope,
+): Prisma.attendance_entriesWhereInput {
+  return scope.tenantWide
+    ? {}
+    : {
+        attendance_records: {
+          classes: { organization_id: { in: scope.organizationIds } },
+        },
+      };
+}
+
+export function dashboardRoleScopeGradeWhere(
+  scope: ActorOrganizationScope,
+): Prisma.gradesWhereInput {
+  return scope.tenantWide
+    ? {}
+    : { students: { organization_id: { in: scope.organizationIds } } };
 }

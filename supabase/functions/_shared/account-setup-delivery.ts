@@ -159,7 +159,7 @@ export async function deliverAccountSetupLink(
   }
 }
 
-async function deliveryFailureCertainty(
+export async function deliveryFailureCertainty(
   error: unknown,
 ): Promise<"definite" | "in_doubt"> {
   if (!error || typeof error !== "object" || !("context" in error)) {
@@ -172,9 +172,10 @@ async function deliveryFailureCertainty(
   if (context.status === 409) return "in_doubt";
   // These statuses are emitted before provider acceptance (validation/auth/
   // configuration) or after an explicit provider rejection (502).
-  if (
-    [400, 401, 403, 422, 502, 503].includes(context.status)
-  ) return "definite";
+  if ([400, 401, 403, 422, 502].includes(context.status)) return "definite";
+  // A nested delivery can return 503 after the provider accepted but its replay
+  // completion write failed. Availability status alone cannot prove non-send.
+  if (context.status === 503) return "in_doubt";
   return "in_doubt";
 }
 

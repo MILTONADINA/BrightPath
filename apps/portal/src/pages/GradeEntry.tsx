@@ -55,6 +55,7 @@ const GradeEntry = () => {
     handleSaveGrades,
     handleImportSuccess,
     handleExport,
+    isExporting,
   } = useGradeEntry(assessmentId, gradeBands);
 
   // Early return: missing assessment ID
@@ -161,10 +162,10 @@ const GradeEntry = () => {
             <Button
               variant="outline"
               onClick={handleExport}
-              disabled={!existingGrades || existingGrades.length === 0}
+              disabled={!existingGrades || existingGrades.length === 0 || isExporting}
             >
               <DownloadIcon sx={{ mr: 1, height: 16, width: 16 }} />
-              Export
+              {isExporting ? "Exporting..." : "Export"}
             </Button>
             <Button
               variant="outline"

@@ -6,6 +6,7 @@
 
 import { backendApi } from '../backendApi';
 import { fetchAllStudentGradeRows } from '../grades/student-grade-pages';
+import { fetchAllRows } from '../pagination';
 
 // ============================================================================
 // TYPES
@@ -31,7 +32,8 @@ export interface ChildGrade {
 
 export interface ChildFee {
   id: string;
-  amount: number;
+  amount: string;
+  currency: string;
   description?: string;
   due_date?: string;
   status?: string;
@@ -60,8 +62,11 @@ export async function fetchChildGrades(studentId: string): Promise<ChildGrade[]>
  * Fetch child's fees
  */
 export async function fetchChildFees(studentId: string): Promise<ChildFee[]> {
-  const { data } = await backendApi.get<ChildFee[]>(`/finance/students/${studentId}/fees`);
-  return data;
+  return fetchAllRows<ChildFee>((after) =>
+    backendApi.get<ChildFee[]>(`/finance/students/${studentId}/fees`, {
+      params: { limit: 100, ...(after ? { after } : {}) },
+    }),
+  { resource: 'Child fee history' });
 }
 
 /**

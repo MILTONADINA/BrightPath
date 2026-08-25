@@ -6,6 +6,8 @@ import { corsHeaders } from "../_shared/cors.ts";
 import { resolveCallerTenant } from "../_shared/supabase-client.ts";
 import { isGuardianLinkedToStudent } from "../_shared/guardian-link.ts";
 import { isReceiptPrivilegedForOrganization } from "./receipt-authz.ts";
+import type { DecimalMoneyString } from "../_shared/exact-money.ts";
+import { formatReceiptMoney } from "./receipt-money.ts";
 import {
   canonicalPaymentDate,
   directPaymentStudent,
@@ -240,12 +242,13 @@ function generateReceiptHtml(data: {
   school_name: string;
   student_name: string;
   admission_number: string;
-  amount: number;
+  amount: DecimalMoneyString;
   currency: string;
   payment_method: string;
   transaction_ref: string;
   status: string;
 }): string {
+  const groupedAmount = formatReceiptMoney(data.amount) ?? "0.00";
   return `
 <!DOCTYPE html>
 <html>
@@ -303,9 +306,9 @@ function generateReceiptHtml(data: {
   }</span></div>
   </div>
   
-  <div class="amount">${
-    escapeHtml(data.currency)
-  } ${data.amount.toLocaleString()}</div>
+  <div class="amount">${escapeHtml(data.currency)} ${
+    escapeHtml(groupedAmount)
+  }</div>
   
   <div class="footer">
     <p>Thank you for your payment!</p>

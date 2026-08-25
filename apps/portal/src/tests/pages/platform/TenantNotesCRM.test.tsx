@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -68,6 +68,11 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('TenantNotesCRM', () => {
+  beforeEach(() => {
+    saveTenant.mockReset();
+    saveTenant.mockResolvedValue(undefined);
+  });
+
   it('renders without crashing', () => {
     mockUseTenantCRMData.mockReturnValue({ data: [], isLoading: false, error: null });
     const { container } = wrap(<TenantNotesCRM />);
@@ -89,7 +94,6 @@ describe('TenantNotesCRM', () => {
     });
     let resolveFirstSave!: () => void;
     const firstSave = new Promise<void>((resolve) => { resolveFirstSave = resolve; });
-    saveTenant.mockReset();
     saveTenant
       .mockImplementationOnce(() => firstSave)
       .mockResolvedValueOnce(undefined);
@@ -113,5 +117,34 @@ describe('TenantNotesCRM', () => {
     expect(saveTenant.mock.calls[1][0]).toEqual(expect.objectContaining({
       tags: ['high-value', 'upsell-opportunity'],
     }));
+  });
+
+  it('reports a rejected edit and rolls the optimistic tag back to confirmed data', async () => {
+    mockUseTenantCRMData.mockReturnValue({
+      data: [{
+        id: 'crm-1',
+        tenant_id: 'tenant-1',
+        tenant_name: 'Tenant One',
+        status: 'lead',
+        tags: [],
+        notes: [],
+      }],
+      isLoading: false,
+      error: null,
+    });
+    saveTenant.mockRejectedValueOnce(new Error('write failed'));
+
+    const { getAllByTestId, getByText } = wrap(<TenantNotesCRM />);
+    fireEvent.click(getByText('Tenant One').closest('[role="button"]')!);
+    const editableTag = () => getAllByTestId('badge')
+      .find((badge) => badge.textContent === 'high-value')!;
+
+    expect(editableTag()).toHaveAttribute('variant', 'outline');
+    fireEvent.click(editableTag());
+    expect(editableTag()).toHaveAttribute('variant', 'default');
+
+    await waitFor(() => expect(getByText('Changes were not saved')).toBeInTheDocument());
+    expect(getByText('write failed')).toBeInTheDocument();
+    expect(editableTag()).toHaveAttribute('variant', 'outline');
   });
 });

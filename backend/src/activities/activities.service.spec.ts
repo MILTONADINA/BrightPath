@@ -78,6 +78,10 @@ describe('ActivitiesService', () => {
     },
     organizations: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
+    },
+    user_roles: {
+      findMany: jest.fn(),
     },
     staff: {
       findFirst: jest.fn(),
@@ -119,6 +123,12 @@ describe('ActivitiesService', () => {
     }).compile();
 
     service = module.get<ActivitiesService>(ActivitiesService);
+    mockPrismaService.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
+    mockPrismaService.organizations.findMany.mockResolvedValue([
+      { id: 'org-1' },
+    ]);
   });
 
   afterEach(() => {
@@ -140,13 +150,42 @@ describe('ActivitiesService', () => {
       );
       mockPrismaService.extra_curricular_activities.count.mockResolvedValue(2);
 
-      const result = await service.findAllActivities('tenant-1');
+      const result = await service.findAllActivities(
+        'tenant-1',
+        undefined,
+        1,
+        25,
+        'user-1',
+      );
 
       expect(result.data).toHaveLength(2);
       expect(result.meta.total).toBe(2);
       expect(
         mockPrismaService.extra_curricular_activities.findMany,
       ).toHaveBeenCalled();
+    });
+
+    it('scopes the activity register to route-authorizing schools', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'teacher', organization_id: 'school-a' },
+        { role: 'vendor', organization_id: 'school-b' },
+      ]);
+      mockPrismaService.extra_curricular_activities.findMany.mockResolvedValue(
+        [],
+      );
+      mockPrismaService.extra_curricular_activities.count.mockResolvedValue(0);
+
+      await service.findAllActivities('tenant-1', undefined, 1, 25, 'user-1');
+
+      expect(
+        mockPrismaService.extra_curricular_activities.findMany,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            organization_id: { in: ['school-a'] },
+          }),
+        }),
+      );
     });
   });
 
@@ -164,11 +203,42 @@ describe('ActivitiesService', () => {
         [],
       );
 
-      const result = await service.getActivitiesStats('tenant-1');
+      const result = await service.getActivitiesStats('tenant-1', 'user-1');
 
       expect(result.totalActivities).toBe(20);
       expect(result.activeActivities).toBe(15);
       expect(result.totalHouses).toBe(4);
+    });
+
+    it('scopes every dashboard aggregate to route-authorizing schools', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'games_master', organization_id: 'school-a' },
+        { role: 'student', organization_id: 'school-b' },
+      ]);
+      mockPrismaService.extra_curricular_activities.count.mockResolvedValue(0);
+      mockPrismaService.activity_participation.count.mockResolvedValue(0);
+      mockPrismaService.activity_sessions.count.mockResolvedValue(0);
+      mockPrismaService.houses.count.mockResolvedValue(0);
+      mockPrismaService.extra_curricular_activities.groupBy.mockResolvedValue(
+        [],
+      );
+
+      await service.getActivitiesStats('tenant-1', 'user-1');
+
+      expect(mockPrismaService.houses.count).toHaveBeenCalledWith({
+        where: {
+          tenant_id: 'tenant-1',
+          organization_id: { in: ['school-a'] },
+        },
+      });
+      expect(mockPrismaService.activity_sessions.count).toHaveBeenCalledWith({
+        where: expect.objectContaining({
+          tenant_id: 'tenant-1',
+          extra_curricular_activities: {
+            organization_id: { in: ['school-a'] },
+          },
+        }),
+      });
     });
   });
 
@@ -188,6 +258,7 @@ describe('ActivitiesService', () => {
 
       const result = await service.createActivity({
         tenant_id: 'tenant-1',
+        actor_user_id: 'user-1',
         activity_name: 'Chess Club',
         activity_type: 'club',
         max_participants: 30,
@@ -205,10 +276,11 @@ describe('ActivitiesService', () => {
     });
 
     it('404s when the tenant has no organization', async () => {
-      mockPrismaService.organizations.findFirst.mockResolvedValue(null);
+      mockPrismaService.organizations.findMany.mockResolvedValue([]);
       await expect(
         service.createActivity({
           tenant_id: 'tenant-1',
+          actor_user_id: 'user-1',
           activity_name: 'X',
           activity_type: 'club',
         }),
@@ -226,11 +298,44 @@ describe('ActivitiesService', () => {
       await expect(
         service.createActivity({
           tenant_id: 'tenant-1',
+          actor_user_id: 'user-1',
           activity_name: 'X',
           activity_type: 'club',
           coordinator_id: 'foreign-staff',
         }),
       ).rejects.toThrow(/coordinator/i);
+    });
+
+    it('uses only a route-authorizing role row to stamp the school', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-a' },
+        { role: 'student', organization_id: 'school-b' },
+      ]);
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'school-a',
+      });
+      mockPrismaService.extra_curricular_activities.create.mockResolvedValue({
+        id: 'a1',
+      });
+
+      await service.createActivity({
+        tenant_id: 'tenant-1',
+        actor_user_id: 'user-1',
+        activity_name: 'Chess Club',
+        activity_type: 'club',
+      });
+
+      expect(mockPrismaService.organizations.findFirst).toHaveBeenCalledWith({
+        where: { id: 'school-a', tenant_id: 'tenant-1' },
+        select: { id: true },
+      });
+      expect(
+        mockPrismaService.extra_curricular_activities.create,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ organization_id: 'school-a' }),
+        }),
+      );
     });
   });
 
@@ -250,14 +355,26 @@ describe('ActivitiesService', () => {
       // core service are unreachable through the public API. Resolve the
       // core service directly to exercise the page=1, limit=25 defaults.
       const coreSvc = (service as any).coreService as ActivitiesCoreService;
-      await coreSvc.findAllActivities('tenant-1');
+      await coreSvc.findAllActivities(
+        'tenant-1',
+        undefined,
+        undefined,
+        undefined,
+        'user-1',
+      );
       expect(
         mockPrismaService.extra_curricular_activities.findMany,
       ).toHaveBeenCalledWith(expect.objectContaining({ skip: 0, take: 25 }));
     });
 
     it('should apply category filter', async () => {
-      await service.findAllActivities('tenant-1', { category: 'sport' });
+      await service.findAllActivities(
+        'tenant-1',
+        { category: 'sport' },
+        1,
+        25,
+        'user-1',
+      );
 
       expect(
         mockPrismaService.extra_curricular_activities.findMany,
@@ -269,7 +386,13 @@ describe('ActivitiesService', () => {
     });
 
     it('should apply status filter', async () => {
-      await service.findAllActivities('tenant-1', { status: 'active' });
+      await service.findAllActivities(
+        'tenant-1',
+        { status: 'active' },
+        1,
+        25,
+        'user-1',
+      );
 
       expect(
         mockPrismaService.extra_curricular_activities.findMany,
@@ -281,7 +404,13 @@ describe('ActivitiesService', () => {
     });
 
     it('should apply search filter with OR condition', async () => {
-      await service.findAllActivities('tenant-1', { search: 'chess' });
+      await service.findAllActivities(
+        'tenant-1',
+        { search: 'chess' },
+        1,
+        25,
+        'user-1',
+      );
 
       expect(
         mockPrismaService.extra_curricular_activities.findMany,
@@ -297,7 +426,7 @@ describe('ActivitiesService', () => {
     });
 
     it('should paginate correctly', async () => {
-      await service.findAllActivities('tenant-1', undefined, 3, 10);
+      await service.findAllActivities('tenant-1', undefined, 3, 10, 'user-1');
 
       expect(
         mockPrismaService.extra_curricular_activities.findMany,
@@ -315,6 +444,7 @@ describe('ActivitiesService', () => {
         undefined,
         1,
         25,
+        'user-1',
       );
 
       expect(result.meta.hasMore).toBe(true);
@@ -331,6 +461,7 @@ describe('ActivitiesService', () => {
         undefined,
         1,
         25,
+        'user-1',
       );
 
       expect(result.meta.hasMore).toBe(false);
@@ -380,6 +511,34 @@ describe('ActivitiesService', () => {
         }),
       });
       expect(studentsInc.select).not.toHaveProperty('national_id');
+    });
+
+    it('INV-CONTRACT-008 projects only activity-session scalars present in the applied schema', async () => {
+      mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
+        { id: 'a1', activity_sessions: [] },
+      );
+
+      await service.findActivityById('a1', 'tenant-1');
+
+      const arg =
+        mockPrismaService.extra_curricular_activities.findFirst.mock
+          .calls[0][0];
+      const select = arg.include.activity_sessions.select;
+      expect(select).toMatchObject({
+        id: true,
+        session_type: true,
+        session_date: true,
+        outcome: true,
+        attendance_taken: true,
+      });
+      for (const pending of [
+        'status',
+        'cancellation_reason',
+        'attendance_present_count',
+        'attendance_total_count',
+      ]) {
+        expect(select).not.toHaveProperty(pending);
+      }
     });
 
     it('should throw NotFoundException when not found', async () => {
@@ -662,10 +821,18 @@ describe('ActivitiesService', () => {
       mockPrismaService.activity_participation.findMany.mockResolvedValue(
         records,
       );
+      mockPrismaService.activity_participation.count.mockResolvedValue(1);
 
-      const result = await service.findParticipation('tenant-1');
+      const result = await service.findParticipation(
+        'tenant-1',
+        undefined,
+        'user-1',
+      );
 
-      expect(result).toEqual(records);
+      expect(result).toEqual({
+        data: records,
+        meta: { total: 1, page: 1, limit: 25, hasMore: false },
+      });
       expect(
         mockPrismaService.activity_participation.findMany,
       ).toHaveBeenCalledWith(
@@ -678,11 +845,11 @@ describe('ActivitiesService', () => {
     it('clamps the participation students to identity fields (no PII include)', async () => {
       mockPrismaService.activity_participation.findMany.mockResolvedValue([]);
 
-      await service.findParticipation('tenant-1');
+      await service.findParticipation('tenant-1', undefined, 'user-1');
 
       const arg =
         mockPrismaService.activity_participation.findMany.mock.calls[0][0];
-      expect(arg.include.students).toEqual({
+      expect(arg.select.students).toEqual({
         select: expect.objectContaining({
           id: true,
           first_name: true,
@@ -691,13 +858,17 @@ describe('ActivitiesService', () => {
           profiles: { select: { full_name: true } },
         }),
       });
-      expect(arg.include.students.select).not.toHaveProperty('national_id');
+      expect(arg.select.students.select).not.toHaveProperty('national_id');
     });
 
     it('should apply activityId filter', async () => {
       mockPrismaService.activity_participation.findMany.mockResolvedValue([]);
 
-      await service.findParticipation('tenant-1', { activityId: 'a1' });
+      await service.findParticipation(
+        'tenant-1',
+        { activityId: 'a1' },
+        'user-1',
+      );
 
       expect(
         mockPrismaService.activity_participation.findMany,
@@ -711,7 +882,11 @@ describe('ActivitiesService', () => {
     it('should apply studentId filter', async () => {
       mockPrismaService.activity_participation.findMany.mockResolvedValue([]);
 
-      await service.findParticipation('tenant-1', { studentId: 's1' });
+      await service.findParticipation(
+        'tenant-1',
+        { studentId: 's1' },
+        'user-1',
+      );
 
       expect(
         mockPrismaService.activity_participation.findMany,
@@ -725,7 +900,11 @@ describe('ActivitiesService', () => {
     it('should apply status filter', async () => {
       mockPrismaService.activity_participation.findMany.mockResolvedValue([]);
 
-      await service.findParticipation('tenant-1', { status: 'active' });
+      await service.findParticipation(
+        'tenant-1',
+        { status: 'active' },
+        'user-1',
+      );
 
       expect(
         mockPrismaService.activity_participation.findMany,
@@ -734,6 +913,57 @@ describe('ActivitiesService', () => {
           where: expect.objectContaining({ status: 'active' }),
         }),
       );
+    });
+
+    it('searches before stable numbered pagination and reports a complete total', async () => {
+      mockPrismaService.activity_participation.findMany.mockResolvedValue([
+        { id: 'p101', student_id: 's101' },
+      ]);
+      mockPrismaService.activity_participation.count.mockResolvedValue(101);
+
+      const result = await service.findParticipation(
+        'tenant-1',
+        {
+          activityId: 'a1',
+          status: 'active',
+          search: '  Zulu Student  ',
+          page: 2,
+          limit: 100,
+        },
+        'user-1',
+      );
+
+      const call =
+        mockPrismaService.activity_participation.findMany.mock.calls[0][0];
+      expect(call).toEqual(
+        expect.objectContaining({
+          take: 100,
+          skip: 100,
+          orderBy: [{ joined_date: 'desc' }, { id: 'desc' }],
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            activity_id: 'a1',
+            status: 'active',
+            OR: expect.arrayContaining([
+              {
+                students: {
+                  admission_number: {
+                    contains: 'Zulu Student',
+                    mode: 'insensitive',
+                  },
+                },
+              },
+            ]),
+          }),
+        }),
+      );
+      expect(result.meta).toEqual({
+        total: 101,
+        page: 2,
+        limit: 100,
+        hasMore: false,
+      });
+      expect(result.data[0].id).toBe('p101');
     });
   });
 
@@ -764,14 +994,15 @@ describe('ActivitiesService', () => {
           extra_curricular_activities: { id: 'a1' },
         },
       ]);
+      mockPrismaService.activity_sessions.count.mockResolvedValue(1);
 
       const result = await service.findSessions('tenant-1');
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
       // Read-side normalisation: the list must emit the portal's wire
       // vocabulary (start_time/end_time/notes/status) derived from the real
       // columns so ExtraCurricularManager's table renders data, not blanks.
-      expect(result[0]).toMatchObject({
+      expect(result.data[0]).toMatchObject({
         id: 's1',
         session_date: '2026-03-25',
         start_time: '14:00',
@@ -786,6 +1017,12 @@ describe('ActivitiesService', () => {
           where: { tenant_id: 'tenant-1' },
         }),
       );
+      expect(result.meta).toEqual({
+        total: 1,
+        page: 1,
+        limit: 25,
+        hasMore: false,
+      });
     });
 
     it('should filter by activityId', async () => {
@@ -796,6 +1033,64 @@ describe('ActivitiesService', () => {
       expect(mockPrismaService.activity_sessions.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ activity_id: 'a1' }),
+        }),
+      );
+    });
+
+    it('returns authoritative page metadata and keeps session 101 reachable', async () => {
+      const session = (id: string, day: number) => ({
+        id,
+        tenant_id: 'tenant-1',
+        activity_id: 'a1',
+        session_date: new Date(Date.UTC(2026, 8, day)),
+        session_time: null,
+        duration_minutes: null,
+        location: null,
+        description: null,
+        outcome: null,
+        status: 'scheduled',
+        cancellation_reason: null,
+        attendance_taken: false,
+        attendance_present_count: null,
+        attendance_total_count: null,
+        activity_session_attendance: [],
+        extra_curricular_activities: { id: 'a1' },
+        created_at: null,
+        updated_at: null,
+      });
+      mockPrismaService.activity_sessions.findMany
+        .mockResolvedValueOnce(
+          Array.from({ length: 100 }, (_, index) =>
+            session(`s${index + 1}`, 1),
+          ),
+        )
+        .mockResolvedValueOnce([session('s101', 2)]);
+      mockPrismaService.activity_sessions.count.mockResolvedValue(101);
+
+      const first = await service.findSessions('tenant-1', {
+        page: 1,
+        limit: 100,
+      });
+      const second = await service.findSessions('tenant-1', {
+        page: 2,
+        limit: 100,
+      });
+
+      expect(first.data).toHaveLength(100);
+      expect(first.meta).toEqual({
+        total: 101,
+        page: 1,
+        limit: 100,
+        hasMore: true,
+      });
+      expect(second.data[0].id).toBe('s101');
+      expect(
+        mockPrismaService.activity_sessions.findMany,
+      ).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          orderBy: [{ session_date: 'asc' }, { id: 'asc' }],
+          skip: 100,
+          take: 100,
         }),
       );
     });
@@ -1049,12 +1344,15 @@ describe('ActivitiesService', () => {
     // activity belong to the caller's tenant. Individual tests override these
     // to exercise the cross-tenant rejection branches.
     beforeEach(() => {
-      mockPrismaService.students.findFirst.mockResolvedValue({ id: 's1' });
+      mockPrismaService.students.findFirst.mockResolvedValue({
+        id: 's1',
+        organization_id: 'org-1',
+      });
       // R86-04: default to an activity with no cap (max_members null) so the
       // existing happy-path tests skip the capacity branch; capacity tests
       // override max_members + count below.
       mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
-        { id: 'a1', max_members: null },
+        { id: 'a1', organization_id: 'org-1', max_members: null },
       );
     });
 
@@ -1081,6 +1379,7 @@ describe('ActivitiesService', () => {
         studentId: 's1',
         activityId: 'a1',
         tenantId: 'tenant-1',
+        actorUserId: 'user-1',
       });
 
       const data =
@@ -1100,6 +1399,7 @@ describe('ActivitiesService', () => {
           studentId: 'foreign-student',
           activityId: 'a1',
           tenantId: 'tenant-1',
+          actorUserId: 'user-1',
         }),
       ).rejects.toThrow('Student not found');
       expect(mockPrismaService.students.findFirst).toHaveBeenCalledWith({
@@ -1108,7 +1408,7 @@ describe('ActivitiesService', () => {
           tenant_id: 'tenant-1',
           deleted_at: null,
         },
-        select: { id: true },
+        select: { id: true, organization_id: true },
       });
       expect(
         mockPrismaService.activity_participation.create,
@@ -1125,6 +1425,7 @@ describe('ActivitiesService', () => {
           studentId: 's1',
           activityId: 'foreign-activity',
           tenantId: 'tenant-1',
+          actorUserId: 'user-1',
         }),
       ).rejects.toThrow('Activity not found');
       expect(
@@ -1132,7 +1433,7 @@ describe('ActivitiesService', () => {
       ).toHaveBeenCalledWith({
         where: { id: 'foreign-activity', tenant_id: 'tenant-1' },
         // R86-04: max_members is selected so the capacity cap can be enforced.
-        select: { id: true, max_members: true },
+        select: { id: true, organization_id: true, max_members: true },
       });
       expect(
         mockPrismaService.activity_participation.create,
@@ -1155,6 +1456,7 @@ describe('ActivitiesService', () => {
           studentId: 's1',
           activityId: 'a1',
           tenantId: 'tenant-1',
+          actorUserId: 'user-1',
         }),
       ).rejects.toThrow('Student already enrolled');
     });
@@ -1174,6 +1476,7 @@ describe('ActivitiesService', () => {
         studentId: 's1',
         activityId: 'a1',
         tenantId: 'tenant-1',
+        actorUserId: 'user-1',
       });
 
       expect(
@@ -1205,6 +1508,7 @@ describe('ActivitiesService', () => {
         studentId: 's1',
         activityId: 'a1',
         tenantId: 'tenant-1',
+        actorUserId: 'user-1',
       });
 
       expect(
@@ -1232,6 +1536,7 @@ describe('ActivitiesService', () => {
           studentId: 's1',
           activityId: 'a1',
           tenantId: 'tenant-1',
+          actorUserId: 'user-1',
         }),
       ).rejects.toThrow('No current academic year');
     });
@@ -1253,6 +1558,7 @@ describe('ActivitiesService', () => {
         studentId: 's1',
         activityId: 'a1',
         tenantId: 'tenant-1',
+        actorUserId: 'user-1',
       });
 
       expect(result.id).toBe('p1');
@@ -1279,6 +1585,7 @@ describe('ActivitiesService', () => {
         studentId: 's1',
         activityId: 'a1',
         tenantId: 'tenant-1',
+        actorUserId: 'user-1',
         academicYearId: 'provided-ay',
       });
 
@@ -1301,6 +1608,7 @@ describe('ActivitiesService', () => {
         studentId: 's1',
         activityId: 'a1',
         tenantId: 'tenant-1',
+        actorUserId: 'user-1',
         academicYearId: 'ay1',
         role: 'captain',
       });
@@ -1318,6 +1626,7 @@ describe('ActivitiesService', () => {
       mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
         {
           id: 'a1',
+          organization_id: 'org-1',
           max_members: 2,
         },
       );
@@ -1335,6 +1644,7 @@ describe('ActivitiesService', () => {
           studentId: 's1',
           activityId: 'a1',
           tenantId: 'tenant-1',
+          actorUserId: 'user-1',
         }),
       ).rejects.toThrow('activity is full');
       expect(
@@ -1350,6 +1660,7 @@ describe('ActivitiesService', () => {
       mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
         {
           id: 'a1',
+          organization_id: 'org-1',
           max_members: 5,
         },
       );
@@ -1368,6 +1679,7 @@ describe('ActivitiesService', () => {
         studentId: 's1',
         activityId: 'a1',
         tenantId: 'tenant-1',
+        actorUserId: 'user-1',
       });
 
       expect(result).toEqual({ id: 'p-ok' });
@@ -1388,13 +1700,17 @@ describe('ActivitiesService', () => {
     it('should unenroll student by setting inactive', async () => {
       mockPrismaService.activity_participation.findFirst.mockResolvedValue({
         id: 'p1',
+        status: 'active',
+        activity_id: 'a1',
+        students: { organization_id: 'org-1' },
+        extra_curricular_activities: { organization_id: 'org-1' },
       });
       mockPrismaService.activity_participation.update.mockResolvedValue({
         id: 'p1',
         status: 'inactive',
       });
 
-      const result = await service.unenrollStudent('p1', 'tenant-1');
+      const result = await service.unenrollStudent('p1', 'tenant-1', 'user-1');
 
       expect(result.status).toBe('inactive');
       expect(
@@ -1410,9 +1726,9 @@ describe('ActivitiesService', () => {
         null,
       );
 
-      await expect(service.unenrollStudent('bad', 'tenant-1')).rejects.toThrow(
-        'Participation record not found',
-      );
+      await expect(
+        service.unenrollStudent('bad', 'tenant-1', 'user-1'),
+      ).rejects.toThrow('Participation record not found');
     });
   });
 
@@ -1423,15 +1739,22 @@ describe('ActivitiesService', () => {
     it('should update participation record', async () => {
       mockPrismaService.activity_participation.findFirst.mockResolvedValue({
         id: 'p1',
+        status: 'active',
+        activity_id: 'a1',
+        students: { organization_id: 'org-1' },
+        extra_curricular_activities: { organization_id: 'org-1' },
       });
       mockPrismaService.activity_participation.update.mockResolvedValue({
         id: 'p1',
         role: 'leader',
       });
 
-      const result = await service.updateParticipation('p1', 'tenant-1', {
-        role: 'leader',
-      } as any);
+      const result = await service.updateParticipation(
+        'p1',
+        'tenant-1',
+        { role: 'leader' } as any,
+        'user-1',
+      );
 
       expect(result.role).toBe('leader');
       // R86-04: a role-only update is not an active-transition → no capacity
@@ -1448,7 +1771,7 @@ describe('ActivitiesService', () => {
       );
 
       await expect(
-        service.updateParticipation('bad', 'tenant-1', {} as any),
+        service.updateParticipation('bad', 'tenant-1', {} as any, 'user-1'),
       ).rejects.toThrow('Participation record not found');
     });
 
@@ -1459,6 +1782,8 @@ describe('ActivitiesService', () => {
         id: 'p1',
         status: 'inactive',
         activity_id: 'a1',
+        students: { organization_id: 'org-1' },
+        extra_curricular_activities: { organization_id: 'org-1' },
       });
       mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
         { max_members: 2 },
@@ -1467,9 +1792,12 @@ describe('ActivitiesService', () => {
       mockPrismaService.activity_participation.count.mockResolvedValue(2);
 
       await expect(
-        service.updateParticipation('p1', 'tenant-1', {
-          status: 'active',
-        } as any),
+        service.updateParticipation(
+          'p1',
+          'tenant-1',
+          { status: 'active' } as any,
+          'user-1',
+        ),
       ).rejects.toThrow('activity is full');
       expect(
         mockPrismaService.activity_participation.update,
@@ -1493,6 +1821,8 @@ describe('ActivitiesService', () => {
         id: 'p1',
         status: 'inactive',
         activity_id: 'a1',
+        students: { organization_id: 'org-1' },
+        extra_curricular_activities: { organization_id: 'org-1' },
       });
       mockPrismaService.extra_curricular_activities.findFirst.mockResolvedValue(
         { max_members: 5 },
@@ -1503,9 +1833,12 @@ describe('ActivitiesService', () => {
         status: 'active',
       });
 
-      const result = await service.updateParticipation('p1', 'tenant-1', {
-        status: 'active',
-      } as any);
+      const result = await service.updateParticipation(
+        'p1',
+        'tenant-1',
+        { status: 'active' } as any,
+        'user-1',
+      );
 
       expect(result.status).toBe('active');
       expect(
@@ -1522,15 +1855,20 @@ describe('ActivitiesService', () => {
         id: 'p1',
         status: 'active',
         activity_id: 'a1',
+        students: { organization_id: 'org-1' },
+        extra_curricular_activities: { organization_id: 'org-1' },
       });
       mockPrismaService.activity_participation.update.mockResolvedValue({
         id: 'p1',
         status: 'active',
       });
 
-      await service.updateParticipation('p1', 'tenant-1', {
-        status: 'active',
-      } as any);
+      await service.updateParticipation(
+        'p1',
+        'tenant-1',
+        { status: 'active' } as any,
+        'user-1',
+      );
 
       expect(
         mockPrismaService.activity_participation.count,
@@ -1556,7 +1894,11 @@ describe('ActivitiesService', () => {
         houses: { id: 'h1', name: 'Red' },
       });
 
-      const result = await service.getStudentActivities('s1', 'tenant-1');
+      const result = await service.getStudentActivities(
+        's1',
+        'tenant-1',
+        'user-1',
+      );
 
       expect(result.activities).toHaveLength(1);
       expect(result.activities[0].role).toBe('member');
@@ -1569,7 +1911,11 @@ describe('ActivitiesService', () => {
         null,
       );
 
-      const result = await service.getStudentActivities('s1', 'tenant-1');
+      const result = await service.getStudentActivities(
+        's1',
+        'tenant-1',
+        'user-1',
+      );
 
       expect(result.house).toBeUndefined();
     });
@@ -1605,6 +1951,7 @@ describe('ActivitiesService', () => {
     it('should apply fromDate filter when provided (L234)', async () => {
       (mockPrismaService as any).activity_sessions = {
         findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
       };
       try {
         await service.findSessions('tn1', {
@@ -1618,10 +1965,14 @@ describe('ActivitiesService', () => {
   describe('findSessions branch: toDate only, no fromDate [PENDING MIGRATION — NOT DEPLOYED: activity_session_attendance]', () => {
     it('should set only toDate on session_date when fromDate is undefined', async () => {
       mockPrismaService.activity_sessions.findMany.mockResolvedValue([]);
+      mockPrismaService.activity_sessions.count.mockResolvedValue(0);
       const result = await service.findSessions('t1', {
         toDate: new Date('2026-12-31'),
       });
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        data: [],
+        meta: { total: 0, page: 1, limit: 25, hasMore: false },
+      });
     });
   });
 

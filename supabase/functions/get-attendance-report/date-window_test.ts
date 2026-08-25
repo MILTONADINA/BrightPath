@@ -29,8 +29,11 @@ function query(result: QueryResult) {
       "in",
       "is",
       "gte",
+      "gt",
       "lte",
+      "or",
       "order",
+      "limit",
       "range",
       "maybeSingle",
     ]
@@ -43,13 +46,13 @@ function query(result: QueryResult) {
 }
 
 /** One full page of entries, regenerated per read so pages stay independent. */
-function fullEntryPage(): QueryResult {
+function fullEntryPage(page: number): QueryResult {
   return {
     get data() {
       return Array.from({ length: 500 }, (_, index) => ({
         student_id: "student-tagged",
         status: "present",
-        id: index,
+        id: String(page * 500 + index).padStart(8, "0"),
       }));
     },
     error: null,
@@ -59,7 +62,11 @@ function fullEntryPage(): QueryResult {
 function handler(
   log: string[],
   entryPages: QueryResult[] = [{
-    data: [{ student_id: "student-tagged", status: "present" }],
+    data: [{
+      id: "attendance-tagged",
+      student_id: "student-tagged",
+      status: "present",
+    }],
     error: null,
   }],
 ) {
@@ -75,6 +82,7 @@ function handler(
     }],
     student_enrollments: [{
       data: [{
+        id: "enrollment-tagged",
         student_id: "student-tagged",
         students: { profile_id: "profile-tagged" },
       }],
@@ -89,7 +97,8 @@ function handler(
   const client = {
     from: (table: string) => {
       log.push(table);
-      const result = results[table]?.shift();
+      const queue = results[table];
+      const result = queue?.length === 1 ? queue[0] : queue?.shift();
       if (!result) throw new Error(`Unexpected table read: ${table}`);
       return query(result);
     },
@@ -161,7 +170,7 @@ Deno.test("even a legal window fails closed past the materialisation ceiling", a
   const log: string[] = [];
   const response = await handler(
     log,
-    Array.from({ length: 1_000 }, fullEntryPage),
+    Array.from({ length: 1_000 }, (_, page) => fullEntryPage(page)),
   )(request("2026-01-01", "2026-12-31"));
   const body = await response.json();
 

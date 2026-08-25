@@ -57,8 +57,10 @@ describe('fetchStripePendingIntent', () => {
       data: { id: 'pi-existing', status: 'canceled' },
     });
 
+    const close = jest.fn().mockResolvedValue(undefined);
     await expect(
-      fetchStripePendingIntent('stripe-key', 'pi-existing', logger),
+      fetchStripePendingIntent('stripe-key', 'pi-existing', logger, close),
     ).resolves.toBeNull();
+    expect(close).toHaveBeenCalledTimes(1);
   });
 });

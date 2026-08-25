@@ -18,15 +18,15 @@ import {
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { FinanceMessageTemplatesService } from './finance-message-templates.service';
 import {
   CreateMessageTemplateDto,
   UpdateMessageTemplateDto,
 } from './dto/message-template.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { requireTenantWideBillingAuthority } from './billing-tenant-wide.guard';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -37,7 +37,8 @@ const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 export class FinanceMessageTemplatesController {
   constructor(private readonly templates: FinanceMessageTemplatesService) {}
 
-  private sub(req: Request): string {
+  private sub(req: RoleScopedRequest): string {
+    requireTenantWideBillingAuthority(req);
     return req.user?.sub ?? '';
   }
 
@@ -45,14 +46,14 @@ export class FinanceMessageTemplatesController {
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'List message templates' })
   @ApiQuery({ name: 'type', required: false })
-  list(@Req() req: Request, @Query('type') type?: string) {
+  list(@Req() req: RoleScopedRequest, @Query('type') type?: string) {
     return this.templates.list(this.sub(req), type);
   }
 
   @Post()
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Create a message template' })
-  create(@Req() req: Request, @Body() dto: CreateMessageTemplateDto) {
+  create(@Req() req: RoleScopedRequest, @Body() dto: CreateMessageTemplateDto) {
     return this.templates.create(this.sub(req), dto);
   }
 
@@ -61,7 +62,7 @@ export class FinanceMessageTemplatesController {
   @ApiOperation({ summary: 'Update a message template' })
   @ApiParam({ name: 'id', format: 'uuid' })
   update(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateMessageTemplateDto,
   ) {
@@ -72,7 +73,10 @@ export class FinanceMessageTemplatesController {
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Delete a message template' })
   @ApiParam({ name: 'id', format: 'uuid' })
-  remove(@Req() req: Request, @Param('id', ParseUUIDPipe) id: string) {
+  remove(
+    @Req() req: RoleScopedRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
     return this.templates.remove(this.sub(req), id);
   }
 }

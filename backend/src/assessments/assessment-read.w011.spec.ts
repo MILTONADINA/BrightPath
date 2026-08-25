@@ -16,6 +16,30 @@ const assessment = (id: string) => ({
   due_date: new Date('2026-08-01T00:00:00Z'),
 });
 
+const teachingAssignment = () => ({
+  class_section_id: 'class-science-section',
+  subject_id: 'subject-science',
+  class_sections: {
+    id: 'class-science-section',
+    class_id: 'class-science',
+    name: 'Science',
+    class_teacher_id: null,
+    grade_levels: null,
+    programs: null,
+    classes: {
+      organization_id: 'school-1',
+      class_teacher_id: null,
+    },
+    _count: { student_enrollments: 0 },
+  },
+  subjects: {
+    id: 'subject-science',
+    name: 'Science',
+    code: 'SCI',
+    category: null,
+  },
+});
+
 function prismaMock() {
   return {
     assessments: {
@@ -23,8 +47,19 @@ function prismaMock() {
       findMany: jest.fn(),
       count: jest.fn(),
     },
+    user_roles: {
+      findMany: jest.fn().mockResolvedValue([
+        { role: 'admin', organization_id: null },
+        { role: 'teacher', organization_id: null },
+        { role: 'class_teacher', organization_id: null },
+        { role: 'hod', organization_id: null },
+      ]),
+    },
+    classes: {
+      findFirst: jest.fn().mockResolvedValue({ organization_id: 'school-1' }),
+    },
     grades: { findMany: jest.fn(), count: jest.fn() },
-    class_subjects: { findMany: jest.fn(), findFirst: jest.fn() },
+    class_subjects: { findMany: jest.fn().mockResolvedValue([]) },
     tenants: {
       findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }),
     },
@@ -32,8 +67,7 @@ function prismaMock() {
     staff: { findFirst: jest.fn().mockResolvedValue(null) },
     departments: { findMany: jest.fn().mockResolvedValue([]) },
     trade_departments: { findMany: jest.fn().mockResolvedValue([]) },
-    staff_subject_assignments: { findMany: jest.fn().mockResolvedValue([]) },
-    staff_departments: { findMany: jest.fn().mockResolvedValue([]) },
+    subjects: { findFirst: jest.fn().mockResolvedValue(null) },
     $queryRaw: jest.fn(),
   } as any;
 }
@@ -85,7 +119,7 @@ describe('W011 assessment read policy', () => {
       class_section_id: 'class-history',
       subject_id: 'subject-history',
     });
-    prisma.class_subjects.findFirst.mockResolvedValue(null);
+    prisma.class_subjects.findMany.mockResolvedValue([]);
 
     await expect(
       findReadableGrades(prisma, 'assessment-history', 'tenant-1', {
@@ -99,7 +133,7 @@ describe('W011 assessment read policy', () => {
   it('preserves an assigned teacher grade read and paginates every tagged row', async () => {
     const prisma = prismaMock();
     prisma.assessments.findFirst.mockResolvedValue(assessment('a1'));
-    prisma.class_subjects.findFirst.mockResolvedValue({ id: 'assignment-1' });
+    prisma.class_subjects.findMany.mockResolvedValue([teachingAssignment()]);
     const grades = Array.from({ length: 3 }, (_, index) => ({
       id: `grade-tag-${index + 1}`,
       created_at: new Date(`2026-01-0${index + 1}T00:00:00Z`),
@@ -172,14 +206,15 @@ describe('W011 assessment read policy', () => {
       subject_id: 'history-subject',
     });
     prisma.hod_assignments.findMany.mockResolvedValue([
-      { department_id: 'science-department' },
+      {
+        id: 'science-headship',
+        department_id: 'science-department',
+        created_at: new Date('2026-01-01T00:00:00Z'),
+      },
     ]);
-    prisma.staff_subject_assignments.findMany.mockResolvedValue([
-      { staff_id: 'history-teacher' },
-    ]);
-    prisma.staff_departments.findMany.mockResolvedValue([
-      { department_id: 'history-department' },
-    ]);
+    prisma.subjects.findFirst.mockResolvedValue({
+      department_id: 'history-department',
+    });
 
     await expect(
       assertAssessmentReadable(prisma, 'history-assessment', 'tenant-1', {

@@ -24,13 +24,15 @@ import { Box } from "@mui/material";
 import { INVOICE_STATUS } from "@/lib/constants/finance";
 import { formatCurrency } from "@/lib/utils";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { deriveStoredFeeBalance } from "@/lib/fee-currency";
+import { compareExactMoney } from "@/lib/exact-money";
 
 export interface InvoiceDisplayRow {
   id: string;
   invoice_number: string;
   student_id: string;
-  total_amount: number;
-  paid_amount: number;
+  total_amount: string;
+  paid_amount: string;
   currency: string | null;
   due_date?: string | null;
   status: string;
@@ -95,8 +97,15 @@ export function InvoicesDesktopTable<T extends InvoiceDisplayRow>({
             invoices.map((invoice) => {
               // The normalized field prevents settled rows from showing their
               // face value as due and re-enabling M-Pesa/Card payment actions.
-              const balance = invoice.total_amount - invoice.paid_amount;
-              const hasBalance = balance > 0 && invoice.status !== "paid" && invoice.status !== "cancelled";
+              const balance = deriveStoredFeeBalance(
+                invoice.total_amount,
+                invoice.paid_amount,
+              );
+              const hasBalance =
+                balance !== null &&
+                compareExactMoney(balance, "0.00") === 1 &&
+                invoice.status !== "paid" &&
+                invoice.status !== "cancelled";
               const currency = invoice.currency ?? "KES";
 
               return (
@@ -116,7 +125,9 @@ export function InvoicesDesktopTable<T extends InvoiceDisplayRow>({
                     {formatCurrency(invoice.paid_amount, currency)}
                   </TableCell>
                   <TableCell>
-                    {formatCurrency(balance, currency)}
+                    {balance === null
+                      ? "Amount unavailable"
+                      : formatCurrency(balance, currency)}
                   </TableCell>
                   <TableCell>
                     {invoice.due_date

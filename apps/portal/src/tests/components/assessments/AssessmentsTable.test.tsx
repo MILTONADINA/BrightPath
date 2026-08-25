@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -24,7 +24,7 @@ vi.mock('@/hooks/useToast', () => ({
 }));
 
 vi.mock('@/lib/constants/grades', () => ({
-  ASSESSMENT_STATUS: vi.fn()
+  ASSESSMENT_STATUS: { DRAFT: 'draft', PUBLISHED: 'published' }
 }));
 
 vi.mock('@/components/ui/button', () => ({
@@ -47,13 +47,30 @@ describe('AssessmentsTable', () => {
   beforeEach(() => {
     toastMock.mockClear();
     vi.mocked(fetchAssessmentsWithRelations).mockResolvedValue([
-      { id: 'a1', name: 'Mid-term', assessment_type: 'exam', total_marks: 100, workflow_status: 'draft', courses: {}, class_sections: {} }
+      {
+        id: 'a1',
+        name: 'Mid-term',
+        type: 'exam',
+        max_marks: 100,
+        workflow_status: 'draft',
+        classes: { name: 'Form 2' },
+        courses: { course_code: 'MATH-2', course_name: 'Mathematics' },
+        date: '2026-08-20',
+      }
     ] as any);
   });
 
   it('renders AssessmentsTable without crashing', () => {
     const { container } = wrap(<AssessmentsTable searchQuery={undefined as any} />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the exact list contract rather than stale field aliases', async () => {
+    wrap(<AssessmentsTable searchQuery="" />);
+    expect(await screen.findByText('exam')).toBeInTheDocument();
+    expect(screen.getByText('Form 2')).toBeInTheDocument();
+    expect(screen.getByText('MATH-2 - Mathematics')).toBeInTheDocument();
+    expect(screen.getByText('100')).toBeInTheDocument();
   });
 
   it('shows a success toast (object API) after deleting an assessment', async () => {

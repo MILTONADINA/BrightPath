@@ -49,16 +49,25 @@ describe('role context scope (INV-TENANCY-002)', () => {
       expect(listCall.where).toEqual(
         expect.objectContaining({
           tenant_id: 'tenant-1',
-          AND: [
-            {
-              OR: [
-                { organization_id: { in: [SCHOOL_A] } },
-                { organization_id: null },
-              ],
-            },
-          ],
+          organization_id: { in: [SCHOOL_A] },
         }),
       );
+    });
+
+    it('does not let an unrelated school role donate inventory scope', async () => {
+      prisma.user_roles.findMany
+        .mockResolvedValueOnce([
+          { role: 'admin', organization_id: SCHOOL_A },
+          { role: 'driver', organization_id: SCHOOL_B },
+        ])
+        .mockResolvedValueOnce([]);
+
+      await listRoleContextsInActorScope(service, 'tenant-1', 'actor-1');
+
+      expect(prisma.user_roles.findMany.mock.calls[1][0].where).toEqual({
+        tenant_id: 'tenant-1',
+        organization_id: { in: [SCHOOL_A] },
+      });
     });
 
     it('leaves a tenant-wide caller listing the whole tenant', async () => {
@@ -70,6 +79,26 @@ describe('role context scope (INV-TENANCY-002)', () => {
 
       expect(prisma.user_roles.findMany.mock.calls[1][0].where).toEqual({
         tenant_id: 'tenant-1',
+      });
+    });
+
+    it('returns an explicit cursor when more bounded rows exist', async () => {
+      prisma.user_roles.findMany
+        .mockResolvedValueOnce([{ role: 'admin', organization_id: null }])
+        .mockResolvedValueOnce([
+          { id: 'row-3' },
+          { id: 'row-2' },
+          { id: 'row-1' },
+        ]);
+
+      await expect(
+        listRoleContextsInActorScope(service, 'tenant-1', 'actor-1', {
+          take: 2,
+        }),
+      ).resolves.toEqual({
+        items: [{ id: 'row-3' }, { id: 'row-2' }],
+        hasMore: true,
+        nextCursor: 'row-2',
       });
     });
   });
@@ -108,6 +137,36 @@ describe('role context scope (INV-TENANCY-002)', () => {
           role: 'admin',
         }),
       ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.user_roles.create).not.toHaveBeenCalled();
+    });
+
+    it('lets a multi-school admin select one authorizing school explicitly', async () => {
+      actorHolds([
+        { role: 'admin', organization_id: SCHOOL_A },
+        { role: 'admin', organization_id: SCHOOL_B },
+      ]);
+
+      await createRoleContextInActorScope(service, 'tenant-1', 'actor-1', {
+        user_id: 'target-1',
+        role: 'teacher',
+        organization_id: SCHOOL_A,
+      });
+
+      expect(prisma.user_roles.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ organization_id: SCHOOL_A }),
+      });
+    });
+
+    it('rejects a destination outside the actor same-row scope', async () => {
+      actorHolds([{ role: 'admin', organization_id: SCHOOL_A }]);
+
+      await expect(
+        createRoleContextInActorScope(service, 'tenant-1', 'actor-1', {
+          user_id: 'target-1',
+          role: 'teacher',
+          organization_id: SCHOOL_B,
+        }),
+      ).rejects.toThrow('outside your school scope');
       expect(prisma.user_roles.create).not.toHaveBeenCalled();
     });
   });

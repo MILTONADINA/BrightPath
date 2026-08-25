@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from "../backendApi";
+import { fetchAllNumberedRows } from "../pagination";
 
 /** One term assessment as the grade-release screen needs it. */
 export interface TermReleaseAssessment {
@@ -112,10 +113,7 @@ export const principalPortalService = {
     // the release screen sees the WHOLE term or fails loudly.
     // ListAssessmentsQueryDto whitelists only page/limit/search/class_id/term_id —
     // sending `sort` would trip forbidNonWhitelisted → 400.
-    const rows: TermReleaseAssessment[] = [];
-    let page = 1;
-    let total = 0;
-    do {
+    return fetchAllNumberedRows<TermReleaseAssessment>(async (page) => {
       const { data } = await backendApi.get<TermReleasePage>(
         '/grades/assessments/list',
         { params: { term_id: termId, page, limit: RELEASE_PAGE_SIZE } },
@@ -129,14 +127,8 @@ export const principalPortalService = {
           'Assessment list response is missing page metadata; refusing to release a partially-loaded term.',
         );
       }
-      rows.push(...(data.data ?? []));
-      total = meta.total;
-      page += 1;
-      // Guard against a server that never advances: stop if a page returned
-      // nothing while claiming more remain.
-      if ((data.data ?? []).length === 0) break;
-    } while (rows.length < total);
-    return rows;
+      return { data: data.data ?? [], meta };
+    }, { resource: 'Term assessment release list' });
   },
 
   async getGradeStats(_tenantId: string, termId: string): Promise<{ assessment_id: string; entered_count: number }[]> {

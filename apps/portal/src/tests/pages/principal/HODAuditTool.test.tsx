@@ -140,6 +140,32 @@ describe('HODAuditTool', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('shows an error instead of presenting a silently capped oversized audit', async () => {
+    mockGet.mockImplementation((path: string) =>
+      Promise.resolve({
+        data: path === '/departments'
+          ? []
+          : {
+              items: Array.from({ length: 10_001 }, (_, index) => ({
+                user_id: `hod-${index}`,
+                full_name: `HOD ${index}`,
+                email: `hod-${index}@example.test`,
+              })),
+              total: 10_001,
+              hasMore: false,
+              nextCursor: null,
+            },
+      }),
+    );
+
+    wrap(<HODAuditTool />);
+
+    expect(await screen.findByText('HOD audit unavailable')).toBeInTheDocument();
+    expect(
+      screen.queryByText(/All HODs have been properly assigned/),
+    ).not.toBeInTheDocument();
+  });
+
   it('preserves a genuine complete all-clear result', async () => {
     mockGet.mockImplementation((path: string) =>
       Promise.resolve({

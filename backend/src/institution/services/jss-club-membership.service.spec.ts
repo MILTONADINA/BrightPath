@@ -48,6 +48,9 @@ describe('JssClubMembershipService', () => {
     }).compile();
     service = module.get<JssClubMembershipService>(JssClubMembershipService);
     jest.clearAllMocks();
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: null },
+    ]);
   });
 
   it('should be defined', () => {
@@ -336,6 +339,7 @@ describe('JssClubMembershipService', () => {
       mockPrisma.club_memberships.findFirst.mockResolvedValue({
         id: 'mem-1',
         tenant_id: tenantId,
+        student_clubs: { organization_id: null },
       });
       mockPrisma.tenants.findUnique.mockResolvedValue({ timezone: 'UTC' });
       mockPrisma.club_memberships.updateMany.mockResolvedValue({ count: 1 });

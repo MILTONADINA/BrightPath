@@ -14,7 +14,8 @@ part 'check_rate_limit_dto.g.dart';
 /// * [operation] - Operation to check
 /// * [count] - Number of operations to check against limit
 @BuiltValue()
-abstract class CheckRateLimitDto implements Built<CheckRateLimitDto, CheckRateLimitDtoBuilder> {
+abstract class CheckRateLimitDto
+    implements Built<CheckRateLimitDto, CheckRateLimitDtoBuilder> {
   /// Operation to check
   @BuiltValueField(wireName: r'operation')
   String get operation;
@@ -25,16 +26,19 @@ abstract class CheckRateLimitDto implements Built<CheckRateLimitDto, CheckRateLi
 
   CheckRateLimitDto._();
 
-  factory CheckRateLimitDto([void updates(CheckRateLimitDtoBuilder b)]) = _$CheckRateLimitDto;
+  factory CheckRateLimitDto([void updates(CheckRateLimitDtoBuilder b)]) =
+      _$CheckRateLimitDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CheckRateLimitDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CheckRateLimitDto> get serializer => _$CheckRateLimitDtoSerializer();
+  static Serializer<CheckRateLimitDto> get serializer =>
+      _$CheckRateLimitDtoSerializer();
 }
 
-class _$CheckRateLimitDtoSerializer implements PrimitiveSerializer<CheckRateLimitDto> {
+class _$CheckRateLimitDtoSerializer
+    implements PrimitiveSerializer<CheckRateLimitDto> {
   @override
   final Iterable<Type> types = const [CheckRateLimitDto, _$CheckRateLimitDto];
 
@@ -64,7 +68,11 @@ class _$CheckRateLimitDtoSerializer implements PrimitiveSerializer<CheckRateLimi
     CheckRateLimitDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -80,17 +88,18 @@ class _$CheckRateLimitDtoSerializer implements PrimitiveSerializer<CheckRateLimi
       final value = serializedList[i + 1];
       switch (key) {
         case r'operation':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.operation = valueDes;
           break;
         case r'count':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
           result.count = valueDes;
           break;
         default:
@@ -121,4 +130,3 @@ class _$CheckRateLimitDtoSerializer implements PrimitiveSerializer<CheckRateLimi
     return result.build();
   }
 }
-

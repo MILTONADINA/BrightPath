@@ -6,6 +6,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { backendApi } from "@/lib/backend-api";
+import { fetchAllRows } from "@/lib/api/pagination";
 
 export interface EmailWhitelist {
   id: string;
@@ -39,8 +40,12 @@ export function useEmailWhitelist() {
   return useQuery({
     queryKey: ["email_whitelist", profile?.tenant_id],
     queryFn: async () => {
-      const { data } = await backendApi.get<EmailWhitelist[]>("/admin/email-whitelist");
-      return data || [];
+      return fetchAllRows<EmailWhitelist>((after) =>
+        backendApi.get("/admin/email-whitelist", {
+          params: { limit: 100, after },
+        }),
+        { resource: "Email allowlist", maxRows: 10_000 },
+      );
     },
     enabled: !!profile?.tenant_id,
   });

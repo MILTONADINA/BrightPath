@@ -110,39 +110,24 @@ describe('PlatformAuditJobsService', () => {
       expect(prisma.audit_log_entries.findMany).not.toHaveBeenCalled();
     });
 
-    it('falls back to the ORM when the raw query throws', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('relation missing'));
-      prisma.audit_log_entries.findMany.mockResolvedValue([{ id: 'orm-1' }]);
-      prisma.audit_log_entries.count.mockResolvedValue(1);
-      const res = await service.getSecurityAuditLogs();
-      expect(res).toEqual({
-        data: [{ id: 'orm-1' }],
-        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
-      });
-      expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith({
-        where: {},
-        take: 101,
-        orderBy: [
-          { created_at: { sort: 'desc', nulls: 'last' } },
-          { id: 'desc' },
-        ],
-      });
+    it('fails closed when the canonical security ledger read throws', async () => {
+      const failure = new Error('relation missing');
+      prisma.$queryRaw.mockRejectedValue(failure);
+      await expect(service.getSecurityAuditLogs()).rejects.toBe(failure);
+      expect(prisma.audit_log_entries.findMany).not.toHaveBeenCalled();
     });
 
     it('logs the non-Error rejection branch (error?.message ?? error)', async () => {
       prisma.$queryRaw.mockRejectedValue('boom-string');
       prisma.audit_log_entries.findMany.mockResolvedValue([]);
       prisma.audit_log_entries.count.mockResolvedValue(0);
-      await expect(service.getSecurityAuditLogs()).resolves.toEqual({
-        data: [],
-        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
-      });
+      await expect(service.getSecurityAuditLogs()).rejects.toBe('boom-string');
     });
 
-    it('honours an explicit caller limit and cursor on an empty final page', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('relation missing'));
-      prisma.audit_log_entries.findMany.mockResolvedValue([]);
-      prisma.audit_log_entries.count.mockResolvedValue(40);
+    it('binds an explicit cursor into the canonical raw security query', async () => {
+      prisma.$queryRaw
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ total: 40n }]);
       const after = encodeCreatedAtCursor({
         id: 'audit-37',
         created_at: new Date('2026-01-01T00:00:00.000Z'),
@@ -156,14 +141,12 @@ describe('PlatformAuditJobsService', () => {
         hasMore: false,
         nextCursor: null,
       });
-      expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          take: 38,
-          where: {},
-          cursor: { id: 'audit-37' },
-          skip: 1,
-        }),
-      );
+      const sql = prisma.$queryRaw.mock.calls[0][0] as {
+        values: unknown[];
+        strings: string[];
+      };
+      expect(sql.values).toContain('audit-37');
+      expect(sql.strings.join(' ')).toContain('security_audit_events');
     });
 
     it('preserves a single-page raw audit result', async () => {

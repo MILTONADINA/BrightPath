@@ -1,3 +1,5 @@
+import type { ProviderInteger } from "../_shared/exact-money.ts";
+
 export type MtnProviderEnv = {
   MTN_SUBSCRIPTION_KEY?: string;
   MTN_API_USER?: string;
@@ -17,7 +19,7 @@ export type MtnProviderConfig = {
 
 export type MtnRequestToPay = {
   externalId: string;
-  amount: number;
+  amount: ProviderInteger;
   phoneNumber: string;
   payerMessage: string;
   payeeNote: string;
@@ -106,7 +108,17 @@ export async function sendMtnRequestToPay(
       false,
     );
   }
-  const tokenPayload = await tokenResponse.json() as { access_token?: unknown };
+  let tokenPayload: { access_token?: unknown };
+  try {
+    tokenPayload = await tokenResponse.json() as { access_token?: unknown };
+  } catch (error) {
+    throw new MtnProviderRequestError(
+      `MTN token response was invalid: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+      false,
+    );
+  }
   const accessToken = typeof tokenPayload.access_token === "string"
     ? tokenPayload.access_token.trim()
     : "";

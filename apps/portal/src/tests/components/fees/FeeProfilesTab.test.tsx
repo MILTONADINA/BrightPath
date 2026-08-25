@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -23,6 +23,8 @@ vi.mock('@/hooks/useFees', () => ({
 vi.mock('@/lib/exportUtils', () => ({
   exportFeeProfiles: vi.fn()
 }));
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 vi.mock('@/components/ui/card', () => ({
   Card: ({ children, ...props }: any) => <div data-testid="card" {...props}>{children}</div>,
@@ -48,6 +50,8 @@ vi.mock('@/components/fees/FeeProfileDialog', () => ({
 }));
 
 import { FeeProfilesTab } from '@/components/fees/FeeProfilesTab';
+import { exportFeeProfiles } from '@/lib/exportUtils';
+import { toast } from 'sonner';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -63,10 +67,30 @@ describe('FeeProfilesTab', () => {
   it('renders fee structures in the tenant currency', () => {
     feeProfilesResult = {
       isLoading: false,
-      data: [{ id: 'fp1', name: 'Tuition', amount: '15000.00', is_mandatory: true }],
+      data: [{
+        id: 'fp1',
+        name: 'Tuition',
+        amount: '15000.00',
+        is_mandatory: true,
+        grade_level_id: 'grade-3',
+        grade_levels: { name: 'Grade 3' },
+        billing_frequency: 'per_term',
+      }],
     };
     const { getByText, queryByText } = wrap(<FeeProfilesTab />);
     expect(getByText('₦ 15,000')).toBeInTheDocument();
+    expect(getByText('Grade 3')).toBeInTheDocument();
+    expect(getByText('per term')).toBeInTheDocument();
+    expect(queryByText('All Classes')).toBeNull();
+    expect(queryByText('All Terms')).toBeNull();
     expect(queryByText(/KES 15,000/)).toBeNull();
+  });
+
+  it('awaits fee export failure and reports it instead of claiming success', async () => {
+    vi.mocked(exportFeeProfiles).mockRejectedValueOnce(new Error('write failed'));
+    const { getByText } = wrap(<FeeProfilesTab />);
+    fireEvent.click(getByText('Export'));
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Failed to export fee profiles'));
+    expect(toast.success).not.toHaveBeenCalled();
   });
 });

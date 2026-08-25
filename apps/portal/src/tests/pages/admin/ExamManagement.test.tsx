@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,9 +13,14 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
+const examState = vi.hoisted(() => ({
+  periods: [] as Array<Record<string, unknown>>,
+  timetable: [] as Array<Record<string, unknown>>,
+}));
+
 vi.mock('@/hooks/useTertiaryExams', () => ({
-  useExamPeriods: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
-  useTertiaryExamTimetable: () => ({ data: [], isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useExamPeriods: () => ({ data: examState.periods, isLoading: false, error: null, refetch: vi.fn() }),
+  useTertiaryExamTimetable: () => ({ data: examState.timetable, isLoading: false, error: null, refetch: vi.fn() })
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -45,5 +50,21 @@ describe('ExamManagementPage', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<ExamManagementPage />);
     expect(container).toBeTruthy();
+  });
+
+  it('renders the canonical period fields and omits unsupported columns', () => {
+    examState.periods = [{
+      id: 'period-1',
+      semester_id: 'semester-1',
+      name: 'Semester One Finals',
+      start_date: '2026-05-01',
+      end_date: '2026-05-14',
+      status: 'in_progress',
+    }];
+    wrap(<ExamManagementPage />);
+
+    expect(screen.getAllByText('Semester One Finals').length).toBeGreaterThan(0);
+    expect(screen.queryByText('Type')).not.toBeInTheDocument();
+    expect(screen.queryByText('Registration')).not.toBeInTheDocument();
   });
 });

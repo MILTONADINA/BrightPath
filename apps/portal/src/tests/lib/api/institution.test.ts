@@ -44,6 +44,7 @@ import {
   fetchPracticalAssessments,
   createPracticalAssessment,
   fetchStudentClubs,
+  fetchStudentClubPage,
   fetchClubMemberships,
   joinClub,
   createStudentClub,
@@ -261,10 +262,16 @@ describe('Institution API', () => {
   describe('Junior Secondary APIs', () => {
     it('fetchSubjectPathways returns pathways', async () => {
       const pathways = [{ id: '1', name: 'STEM' }];
-      mockGet.mockResolvedValue({ data: pathways });
+      mockGet.mockResolvedValue({
+        data: pathways,
+        meta: { total: 1, page: 1, limit: 100, hasMore: false },
+      });
 
       const result = await fetchSubjectPathways('tenant-1');
-      expect(mockGet).toHaveBeenCalledWith('/institution/jss/subject-pathways');
+      expect(mockGet).toHaveBeenCalledWith(
+        '/institution/jss/subject-pathways',
+        { params: { page: 1, limit: 100 } },
+      );
       expect(result).toEqual(pathways);
     });
 
@@ -308,15 +315,66 @@ describe('Institution API', () => {
     });
 
     it('fetchStudentClubs without category', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+      });
       await fetchStudentClubs();
-      expect(mockGet).toHaveBeenCalledWith('/institution/junior-secondary/clubs', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/institution/junior-secondary/clubs', {
+        params: { page: 1, limit: 100 },
+      });
     });
 
     it('fetchStudentClubs with category', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({
+        data: [],
+        meta: { total: 0, page: 1, limit: 100, hasMore: false },
+      });
       await fetchStudentClubs('sports');
-      expect(mockGet).toHaveBeenCalledWith('/institution/junior-secondary/clubs', { params: { category: 'sports' } });
+      expect(mockGet).toHaveBeenCalledWith('/institution/junior-secondary/clubs', {
+        params: { category: 'sports', page: 1, limit: 100 },
+      });
+    });
+
+    it('fetchStudentClubs materializes every authoritative page', async () => {
+      mockGet
+        .mockResolvedValueOnce({
+          data: Array.from({ length: 100 }, (_, index) => ({ id: `c${index}` })),
+          meta: { total: 101, page: 1, limit: 100, hasMore: true },
+        })
+        .mockResolvedValueOnce({
+          data: [{ id: 'c100' }],
+          meta: { total: 101, page: 2, limit: 100, hasMore: false },
+        });
+
+      const clubs = await fetchStudentClubs();
+
+      expect(clubs).toHaveLength(101);
+      expect(mockGet).toHaveBeenNthCalledWith(2, '/institution/junior-secondary/clubs', {
+        params: { page: 2, limit: 100 },
+      });
+    });
+
+    it('fetchStudentClubPage preserves row-101 paging, server search, and aggregate totals', async () => {
+      mockGet.mockResolvedValue({
+        data: [{ id: 'c101', name: 'Robotics' }],
+        meta: {
+          total: 1, page: 2, limit: 100, hasMore: false,
+          summary: { total: 137, byCategory: { tech: 37 } },
+        },
+      });
+
+      const page = await fetchStudentClubPage({
+        category: 'tech', search: ' robot ', page: 2, limit: 100,
+      });
+
+      expect(mockGet).toHaveBeenCalledWith('/institution/junior-secondary/clubs', {
+        params: { category: 'tech', search: 'robot', page: 2, limit: 100 },
+      });
+      expect(page).toMatchObject({
+        data: [{ id: 'c101' }],
+        meta: { page: 2, summary: { total: 137 } },
+      });
     });
 
     it('fetchClubMemberships with clubId', async () => {
@@ -494,19 +552,15 @@ describe('Institution API', () => {
       expect(result.activity_name).toBe('Painting');
     });
 
-    it('getActivityAssessmentStats without studentId', async () => {
-      const stats = { total_assessments: 50, average_score: 85, completion_rate: 92, by_activity_type: [], todayActivities: 3, highEngagement: 20 };
+    it('getActivityAssessmentStats reads the tenant-scoped server contract', async () => {
+      const stats = { totalAssessments: 50, recentActivity: 21, todayActivities: 3, highEngagement: 20 };
       mockGet.mockResolvedValue({ data: stats });
 
       const result = await getActivityAssessmentStats();
-      expect(mockGet).toHaveBeenCalledWith('/institution/pre-primary/activity-assessments/stats', { params: undefined });
-      expect(result.total_assessments).toBe(50);
-    });
-
-    it('getActivityAssessmentStats with studentId', async () => {
-      mockGet.mockResolvedValue({ data: { total_assessments: 10, average_score: 90, completion_rate: 95, by_activity_type: [], todayActivities: 1, highEngagement: 5 } });
-      await getActivityAssessmentStats('s1');
-      expect(mockGet).toHaveBeenCalledWith('/institution/pre-primary/activity-assessments/stats', { params: { studentId: 's1' } });
+      expect(mockGet).toHaveBeenCalledWith('/institution/pre-primary/activity-assessments/stats');
+      expect(result.totalAssessments).toBe(50);
+      expect(result.todayActivities).toBe(3);
+      expect(result.highEngagement).toBe(20);
     });
   });
 

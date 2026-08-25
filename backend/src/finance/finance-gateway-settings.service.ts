@@ -1,19 +1,18 @@
-import {
-  Injectable,
-  ForbiddenException,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, ForbiddenException } from '@nestjs/common';
 import axios from 'axios';
 import { PrismaService } from '../prisma/prisma.service';
 import { EncryptionService } from '../common/encryption.service';
 import {
   decryptGatewaySettings,
   gatewayErrorMessage,
-  mergeGatewaySecrets,
+  isGatewayReady,
   safeGatewayView,
 } from './finance-gateway-settings.util';
-import { findOrMigrateMpesaGatewayRow } from './mpesa-canonical-settings.helper';
+import {
+  findOrMigrateCanonicalGateway,
+  patchCanonicalGateway,
+  resolveGatewayProvider,
+} from './canonical-gateway-settings.helper';
 
 type Result = { success: boolean; message?: string };
 
@@ -44,12 +43,12 @@ export class FinanceGatewaySettingsService {
   ): Promise<Record<string, unknown> | null> {
     const t = await this.tenant(userId);
     if (!t) return null;
-    const row =
-      gateway === 'mpesa'
-        ? await findOrMigrateMpesaGatewayRow(this.prisma, this.enc, t)
-        : await this.prisma.payment_gateway_settings.findFirst({
-            where: { tenant_id: t, gateway },
-          });
+    const row = await findOrMigrateCanonicalGateway(
+      this.prisma,
+      this.enc,
+      t,
+      gateway,
+    );
     if (!row) return null;
     return safeGatewayView(gateway, this.decryptSettings(row.settings), row);
   }
@@ -69,31 +68,17 @@ export class FinanceGatewaySettingsService {
     tenantId: string,
     gateway: string,
   ): Promise<Record<string, unknown> | null> {
-    const [row, legacy] = await Promise.all([
-      gateway === 'mpesa'
-        ? findOrMigrateMpesaGatewayRow(this.prisma, this.enc, tenantId)
-        : this.prisma.payment_gateway_settings.findFirst({
-            where: { tenant_id: tenantId, gateway },
-          }),
-      this.prisma.payment_gateways.findFirst({
-        where: { tenant_id: tenantId, provider: gateway },
-        select: { config_encrypted: true, is_active: true },
-      }),
-    ]);
-    if (!row && !legacy) return null;
-    const legacyConfig = legacy?.config_encrypted
-      ? (JSON.parse(this.enc.decrypt(legacy.config_encrypted)) as Record<
-          string,
-          unknown
-        >)
-      : {};
+    const row = await findOrMigrateCanonicalGateway(
+      this.prisma,
+      this.enc,
+      tenantId,
+      gateway,
+    );
+    if (!row) return null;
     return {
-      ...this.decryptSettings(row?.settings),
-      ...legacyConfig,
-      is_enabled: legacy
-        ? (legacy.is_active ?? false)
-        : (row?.is_active ?? false),
-      ...(gateway === 'mpesa' ? { is_sandbox: row?.test_mode ?? true } : {}),
+      ...this.decryptSettings(row.settings),
+      is_enabled: row.is_active ?? false,
+      ...(gateway === 'mpesa' ? { is_sandbox: row.test_mode ?? true } : {}),
     };
   }
 
@@ -108,42 +93,25 @@ export class FinanceGatewaySettingsService {
   ): Promise<Result> {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const { is_enabled, is_sandbox, ...incoming } = dto;
-    const existing =
-      gateway === 'mpesa'
-        ? await findOrMigrateMpesaGatewayRow(this.prisma, this.enc, t)
-        : await this.prisma.payment_gateway_settings.findFirst({
-            where: { tenant_id: t, gateway },
-            select: { id: true, settings: true, updated_at: true },
-          });
-    const merged = mergeGatewaySecrets(
-      this.decryptSettings(existing?.settings),
-      incoming,
-    );
-    const data = {
-      settings: { _enc: this.enc.encrypt(JSON.stringify(merged)) },
-      is_active: !!is_enabled,
-      test_mode: gateway === 'mpesa' ? !!is_sandbox : true,
-      updated_at: new Date(
-        Math.max(Date.now(), (existing?.updated_at?.getTime() ?? 0) + 1),
-      ),
-    };
-    if (existing) {
-      const saved = await this.prisma.payment_gateway_settings.updateMany({
-        where: { id: existing.id, updated_at: existing.updated_at ?? null },
-        data,
-      });
-      if (saved.count !== 1) {
-        throw new ConflictException(
-          'Gateway settings changed while you were editing. Reload and retry.',
-        );
-      }
-    } else {
-      await this.prisma.payment_gateway_settings.create({
-        data: { tenant_id: t, gateway, ...data },
-      });
-    }
+    await this.upsertForTenant(t, gateway, dto);
     return { success: true };
+  }
+
+  async upsertForTenant(
+    tenantId: string,
+    gateway: string,
+    dto: Record<string, unknown> & {
+      is_enabled?: boolean;
+      is_sandbox?: boolean;
+    },
+  ): Promise<void> {
+    await patchCanonicalGateway({
+      prisma: this.prisma,
+      encryption: this.enc,
+      tenantId,
+      gateway,
+      patch: dto,
+    });
   }
 
   /** Live connection test against the gateway using stored credentials. */
@@ -151,7 +119,9 @@ export class FinanceGatewaySettingsService {
     const cfg = await this.getForCharge(userId, gateway);
     // envelope: intentional 200 — connection-test outcome is report data the
     // portal renders (pass/fail + message), not an HTTP error.
-    if (!cfg) return { success: false, message: 'Gateway not configured' };
+    if (!cfg || !isGatewayReady(gateway, cfg)) {
+      return { success: false, message: 'Gateway configuration is incomplete' };
+    }
     try {
       if (gateway === 'mpesa') {
         const auth = Buffer.from(
@@ -185,14 +155,8 @@ export class FinanceGatewaySettingsService {
   ): Promise<Result> {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const { count } = await this.prisma.payment_gateways.updateMany({
-      where: { id: gatewayId, tenant_id: t },
-      data: {
-        config_encrypted: this.enc.encrypt(JSON.stringify(config)),
-        updated_at: new Date(),
-      },
-    });
-    if (count === 0) throw new NotFoundException('Gateway not found');
+    const provider = await resolveGatewayProvider(this.prisma, t, gatewayId);
+    await this.upsertForTenant(t, provider, config);
     return { success: true };
   }
 }

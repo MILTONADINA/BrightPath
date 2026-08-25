@@ -81,7 +81,7 @@ export function AssessmentsTable({
           <TableHead>Name</TableHead>
           <TableHead>Type</TableHead>
           <TableHead>Class</TableHead>
-          <TableHead>Course</TableHead>
+          <TableHead>Course / Subject</TableHead>
           <TableHead>Date</TableHead>
           <TableHead>Status</TableHead>
           <TableHead>Total Marks</TableHead>
@@ -93,24 +93,27 @@ export function AssessmentsTable({
           <TableRow key={assessment.id}>
             <TableCell sx={{ fontWeight: 500 }}>{assessment.name}</TableCell>
             <TableCell sx={{ textTransform: 'capitalize' }}>
-              {assessment.assessment_type}
+              {assessment.type}
             </TableCell>
             <TableCell>
-              {/* @ts-expect-error: Joined relation might return single object or array depending on query builder, standardizing on object access */}
-              {assessment.class_sections?.name}
+              {assessment.classes?.name ?? "—"}
             </TableCell>
             <TableCell>
-              {assessment.courses?.code} - {assessment.courses?.name}
+              {assessment.courses
+                ? `${assessment.courses.course_code} - ${assessment.courses.course_name}`
+                : assessment.subjects?.name ?? "—"}
             </TableCell>
             <TableCell>
-              {assessment.date ? formatDbDate(assessment.date, "PP") : "-"}
+              {assessment.date || assessment.due_date
+                ? formatDbDate(assessment.date ?? assessment.due_date!, "PP")
+                : "—"}
             </TableCell>
             <TableCell>
               {getStatusBadge(
                 assessment.workflow_status || ASSESSMENT_STATUS.DRAFT
               )}
             </TableCell>
-            <TableCell>{assessment.total_marks}</TableCell>
+            <TableCell>{assessment.max_marks}</TableCell>
             <TableCell sx={{ textAlign: 'right' }}>
               <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
                 <Button

@@ -16,9 +16,9 @@ import Box from "@mui/material/Box";
 export interface InvoiceWithDetails {
   id: string;
   invoice_number: string;
-  total_amount: number;
-  paid_amount: number;
-  balance: number;
+  total_amount: string;
+  paid_amount: string;
+  balance: string;
   status: string;
   due_date: string;
   student_id: string;

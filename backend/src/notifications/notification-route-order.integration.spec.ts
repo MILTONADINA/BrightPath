@@ -22,6 +22,7 @@ import request = require('supertest');
 import { NotificationModule } from './notification.module';
 import { NotificationDeliveryService } from './notification-delivery.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { ResponseInterceptor } from '../common/interceptors/response.interceptor';
@@ -43,6 +44,8 @@ const prisma = {
   },
 };
 
+const supabase = { getClient: jest.fn() };
+
 const setUser = {
   canActivate: (ctx: ExecutionContext) => {
     const req = ctx.switchToHttp().getRequest();
@@ -60,7 +63,10 @@ describe('notifications route resolution (literal device-token vs :id)', () => {
       // ConfigModule: NotificationPushService injects ConfigService (FCM config).
       // Push stays REAL — its unregisterDeviceToken is the handler under test —
       // and its onModuleInit no-ops gracefully with no FCM creds configured.
-      imports: [ConfigModule.forRoot({ isGlobal: true }), NotificationModule],
+      imports: [
+        ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true }),
+        NotificationModule,
+      ],
       providers: [
         { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
         { provide: APP_FILTER, useClass: HttpExceptionFilter },
@@ -71,6 +77,13 @@ describe('notifications route resolution (literal device-token vs :id)', () => {
       // forces the mock into every injection point.
       .overrideProvider(PrismaService)
       .useValue(prisma)
+      // NotificationModule reaches SupabaseModule through EntitlementsModule.
+      // This route never consumes storage, but the real SupabaseService creates
+      // a client at app.init and correctly rejects the canonical verifier's
+      // masked credentials. Preserve the observable provider contract without
+      // admitting the developer's .env into this isolated router test.
+      .overrideProvider(SupabaseService)
+      .useValue(supabase)
       .overrideGuard(SupabaseGuard)
       .useValue(setUser)
       .overrideGuard(RolesGuard)

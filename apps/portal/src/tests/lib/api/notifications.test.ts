@@ -20,6 +20,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 
 import {
   fetchNotifications,
+  fetchNotificationPreview,
   fetchUnreadCount,
   markAsRead,
   markAllAsRead,
@@ -49,16 +50,33 @@ describe('api/notifications', () => {
 
   // ---- fetchNotifications ----
 
-  it('fetchNotifications calls GET /notifications with default limit 20', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'n1' }, { id: 'n2' }] });
+  it('fetchNotifications walks the stable cursor to return the complete history', async () => {
+    mockGet
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'n1' }],
+          meta: { hasMore: true, nextCursor: 'n1' },
+        },
+      })
+      .mockResolvedValueOnce({
+        data: {
+          data: [{ id: 'n2' }],
+          meta: { hasMore: false, nextCursor: null },
+        },
+      });
     const result = await fetchNotifications();
-    expect(mockGet).toHaveBeenCalledWith('/notifications', { params: { limit: 20 } });
+    expect(mockGet).toHaveBeenNthCalledWith(1, '/notifications', {
+      params: { limit: 100, after: undefined },
+    });
+    expect(mockGet).toHaveBeenNthCalledWith(2, '/notifications', {
+      params: { limit: 100, after: 'n1' },
+    });
     expect(result).toHaveLength(2);
   });
 
-  it('fetchNotifications respects custom limit', async () => {
-    mockGet.mockResolvedValue({ data: [] });
-    await fetchNotifications(undefined, 5);
+  it('fetchNotificationPreview keeps an explicitly bounded newest-only contract', async () => {
+    mockGet.mockResolvedValue({ data: { data: [] } });
+    await fetchNotificationPreview(5);
     expect(mockGet).toHaveBeenCalledWith('/notifications', { params: { limit: 5 } });
   });
 
@@ -302,7 +320,9 @@ describe('api/notifications', () => {
   it('fetchSentNotifications calls GET /notifications/sent with senderId', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'sent1' }] });
     const result = await fetchSentNotifications('sender1');
-    expect(mockGet).toHaveBeenCalledWith('/notifications/sent', { params: { senderId: 'sender1' } });
+    expect(mockGet).toHaveBeenCalledWith('/notifications/sent', {
+      params: { senderId: 'sender1' },
+    });
     expect(result).toHaveLength(1);
   });
 
@@ -315,7 +335,12 @@ describe('api/notifications', () => {
   // ---- upsertNotificationTemplate ----
 
   it('upsertNotificationTemplate posts to /notifications/templates', async () => {
-    const template = { name: 'fee-reminder', channel: 'email', subject: 'Fee Due', body: 'Pay now' };
+    const template = {
+      name: 'fee-reminder',
+      channel: 'email',
+      subject: 'Fee Due',
+      body: 'Pay now',
+    };
     await upsertNotificationTemplate(template);
     expect(mockPost).toHaveBeenCalledWith('/notifications/templates', template);
   });

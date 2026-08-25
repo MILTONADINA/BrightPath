@@ -20,6 +20,7 @@ describe('CourseMaterialsWriteController + Service', () => {
 
   const mockPrisma = {
     organizations: { findFirst: jest.fn() },
+    user_roles: { findMany: jest.fn() },
     courses: { findFirst: jest.fn() },
     subjects: { findFirst: jest.fn() },
     classes: { findFirst: jest.fn() },
@@ -31,6 +32,9 @@ describe('CourseMaterialsWriteController + Service', () => {
   };
 
   beforeEach(async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: 'org-1' },
+    ]);
     const module: TestingModule = await Test.createTestingModule({
       controllers: [CourseMaterialsWriteController],
       providers: [
@@ -81,7 +85,7 @@ describe('CourseMaterialsWriteController + Service', () => {
     );
 
     expect(mockPrisma.organizations.findFirst).toHaveBeenCalledWith({
-      where: { tenant_id: 'tenant-1' },
+      where: { id: 'org-1', tenant_id: 'tenant-1' },
       select: { id: true },
     });
     expect(mockPrisma.course_materials.create).toHaveBeenCalledWith(
@@ -124,7 +128,7 @@ describe('CourseMaterialsWriteController + Service', () => {
     mockPrisma.organizations.findFirst.mockResolvedValue(null);
     await expect(
       service.create({ title: 'x' }, 'tenant-1', 'user-1'),
-    ).rejects.toThrow(BadRequestException);
+    ).rejects.toThrow(NotFoundException);
   });
 
   it('rejects a cross-tenant course_id and does not create', async () => {
@@ -160,6 +164,7 @@ describe('CourseMaterialsWriteController + Service', () => {
     // The caller (user-1) is the uploader, so the ownership check passes.
     mockPrisma.course_materials.findFirst.mockResolvedValue({
       id: 'mat-1',
+      organization_id: 'org-1',
       uploaded_by: 'user-1',
     });
     mockPrisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
@@ -184,6 +189,7 @@ describe('CourseMaterialsWriteController + Service', () => {
     // material owned by a different teacher; caller (user-1) is a plain teacher
     mockPrisma.course_materials.findFirst.mockResolvedValue({
       id: 'mat-1',
+      organization_id: 'org-1',
       uploaded_by: 'other-teacher',
     });
     await expect(
@@ -193,13 +199,35 @@ describe('CourseMaterialsWriteController + Service', () => {
   });
 
   it('R15: a privileged role (principal) may delete any material', async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'principal', organization_id: 'org-1' },
+    ]);
     mockPrisma.course_materials.findFirst.mockResolvedValue({
       id: 'mat-1',
+      organization_id: 'org-1',
       uploaded_by: 'other-teacher',
     });
     mockPrisma.course_materials.deleteMany.mockResolvedValue({ count: 1 });
     await expect(
       service.remove('mat-1', 'tenant-1', 'user-1', ['principal']),
     ).resolves.toEqual({ success: true });
+  });
+
+  it('does not let an admin row in A delete a material in B', async () => {
+    mockPrisma.user_roles.findMany.mockResolvedValue([
+      { role: 'admin', organization_id: 'org-a' },
+      { role: 'student', organization_id: 'org-b' },
+    ]);
+    mockPrisma.course_materials.findFirst.mockResolvedValue({
+      id: 'mat-b',
+      organization_id: 'org-b',
+      uploaded_by: 'other-teacher',
+      file_url: null,
+    });
+
+    await expect(controller.remove('mat-b', req)).rejects.toThrow(
+      'Your role is not scoped to the material school',
+    );
+    expect(mockPrisma.course_materials.deleteMany).not.toHaveBeenCalled();
   });
 });

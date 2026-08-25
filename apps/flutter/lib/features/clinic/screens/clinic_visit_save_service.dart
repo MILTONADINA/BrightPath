@@ -110,6 +110,14 @@ class ClinicVisitSaveService {
         errorMessage: 'Select a student from the search results before saving.',
       );
     }
+    if (temperature != null &&
+        (temperature.toDouble() * 10).roundToDouble() !=
+            temperature.toDouble() * 10) {
+      return const ClinicVisitSaveResult(
+        success: false,
+        errorMessage: 'Temperature must use at most one decimal place.',
+      );
+    }
     final visitId = _uuid.v4();
     final occurrence = ClinicVisitOccurrence.from((now ?? _now)());
     final body = <String, dynamic>{

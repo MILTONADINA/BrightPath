@@ -2,7 +2,7 @@
  * Analytics and tracking utilities with database persistence
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 import { backendApi } from "@/lib/api/backendApi";
 import { prodConsole } from "@/lib/production-logger";
 import type { AnalyticsEventProperties, TrackEventOptions } from "./types";

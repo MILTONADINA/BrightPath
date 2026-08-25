@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { fetchAllNumberedRows, fetchAllRows } from '../pagination';
 import type { Assessment, AssessmentStatus, GradeStatistics } from './core';
 
 type CreateAssessmentInput = Omit<
@@ -22,10 +23,16 @@ export async function createAssessment(
 }
 
 export async function fetchAssessments(termId?: string): Promise<Assessment[]> {
-  const { data } = await backendApi.get<Assessment[]>('/assessments', {
-    params: termId ? { termId } : undefined,
-  });
-  return data;
+  return fetchAllRows<Assessment>(
+    (after) => backendApi.get('/assessments', {
+      params: {
+        ...(termId ? { termId } : {}),
+        limit: 100,
+        ...(after ? { after } : {}),
+      },
+    }),
+    { resource: 'Assessment register' },
+  );
 }
 
 export async function fetchAssessmentById(id: string): Promise<Assessment> {
@@ -78,6 +85,13 @@ export interface AssessmentDetailWithStats extends Assessment {
   term_name?: string;
   grade_count?: number;
   average_score?: number;
+  statistics?: {
+    count: number;
+    average: number;
+    highest: number;
+    lowest: number;
+    passRate: number;
+  };
 }
 
 export async function fetchAssessmentDetailWithStats(
@@ -127,8 +141,8 @@ export async function fetchAssessmentWorkflowStats(): Promise<AssessmentWorkflow
 
 export async function fetchAssessmentWithRelations(
   assessmentId: string
-): Promise<Record<string, unknown> | null> {
-  const { data } = await backendApi.get<Record<string, unknown> | null>(
+): Promise<AssessmentDetailWithStats | null> {
+  const { data } = await backendApi.get<AssessmentDetailWithStats | null>(
     `/grades/assessments/${assessmentId}/detail`
   );
   return data;
@@ -143,27 +157,40 @@ export async function fetchAssessmentGradeScores(
   return data;
 }
 
+export interface AssessmentListRow {
+  id: string;
+  name: string;
+  type: string;
+  classes?: { name: string } | null;
+  courses?: { course_code: string; course_name: string } | null;
+  subjects?: { name: string } | null;
+  date?: string | null;
+  due_date?: string | null;
+  status?: string | null;
+  workflow_status?: string | null;
+  max_marks: number;
+}
+
 export async function fetchAssessmentsWithRelations(
   searchQuery?: string
-): Promise<Record<string, unknown>[]> {
+): Promise<AssessmentListRow[]> {
   type Page = {
-    data?: Record<string, unknown>[];
+    data?: AssessmentListRow[];
     meta?: { hasMore?: boolean };
   };
-  const rows: Record<string, unknown>[] = [];
-  let page = 1;
-  while (true) {
-    const response = await backendApi.get<Record<string, unknown>[] | Page>(
+  return fetchAllNumberedRows<AssessmentListRow>(async (page) => {
+    const response = await backendApi.get<AssessmentListRow[] | Page>(
       '/grades/assessments/list',
       { params: { ...(searchQuery ? { search: searchQuery } : {}), page, limit: 100 } }
     );
     const body = response.data;
     const responseMeta = (response as typeof response & { meta?: Page['meta'] }).meta;
-    rows.push(...(Array.isArray(body) ? body : body.data ?? []));
     const meta = Array.isArray(body) ? responseMeta : body.meta ?? responseMeta;
-    if (meta?.hasMore !== true) return rows;
-    page += 1;
-  }
+    return {
+      data: Array.isArray(body) ? body : body.data ?? [],
+      meta: meta ?? (Array.isArray(body) ? { hasMore: false } : undefined),
+    };
+  }, { resource: 'Assessment catalogue' });
 }
 
 export async function updateAssessmentWorkflow(

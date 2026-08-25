@@ -1,6 +1,5 @@
 ﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import BusinessIcon from "@mui/icons-material/Business";
 
@@ -20,8 +19,11 @@ import { Badge } from "@/components/ui/badge";
 import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { DVCPendingAlert, DVCPendingQueue } from './DVCPendingApprovals';
+import { useTenantConfig } from '@/hooks/useTenantConfig';
 
 export default function DVCDashboard() {
+  const { formatCurrency } = useTenantConfig();
 
   const navigate = useNavigate();
   // `tenantId` is not a member of AuthContext — the destructure yielded
@@ -67,13 +69,10 @@ export default function DVCDashboard() {
     { label: "Thesis Submissions", value: stats?.thesisSubmissions || 0, icon: DescriptionIcon, color: "#ea580c" },
   ];
 
-  // getDVCStats returns no pendingApprovals field; derive it from the research
-  // and thesis lists already loaded, using the same "awaiting review" statuses.
-  const PENDING_STATUSES = ["pending", "submitted", "under_review"];
-  const pendingResearch = researchProjects?.filter((p: ResearchProject) => PENDING_STATUSES.includes(p.status ?? "")).length ?? 0;
-  const pendingTheses = thesisSubmissions?.filter((t: ThesisSubmission) => PENDING_STATUSES.includes(t.status ?? "")).length ?? 0;
-  const pendingApprovals = pendingResearch + pendingTheses;
-
+  // Authoritative database aggregates: preview arrays are intentionally capped
+  // and therefore cannot supply the approval count.
+  const pendingResearch = stats?.pendingResearch ?? 0;
+  const pendingTheses = stats?.pendingTheses ?? 0;
   const dashboardError = statsQuery.error || facultiesQuery.error || researchQuery.error || thesisQuery.error;
   if (statsQuery.isLoading || facultiesQuery.isLoading || researchQuery.isLoading || thesisQuery.isLoading) {
     return <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress /></Box>;
@@ -106,23 +105,7 @@ export default function DVCDashboard() {
         </Box>
       </Box>
 
-      {/* Pending Approvals Alert */}
-      {pendingApprovals > 0 && (
-        <Card sx={{ bgcolor: 'warning.light', borderColor: 'warning.light' }}>
-          <CardHeader sx={{ pb: 1 }}>
-            <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1, color: 'warning.main' }}>
-              <AssignmentTurnedInIcon sx={{ height: 20, width: 20 }} />
-              {pendingApprovals} Items Pending Approval
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Box sx={{ display: "flex", gap: 1 }}>
-              {pendingResearch > 0 && <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }} onClick={() => setActiveTab("research")}>Review Research ({pendingResearch})</Button>}
-              {pendingTheses > 0 && <Button size="sm" variant="outline" sx={{ bgcolor: 'background.paper' }} onClick={() => setActiveTab("thesis")}>Review Theses ({pendingTheses})</Button>}
-            </Box>
-          </CardContent>
-        </Card>
-      )}
+      <DVCPendingAlert research={pendingResearch} theses={pendingTheses} onSelect={setActiveTab} />
 
       {/* Stats Grid */}
       <Box sx={{ gridTemplateColumns: { lg: 'repeat(4, 1fr)' } ,  display: 'grid', gap: 2 }}>
@@ -196,6 +179,7 @@ export default function DVCDashboard() {
         </TabsContent>
 
         <TabsContent value="research">
+          <DVCPendingQueue tenantId={tenantId} kind="research" count={pendingResearch} />
           <Card>
             <CardHeader>
               <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -219,7 +203,7 @@ export default function DVCDashboard() {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         {project.funding_amount && (
                           <Box component="span" sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'success.main' }}>
-                            ${project.funding_amount.toLocaleString()}
+                            {formatCurrency(project.funding_amount)}
                           </Box>
                         )}
                         <Badge variant={getStatusColor(project.status)}>
@@ -240,6 +224,7 @@ export default function DVCDashboard() {
         </TabsContent>
 
         <TabsContent value="thesis">
+          <DVCPendingQueue tenantId={tenantId} kind="thesis" count={pendingTheses} />
           <Card>
             <CardHeader>
               <CardTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>

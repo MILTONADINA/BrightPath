@@ -33,6 +33,8 @@ import {
 import { prodConsole } from "@/lib/production-logger";
 import { MpesaConfigCard, MpesaFormState } from "./IntegrationsMpesaConfig";
 import { ApiKeysCard } from "./IntegrationsApiKeys";
+import { APIKeySecretDialog } from "@/components/integrations/APIKeySecretDialog";
+import type { APIKeyCreateResponse } from "@/lib/api/sessions";
 import {
   EMAIL_INTEGRATION_AVAILABLE,
   SSO_INTEGRATION_AVAILABLE,
@@ -45,6 +47,7 @@ export default function Integrations() {
   const mpesaConfigRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const [isRegenerating, setIsRegenerating] = useState<string | null>(null);
+  const [issuedAPIKey, setIssuedAPIKey] = useState<APIKeyCreateResponse | null>(null);
   const [smsDialogOpen, setSmsDialogOpen] = useState(false);
   const [whatsappDialogOpen, setWhatsappDialogOpen] = useState(false);
   const [ssoDialogOpen, setSsoDialogOpen] = useState(false);
@@ -92,6 +95,8 @@ export default function Integrations() {
     isLoading: isLoadingAPIKeys,
     error: apiKeysError,
     refetch: refetchApiKeys,
+    enforcement: apiKeyEnforcement,
+    issuanceAvailable: apiKeyIssuanceAvailable,
     createAPIKey,
     revokeAPIKey,
   } = useAPIKeys();
@@ -127,13 +132,18 @@ export default function Integrations() {
 
   const handleRegenerateKey = async (keyType: "production" | "test") => {
     if (!profile?.tenant_id) { toast.error("Tenant information not found"); return; }
+    if (!apiKeyIssuanceAvailable) {
+      toast.error("API-key issuance is unavailable until request authentication is implemented");
+      return;
+    }
     setIsRegenerating(keyType);
     try {
       const productionKey = apiKeys?.find((k) => k.name.toLowerCase().includes("production") && k.is_active);
       const testKey = apiKeys?.find((k) => k.name.toLowerCase().includes("test") && k.is_active);
       const existingKey = keyType === "production" ? productionKey : testKey;
       if (existingKey) await revokeAPIKey(existingKey.id);
-      await createAPIKey({ name: `${keyType === "production" ? "Production" : "Test"} API Key`, permissions: ["read", "write"], rate_limit: 1000 });
+      const issued = await createAPIKey({ name: `${keyType === "production" ? "Production" : "Test"} API Key`, permissions: ["read", "write"], rate_limit: 1000 });
+      setIssuedAPIKey(issued);
       queryClient.invalidateQueries({ queryKey: ["api-keys"] });
     } catch (error) {
       prodConsole.error("API Key regeneration error", error);
@@ -247,6 +257,8 @@ export default function Integrations() {
           apiKeys={apiKeys}
           isLoading={isLoadingAPIKeys}
           isRegenerating={isRegenerating}
+          issuanceAvailable={apiKeyIssuanceAvailable}
+          enforcementNotes={apiKeyEnforcement?.notes}
           onRegenerateKey={handleRegenerateKey}
         />
       )}
@@ -255,6 +267,7 @@ export default function Integrations() {
       <WhatsAppConfigDialog open={whatsappDialogOpen} onOpenChange={setWhatsappDialogOpen} />
       <SSOConfigDialog open={ssoDialogOpen} onOpenChange={setSsoDialogOpen} />
       <EmailConfigDialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen} />
+      <APIKeySecretDialog issued={issuedAPIKey} onClose={() => setIssuedAPIKey(null)} />
     </Box>
   );
 }

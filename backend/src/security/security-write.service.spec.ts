@@ -15,6 +15,8 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('SecurityWriteService', () => {
   let service: SecurityWriteService;
 
+  const TENANT_WIDE = { tenantWide: true, organizationIds: [] } as const;
+
   const prisma = {
     profiles: { findUnique: jest.fn(), findFirst: jest.fn() },
     gate_passes: {
@@ -38,6 +40,8 @@ describe('SecurityWriteService', () => {
       create: jest.fn(),
     },
     session_reauth_proofs: { findFirst: jest.fn() },
+    $queryRaw: jest.fn(),
+    $executeRaw: jest.fn().mockResolvedValue(1),
     $transaction: jest.fn(async (operation: unknown) => {
       if (typeof operation === 'function') return operation(prisma);
       return Promise.all(operation as Promise<unknown>[]);
@@ -62,11 +66,25 @@ describe('SecurityWriteService', () => {
   describe('processGatePass', () => {
     it('updates a gate pass within the caller tenant (compare-and-set)', async () => {
       withTenant();
-      prisma.gate_passes.findFirst
-        .mockResolvedValueOnce({ id: 'p-1' }) // existence read
-        .mockResolvedValueOnce({ id: 'p-1', status: 'approved' }); // re-read
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          id: 'p-1',
+          student_organization_id: 'school-a',
+          staff_organization_id: null,
+        },
+      ]);
+      prisma.gate_passes.findFirst.mockResolvedValue({
+        id: 'p-1',
+        status: 'approved',
+      });
       prisma.gate_passes.updateMany.mockResolvedValue({ count: 1 });
-      const res = await service.processGatePass('u-1', 'p-1', 'approved', 'ok');
+      const res = await service.processGatePass(
+        'u-1',
+        'p-1',
+        'approved',
+        'ok',
+        TENANT_WIDE,
+      );
       expect(prisma.gate_passes.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: 'p-1', tenant_id: 't-1', status: 'pending' },
@@ -82,10 +100,22 @@ describe('SecurityWriteService', () => {
 
     it('throws 409 when the pass is no longer pending (concurrent decision)', async () => {
       withTenant();
-      prisma.gate_passes.findFirst.mockResolvedValue({ id: 'p-1' });
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          id: 'p-1',
+          student_organization_id: 'school-a',
+          staff_organization_id: null,
+        },
+      ]);
       prisma.gate_passes.updateMany.mockResolvedValue({ count: 0 });
       await expect(
-        service.processGatePass('u-1', 'p-1', 'approved'),
+        service.processGatePass(
+          'u-1',
+          'p-1',
+          'approved',
+          undefined,
+          TENANT_WIDE,
+        ),
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
@@ -99,9 +129,15 @@ describe('SecurityWriteService', () => {
 
     it('throws NotFound for a pass outside the tenant', async () => {
       withTenant();
-      prisma.gate_passes.findFirst.mockResolvedValue(null);
+      prisma.$queryRaw.mockResolvedValue([]);
       await expect(
-        service.processGatePass('u-1', 'p-1', 'rejected'),
+        service.processGatePass(
+          'u-1',
+          'p-1',
+          'rejected',
+          undefined,
+          TENANT_WIDE,
+        ),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
@@ -128,9 +164,16 @@ describe('SecurityWriteService', () => {
   describe('session writes', () => {
     it('deleteSessions scopes by user after tenant check', async () => {
       withTenant();
-      prisma.profiles.findFirst.mockResolvedValue({ id: 'target' });
+      prisma.profiles.findFirst.mockResolvedValue({
+        organization_id: 'school-a',
+      });
       prisma.user_sessions.updateMany.mockResolvedValue({ count: 2 });
-      await service.deleteSessions('u-1', 'target', ['s-1', 's-2']);
+      await service.deleteSessions(
+        'u-1',
+        'target',
+        ['s-1', 's-2'],
+        TENANT_WIDE,
+      );
       expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
         where: {
           user_id: 'target',
@@ -153,9 +196,13 @@ describe('SecurityWriteService', () => {
 
     it('signOutAll terminates all active sessions', async () => {
       withTenant();
-      prisma.profiles.findFirst.mockResolvedValue({ id: 'target' });
-      prisma.user_sessions.updateMany.mockResolvedValue({ count: 3 });
-      await service.signOutAll('u-1', 'target');
+      prisma.profiles.findFirst.mockResolvedValue({
+        organization_id: 'school-a',
+      });
+      prisma.user_sessions.updateMany
+        .mockResolvedValueOnce({ count: 3 })
+        .mockResolvedValueOnce({ count: 0 });
+      await service.signOutAll('u-1', 'target', TENANT_WIDE);
       expect(prisma.user_sessions.updateMany).toHaveBeenCalledWith({
         where: expect.objectContaining({
           user_id: 'target',
@@ -167,18 +214,11 @@ describe('SecurityWriteService', () => {
           ended_at: expect.any(Date),
         }),
       });
-      // The cutoff sentinel is UPSERTed on the (user, token) natural key and
-      // the token is tenant-scoped, so a repeat sign-out-all is idempotent and
-      // cannot clobber the same user's cutoff in a different tenant.
-      expect(prisma.user_sessions.upsert).toHaveBeenCalledWith(
+      // The applied schema has no compound unique key. The advisory-lock-backed
+      // update/create path still creates exactly one tenant-scoped cutoff.
+      expect(prisma.user_sessions.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: {
-            user_id_session_token: {
-              user_id: 'target',
-              session_token: '__brightpath_revoke_all__:t-1',
-            },
-          },
-          create: expect.objectContaining({
+          data: expect.objectContaining({
             user_id: 'target',
             tenant_id: 't-1',
             session_token: '__brightpath_revoke_all__:t-1',
@@ -222,10 +262,12 @@ describe('SecurityWriteService', () => {
 
     it('clearLoginAttempts deletes only the caller tenant history', async () => {
       withTenant();
-      prisma.profiles.findFirst.mockResolvedValue({ id: 'shared-user' });
+      prisma.profiles.findFirst.mockResolvedValue({
+        organization_id: 'school-a',
+      });
       prisma.login_attempts.deleteMany.mockResolvedValue({ count: 2 });
 
-      await service.clearLoginAttempts('u-1', 'shared-user');
+      await service.clearLoginAttempts('u-1', 'shared-user', TENANT_WIDE);
 
       expect(prisma.login_attempts.deleteMany).toHaveBeenCalledWith({
         where: { user_id: 'shared-user', tenant_id: 't-1' },

@@ -4,6 +4,14 @@ import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
 import { loadSubscriptionBillingHistory } from './subscription-billing-history.helper';
 import { loadUpcomingSubscriptionObligations } from './subscription-upcoming-invoices.helper';
+import type { PaginationQueryDto } from '../common/dto/pagination.dto';
+import type { SubscriptionPaymentsQueryDto } from './dto/subscription-payments-query.dto';
+import {
+  subscriptionInvoicePage,
+  subscriptionPaymentPage,
+} from './subscription-billing-pages.helper';
+import { subscriptionBillingSummary } from './subscription-billing-summary.helper';
+import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 
 const n = (v: unknown) => Number(v ?? 0);
 
@@ -29,6 +37,18 @@ type InvRow = {
 @Injectable()
 export class FinanceSubscriptionsService {
   constructor(private readonly prisma: PrismaService) {}
+
+  invoicePage(userId: string, query: PaginationQueryDto) {
+    return subscriptionInvoicePage(this.prisma, userId, query);
+  }
+
+  paymentPage(userId: string, query: SubscriptionPaymentsQueryDto) {
+    return subscriptionPaymentPage(this.prisma, userId, query);
+  }
+
+  billingSummary(userId: string) {
+    return subscriptionBillingSummary(this.prisma, userId);
+  }
 
   private async tenant(userId: string): Promise<string | null> {
     const u = await this.prisma.profiles.findUnique({
@@ -72,6 +92,7 @@ export class FinanceSubscriptionsService {
       where: { tenant_id: t },
       take: Math.min(Math.max(limit, 1), 500),
       orderBy: { created_at: 'desc' },
+      omit: SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT,
     });
     return rows.map((r) => this.invoiceDto(r as InvRow));
   }

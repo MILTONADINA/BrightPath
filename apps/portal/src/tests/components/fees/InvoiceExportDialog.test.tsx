@@ -34,13 +34,21 @@ vi.mock('@/components/fees/InvoiceExportFilters', () => ({
   InvoiceExportFilters: (props: any) => (
     <div data-testid="invoice-export-filters">
       <span>Filters rendered</span>
+      <button
+        onClick={() => {
+          props.setStartDate(new Date(2026, 0, 2, 23, 30));
+          props.setEndDate(new Date(2026, 0, 31, 0, 15));
+        }}
+      >
+        Set calendar dates
+      </button>
       {props.validationError && <span data-testid="validation-error">{props.validationError}</span>}
     </div>
   ),
 }));
 
 vi.mock('@/components/ui/dialog', () => ({
-  Dialog: ({ children, open }: any) => open ? <div data-testid="dialog">{children}</div> : null,
+  Dialog: ({ children, open }: any) => (open ? <div data-testid="dialog">{children}</div> : null),
   DialogContent: ({ children }: any) => <div>{children}</div>,
   DialogHeader: ({ children }: any) => <div>{children}</div>,
   DialogTitle: ({ children }: any) => <h2>{children}</h2>,
@@ -49,7 +57,9 @@ vi.mock('@/components/ui/dialog', () => ({
 
 vi.mock('@/components/ui/button', () => ({
   Button: ({ children, onClick, disabled }: any) => (
-    <button onClick={onClick} disabled={disabled}>{children}</button>
+    <button onClick={onClick} disabled={disabled}>
+      {children}
+    </button>
   ),
 }));
 
@@ -57,7 +67,9 @@ vi.mock('@mui/material/Box', () => ({
   default: ({ children, ...props }: any) => <div {...props}>{children}</div>,
 }));
 
-vi.mock('@mui/icons-material/Download', () => ({ default: () => <span data-testid="download-icon" /> }));
+vi.mock('@mui/icons-material/Download', () => ({
+  default: () => <span data-testid="download-icon" />,
+}));
 
 import { InvoiceExportDialog } from '@/components/fees/InvoiceExportDialog';
 import { exportInvoices } from '@/lib/exportUtils';
@@ -142,14 +154,50 @@ describe('InvoiceExportDialog', () => {
 
     fireEvent.click(screen.getByText('Export'));
 
-    await waitFor(() => expect(fetchInvoiceRows).toHaveBeenCalledWith({
-      start_date: undefined,
-      end_date: undefined,
-      status: undefined,
-      term_id: undefined,
-    }));
+    await waitFor(() =>
+      expect(fetchInvoiceRows).toHaveBeenCalledWith({
+        start_date: undefined,
+        end_date: undefined,
+        status: undefined,
+        term_id: undefined,
+      })
+    );
     expect(exportInvoices).toHaveBeenCalledWith([
       expect.objectContaining({ id: 'invoice-1', invoice_items: [] }),
     ]);
+  });
+
+  it('sends local YYYY-MM-DD keys instead of timezone-shifted instants', async () => {
+    fetchInvoiceRows.mockResolvedValue([
+      { id: 'invoice-1', student_id: 'student-1', total_amount: '1000.00' },
+    ]);
+    wrap(<InvoiceExportDialog {...defaultProps} />);
+    fireEvent.click(screen.getByText('Set calendar dates'));
+    fireEvent.click(screen.getByText('Export'));
+
+    await waitFor(() =>
+      expect(fetchInvoiceRows).toHaveBeenCalledWith(
+        expect.objectContaining({
+          start_date: '2026-01-02',
+          end_date: '2026-01-31',
+        })
+      )
+    );
+  });
+
+  it('does not announce success or close when workbook generation rejects', async () => {
+    fetchInvoiceRows.mockResolvedValue([
+      { id: 'invoice-1', student_id: 'student-1', total_amount: '1000.00' },
+    ]);
+    vi.mocked(exportInvoices).mockRejectedValueOnce(new Error('workbook failed'));
+    const onOpenChange = vi.fn();
+    const { toast } = await import('sonner');
+    wrap(<InvoiceExportDialog {...defaultProps} onOpenChange={onOpenChange} />);
+
+    fireEvent.click(screen.getByText('Export'));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('Failed to export invoices'));
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalledWith(false);
   });
 });

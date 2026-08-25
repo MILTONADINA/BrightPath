@@ -45,7 +45,7 @@ export function mapStripeRefundResult(value: unknown): RefundResult {
   };
 }
 
-async function recordStripeRefund(
+export async function recordStripeRefund(
   prisma: PrismaService,
   args: {
     tenantId: string;
@@ -89,17 +89,11 @@ async function recordStripeRefund(
   }
 }
 
-export async function issueStripeRefund(
-  prisma: PrismaService,
-  args: {
-    tenantId: string;
-    paymentId: string;
-    secretKey: string;
-    body: string;
-    idempotencyKey: string;
-    requestedAmount?: string;
-  },
-): Promise<RefundResult> {
+export async function issueStripeRefund(args: {
+  secretKey: string;
+  body: string;
+  idempotencyKey: string;
+}): Promise<RefundResult> {
   const response = await axios.post(
     'https://api.stripe.com/v1/refunds',
     args.body,
@@ -112,18 +106,5 @@ export async function issueStripeRefund(
       timeout: 15000,
     },
   );
-  const wire = (response.data ?? {}) as StripeRefundWire;
-  const result = mapStripeRefundResult(wire);
-  if (result.refund_id) {
-    await recordStripeRefund(prisma, {
-      tenantId: args.tenantId,
-      paymentId: args.paymentId,
-      idempotencyKey: args.idempotencyKey,
-      providerRefundId: result.refund_id,
-      providerStatus: text(wire.status).toLowerCase(),
-      failureReason: result.failure_reason,
-      requestedAmount: args.requestedAmount,
-    });
-  }
-  return result;
+  return mapStripeRefundResult(response.data);
 }

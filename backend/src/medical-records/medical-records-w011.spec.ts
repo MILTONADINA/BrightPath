@@ -5,6 +5,7 @@ import {
   MEDICAL_PROTECTED_FIELDS,
   migrateMedicalEncryptionEnvelopes,
 } from './medical-records-crypto.helper';
+import { STUDENT_MEDICAL_RECORD_APPLIED_SELECT } from './student-medical-record-applied.select';
 
 const encryption = {
   encrypt: jest.fn((value: string) => `cipher(${value})`),
@@ -31,6 +32,7 @@ const medicalInput = {
   emergency_medical_contact: 'contact-W011',
   special_dietary_requirements: 'diet-W011',
 };
+const tenantWideScope = { tenantWide: true, organizationIds: [] };
 
 function createPrisma() {
   const prisma: any = {
@@ -59,7 +61,10 @@ describe('W011 medical encryption and erasure boundary', () => {
       encryption as never,
     );
 
-    const response = await service.create(medicalInput as never);
+    const response = await service.create(
+      medicalInput as never,
+      tenantWideScope,
+    );
     const stored = prisma.student_medical_records.create.mock.calls[0][0].data;
 
     expect(MEDICAL_PROTECTED_FIELDS.length).toBe(11);
@@ -79,7 +84,10 @@ describe('W011 medical encryption and erasure boundary', () => {
         String((medicalInput as any)[field]),
       );
     }
-    expect(stored.encryption_version).toBe(1);
+    expect(stored).not.toHaveProperty('encryption_version');
+    expect(
+      prisma.student_medical_records.create.mock.calls[0][0].select,
+    ).toEqual(STUDENT_MEDICAL_RECORD_APPLIED_SELECT);
     expect(response).toMatchObject({
       blood_group: 'O+-W011',
       medical_conditions: 'condition-W011',
@@ -96,7 +104,7 @@ describe('W011 medical encryption and erasure boundary', () => {
       encryption as never,
     );
 
-    await service.create(medicalInput as never);
+    await service.create(medicalInput as never, tenantWideScope);
 
     const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('');
     expect(sql).toContain('deleted_at IS NULL');
@@ -118,7 +126,7 @@ describe('W011 medical encryption and erasure boundary', () => {
       encryption as never,
     );
 
-    const pending = service.create(medicalInput as never);
+    const pending = service.create(medicalInput as never, tenantWideScope);
     await Promise.resolve();
     expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
     releaseLock([]);
@@ -182,13 +190,12 @@ describe('W011 medical encryption and erasure boundary', () => {
         findFirst: jest.fn().mockResolvedValue({
           student_id: medicalInput.student_id,
           tenant_id: medicalInput.tenant_id,
-          medical_conditions: 'bpenc:v1:s:cipher(old-condition-W011)',
+          medical_conditions: 'bpenc:v1:s:cipher(updated-condition-W011)',
         }),
-        update: jest.fn(({ data }) =>
-          Promise.resolve({ student_id: medicalInput.student_id, ...data }),
-        ),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
+    prisma.$transaction = jest.fn((run) => run(prisma));
     const cryptoService = new MedicalRecordsEncryptionService(
       prisma,
       encryption as never,
@@ -203,10 +210,11 @@ describe('W011 medical encryption and erasure boundary', () => {
       medicalInput.student_id,
       medicalInput.tenant_id,
       { medical_conditions: 'updated-condition-W011' },
+      tenantWideScope,
     );
 
     expect(
-      prisma.student_medical_records.update.mock.calls[0][0].data,
+      prisma.student_medical_records.updateMany.mock.calls[0][0].data,
     ).toMatchObject({
       medical_conditions: 'bpenc:v1:s:cipher(updated-condition-W011)',
     });

@@ -11,45 +11,64 @@ part 'update_activity_dto.g.dart';
 /// UpdateActivityDto
 ///
 /// Properties:
-/// * [name] - Activity name
+/// * [activityName] - Activity name
+/// * [activityType] - Activity type/category
 /// * [description] - Description
-/// * [category] - Category
+/// * [coordinatorId] - Coordinator (staff) ID
+/// * [meetingSchedule] - Meeting schedule
+/// * [location] - Location/venue
 /// * [status] - Status
-/// * [maxParticipants] - Max participants
+/// * [maxMembers] - Max members
 @BuiltValue()
-abstract class UpdateActivityDto implements Built<UpdateActivityDto, UpdateActivityDtoBuilder> {
+abstract class UpdateActivityDto
+    implements Built<UpdateActivityDto, UpdateActivityDtoBuilder> {
   /// Activity name
-  @BuiltValueField(wireName: r'name')
-  String? get name;
+  @BuiltValueField(wireName: r'activity_name')
+  String? get activityName;
+
+  /// Activity type/category
+  @BuiltValueField(wireName: r'activity_type')
+  String? get activityType;
 
   /// Description
   @BuiltValueField(wireName: r'description')
   String? get description;
 
-  /// Category
-  @BuiltValueField(wireName: r'category')
-  String? get category;
+  /// Coordinator (staff) ID
+  @BuiltValueField(wireName: r'coordinator_id')
+  String? get coordinatorId;
+
+  /// Meeting schedule
+  @BuiltValueField(wireName: r'meeting_schedule')
+  String? get meetingSchedule;
+
+  /// Location/venue
+  @BuiltValueField(wireName: r'location')
+  String? get location;
 
   /// Status
   @BuiltValueField(wireName: r'status')
   String? get status;
 
-  /// Max participants
-  @BuiltValueField(wireName: r'max_participants')
-  num? get maxParticipants;
+  /// Max members
+  @BuiltValueField(wireName: r'max_members')
+  num? get maxMembers;
 
   UpdateActivityDto._();
 
-  factory UpdateActivityDto([void updates(UpdateActivityDtoBuilder b)]) = _$UpdateActivityDto;
+  factory UpdateActivityDto([void updates(UpdateActivityDtoBuilder b)]) =
+      _$UpdateActivityDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateActivityDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateActivityDto> get serializer => _$UpdateActivityDtoSerializer();
+  static Serializer<UpdateActivityDto> get serializer =>
+      _$UpdateActivityDtoSerializer();
 }
 
-class _$UpdateActivityDtoSerializer implements PrimitiveSerializer<UpdateActivityDto> {
+class _$UpdateActivityDtoSerializer
+    implements PrimitiveSerializer<UpdateActivityDto> {
   @override
   final Iterable<Type> types = const [UpdateActivityDto, _$UpdateActivityDto];
 
@@ -61,10 +80,17 @@ class _$UpdateActivityDtoSerializer implements PrimitiveSerializer<UpdateActivit
     UpdateActivityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    if (object.name != null) {
-      yield r'name';
+    if (object.activityName != null) {
+      yield r'activity_name';
       yield serializers.serialize(
-        object.name,
+        object.activityName,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.activityType != null) {
+      yield r'activity_type';
+      yield serializers.serialize(
+        object.activityType,
         specifiedType: const FullType(String),
       );
     }
@@ -75,10 +101,24 @@ class _$UpdateActivityDtoSerializer implements PrimitiveSerializer<UpdateActivit
         specifiedType: const FullType(String),
       );
     }
-    if (object.category != null) {
-      yield r'category';
+    if (object.coordinatorId != null) {
+      yield r'coordinator_id';
       yield serializers.serialize(
-        object.category,
+        object.coordinatorId,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.meetingSchedule != null) {
+      yield r'meeting_schedule';
+      yield serializers.serialize(
+        object.meetingSchedule,
+        specifiedType: const FullType(String),
+      );
+    }
+    if (object.location != null) {
+      yield r'location';
+      yield serializers.serialize(
+        object.location,
         specifiedType: const FullType(String),
       );
     }
@@ -89,10 +129,10 @@ class _$UpdateActivityDtoSerializer implements PrimitiveSerializer<UpdateActivit
         specifiedType: const FullType(String),
       );
     }
-    if (object.maxParticipants != null) {
-      yield r'max_participants';
+    if (object.maxMembers != null) {
+      yield r'max_members';
       yield serializers.serialize(
-        object.maxParticipants,
+        object.maxMembers,
         specifiedType: const FullType(num),
       );
     }
@@ -104,7 +144,11 @@ class _$UpdateActivityDtoSerializer implements PrimitiveSerializer<UpdateActivit
     UpdateActivityDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -119,40 +163,74 @@ class _$UpdateActivityDtoSerializer implements PrimitiveSerializer<UpdateActivit
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.name = valueDes;
+        case r'activity_name':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.activityName = valueDes;
+          break;
+        case r'activity_type':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.activityType = valueDes;
           break;
         case r'description':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.description = valueDes;
           break;
-        case r'category':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
-          result.category = valueDes;
+        case r'coordinator_id':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.coordinatorId = valueDes;
+          break;
+        case r'meeting_schedule':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.meetingSchedule = valueDes;
+          break;
+        case r'location':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.location = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
           break;
-        case r'max_participants':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(num),
-          ) as num;
-          result.maxParticipants = valueDes;
+        case r'max_members':
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(num))
+                  as num;
+          result.maxMembers = valueDes;
           break;
         default:
           unhandled.add(key);
@@ -182,4 +260,3 @@ class _$UpdateActivityDtoSerializer implements PrimitiveSerializer<UpdateActivit
     return result.build();
   }
 }
-

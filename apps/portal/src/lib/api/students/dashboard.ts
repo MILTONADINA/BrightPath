@@ -1,5 +1,12 @@
 import { backendApi } from '../backendApi';
 import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
+import { fetchAllRows } from '../pagination';
+import type { StudentFeeSummary } from './dashboard.types';
+
+export type {
+  StudentFeeSummary,
+  StudentFeeSummaryCurrencyTotal,
+} from './dashboard.types';
 
 // ============================================================================
 // STUDENT DASHBOARD API
@@ -29,7 +36,8 @@ export interface StudentGrade {
 
 export interface StudentFee {
   id: string;
-  amount: number;
+  amount: string;
+  currency: string;
   due_date?: string;
   status?: string;
   description?: string;
@@ -38,7 +46,7 @@ export interface StudentFee {
 
 export interface StudentPayment {
   id: string;
-  amount: number;
+  amount: string;
   /** ISO-4217 unit of this payment row's amount. */
   currency?: string | null;
   payment_date?: string;
@@ -142,8 +150,11 @@ export async function fetchStudentGradeSubjects(classId: string) {
  * Fetch student fees
  */
 export async function fetchStudentFees(studentId: string): Promise<StudentFee[]> {
-  const { data } = await backendApi.get<StudentFee[]>(`/finance/students/${studentId}/fees`);
-  return data;
+  return fetchAllRows<StudentFee>((after) =>
+    backendApi.get<StudentFee[]>(`/finance/students/${studentId}/fees`, {
+      params: { limit: 100, ...(after ? { after } : {}) },
+    }),
+  { resource: 'Student fee history' });
 }
 
 /**
@@ -168,40 +179,6 @@ export async function fetchStudentPayments(studentId: string): Promise<StudentPa
     ...p,
     reference_number: p.reference_number ?? p.payment_reference ?? p.receipt_number ?? undefined,
   }));
-}
-
-/**
- * The shape GET /finance/students/:studentId/summary actually returns
- * (backend/src/finance/finance-student-finance.controller.ts) — the outstanding
- * figure is `summary.balance`, NOT a top-level `totalOutstanding`. Typed
- * explicitly because the untyped `data` let the student home read a field that
- * has never existed and report "None / All clear" over a real debt.
- */
-export interface StudentFeeSummaryCurrencyTotal {
-  currency: string;
-  totalInvoiced: number;
-  totalPaid: number;
-  totalOutstanding: number;
-}
-
-export interface StudentFeeSummary {
-  invoices: unknown[];
-  payments: unknown[];
-  summary: {
-    totalInvoiced: number;
-    totalPaid: number;
-    balance: number;
-    /**
-     * Distinct ISO codes behind the three sums above. The server aggregates
-     * over EVERY owing invoice and `invoices.currency` is per row, so no single
-     * denomination describes the totals — one code means the whole ledger is in
-     * it, more than one means the sums are cross-currency and must be rendered
-     * as "Mixed currencies" rather than stamped with a default. Absent when
-     * talking to an older backend: that is "unavailable", not KES.
-     */
-    currencies?: string[];
-    byCurrency?: StudentFeeSummaryCurrencyTotal[];
-  };
 }
 
 /**
@@ -278,10 +255,18 @@ export async function fetchStudentAnnouncements(
   _tenantId?: string,
   classId?: string
 ): Promise<StudentAnnouncement[]> {
-  const { data } = await backendApi.get<StudentAnnouncement[]>('/communication/announcements', {
-    params: { target_audience: 'students', classId },
-  });
-  return data;
+  return fetchAllRows<StudentAnnouncement>(
+    (after) =>
+      backendApi.get<StudentAnnouncement[]>('/communication/announcements', {
+        params: {
+          target_audience: 'students',
+          classId,
+          limit: 100,
+          ...(after ? { after } : {}),
+        },
+      }),
+    { maxRows: 10_000, resource: 'Student announcements' }
+  );
 }
 
 /**

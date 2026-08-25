@@ -19,7 +19,8 @@ part 'update_driver_dto.g.dart';
 /// * [status] - Driver status
 /// * [notes] - Notes
 @BuiltValue()
-abstract class UpdateDriverDto implements Built<UpdateDriverDto, UpdateDriverDtoBuilder> {
+abstract class UpdateDriverDto
+    implements Built<UpdateDriverDto, UpdateDriverDtoBuilder> {
   /// Driver first name
   @BuiltValueField(wireName: r'first_name')
   String? get firstName;
@@ -50,16 +51,19 @@ abstract class UpdateDriverDto implements Built<UpdateDriverDto, UpdateDriverDto
 
   UpdateDriverDto._();
 
-  factory UpdateDriverDto([void updates(UpdateDriverDtoBuilder b)]) = _$UpdateDriverDto;
+  factory UpdateDriverDto([void updates(UpdateDriverDtoBuilder b)]) =
+      _$UpdateDriverDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(UpdateDriverDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<UpdateDriverDto> get serializer => _$UpdateDriverDtoSerializer();
+  static Serializer<UpdateDriverDto> get serializer =>
+      _$UpdateDriverDtoSerializer();
 }
 
-class _$UpdateDriverDtoSerializer implements PrimitiveSerializer<UpdateDriverDto> {
+class _$UpdateDriverDtoSerializer
+    implements PrimitiveSerializer<UpdateDriverDto> {
   @override
   final Iterable<Type> types = const [UpdateDriverDto, _$UpdateDriverDto];
 
@@ -128,7 +132,11 @@ class _$UpdateDriverDtoSerializer implements PrimitiveSerializer<UpdateDriverDto
     UpdateDriverDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -144,52 +152,66 @@ class _$UpdateDriverDtoSerializer implements PrimitiveSerializer<UpdateDriverDto
       final value = serializedList[i + 1];
       switch (key) {
         case r'first_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.firstName = valueDes;
           break;
         case r'last_name':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.lastName = valueDes;
           break;
         case r'phone':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.phone = valueDes;
           break;
         case r'license_number':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.licenseNumber = valueDes;
           break;
         case r'license_expiry':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.licenseExpiry = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         default:
@@ -220,4 +242,3 @@ class _$UpdateDriverDtoSerializer implements PrimitiveSerializer<UpdateDriverDto
     return result.build();
   }
 }
-

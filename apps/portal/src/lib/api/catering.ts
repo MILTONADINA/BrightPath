@@ -62,7 +62,7 @@ export interface FoodOrder {
   tenant_id: string;
   vendor?: string | null;
   items: string;
-  total_amount?: number | null;
+  total_amount?: string | null;
   status: 'pending' | 'approved' | 'ordered' | 'received' | 'cancelled';
   ordered_by?: string | null;
   created_at: string;

@@ -6,15 +6,11 @@ import {
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { reverseRefundAcrossAllocations } from './refund-allocation-reversal.helper';
 import { claimPendingRefund } from './refund-claim';
 import { AuditService } from '../audit/audit.service';
-import {
-  lockRefundPayment,
-  mintCreditNote,
-  recordManualRefundOnPayment,
-} from './refund-payment-state.helper';
-import { lockRefundRow } from './refund-row-lock.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { refundOrganizationWhere } from './finance-organization-scope.helper';
+import { processManualRefund } from './refund-process.helper';
 
 @Injectable()
 export class RefundsWorkflowService {
@@ -24,12 +20,20 @@ export class RefundsWorkflowService {
     private readonly auditService: AuditService,
   ) {}
 
-  /**
-   * Approve a pending refund.
-   */
-  async approve(id: string, tenantId: string, approverId: string) {
+  /** Approve a pending refund. */
+  async approve(
+    id: string,
+    tenantId: string,
+    approverId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
     const refund = await this.prisma.refunds.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...refundOrganizationWhere(actorScope),
+      },
     });
     if (!refund) throw new NotFoundException('Refund not found');
     if (refund.status !== 'pending') {
@@ -40,11 +44,17 @@ export class RefundsWorkflowService {
 
     // TOCTOU: the status check above is advisory. Atomic compare-and-set on the
     // source state — see claimPendingRefund (409 on a concurrent decision).
-    const updated = await claimPendingRefund(this.prisma, id, tenantId, {
-      status: 'approved',
-      approved_by: approverId,
-      updated_at: new Date(),
-    });
+    const updated = await claimPendingRefund(
+      this.prisma,
+      id,
+      tenantId,
+      {
+        status: 'approved',
+        approved_by: approverId,
+        updated_at: new Date(),
+      },
+      actorScope,
+    );
 
     this.auditService.log({
       tenantId,
@@ -57,17 +67,21 @@ export class RefundsWorkflowService {
     return updated;
   }
 
-  /**
-   * Reject a pending refund.
-   */
+  /** Reject a pending refund. */
   async reject(
     id: string,
     tenantId: string,
     approverId: string,
     reason?: string,
+    actorScope?: ActorOrganizationScope,
   ) {
     const refund = await this.prisma.refunds.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...refundOrganizationWhere(actorScope),
+      },
     });
     if (!refund) throw new NotFoundException('Refund not found');
     if (refund.status !== 'pending') {
@@ -77,14 +91,20 @@ export class RefundsWorkflowService {
     }
 
     // TOCTOU: atomic compare-and-set on the source state — see approve().
-    const updated = await claimPendingRefund(this.prisma, id, tenantId, {
-      status: 'rejected',
-      approved_by: approverId,
-      reason: reason
-        ? `${refund.reason} | Rejection: ${reason}`
-        : refund.reason,
-      updated_at: new Date(),
-    });
+    const updated = await claimPendingRefund(
+      this.prisma,
+      id,
+      tenantId,
+      {
+        status: 'rejected',
+        approved_by: approverId,
+        reason: reason
+          ? `${refund.reason} | Rejection: ${reason}`
+          : refund.reason,
+        updated_at: new Date(),
+      },
+      actorScope,
+    );
 
     this.auditService.log({
       tenantId,
@@ -104,97 +124,19 @@ export class RefundsWorkflowService {
   /**
    * Process an approved refund.
    */
-  async process(id: string, tenantId: string, processedBy: string) {
-    return this.prisma.$transaction(async (tx) => {
-      // DELETE and PROCESS share this lock: the waiter checks committed state,
-      // so neither a processed refund nor a tombstone can be hidden afterward.
-      await lockRefundRow(tx, id, tenantId);
-      const refund = await tx.refunds.findFirst({
-        where: { id, tenant_id: tenantId, deleted_at: null },
-        include: { payments: true },
-      });
-      if (!refund) throw new NotFoundException('Refund not found');
-      if (refund.status !== 'approved') {
-        throw new BadRequestException(
-          `Cannot process refund with status '${refund.status}'. Only approved refunds can be processed.`,
-        );
-      }
-      const payment = await lockRefundPayment(tx, tenantId, refund.payment_id);
-
-      // Atomic terminal transition: flip approved→processed only if still
-      // 'approved'. Under concurrency the row lock serializes the two callers;
-      // the loser sees count 0 and bails BEFORE reversing the invoice, so the
-      // reversal is exactly-once even at Read-Committed isolation.
-      const claimed = await tx.refunds.updateMany({
-        where: {
-          id,
-          tenant_id: tenantId,
-          status: 'approved',
-          deleted_at: null,
-        },
-        data: {
-          status: 'processed',
-          processed_date: new Date(),
-          updated_at: new Date(),
-        },
-      });
-      if (claimed.count === 0) {
-        throw new BadRequestException(
-          'Refund was already processed by a concurrent request',
-        );
-      }
-      const updated = await tx.refunds.findFirst({
-        where: { id, tenant_id: tenantId },
-      });
-
-      // The shared primitive atomically decrements invoice credit and recomputes
-      // status; this transaction makes the reversal exactly-once.
-      const refundAmount = Math.round(Number(refund.amount ?? 0) * 100) / 100;
-      await mintCreditNote(tx, tenantId, refund, refundAmount, processedBy);
-      // R79: reverse against the invoice(s) the payment was ACTUALLY credited
-      // to. A multi-invoice reconciled payment records its split in
-      // metadata.invoice_allocations, not in the scalar invoice_id, so the old
-      // single-invoice reversal silently reversed NOTHING (refunded cash stayed
-      // booked as collected revenue) or over-reversed invoice #1.
-      const invoiceBalanceReversed = await reverseRefundAcrossAllocations(
-        tx,
-        tenantId,
-        payment,
-        refundAmount,
-      );
-      // On success the helper also advances payment.metadata's exact per-invoice
-      // reversal state; recordManualRefundOnPayment persists it in this same tx.
-      // R79: a refund whose credit could not be reversed must NOT commit as
-      // processed — that is exactly how cash left the school while the invoice
-      // still read "paid". Roll the whole transaction back instead.
-      if (!invoiceBalanceReversed) {
-        throw new BadRequestException(
-          'Refund could not be reversed against the original invoice(s); the payment may already be reversed or its allocations are inconsistent. No refund was recorded.',
-        );
-      }
-      const paymentRefundState = await recordManualRefundOnPayment(
-        tx,
-        tenantId,
-        payment,
-      );
-
-      this.auditService.log({
-        tenantId,
-        userId: processedBy,
-        action: 'UPDATE',
-        resourceType: 'Refund',
-        resourceId: id,
-        changes: {
-          action: 'process',
-          previousStatus: 'approved',
-          amount: Number(refund.amount),
-          paymentId: refund.payment_id,
-          invoiceBalanceReversed,
-          cumulativeRefunded: paymentRefundState.cumulativeAmount,
-          fullyRefunded: paymentRefundState.fullyRefunded,
-        },
-      });
-      return updated;
-    });
+  async process(
+    id: string,
+    tenantId: string,
+    processedBy: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return processManualRefund(
+      this.prisma,
+      this.auditService,
+      id,
+      tenantId,
+      processedBy,
+      actorScope,
+    );
   }
 }

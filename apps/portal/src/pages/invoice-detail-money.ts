@@ -1,9 +1,10 @@
-import { deriveStoredFeeBalance, parseStoredFeeNumber } from "@/lib/fee-currency";
+import { deriveStoredFeeBalance } from "@/lib/fee-currency";
+import { toExactMoneyString } from '@/lib/exact-money';
 
 /** The money fields as GET /finance/invoices/:id puts them on the wire. */
 export interface InvoiceMoneyWireRow {
-  total_amount?: number | string | null;
-  amount_paid?: number | string | null;
+  total_amount?: string | null;
+  amount_paid?: string | null;
 }
 
 /**
@@ -26,11 +27,11 @@ export interface InvoiceMoneyWireRow {
 export function resolveInvoiceDetailMoney<T extends InvoiceMoneyWireRow>(invoice: T) {
   return {
     balance: deriveStoredFeeBalance(invoice.total_amount, invoice.amount_paid),
-    /** The number-only shape the payment dialogs require. */
+    /** Exact decimal strings consumed by the payment dialogs. */
     paymentInvoice: {
       ...invoice,
-      total_amount: parseStoredFeeNumber(invoice.total_amount) ?? 0,
-      paid_amount: parseStoredFeeNumber(invoice.amount_paid) ?? 0,
+      total_amount: toExactMoneyString(invoice.total_amount ?? '0.00', 'invoice total'),
+      paid_amount: toExactMoneyString(invoice.amount_paid ?? '0.00', 'invoice paid amount'),
     },
   };
 }

@@ -1,11 +1,14 @@
 import { ForbiddenException } from '@nestjs/common';
 import {
+  assertTenantWideOrganizationScope,
   assertActorScopedToOrganization,
   assertScopeCoversOrganization,
   organizationRecordScopeWhere,
+  resolveActorCapabilityOrganizationScope,
   resolveActorOrganizationScope,
   resolveActorRoleRows,
   rolesEffectiveInOrganization,
+  roleRowsAuthorizingCapabilities,
   scopeCoversOrganization,
   scopeCoversRecordOrganization,
   scopeFromRoleRows,
@@ -17,6 +20,20 @@ import {
  * in the repo now shares.
  */
 describe('organization scope primitives', () => {
+  it('requires the authorizing row itself to carry tenant-wide scope', () => {
+    expect(() =>
+      assertTenantWideOrganizationScope({
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      }),
+    ).toThrow(ForbiddenException);
+    expect(() =>
+      assertTenantWideOrganizationScope({
+        tenantWide: true,
+        organizationIds: [],
+      }),
+    ).not.toThrow();
+  });
   const prismaWith = (rows: unknown[]) =>
     ({
       user_roles: { findMany: jest.fn().mockResolvedValue(rows) },
@@ -95,6 +112,30 @@ describe('organization scope primitives', () => {
     expect(rolesEffectiveInOrganization(rows, null)).toEqual(['auditor']);
   });
 
+  it('keeps capability and school on the same role row', async () => {
+    const rows = [
+      { role: 'admin', organization_id: 'school-a' },
+      { role: 'student', organization_id: 'school-b' },
+    ];
+    expect(roleRowsAuthorizingCapabilities(rows, ['admin'])).toEqual([rows[0]]);
+    await expect(
+      resolveActorCapabilityOrganizationScope(prismaWith(rows), 't1', 'u1', [
+        'admin',
+      ]),
+    ).resolves.toEqual({ tenantWide: false, organizationIds: ['school-a'] });
+  });
+
+  it('fails closed when no row grants the requested capability', async () => {
+    await expect(
+      resolveActorCapabilityOrganizationScope(
+        prismaWith([{ role: 'student', organization_id: 'school-b' }]),
+        't1',
+        'u1',
+        ['admin'],
+      ),
+    ).rejects.toThrow(ForbiddenException);
+  });
+
   it('adds no predicate for a tenant-wide caller and confines a scoped one', () => {
     expect(
       organizationRecordScopeWhere({ tenantWide: true, organizationIds: [] }),
@@ -119,10 +160,14 @@ describe('organization scope primitives', () => {
   it('assertActorScopedToOrganization resolves then refuses cross-school', async () => {
     const prisma = prismaWith([{ role: 'admin', organization_id: 'school-a' }]);
     await expect(
-      assertActorScopedToOrganization(prisma, 't1', 'u1', 'school-a'),
+      assertActorScopedToOrganization(prisma, 't1', 'u1', 'school-a', [
+        'admin',
+      ]),
     ).resolves.toBeUndefined();
     await expect(
-      assertActorScopedToOrganization(prisma, 't1', 'u1', 'school-b'),
+      assertActorScopedToOrganization(prisma, 't1', 'u1', 'school-b', [
+        'admin',
+      ]),
     ).rejects.toThrow(ForbiddenException);
     await expect(
       resolveActorOrganizationScope(prisma, 't1', 'u1'),

@@ -20,6 +20,8 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useState } from "react";
 import { toast } from "sonner";
 import Box from "@mui/material/Box";
+import { fetchAllRows } from "@/lib/api/pagination";
+import { fetchDepartments } from "@/lib/api/staff";
 
 interface OrphanedHOD {
   user_id: string;
@@ -47,23 +49,22 @@ export default function HODAuditTool() {
       if (!profile?.tenant_id) {
         return { items: [], total: 0, hasMore: false, nextCursor: null };
       }
-      const items: OrphanedHOD[] = [];
-      let cursor: string | undefined;
       let total = 0;
-      for (;;) {
+      const items = await fetchAllRows<OrphanedHOD>(async (cursor) => {
         const { data } = await backendApi.get<OrphanedHODPage>("/principal/orphaned-hods", {
           params: { tenant_id: profile.tenant_id, limit: 100, ...(cursor ? { cursor } : {}) },
         });
-        items.push(...data.items);
         total = data.total;
-        if (!data.hasMore) {
-          return { items, total, hasMore: false, nextCursor: null };
-        }
-        if (!data.nextCursor || data.nextCursor === cursor) {
-          throw new Error("Invalid orphaned-HOD pagination cursor");
-        }
-        cursor = data.nextCursor;
-      }
+        return {
+          data: data.items,
+          meta: {
+            hasMore: data.hasMore,
+            nextCursor: data.nextCursor,
+            total: data.total,
+          },
+        };
+      }, { resource: "Orphaned HOD audit" });
+      return { items, total, hasMore: false, nextCursor: null };
     },
     enabled: !!profile?.tenant_id,
   });
@@ -73,10 +74,7 @@ export default function HODAuditTool() {
     queryKey: ["departments", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) return [];
-      const { data } = await backendApi.get<Array<{ id: string; name: string; code: string | null }>>("/departments", {
-        params: { tenant_id: profile.tenant_id },
-      });
-      return data || [];
+      return fetchDepartments();
     },
     enabled: !!profile?.tenant_id,
   });

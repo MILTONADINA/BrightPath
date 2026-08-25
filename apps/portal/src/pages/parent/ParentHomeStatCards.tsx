@@ -14,9 +14,10 @@ import {
 } from "@/lib/fee-currency";
 import { onActivate } from "@/lib/a11y/activate";
 import Box from "@mui/material/Box";
+import { compareExactMoney } from "@/lib/exact-money";
 
 interface ParentHomeStatCardsProps {
-  feeSummary: { totalOwed: number; totalPaid: number; balance: number; invoices: unknown[] };
+  feeSummary: { totalOwed: string; totalPaid: string; balance: string; invoices: unknown[] };
   /**
    * The denomination of the summed balance, or the fact that there isn't one.
    * These totals span every owing invoice and invoices.currency is per row, so
@@ -50,15 +51,15 @@ export function ParentHomeStatCards({
       <Card sx={{ cursor: 'pointer', transition: 'color 150ms, background-color 150ms', '&:hover': { bgcolor: 'action.hover' } }} role="button" tabIndex={0} onClick={() => onNavigate("/parent/child-fees")} onKeyDown={onActivate(() => onNavigate("/parent/child-fees"))}>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
           <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500, color: 'text.secondary' }}>Fee Summary</CardTitle>
-          <AttachMoneyIcon sx={{ height: 20, width: 20, color: !feeAvailable ? 'text.secondary' : feeSummary.balance > 0 ? 'error.main' : 'success.main' }} />
+          <AttachMoneyIcon sx={{ height: 20, width: 20, color: !feeAvailable ? 'text.secondary' : compareExactMoney(feeSummary.balance, "0.00") === 1 ? 'error.main' : 'success.main' }} />
         </CardHeader>
         <CardContent>
           <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-            {formatFeeAggregate(feeSummary?.balance ?? 0, feeCurrency)}
+            {formatFeeAggregate(feeSummary?.balance ?? "0.00", feeCurrency)}
           </Box>
           <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
             {/* INV-TRUTH-001: a failed fee read is not proof of a zero balance. */}
-            {!feeAvailable ? "Fee status unavailable" : feeSummary.balance === 0 ? "Fully paid" : "Outstanding balance"}
+            {!feeAvailable ? "Fee status unavailable" : compareExactMoney(feeSummary.balance, "0.00") === 0 ? "Fully paid" : "Outstanding balance"}
           </Box>
         </CardContent>
       </Card>

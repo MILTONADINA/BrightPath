@@ -187,6 +187,10 @@ function fkFaithfulClient(seed: Seed = {}) {
     },
     auth: {
       admin: {
+        updateUserById(userId: string) {
+          log.push(`auth:disable:${userId}`);
+          return Promise.resolve({ error: null });
+        },
         deleteUser(userId: string) {
           log.push(`auth:delete:${userId}`);
           if (!authUsers.has(userId)) {
@@ -283,9 +287,17 @@ Deno.test("REGRESSION: the admitted-student rollback now completes against the r
   const studentDelete = log.findIndex((entry) =>
     entry.startsWith("students:delete:")
   );
+  const authDisable = log.indexOf(`auth:disable:${USER}`);
   const authDelete = log.indexOf(`auth:delete:${USER}`);
   assert(studentDelete >= 0, `no students delete in ${JSON.stringify(log)}`);
+  assert(authDisable >= 0, `no auth disable in ${JSON.stringify(log)}`);
   assert(authDelete >= 0, `no auth delete in ${JSON.stringify(log)}`);
+  assert(
+    authDisable < studentDelete,
+    `auth must be non-loginable before student deletion: ${
+      JSON.stringify(log)
+    }`,
+  );
   assert(
     studentDelete < authDelete,
     `students must be deleted before auth: ${JSON.stringify(log)}`,
@@ -441,7 +453,7 @@ Deno.test("index.ts routes every compensation through the FK-ordered wrapper", a
     "index.ts must never call rollbackProvisionedUser directly",
   );
   // Every rollback site, including the catch-all with `provisioned`, is wrapped.
-  const sites = src.match(/await rollbackProvisionedUser\w*\(/g) ?? [];
+  const sites = src.match(/rollbackProvisionedUser\w*\(supabase,/g) ?? [];
   assert(sites.length > 0, "there must be rollback sites to check");
   for (const site of sites) {
     assert(

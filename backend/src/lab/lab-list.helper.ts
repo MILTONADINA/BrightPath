@@ -1,5 +1,9 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  type ActorOrganizationScope,
+  organizationRecordScopeWhere,
+} from '../common/organization-scope.helper';
 
 type PageInput = { page?: number; limit?: number };
 
@@ -24,9 +28,13 @@ function envelope<T>(data: T[], total: number, pageNo: number, limit: number) {
 export async function listLabEquipment(
   prisma: PrismaService,
   tenantId: string,
+  scope: ActorOrganizationScope,
   filters?: PageInput & { search?: string; status?: string; category?: string },
 ) {
-  const where: Prisma.lab_equipmentWhereInput = { tenant_id: tenantId };
+  const where: Prisma.lab_equipmentWhereInput = {
+    tenant_id: tenantId,
+    ...organizationRecordScopeWhere(scope),
+  };
   if (filters?.status) where.status = filters.status;
   if (filters?.category) where.category = filters.category;
   if (filters?.search) {
@@ -51,12 +59,16 @@ export async function listLabEquipment(
 export async function listLabMaintenance(
   prisma: PrismaService,
   tenantId: string,
+  scope: ActorOrganizationScope,
   filters?: PageInput & { equipmentId?: string; status?: string },
 ) {
   const where: Prisma.lab_maintenanceWhereInput = {
     tenant_id: tenantId,
     // Fail closed on pre-constraint mismatches in either direction.
-    lab_equipment: { tenant_id: tenantId },
+    lab_equipment: {
+      tenant_id: tenantId,
+      ...organizationRecordScopeWhere(scope),
+    },
   };
   if (filters?.equipmentId) where.equipment_id = filters.equipmentId;
   if (filters?.status) where.status = filters.status;

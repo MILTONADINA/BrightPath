@@ -150,9 +150,15 @@ Deno.test("routine reads are untouched by the ceiling", async () => {
 Deno.test("every exhaustive report read is wired through a ceiling", async () => {
   const pdfReport = await source("generate-pdf-report/index.ts");
   assertEquals(
-    pdfReport.match(/fetchAllReportRows\(\s*\n\s*boundedPageLoader\(/g)?.length,
+    pdfReport.match(/fetchStableReportRows\(\s*\n\s*boundedPageLoader\(/g)
+      ?.length,
     5,
     "all five generate-pdf-report branches must bound what they materialise",
+  );
+  const reportQuery = await source("generate-pdf-report/report-query.ts");
+  assert(
+    /fetchStableReportRows[\s\S]*?fetchAllReportRows\(/.test(reportQuery),
+    "stable report reads must inherit the shared materialization ceiling",
   );
   assert(
     /MaterializationLimitExceededError/.test(pdfReport) &&
@@ -162,7 +168,7 @@ Deno.test("every exhaustive report read is wired through a ceiling", async () =>
 
   const attendance = await source("get-attendance-report/index.ts");
   assert(
-    /fetchAllPaginatedRows\(/.test(attendance) &&
+    /fetchAllStableKeysetRows(?:ByIdBatches)?\(/.test(attendance) &&
       /MaterializationLimitExceededError/.test(attendance) &&
       /status:\s*413/.test(attendance),
     "get-attendance-report must answer an over-ceiling window with a stated 413",

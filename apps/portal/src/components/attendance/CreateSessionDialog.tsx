@@ -44,17 +44,13 @@ import {
 } from "@/lib/date/calendar-day-value";
 import {
   fetchClassSectionsForAttendance,
-  fetchCoursesForAttendance,
   createAttendanceSession,
   type ClassSectionItem,
-  type CourseItem,
 } from "@/lib/api/attendance";
 
 const sessionSchema = z.object({
   class_section_id: z.string().min(1, "Class is required"),
-  course_id: z.string().optional(),
   date: z.date({ required_error: "Date is required" }),
-  session_type: z.string().optional(),
 });
 
 type SessionFormData = z.infer<typeof sessionSchema>;
@@ -78,17 +74,10 @@ export function CreateSessionDialog({
     enabled: open,
   });
 
-  const { data: courses } = useQuery({
-    queryKey: ["courses-list"],
-    queryFn: () => fetchCoursesForAttendance(),
-    enabled: open,
-  });
-
   const form = useForm<SessionFormData>({
     resolver: zodResolver(sessionSchema),
     defaultValues: {
       class_section_id: "",
-      course_id: "",
       // INV-TIME-001: the SCHOOL's today, not the submitting device's. See
       // lib/date/calendar-day-value.ts — `new Date()` here dated a Nairobi
       // school's session to yesterday whenever it was still yesterday in the
@@ -96,7 +85,6 @@ export function CreateSessionDialog({
       // future, so that day was accepted and teachers found no session for
       // today while a closed register re-opened for edit.
       date: tenantTodayAsLocalDate(locale.timezone),
-      session_type: "morning",
     },
   });
 
@@ -111,14 +99,12 @@ export function CreateSessionDialog({
     mutationFn: async (data: SessionFormData) => {
       return createAttendanceSession({
         class_section_id: data.class_section_id,
-        course_id: data.course_id || null,
         // The day the human pointed at, read in their own zone — a picker's
         // Date is local midnight of that day.
         date: localDateToCalendarDay(data.date),
-        session_type: data.session_type || "morning",
       });
     },
-    onSuccess: (session) => {
+    onSuccess: (session, submitted) => {
       queryClient.invalidateQueries({ queryKey: ["attendance-sessions"] });
       toast.success("Session created successfully");
       form.reset();
@@ -126,7 +112,9 @@ export function CreateSessionDialog({
       // Treat an id-less response as a malformed success; never route to
       // /attendance/mark/undefined.
       if (session?.id) {
-        navigate(`/attendance/mark/${session.id}`);
+        navigate(
+          `/attendance/mark/${submitted.class_section_id}?date=${localDateToCalendarDay(submitted.date)}`,
+        );
       }
     },
     onError: (error: unknown) => {
@@ -180,32 +168,6 @@ export function CreateSessionDialog({
 
             <FormField
               control={form.control}
-              name="course_id"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Course (Optional)</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select course" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="">General</SelectItem>
-                      {courses?.map((course: CourseItem) => (
-                        <SelectItem key={course.id} value={course.id}>
-                          {course.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
               name="date"
               render={({ field }) => (
                 <FormItem sx={{ display: 'flex', flexDirection: 'column' }}>
@@ -236,29 +198,6 @@ export function CreateSessionDialog({
                       />
                     </PopoverContent>
                   </Popover>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="session_type"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Session Type</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      <SelectItem value="morning">Morning</SelectItem>
-                      <SelectItem value="afternoon">Afternoon</SelectItem>
-                      <SelectItem value="full-day">Full Day</SelectItem>
-                    </SelectContent>
-                  </Select>
                   <FormMessage />
                 </FormItem>
               )}

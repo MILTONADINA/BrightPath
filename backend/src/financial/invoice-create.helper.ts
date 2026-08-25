@@ -1,7 +1,6 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertStudentInTenant } from '../counseling/counseling.helpers';
 import {
   createInvoiceWithNumberRetry,
   generateInvoiceNumber,
@@ -10,6 +9,8 @@ import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { deriveInvoiceBalance } from './invoice-balance.helper';
 import { resolveTenantCurrency } from './financial-currency.helper';
 import { lockInvoiceCreate } from '../finance/invoice-create-lock.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 
 /**
  * R21-02: builds the tenant-scoped Prisma `create` payload for
@@ -35,8 +36,24 @@ export async function buildInvoiceCreateData(
   tenantId: string,
   userId: string,
   data: Record<string, unknown>,
+  scope?: ActorOrganizationScope,
 ): Promise<Prisma.invoicesUncheckedCreateInput> {
-  await assertStudentInTenant(prisma, tenantId, data.student_id as string);
+  const student = await prisma.students.findFirst({
+    where: {
+      id: data.student_id as string,
+      tenant_id: tenantId,
+      deleted_at: null,
+    },
+    select: { id: true, organization_id: true },
+  });
+  if (!student) throw new NotFoundException('Student not found');
+  if (scope) {
+    assertScopeCoversOrganization(
+      scope,
+      student.organization_id,
+      "the student's school",
+    );
+  }
 
   const currentYear = await prisma.academic_years.findFirst({
     where: { tenant_id: tenantId, is_current: true },
@@ -59,6 +76,10 @@ export async function buildInvoiceCreateData(
         tenant_id: tenantId,
         is_active: true,
         deleted_at: null,
+        OR: [
+          { organization_id: student.organization_id },
+          { organization_id: null },
+        ],
       },
       select: { id: true },
     });
@@ -88,6 +109,7 @@ export async function buildInvoiceCreateData(
   return {
     ...(clientRequestId ? { id: clientRequestId } : {}),
     tenant_id: tenantId,
+    organization_id: student.organization_id,
     student_id: data.student_id as string,
     academic_year_id: currentYear.id,
     issue_date: localToday,
@@ -129,12 +151,14 @@ export async function createFinancialInvoiceSerialized(
   tenantId: string,
   userId: string,
   data: Record<string, unknown>,
+  scope?: ActorOrganizationScope,
 ) {
   const createData = await buildInvoiceCreateData(
     prisma,
     tenantId,
     userId,
     data,
+    scope,
   );
   return prisma.$transaction(async (tx) => {
     const amount = Number(data.amount);

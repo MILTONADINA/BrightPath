@@ -1,11 +1,10 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { RsvpEventDto } from './dto/misc-events.dto';
+import {
+  type EventAttendeeWriteRow,
+  upsertAuthorizedEventRsvp,
+} from './misc-event-subresource-authz.helper';
 
 /** Portal EventAttendee shape (events.ts) the RSVP response is mapped to. */
 export interface EventAttendeeView {
@@ -16,16 +15,6 @@ export interface EventAttendeeView {
   attended: boolean;
   rsvp_at: string | null;
   created_at: string;
-}
-
-interface AttendeeRow {
-  id: string;
-  event_id: string;
-  user_id: string | null;
-  response_status: string | null;
-  attended: boolean;
-  responded_at: Date | null;
-  created_at: Date;
 }
 
 /**
@@ -49,7 +38,7 @@ export class MiscEventsRsvpService {
     return profile.tenant_id;
   }
 
-  private toView(row: AttendeeRow): EventAttendeeView {
+  private toView(row: EventAttendeeWriteRow): EventAttendeeView {
     return {
       id: row.id,
       event_id: row.event_id,
@@ -67,91 +56,13 @@ export class MiscEventsRsvpService {
     dto: RsvpEventDto,
   ): Promise<EventAttendeeView> {
     const tenantId = await this.resolveTenant(userId);
-    const event = await this.prisma.calendar_events.findFirst({
-      where: { id: eventId, tenant_id: tenantId },
-      select: { id: true },
-    });
-    if (!event) {
-      throw new NotFoundException('Calendar event not found');
-    }
-    const now = new Date();
-    const existing = await this.prisma.event_attendees.findFirst({
-      where: {
-        event_id: eventId,
-        tenant_id: tenantId,
-        user_id: userId,
-        deleted_at: null,
-      },
-      select: { id: true },
-    });
-    const row = existing
-      ? await this.updateResponse(existing.id, dto.status, now)
-      : await this.createOrRecoverRsvp(
-          tenantId,
-          eventId,
-          userId,
-          dto.status,
-          now,
-        );
+    const row = await upsertAuthorizedEventRsvp(
+      this.prisma,
+      tenantId,
+      userId,
+      eventId,
+      dto.status,
+    );
     return this.toView(row);
-  }
-
-  private updateResponse(
-    id: string,
-    status: string,
-    now: Date,
-  ): Promise<AttendeeRow> {
-    return this.prisma.event_attendees.update({
-      where: { id },
-      data: { response_status: status, responded_at: now, updated_at: now },
-    });
-  }
-
-  /**
-   * Insert the self-RSVP row. Two concurrent RSVPs can both observe no existing
-   * row and both attempt an INSERT (TOCTOU race). The partial unique index on
-   * (tenant_id, event_id, user_id) WHERE deleted_at IS NULL (migration
-   * 20260719020000) makes the loser raise P2002; we collapse that duplicate by
-   * re-reading and updating the row the winner created, so the caller still gets
-   * their chosen status back instead of a 500.
-   */
-  private async createOrRecoverRsvp(
-    tenantId: string,
-    eventId: string,
-    userId: string,
-    status: string,
-    now: Date,
-  ): Promise<AttendeeRow> {
-    try {
-      return await this.prisma.event_attendees.create({
-        data: {
-          tenant_id: tenantId,
-          event_id: eventId,
-          user_id: userId,
-          attendee_type: 'user',
-          response_status: status,
-          responded_at: now,
-        },
-      });
-    } catch (err: unknown) {
-      if (
-        err instanceof Prisma.PrismaClientKnownRequestError &&
-        err.code === 'P2002'
-      ) {
-        const winner = await this.prisma.event_attendees.findFirst({
-          where: {
-            event_id: eventId,
-            tenant_id: tenantId,
-            user_id: userId,
-            deleted_at: null,
-          },
-          select: { id: true },
-        });
-        if (winner) {
-          return this.updateResponse(winner.id, status, now);
-        }
-      }
-      throw err;
-    }
   }
 }

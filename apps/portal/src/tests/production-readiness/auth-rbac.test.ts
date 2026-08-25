@@ -3,7 +3,7 @@
  *
  * WHAT USED TO BE IN THIS FILE, AND WHY IT IS GONE
  *
- * Every test here talked to `@/integrations/supabase/client`, which each portal
+ * Every test here talked to `@/lib/auth/supabase-client`, which each portal
  * suite replaces with a mock (src/tests/setup/setup-tests.ts:800). Nothing in
  * this file ever reached a database, an API, or a line of portal code:
  *

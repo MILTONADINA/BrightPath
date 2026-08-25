@@ -80,7 +80,9 @@ describe('api/classes-import', () => {
   it('getProgramsForClassImport calls GET /academic/grade-levels', async () => {
     mockGet.mockResolvedValue({ data: [{ id: 'g1', name: 'Form 1' }, { id: 'g2', name: 'Form 2' }] });
     const result = await getProgramsForClassImport();
-    expect(mockGet).toHaveBeenCalledWith('/academic/grade-levels');
+    expect(mockGet).toHaveBeenCalledWith('/academic/grade-levels', {
+      params: { limit: 100, after: undefined },
+    });
     expect(result).toEqual([{ name: 'Form 1' }, { name: 'Form 2' }]);
   });
 
@@ -91,7 +93,9 @@ describe('api/classes-import', () => {
       data: [{ id: 'g1', name: 'Form 1', organization_id: 'org1' }],
     });
     const result = await getProgramForClass('  form 1 ', 'org1');
-    expect(mockGet).toHaveBeenCalledWith('/academic/grade-levels');
+    expect(mockGet).toHaveBeenCalledWith('/academic/grade-levels', {
+      params: { limit: 100, after: undefined },
+    });
     expect(result).toEqual({ id: 'g1' });
   });
 
@@ -123,6 +127,22 @@ describe('api/classes-import', () => {
     mockGet.mockResolvedValue(onePageClasses([{ id: 'cls1', name: 'Class A' }]));
     const result = await checkDuplicateClassName('Class Z', 'prog1');
     expect(result).toBeNull();
+  });
+
+  it('fails closed instead of treating the class import guard as a complete list', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        data: Array.from({ length: 10_001 }, (_, index) => ({
+          id: `class-${index}`,
+          name: `Class ${index}`,
+        })),
+        meta: { hasMore: false },
+      },
+    });
+
+    await expect(checkDuplicateClassName('Class Z', 'program-1')).rejects.toThrow(
+      'Class import reference list has more than 10000 matching rows',
+    );
   });
 
   it('getAcademicYearByName resolves an id from GET /academic/years', async () => {

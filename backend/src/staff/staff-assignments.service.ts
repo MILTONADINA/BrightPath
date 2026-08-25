@@ -141,13 +141,19 @@ export class StaffAssignmentsService {
     };
     if (academicYearId) where.academic_year_id = academicYearId;
 
-    return this.prisma.subject_assignments.findMany({
+    const assignments = await this.prisma.subject_assignments.findMany({
       where,
       include: {
         subjects: { select: SUBJECT_APPLIED_SELECT },
         classes: true,
       },
-      take: 100,
+      take: 101,
     });
+    if (assignments.length > 100) {
+      throw new BadRequestException(
+        'This staff member has more than 100 assignments; narrow by academic year',
+      );
+    }
+    return assignments;
   }
 }

@@ -7,11 +7,19 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Separator } from '@/components/ui/separator';
 import { Box } from "@mui/material";
-import type { PlatformPaymentSettings } from '@/hooks/usePlatform';
+
+export interface PlatformPaymentSettingsDraft {
+  bank_name?: string;
+  bank_account_name?: string;
+  bank_account_number?: string;
+  bank_swift_code?: string;
+  bank_branch_name?: string;
+  bank_enabled?: boolean;
+}
 
 interface BankTransferSettingsProps {
-  formData: PlatformPaymentSettings;
-  setFormData: React.Dispatch<React.SetStateAction<PlatformPaymentSettings>>;
+  formData: PlatformPaymentSettingsDraft;
+  setFormData: React.Dispatch<React.SetStateAction<PlatformPaymentSettingsDraft>>;
   onSave: () => void;
   isSaving: boolean;
 }

@@ -19,7 +19,9 @@ part 'create_counseling_session_dto.g.dart';
 /// * [recommendations] - Recommendations
 /// * [status] - Status
 @BuiltValue()
-abstract class CreateCounselingSessionDto implements Built<CreateCounselingSessionDto, CreateCounselingSessionDtoBuilder> {
+abstract class CreateCounselingSessionDto
+    implements
+        Built<CreateCounselingSessionDto, CreateCounselingSessionDtoBuilder> {
   /// Student ID
   @BuiltValueField(wireName: r'student_id')
   String get studentId;
@@ -50,18 +52,25 @@ abstract class CreateCounselingSessionDto implements Built<CreateCounselingSessi
 
   CreateCounselingSessionDto._();
 
-  factory CreateCounselingSessionDto([void updates(CreateCounselingSessionDtoBuilder b)]) = _$CreateCounselingSessionDto;
+  factory CreateCounselingSessionDto([
+    void updates(CreateCounselingSessionDtoBuilder b),
+  ]) = _$CreateCounselingSessionDto;
 
   @BuiltValueHook(initializeBuilder: true)
   static void _defaults(CreateCounselingSessionDtoBuilder b) => b;
 
   @BuiltValueSerializer(custom: true)
-  static Serializer<CreateCounselingSessionDto> get serializer => _$CreateCounselingSessionDtoSerializer();
+  static Serializer<CreateCounselingSessionDto> get serializer =>
+      _$CreateCounselingSessionDtoSerializer();
 }
 
-class _$CreateCounselingSessionDtoSerializer implements PrimitiveSerializer<CreateCounselingSessionDto> {
+class _$CreateCounselingSessionDtoSerializer
+    implements PrimitiveSerializer<CreateCounselingSessionDto> {
   @override
-  final Iterable<Type> types = const [CreateCounselingSessionDto, _$CreateCounselingSessionDto];
+  final Iterable<Type> types = const [
+    CreateCounselingSessionDto,
+    _$CreateCounselingSessionDto,
+  ];
 
   @override
   final String wireName = r'CreateCounselingSessionDto';
@@ -122,7 +131,11 @@ class _$CreateCounselingSessionDtoSerializer implements PrimitiveSerializer<Crea
     CreateCounselingSessionDto object, {
     FullType specifiedType = FullType.unspecified,
   }) {
-    return _serializeProperties(serializers, object, specifiedType: specifiedType).toList();
+    return _serializeProperties(
+      serializers,
+      object,
+      specifiedType: specifiedType,
+    ).toList();
   }
 
   void _deserializeProperties(
@@ -138,52 +151,66 @@ class _$CreateCounselingSessionDtoSerializer implements PrimitiveSerializer<Crea
       final value = serializedList[i + 1];
       switch (key) {
         case r'student_id':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.studentId = valueDes;
           break;
         case r'reason':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.reason = valueDes;
           break;
         case r'session_date':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.sessionDate = valueDes;
           break;
         case r'session_type':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.sessionType = valueDes;
           break;
         case r'notes':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.notes = valueDes;
           break;
         case r'recommendations':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.recommendations = valueDes;
           break;
         case r'status':
-          final valueDes = serializers.deserialize(
-            value,
-            specifiedType: const FullType(String),
-          ) as String;
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.status = valueDes;
           break;
         default:
@@ -214,4 +241,3 @@ class _$CreateCounselingSessionDtoSerializer implements PrimitiveSerializer<Crea
     return result.build();
   }
 }
-

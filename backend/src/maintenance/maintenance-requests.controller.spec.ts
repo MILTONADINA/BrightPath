@@ -43,15 +43,15 @@ describe('MaintenanceRequestsController', () => {
     expect(svc.stats).toHaveBeenCalledWith('a');
   });
 
-  it('list → service.list(sub, limit) with default 30', () => {
+  it('list → service.list(sub, pagination query)', () => {
     svc.list.mockReturnValue('l');
     expect(controller.list(req('a'), {})).toBe('l');
-    expect(svc.list).toHaveBeenCalledWith('a', 30);
+    expect(svc.list).toHaveBeenCalledWith('a', {});
   });
 
   it('list → passes an explicit limit', () => {
     controller.list(req('a'), { limit: 5 });
-    expect(svc.list).toHaveBeenCalledWith('a', 5);
+    expect(svc.list).toHaveBeenCalledWith('a', { limit: 5 });
   });
 
   it('findOne → service.findOne(sub, id)', () => {

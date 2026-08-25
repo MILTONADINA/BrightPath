@@ -277,11 +277,16 @@ void main() {
 
         expect(api.calls, hasLength(2));
         expect(processed, 1);
-        expect(queue.all, hasLength(1));
-        final retained = queue.all.single;
+        expect(queue.all, hasLength(2));
+        final retained = queue.all
+            .singleWhere((operation) => operation.id == 'rate-limited');
         expect(retained.id, 'rate-limited');
         expect(retained.retries, 1);
         expect(retained.status, SyncStatus.pending);
+        expect(
+          queue.all.singleWhere((operation) => operation.id == 'later').status,
+          SyncStatus.committed,
+        );
       });
     }
 
@@ -398,7 +403,11 @@ void main() {
       );
       expect(
         queue.all.map((op) => op.id).toSet(),
-        {'message-1', 'message-2'},
+        {'message-1', 'clinic-1', 'message-2'},
+      );
+      expect(
+        queue.all.singleWhere((op) => op.id == 'clinic-1').status,
+        SyncStatus.committed,
       );
     });
 
@@ -472,9 +481,21 @@ void main() {
       await service.processQueue();
 
       expect(chatRequests, 1, reason: 'the chat must honor Retry-After');
-      expect(incidentRequests, 2,
-          reason: 'both safety reports are independent',);
-      expect(queue.all.map((operation) => operation.id), ['chat']);
+      expect(
+        incidentRequests,
+        2,
+        reason: 'both safety reports are independent',
+      );
+      expect(
+        queue.all.map((operation) => operation.id),
+        ['chat', 'incident', 'incident-after'],
+      );
+      expect(
+        queue.all
+            .where((operation) => operation.id.startsWith('incident'))
+            .every((operation) => operation.status == SyncStatus.committed),
+        isTrue,
+      );
     });
 
     test('a security quota still backs off the same incident handler',
@@ -581,8 +602,9 @@ void main() {
       );
       expect(api.preflightCalls, 1);
       expect(
-          attendance.every((operation) => operation.retryNotBeforeAt != null),
-          isTrue,);
+        attendance.every((operation) => operation.retryNotBeforeAt != null),
+        isTrue,
+      );
       expect(
         attendance.map((operation) => operation.retryNotBeforeAt).toSet(),
         hasLength(1),

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,10 +13,10 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const wire = vi.hoisted(() => ({ data: null as any, isLoading: false }));
+const wire = vi.hoisted(() => ({ data: null as any, isLoading: false, error: null as Error | null }));
 
 vi.mock('@/hooks/useAdvancedAnalytics', () => ({
-  useFeeCollection: () => ({ data: wire.data, isLoading: wire.isLoading, error: null, refetch: vi.fn() }),
+  useFeeCollection: () => ({ data: wire.data, isLoading: wire.isLoading, error: wire.error, refetch: vi.fn() }),
 }));
 
 // Honours the real signature: (amount, currency = "KES"). The old stub was
@@ -65,6 +65,7 @@ const collection = (over: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   wire.data = collection();
   wire.isLoading = false;
+  wire.error = null;
 });
 
 describe('FeeCollectionCard', () => {
@@ -116,6 +117,14 @@ describe('FeeCollectionCard', () => {
     const series = feeCollectionSeries({ paid: 1, pending: 2, overdue: 0 });
     expect(series.map((s) => s.name)).toContain('Overdue');
     expect(series.find((s) => s.name === 'Overdue')?.value).toBe(0);
+  });
+
+  it('renders a retryable failure instead of claiming there are no invoices', () => {
+    wire.data = undefined;
+    wire.error = new Error('collection unavailable');
+    wrap(<FeeCollectionCard />);
+    expect(screen.getByText('Fee collection unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No collection data available')).toBeNull();
   });
 
 });

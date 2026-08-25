@@ -95,7 +95,7 @@ describe('role mutation policy — organization scope', () => {
 
   it('pins a metadata-only PATCH to the authorized organization in the write', async () => {
     const updateMany = jest.fn().mockResolvedValue({ count: 1 });
-    const findUnique = jest.fn().mockResolvedValue({ id: 'ctx-1' });
+    const findFirst = jest.fn().mockResolvedValue({ id: 'ctx-1' });
     const prisma = {
       user_roles: {
         findFirst: jest.fn().mockResolvedValue({
@@ -107,7 +107,7 @@ describe('role mutation policy — organization scope', () => {
           .mockResolvedValue([{ role: 'admin', organization_id: 'school-a' }]),
       },
       $transaction: jest.fn((callback) =>
-        callback({ user_roles: { updateMany, findUnique } }),
+        callback({ user_roles: { updateMany, findFirst } }),
       ),
     } as never;
 
@@ -123,6 +123,9 @@ describe('role mutation policy — organization scope', () => {
         organization_id: 'school-a',
       },
       data: { title: 'Department lead' },
+    });
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: 'ctx-1', tenant_id: 't1' },
     });
   });
 

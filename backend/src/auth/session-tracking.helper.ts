@@ -1,6 +1,7 @@
 import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SecurityService } from '../security/security.service';
+import { Prisma } from '@prisma/client';
 
 export const ALL_SESSIONS_REVOKED_TOKEN = '__brightpath_revoke_all__';
 
@@ -11,8 +12,21 @@ export function allSessionsRevokedToken(tenantId?: string | null): string {
     : ALL_SESSIONS_REVOKED_TOKEN;
 }
 
-type SessionStore = Pick<PrismaService, 'user_sessions'> &
+type SessionStore = Pick<PrismaService, 'user_sessions' | '$executeRaw'> &
   Partial<Pick<PrismaService, '$transaction'>>;
+
+async function lockSessionKey(
+  tx: Pick<PrismaService, '$executeRaw'>,
+  userId: string,
+  sessionToken: string,
+): Promise<void> {
+  await tx.$executeRaw(Prisma.sql`
+    SELECT pg_advisory_xact_lock(
+      hashtext('brightpath-user-session'),
+      hashtext(${`${userId}:${sessionToken}`})
+    )
+  `);
+}
 
 /**
  * Device-session tracking for `public.user_sessions`.
@@ -76,33 +90,35 @@ export async function recordUserSession(
   if (!sessionId) return;
 
   try {
-    // The database natural key makes concurrent first requests collapse to one
-    // row. The update deliberately never changes terminal state, so an upsert
-    // that meets a revocation tombstone cannot reactivate it.
-    await prisma.user_sessions.upsert({
-      where: {
-        user_id_session_token: {
-          user_id: args.userId,
-          session_token: sessionId,
+    const write = async (tx: SessionStore) => {
+      await lockSessionKey(tx, args.userId, sessionId);
+      // Applied-schema fallback: update-then-insert under the DB lock. This
+      // never names the pending compound unique and never reactivates a
+      // terminal row.
+      const refreshed = await tx.user_sessions.updateMany({
+        where: { user_id: args.userId, session_token: sessionId },
+        data: {
+          last_active_at: new Date(),
+          expires_at: expiryFromPayload(args.payload),
+          ip_address: args.ip,
+          user_agent: args.userAgent,
+          updated_at: new Date(),
         },
-      },
-      create: {
-        user_id: args.userId,
-        tenant_id: args.tenantId,
-        session_token: sessionId,
-        ip_address: args.ip,
-        user_agent: args.userAgent,
-        expires_at: expiryFromPayload(args.payload),
-        is_active: true,
-      },
-      update: {
-        last_active_at: new Date(),
-        expires_at: expiryFromPayload(args.payload),
-        ip_address: args.ip,
-        user_agent: args.userAgent,
-        updated_at: new Date(),
-      },
-    });
+      });
+      if (refreshed.count > 0) return;
+      await tx.user_sessions.create({
+        data: {
+          user_id: args.userId,
+          tenant_id: args.tenantId,
+          session_token: sessionId,
+          ip_address: args.ip,
+          user_agent: args.userAgent,
+          expires_at: expiryFromPayload(args.payload),
+          is_active: true,
+        },
+      });
+    };
+    await prisma.$transaction((tx) => write(tx as SessionStore));
   } catch (error) {
     logger.warn(
       `Could not record device session for ${args.userId}: ` +
@@ -180,7 +196,7 @@ export async function revokeAllUserSessions(
 ): Promise<{ count: number }> {
   const now = options.now ?? new Date();
   const cutoffToken = allSessionsRevokedToken(options.tenantId);
-  const write = async (tx: Pick<PrismaService, 'user_sessions'>) => {
+  const write = async (tx: SessionStore) => {
     const result = await tx.user_sessions.updateMany({
       where: {
         user_id: userId,
@@ -190,26 +206,29 @@ export async function revokeAllUserSessions(
       },
       data: { is_active: false, ended_at: now, updated_at: now },
     });
-    await tx.user_sessions.upsert({
-      where: {
-        user_id_session_token: { user_id: userId, session_token: cutoffToken },
-      },
-      create: {
-        user_id: userId,
-        tenant_id: options.tenantId ?? null,
-        session_token: cutoffToken,
-        expires_at: now,
-        is_active: false,
-        ended_at: now,
-        updated_at: now,
-      },
-      update: {
+    await lockSessionKey(tx, userId, cutoffToken);
+    const refreshed = await tx.user_sessions.updateMany({
+      where: { user_id: userId, session_token: cutoffToken },
+      data: {
         expires_at: now,
         is_active: false,
         ended_at: now,
         updated_at: now,
       },
     });
+    if (refreshed.count === 0) {
+      await tx.user_sessions.create({
+        data: {
+          user_id: userId,
+          tenant_id: options.tenantId ?? null,
+          session_token: cutoffToken,
+          expires_at: now,
+          is_active: false,
+          ended_at: now,
+          updated_at: now,
+        },
+      });
+    }
     return result;
   };
 

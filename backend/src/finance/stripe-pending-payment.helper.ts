@@ -8,6 +8,7 @@ export async function createStripePendingPayment(
     tenantId: string;
     invoiceId: string;
     studentId: string;
+    organizationId: string | null;
     amount: string;
     reference: string;
     currency: string;
@@ -22,6 +23,7 @@ export async function createStripePendingPayment(
       tenant_id: args.tenantId,
       invoice_id: args.invoiceId,
       student_id: args.studentId,
+      organization_id: args.organizationId,
       amount: args.amount,
       currency: args.currency.toUpperCase(),
       payment_method: 'stripe',

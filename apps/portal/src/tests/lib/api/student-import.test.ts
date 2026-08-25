@@ -95,6 +95,22 @@ describe('api/student-import', () => {
     expect(result.map((c) => c.name)).toEqual(['A', 'B']);
   });
 
+  it('fails closed instead of returning a silently capped class reference list', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        data: Array.from({ length: 10_001 }, (_, index) => ({
+          id: `class-${index}`,
+          name: `Class ${index}`,
+        })),
+        meta: { hasMore: false },
+      },
+    });
+
+    await expect(getClassSectionsForStudentImport()).rejects.toThrow(
+      'Student import class reference list has more than 10000 matching rows',
+    );
+  });
+
   it('getClassesWithPrograms returns class names with null program (no backend relation)', async () => {
     mockGet.mockResolvedValue(onePageClasses([{ id: 'c1', name: 'Form 2A' }]));
     const result = await getClassesWithPrograms();

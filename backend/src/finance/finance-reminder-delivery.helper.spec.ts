@@ -660,7 +660,8 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
   const ORIGINAL_ENV = { ...process.env };
 
   function claimPrisma() {
-    return {
+    const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([]),
       invoices: {
         findFirst: jest.fn().mockResolvedValue({
           id: INVOICE,
@@ -696,6 +697,12 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
         update: jest.fn().mockResolvedValue({}),
       },
     };
+    Object.assign(prisma, {
+      $transaction: jest.fn((work: (tx: typeof prisma) => unknown) =>
+        work(prisma),
+      ),
+    });
+    return prisma;
   }
 
   const prismaError = (code: string, message: string) =>

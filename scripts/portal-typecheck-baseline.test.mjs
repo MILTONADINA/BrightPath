@@ -15,8 +15,9 @@
  * `[ "$count" -lt "$baseline" ]` aborted with "integer expression expected";
  * with no `set -e`, control fell through to `echo PASS` and exit 0.
  *
- * The real script is executed here against a stub `tsc`, so the proof is about
- * the gate's behaviour rather than the shape of its source.
+ * The real script is executed here against a PATH-local `pnpm exec tsc` stub,
+ * so production keeps its pinned workspace tool resolution while the proof is
+ * still about gate behaviour rather than source text.
  */
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
@@ -29,21 +30,51 @@ const RATCHET = 'scripts/portal-typecheck-ratchet.sh';
 const PARSER = 'scripts/semgrep-baseline.py';
 
 /**
- * A stub `tsc`: `--listFilesOnly` prints a compilation surface above the floor,
- * every other invocation prints ERRORS semantic (TS2345) diagnostics and exits
- * 2, exactly as tsc does.
+ * A stub `pnpm`: it accepts only the exact `pnpm exec tsc` shape used by the
+ * gate. App list mode prints a surface above the fixed 5,000-file floor; E2E
+ * mode proves all 28 checked files and no errors. Other app invocations print
+ * ERRORS semantic diagnostics and exit 2, exactly as tsc does.
  */
 const STUB = `#!/bin/sh
+if [ "$1" != "exec" ] || [ "$2" != "tsc" ]; then
+  echo "unexpected pnpm stub invocation: $*" >&2
+  exit 64
+fi
+shift 2
+is_e2e=0
+previous=""
 for arg in "$@"; do
+  if [ "$previous" = "-p" ] && [ "$arg" = "tsconfig.e2e.json" ]; then
+    is_e2e=1
+  fi
   if [ "$arg" = "--listFilesOnly" ]; then
+    if [ "$is_e2e" -eq 1 ]; then
+      i=0
+      while [ "$i" -lt "\${STUB_E2E_FILES:-27}" ]; do
+        echo "/repo/apps/portal/e2e/file$i.ts"
+        i=$((i + 1))
+      done
+      echo "/repo/apps/portal/playwright.config.ts"
+      exit 0
+    fi
     i=0
-    while [ "$i" -lt 900 ]; do
+    while [ "$i" -lt "\${STUB_APP_FILES:-5100}" ]; do
       echo "/repo/apps/portal/src/file$i.ts"
       i=$((i + 1))
     done
     exit 0
   fi
+  previous="$arg"
 done
+if [ "$is_e2e" -eq 1 ]; then
+  i=0
+  while [ "$i" -lt "\${STUB_E2E_ERRORS:-0}" ]; do
+    echo "e2e/file$i.ts(1,1): error TS2345: Argument of type 'a' is not assignable."
+    i=$((i + 1))
+  done
+  [ "\${STUB_E2E_ERRORS:-0}" -gt 0 ] && exit 2
+  exit 0
+fi
 i=0
 while [ "$i" -lt "\${STUB_ERRORS:-0}" ]; do
   echo "src/file$i.ts(1,1): error TS2345: Argument of type 'a' is not assignable."
@@ -59,7 +90,9 @@ function harness(baselineText) {
   mkdirSync(join(root, 'apps', 'portal'), { recursive: true });
   copyFileSync(RATCHET, join(root, 'scripts', 'portal-typecheck-ratchet.sh'));
   copyFileSync(PARSER, join(root, 'scripts', 'semgrep-baseline.py'));
-  const stub = join(root, 'tsc-stub.sh');
+  const bin = join(root, 'bin');
+  mkdirSync(bin, { recursive: true });
+  const stub = join(bin, 'pnpm');
   writeFileSync(stub, STUB);
   chmodSync(stub, 0o755);
   if (baselineText !== null) {
@@ -68,13 +101,25 @@ function harness(baselineText) {
   return { root, stub };
 }
 
-function runRatchet(baselineText, errors, args = []) {
+function runRatchet(
+  baselineText,
+  errors,
+  args = [],
+  { appFiles = 5100, e2eFiles = 27, e2eErrors = 0 } = {},
+) {
   const { root, stub } = harness(baselineText);
   const argv = [join(root, 'scripts', 'portal-typecheck-ratchet.sh'), ...args];
   try {
     const stdout = execFileSync('bash', argv, {
       encoding: 'utf8',
-      env: { ...process.env, TSC_BIN: stub, STUB_ERRORS: String(errors) },
+      env: {
+        ...process.env,
+        PATH: `${join(root, 'bin')}:${process.env.PATH ?? ''}`,
+        STUB_ERRORS: String(errors),
+        STUB_APP_FILES: String(appFiles),
+        STUB_E2E_FILES: String(e2eFiles),
+        STUB_E2E_ERRORS: String(e2eErrors),
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     return { status: 0, out: stdout, root };
@@ -109,6 +154,24 @@ test('a rise over a plain baseline fails', () => {
   const result = runRatchet('2499\n', 9999);
   assert.notEqual(result.status, 0, result.out);
   assert.match(result.out, /error count rose/);
+});
+
+test('a portal program below the fixed 5,000-file surface floor fails', () => {
+  const result = runRatchet('2499\n', 100, [], { appFiles: 4999 });
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /compiled only 4999 portal source files/);
+});
+
+test('an E2E program below the 28-file surface floor fails', () => {
+  const result = runRatchet('2499\n', 100, [], { e2eFiles: 26 });
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /compiled only 27 portal E2E\/config files/);
+});
+
+test('an E2E semantic type error fails the ratchet', () => {
+  const result = runRatchet('2499\n', 100, [], { e2eErrors: 1 });
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /portal E2E\/config typecheck failed/);
 });
 
 test('a garbled baseline fails rather than falling through to PASS', () => {

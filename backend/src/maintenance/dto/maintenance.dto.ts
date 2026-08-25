@@ -1,5 +1,4 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import {
   IsString,
   IsNotEmpty,
@@ -11,6 +10,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 export const REQUEST_PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const;
 export const REQUEST_STATUSES = [
@@ -190,12 +190,4 @@ export class UpdateFacilityDto {
   description?: string;
 }
 
-export class ListRequestsQueryDto {
-  @ApiPropertyOptional({ default: 30, maximum: 200 })
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(200)
-  limit?: number;
-}
+export class ListRequestsQueryDto extends PaginationQueryDto {}

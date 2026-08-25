@@ -2,11 +2,14 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { DEFAULT_CURRENCY } from './currency-default';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { invoiceOrganizationSql } from './finance-organization-scope.helper';
 
 /** Complete paid/partial collections grouped by latest enrolled grade and unit. */
 export async function invoiceCollectionByGrade(
   prisma: PrismaService,
   userId: string,
+  actorScope?: ActorOrganizationScope,
 ) {
   const user = await prisma.profiles.findUnique({
     where: { id: userId },
@@ -37,13 +40,16 @@ export async function invoiceCollectionByGrade(
       ON gl.id = e.grade_level_id AND gl.tenant_id = i.tenant_id
     WHERE i.tenant_id = ${user.tenant_id}::uuid
       AND i.deleted_at IS NULL
-      AND i.status IN ('paid', 'partial')
+      AND i.status NOT IN ('draft', 'cancelled', 'void', 'refunded')
+      ${invoiceOrganizationSql(actorScope)}
     GROUP BY COALESCE(gl.name, 'Unknown'), 2
   `);
 
   return rows.map((row) => ({
     grade: row.grade,
     currency: row.currency ?? DEFAULT_CURRENCY,
-    amount: Number(row.amount ?? 0),
+    amount: new Prisma.Decimal(
+      (row.amount ?? 0) as Prisma.Decimal.Value,
+    ).toFixed(2),
   }));
 }

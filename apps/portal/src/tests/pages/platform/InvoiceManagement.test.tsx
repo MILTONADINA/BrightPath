@@ -18,9 +18,15 @@ vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 // Hoisted so the page's own module-level mock factory can read it; each test
 // rewrites `state` to drive the REAL page through its real transform.
 const billing = vi.hoisted(() => ({
-  state: { data: [] as any[], isLoading: false, error: null as unknown },
+  state: { data: undefined as any, isLoading: false, error: null as unknown },
   updateInvoice: { mutate: (..._a: any[]) => {}, isPending: false },
 }));
+
+const page = (data: any[], totals: any = { paid: [], pending: [], overdue: [] }) => ({
+  data,
+  meta: { total: data.length, page: 1, limit: 100, hasMore: false },
+  totals,
+});
 
 vi.mock('@/hooks/useSubscriptionBilling', () => ({
   usePlatformInvoices: () => billing.state,
@@ -28,8 +34,8 @@ vi.mock('@/hooks/useSubscriptionBilling', () => ({
 }));
 
 vi.mock('@/lib/api/financial', () => ({
-  downloadSubscriptionInvoicePdf: vi.fn(async () => 'blob:pdf'),
-  resendSubscriptionInvoice: vi.fn(async () => ({ sent: true })),
+  downloadPlatformSubscriptionInvoicePdf: vi.fn(async () => 'blob:pdf'),
+  resendPlatformSubscriptionInvoice: vi.fn(async () => ({ sent: true })),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -90,7 +96,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 beforeEach(() => {
-  billing.state = { data: [], isLoading: false, error: null };
+  billing.state = { data: page([]), isLoading: false, error: null };
   billing.updateInvoice = { mutate: vi.fn(), isPending: false };
 });
 
@@ -114,23 +120,23 @@ describe('InvoiceManagement', () => {
 
   it('maps the backend DTO keys (amount, paid_date) onto real rows', () => {
     billing.state = {
-      data: [
+      data: page([
         {
           id: 'inv-1', tenant_id: 't1', tenant_name: 'Sunrise Academy',
           invoice_number: 'INV-00001', amount: '1500.50', currency: 'KES',
           due_date: '2026-01-10T00:00:00.000Z', paid_date: '2026-01-05T00:00:00.000Z',
         },
-      ],
+      ], { paid: [{ currency: 'KES', amount: 1500.5 }], pending: [], overdue: [] }),
       isLoading: false,
       error: null,
     };
     wrap(<InvoiceManagement />);
     expect(screen.getByText('INV-00001')).toBeTruthy();
     expect(screen.getByText('Sunrise Academy')).toBeTruthy();
-    // `amount` arrives as a Decimal JSON string; the page must Number() it.
-    // It appears twice: the table cell and the derived "Collected" stat — both
-    // are real page output, so a broken mapper (0, or NaN) fails here.
-    expect(screen.getAllByText('KES 1,500.5')).toHaveLength(2);
+    // `amount` arrives as a Decimal JSON string and remains exact through mapping.
+    // It appears twice: the table cell and the derived "Collected" stat. Both
+    // remain exact through mapping and use the shared currency display authority.
+    expect(screen.getAllByText('KSh 1,500.5')).toHaveLength(2);
     const row = screen.getByText('INV-00001').closest('[data-testid="tablerow"]')!;
     expect(within(row as HTMLElement).getByText('Paid')).toBeTruthy();
     // A paid invoice offers no resend action.
@@ -139,13 +145,13 @@ describe('InvoiceManagement', () => {
 
   it('R121-35 / INV-TIME-001: trusts backend overdue status across tenant zones', () => {
     billing.state = {
-      data: [
+      data: page([
         {
           id: 'inv-2', tenant_id: 't1', tenant_name: 'Valley High',
           invoice_number: 'INV-00002', amount: '200', currency: 'USD',
           status: 'overdue', due_date: '2026-08-21T00:00:00.000Z', paid_date: null,
         },
-      ],
+      ]),
       isLoading: false,
       error: null,
     };
@@ -158,11 +164,11 @@ describe('InvoiceManagement', () => {
 
   it('does not invent overdue from a past date when the backend says pending', () => {
     billing.state = {
-      data: [{
+      data: page([{
         id: 'inv-3', tenant_id: 't2', tenant_name: 'Coastal School',
         invoice_number: 'INV-00003', amount: '200', currency: 'USD',
         status: 'pending', due_date: '2020-01-01T00:00:00.000Z', paid_date: null,
-      }],
+      }]),
       isLoading: false,
       error: null,
     };

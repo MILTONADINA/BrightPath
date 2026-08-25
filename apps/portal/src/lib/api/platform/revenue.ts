@@ -68,6 +68,7 @@ export async function fetchOutstandingInvoices(): Promise<OutstandingData[]> {
 
 export interface PlatformDashboardMetrics {
   totalTenants: number;
+  activeSubscriptions: number;
   totalActiveUsers: number;
   totalStudentsManaged: number;
   /**
@@ -88,7 +89,7 @@ export interface PlatformDashboardTenant {
   type: string;
   subscription_plan: string | null;
   student_count: number;
-  status: string;
+  status: "active" | "suspended" | "inactive" | string;
   created_date: string;
 }
 
@@ -214,8 +215,8 @@ export interface PlanCatalogItem {
   tier_name: string;
   display_name: string;
   description: string | null;
-  monthly_price: number;
-  annual_price: number;
+  monthly_price: string;
+  annual_price: string;
   trial_days: number;
   is_active: boolean;
   sort_order: number;

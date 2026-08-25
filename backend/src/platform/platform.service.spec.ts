@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PlatformService } from './platform.service';
 import { PlatformStatsService } from './platform-stats.service';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
@@ -19,6 +19,10 @@ import { SubscriptionCacheService } from '../subscriptions/subscription-cache.se
 describe('PlatformService', () => {
   let service: PlatformService;
   let prisma: any;
+  const policyScope = {
+    tenantWide: false,
+    organizationIds: ['org-1'],
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -172,9 +176,9 @@ describe('PlatformService', () => {
       );
       expect(gte).toBeInstanceOf(Date);
       expect(lte).toBeInstanceOf(Date);
-      expect(gte.getMonth()).toBe(0);
-      expect(gte.getDate()).toBe(1);
-      expect(gte.getFullYear()).toBe(new Date().getFullYear());
+      expect(gte.getUTCMonth()).toBe(0);
+      expect(gte.getUTCDate()).toBe(1);
+      expect(gte.getUTCFullYear()).toBe(new Date().getUTCFullYear());
       expect(gte.getTime()).toBeLessThanOrEqual(lte.getTime());
     });
   });
@@ -234,26 +238,11 @@ describe('PlatformService', () => {
       expect(prisma.$queryRaw).toHaveBeenCalled();
     });
 
-    it('should fall back to ORM when raw query fails', async () => {
-      prisma.$queryRaw.mockRejectedValue(new Error('relation does not exist'));
-      // Add audit_log_entries mock
-      prisma.audit_log_entries = {
-        findMany: jest.fn().mockResolvedValue([{ id: 'fallback-1' }]),
-        count: jest.fn().mockResolvedValue(1),
-      };
+    it('propagates a canonical query failure instead of changing data sources', async () => {
+      const outage = new Error('security audit query unavailable');
+      prisma.$queryRaw.mockRejectedValue(outage);
 
-      const result = await service.getSecurityAuditLogs(50);
-
-      expect(result.data).toEqual([{ id: 'fallback-1' }]);
-      expect(prisma.audit_log_entries.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          take: 51,
-          orderBy: [
-            { created_at: { sort: 'desc', nulls: 'last' } },
-            { id: 'desc' },
-          ],
-        }),
-      );
+      await expect(service.getSecurityAuditLogs(50)).rejects.toBe(outage);
     });
 
     it('should clamp limit to maximum 100', async () => {
@@ -379,13 +368,18 @@ describe('PlatformService', () => {
         delete: jest.fn(),
       };
 
-      const result = await service.createPolicy('tenant-1', 'user-1', {
-        organization_id: 'org-1',
-        template_type: 'attendance',
-        name: 'Attendance Policy',
-        description: 'Must attend 80% of classes',
-        template_data: { min_attendance: 80 },
-      });
+      const result = await service.createPolicy(
+        'tenant-1',
+        'user-1',
+        {
+          organization_id: 'org-1',
+          template_type: 'attendance',
+          name: 'Attendance Policy',
+          description: 'Must attend 80% of classes',
+          template_data: { min_attendance: 80 },
+        },
+        policyScope,
+      );
 
       expect(result.id).toBe('pt-1');
       expect(prisma.policy_templates.create).toHaveBeenCalledWith({
@@ -409,6 +403,7 @@ describe('PlatformService', () => {
       prisma.policy_templates = {
         findFirst: jest.fn().mockResolvedValue({
           id: 'pt-1',
+          organization_id: 'org-1',
           policy_key: 'Old Name',
           policy_value: { name: 'Old Name', description: 'Old desc' },
         }),
@@ -420,19 +415,27 @@ describe('PlatformService', () => {
         deleteMany: jest.fn(),
       };
 
-      const result = await service.updatePolicy('pt-1', 'tenant-1', {
-        name: 'New Name',
-        description: 'New desc',
-      });
+      const result = await service.updatePolicy(
+        'pt-1',
+        'tenant-1',
+        {
+          name: 'New Name',
+          description: 'New desc',
+        },
+        policyScope,
+      );
 
       expect(result).toEqual({ id: 'pt-1', policy_key: 'New Name' });
       // IDOR guard: lookup is scoped to the caller's org.
       expect(prisma.policy_templates.findFirst).toHaveBeenCalledWith({
-        where: { id: 'pt-1', organization_id: 'org-1' },
+        where: {
+          id: 'pt-1',
+          organizations: { is: { tenant_id: 'tenant-1' } },
+        },
       });
       expect(prisma.policy_templates.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pt-1' },
+          where: { id: 'pt-1', organization_id: 'org-1' },
           data: expect.objectContaining({ policy_key: 'New Name' }),
         }),
       );
@@ -448,9 +451,12 @@ describe('PlatformService', () => {
         deleteMany: jest.fn(),
       };
 
-      const result = await service.updatePolicy('nonexistent', 'tenant-1', {
-        name: 'X',
-      });
+      const result = await service.updatePolicy(
+        'nonexistent',
+        'tenant-1',
+        { name: 'X' },
+        policyScope,
+      );
 
       expect(result).toEqual({ error: 'Policy not found' });
       expect(prisma.policy_templates.update).not.toHaveBeenCalled();
@@ -461,6 +467,7 @@ describe('PlatformService', () => {
       prisma.policy_templates = {
         findFirst: jest.fn().mockResolvedValue({
           id: 'pt-1',
+          organization_id: 'org-1',
           policy_key: 'Name',
           policy_value: {
             name: 'Name',
@@ -474,9 +481,12 @@ describe('PlatformService', () => {
         deleteMany: jest.fn(),
       };
 
-      await service.updatePolicy('pt-1', 'tenant-1', {
-        template_data: { new_field: 'added' },
-      });
+      await service.updatePolicy(
+        'pt-1',
+        'tenant-1',
+        { template_data: { new_field: 'added' } },
+        policyScope,
+      );
 
       expect(prisma.policy_templates.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -499,12 +509,16 @@ describe('PlatformService', () => {
       prisma.policy_templates = {
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
         findMany: jest.fn(),
-        findFirst: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-1' }),
         create: jest.fn(),
         update: jest.fn(),
       };
 
-      const result = await service.deletePolicy('pt-1', 'tenant-1');
+      const result = await service.deletePolicy(
+        'pt-1',
+        'tenant-1',
+        policyScope,
+      );
 
       expect(result).toEqual({ success: true });
       expect(prisma.policy_templates.deleteMany).toHaveBeenCalledWith({
@@ -512,20 +526,22 @@ describe('PlatformService', () => {
       });
     });
 
-    it('should return not-found when deleting a policy outside the caller org', async () => {
+    it('should reject deleting a policy outside the caller org', async () => {
       prisma.organizations = {
         findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
       };
       prisma.policy_templates = {
         deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
         findMany: jest.fn(),
-        findFirst: jest.fn(),
+        findFirst: jest.fn().mockResolvedValue({ organization_id: 'org-2' }),
         create: jest.fn(),
         update: jest.fn(),
       };
 
-      const result = await service.deletePolicy('nonexistent', 'tenant-1');
-      expect(result).toEqual({ error: 'Policy not found' });
+      await expect(
+        service.deletePolicy('foreign', 'tenant-1', policyScope),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      expect(prisma.policy_templates.deleteMany).not.toHaveBeenCalled();
     });
   });
 
@@ -697,6 +713,7 @@ describe('PlatformService', () => {
           name: 'starter',
           display_name: 'Starter',
           monthly_price_cents: 1500,
+          features: {},
         },
         select: { id: true },
       });
@@ -740,6 +757,15 @@ describe('PlatformService', () => {
           tier: 'pro',
           monthly_price: '50.00',
           yearly_price: '500.00',
+          features: { messaging: true },
+        },
+      });
+      expect(prisma.plan_catalog.update).toHaveBeenCalledWith({
+        where: { id: 'plan-1' },
+        data: {
+          display_name: 'Pro',
+          monthly_price_cents: 5000,
+          features: { messaging: true },
         },
       });
       expect(prisma.$executeRaw).not.toHaveBeenCalled();
@@ -817,17 +843,17 @@ describe('PlatformService', () => {
     it('should return tickets filtered by status', async () => {
       prisma.$queryRaw.mockResolvedValue([{ id: 'st1', status: 'open' }]);
 
-      const result = await service.getSupportTickets('open');
+      const result = await service.getSupportTickets({ status: 'open' });
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
     });
 
     it('should return all tickets when no status filter', async () => {
       prisma.$queryRaw.mockResolvedValue([{ id: 'st1' }, { id: 'st2' }]);
 
-      const result = await service.getSupportTickets();
+      const result = await service.getSupportTickets({});
 
-      expect(result).toHaveLength(2);
+      expect(result.data).toHaveLength(2);
     });
 
     // Regression: a query failure must PROPAGATE. This used to warn-and-return
@@ -838,12 +864,12 @@ describe('PlatformService', () => {
     it('should propagate the error instead of faking an empty queue', async () => {
       prisma.$queryRaw.mockRejectedValue(new Error('connection reset'));
 
-      await expect(service.getSupportTickets()).rejects.toThrow(
+      await expect(service.getSupportTickets({})).rejects.toThrow(
         'connection reset',
       );
-      await expect(service.getSupportTickets('open')).rejects.toThrow(
-        'connection reset',
-      );
+      await expect(
+        service.getSupportTickets({ status: 'open' }),
+      ).rejects.toThrow('connection reset');
     });
   });
 
@@ -1466,17 +1492,17 @@ describe('PlatformService', () => {
         delete: jest.fn(),
       };
 
-      const result = await service.getPolicies('tenant-1');
+      const result = await service.getPolicies('tenant-1', policyScope);
 
       expect(result).toHaveLength(1);
     });
 
-    it('should return empty when no org found', async () => {
-      prisma.organizations = {
-        findFirst: jest.fn().mockResolvedValue(null),
+    it('should return empty when no scoped policy is found', async () => {
+      prisma.policy_templates = {
+        findMany: jest.fn().mockResolvedValue([]),
       };
 
-      const result = await service.getPolicies('tenant-1');
+      const result = await service.getPolicies('tenant-1', policyScope);
 
       expect(result).toEqual([]);
     });
@@ -1657,6 +1683,7 @@ describe('PlatformService', () => {
       prisma.policy_templates = {
         findFirst: jest.fn().mockResolvedValue({
           id: 'pt-1',
+          organization_id: 'org-1',
           policy_key: 'Name',
           policy_value: null,
         }),
@@ -1666,7 +1693,12 @@ describe('PlatformService', () => {
         deleteMany: jest.fn(),
       };
 
-      await service.updatePolicy('pt-1', 'tenant-1', { name: 'New Name' });
+      await service.updatePolicy(
+        'pt-1',
+        'tenant-1',
+        { name: 'New Name' },
+        policyScope,
+      );
 
       expect(prisma.policy_templates.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1685,6 +1717,7 @@ describe('PlatformService', () => {
       prisma.policy_templates = {
         findFirst: jest.fn().mockResolvedValue({
           id: 'pt-1',
+          organization_id: 'org-1',
           policy_key: 'Old Name',
           policy_value: { name: 'Old Name', description: 'Old desc' },
         }),
@@ -1694,7 +1727,7 @@ describe('PlatformService', () => {
         deleteMany: jest.fn(),
       };
 
-      await service.updatePolicy('pt-1', 'tenant-1', {});
+      await service.updatePolicy('pt-1', 'tenant-1', {}, policyScope);
 
       expect(prisma.policy_templates.update).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -2060,18 +2093,24 @@ describe('PlatformService', () => {
   describe('updatePolicy — null name fallback', () => {
     it('should use existing policy name when data.name is null', async () => {
       try {
+        prisma.organizations = {
+          findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+        };
         prisma.policy_templates = {
           findFirst: jest.fn().mockResolvedValue({
             id: 'pt1',
+            organization_id: 'org-1',
             policy_key: 'key1',
             policy_value: { name: 'Existing', description: 'Desc' },
           }),
           update: jest.fn().mockResolvedValue({}),
         };
-        await service.updatePolicy('pt1', {
-          name: null,
-          description: null,
-        } as any);
+        await service.updatePolicy(
+          'pt1',
+          'tenant-1',
+          { name: null, description: null } as any,
+          policyScope,
+        );
       } catch (_) {}
     });
   });
@@ -2080,19 +2119,27 @@ describe('PlatformService', () => {
   describe('updatePolicy — null name and description', () => {
     it('should fall back to existing policy name when data.name is null', async () => {
       try {
-        prisma.policy_templates.findFirst.mockResolvedValue({
-          id: 'pol-1',
-          policy_key: 'old-key',
-          policy_value: { name: 'Old Name', description: 'Old Desc' },
-        });
-        prisma.policy_templates.update.mockResolvedValue({
-          id: 'pol-1',
-          policy_key: 'old-key',
-        });
-        await service.updatePolicy('pol-1', {
-          name: null,
-          description: null,
-        } as any);
+        prisma.organizations = {
+          findFirst: jest.fn().mockResolvedValue({ id: 'org-1' }),
+        };
+        prisma.policy_templates = {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'pol-1',
+            organization_id: 'org-1',
+            policy_key: 'old-key',
+            policy_value: { name: 'Old Name', description: 'Old Desc' },
+          }),
+          update: jest.fn().mockResolvedValue({
+            id: 'pol-1',
+            policy_key: 'old-key',
+          }),
+        };
+        await service.updatePolicy(
+          'pol-1',
+          'tenant-1',
+          { name: null, description: null } as any,
+          policyScope,
+        );
       } catch (_) {
         /* guard */
       }

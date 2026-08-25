@@ -8,6 +8,21 @@ export interface ReportGradeVisibilitySource {
   assessment?: AssessmentReleaseSource | AssessmentReleaseSource[] | null;
 }
 
+export type ReportGradePublicationState =
+  | "empty"
+  | "pending"
+  | "partial"
+  | "published";
+
+export interface ReportGradeVisibility<T> {
+  visibleRows: T[];
+  rawCount: number;
+  visibleCount: number;
+  hiddenCount: number;
+  publicationState: ReportGradePublicationState;
+  totalsFinal: boolean;
+}
+
 function assessmentIsReleased(
   relation:
     | AssessmentReleaseSource
@@ -25,8 +40,32 @@ function assessmentIsReleased(
 export function visibleReportGrades<T extends ReportGradeVisibilitySource>(
   rows: T[] | null | undefined,
 ): T[] {
-  return (rows ?? []).filter((row) =>
+  return reportGradeVisibility(rows).visibleRows;
+}
+
+/** Keep hidden-row truth without disclosing an unreleased mark. */
+export function reportGradeVisibility<T extends ReportGradeVisibilitySource>(
+  rows: T[] | null | undefined,
+): ReportGradeVisibility<T> {
+  const allRows = rows ?? [];
+  const visibleRows = allRows.filter((row) =>
     row.verified_at !== null && row.verified_at !== undefined ||
     assessmentIsReleased(row.assessments ?? row.assessment)
   );
+  const hiddenCount = allRows.length - visibleRows.length;
+  const publicationState: ReportGradePublicationState = allRows.length === 0
+    ? "empty"
+    : visibleRows.length === 0
+    ? "pending"
+    : hiddenCount > 0
+    ? "partial"
+    : "published";
+  return {
+    visibleRows,
+    rawCount: allRows.length,
+    visibleCount: visibleRows.length,
+    hiddenCount,
+    publicationState,
+    totalsFinal: hiddenCount === 0,
+  };
 }

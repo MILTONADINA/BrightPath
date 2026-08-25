@@ -10,7 +10,12 @@ import {
   Req,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { Request } from 'express';
 import { PlatformService } from './platform.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -23,6 +28,7 @@ import {
 } from './dto/update-tenant.dto';
 import { PlatformPaginationQueryDto } from './dto/platform-tenants-query.dto';
 import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
+import { SupportTicketsQueryDto } from './dto/support-tickets-query.dto';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -34,8 +40,8 @@ export class PlatformAdminController {
   @Get('support-tickets')
   @ApiOperation({ summary: 'List support tickets' })
   @Roles(UserRole.PLATFORM_ADMIN)
-  async getSupportTickets(@Query('status') status?: string) {
-    return this.platformService.getSupportTickets(status);
+  async getSupportTickets(@Query() query: SupportTicketsQueryDto) {
+    return this.platformService.getSupportTickets(query);
   }
 
   @Patch('support-tickets/:id')
@@ -55,6 +61,7 @@ export class PlatformAdminController {
 
   @Get('audit-logs')
   @ApiOperation({ summary: 'Get platform audit logs' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, minimum: 1 })
   @Roles(UserRole.PLATFORM_ADMIN)
   async getAuditLogs(@Query('limit') limit = 100) {
     return this.platformService.getAuditLogs(limit);
@@ -94,7 +101,7 @@ export class PlatformAdminController {
 
   @Get('transfer-requests')
   @ApiOperation({ summary: 'List principal transfer requests' })
-  @Roles(UserRole.PLATFORM_ADMIN)
+  @Roles(UserRole.PLATFORM_ADMIN, UserRole.VENDOR)
   async getTransferRequests(@Query() query: TransferRequestsQueryDto) {
     return this.platformService.getTransferRequests(query);
   }

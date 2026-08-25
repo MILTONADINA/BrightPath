@@ -2,6 +2,7 @@ import { ConflictException, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { creditInvoice, InvoiceOverCreditException } from './credit-invoice';
+import { persistCleanupMobileMoneyReceipt } from './mobile-money-receipt.helper';
 
 /** Stale payment classified by the cleanup core for idempotent resolution. */
 export interface ResolvablePayment {
@@ -12,6 +13,10 @@ export interface ResolvablePayment {
     payment_method: string | null;
     invoice_id: string | null;
     amount: Prisma.Decimal | number | null;
+    currency: string | null;
+    student_id: string;
+    guardian_id: string | null;
+    processed_by: string | null;
   };
   metadata: Record<string, unknown>;
   retryCount: number;
@@ -124,6 +129,7 @@ async function completeOne(
           `Invoice ${payment.invoice_id} changed while payment ${payment.id} was completing`,
         );
       }
+      await persistCleanupMobileMoneyReceipt(tx, logger, payment);
     }
     logger.log(`Payment ${payment.id} → COMPLETED (confirmed by provider)`);
     return true;

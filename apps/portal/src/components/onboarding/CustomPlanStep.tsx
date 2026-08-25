@@ -37,10 +37,10 @@ export interface CustomPlanConfig {
     sms_quota: number;
     whatsapp_quota: number;
   };
-  estimatedPrice: number;
+  estimatedPrice: number; // justified: presentation-only whole-KES safe-integer estimate; it is never sent as a charge.
 }
 
-const FEATURE_PRICING: Record<string, { name: string; price: number; included?: boolean }> = {
+const FEATURE_PRICING: Record<string, { name: string; price: number; included?: boolean }> = { // justified: authored whole-KES safe-integer quote catalog, not Decimal ledger data.
   core_sis: { name: "Student Information System", price: 0, included: true },
   email_comms: { name: "Email Communications", price: 0, included: true },
   sms_comms: { name: "SMS Communications", price: 1000, included: false },

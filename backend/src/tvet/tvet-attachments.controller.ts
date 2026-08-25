@@ -23,18 +23,22 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import {
-  ATTACHMENT_APPROVAL_ROLES,
   ATTACHMENT_DESK_ROLES,
-  ATTACHMENT_GRADING_ROLES,
   ATTACHMENT_MANAGE_ROLES,
+  ATTACHMENT_READ_ROLES,
 } from './tvet-attachment-access';
 import {
   CreateAttachmentDto,
   UpdateAttachmentDto,
   AttachmentsQueryDto,
-  CompleteAttachmentDto,
-  GradeAttachmentDto,
 } from './dto/tvet.dto';
+import {
+  tvetOrganizationCaller,
+  TvetOrganizationRequest,
+} from './tvet-organization-scope.helper';
+
+const attachmentCaller = (req: Request) =>
+  tvetOrganizationCaller(req as Request & TvetOrganizationRequest);
 
 /**
  * TVET Attachments Controller
@@ -53,26 +57,37 @@ export class TvetAttachmentsController {
   createAttachment(@Body() dto: CreateAttachmentDto, @Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.tvetService.createAttachment({ ...dto, tenant_id: tenantId });
+    return this.tvetService.createAttachment(
+      { ...dto, tenant_id: tenantId },
+      attachmentCaller(req),
+    );
   }
 
   @Get('attachments')
-  @Roles(...ATTACHMENT_DESK_ROLES)
+  @Roles(...ATTACHMENT_READ_ROLES)
   @ApiOperation({ summary: 'List industry attachments' })
   findAttachments(@Req() req: Request, @Query() query: AttachmentsQueryDto) {
-    return this.tvetService.findAttachments(req.user?.tenant_id ?? '', {
-      ...query,
-      upcoming: query.upcoming === 'true',
-      ongoing: query.ongoing === 'true',
-    });
+    return this.tvetService.findAttachments(
+      req.user?.tenant_id ?? '',
+      {
+        ...query,
+        upcoming: query.upcoming === 'true',
+        ongoing: query.ongoing === 'true',
+      },
+      attachmentCaller(req),
+    );
   }
 
   @Get('attachments/:id')
-  @Roles(...ATTACHMENT_DESK_ROLES)
+  @Roles(...ATTACHMENT_READ_ROLES)
   @ApiOperation({ summary: 'Get attachment by ID' })
   @ApiParam({ name: 'id', format: 'uuid' })
   findAttachment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.tvetService.findAttachmentById(id, req.user?.tenant_id ?? '');
+    return this.tvetService.findAttachmentById(
+      id,
+      req.user?.tenant_id ?? '',
+      attachmentCaller(req),
+    );
   }
 
   @Patch('attachments/:id')
@@ -88,59 +103,7 @@ export class TvetAttachmentsController {
       id,
       req.user?.tenant_id ?? '',
       dto,
+      attachmentCaller(req),
     );
-  }
-
-  @Post('attachments/:id/approve')
-  @Roles(...ATTACHMENT_APPROVAL_ROLES)
-  @ApiOperation({ summary: 'Approve an attachment placement' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  approveAttachment(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Req() req: Request,
-  ) {
-    return this.tvetService.approveAttachment(
-      id,
-      req.user?.tenant_id ?? '',
-      req.user?.sub ?? '',
-    );
-  }
-
-  @Post('attachments/:id/start')
-  @Roles(...ATTACHMENT_MANAGE_ROLES)
-  @ApiOperation({ summary: 'Mark an attachment as started' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  startAttachment(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    return this.tvetService.startAttachment(id, req.user?.tenant_id ?? '');
-  }
-
-  @Post('attachments/:id/complete')
-  @Roles(...ATTACHMENT_APPROVAL_ROLES)
-  @ApiOperation({ summary: 'Complete an attachment with evaluation score' })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  completeAttachment(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: CompleteAttachmentDto,
-    @Req() req: Request,
-  ) {
-    return this.tvetService.completeAttachment(
-      id,
-      req.user?.tenant_id ?? '',
-      dto.evaluationScore,
-    );
-  }
-
-  @Post('attachments/:id/grade')
-  @Roles(...ATTACHMENT_GRADING_ROLES)
-  @ApiOperation({
-    summary: 'Grade an attachment with supervisor and assessor scores',
-  })
-  @ApiParam({ name: 'id', format: 'uuid' })
-  gradeAttachment(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: GradeAttachmentDto,
-    @Req() req: Request,
-  ) {
-    return this.tvetService.gradeAttachment(id, req.user?.tenant_id ?? '', dto);
   }
 }

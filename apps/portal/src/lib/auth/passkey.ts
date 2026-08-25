@@ -3,7 +3,7 @@
  * Implements FIDO2 passkey registration and authentication
  */
 
-import { supabase } from "@/integrations/supabase/client";
+import { supabase } from "@/lib/auth/supabase-client";
 
 // Helper functions for robust Base64 URL encoding/decoding
 function bufferToBase64Url(buffer: ArrayBuffer): string {
@@ -55,6 +55,17 @@ export interface PasskeyCredential {
     attestationObject: ArrayBuffer;
   };
   type: "public-key";
+}
+
+async function retryPasskeyRegistrationVerification(
+  body: Record<string, unknown>,
+) {
+  const first = await supabase.functions.invoke("webauthn-verify", { body });
+  if (!first.error) return first;
+  // The first response may have been lost after the credential committed. Keep
+  // the exact attestation request and let the server's durable receipt recover
+  // it; never ask the authenticator to create a different credential here.
+  return await supabase.functions.invoke("webauthn-verify", { body });
 }
 
 /**
@@ -129,15 +140,15 @@ export async function registerPasskey(userId: string, userName: string, userDisp
     const attestationObject = bufferToBase64Url(response.attestationObject);
 
     // Send credential to server for verification and storage
-    const { data: verifyData, error: verifyError } = await supabase.functions.invoke("webauthn-verify", {
-      body: {
-        userId,
-        credentialId,
-        clientDataJSON,
-        attestationObject,
-        rawId: credentialId,
-      },
-    });
+    const verificationBody = {
+      userId,
+      credentialId,
+      clientDataJSON,
+      attestationObject,
+      rawId: credentialId,
+    };
+    const { data: verifyData, error: verifyError } =
+      await retryPasskeyRegistrationVerification(verificationBody);
 
     if (verifyError || !verifyData?.success) {
       return { credentialId: "", success: false, error: verifyError?.message || "Failed to verify passkey" };
@@ -167,11 +178,15 @@ export async function authenticateWithPasskey(userId?: string): Promise<{ succes
       body: { userId },
     });
 
-    if (optionsError || !optionsData?.options) {
+    if (
+      optionsError || !optionsData?.options ||
+      typeof optionsData?.ceremonyId !== "string"
+    ) {
       return { success: false, error: optionsError?.message || "Failed to get authentication options" };
     }
 
     const options = optionsData.options as CredentialRequestOptions;
+    const ceremonyId = optionsData.ceremonyId as string;
 
     // Convert base64url challenge to ArrayBuffer
     if (options.publicKey && typeof options.publicKey.challenge === "string") {
@@ -208,6 +223,7 @@ export async function authenticateWithPasskey(userId?: string): Promise<{ succes
     // Verify credential with server
     const { data: verifyData, error: verifyError } = await supabase.functions.invoke("webauthn-verify-auth", {
       body: {
+        ceremonyId,
         credentialId,
         clientDataJSON,
         authenticatorData,
@@ -216,11 +232,27 @@ export async function authenticateWithPasskey(userId?: string): Promise<{ succes
       },
     });
 
-    if (verifyError || !verifyData?.success) {
+    if (
+      verifyError || verifyData?.assertionVerified !== true ||
+      typeof verifyData?.exchangeTokenHash !== "string" ||
+      verifyData?.exchangeType !== "magiclink"
+    ) {
       return { success: false, error: verifyError?.message || "Failed to verify authentication" };
     }
 
-    return { success: true, userId: verifyData.userId };
+    const { data: exchangeData, error: exchangeError } =
+      await supabase.auth.verifyOtp({
+        token_hash: verifyData.exchangeTokenHash,
+        type: "magiclink",
+      });
+    if (exchangeError || !exchangeData.session?.user?.id) {
+      return {
+        success: false,
+        error: exchangeError?.message || "Failed to establish authenticated session",
+      };
+    }
+
+    return { success: true, userId: exchangeData.session.user.id };
   } catch (error) {
     return {
       success: false,
@@ -228,4 +260,3 @@ export async function authenticateWithPasskey(userId?: string): Promise<{ succes
     };
   }
 }
-

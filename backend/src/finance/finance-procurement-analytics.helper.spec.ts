@@ -1,28 +1,38 @@
-import { PrismaService } from '../prisma/prisma.service';
+import { ForbiddenException } from '@nestjs/common';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import type { PrismaService } from '../prisma/prisma.service';
 import { procurementAnalytics } from './finance-procurement-analytics.helper';
 
-/**
- * The Procurement → Analytics tab rendered four literals typed into the JSX:
- *   formatCurrency(2450000)  "Monthly Spending"   + "72% of quarterly budget"
- *   "3.2 days"               "Average Processing Time"
- *   "Office Supplies"        "Top Category" + "32% of total purchases"
- *   formatCurrency(156000)   "Savings Achieved"
- * No request was made and no row was read, so every school on the platform saw
- * the same invented spend. These pin the three panels that real rows can now
- * answer; "savings achieved" and the budget percentage were deleted rather than
- * approximated, because the schema has neither a budget nor a baseline price.
- */
 describe('procurementAnalytics', () => {
   const TENANT = 'tenant-1';
   const NOW = new Date('2026-03-17T12:00:00.000Z');
+  const SCHOOL: ActorOrganizationScope = {
+    tenantWide: false,
+    organizationIds: ['org-1'],
+  };
+  const TENANT_WIDE: ActorOrganizationScope = {
+    tenantWide: true,
+    organizationIds: [],
+  };
 
-  const prismaWith = (overrides: Record<string, unknown> = {}) =>
-    ({
-      tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'NGN' }) },
-      purchase_orders: {
-        aggregate: jest
+  const prismaWith = (overrides: Record<string, unknown> = {}) => {
+    const raw = jest.fn().mockImplementation((sql: { strings: string[] }) =>
+      sql.strings.join('').includes('FROM purchase_orders')
+        ? [
+            { unit_code: 'NGN', amount: '125000.50', row_count: 2 },
+            { unit_code: null, amount: '25.00', row_count: 1 },
+          ]
+        : [{ days: '4.25' }],
+    );
+    return {
+      tenants: {
+        findUnique: jest
           .fn()
-          .mockResolvedValue({ _sum: { total_amount: '125000.50' } }),
+          .mockImplementation(({ select }) =>
+            select.timezone
+              ? { timezone: 'Africa/Lagos' }
+              : { currency: 'NGN' },
+          ),
       },
       purchase_requisitions: {
         groupBy: jest.fn().mockResolvedValue([
@@ -31,97 +41,146 @@ describe('procurementAnalytics', () => {
         ]),
         count: jest.fn().mockResolvedValue(10),
       },
-      $queryRaw: jest.fn().mockResolvedValue([{ days: '4.25' }]),
+      $queryRaw: raw,
       ...overrides,
-    }) as unknown as PrismaService;
+    } as unknown as PrismaService;
+  };
 
-  it('reports the tenant currency instead of assuming KES', async () => {
-    // purchase_orders/purchase_requisitions carry NO currency column, so the
-    // tenant's configured unit is the only correct label for these figures.
-    const res = await procurementAnalytics(prismaWith(), TENANT, NOW);
-    expect(res.currency).toBe('NGN');
-  });
-
-  it('sums this calendar month, not all time', async () => {
-    const prisma = prismaWith();
-    await procurementAnalytics(prisma, TENANT, NOW);
-    expect(prisma.purchase_orders.aggregate).toHaveBeenCalledWith({
-      where: {
-        tenant_id: TENANT,
-        status: { not: 'cancelled' },
-        order_date: { gte: new Date('2026-03-01T00:00:00.000Z') },
-      },
-      _sum: { total_amount: true },
-    });
-  });
-
-  it('excludes cancelled orders from monthly spend', async () => {
-    const prisma = prismaWith();
-    await procurementAnalytics(prisma, TENANT, NOW);
-    const call = (prisma.purchase_orders.aggregate as jest.Mock).mock
-      .calls[0][0];
-    expect(call.where.status).toEqual({ not: 'cancelled' });
-  });
-
-  it('converts the Decimal spend without float drift', async () => {
-    const res = await procurementAnalytics(prismaWith(), TENANT, NOW);
-    expect(res.monthlySpend).toBe(125000.5);
-  });
-
-  it('rounds the approval lead time to one decimal', async () => {
-    const res = await procurementAnalytics(prismaWith(), TENANT, NOW);
-    expect(res.avgApprovalDays).toBe(4.3);
-  });
-
-  it('says "we cannot tell" rather than 0 days when nothing was approved', async () => {
-    const res = await procurementAnalytics(
-      prismaWith({ $queryRaw: jest.fn().mockResolvedValue([{ days: null }]) }),
+  it('uses the current tenant currency only for future creation', async () => {
+    const result = await procurementAnalytics(
+      prismaWith(),
       TENANT,
+      SCHOOL,
       NOW,
     );
-    // 0 would read as "approved instantly"; null renders as "—".
-    expect(res.avgApprovalDays).toBeNull();
+    expect(result.creationCurrency).toBe('NGN');
   });
 
-  it('ranks the top category by count and states its real share', async () => {
-    const res = await procurementAnalytics(prismaWith(), TENANT, NOW);
-    expect(res.topCategory).toEqual({
+  it('returns immutable row-currency buckets as exact decimal strings', async () => {
+    const prisma = prismaWith();
+    const result = await procurementAnalytics(prisma, TENANT, SCHOOL, NOW);
+    expect(result.monthlySpendByCurrency).toEqual([
+      { currency: 'NGN', amount: '125000.50' },
+    ]);
+    expect(result.unmeasuredMonthlyOrders).toBe(1);
+  });
+
+  it('never crosses an IEEE-754 number for an unbounded Decimal sum', async () => {
+    const prisma = prismaWith();
+    (prisma.$queryRaw as jest.Mock).mockImplementation(
+      (sql: { strings: string[] }) =>
+        sql.strings.join('').includes('FROM purchase_orders')
+          ? [{ unit_code: 'USD', amount: '90071992547409.91', row_count: 4 }]
+          : [{ days: null }],
+    );
+    const result = await procurementAnalytics(prisma, TENANT, SCHOOL, NOW);
+    expect(result.monthlySpendByCurrency).toEqual([
+      { currency: 'USD', amount: '90071992547409.91' },
+    ]);
+  });
+
+  it('reads a row unit without requiring the pending physical column', async () => {
+    const prisma = prismaWith();
+    await procurementAnalytics(prisma, TENANT, SCHOOL, NOW);
+    const spendSql = (prisma.$queryRaw as jest.Mock).mock.calls[0][0];
+    const source = spendSql.strings.join('');
+    expect(source).toContain('to_jsonb(po)->>');
+    expect(source).toContain('GROUP BY 1');
+    expect(source).not.toMatch(/\b(?:po\.)?currency\b/);
+    expect(
+      spendSql.values.filter((value: unknown) => value === 'currency'),
+    ).toHaveLength(1);
+  });
+
+  it('uses a tenant-local @db.Date month and an exclusive upper bound', async () => {
+    const prisma = prismaWith();
+    await procurementAnalytics(
+      prisma,
+      TENANT,
+      SCHOOL,
+      new Date('2026-02-28T23:30:00.000Z'), // March 1 in Africa/Lagos
+    );
+    const spendSql = (prisma.$queryRaw as jest.Mock).mock.calls[0][0];
+    expect(spendSql.strings.join('')).toContain('order_date >= ');
+    expect(spendSql.strings.join('')).toContain('order_date < ');
+    expect(spendSql.values).toContainEqual(
+      new Date('2026-03-01T00:00:00.000Z'),
+    );
+    expect(spendSql.values).toContainEqual(
+      new Date('2026-04-01T00:00:00.000Z'),
+    );
+  });
+
+  it('binds same-row school scope to every ORM and raw read', async () => {
+    const prisma = prismaWith();
+    await procurementAnalytics(prisma, TENANT, SCHOOL, NOW);
+    expect(
+      (prisma.purchase_requisitions.groupBy as jest.Mock).mock.calls[0][0]
+        .where,
+    ).toEqual({
+      tenant_id: TENANT,
+      organization_id: { in: ['org-1'] },
+    });
+    expect(
+      (prisma.purchase_requisitions.count as jest.Mock).mock.calls[0][0].where,
+    ).toEqual({
+      tenant_id: TENANT,
+      organization_id: { in: ['org-1'] },
+    });
+    for (const [sql] of (prisma.$queryRaw as jest.Mock).mock.calls) {
+      expect(sql.values).toContain(TENANT);
+      expect(sql.values).toContain('org-1');
+    }
+  });
+
+  it('preserves a genuinely tenant-wide role without inventing a school filter', async () => {
+    const prisma = prismaWith();
+    await procurementAnalytics(prisma, TENANT, TENANT_WIDE, NOW);
+    expect(
+      (prisma.purchase_requisitions.count as jest.Mock).mock.calls[0][0].where,
+    ).toEqual({ tenant_id: TENANT });
+    for (const [sql] of (prisma.$queryRaw as jest.Mock).mock.calls) {
+      expect(sql.values).not.toContain('org-1');
+    }
+  });
+
+  it('fails closed when no same-row organization scope reaches the service', async () => {
+    await expect(
+      procurementAnalytics(prismaWith(), TENANT, undefined, NOW),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('rounds non-money approval days and reports real category share', async () => {
+    const result = await procurementAnalytics(
+      prismaWith(),
+      TENANT,
+      SCHOOL,
+      NOW,
+    );
+    expect(result.avgApprovalDays).toBe(4.3);
+    expect(result.topCategory).toEqual({
       category: 'ICT',
       count: 7,
       percentage: 70,
     });
   });
 
-  it('returns no top category when the tenant has no requisitions', async () => {
-    const res = await procurementAnalytics(
-      prismaWith({
-        purchase_requisitions: {
-          groupBy: jest.fn().mockResolvedValue([]),
-          count: jest.fn().mockResolvedValue(0),
-        },
-      }),
-      TENANT,
-      NOW,
+  it('reports unknown approval timing and no category honestly', async () => {
+    const prisma = prismaWith({
+      purchase_requisitions: {
+        groupBy: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
+    });
+    (prisma.$queryRaw as jest.Mock).mockImplementation(
+      (sql: { strings: string[] }) =>
+        sql.strings.join('').includes('FROM purchase_orders')
+          ? []
+          : [{ days: null }],
     );
-    expect(res.topCategory).toBeNull();
-    expect(res.totalRequisitions).toBe(0);
-  });
-
-  it('scopes every read by tenant — Prisma bypasses RLS', async () => {
-    const prisma = prismaWith();
-    await procurementAnalytics(prisma, TENANT, NOW);
-    expect(
-      (prisma.purchase_orders.aggregate as jest.Mock).mock.calls[0][0].where
-        .tenant_id,
-    ).toBe(TENANT);
-    expect(
-      (prisma.purchase_requisitions.groupBy as jest.Mock).mock.calls[0][0]
-        .where,
-    ).toEqual({ tenant_id: TENANT });
-    expect(
-      (prisma.purchase_requisitions.count as jest.Mock).mock.calls[0][0].where,
-    ).toEqual({ tenant_id: TENANT });
-    const sql = (prisma.$queryRaw as jest.Mock).mock.calls[0][0];
-    expect(sql.values).toContain(TENANT);
+    const result = await procurementAnalytics(prisma, TENANT, SCHOOL, NOW);
+    expect(result.avgApprovalDays).toBeNull();
+    expect(result.topCategory).toBeNull();
+    expect(result.totalRequisitions).toBe(0);
   });
 });

@@ -15,7 +15,6 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 
 const mocks = vi.hoisted(() => ({
   useOnboardingFunnelData: vi.fn(),
-  useActiveUserMetrics: vi.fn(),
   useEngagementMetrics: vi.fn(),
   refetchFunnel: vi.fn(),
   refetchEngagement: vi.fn(),
@@ -23,7 +22,6 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/hooks/useOnboardingAnalytics', () => ({
   useOnboardingFunnelData: mocks.useOnboardingFunnelData,
-  useActiveUserMetrics: mocks.useActiveUserMetrics,
   useEngagementMetrics: mocks.useEngagementMetrics,
 }));
 
@@ -59,8 +57,7 @@ describe('OnboardingAnalyticsDashboard', () => {
     vi.clearAllMocks();
     // Default: loading spinner path.
     mocks.useOnboardingFunnelData.mockReturnValue({ data: null, isLoading: true, error: null, refetch: mocks.refetchFunnel });
-    mocks.useActiveUserMetrics.mockReturnValue({ dau: 0, wau: 0, mau: 0 });
-    mocks.useEngagementMetrics.mockReturnValue({ isLoading: true, error: null, refetch: mocks.refetchEngagement });
+    mocks.useEngagementMetrics.mockReturnValue({ data: null, isLoading: true, error: null, refetch: mocks.refetchEngagement });
   });
 
   it('renders without crashing', () => {
@@ -83,8 +80,7 @@ describe('OnboardingAnalyticsDashboard', () => {
       error: null,
       refetch: mocks.refetchFunnel,
     });
-    mocks.useActiveUserMetrics.mockReturnValue({ dau: 10, wau: 50, mau: 100 });
-    mocks.useEngagementMetrics.mockReturnValue({ isLoading: false, error: null, refetch: mocks.refetchEngagement });
+    mocks.useEngagementMetrics.mockReturnValue({ data: { logins: 10, assignmentSubmissions: 5, period: '30d' }, isLoading: false, error: null, refetch: mocks.refetchEngagement });
 
     wrap(<OnboardingAnalyticsDashboard />);
 
@@ -100,7 +96,7 @@ describe('OnboardingAnalyticsDashboard', () => {
 
   it.each(['funnel', 'engagement'] as const)('keeps a failed %s read distinct from zero onboarding facts and retries both reads', (failedRead) => {
     mocks.useOnboardingFunnelData.mockReturnValue({ data: null, isLoading: false, error: failedRead === 'funnel' ? new Error('funnel unavailable') : null, refetch: mocks.refetchFunnel });
-    mocks.useEngagementMetrics.mockReturnValue({ isLoading: false, error: failedRead === 'engagement' ? new Error('engagement unavailable') : null, refetch: mocks.refetchEngagement });
+    mocks.useEngagementMetrics.mockReturnValue({ data: null, isLoading: false, error: failedRead === 'engagement' ? new Error('engagement unavailable') : null, refetch: mocks.refetchEngagement });
     wrap(<OnboardingAnalyticsDashboard />);
     expect(screen.getByTestId('errorstate')).toBeTruthy();
     expect(screen.queryByText('Total Started')).toBeNull();

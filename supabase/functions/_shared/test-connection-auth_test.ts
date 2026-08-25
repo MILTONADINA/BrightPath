@@ -17,6 +17,7 @@
 // Run: deno test --allow-read supabase/functions/_shared/test-connection-auth_test.ts
 import {
   assert,
+  assertEquals,
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 import { isPlatformAdmin } from "./test-connection-auth.ts";
@@ -34,8 +35,9 @@ Deno.test("isPlatformAdmin gates on user_roles, not the non-existent profiles.ro
     "must resolve the caller's role from the user_roles table",
   );
   assert(
-    /\.eq\(\s*['"]role['"]\s*,\s*['"]platform_admin['"]\s*\)/.test(src),
-    "must filter user_roles by role = platform_admin",
+    /\.in\(\s*['"]role['"]/.test(src) &&
+      src.includes("PLATFORM_ADMIN_ROLE_VALUES"),
+    "must filter user_roles through the canonical platform role aliases",
   );
   assert(
     /\.eq\(\s*['"]user_id['"]\s*,\s*userId\s*\)/.test(src),
@@ -65,16 +67,15 @@ Deno.test("isPlatformAdmin distinguishes a failed count from an honest zero", as
     "zero means no role, while an error/null count must surface as unavailable",
   );
 
-  let filters = 0;
   const query = {
     select() {
       return query;
     },
     eq() {
-      filters += 1;
-      return filters === 2
-        ? Promise.resolve({ count: null, error: { message: "down" } })
-        : query;
+      return query;
+    },
+    in() {
+      return Promise.resolve({ count: null, error: { message: "down" } });
     },
   };
   const client = { from: () => query };
@@ -83,6 +84,28 @@ Deno.test("isPlatformAdmin distinguishes a failed count from an honest zero", as
     Error,
     "Platform role lookup unavailable",
   );
+});
+
+Deno.test("isPlatformAdmin queries every canonical platform-admin alias", async () => {
+  let queriedRoles: unknown[] = [];
+  const query = {
+    select() {
+      return query;
+    },
+    eq() {
+      return query;
+    },
+    in(_column: string, roles: unknown[]) {
+      queriedRoles = roles;
+      return Promise.resolve({ count: 1, error: null });
+    },
+  };
+
+  assertEquals(
+    await isPlatformAdmin({ from: () => query } as never, "user-1"),
+    true,
+  );
+  assertEquals(queriedRoles, ["platform_admin", "super_admin"]);
 });
 
 Deno.test("verifyUser rejects the anon/publishable key explicitly", async () => {

@@ -42,17 +42,23 @@ describe('Transport & Timetable API', () => {
   describe('fetchTransportRoutes', () => {
     it('fetches all routes without organization filter', async () => {
       const routes = [{ id: 'r1', route_name: 'Route North', is_active: true }];
-      mockGet.mockResolvedValue({ data: routes });
+      mockGet.mockResolvedValue({
+        data: { data: routes, meta: { hasMore: false, nextCursor: null } },
+      });
       const result = await fetchTransportRoutes();
-      expect(mockGet).toHaveBeenCalledWith('/transport/routes', { params: undefined });
+      expect(mockGet).toHaveBeenCalledWith('/transport/routes', {
+        params: { limit: 100 },
+      });
       expect(result[0].route_name).toBe('Route North');
     });
 
     it('fetches routes filtered by organization ID', async () => {
-      mockGet.mockResolvedValue({ data: [] });
+      mockGet.mockResolvedValue({
+        data: { data: [], meta: { hasMore: false, nextCursor: null } },
+      });
       await fetchTransportRoutes('org-1');
       expect(mockGet).toHaveBeenCalledWith('/transport/routes', {
-        params: { organizationId: 'org-1' },
+        params: { organizationId: 'org-1', limit: 100 },
       });
     });
   });

@@ -31,7 +31,7 @@ python3 -c 'with open("coverage/lcov.info") as f: ...'  # 57.17%
 cd apps/portal && pnpm test:coverage    # ~30 min on Windows; CI uses 16-shard
 
 # All-surfaces TypeScript checks
-cd apps/portal && pnpm typecheck         # 0 errors
+bash scripts/portal-typecheck-ratchet.sh # real portal + E2E compile; baseline may only fall
 cd apps/marketing && npx tsc --noEmit    # 0 errors
 cd backend && npx tsc --noEmit           # 0 errors
 

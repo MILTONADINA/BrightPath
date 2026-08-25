@@ -129,22 +129,25 @@ describe('PrincipalApprovalsService', () => {
         organization_id: 'school-a-tag',
         school_id: null,
       });
-      mockPrisma.user_roles.findFirst
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({ organization_id: 'school-a-tag' });
+      mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { organization_id: 'school-a-tag' },
+      ]);
       mockPrisma.assessments.count.mockResolvedValue(2);
       mockPrisma.staff_leave_requests.count.mockResolvedValue(3);
       mockPrisma.$queryRaw.mockResolvedValue([{ count: 1 }]);
 
       await expect(service.countsForUser('principal-a-tag')).resolves.toEqual({
         assessments: 2,
-        expenses: 1,
+        expenses: 0,
         leaveRequests: 3,
       });
       expect(mockPrisma.assessments.count).toHaveBeenCalledWith({
         where: {
           tenant_id: 'tenant-two-school-tag',
-          classes: { is: { organization_id: 'school-a-tag' } },
+          classes: {
+            is: { organization_id: { in: ['school-a-tag'] } },
+          },
           is_published: false,
           status: { in: ['pending', 'submitted'] },
         },
@@ -153,9 +156,10 @@ describe('PrincipalApprovalsService', () => {
         where: {
           tenant_id: 'tenant-two-school-tag',
           status: 'pending',
-          staff: { is: { organization_id: 'school-a-tag' } },
+          staff: { is: { organization_id: { in: ['school-a-tag'] } } },
         },
       });
+      expect(mockPrisma.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('preserves tenant-wide counts for a tenant owner', async () => {
@@ -167,6 +171,7 @@ describe('PrincipalApprovalsService', () => {
       mockPrisma.user_roles.findFirst
         .mockResolvedValueOnce({ id: 'tenant-grant-tag' })
         .mockResolvedValueOnce(null);
+      mockPrisma.user_roles.findMany.mockResolvedValue([]);
       mockPrisma.assessments.count.mockResolvedValue(7);
       mockPrisma.staff_leave_requests.count.mockResolvedValue(8);
       mockPrisma.$queryRaw.mockResolvedValue([{ count: 6 }]);
@@ -188,11 +193,43 @@ describe('PrincipalApprovalsService', () => {
         organization_id: 'school-a-tag',
       });
       mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+      mockPrisma.user_roles.findMany.mockResolvedValue([]);
 
       await expect(service.countsForUser('unscoped-tag')).rejects.toThrow(
         'approval scope is unavailable',
       );
       expect(mockPrisma.assessments.count).not.toHaveBeenCalled();
+    });
+
+    it('counts all schools from the caller’s qualifying leadership rows', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({
+        tenant_id: 'tenant-network-tag',
+        organization_id: null,
+      });
+      mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+      mockPrisma.user_roles.findMany.mockResolvedValue([
+        { organization_id: 'school-a-tag' },
+        { organization_id: 'school-b-tag' },
+      ]);
+      mockPrisma.assessments.count.mockResolvedValue(4);
+      mockPrisma.staff_leave_requests.count.mockResolvedValue(5);
+
+      await service.countsForUser('multi-school-principal-tag');
+
+      expect(
+        mockPrisma.assessments.count.mock.calls[0][0].where.classes,
+      ).toEqual({
+        is: {
+          organization_id: { in: ['school-a-tag', 'school-b-tag'] },
+        },
+      });
+      expect(
+        mockPrisma.staff_leave_requests.count.mock.calls[0][0].where.staff,
+      ).toEqual({
+        is: {
+          organization_id: { in: ['school-a-tag', 'school-b-tag'] },
+        },
+      });
     });
   });
 });

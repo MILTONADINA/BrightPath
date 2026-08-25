@@ -21,7 +21,11 @@ describe('InvoicesAnalyticsService', () => {
       },
       grade_levels: { findMany: jest.fn().mockResolvedValue([]) },
       $queryRaw: jest.fn().mockResolvedValue([]),
+      $transaction: jest.fn(),
     };
+    prisma.$transaction.mockImplementation(
+      (operation: (tx: unknown) => unknown) => operation(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         InvoicesAnalyticsService,
@@ -71,7 +75,7 @@ describe('InvoicesAnalyticsService', () => {
       });
       const collectedWhere = prisma.invoices.aggregate.mock.calls[0][0].where;
       expect(collectedWhere.OR).toEqual([
-        { currency: 'KES' },
+        { currency: { equals: 'KES', mode: 'insensitive' } },
         { currency: null },
       ]);
       expect(
@@ -118,8 +122,26 @@ describe('InvoicesAnalyticsService', () => {
       prisma.profiles.findUnique.mockResolvedValueOnce(null);
       const res = await service.getReportByTerm(U, 'term-1');
       expect(res.invoices).toEqual([]);
-      expect(res.totalExpected).toBe(0);
+      expect(res.totalExpected).toBe('0.00');
       expect(prisma.invoices.findMany).not.toHaveBeenCalled();
+    });
+
+    it('labels a genuinely empty report with the tenant currency', async () => {
+      prisma.tenants.findUnique.mockResolvedValueOnce({ currency: 'NGN' });
+
+      const res = await service.getReportByTerm(U, 'term-empty');
+
+      expect(res).toMatchObject({
+        totalExpected: '0.00',
+        totalCollected: '0.00',
+        currency: 'NGN',
+        mixedCurrency: false,
+        invoices: [],
+      });
+      expect(prisma.tenants.findUnique).toHaveBeenCalledWith({
+        where: { id: T },
+        select: { currency: true },
+      });
     });
 
     it('tallies paid / overdue / pending and maps invoice rows', async () => {
@@ -181,9 +203,9 @@ describe('InvoicesAnalyticsService', () => {
         },
       ]);
       const res = await service.getReportByTerm(U, 'term-1');
-      expect(res.totalExpected).toBe(1500);
-      expect(res.totalCollected).toBe(1000);
-      expect(res.totalOutstanding).toBe(500);
+      expect(res.totalExpected).toBe('1500.00');
+      expect(res.totalCollected).toBe('1000.00');
+      expect(res.totalOutstanding).toBe('500.00');
       expect(res).toMatchObject({
         paidCount: 1,
         overdueCount: 1,
@@ -222,9 +244,9 @@ describe('InvoicesAnalyticsService', () => {
         },
       ]);
       const res = await service.getReportByTerm(U, 'term-1');
-      expect(res.totalExpected).toBe(9_000_000);
-      expect(res.totalCollected).toBe(9_000_000);
-      expect(res.totalOutstanding).toBe(0);
+      expect(res.totalExpected).toBe('9000000.00');
+      expect(res.totalCollected).toBe('9000000.00');
+      expect(res.totalOutstanding).toBe('0.00');
       expect(res.paidCount).toBe(5000);
       // Display array is still just the truncated slice.
       expect(res.invoices).toHaveLength(1);
@@ -263,9 +285,9 @@ describe('InvoicesAnalyticsService', () => {
         },
       ]);
       const res = await service.getReportByTerm(U, 'term-1');
-      expect(res.totalExpected).toBe(49.98);
-      expect(res.totalCollected).toBe(30.6);
-      expect(res.totalOutstanding).toBe(19.38);
+      expect(res.totalExpected).toBe('49.98');
+      expect(res.totalCollected).toBe('30.60');
+      expect(res.totalOutstanding).toBe('19.38');
     });
   });
 
@@ -287,7 +309,10 @@ describe('InvoicesAnalyticsService', () => {
           tenant_id: T,
           student_id: 's-1',
           deleted_at: null,
-          OR: [{ currency: 'KES' }, { currency: null }],
+          OR: [
+            { currency: { equals: 'KES', mode: 'insensitive' } },
+            { currency: null },
+          ],
         },
         _sum: { total_amount: true },
       });
@@ -316,8 +341,8 @@ describe('InvoicesAnalyticsService', () => {
       ]);
       const res = await service.getCollectionByGrade(U);
       expect(res).toEqual([
-        { grade: 'Grade 1', currency: 'KES', amount: 200 },
-        { grade: 'Grade 1', currency: 'USD', amount: 60 },
+        { grade: 'Grade 1', currency: 'KES', amount: '200.00' },
+        { grade: 'Grade 1', currency: 'USD', amount: '60.00' },
       ]);
     });
 
@@ -328,12 +353,15 @@ describe('InvoicesAnalyticsService', () => {
       expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
     });
 
-    it('scopes the aggregate by tenant, deleted_at and paid/partial status', async () => {
+    it('scopes the aggregate by tenant, deletion, active obligations, and active enrolment', async () => {
       await service.getCollectionByGrade(U);
       const sql = prisma.$queryRaw.mock.calls[0][0];
       const text = sql.strings.join(' ');
       expect(text).toContain('i.deleted_at IS NULL');
-      expect(text).toContain("i.status IN ('paid', 'partial')");
+      expect(text).toContain(
+        "i.status NOT IN ('draft', 'cancelled', 'void', 'refunded')",
+      );
+      expect(text).toContain('se.status = ANY(');
       expect(text).toContain('COALESCE(i.currency,');
       expect(text).toContain("GROUP BY COALESCE(gl.name, 'Unknown'),");
       expect(text).toMatch(/GROUP BY[\s\S]*,\s+2/);

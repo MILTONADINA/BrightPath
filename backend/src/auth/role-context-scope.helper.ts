@@ -1,13 +1,14 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { assertRoleTargetInTenant } from './role-mutation-policy';
 import {
-  organizationRecordScopeWhere,
+  resolveActorCapabilityOrganizationScope,
   resolveActorRoleRows,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
 import {
   assertActorCanMutateRoleInOrganization,
   resolveGrantOrganizationId,
+  roleRowWriteScopeWhere,
 } from './role-grant-scope.helper';
 
 /**
@@ -31,6 +32,7 @@ import {
 export interface RoleContextCreateInput {
   user_id: string;
   role: string;
+  organization_id?: string;
   department?: string | null;
   title?: string | null;
 }
@@ -40,15 +42,27 @@ export async function listRoleContextsInActorScope(
   prisma: PrismaService,
   tenantId: string,
   actorUserId: string,
+  page: { cursor?: string; take: number } = { take: 50 },
 ) {
-  const scope = scopeFromRoleRows(
-    await resolveActorRoleRows(prisma, tenantId, actorUserId),
+  const scope = await resolveActorCapabilityOrganizationScope(
+    prisma,
+    tenantId,
+    actorUserId,
+    ['admin'],
   );
-  return prisma.user_roles.findMany({
-    where: { tenant_id: tenantId, ...organizationRecordScopeWhere(scope) },
-    orderBy: { created_at: 'desc' },
-    take: 200,
+  const rows = await prisma.user_roles.findMany({
+    where: { tenant_id: tenantId, ...roleRowWriteScopeWhere(scope) },
+    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+    take: page.take + 1,
+    ...(page.cursor ? { cursor: { id: page.cursor }, skip: 1 } : {}),
   });
+  const hasMore = rows.length > page.take;
+  const items = hasMore ? rows.slice(0, page.take) : rows;
+  return {
+    items,
+    hasMore,
+    nextCursor: hasMore ? (items.at(-1)?.id ?? null) : null,
+  };
 }
 
 /**
@@ -66,6 +80,7 @@ export async function createRoleContextInActorScope(
   const actorRows = await resolveActorRoleRows(prisma, tenantId, actorUserId);
   const organizationId = resolveGrantOrganizationId(
     scopeFromRoleRows(actorRows),
+    data.organization_id,
   );
   const role = assertActorCanMutateRoleInOrganization(
     actorRows,

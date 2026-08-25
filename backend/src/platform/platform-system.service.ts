@@ -4,6 +4,7 @@ import { PlatformPoliciesService } from './platform-policies.service';
 import { PlatformSettingsService } from './platform-settings.service';
 import { PlatformTransfersService } from './platform-transfers.service';
 import { TransferRequestsQueryDto } from './dto/transfer-requests-query.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 @Injectable()
 export class PlatformSystemService {
@@ -89,8 +90,8 @@ export class PlatformSystemService {
   }
 
   // ===== POLICIES =====
-  getPolicies(tenantId: string) {
-    return this.policies.getPolicies(tenantId);
+  getPolicies(tenantId: string, actorScope?: ActorOrganizationScope) {
+    return this.policies.getPolicies(tenantId, actorScope);
   }
   createPolicy(
     tenantId: string,
@@ -102,8 +103,9 @@ export class PlatformSystemService {
       description: string;
       template_data: Record<string, unknown>;
     },
+    actorScope?: ActorOrganizationScope,
   ) {
-    return this.policies.createPolicy(tenantId, userId, data);
+    return this.policies.createPolicy(tenantId, userId, data, actorScope);
   }
   updatePolicy(
     id: string,
@@ -113,10 +115,15 @@ export class PlatformSystemService {
       description: string;
       template_data: Record<string, unknown>;
     }>,
+    actorScope?: ActorOrganizationScope,
   ) {
-    return this.policies.updatePolicy(id, tenantId, data);
+    return this.policies.updatePolicy(id, tenantId, data, actorScope);
   }
-  deletePolicy(id: string, tenantId: string) {
-    return this.policies.deletePolicy(id, tenantId);
+  deletePolicy(
+    id: string,
+    tenantId: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return this.policies.deletePolicy(id, tenantId, actorScope);
   }
 }

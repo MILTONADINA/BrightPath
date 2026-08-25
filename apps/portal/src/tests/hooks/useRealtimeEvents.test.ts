@@ -11,7 +11,7 @@ const { mockGetSession } = vi.hoisted(() => ({
   }),
 }));
 
-vi.mock('@/integrations/supabase/client', () => ({
+vi.mock('@/lib/auth/supabase-client', () => ({
   supabase: {
     auth: { getSession: mockGetSession },
   },
@@ -56,6 +56,7 @@ class MockEventSource {
 (globalThis as unknown as Record<string, unknown>).EventSource = MockEventSource;
 
 import { useRealtimeEvents } from '@/hooks/useRealtimeEvents';
+import { prodConsole } from '@/lib/production-logger';
 
 describe('useRealtimeEvents', () => {
   beforeEach(() => {
@@ -63,6 +64,7 @@ describe('useRealtimeEvents', () => {
     MockEventSource.instances = [];
     mockGetSession.mockResolvedValue({
       data: { session: { access_token: 'test-token-abc' } },
+      error: null,
     });
   });
 
@@ -122,6 +124,17 @@ describe('useRealtimeEvents', () => {
 
       const es = MockEventSource.instances[0];
       expect(es?.url).toContain('my-jwt-token');
+    });
+
+    it('does not open a stream when the session lookup resolves an error', async () => {
+      const sessionError = new Error('auth unavailable');
+      mockGetSession.mockResolvedValue({ data: { session: null }, error: sessionError });
+
+      renderHook(() => useRealtimeEvents());
+      await act(async () => {});
+
+      expect(MockEventSource.instances).toHaveLength(0);
+      expect(prodConsole.warn).toHaveBeenCalledWith('[SSE] Failed to establish connection:', sessionError);
     });
   });
 

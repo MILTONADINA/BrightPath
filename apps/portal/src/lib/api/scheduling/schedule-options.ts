@@ -2,11 +2,21 @@ import { backendApi } from '../backendApi';
 import { fetchAllRows } from '../pagination';
 import type { ScheduleClass, ScheduleSubject, ScheduleTeacher } from './timetables';
 
-async function fetchOptions<T>(resource: string, pageSize = 100): Promise<T[]> {
+async function fetchOptions<T>(
+  resource: string,
+  pageSize = 100,
+  search?: string,
+): Promise<T[]> {
+  const normalizedSearch = search?.trim();
   return fetchAllRows<T>((after) =>
     backendApi.get<T[]>(`/timetables/options/${resource}`, {
-      params: { limit: pageSize, ...(after ? { after } : {}) },
+      params: {
+        limit: pageSize,
+        ...(normalizedSearch ? { search: normalizedSearch } : {}),
+        ...(after ? { after } : {}),
+      },
     }),
+    { resource: `Timetable ${resource} options` },
   );
 }
 
@@ -20,8 +30,10 @@ export async function fetchTimetableOptionSubjects(): Promise<ScheduleSubject[]>
   return rows.sort((left, right) => left.name.localeCompare(right.name));
 }
 
-export async function fetchTimetableOptionTeachers(): Promise<ScheduleTeacher[]> {
-  const rows = await fetchOptions<ScheduleTeacher>('teachers');
+export async function fetchTimetableOptionTeachers(
+  search = '',
+): Promise<ScheduleTeacher[]> {
+  const rows = await fetchOptions<ScheduleTeacher>('teachers', 100, search);
   return rows.sort((left, right) =>
     (left.profiles?.full_name ?? '').localeCompare(right.profiles?.full_name ?? ''),
   );

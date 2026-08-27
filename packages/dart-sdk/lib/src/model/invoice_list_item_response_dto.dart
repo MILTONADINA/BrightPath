@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -36,7 +35,7 @@ abstract class InvoiceListItemResponseDto
   String get invoiceId;
 
   @BuiltValueField(wireName: r'fee_structure_id')
-  JsonObject? get feeStructureId;
+  String? get feeStructureId;
 
   @BuiltValueField(wireName: r'description')
   String get description;
@@ -106,7 +105,7 @@ class _$InvoiceListItemResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.feeStructureId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'description';
     yield serializers.serialize(
@@ -200,9 +199,9 @@ class _$InvoiceListItemResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.feeStructureId = valueDes;
           break;

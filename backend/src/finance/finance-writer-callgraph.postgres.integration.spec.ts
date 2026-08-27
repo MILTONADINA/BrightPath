@@ -330,7 +330,20 @@ function exactOverpaymentMetadata(args?: {
   return metadata;
 }
 
-describe('production finance writer call graphs on real PostgreSQL', () => {
+if (!process.env.R124_WRITER_POSTGRES_URL) {
+  describe('production finance writer PostgreSQL harness admission', () => {
+    it('fails closed without its dedicated local database URL', () => {
+      expect(requiredPostgresUrl).toThrow(
+        'R124_WRITER_POSTGRES_URL is required',
+      );
+    });
+  });
+}
+const describePg = process.env.R124_WRITER_POSTGRES_URL
+  ? describe
+  : (_name: string, _suite: () => void): void => undefined;
+
+describePg('production finance writer call graphs on real PostgreSQL', () => {
   beforeAll(async () => {
     pool = new Pool({
       connectionString: requiredPostgresUrl(),

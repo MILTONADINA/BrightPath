@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/statement_term_response_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -45,7 +44,7 @@ abstract class StudentStatementInvoiceResponseDto
   String get invoiceNumber;
 
   @BuiltValueField(wireName: r'term_id')
-  JsonObject? get termId;
+  String? get termId;
 
   @BuiltValueField(wireName: r'total_amount')
   String get totalAmount;
@@ -54,7 +53,7 @@ abstract class StudentStatementInvoiceResponseDto
   String? get amountPaid;
 
   @BuiltValueField(wireName: r'currency')
-  JsonObject? get currency;
+  String? get currency;
 
   @BuiltValueField(wireName: r'status')
   StudentStatementInvoiceResponseDtoStatusEnum get status;
@@ -121,7 +120,7 @@ class _$StudentStatementInvoiceResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.termId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'total_amount';
     yield serializers.serialize(
@@ -140,7 +139,7 @@ class _$StudentStatementInvoiceResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.currency,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'status';
     yield serializers.serialize(
@@ -228,9 +227,9 @@ class _$StudentStatementInvoiceResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.termId = valueDes;
           break;
@@ -257,9 +256,9 @@ class _$StudentStatementInvoiceResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.currency = valueDes;
           break;

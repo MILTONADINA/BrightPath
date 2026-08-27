@@ -100,6 +100,8 @@ describe('FinanceController', () => {
     },
     invoices: { findMany: jest.fn() },
     payments: { findMany: jest.fn() },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
   };
 
   // R66: getStudentFinancialSummary now delegates to the canonical getStatement.
@@ -118,6 +120,15 @@ describe('FinanceController', () => {
   } as any;
 
   beforeEach(async () => {
+    mockPrisma.$queryRaw.mockResolvedValue([
+      {
+        poisoned_invoice_relation: false,
+        poisoned_payment_relation: false,
+      },
+    ]);
+    mockPrisma.$transaction.mockImplementation(
+      (work: (tx: typeof mockPrisma) => unknown) => work(mockPrisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       controllers: [
         FinanceController,

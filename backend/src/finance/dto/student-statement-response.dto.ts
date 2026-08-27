@@ -25,11 +25,12 @@ export class StudentStatementInvoiceResponseDto {
   @ApiProperty({ format: 'uuid' }) tenant_id!: string;
   @ApiProperty({ format: 'uuid' }) student_id!: string;
   @ApiProperty() invoice_number!: string;
-  @ApiProperty({ format: 'uuid', nullable: true }) term_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  term_id!: string | null;
   @ApiProperty({ type: String, pattern: FIXED_2 }) total_amount!: string;
   @ApiProperty({ type: String, pattern: FIXED_2, nullable: true })
   amount_paid!: string | null;
-  @ApiProperty({ minLength: 3, maxLength: 3, nullable: true })
+  @ApiProperty({ type: String, minLength: 3, maxLength: 3, nullable: true })
   currency!: string | null;
   @ApiProperty({ enum: INVOICE_STATUSES }) status!: string;
   @ApiProperty({ type: String, format: 'date-time' }) due_date!: string;
@@ -46,13 +47,14 @@ export class StudentStatementPaymentResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) tenant_id!: string;
   @ApiProperty({ format: 'uuid' }) student_id!: string;
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   invoice_id!: string | null;
   @ApiProperty({ type: String, pattern: FIXED_2 }) amount!: string;
-  @ApiProperty({ minLength: 3, maxLength: 3, nullable: true })
+  @ApiProperty({ type: String, minLength: 3, maxLength: 3, nullable: true })
   currency!: string | null;
   @ApiProperty({ enum: PAYMENT_RESPONSE_METHODS }) payment_method!: string;
-  @ApiProperty({ nullable: true }) payment_reference!: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  payment_reference!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) payment_date!: string;
   @ApiProperty({ enum: PAYMENT_RESPONSE_STATUSES }) status!: string;
   @ApiProperty({ type: StatementInvoiceSummaryResponseDto, nullable: true })

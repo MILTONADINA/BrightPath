@@ -9,9 +9,9 @@ jest.mock('./finance-exact-relation-guard.helper', () => ({
   lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
   lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
 }));
-import { Prisma } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 
 describe('PaymentCleanupService', () => {
   let service: PaymentCleanupService;
@@ -106,6 +106,10 @@ describe('PaymentCleanupService', () => {
           provide: FinanceGatewaySettingsService,
           useValue: mockGatewaySettings,
         },
+        {
+          provide: SubscriptionCacheService,
+          useValue: { invalidateTenantCache: jest.fn() },
+        },
       ],
     }).compile();
 
@@ -172,7 +176,13 @@ describe('PaymentCleanupService', () => {
       // not objectContaining) locks that no `status` key is written at all.
       expect(mockPrismaService.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-1', tenant_id: 't1', status: 'pending' },
+          where: {
+            id: 'pay-1',
+            tenant_id: 't1',
+            payment_method: 'mpesa',
+            payment_reference: 'ref-1',
+            status: 'pending',
+          },
           data: {
             metadata: expect.objectContaining({
               needs_review: true,
@@ -193,7 +203,7 @@ describe('PaymentCleanupService', () => {
       );
     });
 
-    it('should query provider for payments under 5 retries and handle completed status', async () => {
+    it('defers an M-Pesa success status that lacks authenticated amount and currency', async () => {
       const stalePayment = {
         id: 'pay-2',
         tenant_id: 't1',
@@ -231,11 +241,9 @@ describe('PaymentCleanupService', () => {
         },
       );
 
-      // Mock the transaction. The completed-payment write routes the invoice
-      // credit through creditInvoice(), which does an atomic {increment} via
-      // updateMany then re-reads the POST-increment total (tenant-scoped
-      // findFirst) to derive the status (R10-09 sibling: a status computed from
-      // the pre-increment read could leave a fully-paid invoice 'partial').
+      // Daraja's status endpoint proves lifecycle state only. It does not
+      // authenticate captured amount/currency, so cleanup must keep the row
+      // pending instead of crediting money from an incomplete observation.
       const mockTx = {
         payments: {
           findFirst: jest.fn().mockResolvedValue(stalePayment),
@@ -259,33 +267,20 @@ describe('PaymentCleanupService', () => {
       expect(mockFetch).toHaveBeenCalledTimes(2);
       expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-2', tenant_id: 't1', status: 'pending' },
-          data: expect.objectContaining({ status: 'completed' }),
+          where: {
+            id: 'pay-2',
+            tenant_id: 't1',
+            payment_method: 'mpesa',
+            payment_reference: 'checkout-123',
+            status: 'pending',
+          },
+          data: {
+            metadata: expect.objectContaining({ cleanup_retries: 3 }),
+          },
         }),
       );
-      // The invoice is re-read tenant-scoped AFTER the atomic increment.
-      expect(mockTx.invoices.findFirst).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: { id: 'inv-1', tenant_id: 't1', deleted_at: null },
-        }),
-      );
-      // Atomic increment, then status from the post-increment re-read.
-      // 0 + 500 === total 500 → 'paid'.
-      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: {
-          id: 'inv-1',
-          tenant_id: 't1',
-          deleted_at: null,
-          status: { notIn: ['cancelled', 'void', 'refunded'] },
-        },
-        // Exact-money increment: the credit reaches the Decimal column as a
-        // Decimal, never a float that could drift a cent.
-        data: { amount_paid: { increment: new Prisma.Decimal(500) } },
-      });
-      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1', deleted_at: null },
-        data: expect.objectContaining({ status: 'paid' }),
-      });
+      expect(mockTx.invoices.findFirst).not.toHaveBeenCalled();
+      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
     });
 
     it('should handle failed provider status', async () => {
@@ -405,7 +400,13 @@ describe('PaymentCleanupService', () => {
 
       expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-4', tenant_id: 't1', status: 'pending' },
+          where: {
+            id: 'pay-4',
+            tenant_id: 't1',
+            payment_method: 'mpesa',
+            payment_reference: 'ref-pending',
+            status: 'pending',
+          },
           data: expect.objectContaining({
             metadata: expect.objectContaining({ cleanup_retries: 1 }),
           }),
@@ -584,12 +585,15 @@ describe('PaymentCleanupService', () => {
   describe('queryProviderStatus', () => {
     it('should return unknown for null reference', async () => {
       const result = await service.queryProviderStatus('mpesa', null);
-      expect(result).toBe('unknown');
+      expect(result).toEqual({ status: 'unknown', provider_reference: null });
     });
 
     it('should return unknown for unrecognized payment method', async () => {
       const result = await service.queryProviderStatus('bitcoin', 'ref-1');
-      expect(result).toBe('unknown');
+      expect(result).toEqual({
+        status: 'unknown',
+        provider_reference: 'ref-1',
+      });
     });
 
     it('should route mpesa methods correctly', async () => {
@@ -615,29 +619,30 @@ describe('PaymentCleanupService', () => {
         },
       );
 
-      const result = await service.queryProviderStatus(
-        'm-pesa',
-        'checkout-123',
-      );
-      expect(result).toBe('completed');
+      const result = await service.queryProviderStatus('mpesa', 'checkout-123');
+      expect(result).toEqual({
+        status: 'unknown',
+        provider_reference: 'checkout-123',
+      });
+      expect(mockFetch).toHaveBeenCalledTimes(2);
     });
 
     it('should return unknown when provider credentials are missing', async () => {
       mockConfigService.get.mockReturnValue(null);
 
       const mpesaResult = await service.queryProviderStatus('mpesa', 'ref-1');
-      expect(mpesaResult).toBe('unknown');
+      expect(mpesaResult.status).toBe('unknown');
 
       const mtnResult = await service.queryProviderStatus('mtn', 'ref-1');
-      expect(mtnResult).toBe('unknown');
+      expect(mtnResult.status).toBe('unknown');
 
       const airtelResult = await service.queryProviderStatus('airtel', 'ref-1');
-      expect(airtelResult).toBe('unknown');
+      expect(airtelResult.status).toBe('unknown');
     });
   });
 
   describe('queryMpesaStatus', () => {
-    it('should return completed for ResultCode 0', async () => {
+    it('should return unknown for ResultCode 0 without provider money truth', async () => {
       const mockFetch = jest.fn();
       mockFetch.mockResolvedValueOnce({
         json: () => Promise.resolve({ access_token: 'token' }),
@@ -662,7 +667,10 @@ describe('PaymentCleanupService', () => {
 
       const result = await service.queryMpesaStatus('checkout-abc');
 
-      expect(result).toBe('completed');
+      expect(result).toEqual({
+        status: 'unknown',
+        provider_reference: 'checkout-abc',
+      });
       // Should use production URL
       expect(mockFetch).toHaveBeenCalledWith(
         expect.stringContaining('api.safaricom.co.ke'),
@@ -694,14 +702,18 @@ describe('PaymentCleanupService', () => {
       );
 
       const result = await service.queryMpesaStatus('checkout-xyz');
-      expect(result).toBe('failed');
+      expect(result).toEqual({
+        status: 'failed',
+        provider: 'mpesa',
+        provider_reference: 'checkout-xyz',
+      });
     });
 
     it('should return unknown when credentials missing', async () => {
       mockConfigService.get.mockReturnValue(null);
 
       const result = await service.queryMpesaStatus('checkout-abc');
-      expect(result).toBe('unknown');
+      expect(result.status).toBe('unknown');
     });
   });
 
@@ -713,7 +725,16 @@ describe('PaymentCleanupService', () => {
       });
       mockFetch.mockResolvedValueOnce({
         json: () =>
-          Promise.resolve({ data: { transaction: { status: 'TS' } } }),
+          Promise.resolve({
+            data: {
+              transaction: {
+                id: 'txn-123',
+                status: 'TS',
+                amount: '25.00',
+                currency: 'KES',
+              },
+            },
+          }),
       });
       global.fetch = mockFetch;
 
@@ -729,7 +750,15 @@ describe('PaymentCleanupService', () => {
       );
 
       const result = await service.queryAirtelStatus('txn-123');
-      expect(result).toBe('completed');
+      expect(result).toEqual(
+        expect.objectContaining({
+          status: 'completed',
+          provider: 'airtel',
+          provider_reference: 'txn-123',
+          provider_amount: '25.00',
+          provider_currency: 'KES',
+        }),
+      );
     });
 
     it('should return failed for TF status', async () => {
@@ -755,7 +784,11 @@ describe('PaymentCleanupService', () => {
       );
 
       const result = await service.queryAirtelStatus('txn-456');
-      expect(result).toBe('failed');
+      expect(result).toEqual({
+        status: 'failed',
+        provider: 'airtel',
+        provider_reference: 'txn-456',
+      });
       expect(mockFetch).toHaveBeenCalledWith(
         expect.stringContaining('openapi.airtel.africa'),
         expect.anything(),
@@ -785,14 +818,17 @@ describe('PaymentCleanupService', () => {
       );
 
       const result = await service.queryAirtelStatus('txn-789');
-      expect(result).toBe('pending');
+      expect(result).toEqual({
+        status: 'pending',
+        provider_reference: 'txn-789',
+      });
     });
 
     it('should return unknown when credentials missing', async () => {
       mockConfigService.get.mockReturnValue(null);
 
       const result = await service.queryAirtelStatus('txn-123');
-      expect(result).toBe('unknown');
+      expect(result.status).toBe('unknown');
     });
   });
 
@@ -800,7 +836,7 @@ describe('PaymentCleanupService', () => {
     it('should return unknown when subscription key missing', async () => {
       mockConfigService.get.mockReturnValue(null);
       const result = await service.queryMtnStatus('ref-123');
-      expect(result).toBe('unknown');
+      expect(result.status).toBe('unknown');
     });
 
     it('should return completed for SUCCESSFUL status', async () => {
@@ -821,11 +857,23 @@ describe('PaymentCleanupService', () => {
           json: jest.fn().mockResolvedValue({ access_token: 'oauth-token' }),
         })
         .mockResolvedValueOnce({
-          json: jest.fn().mockResolvedValue({ status: 'SUCCESSFUL' }),
+          json: jest.fn().mockResolvedValue({
+            status: 'SUCCESSFUL',
+            amount: '1842.75',
+            currency: 'UGX',
+          }),
         }) as any;
 
       const result = await service.queryMtnStatus('ref-123');
-      expect(result).toBe('completed');
+      expect(result).toEqual(
+        expect.objectContaining({
+          status: 'completed',
+          provider: 'mtn',
+          provider_reference: 'ref-123',
+          provider_amount: '1842.75',
+          provider_currency: 'UGX',
+        }),
+      );
     });
 
     it('should return failed for FAILED status', async () => {
@@ -850,21 +898,28 @@ describe('PaymentCleanupService', () => {
         }) as any;
 
       const result = await service.queryMtnStatus('ref-123');
-      expect(result).toBe('failed');
+      expect(result).toEqual({
+        status: 'failed',
+        provider: 'mtn',
+        provider_reference: 'ref-123',
+      });
     });
   });
 
   describe('queryProviderStatus — mtn method routing', () => {
     it('should route momo methods to MTN', async () => {
       mockConfigService.get.mockReturnValue(null);
-      const result = await service.queryProviderStatus('momo', 'ref-1');
-      expect(result).toBe('unknown');
+      const result = await service.queryProviderStatus(
+        'mtn_mobile_money',
+        'ref-1',
+      );
+      expect(result.status).toBe('unknown');
     });
 
     it('should route airtel methods correctly', async () => {
       mockConfigService.get.mockReturnValue(null);
       const result = await service.queryProviderStatus('airtel_money', 'ref-1');
-      expect(result).toBe('unknown');
+      expect(result.status).toBe('unknown');
     });
   });
 
@@ -875,6 +930,7 @@ describe('PaymentCleanupService', () => {
           id: 'pay-1',
           metadata: { cleanup_retries: 5 },
           payment_method: 'mpesa',
+          payment_reference: 'ref-review',
           tenant_id: 't1',
         },
       ]);
@@ -882,7 +938,13 @@ describe('PaymentCleanupService', () => {
       await service.handleStalePendingPayments();
       expect(mockPrismaService.payments.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'pay-1', tenant_id: 't1', status: 'pending' },
+          where: {
+            id: 'pay-1',
+            tenant_id: 't1',
+            payment_method: 'mpesa',
+            payment_reference: 'ref-review',
+            status: 'pending',
+          },
           data: {
             metadata: expect.objectContaining({ needs_review: true }),
           },
@@ -925,7 +987,7 @@ describe('PaymentCleanupService', () => {
           needs_review: true,
           review_reason: expect.any(String),
           reviewed_at: null,
-          cleanup_retries: 7,
+          cleanup_retries: 5,
         }),
       );
     });
@@ -1174,7 +1236,10 @@ describe('PaymentCleanupService', () => {
 
     it('queryProviderStatus with null method (L185 || arm)', async () => {
       const result = await service.queryProviderStatus(null, 'ref');
-      expect(result).toBe('unknown');
+      expect(result).toEqual({
+        status: 'unknown',
+        provider_reference: 'ref',
+      });
     });
 
     it('queryMpesaStatus with undefined ResultCode (L233 ?? arm)', async () => {

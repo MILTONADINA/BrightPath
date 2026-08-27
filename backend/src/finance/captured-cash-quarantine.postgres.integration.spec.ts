@@ -188,7 +188,18 @@ async function paymentMetadata(id = IDS.targetPayment): Promise<unknown> {
   return result.rows[0]?.metadata;
 }
 
-describe('captured-cash reversal on real PostgreSQL', () => {
+if (!process.env.R124_POSTGRES_URL) {
+  describe('captured-cash PostgreSQL harness admission', () => {
+    it('fails closed without its dedicated local database URL', () => {
+      expect(requiredPostgresUrl).toThrow('R124_POSTGRES_URL is required');
+    });
+  });
+}
+const describePg = process.env.R124_POSTGRES_URL
+  ? describe
+  : (_name: string, _suite: () => void): void => undefined;
+
+describePg('captured-cash reversal on real PostgreSQL', () => {
   beforeAll(async () => {
     pool = new Pool({
       connectionString: requiredPostgresUrl(),

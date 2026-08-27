@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { PaymentInstallmentsService } from './payment-installments.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockAndAssertPaymentPlanRelations } from './finance-exact-payment-plan-guard.helper';
+import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
 
 jest.mock('./finance-exact-relation-guard.helper', () => ({
   lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
@@ -16,6 +17,19 @@ jest.mock('./finance-exact-payment-plan-guard.helper', () => ({
 const mockLockAndAssertPaymentPlanRelations = jest.mocked(
   lockAndAssertPaymentPlanRelations,
 );
+
+const retainInvoiceLock = (
+  tx: Parameters<typeof lockAndAssertInvoiceRelations>[0],
+  args: Parameters<typeof lockAndAssertInvoiceRelations>[1],
+): ReturnType<typeof lockAndAssertInvoiceRelations> =>
+  Promise.resolve(
+    Object.freeze({
+      tenantId: args.tenantId,
+      invoiceId: args.invoiceId,
+      tx,
+      actorScope: args.actorScope,
+    }) as Awaited<ReturnType<typeof lockAndAssertInvoiceRelations>>,
+  );
 
 describe('PaymentInstallmentsService', () => {
   let service: PaymentInstallmentsService;
@@ -62,6 +76,9 @@ describe('PaymentInstallmentsService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    jest
+      .mocked(lockAndAssertInvoiceRelations)
+      .mockImplementation(retainInvoiceLock);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PaymentInstallmentsService,

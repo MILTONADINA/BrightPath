@@ -1054,7 +1054,8 @@ describe('BoardingService', () => {
         service.createMessBill({
           tenant_id: 'tenant-1',
           hostel_allocation_id: 'foreign-allocation',
-          amount: 5000,
+          total_amount: '5000.00',
+          amount_paid: '0.00',
           billing_period_start: new Date(),
         } as any),
       ).rejects.toThrow('Hostel allocation not found');

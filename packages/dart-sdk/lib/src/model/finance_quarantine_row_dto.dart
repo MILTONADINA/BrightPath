@@ -4,7 +4,6 @@
 
 // ignore_for_file: unused_element
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -36,10 +35,10 @@ abstract class FinanceQuarantineRowDto
   String get tenantId;
 
   @BuiltValueField(wireName: r'student_id')
-  JsonObject? get studentId;
+  String? get studentId;
 
   @BuiltValueField(wireName: r'organization_id')
-  JsonObject? get organizationId;
+  String? get organizationId;
 
   /// Untrusted stored ledger amount; may itself be quarantined
   @BuiltValueField(wireName: r'amount')
@@ -47,13 +46,13 @@ abstract class FinanceQuarantineRowDto
 
   /// Untrusted stored unit; not authenticated provider truth
   @BuiltValueField(wireName: r'currency')
-  JsonObject? get currency;
+  String? get currency;
 
   @BuiltValueField(wireName: r'payment_method')
   String get paymentMethod;
 
   @BuiltValueField(wireName: r'payment_reference')
-  JsonObject? get paymentReference;
+  String? get paymentReference;
 
   @BuiltValueField(wireName: r'status')
   FinanceQuarantineRowDtoStatusEnum get status;
@@ -66,7 +65,7 @@ abstract class FinanceQuarantineRowDto
   String get reviewReason;
 
   @BuiltValueField(wireName: r'original_invoice_id')
-  JsonObject? get originalInvoiceId;
+  String? get originalInvoiceId;
 
   @BuiltValueField(wireName: r'quarantined_at')
   DateTime get quarantinedAt;
@@ -116,14 +115,14 @@ class _$FinanceQuarantineRowDtoSerializer
         ? null
         : serializers.serialize(
             object.studentId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'organization_id';
     yield object.organizationId == null
         ? null
         : serializers.serialize(
             object.organizationId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'amount';
     yield serializers.serialize(
@@ -135,7 +134,7 @@ class _$FinanceQuarantineRowDtoSerializer
         ? null
         : serializers.serialize(
             object.currency,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'payment_method';
     yield serializers.serialize(
@@ -147,7 +146,7 @@ class _$FinanceQuarantineRowDtoSerializer
         ? null
         : serializers.serialize(
             object.paymentReference,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'status';
     yield serializers.serialize(
@@ -169,7 +168,7 @@ class _$FinanceQuarantineRowDtoSerializer
         ? null
         : serializers.serialize(
             object.originalInvoiceId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'quarantined_at';
     yield serializers.serialize(
@@ -225,9 +224,9 @@ class _$FinanceQuarantineRowDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.studentId = valueDes;
           break;
@@ -235,9 +234,9 @@ class _$FinanceQuarantineRowDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.organizationId = valueDes;
           break;
@@ -254,9 +253,9 @@ class _$FinanceQuarantineRowDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.currency = valueDes;
           break;
@@ -273,9 +272,9 @@ class _$FinanceQuarantineRowDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.paymentReference = valueDes;
           break;
@@ -312,9 +311,9 @@ class _$FinanceQuarantineRowDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.originalInvoiceId = valueDes;
           break;

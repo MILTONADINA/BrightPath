@@ -1,6 +1,7 @@
 import type { Prisma } from '@prisma/client';
 import {
   MobileMoneySettlementKind,
+  MobileMoneySettlementProvider,
   type MobileMoneySettlementDto,
 } from './dto/mobile-money-settlement.dto';
 import {
@@ -14,6 +15,7 @@ import { reconcileStripeSubscriptionInTransaction } from './stripe-settlement.qu
 const TENANT = '22222222-2222-4222-8222-222222222222';
 const INVOICE = '11111111-1111-4111-8111-111111111111';
 const PAYMENT = '33333333-3333-4333-8333-333333333333';
+const PROVIDER_REFERENCE = 'provider_delayed_capture';
 const ORIGINAL_STRIPE_SECRET = process.env.STRIPE_SECRET_KEY;
 
 beforeAll(() => {
@@ -38,7 +40,8 @@ function queuedTx(results: unknown[]) {
 describe('INV-CONC-034 delayed provider settlement headroom', () => {
   it('quarantines a delayed Stripe 100.00 capture after a manual 20.00 settlement', async () => {
     const fake = queuedTx([
-      [{ id: PAYMENT, invoice_id: INVOICE }],
+      [{ id: PAYMENT, invoice_id: INVOICE, status: 'pending' }],
+      [{ currency: 'USD', amount: '100.00' }],
       [
         {
           total_amount: '100.00',
@@ -47,7 +50,6 @@ describe('INV-CONC-034 delayed provider settlement headroom', () => {
           line_items: [],
         },
       ],
-      [{ currency: 'USD', amount: '100.00' }],
       [{ amount: '20.00' }],
       [{ id: PAYMENT }],
     ]);
@@ -85,6 +87,8 @@ describe('INV-CONC-034 delayed provider settlement headroom', () => {
           status: 'pending',
           amount: '100.00',
           currency: 'USD',
+          payment_method: 'mtn',
+          payment_reference: PROVIDER_REFERENCE,
         },
       ],
       [
@@ -95,13 +99,16 @@ describe('INV-CONC-034 delayed provider settlement headroom', () => {
           currency: 'USD',
         },
       ],
+      [{ exact: true }],
       [{ amount: '20.00' }],
       [{ id: PAYMENT }],
     ]);
     const dto: MobileMoneySettlementDto = {
       kind: MobileMoneySettlementKind.SUBSCRIPTION,
+      provider: MobileMoneySettlementProvider.MTN,
       payment_id: PAYMENT,
       tenant_id: TENANT,
+      provider_reference: PROVIDER_REFERENCE,
       processed_at: '2026-08-25T18:00:00.000Z',
       provider_amount: '100.00',
       provider_currency: 'USD',
@@ -121,7 +128,8 @@ describe('INV-CONC-034 delayed provider settlement headroom', () => {
     'quarantines a delayed Stripe success for an unpayable %s invoice',
     async (status) => {
       const fake = queuedTx([
-        [{ id: PAYMENT, invoice_id: INVOICE }],
+        [{ id: PAYMENT, invoice_id: INVOICE, status: 'pending' }],
+        [{ currency: 'USD', amount: '100.00' }],
         [
           {
             total_amount: '100.00',
@@ -130,7 +138,6 @@ describe('INV-CONC-034 delayed provider settlement headroom', () => {
             line_items: [],
           },
         ],
-        [{ currency: 'USD', amount: '100.00' }],
         [{ amount: '0.00' }],
         [{ id: PAYMENT }],
       ]);
@@ -171,6 +178,8 @@ describe('INV-CONC-034 delayed provider settlement headroom', () => {
             status: 'pending',
             amount: '100.00',
             currency: 'USD',
+            payment_method: 'mtn',
+            payment_reference: PROVIDER_REFERENCE,
           },
         ],
         [
@@ -181,13 +190,16 @@ describe('INV-CONC-034 delayed provider settlement headroom', () => {
             currency: 'USD',
           },
         ],
+        [{ exact: true }],
         [{ amount: '0.00' }],
         [{ id: PAYMENT }],
       ]);
       const dto: MobileMoneySettlementDto = {
         kind: MobileMoneySettlementKind.SUBSCRIPTION,
+        provider: MobileMoneySettlementProvider.MTN,
         payment_id: PAYMENT,
         tenant_id: TENANT,
+        provider_reference: PROVIDER_REFERENCE,
         processed_at: '2026-08-25T18:00:00.000Z',
         provider_amount: '100.00',
         provider_currency: 'USD',

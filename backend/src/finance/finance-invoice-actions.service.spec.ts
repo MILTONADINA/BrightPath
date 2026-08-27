@@ -26,6 +26,19 @@ jest.mock('./finance-exact-relation-guard.helper', () => ({
 // existed.
 const money = (value: string) => new Prisma.Decimal(value);
 
+const retainInvoiceLock = (
+  tx: Parameters<typeof lockAndAssertInvoiceRelations>[0],
+  args: Parameters<typeof lockAndAssertInvoiceRelations>[1],
+): ReturnType<typeof lockAndAssertInvoiceRelations> =>
+  Promise.resolve(
+    Object.freeze({
+      tenantId: args.tenantId,
+      invoiceId: args.invoiceId,
+      tx,
+      actorScope: args.actorScope,
+    }) as Awaited<ReturnType<typeof lockAndAssertInvoiceRelations>>,
+  );
+
 const U = 'user-1';
 const T = 'tenant-1';
 
@@ -61,6 +74,9 @@ describe('FinanceInvoiceActionsService', () => {
   };
 
   beforeEach(async () => {
+    jest
+      .mocked(lockAndAssertInvoiceRelations)
+      .mockImplementation(retainInvoiceLock);
     prisma = {
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: T }),

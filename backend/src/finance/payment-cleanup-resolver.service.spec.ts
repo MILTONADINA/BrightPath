@@ -4,13 +4,18 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 import { FinanceRelationIntegrityException } from './finance-relation-integrity-preflight.helper';
+import { settleFeePaymentInTransaction } from './mobile-money-settlement.queries';
 
 jest.mock('./finance-exact-relation-guard.helper', () => ({
   lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
   lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
 }));
+jest.mock('./mobile-money-settlement.queries', () => ({
+  settleFeePaymentInTransaction: jest.fn(),
+}));
 
 const paymentGuard = lockAndAssertPaymentRelations as jest.Mock;
+const settleFeePayment = settleFeePaymentInTransaction as jest.Mock;
 
 describe('PaymentCleanupResolverService', () => {
   let service: PaymentCleanupResolverService;
@@ -49,10 +54,49 @@ describe('PaymentCleanupResolverService', () => {
     id: 'pay-1',
     tenant_id: 't1',
     payment_reference: 'ref-1',
-    payment_method: 'mpesa',
+    payment_method: 'mtn',
     invoice_id: 'inv-1',
     amount: 500,
+    currency: 'KES',
+    student_id: 'student-1',
+    guardian_id: null,
+    processed_by: null,
     ...overrides,
+  });
+
+  const completedEntry = (
+    payment = makePayment(),
+    metadata: Record<string, unknown> = {},
+    retryCount = 0,
+  ) => ({
+    payment,
+    metadata,
+    retryCount,
+    providerObservation: {
+      status: 'completed' as const,
+      provider: 'mtn' as const,
+      provider_reference: String(payment.payment_reference),
+      provider_amount: new Prisma.Decimal(
+        payment.amount as Prisma.Decimal.Value,
+      ).toFixed(2),
+      provider_currency: String(payment.currency),
+      observed_at: '2026-08-27T12:00:00.000Z',
+    },
+  });
+
+  const failedEntry = (
+    payment = makePayment(),
+    metadata: Record<string, unknown> = {},
+    retryCount = 0,
+  ) => ({
+    payment,
+    metadata,
+    retryCount,
+    providerObservation: {
+      status: 'failed' as const,
+      provider: 'mtn' as const,
+      provider_reference: String(payment.payment_reference),
+    },
   });
 
   beforeEach(async () => {
@@ -68,6 +112,7 @@ describe('PaymentCleanupResolverService', () => {
     );
 
     mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
+    settleFeePayment.mockResolvedValue('settled');
     paymentGuard.mockResolvedValue(undefined);
     mockTx.payments.findFirst.mockImplementation(
       ({ where }: { where: { id: string; tenant_id: string } }) =>
@@ -149,44 +194,29 @@ describe('PaymentCleanupResolverService', () => {
       mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
 
       await service.applyResolutions(
-        [{ payment: makePayment(), metadata: { foo: 'bar' }, retryCount: 2 }],
+        [completedEntry(makePayment(), { foo: 'bar' }, 2)],
         [],
         [],
       );
 
-      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+      expect(settleFeePayment).toHaveBeenCalledWith(
+        mockTx,
         expect.objectContaining({
-          where: {
-            id: 'pay-1',
-            tenant_id: 't1',
-            status: 'pending',
+          kind: 'fee',
+          provider: 'mtn',
+          payment_id: 'pay-1',
+          tenant_id: 't1',
+          provider_reference: 'ref-1',
+          provider_amount: '500.00',
+          provider_currency: 'KES',
+          metadata: {
+            foo: 'bar',
+            resolved_by: 'cleanup_job',
+            provider: 'mtn',
+            provider_observed_at: '2026-08-27T12:00:00.000Z',
           },
-          data: expect.objectContaining({ status: 'completed' }),
         }),
       );
-      // R4-19 + R10-09: the credit must recompute invoice.status from the
-      // POST-increment total, not just bump amount_paid. A 500 payment fully
-      // covers the 500 invoice → 'paid'. The increment is atomic and the status
-      // is derived from a tenant-scoped re-read AFTER it (never a stale read).
-      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: {
-          id: 'inv-1',
-          tenant_id: 't1',
-          deleted_at: null,
-          status: { notIn: ['cancelled', 'void', 'refunded'] },
-        },
-        // Exact-money increment: the credit reaches the Decimal column as a
-        // Decimal, never a float that could drift a cent.
-        data: { amount_paid: { increment: new Prisma.Decimal(500) } },
-      });
-      expect(mockTx.invoices.findFirst).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1', deleted_at: null },
-        select: { amount_paid: true, total_amount: true },
-      });
-      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1', deleted_at: null },
-        data: expect.objectContaining({ status: 'paid' }),
-      });
       // logResolution runs after the transaction
       expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -195,7 +225,7 @@ describe('PaymentCleanupResolverService', () => {
       );
     });
 
-    it('commits an MTN receipt with stale-payment settlement, independent of callback retries', async () => {
+    it('delegates an exact MTN observation before writing the cleanup audit', async () => {
       const payment = makePayment({
         id: '50000000-0000-4000-8000-000000000005',
         payment_method: 'mtn',
@@ -207,28 +237,20 @@ describe('PaymentCleanupResolverService', () => {
       });
       mockTx.payments.findFirst.mockResolvedValue(payment);
 
-      await service.applyResolutions(
-        [{ payment, metadata: {}, retryCount: 1 }],
-        [],
-        [],
-      );
+      await service.applyResolutions([completedEntry(payment, {}, 1)], [], []);
 
-      expect(mockTx.notifications.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
+      expect(settleFeePayment).toHaveBeenCalledWith(
+        mockTx,
+        expect.objectContaining({
+          payment_id: payment.id,
           tenant_id: 't1',
-          recipient_id: 'payer-1',
-          body: 'MTN Mobile Money payment of UGX 1842.75 received successfully.',
-          metadata: {
-            payment_id: payment.id,
-            provider: 'mtn',
-            currency: 'UGX',
-          },
+          provider: 'mtn',
+          provider_reference: 'ref-1',
+          provider_amount: '1842.75',
+          provider_currency: 'UGX',
         }),
-        select: { id: true },
-      });
-      expect(
-        mockTx.notifications.create.mock.invocationCallOrder[0],
-      ).toBeLessThan(
+      );
+      expect(settleFeePayment.mock.invocationCallOrder[0]).toBeLessThan(
         mockPrismaService.payment_history.create.mock.invocationCallOrder[0],
       );
     });
@@ -244,58 +266,34 @@ describe('PaymentCleanupResolverService', () => {
       mockTx.payments.findFirst.mockResolvedValue(makePayment({ amount: 200 }));
 
       await service.applyResolutions(
-        [
-          {
-            payment: makePayment({ amount: 200 }),
-            metadata: {},
-            retryCount: 0,
-          },
-        ],
+        [completedEntry(makePayment({ amount: 200 }))],
         [],
         [],
       );
 
-      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: {
-          id: 'inv-1',
+      expect(settleFeePayment).toHaveBeenCalledWith(
+        mockTx,
+        expect.objectContaining({
           tenant_id: 't1',
-          deleted_at: null,
-          status: { notIn: ['cancelled', 'void', 'refunded'] },
-        },
-        data: { amount_paid: { increment: new Prisma.Decimal(200) } },
-      });
-      expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1', deleted_at: null },
-        data: expect.objectContaining({ status: 'partial' }),
-      });
+          payment_id: 'pay-1',
+          provider_reference: 'ref-1',
+          provider_amount: '200.00',
+          provider_currency: 'KES',
+        }),
+      );
     });
 
     it('rolls back and quarantines a completion whose invoice cannot be credited', async () => {
-      mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
-      mockTx.invoices.updateMany.mockResolvedValue({ count: 0 });
+      settleFeePayment.mockResolvedValueOnce('quarantined');
 
-      await service.applyResolutions(
-        [{ payment: makePayment(), metadata: {}, retryCount: 0 }],
-        [],
-        [],
-      );
+      await service.applyResolutions([completedEntry()], [], []);
 
-      expect(mockTx.payments.updateMany).toHaveBeenLastCalledWith(
+      expect(settleFeePayment).toHaveBeenCalledWith(
+        mockTx,
         expect.objectContaining({
-          where: {
-            id: 'pay-1',
-            tenant_id: 't1',
-            status: 'pending',
-            invoice_id: 'inv-1',
-          },
-          data: expect.objectContaining({
-            status: 'completed',
-            invoice_id: null,
-            metadata: expect.objectContaining({
-              needs_review: true,
-              original_invoice_id: 'inv-1',
-            }),
-          }),
+          payment_id: 'pay-1',
+          tenant_id: 't1',
+          provider_reference: 'ref-1',
         }),
       );
       expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
@@ -319,34 +317,29 @@ describe('PaymentCleanupResolverService', () => {
           metadata: { provider_status: 'completed' },
         },
       ]);
+      settleFeePayment.mockResolvedValueOnce('quarantined');
 
       await service.applyResolutions(
         [
-          {
-            payment: makePayment({ amount: 30 }),
-            metadata: { provider_status: 'completed' },
-            retryCount: 1,
-          },
+          completedEntry(
+            makePayment({ amount: 30 }),
+            { provider_status: 'completed' },
+            1,
+          ),
         ],
         [],
         [],
       );
 
-      expect(mockTx.payments.updateMany).toHaveBeenLastCalledWith(
+      expect(settleFeePayment).toHaveBeenCalledWith(
+        mockTx,
         expect.objectContaining({
-          where: {
-            id: 'pay-1',
-            tenant_id: 't1',
-            status: 'pending',
-            invoice_id: 'inv-1',
-          },
-          data: expect.objectContaining({
-            status: 'completed',
-            invoice_id: null,
-            metadata: expect.objectContaining({
-              needs_review: true,
-              provider_status: 'completed',
-            }),
+          payment_id: 'pay-1',
+          tenant_id: 't1',
+          provider_reference: 'ref-1',
+          provider_amount: '30.00',
+          metadata: expect.objectContaining({
+            provider_status: 'completed',
           }),
         }),
       );
@@ -358,70 +351,49 @@ describe('PaymentCleanupResolverService', () => {
     });
 
     it('quarantines one uncreditable completion without blocking another tenant', async () => {
-      mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
-      mockTx.invoices.updateMany.mockImplementation(
-        async ({ where, data }: Record<string, any>) => {
-          if (where.id === 'inv-poison' && data.amount_paid?.increment) {
-            return { count: 0 };
-          }
-          return { count: 1 };
-        },
-      );
-      mockTx.invoices.findFirst.mockResolvedValue({
-        amount_paid: 500,
-        total_amount: 500,
-      });
+      settleFeePayment
+        .mockResolvedValueOnce('quarantined')
+        .mockResolvedValueOnce('settled');
 
       await expect(
         service.applyResolutions(
           [
-            {
-              payment: makePayment({
+            completedEntry(
+              makePayment({
                 id: 'pay-poison',
                 tenant_id: 'tenant-poison',
                 invoice_id: 'inv-poison',
               }),
-              metadata: {},
-              retryCount: 1,
-            },
-            {
-              payment: makePayment({
+              {},
+              1,
+            ),
+            completedEntry(
+              makePayment({
                 id: 'pay-good',
                 tenant_id: 'tenant-good',
                 invoice_id: 'inv-good',
               }),
-              metadata: {},
-              retryCount: 0,
-            },
+            ),
           ],
           [],
           [],
         ),
       ).resolves.toBeUndefined();
 
-      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+      expect(settleFeePayment).toHaveBeenCalledWith(
+        mockTx,
         expect.objectContaining({
-          where: {
-            id: 'pay-good',
-            tenant_id: 'tenant-good',
-            status: 'pending',
-          },
-          data: expect.objectContaining({ status: 'completed' }),
+          payment_id: 'pay-good',
+          tenant_id: 'tenant-good',
+          provider_reference: 'ref-1',
         }),
       );
-      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+      expect(settleFeePayment).toHaveBeenCalledWith(
+        mockTx,
         expect.objectContaining({
-          where: {
-            id: 'pay-poison',
-            tenant_id: 'tenant-poison',
-            status: 'pending',
-            invoice_id: 'inv-poison',
-          },
-          data: expect.objectContaining({
-            status: 'completed',
-            invoice_id: null,
-            metadata: expect.objectContaining({ needs_review: true }),
-          }),
+          payment_id: 'pay-poison',
+          tenant_id: 'tenant-poison',
+          provider_reference: 'ref-1',
         }),
       );
       expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
@@ -435,53 +407,31 @@ describe('PaymentCleanupResolverService', () => {
     });
 
     it('quarantines provider-confirmed cash when exact relation proof rejects it', async () => {
-      paymentGuard.mockRejectedValueOnce(
-        new FinanceRelationIntegrityException('Provider cleanup payment'),
-      );
-      mockTx.$queryRaw.mockResolvedValueOnce([
-        {
-          id: 'pay-poison',
-          invoice_id: 'inv-poison',
-          metadata: { provider_status: 'completed' },
-        },
-      ]);
+      settleFeePayment.mockResolvedValueOnce('quarantined');
 
       await service.applyResolutions(
         [
-          {
-            payment: makePayment({
+          completedEntry(
+            makePayment({
               id: 'pay-poison',
               invoice_id: 'inv-poison',
             }),
-            metadata: { provider_status: 'completed' },
-            retryCount: 1,
-          },
+            { provider_status: 'completed' },
+            1,
+          ),
         ],
         [],
         [],
       );
 
-      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
-      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+      expect(settleFeePayment).toHaveBeenCalledWith(
+        mockTx,
         expect.objectContaining({
-          where: {
-            id: 'pay-poison',
-            tenant_id: 't1',
-            status: 'pending',
-            invoice_id: 'inv-poison',
-          },
-          data: expect.objectContaining({
-            status: 'completed',
-            invoice_id: null,
-            metadata: expect.objectContaining({
-              provider_confirmed: true,
-              needs_review: true,
-              quarantine_kind: 'captured_cash',
-              quarantined_at: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
-              original_invoice_id: 'inv-poison',
-              review_reason: 'provider_completed_invoice_uncreditable',
-            }),
-          }),
+          payment_id: 'pay-poison',
+          tenant_id: 't1',
+          provider_reference: 'ref-1',
+          provider_amount: '500.00',
+          provider_currency: 'KES',
         }),
       );
       expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
@@ -505,13 +455,7 @@ describe('PaymentCleanupResolverService', () => {
 
       await service.applyResolutions(
         [],
-        [
-          {
-            payment: makePayment({ id: 'pay-failed-poison' }),
-            metadata: {},
-            retryCount: 0,
-          },
-        ],
+        [failedEntry(makePayment({ id: 'pay-failed-poison' }))],
         [],
       );
 
@@ -523,6 +467,12 @@ describe('PaymentCleanupResolverService', () => {
               needs_review: true,
               review_reason: 'relation_integrity_failure',
             }),
+          }),
+          where: expect.objectContaining({
+            tenant_id: 't1',
+            payment_method: 'mtn',
+            payment_reference: 'ref-1',
+            status: 'pending',
           }),
         }),
       );
@@ -573,14 +523,8 @@ describe('PaymentCleanupResolverService', () => {
 
       await expect(
         service.applyResolutions(
-          [{ payment: makePayment(), metadata: {}, retryCount: 0 }],
-          [
-            {
-              payment: makePayment({ id: 'pay-failed' }),
-              metadata: {},
-              retryCount: 0,
-            },
-          ],
+          [completedEntry()],
+          [failedEntry(makePayment({ id: 'pay-failed' }))],
           [
             {
               payment: makePayment({ id: 'pay-retry' }),
@@ -594,17 +538,11 @@ describe('PaymentCleanupResolverService', () => {
     });
 
     it('does not audit a quarantine when a callback wins its pending CAS', async () => {
-      mockTx.payments.updateMany
-        .mockResolvedValueOnce({ count: 1 })
-        .mockResolvedValueOnce({ count: 0 });
-      mockTx.invoices.updateMany.mockResolvedValue({ count: 0 });
+      settleFeePayment.mockResolvedValueOnce('unchanged');
 
-      await service.applyResolutions(
-        [{ payment: makePayment(), metadata: {}, retryCount: 0 }],
-        [],
-        [],
-      );
+      await service.applyResolutions([completedEntry()], [], []);
 
+      expect(settleFeePayment).toHaveBeenCalledTimes(1);
       expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
     });
 
@@ -618,13 +556,7 @@ describe('PaymentCleanupResolverService', () => {
 
       await expect(
         service.applyResolutions(
-          [
-            {
-              payment: makePayment({ invoice_id: null }),
-              metadata: {},
-              retryCount: 0,
-            },
-          ],
+          [completedEntry(makePayment({ invoice_id: null }))],
           [],
           [],
         ),
@@ -633,28 +565,21 @@ describe('PaymentCleanupResolverService', () => {
     });
 
     it('skips invoice increment when payment was already processed (count=0)', async () => {
-      mockTx.payments.updateMany.mockResolvedValue({ count: 0 });
+      settleFeePayment.mockResolvedValueOnce('unchanged');
 
-      await service.applyResolutions(
-        [{ payment: makePayment(), metadata: {}, retryCount: 0 }],
-        [],
-        [],
-      );
+      await service.applyResolutions([completedEntry()], [], []);
 
-      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
+      expect(settleFeePayment).toHaveBeenCalledTimes(1);
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
     });
 
     it('writes NO payment_history row for a completed payment the CAS skipped (count=0)', async () => {
       // A provider callback resolved the payment between findMany and the tx,
       // so the CAS updateMany matches 0 rows. Logging here would insert a FALSE
       // 'auto_cleanup' event with a wrong old_status='pending'.
-      mockTx.payments.updateMany.mockResolvedValue({ count: 0 });
+      settleFeePayment.mockResolvedValueOnce('unchanged');
 
-      await service.applyResolutions(
-        [{ payment: makePayment(), metadata: {}, retryCount: 0 }],
-        [],
-        [],
-      );
+      await service.applyResolutions([completedEntry()], [], []);
 
       expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
     });
@@ -664,13 +589,7 @@ describe('PaymentCleanupResolverService', () => {
 
       await service.applyResolutions(
         [],
-        [
-          {
-            payment: makePayment({ id: 'pay-fail', invoice_id: null }),
-            metadata: {},
-            retryCount: 1,
-          },
-        ],
+        [failedEntry(makePayment({ id: 'pay-fail', invoice_id: null }), {}, 1)],
         [],
       );
 
@@ -678,25 +597,14 @@ describe('PaymentCleanupResolverService', () => {
     });
 
     it('logs only the completed entries whose CAS matched (mixed count 1/0)', async () => {
-      mockTx.payments.findFirst
-        .mockResolvedValueOnce(makePayment({ id: 'pay-a', invoice_id: null }))
-        .mockResolvedValueOnce(makePayment({ id: 'pay-b', invoice_id: null }));
-      mockTx.payments.updateMany
-        .mockResolvedValueOnce({ count: 1 }) // pay-a matched
-        .mockResolvedValueOnce({ count: 0 }); // pay-b already resolved by callback
+      settleFeePayment
+        .mockResolvedValueOnce('settled')
+        .mockResolvedValueOnce('unchanged');
 
       await service.applyResolutions(
         [
-          {
-            payment: makePayment({ id: 'pay-a', invoice_id: null }),
-            metadata: {},
-            retryCount: 0,
-          },
-          {
-            payment: makePayment({ id: 'pay-b', invoice_id: null }),
-            metadata: {},
-            retryCount: 0,
-          },
+          completedEntry(makePayment({ id: 'pay-a', invoice_id: null })),
+          completedEntry(makePayment({ id: 'pay-b', invoice_id: null })),
         ],
         [],
         [],
@@ -711,36 +619,33 @@ describe('PaymentCleanupResolverService', () => {
     });
 
     it('does not increment invoice when transitioned payment has no invoice_id', async () => {
-      mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
-      mockTx.payments.findFirst.mockResolvedValue(
-        makePayment({ invoice_id: null }),
-      );
+      settleFeePayment.mockResolvedValueOnce('quarantined');
 
       await service.applyResolutions(
-        [
-          {
-            payment: makePayment({ invoice_id: null }),
-            metadata: {},
-            retryCount: 0,
-          },
-        ],
+        [completedEntry(makePayment({ invoice_id: null }))],
         [],
         [],
       );
 
-      expect(mockTx.invoices.updateMany).not.toHaveBeenCalled();
+      expect(settleFeePayment).toHaveBeenCalledWith(
+        mockTx,
+        expect.objectContaining({
+          tenant_id: 't1',
+          payment_id: 'pay-1',
+          provider_reference: 'ref-1',
+        }),
+      );
+      expect(mockPrismaService.payment_history.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ new_status: 'needs_review' }),
+        }),
+      );
     });
 
     it('marks failed payments and logs the resolution', async () => {
       await service.applyResolutions(
         [],
-        [
-          {
-            payment: makePayment({ id: 'pay-fail', invoice_id: null }),
-            metadata: {},
-            retryCount: 1,
-          },
-        ],
+        [failedEntry(makePayment({ id: 'pay-fail', invoice_id: null }), {}, 1)],
         [],
       );
 
@@ -749,6 +654,8 @@ describe('PaymentCleanupResolverService', () => {
           where: {
             id: 'pay-fail',
             tenant_id: 't1',
+            payment_method: 'mtn',
+            payment_reference: 'ref-1',
             status: 'pending',
           },
           data: expect.objectContaining({
@@ -782,6 +689,8 @@ describe('PaymentCleanupResolverService', () => {
           where: {
             id: 'pay-pending',
             tenant_id: 't1',
+            payment_method: 'mtn',
+            payment_reference: 'ref-1',
             status: 'pending',
           },
           data: expect.objectContaining({
@@ -819,6 +728,8 @@ describe('PaymentCleanupResolverService', () => {
         where: {
           id: 'pay-raced',
           tenant_id: 't1',
+          payment_method: 'mtn',
+          payment_reference: 'ref-1',
           status: 'pending',
         },
         data: {

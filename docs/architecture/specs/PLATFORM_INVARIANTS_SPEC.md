@@ -4523,6 +4523,14 @@ committed until the **full** suite for that surface has been run centrally. An
 agent reporting that its own runner was blocked, sandboxed or killed makes its
 entire lane unverified, however good its individual proofs look.
 
+A backend integration proof that requires a runner-owned external service MUST
+have two non-vacuous modes: under the canonical no-application-environment
+profile it MUST execute a fail-closed admission case that proves the service
+URL cannot be inherited or silently defaulted; under its owning integration
+gate it MUST execute the complete behavioral inventory against a freshly
+provisioned service. It MUST NOT skip, connect to an ambient database, or make
+the external behavioral cases appear to have run in the canonical profile.
+
 **Why:** a lane
 mutation-proved ~30 real findings and shipped 196 failing tests and an analyzer
 regression that made every auth test fake inert.
@@ -4532,10 +4540,11 @@ for Flutter, `[12]` for edge, `[21]` for the portal and marketing web surfaces,
 gate `[17]` for the complete migration semantic suite (including its mandatory
 real-PostgreSQL predicate, production-helper, and production writer-call-graph
 proofs), and the canonical receipt (gate `[28]`) for the backend, including
-backend integration specs. Gates `[17]`, `[20]`, and `[48]` also pin the semantic
-migration inventory, portal/loop-graph regressions, and every declared fix-wave
-suite. Gate `[48]` refuses qualification unless the centrally recorded battery
-for every delegated lane is bound to the frozen source and complete.
+backend integration admission specs. Gates `[17]`, `[20]`, and `[48]` also pin
+the semantic migration inventory, portal/loop-graph regressions, and every
+declared fix-wave suite. Gate `[48]` refuses qualification unless the centrally
+recorded battery for every delegated lane is bound to the frozen source and
+complete.
 
 ### INV-VERIFY-015 — A stalled or killed run is never a clean round
 

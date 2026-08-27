@@ -23,7 +23,7 @@ export class InvoiceListItemResponseDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) tenant_id!: string;
   @ApiProperty({ format: 'uuid' }) invoice_id!: string;
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   fee_structure_id!: string | null;
   @ApiProperty() description!: string;
   @ApiProperty({ type: 'integer', minimum: 1 }) quantity!: number;
@@ -41,7 +41,8 @@ export class InvoiceListPageItemDto {
   @ApiProperty() invoice_number!: string;
   @ApiProperty({ format: 'uuid' }) student_id!: string;
   @ApiProperty({ format: 'uuid' }) academic_year_id!: string;
-  @ApiProperty({ format: 'uuid', nullable: true }) term_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  term_id!: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) issue_date!: string;
   @ApiProperty({ type: String, format: 'date-time' }) due_date!: string;
   @ApiProperty({ type: String, pattern: FIXED_2 }) subtotal!: string;
@@ -53,15 +54,15 @@ export class InvoiceListPageItemDto {
   @ApiProperty({ type: String, pattern: FIXED_2, nullable: true })
   balance!: string | null;
   @ApiProperty({ enum: INVOICE_STATUSES }) status!: string;
-  @ApiProperty({ nullable: true }) notes!: string | null;
+  @ApiProperty({ type: String, nullable: true }) notes!: string | null;
   @ApiProperty({ format: 'uuid' }) created_by!: string;
   @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
   @ApiProperty({ type: String, format: 'date-time' }) updated_at!: string;
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   organization_id!: string | null;
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   issued_date!: string | null;
-  @ApiProperty({ minLength: 3, maxLength: 3, nullable: true })
+  @ApiProperty({ type: String, minLength: 3, maxLength: 3, nullable: true })
   currency!: string | null;
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   deleted_at!: string | null;

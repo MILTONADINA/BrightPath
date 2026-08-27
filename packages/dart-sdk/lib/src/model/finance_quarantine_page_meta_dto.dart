@@ -3,7 +3,6 @@
 //
 
 // ignore_for_file: unused_element
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -34,7 +33,7 @@ abstract class FinanceQuarantinePageMetaDto
   bool get hasMore;
 
   @BuiltValueField(wireName: r'nextCursor')
-  JsonObject? get nextCursor;
+  String? get nextCursor;
 
   @BuiltValueField(wireName: r'generation')
   String get generation;
@@ -89,7 +88,7 @@ class _$FinanceQuarantinePageMetaDtoSerializer
         ? null
         : serializers.serialize(
             object.nextCursor,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'generation';
     yield serializers.serialize(
@@ -148,9 +147,9 @@ class _$FinanceQuarantinePageMetaDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.nextCursor = valueDes;
           break;

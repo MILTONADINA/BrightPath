@@ -65473,12 +65473,12 @@
             "format": "uuid"
           },
           "student_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
           "organization_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -65488,7 +65488,7 @@
             "description": "Untrusted stored ledger amount; may itself be quarantined"
           },
           "currency": {
-            "type": "object",
+            "type": "string",
             "nullable": true,
             "example": "KES",
             "description": "Untrusted stored unit; not authenticated provider truth"
@@ -65497,7 +65497,7 @@
             "type": "string"
           },
           "payment_reference": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "status": {
@@ -65516,7 +65516,7 @@
             "type": "string"
           },
           "original_invoice_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -65554,7 +65554,7 @@
             "type": "boolean"
           },
           "nextCursor": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "generation": {
@@ -66079,7 +66079,7 @@
             "format": "uuid"
           },
           "fee_structure_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -66145,7 +66145,7 @@
             "format": "uuid"
           },
           "term_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -66193,7 +66193,7 @@
             ]
           },
           "notes": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "created_by": {
@@ -66209,7 +66209,7 @@
             "format": "date-time"
           },
           "organization_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -66219,7 +66219,7 @@
             "nullable": true
           },
           "currency": {
-            "type": "object",
+            "type": "string",
             "minLength": 3,
             "maxLength": 3,
             "nullable": true
@@ -66570,7 +66570,7 @@
             "type": "string"
           },
           "term_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -66584,7 +66584,7 @@
             "nullable": true
           },
           "currency": {
-            "type": "object",
+            "type": "string",
             "minLength": 3,
             "maxLength": 3,
             "nullable": true
@@ -66661,7 +66661,7 @@
             "format": "uuid"
           },
           "invoice_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -66670,7 +66670,7 @@
             "pattern": "^\\d+\\.\\d{2}$"
           },
           "currency": {
-            "type": "object",
+            "type": "string",
             "minLength": 3,
             "maxLength": 3,
             "nullable": true
@@ -66697,7 +66697,7 @@
             ]
           },
           "payment_reference": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "payment_date": {
@@ -85309,7 +85309,7 @@
         "type": "object",
         "properties": {
           "full_name": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           }
         },
@@ -85374,7 +85374,7 @@
             "format": "uuid"
           },
           "term_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -85422,7 +85422,7 @@
             ]
           },
           "notes": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "created_by": {
@@ -85438,7 +85438,7 @@
             "format": "date-time"
           },
           "organization_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -85448,7 +85448,7 @@
             "nullable": true
           },
           "currency": {
-            "type": "object",
+            "type": "string",
             "minLength": 3,
             "maxLength": 3,
             "nullable": true
@@ -85503,12 +85503,12 @@
             "format": "uuid"
           },
           "invoice_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
           "guardian_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -85538,11 +85538,11 @@
             ]
           },
           "payment_reference": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "phone_number": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "payment_date": {
@@ -85550,7 +85550,7 @@
             "format": "date-time"
           },
           "processed_by": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -85569,7 +85569,7 @@
             ]
           },
           "notes": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "metadata": {
@@ -85586,13 +85586,13 @@
             "format": "date-time"
           },
           "currency": {
-            "type": "object",
+            "type": "string",
             "minLength": 3,
             "maxLength": 3,
             "nullable": true
           },
           "organization_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -85811,7 +85811,7 @@
             "format": "uuid"
           },
           "fee_structure_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -85877,7 +85877,7 @@
             "format": "uuid"
           },
           "term_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -85925,7 +85925,7 @@
             ]
           },
           "notes": {
-            "type": "object",
+            "type": "string",
             "nullable": true
           },
           "created_by": {
@@ -85941,7 +85941,7 @@
             "format": "date-time"
           },
           "organization_id": {
-            "type": "object",
+            "type": "string",
             "format": "uuid",
             "nullable": true
           },
@@ -85951,7 +85951,7 @@
             "nullable": true
           },
           "currency": {
-            "type": "object",
+            "type": "string",
             "minLength": 3,
             "maxLength": 3,
             "nullable": true

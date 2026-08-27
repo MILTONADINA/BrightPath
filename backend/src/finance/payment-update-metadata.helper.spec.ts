@@ -22,8 +22,8 @@ describe('readStrictInvoiceAllocations', () => {
         'inv-A',
       ),
     ).toEqual([
-      { invoice_id: 'inv-A', amount: 0.01 },
-      { invoice_id: 'inv-B', amount: 0.99 },
+      { invoice_id: 'inv-A', amount: '0.01' },
+      { invoice_id: 'inv-B', amount: '0.99' },
     ]);
   });
 
@@ -34,7 +34,25 @@ describe('readStrictInvoiceAllocations', () => {
         12.5,
         'inv-A',
       ),
-    ).toEqual([{ invoice_id: 'inv-A', amount: 12.5 }]);
+    ).toEqual([{ invoice_id: 'inv-A', amount: '12.50' }]);
+  });
+
+  it('preserves an exact split beyond the IEEE safe-integer range', () => {
+    expect(
+      readStrictInvoiceAllocations(
+        {
+          invoice_allocations: [
+            alloc('inv-A', '50000000000000.00'),
+            alloc('inv-B', '50000000000000.00'),
+          ],
+        },
+        '100000000000000.00',
+        'inv-A',
+      ),
+    ).toEqual([
+      { invoice_id: 'inv-A', amount: '50000000000000.00' },
+      { invoice_id: 'inv-B', amount: '50000000000000.00' },
+    ]);
   });
 
   const emptyCases: Array<[string, unknown]> = [
@@ -126,17 +144,6 @@ describe('readStrictInvoiceAllocations', () => {
       'inv-A',
     ],
     [
-      'the accumulated cents leave the safe-integer range',
-      {
-        invoice_allocations: [
-          alloc('inv-A', 50_000_000_000_000),
-          alloc('inv-B', 50_000_000_000_000),
-        ],
-      },
-      100_000_000_000_000,
-      'inv-A',
-    ],
-    [
       'the split does not sum to the payment amount',
       { invoice_allocations: [alloc('inv-A', 0.5), alloc('inv-B', 0.4)] },
       1,
@@ -168,18 +175,10 @@ describe('readStrictInvoiceAllocations', () => {
       // A 400 (not a silent []) is what stops a correction tool from re-writing
       // the ledger off inconsistent server-owned allocation metadata.
       expect(() =>
-        readStrictInvoiceAllocations(
-          metadata,
-          paymentAmount as number,
-          scalarInvoiceId,
-        ),
+        readStrictInvoiceAllocations(metadata, paymentAmount, scalarInvoiceId),
       ).toThrow(BadRequestException);
       expect(() =>
-        readStrictInvoiceAllocations(
-          metadata,
-          paymentAmount as number,
-          scalarInvoiceId,
-        ),
+        readStrictInvoiceAllocations(metadata, paymentAmount, scalarInvoiceId),
       ).toThrow('Payment invoice allocation metadata is inconsistent');
     },
   );

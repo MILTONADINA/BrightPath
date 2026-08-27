@@ -32,8 +32,9 @@ export class FinanceQuarantinePageQueryDto {
 export class FinanceQuarantineRowDto {
   @ApiProperty({ format: 'uuid' }) id!: string;
   @ApiProperty({ format: 'uuid' }) tenant_id!: string;
-  @ApiProperty({ format: 'uuid', nullable: true }) student_id!: string | null;
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  student_id!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   organization_id!: string | null;
   @ApiProperty({
     example: '100.00',
@@ -41,17 +42,19 @@ export class FinanceQuarantineRowDto {
   })
   amount!: string;
   @ApiProperty({
+    type: String,
     nullable: true,
     example: 'KES',
     description: 'Untrusted stored unit; not authenticated provider truth',
   })
   currency!: string | null;
   @ApiProperty() payment_method!: string;
-  @ApiProperty({ nullable: true }) payment_reference!: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  payment_reference!: string | null;
   @ApiProperty({ enum: ['completed'] }) status!: 'completed';
   @ApiProperty({ enum: [true] }) needs_review!: true;
   @ApiProperty() review_reason!: string;
-  @ApiProperty({ format: 'uuid', nullable: true })
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
   original_invoice_id!: string | null;
   @ApiProperty({ format: 'date-time' }) quarantined_at!: string;
 }
@@ -60,7 +63,7 @@ export class FinanceQuarantinePageMetaDto {
   @ApiProperty() total!: number;
   @ApiProperty() limit!: number;
   @ApiProperty() hasMore!: boolean;
-  @ApiProperty({ nullable: true }) nextCursor!: string | null;
+  @ApiProperty({ type: String, nullable: true }) nextCursor!: string | null;
   @ApiProperty() generation!: string;
 }
 

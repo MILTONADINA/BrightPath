@@ -5,7 +5,6 @@
 // ignore_for_file: unused_element
 import 'package:brightpath_api/src/model/statement_invoice_summary_response_dto.dart';
 import 'package:built_collection/built_collection.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -42,20 +41,20 @@ abstract class StudentStatementPaymentResponseDto
   String get studentId;
 
   @BuiltValueField(wireName: r'invoice_id')
-  JsonObject? get invoiceId;
+  String? get invoiceId;
 
   @BuiltValueField(wireName: r'amount')
   String get amount;
 
   @BuiltValueField(wireName: r'currency')
-  JsonObject? get currency;
+  String? get currency;
 
   @BuiltValueField(wireName: r'payment_method')
   StudentStatementPaymentResponseDtoPaymentMethodEnum get paymentMethod;
   // enum paymentMethodEnum {  mpesa,  bank_transfer,  cash,  cheque,  card,  mobile_money,  airtel_money,  mtn_momo,  mtn_mobile_money,  orange_money,  tigopesa,  stripe,  online,  manual_installment,  airtel,  mtn,  };
 
   @BuiltValueField(wireName: r'payment_reference')
-  JsonObject? get paymentReference;
+  String? get paymentReference;
 
   @BuiltValueField(wireName: r'payment_date')
   DateTime get paymentDate;
@@ -117,7 +116,7 @@ class _$StudentStatementPaymentResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.invoiceId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'amount';
     yield serializers.serialize(
@@ -129,7 +128,7 @@ class _$StudentStatementPaymentResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.currency,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'payment_method';
     yield serializers.serialize(
@@ -143,7 +142,7 @@ class _$StudentStatementPaymentResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.paymentReference,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'payment_date';
     yield serializers.serialize(
@@ -224,9 +223,9 @@ class _$StudentStatementPaymentResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.invoiceId = valueDes;
           break;
@@ -243,9 +242,9 @@ class _$StudentStatementPaymentResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.currency = valueDes;
           break;
@@ -264,9 +263,9 @@ class _$StudentStatementPaymentResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.paymentReference = valueDes;
           break;

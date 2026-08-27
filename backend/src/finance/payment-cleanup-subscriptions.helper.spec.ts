@@ -1,5 +1,42 @@
 import { Logger } from '@nestjs/common';
 import { reconcileStaleSubscriptionPayments } from './payment-cleanup-subscriptions.helper';
+import { reconcileStripeSubscriptionInTransaction } from './stripe-settlement.queries';
+
+jest.mock('./stripe-settlement.queries', () => ({
+  reconcileStripeSubscriptionInTransaction: jest.fn(),
+}));
+
+const reconcileStripe = reconcileStripeSubscriptionInTransaction as jest.Mock;
+const stripeCompleted = (
+  reference: string,
+  amount = '25.00',
+  currency = 'USD',
+) => ({
+  status: 'completed' as const,
+  provider: 'stripe' as const,
+  provider_reference: reference,
+  provider_amount: amount,
+  provider_currency: currency,
+  provider_source: 'platform' as const,
+  provider_livemode: false,
+  observed_at: '2026-08-27T12:00:00.000Z',
+});
+const stripeFailed = (reference: string) => ({
+  status: 'failed' as const,
+  provider: 'stripe' as const,
+  provider_reference: reference,
+});
+
+beforeEach(() => {
+  reconcileStripe.mockReset();
+  reconcileStripe.mockResolvedValue({
+    applied: true,
+    payment_status: 'completed',
+    invoice_status: 'paid',
+    completed_coverage: '25.00',
+    plan_activated: false,
+  });
+});
 
 describe('reconcileStaleSubscriptionPayments fairness', () => {
   it('reaches a completed payment after 1000 unresolved older rows', async () => {
@@ -37,7 +74,9 @@ describe('reconcileStaleSubscriptionPayments fairness', () => {
       queryProviderStatus: jest.fn(
         (_method: string, reference: string | null) =>
           Promise.resolve(
-            reference === 'completed-late' ? 'completed' : 'pending',
+            reference === 'completed-late'
+              ? stripeCompleted(reference)
+              : { status: 'pending', provider_reference: reference },
           ),
       ),
     };
@@ -54,6 +93,8 @@ describe('reconcileStaleSubscriptionPayments fairness', () => {
       where: {
         id: 'old-0',
         tenant_id: 'tenant-1',
+        payment_method: 'card',
+        payment_reference: 'pending-0',
         status: 'pending',
       },
       data: { updated_at: expect.any(Date) },
@@ -65,14 +106,17 @@ describe('reconcileStaleSubscriptionPayments fairness', () => {
       'card',
       'completed-late',
     );
-    expect(updateMany).toHaveBeenCalledWith({
-      where: {
-        id: 'late-completed',
+    expect(reconcileStripe).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
         tenant_id: 'tenant-1',
-        status: 'pending',
-      },
-      data: expect.objectContaining({ status: 'completed' }),
-    });
+        payment_reference: 'completed-late',
+        provider_amount: '25.00',
+        provider_currency: 'USD',
+        provider_source: 'platform',
+        provider_livemode: false,
+      }),
+    );
   });
 
   it.each(['paid', 'cancelled', 'void', 'refunded'])(
@@ -119,8 +163,17 @@ describe('reconcileStaleSubscriptionPayments fairness', () => {
         },
         $transaction: jest.fn((work: (client: unknown) => unknown) => work(tx)),
       };
+      reconcileStripe.mockResolvedValueOnce({
+        applied: true,
+        payment_status: 'refund_required',
+        invoice_status: invoiceStatus,
+        completed_coverage: '0.00',
+        plan_activated: false,
+      });
       const providerQuery = {
-        queryProviderStatus: jest.fn().mockResolvedValue('completed'),
+        queryProviderStatus: jest
+          .fn()
+          .mockResolvedValue(stripeCompleted('captured-late')),
       };
 
       await reconcileStaleSubscriptionPayments(
@@ -130,14 +183,17 @@ describe('reconcileStaleSubscriptionPayments fairness', () => {
         new Date('2026-08-10T00:00:00.000Z'),
       );
 
-      expect(paymentUpdate).toHaveBeenNthCalledWith(2, {
-        where: {
-          id: 'late-cash',
+      expect(reconcileStripe).toHaveBeenCalledWith(
+        tx,
+        expect.objectContaining({
           tenant_id: 'tenant-1',
-          status: 'completed',
-        },
-        data: expect.objectContaining({ status: 'refund_required' }),
-      });
+          payment_reference: 'captured-late',
+          provider_amount: '25.00',
+          provider_currency: 'USD',
+          provider_source: 'platform',
+          provider_livemode: false,
+        }),
+      );
       expect(aggregate).not.toHaveBeenCalled();
       expect(invoiceUpdate).not.toHaveBeenCalled();
     },
@@ -190,7 +246,13 @@ describe('reconcileStaleSubscriptionPayments failure isolation', () => {
     // A provider outage must NOT be settled as completed or failed.
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(prisma.subscription_payments.updateMany).toHaveBeenCalledWith({
-      where: { id: 'pay-1', tenant_id: 'tenant-1', status: 'pending' },
+      where: {
+        id: 'pay-1',
+        tenant_id: 'tenant-1',
+        payment_method: 'card',
+        payment_reference: 'ref-1',
+        status: 'pending',
+      },
       data: { updated_at: expect.any(Date) },
     });
     expect(
@@ -224,7 +286,7 @@ describe('reconcileStaleSubscriptionPayments failure isolation', () => {
       queryProviderStatus: jest.fn((_method: string, ref: string | null) =>
         ref === 'boom'
           ? Promise.reject(new Error('provider 503'))
-          : Promise.resolve('failed'),
+          : Promise.resolve(stripeFailed(String(ref))),
       ),
     };
     const logger = makeLogger();
@@ -244,7 +306,13 @@ describe('reconcileStaleSubscriptionPayments failure isolation', () => {
     ]);
     // The unrelated tenant row is still reconciled in the same cron run.
     expect(txUpdateMany).toHaveBeenCalledWith({
-      where: { id: 'good-1', tenant_id: 'tenant-1', status: 'pending' },
+      where: {
+        id: 'good-1',
+        tenant_id: 'tenant-1',
+        payment_method: 'card',
+        payment_reference: 'ok',
+        status: 'pending',
+      },
       data: expect.objectContaining({ status: 'failed' }),
     });
   });
@@ -273,8 +341,13 @@ describe('reconcileStaleSubscriptionPayments failure isolation', () => {
       },
       $transaction: jest.fn((work: (client: unknown) => unknown) => work(tx)),
     };
+    reconcileStripe.mockRejectedValueOnce(
+      new Error('Subscription invoice invoice-1 no longer exists'),
+    );
     const providerQuery = {
-      queryProviderStatus: jest.fn().mockResolvedValue('completed'),
+      queryProviderStatus: jest
+        .fn()
+        .mockResolvedValue(stripeCompleted('ref-1')),
     };
     const logger = makeLogger();
 
@@ -293,7 +366,13 @@ describe('reconcileStaleSubscriptionPayments failure isolation', () => {
     expect(tx.subscription_payments.aggregate).not.toHaveBeenCalled();
     // The payment stays pending so the next run retries it.
     expect(prisma.subscription_payments.updateMany).toHaveBeenCalledWith({
-      where: { id: 'pay-1', tenant_id: 'tenant-1', status: 'pending' },
+      where: {
+        id: 'pay-1',
+        tenant_id: 'tenant-1',
+        payment_method: 'card',
+        payment_reference: 'ref-1',
+        status: 'pending',
+      },
       data: { updated_at: expect.any(Date) },
     });
   });
@@ -332,8 +411,15 @@ describe('reconcileStaleSubscriptionPayments failure isolation', () => {
       },
       $transaction: jest.fn((work: (client: unknown) => unknown) => work(tx)),
     };
+    reconcileStripe.mockRejectedValueOnce(
+      new Error(
+        'Subscription payment changed before late cash could be marked for refund',
+      ),
+    );
     const providerQuery = {
-      queryProviderStatus: jest.fn().mockResolvedValue('completed'),
+      queryProviderStatus: jest
+        .fn()
+        .mockResolvedValue(stripeCompleted('ref-1')),
     };
     const logger = makeLogger();
 
@@ -381,40 +467,47 @@ describe('reconcileStaleSubscriptionPayments failure isolation', () => {
       },
       $transaction: jest.fn((work: (client: unknown) => unknown) => work(tx)),
     };
+    reconcileStripe.mockResolvedValueOnce({
+      applied: true,
+      payment_status: 'completed',
+      invoice_status: 'paid',
+      completed_coverage: '25.00',
+      plan_activated: true,
+    });
     const providerQuery = {
-      queryProviderStatus: jest.fn().mockResolvedValue('completed'),
+      queryProviderStatus: jest
+        .fn()
+        .mockResolvedValue(stripeCompleted('ref-1')),
     };
     const logger = makeLogger();
+    const subscriptionCache = { invalidateTenantCache: jest.fn() };
 
     await reconcileStaleSubscriptionPayments(
       prisma as never,
       providerQuery as never,
       logger as never,
       OLDER_THAN,
+      subscriptionCache as never,
     );
 
     expect(logger.error).not.toHaveBeenCalled();
-    // The row lock is taken before the invoice is read, and is tenant-scoped:
-    // Prisma is service_role, so an id-only lock would reach across tenants.
-    expect(tx.$queryRaw.mock.calls[0][0].values).toEqual([
-      'invoice-1',
-      'tenant-1',
-    ]);
-    expect(tx.subscription_invoices.findFirst).toHaveBeenCalledWith(
+    expect(reconcileStripe).toHaveBeenCalledWith(
+      tx,
       expect.objectContaining({
-        where: { id: 'invoice-1', tenant_id: 'tenant-1' },
+        tenant_id: 'tenant-1',
+        payment_reference: 'ref-1',
+        provider_amount: '25.00',
+        provider_currency: 'USD',
+        provider_source: 'platform',
+        provider_livemode: false,
       }),
     );
-    expect(invoiceUpdate).toHaveBeenCalledWith({
-      where: { id: 'invoice-1', tenant_id: 'tenant-1' },
-      data: expect.objectContaining({
-        status: 'paid',
-        paid_at: expect.any(Date),
-      }),
-    });
+    expect(subscriptionCache.invalidateTenantCache).toHaveBeenCalledWith(
+      'tenant-1',
+    );
   });
 
-  it('treats a null invoice currency as the platform default when aggregating', async () => {
+  it('passes exact provider currency when the local invoice currency is null', async () => {
     const payment = makePayment({ invoice_id: 'invoice-1', currency: null });
     const aggregate = jest
       .fn()
@@ -447,7 +540,9 @@ describe('reconcileStaleSubscriptionPayments failure isolation', () => {
       $transaction: jest.fn((work: (client: unknown) => unknown) => work(tx)),
     };
     const providerQuery = {
-      queryProviderStatus: jest.fn().mockResolvedValue('completed'),
+      queryProviderStatus: jest
+        .fn()
+        .mockResolvedValue(stripeCompleted('ref-1')),
     };
 
     await reconcileStaleSubscriptionPayments(
@@ -457,19 +552,17 @@ describe('reconcileStaleSubscriptionPayments failure isolation', () => {
       OLDER_THAN,
     );
 
-    // Platform billing defaults to USD (subscription_invoices.currency), so a
-    // legacy NULL-currency invoice must still match its NULL-currency payments.
-    expect(aggregate.mock.calls[0][0].where).toMatchObject({
-      tenant_id: 'tenant-1',
-      invoice_id: 'invoice-1',
-      status: 'completed',
-      OR: [{ currency: 'USD' }, { currency: null }],
-    });
-    // 10 of 25 collected: still partial, and paid_at must not be stamped.
-    expect(invoiceUpdate).toHaveBeenCalledWith({
-      where: { id: 'invoice-1', tenant_id: 'tenant-1' },
-      data: expect.objectContaining({ status: 'partial', paid_at: null }),
-    });
+    expect(reconcileStripe).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        tenant_id: 'tenant-1',
+        payment_reference: 'ref-1',
+        provider_amount: '25.00',
+        provider_currency: 'USD',
+      }),
+    );
+    expect(aggregate).not.toHaveBeenCalled();
+    expect(invoiceUpdate).not.toHaveBeenCalled();
   });
 
   it('treats a NULL invoice status as live rather than terminal', async () => {
@@ -506,19 +599,25 @@ describe('reconcileStaleSubscriptionPayments failure isolation', () => {
     await reconcileStaleSubscriptionPayments(
       prisma as never,
       {
-        queryProviderStatus: jest.fn().mockResolvedValue('completed'),
+        queryProviderStatus: jest
+          .fn()
+          .mockResolvedValue(stripeCompleted('ref-1')),
       } as never,
       { error: jest.fn() } as never,
       OLDER_THAN,
     );
 
-    // status is nullable; a NULL must not be flagged for refund as if the
-    // invoice were already paid/void — the cash belongs to this invoice.
-    expect(paymentUpdate).toHaveBeenCalledTimes(1);
-    expect(invoiceUpdate).toHaveBeenCalledWith({
-      where: { id: 'invoice-1', tenant_id: 'tenant-1' },
-      data: expect.objectContaining({ status: 'paid' }),
-    });
+    expect(reconcileStripe).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        tenant_id: 'tenant-1',
+        payment_reference: 'ref-1',
+        provider_amount: '25.00',
+        provider_currency: 'USD',
+      }),
+    );
+    expect(paymentUpdate).not.toHaveBeenCalled();
+    expect(invoiceUpdate).not.toHaveBeenCalled();
   });
 
   it('does not touch the invoice when another worker already claimed the payment', async () => {
@@ -544,19 +643,29 @@ describe('reconcileStaleSubscriptionPayments failure isolation', () => {
       },
       $transaction: jest.fn((work: (client: unknown) => unknown) => work(tx)),
     };
+    reconcileStripe.mockResolvedValueOnce({ applied: false });
+    const subscriptionCache = { invalidateTenantCache: jest.fn() };
 
     await reconcileStaleSubscriptionPayments(
       prisma as never,
       {
-        queryProviderStatus: jest.fn().mockResolvedValue('completed'),
+        queryProviderStatus: jest
+          .fn()
+          .mockResolvedValue(stripeCompleted('ref-1')),
       } as never,
       { error: jest.fn() } as never,
       OLDER_THAN,
+      subscriptionCache as never,
     );
 
-    // Double-settlement would apply the same cash twice.
-    expect(tx.subscription_invoices.findFirst).not.toHaveBeenCalled();
-    expect(tx.subscription_invoices.updateMany).not.toHaveBeenCalled();
+    expect(reconcileStripe).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        tenant_id: 'tenant-1',
+        payment_reference: 'ref-1',
+      }),
+    );
+    expect(subscriptionCache.invalidateTenantCache).not.toHaveBeenCalled();
   });
 
   it('never locks or settles an invoice for a failed payment', async () => {
@@ -585,14 +694,22 @@ describe('reconcileStaleSubscriptionPayments failure isolation', () => {
 
     await reconcileStaleSubscriptionPayments(
       prisma as never,
-      { queryProviderStatus: jest.fn().mockResolvedValue('failed') } as never,
+      {
+        queryProviderStatus: jest.fn().mockResolvedValue(stripeFailed('ref-1')),
+      } as never,
       { error: jest.fn() } as never,
       OLDER_THAN,
     );
 
     expect(tx.$queryRaw).not.toHaveBeenCalled();
     expect(tx.subscription_payments.updateMany).toHaveBeenCalledWith({
-      where: { id: 'pay-1', tenant_id: 'tenant-1', status: 'pending' },
+      where: {
+        id: 'pay-1',
+        tenant_id: 'tenant-1',
+        payment_method: 'card',
+        payment_reference: 'ref-1',
+        status: 'pending',
+      },
       data: expect.objectContaining({
         status: 'failed',
         processed_at: expect.any(Date),

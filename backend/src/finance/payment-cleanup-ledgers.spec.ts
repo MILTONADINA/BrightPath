@@ -1,4 +1,11 @@
 import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
+import { reconcileStripeSubscriptionInTransaction } from './stripe-settlement.queries';
+
+jest.mock('./stripe-settlement.queries', () => ({
+  reconcileStripeSubscriptionInTransaction: jest.fn(),
+}));
+
+const reconcileStripe = reconcileStripeSubscriptionInTransaction as jest.Mock;
 
 describe('Payment cleanup ledger coverage', () => {
   const staleFeePayment = {
@@ -48,6 +55,13 @@ describe('Payment cleanup ledger coverage', () => {
   });
 
   it('reconciles a stale completed subscription payment from its own ledger', async () => {
+    reconcileStripe.mockResolvedValueOnce({
+      applied: true,
+      payment_status: 'completed',
+      invoice_status: 'paid',
+      completed_coverage: '25.00',
+      plan_activated: false,
+    });
     const subscriptionUpdate = jest.fn().mockResolvedValue({ count: 1 });
     const invoiceUpdate = jest.fn().mockResolvedValue({ count: 1 });
     const tx = {
@@ -88,7 +102,16 @@ describe('Payment cleanup ledger coverage', () => {
       ),
     };
     const providerQuery = {
-      queryProviderStatus: jest.fn().mockResolvedValue('completed'),
+      queryProviderStatus: jest.fn().mockResolvedValue({
+        status: 'completed',
+        provider: 'stripe',
+        provider_reference: 'pi_sub_1',
+        provider_amount: '25.00',
+        provider_currency: 'USD',
+        provider_source: 'platform',
+        provider_livemode: false,
+        observed_at: '2026-08-27T12:00:00.000Z',
+      }),
     };
     const resolver = { applyResolutions: jest.fn() };
     const gateways = { getForTenant: jest.fn() };
@@ -105,19 +128,18 @@ describe('Payment cleanup ledger coverage', () => {
       'card',
       'pi_sub_1',
     );
-    expect(subscriptionUpdate).toHaveBeenCalledWith({
-      where: {
-        id: 'sub-pay-1',
-        tenant_id: 'tenant-1',
-        status: 'pending',
-      },
-      data: expect.objectContaining({ status: 'completed' }),
-    });
-    expect(invoiceUpdate).toHaveBeenCalledWith(
+    expect(reconcileStripe).toHaveBeenCalledWith(
+      tx,
       expect.objectContaining({
-        where: { id: 'sub-invoice-1', tenant_id: 'tenant-1' },
-        data: expect.objectContaining({ status: 'paid' }),
+        tenant_id: 'tenant-1',
+        payment_reference: 'pi_sub_1',
+        provider_amount: '25.00',
+        provider_currency: 'USD',
+        provider_source: 'platform',
+        provider_livemode: false,
       }),
     );
+    expect(subscriptionUpdate).not.toHaveBeenCalled();
+    expect(invoiceUpdate).not.toHaveBeenCalled();
   });
 });

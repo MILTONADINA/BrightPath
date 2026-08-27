@@ -49,7 +49,24 @@ describe('BillingBankTransfersService', () => {
       },
       payment_events: { create: jest.fn().mockResolvedValue({ id: 'pe-1' }) },
     };
-    prisma.$queryRaw = jest.fn().mockResolvedValue([{ id: PAYMENT }]);
+    prisma.$queryRaw = jest.fn().mockImplementation((query) => {
+      const sql = query?.strings?.join(' ') ?? '';
+      if (sql.includes('locked_payment AS MATERIALIZED')) {
+        return Promise.resolve([{ payments: 1n }]);
+      }
+      if (sql.includes('locked_invoice AS MATERIALIZED')) {
+        return Promise.resolve([{ invoices: 1n }]);
+      }
+      if (sql.includes('poisoned_invoice_relation')) {
+        return Promise.resolve([
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
     prisma.$transaction = jest.fn(async (callback: (tx: any) => unknown) =>
       callback(prisma),
     );

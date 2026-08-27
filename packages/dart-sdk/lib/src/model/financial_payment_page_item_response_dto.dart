@@ -57,10 +57,10 @@ abstract class FinancialPaymentPageItemResponseDto
   String get studentId;
 
   @BuiltValueField(wireName: r'invoice_id')
-  JsonObject? get invoiceId;
+  String? get invoiceId;
 
   @BuiltValueField(wireName: r'guardian_id')
-  JsonObject? get guardianId;
+  String? get guardianId;
 
   @BuiltValueField(wireName: r'amount')
   String get amount;
@@ -70,23 +70,23 @@ abstract class FinancialPaymentPageItemResponseDto
   // enum paymentMethodEnum {  mpesa,  bank_transfer,  cash,  cheque,  card,  mobile_money,  airtel_money,  mtn_momo,  mtn_mobile_money,  orange_money,  tigopesa,  stripe,  online,  manual_installment,  airtel,  mtn,  };
 
   @BuiltValueField(wireName: r'payment_reference')
-  JsonObject? get paymentReference;
+  String? get paymentReference;
 
   @BuiltValueField(wireName: r'phone_number')
-  JsonObject? get phoneNumber;
+  String? get phoneNumber;
 
   @BuiltValueField(wireName: r'payment_date')
   DateTime get paymentDate;
 
   @BuiltValueField(wireName: r'processed_by')
-  JsonObject? get processedBy;
+  String? get processedBy;
 
   @BuiltValueField(wireName: r'status')
   FinancialPaymentPageItemResponseDtoStatusEnum get status;
   // enum statusEnum {  pending,  completed,  failed,  cancelled,  refunded,  verified,  disputed,  rejected,  flagged,  };
 
   @BuiltValueField(wireName: r'notes')
-  JsonObject? get notes;
+  String? get notes;
 
   @BuiltValueField(wireName: r'metadata')
   BuiltMap<String, JsonObject?>? get metadata;
@@ -98,10 +98,10 @@ abstract class FinancialPaymentPageItemResponseDto
   DateTime get updatedAt;
 
   @BuiltValueField(wireName: r'currency')
-  JsonObject? get currency;
+  String? get currency;
 
   @BuiltValueField(wireName: r'organization_id')
-  JsonObject? get organizationId;
+  String? get organizationId;
 
   @BuiltValueField(wireName: r'deleted_at')
   DateTime? get deletedAt;
@@ -167,14 +167,14 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.invoiceId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'guardian_id';
     yield object.guardianId == null
         ? null
         : serializers.serialize(
             object.guardianId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'amount';
     yield serializers.serialize(
@@ -193,14 +193,14 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.paymentReference,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'phone_number';
     yield object.phoneNumber == null
         ? null
         : serializers.serialize(
             object.phoneNumber,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'payment_date';
     yield serializers.serialize(
@@ -212,7 +212,7 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.processedBy,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'status';
     yield serializers.serialize(
@@ -226,7 +226,7 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.notes,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'metadata';
     yield object.metadata == null
@@ -253,14 +253,14 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
         ? null
         : serializers.serialize(
             object.currency,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'organization_id';
     yield object.organizationId == null
         ? null
         : serializers.serialize(
             object.organizationId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'deleted_at';
     yield object.deletedAt == null
@@ -350,9 +350,9 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.invoiceId = valueDes;
           break;
@@ -360,9 +360,9 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.guardianId = valueDes;
           break;
@@ -390,9 +390,9 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.paymentReference = valueDes;
           break;
@@ -400,9 +400,9 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.phoneNumber = valueDes;
           break;
@@ -419,9 +419,9 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.processedBy = valueDes;
           break;
@@ -440,9 +440,9 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.notes = valueDes;
           break;
@@ -481,9 +481,9 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.currency = valueDes;
           break;
@@ -491,9 +491,9 @@ class _$FinancialPaymentPageItemResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.organizationId = valueDes;
           break;

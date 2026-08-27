@@ -34,6 +34,13 @@ const emptyReversal = {
   owned_invoices: 0n,
   reversed_invoices: 0n,
   deleted_allocations: 0n,
+  direct_targets: 0n,
+  exact_direct_targets: 0n,
+  metadata_targets: 0n,
+  exact_metadata_targets: 0n,
+  neutralized_metadata_targets: 0n,
+  overpayment_targets: 0n,
+  identity_duplicates: 0n,
 };
 const exactReversal = {
   allocations: 1n,
@@ -42,6 +49,13 @@ const exactReversal = {
   owned_invoices: 1n,
   reversed_invoices: 1n,
   deleted_allocations: 1n,
+  direct_targets: 0n,
+  exact_direct_targets: 0n,
+  metadata_targets: 0n,
+  exact_metadata_targets: 0n,
+  neutralized_metadata_targets: 0n,
+  overpayment_targets: 0n,
+  identity_duplicates: 0n,
 };
 
 const pendingFee = {

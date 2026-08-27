@@ -9,6 +9,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 
 jest.mock('axios');
 jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockFinanceTenantWriter: jest.fn().mockResolvedValue(undefined),
   lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
   lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
 }));

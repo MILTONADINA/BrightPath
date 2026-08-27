@@ -7,7 +7,6 @@ import 'package:built_collection/built_collection.dart';
 import 'package:brightpath_api/src/model/invoice_list_item_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_student_response_dto.dart';
 import 'package:brightpath_api/src/model/invoice_list_named_relation_dto.dart';
-import 'package:built_value/json_object.dart';
 import 'package:built_value/built_value.dart';
 import 'package:built_value/serializer.dart';
 
@@ -61,7 +60,7 @@ abstract class InvoiceListPageItemDto
   String get academicYearId;
 
   @BuiltValueField(wireName: r'term_id')
-  JsonObject? get termId;
+  String? get termId;
 
   @BuiltValueField(wireName: r'issue_date')
   DateTime get issueDate;
@@ -89,7 +88,7 @@ abstract class InvoiceListPageItemDto
   // enum statusEnum {  draft,  pending,  partial,  paid,  overdue,  cancelled,  refunded,  };
 
   @BuiltValueField(wireName: r'notes')
-  JsonObject? get notes;
+  String? get notes;
 
   @BuiltValueField(wireName: r'created_by')
   String get createdBy;
@@ -101,13 +100,13 @@ abstract class InvoiceListPageItemDto
   DateTime get updatedAt;
 
   @BuiltValueField(wireName: r'organization_id')
-  JsonObject? get organizationId;
+  String? get organizationId;
 
   @BuiltValueField(wireName: r'issued_date')
   DateTime? get issuedDate;
 
   @BuiltValueField(wireName: r'currency')
-  JsonObject? get currency;
+  String? get currency;
 
   @BuiltValueField(wireName: r'deleted_at')
   DateTime? get deletedAt;
@@ -184,7 +183,7 @@ class _$InvoiceListPageItemDtoSerializer
         ? null
         : serializers.serialize(
             object.termId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'issue_date';
     yield serializers.serialize(
@@ -237,7 +236,7 @@ class _$InvoiceListPageItemDtoSerializer
         ? null
         : serializers.serialize(
             object.notes,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'created_by';
     yield serializers.serialize(
@@ -259,7 +258,7 @@ class _$InvoiceListPageItemDtoSerializer
         ? null
         : serializers.serialize(
             object.organizationId,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'issued_date';
     yield object.issuedDate == null
@@ -273,7 +272,7 @@ class _$InvoiceListPageItemDtoSerializer
         ? null
         : serializers.serialize(
             object.currency,
-            specifiedType: const FullType.nullable(JsonObject),
+            specifiedType: const FullType.nullable(String),
           );
     yield r'deleted_at';
     yield object.deletedAt == null
@@ -382,9 +381,9 @@ class _$InvoiceListPageItemDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.termId = valueDes;
           break;
@@ -469,9 +468,9 @@ class _$InvoiceListPageItemDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.notes = valueDes;
           break;
@@ -506,9 +505,9 @@ class _$InvoiceListPageItemDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.organizationId = valueDes;
           break;
@@ -526,9 +525,9 @@ class _$InvoiceListPageItemDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(JsonObject),
+                    specifiedType: const FullType.nullable(String),
                   )
-                  as JsonObject?;
+                  as String?;
           if (valueDes == null) continue;
           result.currency = valueDes;
           break;

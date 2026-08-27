@@ -118,7 +118,7 @@ describe('Platform API', () => {
 
   describe('fetchPlatformStats', () => {
     it('should get platform stats', async () => {
-      const stats = { totalTenants: 10, activeTenants: 8, totalUsers: 500, monthlyRevenue: 50000 };
+      const stats = { totalTenants: 10, activeTenants: 8, totalUsers: 500, monthlyRevenue: '50000.00' };
       mockGet.mockResolvedValue({ data: stats });
       const res = await fetchPlatformStats();
       expect(mockGet).toHaveBeenCalledWith('/platform/stats');
@@ -208,10 +208,10 @@ describe('Platform API', () => {
 
   describe('fetchSubscriptionPlans', () => {
     it('should get subscription plans', async () => {
-      mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
+      mockGet.mockResolvedValue({ data: [{ id: 'p1', price: '25.00' }] });
       const res = await fetchSubscriptionPlans();
       expect(mockGet).toHaveBeenCalledWith('/platform/subscription-plans');
-      expect(res).toEqual([{ id: 'p1' }]);
+      expect(res).toEqual([{ id: 'p1', price: '25.00' }]);
     });
   });
 
@@ -231,12 +231,18 @@ describe('Platform API', () => {
 
   describe('fetchPlatformRevenue', () => {
     it('should get revenue for date range', async () => {
-      mockGet.mockResolvedValue({ data: 50000 });
+      mockGet.mockResolvedValue({
+        data: {
+          revenue: '50000.00', currency: 'KES',
+          byCurrency: [{ currency: 'KES', revenue: '50000.00' }],
+          mixedCurrency: false, unconvertedCurrencies: [],
+        },
+      });
       const res = await fetchPlatformRevenue('2026-01-01', '2026-03-31');
       expect(mockGet).toHaveBeenCalledWith('/platform/revenue', {
         params: { startDate: '2026-01-01', endDate: '2026-03-31' },
       });
-      expect(res).toBe(50000);
+      expect(res.revenue).toBe('50000.00');
     });
   });
 
@@ -560,7 +566,11 @@ describe('Platform API', () => {
 
   describe('fetchPlatformMetrics', () => {
     it('should get metrics', async () => {
-      mockGet.mockResolvedValue({ data: { total_tenants: 20 } });
+      mockGet.mockResolvedValue({ data: {
+        total_tenants: 20, total_revenue: '1000.00',
+        total_revenue_by_currency: [{ currency: 'KES', revenue: '1000.00' }],
+        mrr: '100.00', arr: '1200.00',
+      } });
       const res = await fetchPlatformMetrics();
       expect(mockGet).toHaveBeenCalledWith('/platform/metrics');
       expect(res.total_tenants).toBe(20);
@@ -598,10 +608,10 @@ describe('Platform API', () => {
 
   describe('fetchPaymentIssues', () => {
     it('should get payment issues', async () => {
-      mockGet.mockResolvedValue({ data: [{ tenant_id: 't1' }] });
+      mockGet.mockResolvedValue({ data: [{ tenant_id: 't1', amount: '25.00', currency: 'KES' }] });
       const res = await fetchPaymentIssues();
       expect(mockGet).toHaveBeenCalledWith('/platform/payment-issues');
-      expect(res).toEqual([{ tenant_id: 't1' }]);
+      expect(res).toEqual([{ tenant_id: 't1', amount: '25.00', currency: 'KES' }]);
     });
   });
 
@@ -789,19 +799,27 @@ describe('Platform API', () => {
 
   describe('fetchMrrData', () => {
     it('should get MRR data', async () => {
-      mockGet.mockResolvedValue({ data: { current_mrr: 50000 } });
+      mockGet.mockResolvedValue({ data: {
+        current_mrr: '50000.00', previous_mrr: '45000.00',
+        growth_rate: 11.11, projected_arr: '600000.00',
+      } });
       const res = await fetchMrrData();
       expect(mockGet).toHaveBeenCalledWith('/platform/revenue/mrr');
-      expect(res.current_mrr).toBe(50000);
+      expect(res.current_mrr).toBe('50000.00');
     });
   });
 
   describe('fetchMonthlyRevenue', () => {
     it('should get monthly revenue', async () => {
-      mockGet.mockResolvedValue({ data: [{ month: '2026-01', revenue: 10000 }] });
+      mockGet.mockResolvedValue({ data: [{
+        month: '2026-01', revenue: '10000.00', new_revenue: '10000.00',
+        churned_revenue: '0.00', currency: 'KES',
+        byCurrency: [{ currency: 'KES', revenue: '10000.00' }],
+        mixedCurrency: false, unconvertedCurrencies: [],
+      }] });
       const res = await fetchMonthlyRevenue();
       expect(mockGet).toHaveBeenCalledWith('/platform/revenue/monthly');
-      expect(res[0].revenue).toBe(10000);
+      expect(res[0].revenue).toBe('10000.00');
     });
   });
 
@@ -853,7 +871,10 @@ describe('Platform API', () => {
 
   describe('fetchPlatformDashboardMetrics', () => {
     it('should get dashboard metrics', async () => {
-      mockGet.mockResolvedValue({ data: { totalTenants: 10 } });
+      mockGet.mockResolvedValue({ data: {
+        totalTenants: 10, revenueThisMonth: '5000.00',
+        revenueByCurrency: [{ currency: 'KES', revenue: '5000.00' }],
+      } });
       const res = await fetchPlatformDashboardMetrics();
       expect(mockGet).toHaveBeenCalledWith('/platform/dashboard/metrics');
       expect(res.totalTenants).toBe(10);
@@ -986,7 +1007,7 @@ describe('Platform API', () => {
             description: 'Entry tier',
             tier: 'starter',
             status: 'active',
-            pricing: { monthly: 10, annual: 100 },
+            pricing: { monthly: '10.00', annual: '100.00' },
             created_at: '2026-01-01',
             updated_at: '2026-01-02',
           },

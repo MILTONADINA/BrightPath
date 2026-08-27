@@ -34,9 +34,12 @@ describe('PaymentProviderQueryService.queryMpesaStatus', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it('classifies ResultCode 0 as completed', async () => {
+  it('refuses to settle ResultCode 0 without authenticated money', async () => {
     mockDaraja('0');
-    await expect(service.queryMpesaStatus('req-0')).resolves.toBe('completed');
+    await expect(service.queryMpesaStatus('req-0')).resolves.toEqual({
+      status: 'unknown',
+      provider_reference: 'req-0',
+    });
   });
 
   // Locking test: terminal failure code '1' (insufficient balance) must be
@@ -44,36 +47,61 @@ describe('PaymentProviderQueryService.queryMpesaStatus', () => {
   // never arrives stays 'pending' forever.
   it("classifies terminal ResultCode '1' (insufficient balance) as failed", async () => {
     mockDaraja('1');
-    await expect(service.queryMpesaStatus('req-1')).resolves.toBe('failed');
+    await expect(service.queryMpesaStatus('req-1')).resolves.toEqual({
+      status: 'failed',
+      provider: 'mpesa',
+      provider_reference: 'req-1',
+    });
   });
 
   // Locking test: terminal failure code '2001' (wrong PIN) must be 'failed'.
   it("classifies terminal ResultCode '2001' (wrong PIN) as failed", async () => {
     mockDaraja('2001');
-    await expect(service.queryMpesaStatus('req-2001')).resolves.toBe('failed');
+    await expect(service.queryMpesaStatus('req-2001')).resolves.toEqual({
+      status: 'failed',
+      provider: 'mpesa',
+      provider_reference: 'req-2001',
+    });
   });
 
   it('leaves an unknown non-zero ResultCode reconcilable (pending)', async () => {
     mockDaraja('500');
-    await expect(service.queryMpesaStatus('req-500')).resolves.toBe('pending');
+    await expect(service.queryMpesaStatus('req-500')).resolves.toEqual({
+      status: 'pending',
+      provider_reference: 'req-500',
+    });
   });
 
   it('queries Stripe PaymentIntents with the supplied tenant merchant secret', async () => {
     global.fetch = jest.fn().mockResolvedValue({
       ok: true,
-      json: async () => ({ status: 'succeeded' }),
+      json: async () => ({
+        id: 'pi_tenant_1',
+        status: 'succeeded',
+        amount_received: 12500,
+        currency: 'kes',
+        livemode: false,
+      }),
     }) as unknown as typeof fetch;
 
     await expect(
       (service.queryProviderStatus as any)('stripe', 'pi_tenant_1', {
         is_enabled: true,
-        secret_key: 'sk_tenant_1',
+        secret_key: 'sk_test_tenant_1',
       }),
-    ).resolves.toBe('completed');
+    ).resolves.toMatchObject({
+      status: 'completed',
+      provider: 'stripe',
+      provider_reference: 'pi_tenant_1',
+      provider_amount: '125.00',
+      provider_currency: 'KES',
+      provider_livemode: false,
+      provider_source: 'tenant',
+    });
     expect(global.fetch).toHaveBeenCalledWith(
       expect.stringContaining('/payment_intents/pi_tenant_1'),
       expect.objectContaining({
-        headers: { Authorization: 'Bearer sk_tenant_1' },
+        headers: { Authorization: 'Bearer sk_test_tenant_1' },
       }),
     );
   });
@@ -90,7 +118,10 @@ describe('PaymentProviderQueryService.queryMpesaStatus', () => {
         business_shortcode: '600111',
         passkey: 'tenant-passkey',
       }),
-    ).resolves.toBe('completed');
+    ).resolves.toEqual({
+      status: 'unknown',
+      provider_reference: 'req-tenant',
+    });
     expect(global.fetch).toHaveBeenNthCalledWith(
       1,
       expect.stringContaining('/oauth/v1/generate'),
@@ -146,7 +177,11 @@ describe('PaymentProviderQueryService MTN recovery', () => {
           values.MTN_SUBSCRIPTION_KEY &&
         headers.get('X-Target-Environment') === 'sandbox'
       ) {
-        return response({ status: 'SUCCESSFUL' });
+        return response({
+          status: 'SUCCESSFUL',
+          amount: '7319.00',
+          currency: 'UGX',
+        });
       }
       return response({ error: 'missing or invalid bearer' }, false);
     });
@@ -178,10 +213,50 @@ describe('PaymentProviderQueryService MTN recovery', () => {
       invoiceTransitions: initialStatus === 'completed' ? 1 : 0,
     };
 
+    const raw = jest.fn(async (query: { strings?: readonly string[] }) => {
+      const sql = query.strings?.join('?') ?? '';
+      if (
+        sql.includes('FROM public.subscription_payments AS payment') &&
+        sql.includes('FOR UPDATE')
+      ) {
+        return [{ ...state.payment }];
+      }
+      if (
+        sql.includes('FROM public.subscription_invoices AS invoice') &&
+        sql.includes('FOR UPDATE OF invoice')
+      ) {
+        return [
+          {
+            ...state.invoice,
+            total_amount: '7319.00',
+            line_items: null,
+          },
+        ];
+      }
+      if (sql.includes('SELECT NOT EXISTS')) return [{ exact: true }];
+      if (sql.includes('SELECT COALESCE(sum(completed.amount)')) {
+        return [{ amount: '0.00' }];
+      }
+      if (sql.includes('UPDATE public.subscription_invoices AS invoice')) {
+        Object.assign(state.invoice, {
+          status: 'paid',
+          paid_at: new Date('2026-08-14T10:01:00.000Z'),
+        });
+        state.invoiceTransitions += 1;
+        return [{ id: state.invoice.id }];
+      }
+      if (sql.includes('UPDATE public.subscription_payments AS payment')) {
+        Object.assign(state.payment, {
+          status: 'completed',
+          processed_at: new Date('2026-08-14T10:01:00.000Z'),
+        });
+        state.paymentTransitions += 1;
+        return [{ id: state.payment.id }];
+      }
+      throw new Error(`Unexpected subscription settlement query: ${sql}`);
+    });
     const tx = {
-      $queryRaw: jest
-        .fn()
-        .mockResolvedValue([{ id: 'subscription-invoice-tag-71' }]),
+      $queryRaw: raw,
       subscription_payments: {
         updateMany: jest.fn(async ({ where, data }: any) => {
           if (
@@ -236,7 +311,7 @@ describe('PaymentProviderQueryService MTN recovery', () => {
       },
       $transaction: jest.fn((work: (client: unknown) => unknown) => work(tx)),
     };
-    return { state, prisma, tx, findMany };
+    return { state, prisma, tx, findMany, raw };
   }
 
   let fetchMock: jest.MockedFunction<typeof fetch>;
@@ -257,9 +332,15 @@ describe('PaymentProviderQueryService MTN recovery', () => {
     authenticatedMtn(fetchMock);
     const service = new PaymentProviderQueryService(config);
 
-    await expect(service.queryMtnStatus('mtn-reference-tag-59')).resolves.toBe(
-      'completed',
-    );
+    await expect(
+      service.queryMtnStatus('mtn-reference-tag-59'),
+    ).resolves.toMatchObject({
+      status: 'completed',
+      provider: 'mtn',
+      provider_reference: 'mtn-reference-tag-59',
+      provider_amount: '7319.00',
+      provider_currency: 'UGX',
+    });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock).toHaveBeenNthCalledWith(

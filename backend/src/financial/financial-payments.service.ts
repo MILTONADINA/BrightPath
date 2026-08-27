@@ -26,6 +26,10 @@ import {
   resolveRecordPaymentInvoice,
 } from './financial-payment-invoice-scope.helper';
 import { RecordPaymentDto } from './record-payment.dto';
+import {
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+} from '../finance/finance-exact-relation-guard.helper';
 
 @Injectable()
 export class FinancialPaymentsService {
@@ -53,15 +57,16 @@ export class FinancialPaymentsService {
       : await currentPaymentDateForWrite(this.prisma, tenantId);
 
     return this.prisma.$transaction(async (tx) => {
-      const { invoice, total } = await resolveRecordPaymentInvoice(
-        tx,
-        tenantId,
-        invoiceId,
-        amount,
-        scope,
-      );
+      const { invoice, total, lockedInvoice } =
+        await resolveRecordPaymentInvoice(
+          tx,
+          tenantId,
+          invoiceId,
+          amount,
+          scope,
+        );
       const { studentId, organizationId } = await resolvePaymentStudentContext(
-        this.prisma,
+        tx as unknown as PrismaService,
         tenantId,
         invoice,
         data,
@@ -82,6 +87,12 @@ export class FinancialPaymentsService {
       await lockKeylessPayment(tx, tenantId, dedupArgs);
       const dup = await findDuplicatePayment(tx.payments, tenantId, dedupArgs);
       if (dup) {
+        await lockAndAssertPaymentRelations(tx, {
+          tenantId,
+          paymentId: dup.id,
+          context: 'Legacy record-payment replay',
+          actorScope: scope,
+        });
         const existing = await tx.payments.findFirst({
           where: { id: dup.id, tenant_id: tenantId },
         });
@@ -109,12 +120,29 @@ export class FinancialPaymentsService {
       });
 
       if (invoiceId && invoice) {
+        if (!lockedInvoice) {
+          throw new Error('Record-payment invoice capability was not retained');
+        }
         await creditRecordPaymentInvoice(tx, {
           tenantId,
           invoiceId,
           amount,
           total,
-          scope,
+          lockedInvoice,
+        });
+      }
+      await lockAndAssertPaymentRelations(tx, {
+        tenantId,
+        paymentId: payment.id,
+        context: 'Legacy record-payment final payment graph',
+        actorScope: scope,
+      });
+      if (invoiceId) {
+        await lockAndAssertInvoiceRelations(tx, {
+          tenantId,
+          invoiceId,
+          context: 'Legacy record-payment final invoice graph',
+          actorScope: scope,
         });
       }
       return payment;

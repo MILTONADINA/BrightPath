@@ -47,8 +47,8 @@ export class FinanceAnalyticsService {
     if (!s)
       return {
         currency: null,
-        current_mrr: 0,
-        previous_mrr: 0,
+        current_mrr: '0.00',
+        previous_mrr: '0.00',
         growth_percentage: 0,
       };
     // R120-27 / INV-TIME-001. Two defects lived in `new Date(now.getFullYear(),
@@ -88,8 +88,8 @@ export class FinanceAnalyticsService {
     ]);
     return {
       currency: s.currency,
-      current_mrr: currentMrr.toNumber(),
-      previous_mrr: previousMrr.toNumber(),
+      current_mrr: currentMrr.toFixed(2),
+      previous_mrr: previousMrr.toFixed(2),
       growth_percentage: pct(currentMrr.minus(previousMrr), previousMrr),
     };
   }
@@ -100,8 +100,8 @@ export class FinanceAnalyticsService {
     if (!s)
       return {
         currency: null,
-        average_amount: 0,
-        median_amount: 0,
+        average_amount: '0.00',
+        median_amount: '0.00',
         total_invoices: 0,
       };
     return averageInvoiceQuery(this.prisma, s, actorScope);
@@ -114,8 +114,8 @@ export class FinanceAnalyticsService {
       return {
         currency: null,
         collection_rate: 0,
-        total_invoiced: 0,
-        total_collected: 0,
+        total_invoiced: '0.00',
+        total_collected: '0.00',
       };
     return {
       currency: s.currency,
@@ -143,7 +143,7 @@ export class FinanceAnalyticsService {
       method: g.method,
       currency: s.currency,
       count: g.count,
-      total_amount: g.amount.toNumber(),
+      total_amount: g.amount.toFixed(2),
       percentage: pct(g.amount, total),
     }));
   }

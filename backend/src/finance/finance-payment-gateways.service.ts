@@ -7,6 +7,8 @@ import {
 } from '../common/keyset-pagination.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
+import { Prisma } from '@prisma/client';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 
 const GATEWAY_TYPES = ['stripe', 'mpesa', 'paypal', 'manual'] as const;
 type GatewayType = (typeof GATEWAY_TYPES)[number];
@@ -92,28 +94,37 @@ export class FinancePaymentGatewaysService {
       deleted_at: null,
       ...(filter.status ? { status: filter.status } : {}),
       ...(filter.invoiceId ? { invoice_id: filter.invoiceId } : {}),
-      ...paymentOrganizationWhere(actorScope),
+      ...paymentOrganizationWhere(actorScope, t),
     };
-    const [rows, total, grouped] = await Promise.all([
-      this.prisma.payments.findMany({
-        where,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        take: limit + 1,
-        ...createdAtCursorArgs(decodeCreatedAtCursor(filter.after)),
-      }),
-      this.prisma.payments.count({ where }),
-      this.prisma.payments.groupBy({
-        by: ['currency'],
-        where: {
-          tenant_id: t,
-          deleted_at: null,
-          status: 'completed',
-          ...paymentOrganizationWhere(actorScope),
-        },
-        _sum: { amount: true },
-        _count: { _all: true },
-      }),
-    ]);
+    const [rows, total, grouped] = await readFinanceCohortSnapshot(
+      this.prisma,
+      {
+        tenantId: t,
+        context: 'Gateway transaction page',
+        actorScope,
+        paymentFilter: Prisma.sql`
+          ${filter.status ? Prisma.sql`AND integrity_base_payment.status = ${filter.status}` : Prisma.empty}
+          ${filter.invoiceId ? Prisma.sql`AND integrity_base_payment.invoice_id = ${filter.invoiceId}::uuid` : Prisma.empty}
+        `,
+      },
+      (tx) =>
+        Promise.all([
+          tx.payments.findMany({
+            where,
+            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+            take: limit + 1,
+            ...createdAtCursorArgs(decodeCreatedAtCursor(filter.after)),
+          }),
+          tx.payments.count({ where }),
+          tx.payments.groupBy({
+            by: ['currency'],
+            // Aggregates are the rollup of this response's filtered cohort.
+            where,
+            _sum: { amount: true },
+            _count: { _all: true },
+          }),
+        ]),
+    );
     const mapped = rows.map((r) => ({
       id: r.id,
       tenant_id: r.tenant_id,

@@ -50,6 +50,9 @@ describe('planRateEdits', () => {
   it('mirrors the DTO pattern exactly (6dp, positive)', () => {
     expect(isValidRate('153.5')).toBe(true);
     expect(isValidRate('0.000001')).toBe(true);
+    expect(isValidRate('0000.000001')).toBe(true);
+    expect(isValidRate('0.000000')).toBe(false);
+    expect(isValidRate('0000.000000')).toBe(false);
     expect(isValidRate('0.0000001')).toBe(false);
     expect(isValidRate('')).toBe(false);
     expect(isValidRate('.5')).toBe(false);

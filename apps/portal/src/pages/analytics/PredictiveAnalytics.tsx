@@ -55,7 +55,7 @@ export default function PredictiveAnalytics() {
   const [activeTab, setActiveTab] = useState("overview");
 
   const { data: riskScores, isLoading: scoresLoading } = useStudentRiskScores(undefined, RISK_ANALYTICS_AVAILABLE);
-  const { data: alerts, isLoading: alertsLoading, error, } = useRiskAlerts({ status: ["active", "acknowledged"] }, RISK_ANALYTICS_AVAILABLE);
+  const { data: alerts, isLoading: alertsLoading, error, } = useRiskAlerts({ status: ["new", "acknowledged"] }, RISK_ANALYTICS_AVAILABLE);
   const bulkCalculateMutation = useBulkCalculateRiskScores();
   const acknowledgeMutation = useAcknowledgeAlert();
   const isLoading = scoresLoading || alertsLoading;
@@ -66,7 +66,7 @@ export default function PredictiveAnalytics() {
     high: riskScores?.filter((s) => s.overall_risk === "high").length || 0,
     moderate: riskScores?.filter((s) => s.overall_risk === "moderate").length || 0,
     low: riskScores?.filter((s) => s.overall_risk === "low").length || 0,
-    activeAlerts: alerts?.filter((a) => a.status === "active").length || 0,
+    activeAlerts: alerts?.filter((a) => a.status === "new").length || 0,
   };
 
   const handleRecalculate = () => bulkCalculateMutation.mutate();
@@ -256,7 +256,7 @@ export default function PredictiveAnalytics() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge variant={alert.status === "active" ? "destructive" : "secondary"}>
+                          <Badge variant={alert.status === "new" ? "destructive" : "secondary"}>
                             {alert.status}
                           </Badge>
                         </TableCell>
@@ -264,7 +264,7 @@ export default function PredictiveAnalytics() {
                           {alert.created_at ? format(new Date(alert.created_at), "MMM d, yyyy") : "-"}
                         </TableCell>
                         <TableCell>
-                          {alert.status === "active" && (
+                          {alert.status === "new" && (
                             <Button
                               variant="outline"
                               size="sm"

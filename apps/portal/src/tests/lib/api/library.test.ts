@@ -142,9 +142,19 @@ describe('api/library', () => {
 
   describe('returnBook', () => {
     it('calls POST /library/return/:borrowingId', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'b1' } });
-      await returnBook('b1');
+      mockPost.mockResolvedValue({
+        data: { id: 'b1', fineAmount: '0.00', fine_amount: null },
+      });
+      const result = await returnBook('b1');
       expect(mockPost).toHaveBeenCalledWith('/library/return/b1');
+      expect(result.fineAmount).toBe('0.00');
+    });
+
+    it('rejects a numeric fine response instead of rounding it', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'b1', fineAmount: 50 } });
+      await expect(returnBook('b1')).rejects.toThrow(
+        /Invalid library return fine amount/,
+      );
     });
   });
 

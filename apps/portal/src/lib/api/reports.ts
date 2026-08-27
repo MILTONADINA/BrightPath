@@ -7,6 +7,7 @@
 
 import { backendApi } from './backendApi';
 import { neutralizeSpreadsheetValue } from '@/lib/spreadsheet-safe';
+import { normalizeExactMoney } from '@/lib/exact-money';
 
 // ============================================
 // Types
@@ -22,13 +23,27 @@ export interface AttendanceReport {
 
 export interface FinancialReport {
   currency: string | null;
-  totalInvoiced: number;
-  totalCollected: number;
-  totalPending: number;
+  totalInvoiced: string;
+  totalCollected: string;
+  totalPending: string;
   totalInvoices: number;
   paidCount: number;
   pendingCount: number;
   overdueCount: number;
+}
+
+function decodeFinancialReport(data: unknown): FinancialReport {
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Invalid financial report response');
+  }
+  const row = data as Record<string, unknown>;
+  for (const field of ['totalInvoiced', 'totalCollected', 'totalPending'] as const) {
+    const amount = row[field];
+    if (typeof amount !== 'string' || normalizeExactMoney(amount) !== amount) {
+      throw new Error(`Invalid financial report ${field}`);
+    }
+  }
+  return row as unknown as FinancialReport;
 }
 
 export interface ReportTemplate {
@@ -87,10 +102,10 @@ export async function generateFinancialReport(
   // INV-TENANCY-003: the organization this report is headed by travels with
   // the request. The backend validates actor access and applies the same school
   // and invoice issue-date cohort to every sum and count.
-  const { data } = await backendApi.get<FinancialReport>('/finance/summary', {
+  const { data } = await backendApi.get<unknown>('/finance/summary', {
     params: { organizationId, startDate, endDate },
   });
-  return data;
+  return decodeFinancialReport(data);
 }
 
 /**

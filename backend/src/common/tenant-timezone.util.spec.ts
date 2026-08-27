@@ -79,6 +79,12 @@ describe('resolveTenantCalendarDateInput (INV-TIME-001)', () => {
     ).resolves.toEqual(new Date('2026-08-23T00:00:00.000Z'));
   });
 
+  it('rejects an impossible Gregorian date instead of rolling it into March', async () => {
+    await expect(
+      resolveTenantCalendarDateInput(prisma, 'tenant-1', '2026-02-30'),
+    ).rejects.toThrow(/valid YYYY-MM-DD date/);
+  });
+
   it('stores the tenant calendar day rather than the UTC day of an offset instant', async () => {
     await expect(
       resolveTenantCalendarDateInput(

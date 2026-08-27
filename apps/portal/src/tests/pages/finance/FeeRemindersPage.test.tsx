@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -25,11 +25,26 @@ const wire = vi.hoisted(() => ({
   error: null as Error | null,
   isLoading: false,
   refetch: vi.fn(),
+  fetchMoreRules: vi.fn(),
+  rulesHasMore: false,
+  rulesLoadMoreError: null as Error | null,
+  rulesSnapshotConflict: false,
+  restartRulesFromFirstPage: vi.fn(),
+  rulesTotal: 0,
+  rulesActiveTotal: 0,
 }));
 
 vi.mock('@/hooks/useFeeRemindersData', () => ({
   useFeeRemindersData: () => ({
     rules: wire.rules,
+    rulesTotal: wire.rulesTotal,
+    rulesActiveTotal: wire.rulesActiveTotal,
+    rulesHasMore: wire.rulesHasMore,
+    rulesLoadMoreError: wire.rulesLoadMoreError,
+    rulesSnapshotConflict: wire.rulesSnapshotConflict,
+    restartRulesFromFirstPage: wire.restartRulesFromFirstPage,
+    rulesFetchingMore: false,
+    fetchMoreRules: wire.fetchMoreRules,
     rulesLoading: false,
     isLoading: wire.isLoading,
     error: wire.error,
@@ -153,6 +168,13 @@ describe('FeeRemindersPage', () => {
     wire.error = null;
     wire.isLoading = false;
     wire.refetch.mockClear();
+    wire.fetchMoreRules.mockClear();
+    wire.rulesHasMore = false;
+    wire.rulesLoadMoreError = null;
+    wire.rulesSnapshotConflict = false;
+    wire.restartRulesFromFirstPage.mockClear();
+    wire.rulesTotal = 0;
+    wire.rulesActiveTotal = 0;
   });
 
   it('renders without crashing', () => {
@@ -173,6 +195,63 @@ describe('FeeRemindersPage', () => {
   it('renders ReminderRuleDialog', () => {
     const { getByTestId } = wrap(<FeeRemindersPage />);
     expect(getByTestId('ReminderRuleDialog')).toBeTruthy();
+  });
+
+  it('keeps rule 501 reachable through authoritative continuation', () => {
+    wire.rules = Array.from({ length: 100 }, (_, index) => ({
+      id: `rule-${index + 1}`,
+      name: `Rule ${index + 1}`,
+      channels: ['sms'],
+      trigger_type: 'before_due',
+      days_offset: 3,
+      is_enabled: true,
+    }));
+    wire.rulesTotal = 501;
+    wire.rulesActiveTotal = 501;
+    wire.rulesHasMore = true;
+    const { getByRole, getByText } = wrap(<FeeRemindersPage />);
+    expect(getByText(/showing 100 of 501/)).toBeTruthy();
+    expect(getByText(/501 active total/)).toBeTruthy();
+    getByRole('button', { name: 'Load older rules (401 remaining)' }).click();
+    expect(wire.fetchMoreRules).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps loaded rules visible and retries a failed continuation in place', () => {
+    wire.rules = [
+      {
+        id: 'rule-1',
+        name: 'Retained rule',
+        channels: ['sms'],
+        trigger_type: 'before_due',
+        days_offset: 3,
+        is_enabled: true,
+      },
+    ];
+    wire.rulesTotal = 101;
+    wire.rulesHasMore = true;
+    wire.rulesLoadMoreError = new Error('continuation unavailable');
+
+    const { getByRole, getByText, queryByTestId } = wrap(<FeeRemindersPage />);
+
+    expect(getByText('Retained rule')).toBeTruthy();
+    expect(queryByTestId('error-state')).toBeNull();
+    expect(getByRole('alert').textContent).toContain(
+      'The rules already loaded are still available',
+    );
+    getByRole('button', { name: 'Retry loading older rules' }).click();
+    expect(wire.fetchMoreRules).toHaveBeenCalledTimes(1);
+  });
+
+  it('quarantines a changed reminder snapshot and offers a first-page restart', () => {
+    wire.rules = [];
+    wire.rulesSnapshotConflict = true;
+
+    const { getByRole, queryByText } = wrap(<FeeRemindersPage />);
+
+    expect(queryByText('No reminder rules yet. Create one to get started.')).toBeNull();
+    expect(getByRole('alert').textContent).toContain('avoid showing a mixed snapshot');
+    getByRole('button', { name: 'Restart from first page' }).click();
+    expect(wire.restartRulesFromFirstPage).toHaveBeenCalledTimes(1);
   });
 
   it('renders a retryable unavailable state before any reminder facts', () => {

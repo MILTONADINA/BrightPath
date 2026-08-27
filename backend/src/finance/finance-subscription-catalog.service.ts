@@ -1,8 +1,20 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
-const n = (v: unknown) => Number(v ?? 0);
+const money = (value: unknown): string => {
+  const minor = minorUnitsFromMoney(value ?? 0);
+  if (minor === null) {
+    throw new ConflictException(
+      'Subscription catalog contains malformed money',
+    );
+  }
+  return fixedMoneyFromMinorUnits(minor);
+};
 const pageBounds = (page = 1, limit = 100) => {
   const take = Math.min(Math.max(Math.trunc(limit) || 100, 1), 100);
   const currentPage = Math.max(Math.trunc(page) || 1, 1);
@@ -30,8 +42,8 @@ export class FinanceSubscriptionCatalogService {
       code: p.code,
       description: p.description ?? undefined,
       tier: p.tier,
-      price_monthly: n(p.price_monthly),
-      price_annually: n(p.price_annually),
+      price_monthly: money(p.price_monthly),
+      price_annually: money(p.price_annually),
       max_students: p.max_students ?? undefined,
       max_staff: p.max_staff ?? undefined,
     }));
@@ -82,7 +94,7 @@ export class FinanceSubscriptionCatalogService {
       name: a.name,
       description: a.description ?? undefined,
       addon_type: a.unit_type ?? undefined,
-      price: n(a.price_monthly),
+      price: money(a.price_monthly),
       billing_cycle: 'monthly' as const,
     };
   }

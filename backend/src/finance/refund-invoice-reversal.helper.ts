@@ -1,6 +1,11 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
+import { setLockedInvoiceStatusFromCurrentPaid } from './credit-invoice';
+import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -21,17 +26,41 @@ export async function reverseInvoiceCreditForRefund(
   tx: Tx,
   tenantId: string,
   invoiceId: string | null | undefined,
-  // justified: already-converted at the refund service boundary.
-  refundAmount: number, // justified: converted at the refund service boundary
+  refundAmount: Prisma.Decimal.Value,
 ): Promise<boolean> {
-  if (!invoiceId || !(refundAmount > 0)) return false;
-  const amount = Math.round(refundAmount * 100) / 100;
+  const refundMinorUnits = minorUnitsFromMoney(refundAmount);
+  if (!invoiceId || refundMinorUnits === null || refundMinorUnits <= 0n) {
+    return false;
+  }
+  await lockAndAssertInvoiceRelations(tx, {
+    tenantId,
+    invoiceId,
+    context: 'Refund invoice reversal',
+  });
+  return reverseLockedInvoiceCreditForRefund(
+    tx,
+    tenantId,
+    invoiceId,
+    refundAmount,
+  );
+}
+
+/** Apply a refund debit after the caller locked/proved the whole invoice graph. */
+export async function reverseLockedInvoiceCreditForRefund(
+  tx: Tx,
+  tenantId: string,
+  invoiceId: string,
+  refundAmount: Prisma.Decimal.Value,
+): Promise<boolean> {
+  const refundMinorUnits = minorUnitsFromMoney(refundAmount);
+  if (refundMinorUnits === null || refundMinorUnits <= 0n) return false;
+  const amount = fixedMoneyFromMinorUnits(refundMinorUnits);
   const decremented = await tx.invoices.updateMany({
     where: { id: invoiceId, tenant_id: tenantId, amount_paid: { gte: amount } },
     data: { amount_paid: { decrement: amount } },
   });
   if (decremented.count === 0) return false;
-  await setInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
+  await setLockedInvoiceStatusFromCurrentPaid(tx, tenantId, invoiceId);
   return true;
 }
 
@@ -57,8 +86,7 @@ export async function applyRefundToLedger(
   tenantId: string,
   paymentId: string,
   invoiceId: string | null | undefined,
-  // justified: already-converted at the refund service boundary.
-  refundAmount: number, // justified: converted at the refund service boundary
+  refundAmount: Prisma.Decimal.Value,
 ): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     const flipped = await tx.payments.updateMany({

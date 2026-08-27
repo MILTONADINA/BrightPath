@@ -12,8 +12,12 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
   let service: IntegrationsCredentialsService;
   let prisma: any;
   let encryption: { encrypt: jest.Mock; decrypt: jest.Mock };
+  let priorMpesaCallbackUrl: string | undefined;
 
   beforeEach(async () => {
+    priorMpesaCallbackUrl = process.env.MPESA_CALLBACK_URL;
+    process.env.MPESA_CALLBACK_URL =
+      'https://api.brightpath.example/finance/mpesa/callback';
     prisma = {
       integration_settings: {
         findFirst: jest.fn().mockResolvedValue(null),
@@ -64,6 +68,14 @@ describe('IntegrationsCredentialsService canonical persistence', () => {
       ],
     }).compile();
     service = module.get(IntegrationsCredentialsService);
+  });
+
+  afterEach(() => {
+    if (priorMpesaCallbackUrl === undefined) {
+      delete process.env.MPESA_CALLBACK_URL;
+    } else {
+      process.env.MPESA_CALLBACK_URL = priorMpesaCallbackUrl;
+    }
   });
 
   it('writes onboarding M-Pesa credentials to the live gateway store and reads them back', async () => {

@@ -22,7 +22,7 @@ import { readFileSync } from 'node:fs';
 const RULES_FILE = '.claude/semgrep/brightpath-invariants.yml';
 // INV-VERIFY-002: fixtures are the corpus this detector walks. If they are
 // accidentally deleted, an empty evaluate() must not certify the regexes.
-const MIN_CASES = 20;
+const MIN_CASES = 54;
 const REQUIRED_RULE_PATHS = new Map([
   [
     'brightpath-no-float-money',
@@ -31,6 +31,18 @@ const REQUIRED_RULE_PATHS = new Map([
   [
     'brightpath-no-parsefloat-on-money',
     ['backend/src', 'apps/portal/src', 'supabase/functions'],
+  ],
+  [
+    'brightpath-no-ieee-money-conversion',
+    ['backend/src', 'apps/portal/src', 'supabase/functions'],
+  ],
+  [
+    'brightpath-no-money-arithmetic-after-display-conversion',
+    ['apps/portal/src'],
+  ],
+  [
+    'brightpath-no-money-storage-after-display-conversion',
+    ['apps/portal/src'],
   ],
 ]);
 
@@ -235,6 +247,234 @@ const CASES = [
     code: '  amount: string;',
     why: 'money kept as a string is the CORRECT shape',
   },
+  {
+    rule: 'brightpath-no-float-money',
+    want: true,
+    code: '  estimatedMonthlyCost: number;',
+    why: 'money projected under a cost noun is still money',
+  },
+  {
+    rule: 'brightpath-no-float-money',
+    want: true,
+    code: '  totalInvoiced: number;',
+    why: 'API projection names carry the Decimal identity beyond column names',
+  },
+  {
+    rule: 'brightpath-no-float-money',
+    want: false,
+    code: '  collectionRate: number;',
+    why: 'a dimensionless collection percentage is not money',
+  },
+  {
+    rule: 'brightpath-no-float-money',
+    want: false,
+    code: '  paidInvoices: number;',
+    why: 'a plural invoice-status field is a row count, not invoice money',
+  },
+  {
+    rule: 'brightpath-no-float-money',
+    want: false,
+    code: '  invoices: number;',
+    why: 'a bare plural invoice noun is still a row count',
+  },
+  {
+    rule: 'brightpath-no-float-money',
+    want: false,
+    code: '  invoiceWrites: number;',
+    why: 'a write-operation counter is not invoice money',
+  },
+
+  // R124: exact Decimal arithmetic was followed by an unchecked IEEE
+  // conversion at several live response and writer boundaries. The old pair
+  // of money rules only covered declarations and parseFloat(), so Number(),
+  // Math.round(), and Decimal.toNumber() could silently reintroduce the same
+  // defect class while the invariant ratchet stayed at zero.
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: true,
+    code: 'amount: Number(payment.amount),',
+    why: 'money-named assignment and money property source',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: true,
+    code: 'const value = Number(row.total_amount ?? row.amount ?? 0);',
+    why: 'money property inside a Number expression',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: true,
+    code: 'const providerAmount = Number(BigInt(integerText));',
+    why: 'money-named assignment even when the local source alias is generic',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: true,
+    code: 'const roundedFee = Math.round(raw * 100) / 100;',
+    why: 'money-named Math.round assignment',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: true,
+    code: 'return requestedAmount.toNumber();',
+    why: 'Decimal money identifier converted to IEEE',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: true,
+    code: 'return (await sumNetCompletedPaymentsExact(prisma, args)).toNumber();',
+    why: 'money-returning call converted to IEEE',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: true,
+    code: 'const total = decimal(invoice.amount)\n  .minus(invoice.amount_paid)\n  .toNumber();',
+    why: 'formatter-style multiline Decimal chain',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: false,
+    code: 'const amount = Number(minor) / 100; // justified: bounded presentation only',
+    why: 'reviewed inline boundary conversion',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: false,
+    code: 'const limit = Number(query.limit) || 25;',
+    why: 'pagination is not money',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: false,
+    code: 'const port = Number(process.env.SMTP_PORT ?? 587);',
+    why: 'an environment port is not money',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: false,
+    code: 'const avgDays = decimal(rawDays).toNumber();',
+    why: 'a duration is not money',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: false,
+    code: 'const totalRecords = Number(row.total_records);',
+    why: 'a total record count is not money',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: false,
+    code: 'const totalEvents = formatNumber(eventRows.length);',
+    why: 'a total event count is not money',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: false,
+    code: 'const total = Number(attendance.total);',
+    why: 'a bare attendance total is not money',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: true,
+    code: 'const paymentPercentage = Math.round((paid / invoiced) * 100);',
+    why: 'a dimensionless result still must derive from money without IEEE arithmetic',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: false,
+    code: 'const amountChart = exactMoneyDisplayNumber(amount);',
+    why: 'a reviewed exact-money presentation helper is not Number()',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: false,
+    code: 'total_points: Number(assignment.total_points),',
+    why: 'assessment points are not money',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: false,
+    code: 'const marks = raw == null ? undefined\n  : Number(raw);',
+    why: 'a multiline ternary separator is not a money-named assignment',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: false,
+    code: 'const year = raw == null ? undefined : Number(raw);',
+    why: 'undefined contains the letters fine but is not a money identifier',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: false,
+    code: 'Math.round(collectionRate * 10) / 10;',
+    why: 'a dimensionless collection percentage is not money',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: false,
+    code: 'Number(row.total_invoices) || 0;',
+    why: 'a plural invoice row count is not invoice money',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: true,
+    code: 'const installment = (Number(totalAmount) / installmentsCount).toFixed(2);',
+    why: 'a counter elsewhere on the line cannot suppress a real money conversion',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: true,
+    code: 'totalInvoiced: totalInvoiced.toNumber(),',
+    why: 'invoice projection converted after exact Decimal aggregation',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: true,
+    code: 'revenue: totalCollected.toNumber(),',
+    why: 'revenue/collected aliases do not erase monetary identity',
+  },
+  {
+    rule: 'brightpath-no-ieee-money-conversion',
+    want: true,
+    code: 'const estimatedMonthlyCost = Math.round(raw * 100) / 100;',
+    why: 'a cost projection cannot be rounded through IEEE arithmetic',
+  },
+  {
+    rule: 'brightpath-no-ieee-conversion-in-money-context',
+    want: true,
+    code: 'const parsed = Number(value);',
+    why: 'generic alias in a money-focused module',
+  },
+  {
+    rule: 'brightpath-no-ieee-conversion-in-money-context',
+    want: true,
+    code: 'const rounded = Math.round(input);',
+    why: 'generic rounded alias in a money-focused module',
+  },
+  {
+    rule: 'brightpath-no-ieee-conversion-in-money-context',
+    want: true,
+    code: 'return decimal(value).toNumber();',
+    why: 'generic Decimal conversion in a money-focused module',
+  },
+  {
+    rule: 'brightpath-no-ieee-conversion-in-money-context',
+    want: false,
+    code: 'const exponent = Number(raw); // justified: dimensionless exponent',
+    why: 'reviewed dimensionless conversion',
+  },
+  {
+    rule: 'brightpath-no-money-storage-after-display-conversion',
+    want: true,
+    code: 'const actualRevenue = exactMoneyDisplayNumber(exactRevenue) ?? 0;',
+    why: 'an authoritative revenue alias must not become a presentation number',
+  },
+  {
+    rule: 'brightpath-no-money-storage-after-display-conversion',
+    want: false,
+    code: 'const actualRevenueChart = exactMoneyDisplayNumber(exactRevenue) ?? 0;',
+    why: 'a separately named terminal chart projection is presentation-only',
+  },
 ];
 
 export function evaluate(yaml) {
@@ -282,13 +522,22 @@ export function selftest() {
     '  - id: brightpath-no-parsefloat-on-money',
     '    paths:',
     '      include: ["backend/src", "apps/portal/src", "supabase/functions"]',
+    '  - id: brightpath-no-ieee-money-conversion',
+    '    paths:',
+    '      include: ["backend/src", "apps/portal/src", "supabase/functions"]',
+    '  - id: brightpath-no-money-arithmetic-after-display-conversion',
+    '    paths:',
+    '      include: ["apps/portal/src"]',
+    '  - id: brightpath-no-money-storage-after-display-conversion',
+    '    paths:',
+    '      include: ["apps/portal/src"]',
   ].join('\n');
   if (scopeFailuresFor(scoped).length !== 0) {
     failures.push('the complete declared money-rule scope was rejected');
   }
   const narrowed = scoped.replaceAll(', "apps/portal/src", "supabase/functions"', '');
-  if (scopeFailuresFor(narrowed).length !== 4) {
-    failures.push('narrowing both rules did not expose all four missing surfaces');
+  if (scopeFailuresFor(narrowed).length !== 6) {
+    failures.push('narrowing all three rules did not expose all six missing surfaces');
   }
   return failures;
 }

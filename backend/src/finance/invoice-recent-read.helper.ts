@@ -1,6 +1,8 @@
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import { Prisma } from '@prisma/client';
+import { assertRecentInvoiceRelationIntegrity } from './finance-recent-relation-integrity.helper';
 
 export async function findRecentInvoices(
   prisma: PrismaService,
@@ -14,18 +16,38 @@ export async function findRecentInvoices(
   });
   if (!user?.tenant_id) return [];
 
-  return prisma.invoices.findMany({
-    where: {
-      tenant_id: user.tenant_id,
-      deleted_at: null,
-      ...invoiceOrganizationWhere(actorScope),
+  const tenantId = user.tenant_id;
+  const take = Math.min(Math.max(Number(limit) || 10, 1), 100); // justified: bounded recent-row query count, not money.
+  return prisma.$transaction(
+    async (tx) => {
+      await assertRecentInvoiceRelationIntegrity(
+        tx,
+        tenantId,
+        take,
+        actorScope,
+      );
+      return tx.invoices.findMany({
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          ...invoiceOrganizationWhere(actorScope, tenantId),
+        },
+        take,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+        include: {
+          students: {
+            select: {
+              first_name: true,
+              last_name: true,
+              admission_number: true,
+            },
+          },
+        },
+      });
     },
-    take: Math.min(Math.max(Number(limit) || 10, 1), 100),
-    orderBy: { created_at: 'desc' },
-    include: {
-      students: {
-        select: { first_name: true, last_name: true, admission_number: true },
-      },
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      timeout: 10_000,
     },
-  });
+  );
 }

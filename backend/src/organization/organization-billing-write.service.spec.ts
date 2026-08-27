@@ -1,5 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
-import { OrganizationBillingWriteService } from './organization-billing-write.service';
+import {
+  formatOrganizationBillingMoney,
+  OrganizationBillingWriteService,
+} from './organization-billing-write.service';
 
 describe('OrganizationBillingWriteService', () => {
   let service: OrganizationBillingWriteService;
@@ -26,15 +29,15 @@ describe('OrganizationBillingWriteService', () => {
     id: 'inv-1',
     tenant_id: 't1',
     invoice_number: 'INV-001',
-    amount: 100,
-    tax_amount: 16,
-    total_amount: 116,
+    amount: '100.00',
+    tax_amount: '16.00',
+    total_amount: '116.00',
     currency: 'KES',
     status: 'paid',
     billing_period_start: new Date('2026-01-01T00:00:00Z'),
     billing_period_end: new Date('2026-01-31T00:00:00Z'),
     due_date: new Date('2026-02-15T00:00:00Z'),
-    line_items: [{ description: 'Pro plan', amount: 100 }],
+    line_items: [{ description: 'Pro plan', amount: '100.00' }],
   };
 
   describe('createPaymentMethod', () => {
@@ -121,6 +124,11 @@ describe('OrganizationBillingWriteService', () => {
   });
 
   describe('invoiceDownloadUrl', () => {
+    it('formats Decimal money beyond IEEE safe precision byte-for-byte', () => {
+      expect(formatOrganizationBillingMoney('9007199254740992.01')).toBe(
+        '9007199254740992.01',
+      );
+    });
     it('404s when no tenant resolves', async () => {
       prisma.profiles.findUnique.mockResolvedValue(null);
       await expect(service.invoiceDownloadUrl('u1', 'inv-1')).rejects.toThrow(

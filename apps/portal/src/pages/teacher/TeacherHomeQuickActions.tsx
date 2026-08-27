@@ -114,7 +114,7 @@ export function QuickActionsAndStats({
             </Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>
               {assessmentStatsError ? (
-                <Button size="small" onClick={(event) => { event.stopPropagation(); retryAssessmentStats?.(); }}>
+                <Button size="sm" onClick={(event) => { event.stopPropagation(); retryAssessmentStats?.(); }}>
                   Retry
                 </Button>
               ) : `${pendingAssessmentCount} pending`}

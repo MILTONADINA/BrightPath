@@ -150,15 +150,14 @@ Deno.test("routine reads are untouched by the ceiling", async () => {
 Deno.test("every exhaustive report read is wired through a ceiling", async () => {
   const pdfReport = await source("generate-pdf-report/index.ts");
   assertEquals(
-    pdfReport.match(/fetchStableReportRows\(\s*\n\s*boundedPageLoader\(/g)
-      ?.length,
+    pdfReport.match(/fetchStableReportRows\(/g)?.length,
     5,
-    "all five generate-pdf-report branches must bound what they materialise",
+    "all five generate-pdf-report branches must use stable bounded passes",
   );
   const reportQuery = await source("generate-pdf-report/report-query.ts");
   assert(
     /fetchStableReportRows[\s\S]*?fetchAllReportRows\(/.test(reportQuery),
-    "stable report reads must inherit the shared materialization ceiling",
+    "each stable report pass must inherit the shared materialization ceiling",
   );
   assert(
     /MaterializationLimitExceededError/.test(pdfReport) &&

@@ -28,7 +28,7 @@ export interface TenantRegistryEntry extends TenantDirectoryEntry {
   admin_email?: string;
   admin_name?: string;
   last_login?: string;
-  revenue_mtd?: number;
+  revenue_mtd?: string;
 }
 
 export async function fetchTenantsForDirectory(): Promise<TenantDirectoryEntry[]> {

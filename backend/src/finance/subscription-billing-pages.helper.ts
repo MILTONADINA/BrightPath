@@ -27,7 +27,7 @@ export async function subscriptionInvoicePage(
   userId: string,
   query: PaginationQueryDto,
 ) {
-  const limit = Math.min(Math.max(1, Number(query.limit) || 25), 100);
+  const limit = Math.min(Math.max(1, Number(query.limit) || 25), 100); // justified: bounded subscription-invoice page count, not money.
   const tenantId = await actorTenant(prisma, userId);
   if (!tenantId) return emptyPage(limit);
   const where: Prisma.subscription_invoicesWhereInput = { tenant_id: tenantId };
@@ -62,7 +62,7 @@ export async function subscriptionPaymentPage(
   userId: string,
   query: SubscriptionPaymentsQueryDto,
 ) {
-  const limit = Math.min(Math.max(1, Number(query.limit) || 25), 100);
+  const limit = Math.min(Math.max(1, Number(query.limit) || 25), 100); // justified: bounded subscription-payment page count, not money.
   const tenantId = await actorTenant(prisma, userId);
   if (!tenantId) return emptyPage(limit);
   const where: Prisma.subscription_paymentsWhereInput = {

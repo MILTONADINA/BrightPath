@@ -10,15 +10,19 @@ import {
   settleFeePaymentInTransaction,
   settleSubscriptionPaymentInTransaction,
 } from './mobile-money-settlement.queries';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 
 @Injectable()
 export class MobileMoneySettlementService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly subscriptionCache?: SubscriptionCacheService,
+  ) {}
 
-  settle(dto: MobileMoneySettlementDto): Promise<{
+  async settle(dto: MobileMoneySettlementDto): Promise<{
     state: MobileMoneySettlementState;
   }> {
-    return this.prisma.$transaction(
+    const result = await this.prisma.$transaction(
       async (tx) => ({
         state:
           dto.kind === MobileMoneySettlementKind.FEE
@@ -27,5 +31,12 @@ export class MobileMoneySettlementService {
       }),
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
     );
+    if (
+      dto.kind === MobileMoneySettlementKind.SUBSCRIPTION &&
+      result.state === 'settled'
+    ) {
+      await this.subscriptionCache?.invalidateTenantCache(dto.tenant_id);
+    }
+    return result;
   }
 }

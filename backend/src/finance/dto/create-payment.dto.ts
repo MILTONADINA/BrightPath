@@ -9,6 +9,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { PAYMENT_UPDATE_STATUSES } from './update-payment.dto';
+import { PAYMENT_RESPONSE_METHODS } from './payment-response-vocabulary';
 import { IsExactMoney } from '../../common/exact-money.decorator';
 
 export class CreatePaymentDto {
@@ -36,22 +37,24 @@ export class CreatePaymentDto {
   invoice_id?: string;
 
   @ApiProperty({
-    description: 'Payment amount (minimum 1, maximum 10,000,000)',
+    description: 'Payment amount (minimum 0.01, maximum 10,000,000)',
     example: '5000.00',
     type: String,
   })
   @IsNotEmpty()
-  @IsExactMoney({ min: '1', max: '10000000' })
+  @IsExactMoney({ min: '0.01', max: '10000000' })
   amount!: string;
 
   @ApiProperty({
     description: 'Payment method',
     example: 'mpesa',
     maxLength: 50,
+    enum: PAYMENT_RESPONSE_METHODS,
   })
   @IsNotEmpty()
   @IsString()
   @MaxLength(50)
+  @IsIn(PAYMENT_RESPONSE_METHODS)
   payment_method!: string;
 
   @ApiPropertyOptional({

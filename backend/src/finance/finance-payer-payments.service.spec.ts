@@ -22,6 +22,12 @@ describe('FinancePayerPaymentsService', () => {
 
   beforeEach(() => {
     prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
       profiles: {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 't1' }),
       },

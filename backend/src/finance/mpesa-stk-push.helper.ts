@@ -33,6 +33,7 @@ export async function raiseMpesaStkPush(
     consumer_secret?: unknown;
     business_shortcode?: unknown;
     passkey?: unknown;
+    callback_url?: unknown;
   },
   dto: {
     invoiceId: string;
@@ -77,7 +78,7 @@ export async function raiseMpesaStkPush(
         PartyA: dto.phoneNumber,
         PartyB: shortcode,
         PhoneNumber: dto.phoneNumber,
-        CallBackURL: process.env.MPESA_CALLBACK_URL ?? '',
+        CallBackURL: cfg.callback_url as string,
         AccountReference: dto.invoiceId,
         TransactionDesc: 'Fee payment',
       },

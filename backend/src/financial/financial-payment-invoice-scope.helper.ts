@@ -1,9 +1,13 @@
 import { BadRequestException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { setInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
+import { setLockedInvoiceStatusFromCurrentPaid } from '../finance/credit-invoice';
 import { invoiceOrganizationWhere } from '../finance/finance-organization-scope.helper';
 import { TERMINAL_CREDIT_STATUSES } from '../finance/invoice-status';
+import {
+  lockAndAssertInvoiceRelations,
+  type LockedInvoiceRelations,
+} from '../finance/finance-exact-relation-guard.helper';
 
 export interface RecordPaymentInvoice {
   amount_paid: unknown;
@@ -22,16 +26,30 @@ export async function resolveRecordPaymentInvoice(
   invoiceId: string | undefined,
   amount: Prisma.Decimal.Value,
   scope?: ActorOrganizationScope,
-): Promise<{ invoice: RecordPaymentInvoice | null; total: Prisma.Decimal }> {
+): Promise<{
+  invoice: RecordPaymentInvoice | null;
+  total: Prisma.Decimal;
+  lockedInvoice: LockedInvoiceRelations | null;
+}> {
   if (!invoiceId) {
-    return { invoice: null, total: new Prisma.Decimal(0) };
+    return {
+      invoice: null,
+      total: new Prisma.Decimal(0),
+      lockedInvoice: null,
+    };
   }
+  const lockedInvoice = await lockAndAssertInvoiceRelations(tx, {
+    tenantId,
+    invoiceId,
+    context: 'Legacy record-payment invoice',
+    actorScope: scope,
+  });
   const invoice = await tx.invoices.findFirst({
     where: {
       id: invoiceId,
       tenant_id: tenantId,
       deleted_at: null,
-      ...invoiceOrganizationWhere(scope),
+      ...invoiceOrganizationWhere(scope, tenantId),
     },
     select: {
       amount_paid: true,
@@ -59,7 +77,7 @@ export async function resolveRecordPaymentInvoice(
       'Invoice must have a positive total before accepting a payment',
     );
   }
-  return { invoice, total };
+  return { invoice, total, lockedInvoice };
 }
 
 /** Credit only the school-scoped invoice used for validation. */
@@ -70,9 +88,18 @@ export async function creditRecordPaymentInvoice(
     invoiceId: string;
     amount: Prisma.Decimal.Value;
     total: Prisma.Decimal.Value;
-    scope?: ActorOrganizationScope;
+    lockedInvoice: LockedInvoiceRelations;
   },
 ): Promise<void> {
+  if (
+    args.lockedInvoice.tx !== tx ||
+    args.lockedInvoice.tenantId !== args.tenantId ||
+    args.lockedInvoice.invoiceId !== args.invoiceId
+  ) {
+    throw new BadRequestException(
+      'Record-payment invoice lock is not valid for this transaction',
+    );
+  }
   const amount = new Prisma.Decimal(args.amount);
   const total = new Prisma.Decimal(args.total);
   const incremented = await tx.invoices.updateMany({
@@ -87,7 +114,7 @@ export async function creditRecordPaymentInvoice(
             },
           }
         : {}),
-      ...invoiceOrganizationWhere(args.scope),
+      ...invoiceOrganizationWhere(args.lockedInvoice.actorScope, args.tenantId),
     },
     data: { amount_paid: { increment: amount } },
   });
@@ -96,5 +123,9 @@ export async function creditRecordPaymentInvoice(
       `Payment amount (${amount.toFixed(2)}) exceeds outstanding balance`,
     );
   }
-  await setInvoiceStatusFromCurrentPaid(tx, args.tenantId, args.invoiceId);
+  await setLockedInvoiceStatusFromCurrentPaid(
+    tx,
+    args.tenantId,
+    args.invoiceId,
+  );
 }

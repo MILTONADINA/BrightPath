@@ -32,6 +32,7 @@ Deno.test("successful capture uses one atomic invoice-coverage relay", async () 
       payment_status: "completed",
       invoice_status: "partial",
       completed_coverage: "700.00",
+      plan_activated: false,
     },
   });
 
@@ -42,6 +43,10 @@ Deno.test("successful capture uses one atomic invoice-coverage relay", async () 
       "pi_topup_tagged_400",
       "pending",
       "completed",
+      "700.00",
+      "USD",
+      false,
+      "platform",
     ),
     true,
   );
@@ -50,6 +55,10 @@ Deno.test("successful capture uses one atomic invoice-coverage relay", async () 
     payment_reference: "pi_topup_tagged_400",
     from_status: "pending",
     status: "completed",
+    provider_amount: "700.00",
+    provider_currency: "USD",
+    provider_livemode: false,
+    provider_source: "platform",
   }]);
 });
 
@@ -62,6 +71,10 @@ Deno.test("duplicate settlement is an idempotent no-op", async () => {
       "pi_duplicate_tagged_700",
       "pending",
       "completed",
+      "700.00",
+      "USD",
+      false,
+      "platform",
     ),
     false,
   );
@@ -70,7 +83,7 @@ Deno.test("duplicate settlement is an idempotent no-op", async () => {
 Deno.test("failed and canceled intents use the same checked transition relay", async () => {
   for (const status of ["failed", "cancelled"] as const) {
     const fake = fakeClient({
-      data: { applied: true, payment_status: status },
+      data: { applied: true, payment_status: status, invoice_status: null },
     });
     assertEquals(
       await reconcileStripeSubscriptionPayment(
@@ -79,6 +92,10 @@ Deno.test("failed and canceled intents use the same checked transition relay", a
         `pi_${status}_tagged_431`,
         "pending",
         status,
+        "431.00",
+        "USD",
+        false,
+        "platform",
       ),
       true,
     );
@@ -95,6 +112,10 @@ Deno.test("relay failures and malformed results fail closed", async () => {
         "pi_rpc_error",
         "pending",
         "completed",
+        "10.00",
+        "USD",
+        false,
+        "platform",
       ),
     Error,
     "invoice lock unavailable",
@@ -107,10 +128,52 @@ Deno.test("relay failures and malformed results fail closed", async () => {
         "pi_rpc_empty",
         "pending",
         "completed",
+        "10.00",
+        "USD",
+        false,
+        "platform",
       ),
     Error,
-    "returned no state",
+    "invalid state",
   );
+
+  for (
+    const data of [
+      { applied: true },
+      {
+        applied: true,
+        payment_status: "completed",
+        invoice_status: "paid",
+        completed_coverage: "10.00",
+        plan_activated: true,
+        extra: true,
+      },
+      {
+        applied: true,
+        payment_status: "completed",
+        invoice_status: "paid",
+        completed_coverage: 10,
+        plan_activated: true,
+      },
+    ]
+  ) {
+    await assertRejects(
+      () =>
+        reconcileStripeSubscriptionPayment(
+          fakeClient({ data }).client,
+          "tenant-tagged-301",
+          "pi_malformed",
+          "pending",
+          "completed",
+          "10.00",
+          "USD",
+          false,
+          "platform",
+        ),
+      Error,
+      "invalid state",
+    );
+  }
 });
 
 Deno.test("terminal PaymentIntent cases reconcile while retryable failure retains its reservation", async () => {

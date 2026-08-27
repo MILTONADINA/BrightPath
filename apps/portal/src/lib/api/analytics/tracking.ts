@@ -1,5 +1,6 @@
 import { backendApi } from '../backendApi';
 import { fetchCompleteOwnerDirectory } from '../owner-directory-pages';
+import { decodeNetworkAnalytics } from './network-response';
 import type {
   NetworkAnalytics,
   OnboardingState,
@@ -62,7 +63,16 @@ export async function fetchOnboardingState(
 }
 
 export async function createOnboardingState(
-  data: Omit<OnboardingState, 'id' | 'created_at'>
+  data: Pick<
+    OnboardingState,
+    | 'persona'
+    | 'current_step'
+    | 'total_steps'
+    | 'completed_steps'
+    | 'skipped_steps'
+    | 'correlation_id'
+    | 'metadata'
+  >
 ): Promise<OnboardingState> {
   // Only the DTO-whitelisted fields may be posted. The backend derives user_id
   // from the JWT and sets tenant_id/timestamps server-side; including
@@ -187,10 +197,10 @@ export async function fetchNetworkAnalytics(
   _startDate?: Date,
   _endDate?: Date
 ): Promise<NetworkAnalytics> {
-  const { data } = await backendApi.get<NetworkAnalytics>('/analytics/network/analytics', {
+  const { data } = await backendApi.get<unknown>('/analytics/network/analytics', {
     params: { organizationId },
   });
-  return data;
+  return decodeNetworkAnalytics(data);
 }
 
 interface OrgRow {

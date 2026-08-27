@@ -1,16 +1,36 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { creditInvoiceOrFail } from './credit-note-apply.helper';
-import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { assertScopedUuidPaginationAnchor } from '../common/scoped-pagination-anchor.helper';
+import { applyCreditNoteRedemption } from './credit-note-redemption.helper';
+import { creditNoteListGeneration } from './credit-note-list-generation.helper';
+import { creditNoteOrganizationWhere } from './finance-organization-scope.helper';
+import { creditNoteExpiryContext } from './credit-note-expiry.helper';
 import {
-  DEFAULT_CURRENCY,
-  PLATFORM_DEFAULT_CURRENCY,
-} from './currency-default';
+  assertSameReportGeneration,
+  decodeReportGenerationCursor,
+  toGenerationBoundPage,
+} from './report-generation-cursor.helper';
+import { assertCreditNoteCohortIntegrity } from './credit-note-relation-integrity.helper';
+
+export interface CreditNotePageRequest {
+  limit?: number;
+  after?: string;
+}
+
+const CREDIT_NOTE_SELECT = {
+  id: true,
+  student_id: true,
+  refund_id: true,
+  amount: true,
+  remaining_balance: true,
+  currency: true,
+  reason: true,
+  status: true,
+  expires_at: true,
+  created_at: true,
+} as const;
 
 @Injectable()
 export class ReconciliationCreditService {
@@ -47,18 +67,82 @@ export class ReconciliationCreditService {
     });
   }
 
-  async getCreditNotes(studentId: string, tenantId: string) {
-    return this.prisma.credit_notes.findMany({
-      where: {
-        student_id: studentId,
-        tenant_id: tenantId,
-        status: 'active',
-        remaining_balance: { gt: 0 },
-        deleted_at: null,
+  async getCreditNotes(
+    studentId: string,
+    tenantId: string,
+    actorScope?: ActorOrganizationScope,
+    request: CreditNotePageRequest = {},
+  ) {
+    const limit = Math.min(Math.max(Number(request.limit) || 25, 1), 100); // justified: bounded pagination count, never money.
+    const expiry = await creditNoteExpiryContext(this.prisma, tenantId);
+    const where: Prisma.credit_notesWhereInput = {
+      student_id: studentId,
+      tenant_id: tenantId,
+      status: 'active',
+      remaining_balance: { gt: 0 },
+      deleted_at: null,
+      ...expiry.where,
+      ...creditNoteOrganizationWhere(actorScope, tenantId),
+    };
+    const cursor = decodeReportGenerationCursor(request.after);
+
+    return this.prisma.$transaction(
+      async (tx) => {
+        await assertScopedUuidPaginationAnchor(
+          cursor,
+          (id) =>
+            tx.credit_notes.findFirst({
+              where: { ...where, id },
+              select: { id: true },
+            }),
+          'Invalid credit-note pagination cursor',
+        );
+        await assertCreditNoteCohortIntegrity(tx, {
+          tenantId,
+          studentId,
+          expiryBoundary: expiry.boundary,
+          actorScope,
+        });
+        const generation = await creditNoteListGeneration(
+          tx,
+          tenantId,
+          studentId,
+          expiry.boundary,
+          actorScope,
+        );
+        assertSameReportGeneration(cursor, generation);
+        const [rows, total] = await Promise.all([
+          tx.credit_notes.findMany({
+            where,
+            select: CREDIT_NOTE_SELECT,
+            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+            take: limit + 1,
+            ...(cursor ? { cursor: { id: cursor.id }, skip: 0 } : {}),
+          }),
+          tx.credit_notes.count({ where }),
+        ]);
+        const page = toGenerationBoundPage(rows, limit, total, generation);
+        return {
+          success: true as const,
+          data: page.data.map((row) => ({
+            ...row,
+            amount: new Prisma.Decimal(row.amount).toFixed(2),
+            remaining_balance: new Prisma.Decimal(
+              row.remaining_balance,
+            ).toFixed(2),
+            expires_at: row.expires_at
+              ? row.expires_at.toISOString().slice(0, 10)
+              : null,
+            created_at: row.created_at.toISOString(),
+          })),
+          meta: page.meta,
+        };
       },
-      orderBy: { created_at: 'desc' },
-      take: 100,
-    });
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        timeout: 10_000,
+      },
+    );
   }
 
   async applyCreditNote(
@@ -66,133 +150,18 @@ export class ReconciliationCreditService {
     invoiceId: string,
     amount: Prisma.Decimal.Value,
     tenantId: string,
+    options?: {
+      clientRequestId?: string;
+      actorId?: string;
+      actorScope?: ActorOrganizationScope;
+    },
   ) {
-    const amt = new Prisma.Decimal(amount).toDecimalPlaces(2);
-    return this.prisma.$transaction(async (tx) => {
-      // R9-15: validate the target invoice exists in the caller's tenant
-      // BEFORE consuming any credit. Without this, an invalid/cross-tenant
-      // invoiceId would decrement the credit note and write a dangling
-      // application row while no invoice ever receives the credit — silent
-      // ledger destruction. Fail closed with 404 instead.
-      const invoice = await tx.invoices.findFirst({
-        where: { id: invoiceId, tenant_id: tenantId },
-        select: { id: true, status: true, student_id: true, currency: true },
-      });
-      if (!invoice) {
-        throw new NotFoundException(`Invoice ${invoiceId} not found`);
-      }
-      // Same-student + same-currency invariants (parity with the create +
-      // recredit paths and applyPaymentToInvoiceRun): a credit note is minted
-      // for one student in one currency, so applying it to a different
-      // student's invoice pollutes the ledger, and crediting across currencies
-      // mis-values the invoice. Load the note's student/currency and fail
-      // closed BEFORE consuming any credit. Treat a null currency as USD on
-      // both sides (parity with the helper).
-      const creditNote = await tx.credit_notes.findFirst({
-        where: { id: creditNoteId, tenant_id: tenantId },
-        select: { student_id: true, currency: true },
-      });
-      if (creditNote) {
-        if (
-          creditNote.student_id &&
-          creditNote.student_id !== invoice.student_id
-        ) {
-          throw new BadRequestException(
-            'Credit note student does not match the invoice student',
-          );
-        }
-        // Different models, different defaults: credit_notes.currency is
-        // `String @default("USD")` (NOT NULL, so the fallback never fires) and
-        // invoices.currency is `String? @default("KES")`. Coalescing both to one
-        // constant would make a legacy null-currency (KES) invoice compare equal
-        // to a USD credit note, or unequal to a KES one.
-        if (
-          (creditNote.currency || PLATFORM_DEFAULT_CURRENCY) !==
-          (invoice.currency || DEFAULT_CURRENCY)
-        ) {
-          throw new BadRequestException(
-            'Credit note currency does not match the invoice currency',
-          );
-        }
-      }
-      // Do not apply a credit note to a written-off invoice (cancelled/void/
-      // refunded) — crediting it would flip status back to paid/partial
-      // (resurrection). Fail closed BEFORE consuming the credit note.
-      if (
-        invoice.status &&
-        TERMINAL_CREDIT_STATUSES.includes(String(invoice.status).toLowerCase())
-      ) {
-        throw new BadRequestException(
-          `Invoice ${invoiceId} is ${invoice.status} and cannot receive a credit note`,
-        );
-      }
-
-      // Atomic conditional decrement: only succeeds if the note is active and
-      // still has >= amt remaining. Two concurrent applications cannot both
-      // pass (the second sees the already-decremented balance) — closes the
-      // read-check-write TOCTOU double-spend.
-      const dec = await tx.credit_notes.updateMany({
-        where: {
-          id: creditNoteId,
-          tenant_id: tenantId,
-          status: 'active',
-          remaining_balance: { gte: amt },
-        },
-        data: { remaining_balance: { decrement: amt }, updated_at: new Date() },
-      });
-      if (dec.count === 0) {
-        const existing = await tx.credit_notes.findFirst({
-          where: { id: creditNoteId, tenant_id: tenantId },
-          select: { remaining_balance: true, status: true },
-        });
-        if (!existing || existing.status !== 'active') {
-          throw new NotFoundException(`Credit note ${creditNoteId} not found`);
-        }
-        throw new NotFoundException(
-          `Insufficient credit note balance: requested ${amt.toFixed(2)}, available ${new Prisma.Decimal(existing.remaining_balance ?? 0).toFixed(2)}`,
-        );
-      }
-
-      const after = await tx.credit_notes.findFirst({
-        where: { id: creditNoteId, tenant_id: tenantId },
-        select: { remaining_balance: true },
-      });
-      const newBalance = new Prisma.Decimal(
-        after?.remaining_balance ?? 0,
-      ).toDecimalPlaces(2);
-      if (newBalance.lessThanOrEqualTo(0)) {
-        await tx.credit_notes.updateMany({
-          where: { id: creditNoteId, tenant_id: tenantId },
-          data: { status: 'used', updated_at: new Date() },
-        });
-      }
-
-      await tx.credit_note_applications.create({
-        data: {
-          // R9-13 sibling: credit_note_applications also carries a tenant_id
-          // column + index for scoping — stamp it instead of leaving it NULL.
-          tenant_id: tenantId,
-          credit_note_id: creditNoteId,
-          invoice_id: invoiceId,
-          amount_applied: amt,
-        },
-        // created_at is desired-schema-only until the pending migration is
-        // applied. Avoid Prisma's implicit all-scalar RETURNING projection.
-        select: { id: true },
-      });
-
-      // Land the credit on the invoice or roll the WHOLE tx back. The old
-      // `if (count > 0)` skip let a 0-row landing (concurrent cancel/delete)
-      // COMMIT the note decrement + application row while the invoice was
-      // never credited — the money silently evaporated. creditInvoiceOrFail
-      // throws on 0 rows so the decrement above is undone with it.
-      await creditInvoiceOrFail(tx, tenantId, invoiceId, amt);
-
-      return {
-        success: true,
-        newBalance: newBalance.toFixed(2),
-        creditNoteStatus: newBalance.lessThanOrEqualTo(0) ? 'used' : 'active',
-      };
+    return applyCreditNoteRedemption(this.prisma, {
+      creditNoteId,
+      invoiceId,
+      amount,
+      tenantId,
+      ...options,
     });
   }
 }

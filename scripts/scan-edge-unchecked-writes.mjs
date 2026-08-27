@@ -28,6 +28,10 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+import {
+  compareScalarDebt,
+  updateShrinkOnlyRatchet,
+} from './shrink-only-ratchet.mjs';
 
 const BASELINE = 'scripts/.edge-unchecked-writes-baseline';
 const update = process.argv.includes('--update');
@@ -651,16 +655,18 @@ console.log(
 for (const r of unchecked) console.log(`  ${r.file}:${r.line}  .${r.verb}()  — ${r.why}`);
 
 if (update) {
-  // Reviewed provenance survives a downward tighten; the number is regenerated.
-  let comments = [];
-  try {
-    comments = readFileSync(BASELINE, 'utf8')
-      .split('\n')
-      .filter((line) => line.trim().startsWith('#'));
-  } catch { comments = []; }
-  const body = [`${unchecked.length}`, ...comments].join('\n');
-  writeFileSync(BASELINE, `${body}\n`);
-  console.log(`baseline updated to ${unchecked.length}`);
+  const transition = updateShrinkOnlyRatchet({
+    baselinePath: BASELINE,
+    current: unchecked.length,
+    parseBaseline: parseScalarBaseline,
+    compare: compareScalarDebt,
+    serialize: (current, _baseline, original) => {
+      const comments = original.split('\n').filter((line) => line.trim().startsWith('#'));
+      return [`${current}`, ...comments].join('\n') + '\n';
+    },
+    label: 'unchecked Edge write baseline',
+  });
+  console.log(`baseline ${transition.changed ? 'tightened' : 'unchanged'} at ${unchecked.length}`);
   process.exit(0);
 }
 

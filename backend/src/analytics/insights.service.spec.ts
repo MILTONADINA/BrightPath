@@ -71,8 +71,8 @@ describe('InsightsService', () => {
     avgPercentage?: number | null;
     gradeCount?: number;
     failing?: number;
-    totalInvoiced?: number | null;
-    totalCollected?: number | null;
+    totalInvoiced?: string | null;
+    totalCollected?: string | null;
     overdue?: number;
     currency?: string;
   }) => {
@@ -320,16 +320,16 @@ describe('InsightsService', () => {
       // invoices.aggregate sums the FULL ledger: total_amount / amount_paid.
       seedGatherMocks({
         studentCount: 10,
-        totalInvoiced: 15000,
-        totalCollected: 8000,
+        totalInvoiced: '15000.00',
+        totalCollected: '8000.00',
         overdue: 1,
       });
 
       const data = await (service as any).gatherTenantData('tenant-1');
 
-      expect(data.totalInvoiced).toBe(15000);
-      expect(data.totalCollected).toBe(8000);
-      expect(data.outstanding).toBe(7000);
+      expect(data.totalInvoiced).toBe('15000.00');
+      expect(data.totalCollected).toBe('8000.00');
+      expect(data.outstanding).toBe('7000.00');
       expect(data.collectionRate).toBe(53); // 8000/15000 * 100
       expect(data.overdueCount).toBe(1);
     });
@@ -371,17 +371,17 @@ describe('InsightsService', () => {
         avgPercentage: 64,
         gradeCount: 900,
         failing: 250,
-        totalInvoiced: 9_000_000,
-        totalCollected: 4_500_000,
+        totalInvoiced: '9000000.00',
+        totalCollected: '4500000.00',
         overdue: 400,
       });
 
       const data = await (service as any).gatherTenantData('tenant-full');
 
       // Full-set numbers, not a truncated 500-row slice.
-      expect(data.totalInvoiced).toBe(9_000_000);
-      expect(data.totalCollected).toBe(4_500_000);
-      expect(data.outstanding).toBe(4_500_000);
+      expect(data.totalInvoiced).toBe('9000000.00');
+      expect(data.totalCollected).toBe('4500000.00');
+      expect(data.outstanding).toBe('4500000.00');
       expect(data.collectionRate).toBe(50);
       expect(data.overdueCount).toBe(400);
       expect(data.attendanceRate).toBe(88); // 700/(700+100)
@@ -417,7 +417,7 @@ describe('InsightsService', () => {
         avgScore: 80,
         failingStudents: 0,
         collectionRate: 90,
-        outstanding: 1000,
+        outstanding: '1000.00',
         overdueCount: 0,
       });
 
@@ -433,7 +433,7 @@ describe('InsightsService', () => {
         avgScore: 80,
         failingStudents: 0,
         collectionRate: 90,
-        outstanding: 500,
+        outstanding: '500.00',
         overdueCount: 0,
       });
 
@@ -447,7 +447,7 @@ describe('InsightsService', () => {
         avgScore: 55,
         failingStudents: 5,
         collectionRate: 90,
-        outstanding: 500,
+        outstanding: '500.00',
         overdueCount: 0,
       });
 
@@ -463,7 +463,7 @@ describe('InsightsService', () => {
         avgScore: 40,
         failingStudents: 15,
         collectionRate: 90,
-        outstanding: 500,
+        outstanding: '500.00',
         overdueCount: 0,
       });
 
@@ -479,7 +479,7 @@ describe('InsightsService', () => {
         avgScore: 80,
         failingStudents: 0,
         collectionRate: 70,
-        outstanding: 30000,
+        outstanding: '30000.00',
         overdueCount: 3,
       });
 
@@ -499,7 +499,7 @@ describe('InsightsService', () => {
         avgScore: 80,
         failingStudents: 0,
         collectionRate: 70,
-        outstanding: 30000,
+        outstanding: '30000.00',
         overdueCount: 3,
       });
 
@@ -515,7 +515,7 @@ describe('InsightsService', () => {
         avgScore: 80,
         failingStudents: 0,
         collectionRate: 50,
-        outstanding: 50000,
+        outstanding: '50000.00',
         overdueCount: 10,
       });
 
@@ -530,7 +530,7 @@ describe('InsightsService', () => {
         avgScore: 85,
         failingStudents: 0,
         collectionRate: 92,
-        outstanding: 800,
+        outstanding: '800.00',
         overdueCount: 0,
       });
 
@@ -546,7 +546,7 @@ describe('InsightsService', () => {
         avgScore: 40,
         failingStudents: 20,
         collectionRate: 40,
-        outstanding: 100000,
+        outstanding: '100000.00',
         overdueCount: 50,
       });
 
@@ -743,7 +743,7 @@ describe('InsightsService', () => {
         avgScore: 80,
         failingStudents: 0,
         collectionRate: 90,
-        outstanding: 0,
+        outstanding: '0.00',
         overdueCount: 0,
       });
       expect(result).toEqual([]);
@@ -812,8 +812,8 @@ describe('InsightsService', () => {
 
   // ====================================================================
   // BRANCH COVERAGE: gatherTenantData — falsy aggregate fallbacks
-  // Number(invoiceStats._sum.total_amount || 0) → _sum is null (no rows)
-  // Number(gradeStats._avg.percentage || 0)     → _avg is null (no rows)
+  // Decimal invoice aggregates → exact "0.00" when _sum is null (no rows)
+  // Number(gradeStats._avg.percentage || 0) → _avg is null (no rows)
   // ====================================================================
   describe('gatherTenantData — falsy aggregate fallbacks', () => {
     it('should coalesce null aggregate results to zero', async () => {
@@ -835,9 +835,9 @@ describe('InsightsService', () => {
 
       expect(data).toBeDefined();
       expect(data.avgScore).toBe(0);
-      expect(data.totalInvoiced).toBe(0);
-      expect(data.totalCollected).toBe(0);
-      expect(data.outstanding).toBe(0);
+      expect(data.totalInvoiced).toBe('0.00');
+      expect(data.totalCollected).toBe('0.00');
+      expect(data.outstanding).toBe('0.00');
       expect(data.collectionRate).toBe(0);
       expect(data.failingStudents).toBe(3);
       expect(data.overdueCount).toBe(1);

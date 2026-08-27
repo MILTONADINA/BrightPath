@@ -1,7 +1,7 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -199,14 +199,24 @@ describe('StudentFees', () => {
     const { getAllByText, getByTestId } = wrap(<StudentFees />);
 
     // getAllByText: the invoice TABLE below repeats some of these figures.
-    expect(getAllByText('NGN 5,000').length).toBeGreaterThan(0); // invoiced
-    expect(getAllByText('NGN 1,000').length).toBeGreaterThan(0); // paid
-    expect(getAllByText('NGN 4,000').length).toBeGreaterThan(0); // outstanding
+    expect(getAllByText('NGN 5000.00').length).toBeGreaterThan(0); // invoiced
+    expect(getAllByText('NGN 1000.00').length).toBeGreaterThan(0); // paid
+    expect(getAllByText('NGN 4000.00').length).toBeGreaterThan(0); // outstanding
     // The payment list is told the ledger unit only as a FALLBACK; each row
     // still labels itself from payments.currency.
     expect(
       getByTestId('payment-history').getAttribute('data-fallback-currency'),
     ).toBe('NGN');
+  });
+
+  it('REGRESSION: subtracts Decimal strings in minor units without float residue', () => {
+    queryState.invoices.data = [
+      { id: 'a', invoice_number: 'A', total_amount: '100.30', paid_amount: '100.20', currency: 'KES', status: 'partial' },
+    ];
+    const { getAllByText, queryByText } = wrap(<StudentFees />);
+
+    expect(getAllByText('KES 0.10').length).toBeGreaterThan(0);
+    expect(queryByText(/0\.099999/)).toBeNull();
   });
 
   it('gives the payment list no fallback unit when the ledger is mixed', () => {

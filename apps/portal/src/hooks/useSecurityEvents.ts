@@ -26,7 +26,9 @@ export function useSecurityEvents(filters?: {
   });
 
   const createEvent = useMutation({
-    mutationFn: async (event: Partial<sessionsApi.SecurityAuditEvent>) => {
+    mutationFn: async (
+      event: Parameters<typeof sessionsApi.createSecurityAuditEvent>[0],
+    ) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "security_events");
       const result = await sessionsApi.createSecurityAuditEvent(event);

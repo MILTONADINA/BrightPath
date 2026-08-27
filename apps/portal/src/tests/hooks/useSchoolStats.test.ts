@@ -44,7 +44,8 @@ describe('useSchoolStats', () => {
         attendanceRate: 93,
         passRate: 81,
         collectionRate: 88,
-        revenue: 456789,
+        revenue: '456789.00',
+        currency: 'KES',
         pendingInvites: 3,
       },
     });
@@ -67,7 +68,8 @@ describe('useSchoolStats', () => {
       attendanceRate: 93,
       passRate: 81,
       collectionRate: 88,
-      revenue: 456789,
+      revenue: '456789.00',
+      currency: 'KES',
       pendingInvites: 3,
     });
     expect(getMock).toHaveBeenCalledWith('/analytics/dashboard/stats');
@@ -98,6 +100,26 @@ describe('useSchoolStats', () => {
 
   it('propagates request failures instead of returning a zero-shaped result', async () => {
     getMock.mockRejectedValue(new Error('school stats unavailable'));
+    const { result } = renderHook(() => useSchoolStats(), { wrapper });
+    await waitFor(() => expect(result.current.error).toBeTruthy());
+    expect(result.current.data).toBeUndefined();
+  });
+
+  it('rejects numeric revenue from the dashboard wire', async () => {
+    getMock.mockResolvedValue({
+      data: {
+        totalStudents: 1,
+        activeStudents: 1,
+        totalStaff: 1,
+        totalClasses: 1,
+        attendanceRate: 100,
+        passRate: 100,
+        revenue: 9007199254740992,
+        currency: 'KES',
+        pendingInvites: 0,
+      },
+    });
+
     const { result } = renderHook(() => useSchoolStats(), { wrapper });
     await waitFor(() => expect(result.current.error).toBeTruthy());
     expect(result.current.data).toBeUndefined();

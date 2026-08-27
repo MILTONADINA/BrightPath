@@ -8,6 +8,13 @@ import {
   fetchSubscriptionInvoicePage,
   fetchSubscriptionPaymentPage,
 } from './subscription-pages';
+import {
+  assertAverageInvoiceResponse,
+  assertCollectionRateResponse,
+  assertMonthlyRevenueResponse,
+  assertMrrResponse,
+  assertPaymentMethodDistributionResponse,
+} from './analytics-response-validation';
 
 // ============================================================================
 // SUBSCRIPTION ANALYTICS
@@ -25,8 +32,8 @@ export interface MonthlyRevenueTrend {
 export interface MRRData {
   /** ISO-4217 unit these sums are in; null when the caller has no tenant. */
   currency: string | null;
-  current_mrr: number;
-  previous_mrr: number;
+  current_mrr: string;
+  previous_mrr: string;
   growth_percentage: number;
 }
 
@@ -39,9 +46,11 @@ export interface AvgInvoiceData {
 }
 
 export interface CollectionRateData {
+  /** ISO-4217 unit these sums are in; null when the caller has no tenant. */
+  currency: string | null;
   collection_rate: number;
-  total_invoiced: number;
-  total_collected: number;
+  total_invoiced: string;
+  total_collected: string;
 }
 
 export interface SubscriptionInvoice {
@@ -57,7 +66,8 @@ export interface SubscriptionInvoice {
 }
 
 export interface PaymentMethodDistribution {
-  method: string;
+  method: string | null;
+  currency: string;
   count: number;
   total_amount: string;
   percentage: number;
@@ -88,11 +98,13 @@ export async function fetchMonthlyRevenueTrend(): Promise<
   const { data } = await backendApi.get<MonthlyRevenueTrend[]>(
     '/finance/analytics/monthly-revenue',
   );
+  assertMonthlyRevenueResponse(data);
   return data;
 }
 
 export async function fetchMRR(): Promise<MRRData> {
   const { data } = await backendApi.get<MRRData>('/finance/analytics/mrr');
+  assertMrrResponse(data);
   return data;
 }
 
@@ -100,6 +112,7 @@ export async function fetchAvgInvoice(): Promise<AvgInvoiceData> {
   const { data } = await backendApi.get<AvgInvoiceData>(
     '/finance/analytics/avg-invoice',
   );
+  assertAverageInvoiceResponse(data);
   return data;
 }
 
@@ -107,6 +120,7 @@ export async function fetchCollectionRate(): Promise<CollectionRateData> {
   const { data } = await backendApi.get<CollectionRateData>(
     '/finance/analytics/collection-rate',
   );
+  assertCollectionRateResponse(data);
   return data;
 }
 
@@ -155,6 +169,7 @@ export async function fetchPaymentMethodDistribution(): Promise<
   const { data } = await backendApi.get<PaymentMethodDistribution[]>(
     '/finance/analytics/payment-methods',
   );
+  assertPaymentMethodDistributionResponse(data);
   return data;
 }
 

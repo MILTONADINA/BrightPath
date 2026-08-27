@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -121,6 +121,14 @@ describe('ManualEntryTabContent', () => {
   it('renders currency label', () => {
     wrap(<ManualEntryTabContent formData={baseFormData} setFormData={vi.fn()} />);
     expect(screen.getByText('Currency *')).toBeTruthy();
+  });
+
+  it('offers the shared African currency catalog instead of a KES-only shortlist', () => {
+    wrap(<ManualEntryTabContent formData={baseFormData} setFormData={vi.fn()} />);
+    expect(screen.getByRole('option', { name: 'NGN (Nigerian Naira)' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'GHS (Ghanaian Cedi)' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'ZAR (South African Rand)' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: 'SLE (Sierra Leonean Leone)' })).toBeTruthy();
   });
 
   it('renders opening balance input', () => {

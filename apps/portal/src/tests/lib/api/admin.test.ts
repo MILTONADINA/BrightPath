@@ -55,6 +55,7 @@ import {
   saveProgramWithDetails,
   fetchAdminRecentActivity,
   fetchCostMetrics,
+  decodeCostMetrics,
   COST_METRICS_AVAILABLE,
 } from '@/lib/api/admin';
 
@@ -501,18 +502,62 @@ describe('admin API', () => {
         databaseSize: { current: 50, estimated: 60, limit: 500 },
         storage: { current: 10, estimated: 15, limit: 100 },
         realtimeConnections: { current: 5, estimated: 5, limit: 50 },
-        estimatedMonthlyCost: 25,
-        costBreakdown: { database: 10, storage: 5, api: 5, realtime: 5 },
+        estimatedMonthlyCost: '25.00',
+        costBreakdown: {
+          database: '10.00',
+          storage: '5.00',
+          api: '5.00',
+          realtime: '5.00',
+        },
       },
     });
     const result = await fetchCostMetrics();
-    expect(result.estimatedMonthlyCost).toBe(25);
+    expect(result.estimatedMonthlyCost).toBe('25.00');
   });
 
-  it('COST_METRICS_AVAILABLE is false until GET /admin/cost-metrics is built', () => {
-    // Locks the honest-degrade flag: the Monitoring "Cost" tab must show a
-    // coming-soon empty state, not a destructive 404 alert. Flip to true only
-    // once the backend route ships (and update CostMonitoringDashboard tests).
-    expect(COST_METRICS_AVAILABLE).toBe(false);
+  it('preserves exact cost strings above the IEEE-754 safe boundary', () => {
+    const result = decodeCostMetrics({
+      apiRequests: { current: 1, estimated: 1, limit: 500000 },
+      databaseSize: { current: 1, estimated: 1, limit: 8192 },
+      storage: { current: 1, estimated: 1, limit: 102400 },
+      realtimeConnections: { current: 0, estimated: 0, limit: 200 },
+      estimatedMonthlyCost: '90071992547409.93',
+      costBreakdown: {
+        database: '90071992547409.93',
+        storage: '0.00',
+        api: '0.00',
+        realtime: '0.00',
+      },
+    });
+
+    expect(result.estimatedMonthlyCost).toBe('90071992547409.93');
+    expect(result.costBreakdown.database).toBe('90071992547409.93');
+  });
+
+  it('rejects numeric or non-canonical money from the cost endpoint', () => {
+    const base = {
+      apiRequests: { current: 1, estimated: 1, limit: 500000 },
+      databaseSize: { current: 1, estimated: 1, limit: 8192 },
+      storage: { current: 1, estimated: 1, limit: 102400 },
+      realtimeConnections: { current: 0, estimated: 0, limit: 200 },
+      estimatedMonthlyCost: '25.00',
+      costBreakdown: {
+        database: '0.00',
+        storage: '0.00',
+        api: '0.00',
+        realtime: '0.00',
+      },
+    };
+
+    expect(() =>
+      decodeCostMetrics({ ...base, estimatedMonthlyCost: 25 }),
+    ).toThrow(/Invalid cost metrics response/);
+    expect(() =>
+      decodeCostMetrics({ ...base, estimatedMonthlyCost: '025.00' }),
+    ).toThrow(/Invalid cost metrics response/);
+  });
+
+  it('enables cost monitoring now that GET /admin/cost-metrics exists', () => {
+    expect(COST_METRICS_AVAILABLE).toBe(true);
   });
 });

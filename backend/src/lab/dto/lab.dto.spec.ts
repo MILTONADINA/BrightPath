@@ -140,9 +140,31 @@ describe('CreateMaintenanceDto free-text bounds', () => {
     ).toContain('description');
   });
 
-  it('rejects a negative cost (@Min(0))', async () => {
+  it('rejects a numeric cost before it can cross an IEEE-754 boundary', async () => {
     expect(
       await errorsFor(CreateMaintenanceDto, { ...base, cost: -1 }),
+    ).toContain('cost');
+    expect(
+      await errorsFor(CreateMaintenanceDto, { ...base, cost: 5000.25 }),
+    ).toContain('cost');
+  });
+
+  it('accepts an exact cost string up to the Decimal(10,2) column bound', async () => {
+    const dto = plainToInstance(CreateMaintenanceDto, {
+      ...base,
+      cost: '99999999.99',
+    });
+
+    expect(await validate(dto)).toEqual([]);
+    expect(dto.cost).toBe('99999999.99');
+  });
+
+  it('rejects excess precision and values above the Decimal(10,2) bound', async () => {
+    expect(
+      await errorsFor(CreateMaintenanceDto, { ...base, cost: '1.001' }),
+    ).toContain('cost');
+    expect(
+      await errorsFor(CreateMaintenanceDto, { ...base, cost: '100000000.00' }),
     ).toContain('cost');
   });
 });

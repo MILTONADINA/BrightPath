@@ -5,6 +5,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { ReconciliationCreditService } from './reconciliation-credit.service';
 
 const organizationScope = {
   tenantWide: false,
@@ -29,7 +30,13 @@ describe('FinanceReconciliationController', () => {
     } as unknown as jest.Mocked<ReconciliationService>;
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinanceReconciliationController],
-      providers: [{ provide: ReconciliationService, useValue: svc }],
+      providers: [
+        { provide: ReconciliationService, useValue: svc },
+        {
+          provide: ReconciliationCreditService,
+          useValue: { getCreditNotes: jest.fn(), applyCreditNote: jest.fn() },
+        },
+      ],
     })
       .overrideGuard(SupabaseGuard)
       .useValue({ canActivate: () => true })

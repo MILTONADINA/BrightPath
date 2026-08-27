@@ -8,7 +8,7 @@ const organizationScope = {
   organizationIds: ['55555555-5555-4555-8555-555555555555'],
 };
 const request = {
-  user: { sub: 'user-1' },
+  user: { sub: 'user-1', tenant_id: 'tenant-1' },
   organizationScope,
 } as unknown as RoleScopedRequest;
 
@@ -30,6 +30,7 @@ describe('FinanceFeeStructuresController organization scope', () => {
       'user-1',
       { name: 'Fee' },
       organizationScope,
+      'tenant-1',
     );
 
     await controller.findAllFeeStructures(request, {
@@ -42,6 +43,7 @@ describe('FinanceFeeStructuresController organization scope', () => {
       undefined,
       { limit: 20, after: 'cursor' },
       organizationScope,
+      'tenant-1',
     );
 
     await controller.findOneFeeStructure(request, 'fee-1');
@@ -49,6 +51,7 @@ describe('FinanceFeeStructuresController organization scope', () => {
       'user-1',
       'fee-1',
       organizationScope,
+      'tenant-1',
     );
 
     await controller.updateFeeStructure(request, 'fee-1', {
@@ -59,6 +62,7 @@ describe('FinanceFeeStructuresController organization scope', () => {
       'fee-1',
       { amount: '10.00' },
       organizationScope,
+      'tenant-1',
     );
 
     await controller.removeFeeStructure(request, 'fee-1');
@@ -66,6 +70,7 @@ describe('FinanceFeeStructuresController organization scope', () => {
       'user-1',
       'fee-1',
       organizationScope,
+      'tenant-1',
     );
   });
 

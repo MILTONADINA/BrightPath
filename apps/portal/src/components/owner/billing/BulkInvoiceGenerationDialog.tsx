@@ -15,7 +15,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@mui/material";
-import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
+import { formatPlatformPlanPrice } from "@/lib/platform-billing";
 import { localMonthDateRange } from "@/lib/local-date";
 import { formatDbDate } from "@/lib/db-calendar-date";
 
@@ -51,12 +51,7 @@ export function BulkInvoiceGenerationDialog({
   const displayPrice = (instance: OwnerPlanInstance) => {
     const price = planPriceForCycle(instance);
     if (!price) return "Price unavailable";
-    const numericPrice = Number(price);
-    if (!Number.isFinite(numericPrice)) return "Price unavailable";
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency: PLAN_CATALOG_CURRENCY,
-    }).format(numericPrice);
+    return formatPlatformPlanPrice(price) ?? "Price unavailable";
   };
 
   const generateBulkInvoices = useMutation({

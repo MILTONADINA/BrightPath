@@ -1,17 +1,6 @@
 import { backendApi } from '../backend-api-client';
-import type { Payment } from './types';
-import { mapInvoiceRows, type RawInvoiceWireRow } from './invoice-row-mapper';
 import { unwrapPage } from '../pagination';
-
-interface StudentStatementPage {
-  invoices: RawInvoiceWireRow[];
-  payments: Payment[];
-  summary: {
-    totalInvoiced: string;
-    totalPaid: string;
-    totalOutstanding: string;
-  };
-}
+import { assertStudentStatementResponse } from './student-statement-validation';
 
 /**
  * A student's account statement: their invoices, their payments, and the
@@ -27,18 +16,17 @@ interface StudentStatementPage {
  * paid. See invoice-row-mapper.ts.
  */
 export async function fetchStudentStatement(studentId: string) {
-  const { data: snapshot } = unwrapPage(
-    await backendApi.get<StudentStatementPage>(`/finance/students/${studentId}/statement`, {
-      params: { limit: 100 },
-    })
+  const page = unwrapPage(
+    await backendApi.get<unknown>(`/finance/students/${studentId}/statement`)
   );
+  assertStudentStatementResponse(page.data, page.meta, studentId);
+  const snapshot = page.data;
   return {
-    invoices: mapInvoiceRows(snapshot?.invoices ?? []),
-    payments: snapshot?.payments ?? [],
-    summary: snapshot?.summary ?? {
-      totalInvoiced: '0.00',
-      totalPaid: '0.00',
-      totalOutstanding: '0.00',
-    },
+    invoices: snapshot.invoices.map(({ amount_paid, ...invoice }) => ({
+      ...invoice,
+      paid_amount: amount_paid ?? '0.00',
+    })),
+    payments: snapshot.payments,
+    summary: snapshot.summary,
   };
 }

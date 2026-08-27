@@ -36,13 +36,33 @@ describe('PaymentsGatewayService', () => {
           .fn()
           .mockResolvedValue({ amount_paid: 0, total_amount: 10000 }),
       },
+      refunds: {
+        aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+      },
       user_roles: {
         findMany: jest.fn().mockResolvedValue([{ role: 'admin' }]),
       },
       students: { findMany: jest.fn().mockResolvedValue([]) },
       guardians: { findMany: jest.fn().mockResolvedValue([]) },
       $executeRaw: jest.fn().mockResolvedValue(1),
-      $queryRaw: jest.fn().mockResolvedValue([{ id: 'pay-1' }]),
+      $queryRaw: jest.fn().mockImplementation((query) => {
+        const text = query.strings.join(' ');
+        if (text.includes('locked_payment AS MATERIALIZED')) {
+          return [{ payments: 1n }];
+        }
+        if (text.includes('poisoned_payment_relation')) {
+          return [
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ];
+        }
+        if (text.includes('FROM public.stripe_financial_effects AS effect')) {
+          return [];
+        }
+        return [{ id: 'pay-1' }];
+      }),
     };
     prisma.$transaction = jest.fn((work: (tx: typeof prisma) => unknown) =>
       work(prisma),
@@ -65,7 +85,7 @@ describe('PaymentsGatewayService', () => {
   const payRow = {
     id: 'pay-1',
     status: 'completed',
-    amount: { toString: () => '5000' } as unknown as number,
+    amount: '5000.00',
     payment_reference: 'pi_123',
     updated_at: new Date('2026-01-02T03:04:05.000Z'),
     student_id: 's-1',
@@ -80,13 +100,13 @@ describe('PaymentsGatewayService', () => {
     expect(prisma.payments.findFirst).not.toHaveBeenCalled();
   });
 
-  it('findByReference maps a found staff row (Number amount, ISO updated_at)', async () => {
+  it('findByReference maps a found staff row with exact money and ISO updated_at', async () => {
     prisma.payments.findFirst.mockResolvedValue(payRow);
     const res = await service.findByReference(U, 'pi_123', ['admin']);
     expect(res).toEqual({
       id: 'pay-1',
       status: 'completed',
-      amount: 5000,
+      amount: '5000.00',
       payment_reference: 'pi_123',
       updated_at: '2026-01-02T03:04:05.000Z',
     });
@@ -144,6 +164,17 @@ describe('PaymentsGatewayService', () => {
 
     expect(await service.findByReference(U, 'pi_roleless_887')).toBeNull();
     expect(prisma.payments.findFirst).toHaveBeenCalled();
+  });
+
+  it('findByReference rejects malformed stored money instead of fabricating zero', async () => {
+    prisma.payments.findFirst.mockResolvedValue({
+      ...payRow,
+      amount: { corrupted: true },
+    });
+
+    await expect(
+      service.findByReference(U, 'pi_123', ['admin']),
+    ).rejects.toThrow('Payment contains malformed stored money');
   });
 
   // ---- airtelInitiate ----
@@ -285,7 +316,32 @@ describe('PaymentsGatewayService', () => {
     });
   });
 
-  it('stripeRefund fails when Stripe returns no refund id', async () => {
+  it('never re-POSTs an unresolved Stripe refund operation', async () => {
+    const paymentId = '11111111-1111-4111-8111-111111111111';
+    prisma.payments.findFirst.mockResolvedValue({
+      id: paymentId,
+      payment_reference: 'pi_123',
+      currency: 'USD',
+      amount: 5000,
+      status: 'completed',
+    });
+    gateways.getForCharge.mockResolvedValue(stripeCfg);
+    mockedAxios.post.mockRejectedValueOnce(new Error('response lost'));
+
+    const exactDto = { ...refundDto, transactionId: paymentId };
+    const first = await service.stripeRefund(U, exactDto, REFUND_OPERATION);
+    const reservation = prisma.idempotency_keys.create.mock.calls[0][0].data;
+    prisma.idempotency_keys.findUnique.mockResolvedValue({
+      response: reservation.response,
+    });
+    const replay = await service.stripeRefund(U, exactDto, REFUND_OPERATION);
+
+    expect(replay).toEqual(first);
+    expect(replay.status).toBe('pending');
+    expect(mockedAxios.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('stripeRefund keeps an unusable 2xx result reserved as ambiguous', async () => {
     prisma.payments.findFirst.mockResolvedValue({
       id: 'pay-1',
       payment_reference: 'pi_123',
@@ -297,7 +353,8 @@ describe('PaymentsGatewayService', () => {
     expect(await service.stripeRefund(U, refundDto, REFUND_OPERATION)).toEqual({
       success: false,
       refund_id: '',
-      status: 'failed',
+      status: 'pending',
+      failure_reason: 'Provider returned an indeterminate refund response',
     });
   });
 

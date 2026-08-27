@@ -103,7 +103,7 @@ describe('manual invoice paid-total concurrency', () => {
       return { ...row };
     };
 
-    const invoiceApi = (inPaymentTransaction: boolean) => ({
+    const invoiceApi = () => ({
       findFirst: jest.fn(async ({ where }: { where: Record<string, any> }) => {
         const row = invoices.find((candidate) => matches(candidate, where));
         if (
@@ -128,7 +128,11 @@ describe('manual invoice paid-total concurrency', () => {
         }) => {
           // The vulnerable PATCH must land after the payment transaction commits
           // so its stale absolute assignment deterministically erases the credit.
-          if (forceInterleaving && !inPaymentTransaction) {
+          if (
+            forceInterleaving &&
+            data.amount_paid !== undefined &&
+            data.amount_paid?.increment === undefined
+          ) {
             await paymentCommitted.promise;
           }
           const row = invoices.find((candidate) => matches(candidate, where));
@@ -152,7 +156,7 @@ describe('manual invoice paid-total concurrency', () => {
       }),
     };
     const prisma = {
-      invoices: invoiceApi(false),
+      invoices: invoiceApi(),
       payments: txPayments,
       students: {
         findFirst: jest
@@ -164,8 +168,30 @@ describe('manual invoice paid-total concurrency', () => {
       },
       $transaction: jest.fn(async (callback: (tx: any) => Promise<unknown>) => {
         const tx = {
-          invoices: invoiceApi(true),
+          invoices: invoiceApi(),
           payments: txPayments,
+          students: {
+            findFirst: jest
+              .fn()
+              .mockResolvedValue({ id: STUDENT, organization_id: 'school-1' }),
+          },
+          $queryRaw: jest
+            .fn()
+            .mockImplementation((query: { strings: readonly string[] }) => {
+              const sql = query.strings.join(' ');
+              if (sql.includes('locked_invoice AS MATERIALIZED')) {
+                return Promise.resolve([{ invoices: 1n }]);
+              }
+              if (sql.includes('locked_payment AS MATERIALIZED')) {
+                return Promise.resolve([{ payments: 1n }]);
+              }
+              return Promise.resolve([
+                {
+                  poisoned_invoice_relation: false,
+                  poisoned_payment_relation: false,
+                },
+              ]);
+            }),
           $executeRaw: jest.fn().mockResolvedValue(0),
         };
         const result = await callback(tx);

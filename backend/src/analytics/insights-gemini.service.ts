@@ -4,6 +4,13 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Insight } from './insights.service';
 import { gatherInsightsTenantData } from './insights-tenant-data.helper';
 
+/** Group an already-validated exact decimal string without an IEEE conversion. */
+function formatExactMoneyText(value: string): string {
+  const [whole, fraction] = value.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return fraction === undefined ? grouped : `${grouped}.${fraction}`;
+}
+
 /**
  * InsightsGeminiService — data gathering + Gemini AI call split from InsightsService.
  */
@@ -62,7 +69,7 @@ Severities: info (normal), warning (needs attention), critical (urgent)`;
       avgScore: number;
       failingStudents: number;
       collectionRate: number;
-      outstanding: number;
+      outstanding: string;
       overdueCount: number;
     };
 
@@ -87,11 +94,15 @@ Severities: info (normal), warning (needs attention), critical (urgent)`;
     }
 
     if (d.collectionRate < 80) {
+      const outstanding =
+        typeof d.outstanding === 'string'
+          ? formatExactMoneyText(d.outstanding)
+          : 'unavailable';
       insights.push({
         category: 'finance',
         severity: d.collectionRate < 60 ? 'critical' : 'warning',
         title: `Fee collection at ${d.collectionRate}%`,
-        description: `Outstanding balance: ${d.currency ?? 'KES'} ${d.outstanding?.toLocaleString()}. ${d.overdueCount} invoices are overdue.`,
+        description: `Outstanding balance: ${d.currency ?? 'KES'} ${outstanding}. ${d.overdueCount} invoices are overdue.`,
         affectedCount: d.overdueCount,
       });
     }

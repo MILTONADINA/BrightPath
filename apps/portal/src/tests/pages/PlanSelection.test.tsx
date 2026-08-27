@@ -33,8 +33,8 @@ const queryState = vi.hoisted(() => ({
 // R11-12: the plan list must populate from usePlanDefinitions and the Upgrade
 // button must dispatch the real upgrade with the plan_catalog UUID (planId).
 const mockPlans = [
-  { id: 'plan-free-uuid', tier: 'free', name: 'Free', description: 'Starter', monthly_price: 0, yearly_price: 0, plan_entitlements: [{ id: 'e1', feature_key: 'reports', limit_value: null, is_enabled: true }] },
-  { id: 'plan-std-uuid', tier: 'standard', name: 'Standard', description: 'Growing schools', monthly_price: 29, yearly_price: 348, plan_entitlements: [{ id: 'e2', feature_key: 'finance', limit_value: null, is_enabled: true }] },
+  { id: 'plan-free-uuid', tier: 'free', name: 'Free', description: 'Starter', monthly_price: '0.00', yearly_price: '0.00', plan_entitlements: [{ id: 'e1', feature_key: 'reports', limit_value: null, is_enabled: true }] },
+  { id: 'plan-std-uuid', tier: 'standard', name: 'Standard', description: 'Growing schools', monthly_price: '29.00', yearly_price: '348.00', plan_entitlements: [{ id: 'e2', feature_key: 'finance', limit_value: null, is_enabled: true }] },
 ];
 
 vi.mock('@/hooks/usePlanGating', () => ({

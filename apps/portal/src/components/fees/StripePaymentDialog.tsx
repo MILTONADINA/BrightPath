@@ -14,6 +14,7 @@ import type { Invoice } from "@/types/common";
 import { formatCurrency } from "@/lib/utils";
 import { useInitiateStripePayment } from "@/hooks/useStripe";
 import { normalizeExactMoney } from "@/lib/exact-money";
+import { gatewayPaymentUnavailableMessage } from "@/lib/payments/gateway-payment-eligibility";
 import { useToast } from "@/hooks/useToast";
 
 interface StripePaymentDialogProps {
@@ -40,6 +41,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
   // invoices.currency is `VARCHAR(3) DEFAULT 'KES'` and nullable on legacy
   // rows; a stored NULL means the pre-multi-currency default.
   const invoiceCurrency = invoice.currency ?? "KES";
+  const unavailableMessage = gatewayPaymentUnavailableMessage('stripe', balance, invoice.currency);
 
   const handleClose = useCallback(() => {
     setIntent(null);
@@ -128,7 +130,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
             <Alert>
               <InfoIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
-                Your card details are collected and confirmed directly by Stripe.
+                {unavailableMessage ?? 'Your card details are collected and confirmed directly by Stripe.'}
               </AlertDescription>
             </Alert>
             <Box sx={{ p: 2, bgcolor: 'grey.100', borderRadius: 2 }}>
@@ -151,7 +153,7 @@ export function StripePaymentDialog({ open, onOpenChange, invoice, balance }: St
             Cancel
           </Button>
           {!intent && (
-            <Button onClick={handleSubmit} disabled={initiateStripeMutation.isPending}>
+            <Button onClick={handleSubmit} disabled={initiateStripeMutation.isPending || !!unavailableMessage}>
               {initiateStripeMutation.isPending ? (
                 <>
                   <CircularProgress size={16} sx={{ mr: 1 }} />

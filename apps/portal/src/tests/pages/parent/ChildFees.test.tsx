@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -104,10 +104,10 @@ describe('ChildFees', () => {
       ];
       const { findByText, container } = wrap(<ChildFees />);
       // Owed = 1000 - 400 from the single real invoice.
-      await findByText('KES 600');
+      await findByText('KES 600.00');
       const text = container.textContent || '';
-      expect(text).not.toContain('KES 21600');
-      expect(text).not.toContain('KES 22000');
+      expect(text).not.toContain('KES 21600.00');
+      expect(text).not.toContain('KES 22000.00');
     });
 
     it('labels the tiles in the invoice currency, not a KES literal', async () => {
@@ -116,7 +116,7 @@ describe('ChildFees', () => {
       ];
       const { findAllByText } = wrap(<ChildFees />);
       // Owed and Invoiced both read 1000 here; the point is the UNIT.
-      expect((await findAllByText('NGN 1000')).length).toBeGreaterThan(0);
+      expect((await findAllByText('NGN 1000.00')).length).toBeGreaterThan(0);
     });
 
     it('calls the members that are on the declared service type', async () => {
@@ -126,6 +126,16 @@ describe('ChildFees', () => {
       await vi.waitFor(() =>
         expect(studentPortalService.getStudentInvoices).toHaveBeenCalled(),
       );
+    });
+
+    it('subtracts Decimal strings in minor units without float residue', async () => {
+      invoices.rows = [
+        { id: 'i1', status: 'partial', currency: 'KES', total_amount: '100.30', paid_amount: '100.20' },
+      ];
+      const { findByText, queryByText } = wrap(<ChildFees />);
+
+      await findByText('KES 0.10');
+      expect(queryByText(/0\.099999/)).not.toBeInTheDocument();
     });
   });
 });

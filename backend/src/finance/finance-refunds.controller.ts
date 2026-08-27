@@ -15,6 +15,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiResponse,
+  ApiOkResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { RefundsService } from './refunds.service';
@@ -24,6 +25,7 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateRefundDto } from './dto/create-refund.dto';
 import { RefundsQueryDto } from './dto/finance-list-query.dto';
+import { RefundPageResponseDto } from './dto/finance-paged-response.dto';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -55,7 +57,7 @@ export class FinanceRefundsController {
 
   @Get('refunds')
   @ApiOperation({ summary: 'List refunds' })
-  @ApiResponse({ status: 200, description: 'List of refunds' })
+  @ApiOkResponse({ type: RefundPageResponseDto })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   async findAllRefunds(
     @Request() req: RoleScopedRequest,
@@ -64,13 +66,12 @@ export class FinanceRefundsController {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
     const limit = query.limit ?? 25;
-    const page = query.page ?? 1;
     return this.refundsService.findAll(
       tenantId,
       {
         status: query.status,
-        skip: (page - 1) * limit,
         take: limit,
+        after: query.after,
       },
       req.organizationScope,
     );

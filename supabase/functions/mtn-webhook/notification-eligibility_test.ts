@@ -1,28 +1,32 @@
 import { assertEquals } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { isCreditedFeePayment } from "./notification-eligibility.ts";
+import { isCreditedFeeSettlement } from "./notification-eligibility.ts";
 
-Deno.test("only applied, non-quarantined fee cash is notification-eligible", () => {
+Deno.test("only exact canonical settled fee cash is notification-eligible", () => {
   assertEquals(
-    isCreditedFeePayment({
-      status: "completed",
-      invoice_id: "invoice-1",
-      metadata: {},
-    }),
+    isCreditedFeeSettlement({ state: "settled", error: null }),
     true,
   );
   assertEquals(
-    isCreditedFeePayment({
+    isCreditedFeeSettlement({
       status: "completed",
-      invoice_id: null,
-      metadata: { needs_review: true },
+      invoice_id: "invoice-1",
+      metadata: {},
     }),
     false,
   );
   assertEquals(
-    isCreditedFeePayment({
-      status: "pending",
-      invoice_id: "invoice-1",
-      metadata: {},
+    isCreditedFeeSettlement({ state: "quarantined", error: null }),
+    false,
+  );
+  assertEquals(
+    isCreditedFeeSettlement({ state: "unchanged", error: null }),
+    false,
+  );
+  assertEquals(
+    isCreditedFeeSettlement({
+      state: "settled",
+      error: null,
+      status: "completed",
     }),
     false,
   );

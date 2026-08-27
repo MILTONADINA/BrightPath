@@ -3,6 +3,11 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { ConflictException } from '@nestjs/common';
+import {
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+  lockFinanceTenantWriter,
+} from './finance-exact-relation-guard.helper';
 
 /**
  * R77-02: idempotency lookup for the gateway initiate paths
@@ -42,6 +47,7 @@ export type PaymentAttemptReservation = {
   key: string;
   token: string;
   tenantId: string;
+  requestState: 'reserved' | 'indeterminate';
 };
 
 export type InvoiceCreditArbiter = {
@@ -54,12 +60,24 @@ const OUTSTANDING_INVOICE_STATUS_SET = new Set<string>(
   OUTSTANDING_INVOICE_STATUSES,
 );
 
-function reservationMarker(token: string, paymentMethod: string) {
+function inPaymentTransaction<T>(
+  client: PrismaService | Prisma.TransactionClient,
+  work: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  return '$transaction' in client ? client.$transaction(work) : work(client);
+}
+
+function reservationMarker(
+  token: string,
+  paymentMethod: string,
+  requestState: PaymentAttemptReservation['requestState'] = 'reserved',
+) {
   return {
     __idempotencyIndeterminate: true,
     __feePaymentAttempt: true,
     token,
     paymentMethod,
+    requestState,
   };
 }
 
@@ -86,6 +104,7 @@ export async function claimInvoiceCreditArbiter(
   invoiceId: string,
   source: string,
 ): Promise<InvoiceCreditArbiter> {
+  await lockFinanceTenantWriter(tx, tenantId);
   const key = invoicePaymentAttemptKey(tenantId, invoiceId);
   const token = randomUUID();
   try {
@@ -201,7 +220,7 @@ async function hasLiveInvoiceProviderPayment(
  * its provider.
  */
 export async function reserveInvoicePaymentAttempt(
-  prisma: PrismaService,
+  prisma: PrismaService | Prisma.TransactionClient,
   args: {
     tenantId: string;
     invoiceId: string;
@@ -225,7 +244,8 @@ export async function reserveInvoicePaymentAttempt(
     expires_at: expiresAt,
   };
 
-  return prisma.$transaction(async (tx) => {
+  return inPaymentTransaction(prisma, async (tx) => {
+    await lockFinanceTenantWriter(tx, args.tenantId);
     let created = false;
     try {
       await tx.idempotency_keys.create({ data });
@@ -238,6 +258,11 @@ export async function reserveInvoicePaymentAttempt(
     // invoice credit. Because a callback's pending row remains visible until
     // its transaction commits, a concurrent callback/reconciliation is also a
     // hard stop rather than a stale-balance provider dispatch.
+    await lockAndAssertInvoiceRelations(tx, {
+      tenantId: args.tenantId,
+      invoiceId: args.invoiceId,
+      context: 'Provider payment attempt invoice',
+    });
     const invoice = await lockInvoiceObligation(
       tx,
       args.tenantId,
@@ -248,7 +273,19 @@ export async function reserveInvoicePaymentAttempt(
       args.tenantId,
       args.invoiceId,
     );
-    const state = { key, token, tenantId: args.tenantId };
+    if (livePayment) {
+      await lockAndAssertPaymentRelations(tx, {
+        tenantId: args.tenantId,
+        paymentId: livePayment.id,
+        context: 'Live provider payment attempt',
+      });
+    }
+    const state: PaymentAttemptReservation = {
+      key,
+      token,
+      tenantId: args.tenantId,
+      requestState: 'reserved',
+    };
     if (livePayment || !chargeMatchesObligation(invoice, args.amount)) {
       if (created) {
         await tx.idempotency_keys.deleteMany({
@@ -293,13 +330,170 @@ export async function releaseInvoicePaymentAttempt(
     where: {
       key: reservation.key,
       tenant_id: reservation.tenantId,
-      response: { equals: reservationMarker(reservation.token, paymentMethod) },
+      response: {
+        equals: reservationMarker(
+          reservation.token,
+          paymentMethod,
+          reservation.requestState,
+        ),
+      },
     },
   });
 }
 
-export async function findRecentPendingPayment(
+/**
+ * Retire the exact provider-contact marker in the same transaction that made
+ * its pending payment durable. The payment row becomes the live arbiter; a
+ * retained indeterminate marker would incorrectly replay this old provider
+ * generation after it later settles and the invoice still has headroom.
+ */
+export async function closeInvoicePaymentAttemptAfterPending(
+  tx: Prisma.TransactionClient,
+  reservation: PaymentAttemptReservation,
+  paymentMethod: string,
+): Promise<void> {
+  const closed = await tx.idempotency_keys.deleteMany({
+    where: {
+      key: reservation.key,
+      tenant_id: reservation.tenantId,
+      response: {
+        equals: reservationMarker(
+          reservation.token,
+          paymentMethod,
+          reservation.requestState,
+        ),
+      },
+    },
+  });
+  if (closed.count !== 1) {
+    throw new ConflictException('Provider attempt ownership changed');
+  }
+}
+
+/** Preserve one provider idempotency generation after an ambiguous dispatch. */
+export async function markInvoicePaymentAttemptIndeterminate(
   prisma: PrismaService,
+  reservation: PaymentAttemptReservation,
+  paymentMethod: string,
+): Promise<PaymentAttemptReservation> {
+  const next = reservationMarker(
+    reservation.token,
+    paymentMethod,
+    'indeterminate',
+  );
+  const changed = await prisma.idempotency_keys.updateMany({
+    where: {
+      key: reservation.key,
+      tenant_id: reservation.tenantId,
+      response: {
+        equals: reservationMarker(
+          reservation.token,
+          paymentMethod,
+          reservation.requestState,
+        ),
+      },
+    },
+    data: {
+      response: next,
+      expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    },
+  });
+  if (changed.count !== 1) {
+    throw new ConflictException('Provider attempt ownership changed');
+  }
+  return { ...reservation, requestState: 'indeterminate' };
+}
+
+function indeterminateStripeMarker(
+  value: Prisma.JsonValue,
+): { token: string } | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const marker = value as Record<string, unknown>;
+  const keys = Object.keys(marker).sort();
+  const expected = [
+    '__feePaymentAttempt',
+    '__idempotencyIndeterminate',
+    'paymentMethod',
+    'requestState',
+    'token',
+  ].sort();
+  if (
+    keys.length !== expected.length ||
+    !keys.every((key, index) => key === expected[index]) ||
+    marker.__feePaymentAttempt !== true ||
+    marker.__idempotencyIndeterminate !== true ||
+    marker.paymentMethod !== 'stripe' ||
+    marker.requestState !== 'indeterminate' ||
+    typeof marker.token !== 'string' ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+      marker.token,
+    )
+  ) {
+    return null;
+  }
+  return { token: marker.token };
+}
+
+/** Resume only the exact ambiguous Stripe POST with its original key. */
+export async function resumeIndeterminateStripePaymentAttempt(
+  prisma: PrismaService,
+  args: {
+    tenantId: string;
+    invoiceId: string;
+    amount: Prisma.Decimal.Value;
+    nowMs: number;
+  },
+): Promise<PaymentAttemptReservation | null> {
+  return prisma.$transaction(async (tx) => {
+    await lockFinanceTenantWriter(tx, args.tenantId);
+    await lockAndAssertInvoiceRelations(tx, {
+      tenantId: args.tenantId,
+      invoiceId: args.invoiceId,
+      context: 'Ambiguous Stripe payment attempt invoice',
+    });
+    const invoice = await lockInvoiceObligation(
+      tx,
+      args.tenantId,
+      args.invoiceId,
+    );
+    const livePayment = await hasLiveInvoiceProviderPayment(
+      tx,
+      args.tenantId,
+      args.invoiceId,
+    );
+    if (livePayment || !chargeMatchesObligation(invoice, args.amount)) {
+      return null;
+    }
+    const key = invoicePaymentAttemptKey(args.tenantId, args.invoiceId);
+    const rows = await tx.$queryRaw<Array<{ response: Prisma.JsonValue }>>(
+      Prisma.sql`
+        SELECT response FROM public.idempotency_keys
+        WHERE key = ${key} AND tenant_id = ${args.tenantId}::uuid
+        FOR UPDATE
+      `,
+    );
+    const marker = indeterminateStripeMarker(rows[0]?.response ?? null);
+    if (!marker) return null;
+    const response = reservationMarker(marker.token, 'stripe', 'indeterminate');
+    const extended = await tx.idempotency_keys.updateMany({
+      where: { key, tenant_id: args.tenantId, response: { equals: response } },
+      data: {
+        expires_at: new Date(args.nowMs + PENDING_PAYMENT_DEDUPE_WINDOW_MS),
+      },
+    });
+    return extended.count === 1
+      ? {
+          key,
+          token: marker.token,
+          tenantId: args.tenantId,
+          requestState: 'indeterminate',
+        }
+      : null;
+  });
+}
+
+export async function findRecentPendingPayment(
+  prisma: PrismaService | Prisma.TransactionClient,
   args: {
     tenantId: string;
     invoiceId: string;
@@ -320,20 +514,29 @@ export async function findRecentPendingPayment(
   }
   const windowMs = args.windowMs ?? PENDING_PAYMENT_DEDUPE_WINDOW_MS;
   const since = new Date(args.nowMs - windowMs);
-  return prisma.payments.findFirst({
-    where: {
-      tenant_id: args.tenantId,
-      invoice_id: args.invoiceId,
-      amount: args.amount,
-      payment_method: args.paymentMethod,
-      // Only a still-in-flight row is a replay candidate — a settled (completed)
-      // or abandoned (failed) row must NOT absorb a fresh, legitimate re-attempt.
-      status: 'pending',
-      deleted_at: null,
-      created_at: { gte: since },
-    },
-    select: { id: true, payment_reference: true, currency: true },
-    orderBy: { created_at: 'desc' },
+  return inPaymentTransaction(prisma, async (tx) => {
+    const payment = await tx.payments.findFirst({
+      where: {
+        tenant_id: args.tenantId,
+        invoice_id: args.invoiceId,
+        amount: args.amount,
+        payment_method: args.paymentMethod,
+        // Only a still-in-flight row is a replay candidate.
+        status: 'pending',
+        deleted_at: null,
+        created_at: { gte: since },
+      },
+      select: { id: true, payment_reference: true, currency: true },
+      orderBy: { created_at: 'desc' },
+    });
+    if (payment) {
+      await lockAndAssertPaymentRelations(tx, {
+        tenantId: args.tenantId,
+        paymentId: payment.id,
+        context: 'Pending provider payment replay',
+      });
+    }
+    return payment;
   });
 }
 
@@ -419,19 +622,35 @@ export async function stripeDuplicatePendingPaymentRef(
   // our five-minute UI replay window ends. Keep reusing the durable pending row
   // for as long as Stripe says the intent is live; a cancelled/failed intent is
   // transitioned by its callback or the payment-cleanup resolver.
-  const dup = await prisma.payments.findFirst({
-    where: {
-      tenant_id: args.tenantId,
-      invoice_id: args.invoiceId,
-      amount: args.amount,
-      payment_method: 'stripe',
-      // Stripe payment_failed is retryable: the original PaymentIntent remains
-      // confirmable until Stripe itself reports cancellation.
-      status: { in: ['pending', 'failed'] },
-      deleted_at: null,
-    },
-    select: { id: true, payment_reference: true },
-    orderBy: { created_at: 'desc' },
+  const dup = await inPaymentTransaction(prisma, async (tx) => {
+    const payments = await tx.payments.findMany({
+      where: {
+        tenant_id: args.tenantId,
+        invoice_id: args.invoiceId,
+        amount: args.amount,
+        payment_method: 'stripe',
+        // Stripe payment_failed is retryable while the intent remains live.
+        status: { in: ['pending', 'failed'] },
+        deleted_at: null,
+      },
+      select: { id: true, payment_reference: true },
+      orderBy: { created_at: 'desc' },
+      take: 2,
+    });
+    if (payments.length > 1) {
+      throw new ConflictException(
+        'Multiple live Stripe attempts exist for this invoice obligation',
+      );
+    }
+    const payment = payments[0] ?? null;
+    if (payment) {
+      await lockAndAssertPaymentRelations(tx, {
+        tenantId: args.tenantId,
+        paymentId: payment.id,
+        context: 'Stripe pending payment replay',
+      });
+    }
+    return payment;
   });
   // The row ID travels with the reference: the caller hands it back so the
   // client tracks OUR payments.id (GET /finance/payments/:id is behind a
@@ -452,6 +671,11 @@ export async function closeProviderCancelledStripeAttempt(
   },
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
+    await lockAndAssertPaymentRelations(tx, {
+      tenantId: args.tenantId,
+      paymentId: args.paymentId,
+      context: 'Stripe provider cancellation',
+    });
     const closed = await tx.payments.updateMany({
       where: {
         id: args.paymentId,

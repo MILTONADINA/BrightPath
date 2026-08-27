@@ -15,6 +15,21 @@ import 'package:brightpath_api/src/model/bulk_feature_dto.dart';
 import 'package:brightpath_api/src/model/bulk_plan_dto.dart';
 import 'package:brightpath_api/src/model/create_policy_dto.dart';
 import 'package:brightpath_api/src/model/create_tenant_dto.dart';
+import 'package:brightpath_api/src/model/platform_controller_get_payment_issues200_response.dart';
+import 'package:brightpath_api/src/model/platform_controller_get_platform_metrics200_response.dart';
+import 'package:brightpath_api/src/model/platform_controller_get_platform_revenue200_response.dart';
+import 'package:brightpath_api/src/model/platform_controller_get_platform_stats200_response.dart';
+import 'package:brightpath_api/src/model/platform_insights_controller_get_dashboard_metrics200_response.dart';
+import 'package:brightpath_api/src/model/platform_insights_controller_get_mrr200_response.dart';
+import 'package:brightpath_api/src/model/platform_revenue_controller_get_monthly_revenue200_response.dart';
+import 'package:brightpath_api/src/model/platform_revenue_controller_get_outstanding200_response.dart';
+import 'package:brightpath_api/src/model/platform_revenue_controller_get_payment_issues200_response.dart';
+import 'package:brightpath_api/src/model/platform_revenue_controller_get_revenue_by_country200_response.dart';
+import 'package:brightpath_api/src/model/platform_revenue_controller_get_revenue_by_plan200_response.dart';
+import 'package:brightpath_api/src/model/platform_revenue_controller_get_top_tenants200_response.dart';
+import 'package:brightpath_api/src/model/platform_subscription_plan_mutation_response_dto.dart';
+import 'package:brightpath_api/src/model/platform_tenants_controller_get_all_plans200_response.dart';
+import 'package:brightpath_api/src/model/platform_tenants_controller_get_subscription_plans200_response.dart';
 import 'package:brightpath_api/src/model/review_transfer_request_dto.dart';
 import 'package:brightpath_api/src/model/save_api_keys_dto.dart';
 import 'package:brightpath_api/src/model/save_maintenance_config_dto.dart';
@@ -880,9 +895,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformControllerGetPaymentIssues200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformControllerGetPaymentIssues({
+  Future<Response<PlatformControllerGetPaymentIssues200Response>>
+  platformControllerGetPaymentIssues({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -911,7 +927,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformControllerGetPaymentIssues200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformControllerGetPaymentIssues200Response,
+                  ),
+                )
+                as PlatformControllerGetPaymentIssues200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformControllerGetPaymentIssues200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get platform metrics
@@ -925,9 +973,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformControllerGetPlatformMetrics200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformControllerGetPlatformMetrics({
+  Future<Response<PlatformControllerGetPlatformMetrics200Response>>
+  platformControllerGetPlatformMetrics({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -956,7 +1005,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformControllerGetPlatformMetrics200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformControllerGetPlatformMetrics200Response,
+                  ),
+                )
+                as PlatformControllerGetPlatformMetrics200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformControllerGetPlatformMetrics200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get platform revenue data
@@ -972,9 +1053,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformControllerGetPlatformRevenue200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformControllerGetPlatformRevenue({
+  Future<Response<PlatformControllerGetPlatformRevenue200Response>>
+  platformControllerGetPlatformRevenue({
     required String startDate,
     required String endDate,
     CancelToken? cancelToken,
@@ -1019,7 +1101,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformControllerGetPlatformRevenue200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformControllerGetPlatformRevenue200Response,
+                  ),
+                )
+                as PlatformControllerGetPlatformRevenue200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformControllerGetPlatformRevenue200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get platform-wide statistics
@@ -1033,9 +1147,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformControllerGetPlatformStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformControllerGetPlatformStats({
+  Future<Response<PlatformControllerGetPlatformStats200Response>>
+  platformControllerGetPlatformStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1064,7 +1179,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformControllerGetPlatformStats200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformControllerGetPlatformStats200Response,
+                  ),
+                )
+                as PlatformControllerGetPlatformStats200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformControllerGetPlatformStats200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get quota breaches
@@ -1652,9 +1799,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformInsightsControllerGetDashboardMetrics200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformInsightsControllerGetDashboardMetrics({
+  Future<Response<PlatformInsightsControllerGetDashboardMetrics200Response>>
+  platformInsightsControllerGetDashboardMetrics({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1683,7 +1831,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformInsightsControllerGetDashboardMetrics200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformInsightsControllerGetDashboardMetrics200Response,
+                  ),
+                )
+                as PlatformInsightsControllerGetDashboardMetrics200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformInsightsControllerGetDashboardMetrics200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get platform monthly recurring revenue
@@ -1697,9 +1877,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformInsightsControllerGetMrr200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformInsightsControllerGetMrr({
+  Future<Response<PlatformInsightsControllerGetMrr200Response>>
+  platformInsightsControllerGetMrr({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1728,7 +1909,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformInsightsControllerGetMrr200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformInsightsControllerGetMrr200Response,
+                  ),
+                )
+                as PlatformInsightsControllerGetMrr200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformInsightsControllerGetMrr200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get per-tenant onboarding status
@@ -2305,9 +2518,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformRevenueControllerGetMonthlyRevenue200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformRevenueControllerGetMonthlyRevenue({
+  Future<Response<PlatformRevenueControllerGetMonthlyRevenue200Response>>
+  platformRevenueControllerGetMonthlyRevenue({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2336,7 +2550,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformRevenueControllerGetMonthlyRevenue200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformRevenueControllerGetMonthlyRevenue200Response,
+                  ),
+                )
+                as PlatformRevenueControllerGetMonthlyRevenue200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformRevenueControllerGetMonthlyRevenue200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Outstanding (unpaid) invoices per tenant
@@ -2350,9 +2596,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformRevenueControllerGetOutstanding200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformRevenueControllerGetOutstanding({
+  Future<Response<PlatformRevenueControllerGetOutstanding200Response>>
+  platformRevenueControllerGetOutstanding({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2381,7 +2628,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformRevenueControllerGetOutstanding200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformRevenueControllerGetOutstanding200Response,
+                  ),
+                )
+                as PlatformRevenueControllerGetOutstanding200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformRevenueControllerGetOutstanding200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List tenants with payment/subscription issues
@@ -2395,9 +2674,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformRevenueControllerGetPaymentIssues200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformRevenueControllerGetPaymentIssues({
+  Future<Response<PlatformRevenueControllerGetPaymentIssues200Response>>
+  platformRevenueControllerGetPaymentIssues({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2426,7 +2706,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformRevenueControllerGetPaymentIssues200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformRevenueControllerGetPaymentIssues200Response,
+                  ),
+                )
+                as PlatformRevenueControllerGetPaymentIssues200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformRevenueControllerGetPaymentIssues200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Revenue + tenants grouped by country
@@ -2440,9 +2752,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformRevenueControllerGetRevenueByCountry200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformRevenueControllerGetRevenueByCountry({
+  Future<Response<PlatformRevenueControllerGetRevenueByCountry200Response>>
+  platformRevenueControllerGetRevenueByCountry({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2471,7 +2784,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformRevenueControllerGetRevenueByCountry200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformRevenueControllerGetRevenueByCountry200Response,
+                  ),
+                )
+                as PlatformRevenueControllerGetRevenueByCountry200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformRevenueControllerGetRevenueByCountry200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Revenue + subscribers grouped by plan
@@ -2485,9 +2830,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformRevenueControllerGetRevenueByPlan200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformRevenueControllerGetRevenueByPlan({
+  Future<Response<PlatformRevenueControllerGetRevenueByPlan200Response>>
+  platformRevenueControllerGetRevenueByPlan({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2516,7 +2862,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformRevenueControllerGetRevenueByPlan200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformRevenueControllerGetRevenueByPlan200Response,
+                  ),
+                )
+                as PlatformRevenueControllerGetRevenueByPlan200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformRevenueControllerGetRevenueByPlan200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Top-paying tenants by completed payments
@@ -2530,9 +2908,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformRevenueControllerGetTopTenants200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformRevenueControllerGetTopTenants({
+  Future<Response<PlatformRevenueControllerGetTopTenants200Response>>
+  platformRevenueControllerGetTopTenants({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -2561,7 +2940,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformRevenueControllerGetTopTenants200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformRevenueControllerGetTopTenants200Response,
+                  ),
+                )
+                as PlatformRevenueControllerGetTopTenants200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformRevenueControllerGetTopTenants200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Atomically delete one array-valued setting item
@@ -2792,9 +3203,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformSubscriptionPlanMutationResponseDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformSubscriptionsControllerUpsertSubscriptionPlan({
+  Future<Response<PlatformSubscriptionPlanMutationResponseDto>>
+  platformSubscriptionsControllerUpsertSubscriptionPlan({
     required UpsertSubscriptionPlanDto upsertSubscriptionPlanDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -2843,7 +3255,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformSubscriptionPlanMutationResponseDto? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformSubscriptionPlanMutationResponseDto,
+                  ),
+                )
+                as PlatformSubscriptionPlanMutationResponseDto;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformSubscriptionPlanMutationResponseDto>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Create or update tenant subscription
@@ -3535,9 +3979,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformTenantsControllerGetAllPlans200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformTenantsControllerGetAllPlans({
+  Future<Response<PlatformTenantsControllerGetAllPlans200Response>>
+  platformTenantsControllerGetAllPlans({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3566,7 +4011,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformTenantsControllerGetAllPlans200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformTenantsControllerGetAllPlans200Response,
+                  ),
+                )
+                as PlatformTenantsControllerGetAllPlans200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformTenantsControllerGetAllPlans200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get assignable subscription plans (plan_catalog)
@@ -3580,9 +4057,10 @@ class PlatformAdminApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PlatformTenantsControllerGetSubscriptionPlans200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> platformTenantsControllerGetSubscriptionPlans({
+  Future<Response<PlatformTenantsControllerGetSubscriptionPlans200Response>>
+  platformTenantsControllerGetSubscriptionPlans({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -3611,7 +4089,39 @@ class PlatformAdminApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PlatformTenantsControllerGetSubscriptionPlans200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PlatformTenantsControllerGetSubscriptionPlans200Response,
+                  ),
+                )
+                as PlatformTenantsControllerGetSubscriptionPlans200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PlatformTenantsControllerGetSubscriptionPlans200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Plan mix by tier and renewals due this month (platform-wide)

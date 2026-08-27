@@ -6,7 +6,7 @@ export interface PlatformStats {
     totalTenants: number;
     activeTenants: number;
     totalUsers: number;
-    monthlyRevenue: number;
+    monthlyRevenue: string;
 }
 
 export interface Tenant {
@@ -34,9 +34,9 @@ export interface Tenant {
  * in `byCurrency` but deliberately NOT included in `revenue`.
  */
 export interface PlatformRevenueTotal {
-    revenue: number;
+    revenue: string;
     currency: string;
-    byCurrency: { currency: string; revenue: number }[];
+    byCurrency: { currency: string; revenue: string }[];
     mixedCurrency: boolean;
     unconvertedCurrencies: string[];
 }
@@ -49,9 +49,9 @@ export interface TenantAnalyticsComparisonRow {
     students: number;
     staff: number;
     /** Converted into `revenueCurrency` so tenants are actually comparable. */
-    revenue: number;
+    revenue: string;
     revenueCurrency?: string;
-    revenueByCurrency?: { currency: string; revenue: number }[];
+    revenueByCurrency?: { currency: string; revenue: string }[];
     revenueUnconvertedCurrencies?: string[];
     engagement: number;
 }

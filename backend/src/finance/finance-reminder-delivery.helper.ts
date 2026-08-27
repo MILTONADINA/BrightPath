@@ -1,6 +1,5 @@
 import { createHash } from 'crypto';
-import { withRecomputedBalance } from '../financial/invoice-balance.helper';
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import * as nodemailer from 'nodemailer';
 import { PrismaService } from '../prisma/prisma.service';
@@ -16,9 +15,15 @@ import {
   materializedPageWeight,
 } from '../common/materialization-limit.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
 import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { Prisma } from '@prisma/client';
+import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import { idempotencyFingerprint } from '../common/idempotency-fingerprint.helper';
+import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
+import { financeRelationIntegrityFailure } from './finance-relation-integrity-preflight.helper';
+import { usageCounterBigInt } from './usage-counter-value.helper';
+
+const PAYABLE_REMINDER_STATUSES = new Set<string>(OUTSTANDING_INVOICE_STATUSES);
 
 /**
  * Outcome of an actual fee-reminder delivery attempt.
@@ -46,6 +51,7 @@ export interface ReminderPayload {
 }
 
 type ReminderContacts = { emails: string[]; phones: string[] };
+type ReminderReadClient = PrismaService | Prisma.TransactionClient;
 const MAX_REMINDER_GUARDIANS = 25;
 
 interface ReminderGuardianLink {
@@ -60,7 +66,7 @@ interface ReminderGuardianLink {
 }
 
 async function loadAllReminderGuardianLinks(
-  prisma: PrismaService,
+  prisma: ReminderReadClient,
   tenantId: string,
   studentId: string,
 ): Promise<ReminderGuardianLink[]> {
@@ -146,7 +152,7 @@ export async function deliverInvoiceReminder(
   }
 
   try {
-    const port = Number(process.env.SMTP_PORT ?? 587);
+    const port = Number(process.env.SMTP_PORT ?? 587); // justified: SMTP network port, never money.
     const transporter = nodemailer.createTransport({
       host,
       port,
@@ -264,7 +270,7 @@ function unique(values: Array<string | null | undefined>): string[] {
 
 /** Resolve invoice recipients exclusively from tenant-scoped server data. */
 export async function resolveInvoiceReminderContacts(
-  prisma: PrismaService,
+  prisma: ReminderReadClient,
   tenantId: string,
   studentId: string,
 ): Promise<{ contacts: ReminderContacts; studentName: string }> {
@@ -345,54 +351,15 @@ export async function sendResolvedInvoiceReminder(
   requestIdempotencyKey?: string,
   actorScope?: ActorOrganizationScope,
 ) {
-  const invoice = await prisma.invoices.findFirst({
-    where: {
-      id: invoiceId,
-      tenant_id: tenantId,
-      deleted_at: null,
-      students: { tenant_id: tenantId, deleted_at: null },
-      ...invoiceOrganizationWhere(actorScope),
-    },
-    select: {
-      id: true,
-      student_id: true,
-      invoice_number: true,
-      // NOT the stored `balance` column. schema.prisma declares it
-      // @default(dbgenerated("(total_amount - amount_paid)")), which makes
-      // Prisma OMIT it from INSERTs — but the live column is
-      // is_generated = NEVER with no default, so nothing computes it and rows
-      // written without an explicit balance are NULL. This reminder then told a
-      // family their outstanding balance was "KES 0" and asked them to pay it.
-      // Derive from the ledger, exactly as every other invoice reader does.
-      total_amount: true,
-      amount_paid: true,
-      currency: true,
-    },
-  });
-  if (!invoice) throw new NotFoundException('Invoice not found');
-  const { balance: outstanding } = withRecomputedBalance(invoice);
-  const { contacts, studentName } = await resolveInvoiceReminderContacts(
-    prisma,
-    tenantId,
-    invoice.student_id,
-  );
   const channel = dto.channel ?? 'email';
-  const recipients = channel === 'email' ? contacts.emails : contacts.phones;
-  const claimId = requestIdempotencyKey
-    ? reminderDispatchId({
-        requestIdempotencyKey,
-        tenantId,
-        invoiceId,
-        channel,
-        recipients,
-      })
-    : undefined;
   const claimed = await claimReminderDispatch(prisma, {
-    claimId,
+    requestIdempotencyKey,
     tenantId,
     invoiceId,
-    studentId: invoice.student_id,
     channel,
+    requestedSubject: dto.subject,
+    requestedMessage: dto.message,
+    actorScope,
   });
   if (!claimed.acquired) {
     const status = claimed.status ?? 'queued';
@@ -403,18 +370,20 @@ export async function sendResolvedInvoiceReminder(
     };
   }
   const log = claimed;
+  const claimedOutstanding = claimed.balance ?? '0.00';
   const outcome = await deliverInvoiceReminder({
     channel,
-    emails: contacts.emails,
-    phones: contacts.phones,
+    emails: claimed.emails,
+    phones: claimed.phones,
     tenantId,
     invoiceId,
     dispatchId: log.id,
     relay,
-    subject: dto.subject ?? `Reminder: Invoice ${invoice.invoice_number}`,
+    subject: claimed.subject ?? dto.subject ?? 'Invoice payment reminder',
     message:
+      claimed.message ??
       dto.message ??
-      `Reminder: Invoice ${invoice.invoice_number} for ${studentName} has an outstanding balance of ${invoice.currency ?? 'KES'} ${outstanding}.`,
+      `You have an outstanding invoice balance of ${claimed.currency ?? 'KES'} ${claimedOutstanding}.`,
   });
   let reportingPending = false;
   try {
@@ -442,17 +411,37 @@ export async function sendResolvedInvoiceReminder(
 }
 
 type DispatchClaimInput = {
-  claimId?: string;
+  requestIdempotencyKey?: string;
   tenantId: string;
   invoiceId: string;
-  studentId: string;
   channel: string;
+  requestedSubject?: string;
+  requestedMessage?: string;
+  actorScope?: ActorOrganizationScope;
+};
+
+type ResolvedDispatchInput = DispatchClaimInput & {
+  studentId: string;
+  recipients: string[];
+  studentName: string;
 };
 
 type DispatchLog = {
   id: string;
   status?: string | null;
   acquired: boolean;
+  balance?: string;
+  currency?: string | null;
+  subject?: string;
+  message?: string;
+  emails?: string[];
+  phones?: string[];
+};
+
+type ReminderClaimEnvelope = {
+  __invoiceReminderClaimVersion: 2;
+  effectFingerprint: string;
+  dispatchId: string;
 };
 
 async function claimReminderDispatch(
@@ -462,27 +451,232 @@ async function claimReminderDispatch(
   return withNaturalKeyLock(
     prisma,
     'fee-reminder-delivery',
-    [input.tenantId, input.invoiceId, input.studentId, input.channel],
+    [input.tenantId, input.invoiceId, input.channel],
     (tx) => claimReminderDispatchLocked(tx, input),
   );
+}
+
+async function lockReminderContactRows(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  studentId: string,
+): Promise<void> {
+  const rows = await tx.$queryRaw<
+    Array<{ tenants: unknown; poisoned_contacts: boolean }>
+  >(Prisma.sql`
+    WITH locked_tenant AS MATERIALIZED (
+      SELECT tenant.id FROM tenants tenant
+      WHERE tenant.id = ${tenantId}::uuid
+      FOR UPDATE OF tenant
+    ),
+    locked_links AS MATERIALIZED (
+      SELECT link.id, link.tenant_id, link.guardian_id
+      FROM student_guardians link
+      WHERE link.student_id = ${studentId}::uuid
+      FOR UPDATE OF link
+    ),
+    locked_guardians AS MATERIALIZED (
+      SELECT guardian.id, guardian.tenant_id, guardian.user_id
+      FROM guardians guardian
+      JOIN locked_links link ON link.guardian_id = guardian.id
+      FOR UPDATE OF guardian
+    ),
+    locked_guardian_profiles AS MATERIALIZED (
+      SELECT profile.id, profile.tenant_id
+      FROM profiles profile
+      JOIN locked_guardians guardian ON guardian.user_id = profile.id
+      FOR UPDATE OF profile
+    )
+    SELECT
+      (SELECT count(*) FROM locked_tenant) AS tenants,
+      EXISTS (
+        SELECT 1 FROM locked_links link
+        LEFT JOIN locked_guardians guardian ON guardian.id = link.guardian_id
+        LEFT JOIN locked_guardian_profiles profile
+          ON profile.id = guardian.user_id
+        WHERE link.tenant_id IS DISTINCT FROM ${tenantId}::uuid
+          OR guardian.id IS NULL
+          OR guardian.tenant_id IS DISTINCT FROM ${tenantId}::uuid
+          OR (
+            guardian.user_id IS NOT NULL
+            AND (
+              profile.id IS NULL
+              OR profile.tenant_id IS DISTINCT FROM ${tenantId}::uuid
+            )
+          )
+      ) AS poisoned_contacts
+  `);
+  if (usageCounterBigInt(rows[0]?.tenants ?? 0n) !== 1n) {
+    throw new NotFoundException('Invoice not found');
+  }
+  if (rows[0]?.poisoned_contacts) {
+    financeRelationIntegrityFailure('Invoice reminder contacts');
+  }
 }
 
 async function claimReminderDispatchLocked(
   prisma: Prisma.TransactionClient,
   input: DispatchClaimInput,
 ): Promise<DispatchLog> {
-  if (input.claimId) {
-    const replay = await prisma.fee_reminder_logs.findFirst({
-      where: { id: input.claimId, tenant_id: input.tenantId },
+  await lockAndAssertInvoiceRelations(prisma, {
+    tenantId: input.tenantId,
+    invoiceId: input.invoiceId,
+    context: 'Invoice reminder dispatch',
+    actorScope: input.actorScope,
+  });
+  const requestClaimKey = input.requestIdempotencyKey
+    ? reminderRequestClaimKey(input)
+    : undefined;
+  if (requestClaimKey) {
+    // Channel is mutable request content, so the outer delivery lock alone is
+    // insufficient: email and SMS contenders with one client key would take
+    // different locks. Serialize the durable key binding before inspecting it.
+    await prisma.$queryRaw(
+      Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${requestClaimKey}, 0))`,
+    );
+  }
+
+  const rows = await prisma.$queryRaw<
+    Array<{
+      status: string | null;
+      student_id: string;
+      invoice_number: string;
+      total_amount: Prisma.Decimal;
+      amount_paid: Prisma.Decimal | null;
+      currency: string | null;
+    }>
+  >(Prisma.sql`
+    SELECT student_id, status, invoice_number, total_amount, amount_paid, currency
+    FROM public.invoices
+    WHERE id = ${input.invoiceId}::uuid
+      AND tenant_id = ${input.tenantId}::uuid
+      AND deleted_at IS NULL
+    FOR UPDATE
+  `);
+  const invoice = rows[0];
+  const payable = invoice
+    ? PAYABLE_REMINDER_STATUSES.has((invoice.status ?? '').toLowerCase())
+    : false;
+  const balance = invoice
+    ? new Prisma.Decimal(invoice.total_amount ?? 0)
+        .minus(invoice.amount_paid ?? 0)
+        .toDecimalPlaces(2)
+    : new Prisma.Decimal(0);
+  if (!invoice || !payable || !balance.isPositive()) {
+    throw new ConflictException(
+      'Only a payable invoice with a positive exact balance can receive a reminder',
+    );
+  }
+
+  await lockReminderContactRows(prisma, input.tenantId, invoice.student_id);
+  const { contacts, studentName } = await resolveInvoiceReminderContacts(
+    prisma,
+    input.tenantId,
+    invoice.student_id,
+  );
+  const recipients =
+    input.channel === 'email' ? contacts.emails : contacts.phones;
+  const resolved: ResolvedDispatchInput = {
+    ...input,
+    studentId: invoice.student_id,
+    recipients,
+    studentName,
+  };
+  const balanceText = balance.toFixed(2);
+  const currency = invoice.currency ?? 'KES';
+  const subject =
+    input.requestedSubject ?? `Reminder: Invoice ${invoice.invoice_number}`;
+  const message =
+    input.requestedMessage ??
+    `Reminder: Invoice ${invoice.invoice_number} for ${studentName} has an outstanding balance of ${currency} ${balanceText}.`;
+  // INV-CONC-008: a reminder retry may replay only this finalized effect.
+  const effectFingerprint = idempotencyFingerprint(
+    'brightpath-invoice-reminder-effect-v2',
+    {
+      tenantId: input.tenantId,
+      invoiceId: input.invoiceId,
+      studentId: resolved.studentId,
+      channel: input.channel,
+      recipients: [...resolved.recipients].sort(),
+      // Bind the finalized provider-visible effect, not the ingredients that
+      // happened to render it. Locked balance/currency/name/invoice number are
+      // already represented when defaults use them; fully custom content must
+      // not become non-replayable when an irrelevant source field changes.
+      subject,
+      message,
+    },
+  );
+  const claimId = input.requestIdempotencyKey
+    ? reminderDispatchId({
+        requestIdempotencyKey: input.requestIdempotencyKey,
+        tenantId: input.tenantId,
+        invoiceId: input.invoiceId,
+        effectFingerprint,
+      })
+    : undefined;
+
+  if (requestClaimKey) {
+    const binding = await prisma.idempotency_keys.findFirst({
+      where: { key: requestClaimKey, tenant_id: input.tenantId },
+      select: { response: true },
+    });
+    if (binding) {
+      const envelope =
+        binding.response as Partial<ReminderClaimEnvelope> | null;
+      if (
+        envelope?.__invoiceReminderClaimVersion !== 2 ||
+        !envelope.effectFingerprint ||
+        !envelope.dispatchId
+      ) {
+        throw new ConflictException({
+          code: 'IDEMPOTENCY_LEGACY_RECORD_UNBOUND',
+          message: 'The prior reminder claim cannot be safely replayed.',
+        });
+      }
+      if (envelope.effectFingerprint !== effectFingerprint) {
+        throw new ConflictException({
+          code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+          message:
+            'This idempotency key is already bound to different reminder content.',
+        });
+      }
+      const replay = await prisma.fee_reminder_logs.findFirst({
+        where: { id: envelope.dispatchId, tenant_id: input.tenantId },
+        select: { id: true, status: true },
+      });
+      if (replay) return { ...replay, acquired: false };
+      throw new ConflictException({
+        code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
+        message: 'The prior reminder claim has no durable delivery record.',
+      });
+    }
+
+    // Pre-v2 deterministic rows cannot prove which custom/default content was
+    // sent. See the row and fail closed instead of minting a new effect ID.
+    const legacy = await prisma.fee_reminder_logs.findFirst({
+      where: {
+        id: legacyReminderDispatchId(resolved),
+        tenant_id: input.tenantId,
+      },
       select: { id: true, status: true },
     });
-    if (replay) return { ...replay, acquired: false };
+    if (legacy) {
+      throw new ConflictException({
+        code: 'IDEMPOTENCY_LEGACY_RECORD_UNBOUND',
+        message: 'The prior reminder claim cannot be safely replayed.',
+      });
+    }
+    const exact = await prisma.fee_reminder_logs.findFirst({
+      where: { id: claimId, tenant_id: input.tenantId },
+      select: { id: true, status: true },
+    });
+    if (exact) return { ...exact, acquired: false };
   }
 
   const naturalWhere = {
     tenant_id: input.tenantId,
     invoice_id: input.invoiceId,
-    student_id: input.studentId,
+    student_id: resolved.studentId,
     channel: input.channel,
   };
   const queued = await prisma.fee_reminder_logs.findFirst({
@@ -490,57 +684,111 @@ async function claimReminderDispatchLocked(
     orderBy: { created_at: 'desc' },
     select: { id: true, status: true },
   });
-  if (queued) return { ...queued, acquired: false };
+  if (queued) {
+    // The natural key proves only that some delivery is in flight, not that it
+    // has the same recipients or rendered content. Never acknowledge a
+    // different/unbound intent as the queued effect.
+    throw reminderInProgress();
+  }
 
   try {
+    if (requestClaimKey && claimId) {
+      await prisma.idempotency_keys.create({
+        data: {
+          key: requestClaimKey,
+          tenant_id: input.tenantId,
+          method: 'POST',
+          path: `/finance/invoices/${input.invoiceId}/reminder`,
+          response: {
+            __invoiceReminderClaimVersion: 2,
+            effectFingerprint,
+            dispatchId: claimId,
+          },
+          status_code: 200,
+          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000),
+        },
+      });
+    }
     const created = await prisma.fee_reminder_logs.create({
       data: {
-        ...(input.claimId ? { id: input.claimId } : {}),
+        ...(claimId ? { id: claimId } : {}),
         tenant_id: input.tenantId,
         invoice_id: input.invoiceId,
-        student_id: input.studentId,
+        student_id: resolved.studentId,
         channel: input.channel,
         status: 'queued',
         sent_at: null,
       },
     });
-    return { ...created, acquired: true };
+    return {
+      ...created,
+      acquired: true,
+      balance: balanceText,
+      currency,
+      subject,
+      message,
+      emails: contacts.emails,
+      phones: contacts.phones,
+    };
   } catch (error) {
-    // The primary key serializes one request key; the partial natural-key
-    // index serializes unkeyed/differently-keyed in-flight sends. Only the
-    // INSERT winner receives acquired:true and may perform provider I/O.
+    // A unique violation inside PostgreSQL aborts this transaction, so a
+    // read-back here cannot safely establish replay equality. The caller did
+    // not acquire the effect and receives an explicit conflict; exact keyed
+    // replays were already resolved through their durable binding above.
     if ((error as { code?: unknown })?.code === 'P2002') {
-      const exact = input.claimId
-        ? await prisma.fee_reminder_logs.findFirst({
-            where: { id: input.claimId, tenant_id: input.tenantId },
-            select: { id: true, status: true },
-          })
-        : null;
-      const winner =
-        exact ??
-        (await prisma.fee_reminder_logs.findFirst({
-          where: naturalWhere,
-          orderBy: { created_at: 'desc' },
-          select: { id: true, status: true },
-        }));
-      if (winner) return { ...winner, acquired: false };
+      throw reminderInProgress();
     }
     throw error;
   }
+}
+
+function reminderInProgress(): ConflictException {
+  return new ConflictException({
+    code: 'REMINDER_DELIVERY_ALREADY_IN_PROGRESS',
+    message:
+      'A reminder for this invoice and channel is already being processed.',
+  });
 }
 
 function reminderDispatchId(input: {
   requestIdempotencyKey: string;
   tenantId: string;
   invoiceId: string;
-  channel: string;
-  recipients: string[];
+  effectFingerprint: string;
 }): string {
   const hex = createHash('sha256')
     .update(
       JSON.stringify([
-        'brightpath-invoice-reminder-v1',
+        'brightpath-invoice-reminder-v2',
         input.requestIdempotencyKey.trim(),
+        input.tenantId,
+        input.invoiceId,
+        input.effectFingerprint,
+      ]),
+    )
+    .digest('hex');
+  // A deterministic RFC-4122-shaped UUID can be stored in the existing UUID
+  // primary key without a schema change. Version/variant bits are fixed.
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+function reminderRequestClaimKey(input: DispatchClaimInput): string {
+  return `invoice-reminder:v2:${idempotencyFingerprint(
+    'brightpath-invoice-reminder-request-key-v2',
+    {
+      tenantId: input.tenantId,
+      invoiceId: input.invoiceId,
+      requestIdempotencyKey: input.requestIdempotencyKey?.trim(),
+    },
+  )}`;
+}
+
+function legacyReminderDispatchId(input: ResolvedDispatchInput): string {
+  const hex = createHash('sha256')
+    .update(
+      JSON.stringify([
+        'brightpath-invoice-reminder-v1',
+        input.requestIdempotencyKey?.trim(),
         input.tenantId,
         input.invoiceId,
         input.channel,
@@ -548,7 +796,5 @@ function reminderDispatchId(input: {
       ]),
     )
     .digest('hex');
-  // A deterministic RFC-4122-shaped UUID can be stored in the existing UUID
-  // primary key without a schema change. Version/variant bits are fixed.
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-5${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }

@@ -39,10 +39,10 @@ export class CreateBankAccountDto {
   @MaxLength(100)
   swift_code?: string;
 
-  @ApiPropertyOptional({ example: 'KES' })
-  @IsOptional()
+  @ApiProperty({ example: 'KES' })
+  @IsNotEmpty()
   @IsCanonicalCurrencyCode()
-  currency?: string;
+  currency!: string;
 
   @ApiPropertyOptional()
   @IsOptional()

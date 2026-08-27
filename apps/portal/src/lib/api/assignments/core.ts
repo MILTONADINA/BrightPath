@@ -11,7 +11,6 @@ import type {
   AssignmentFile,
   SubmissionFile,
   AssignmentStatus,
-  AssignmentType,
 } from '@/types/database';
 
 // ============================================================================
@@ -82,7 +81,7 @@ export interface AssignmentFormData {
   title: string;
   description?: string;
   instructions?: string;
-  assignment_type: AssignmentType;
+  assignment_type: string;
   course_id: string;
   class_section_id: string;
   term_id: string;

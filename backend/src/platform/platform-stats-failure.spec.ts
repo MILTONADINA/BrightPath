@@ -58,7 +58,7 @@ describe('platform approximate-count HTTP contract', () => {
     prisma.tenants.count.mockResolvedValue(0);
     prisma.tenant_subscription.findMany.mockResolvedValue([]);
     fx.paymentRevenue.mockResolvedValue({
-      revenue: 0,
+      revenue: '0.00',
       currency: 'KES',
       byCurrency: [],
       mixedCurrency: false,
@@ -138,7 +138,7 @@ describe('platform approximate-count HTTP contract', () => {
       totalTenants: 0,
       activeTenants: 0,
       totalUsers: 0,
-      monthlyRevenue: 0,
+      monthlyRevenue: '0.00',
     });
   });
 });

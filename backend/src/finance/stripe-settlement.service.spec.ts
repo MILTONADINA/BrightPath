@@ -10,6 +10,17 @@ import { StripeSettlementService } from './stripe-settlement.service';
 
 describe('StripeSettlementService', () => {
   const tenant = '22222222-2222-4222-8222-222222222222';
+  const originalStripeSecret = process.env.STRIPE_SECRET_KEY;
+
+  beforeAll(() => {
+    process.env.STRIPE_SECRET_KEY = 'sk_test_backend_settlement_fixture';
+  });
+
+  afterAll(() => {
+    if (originalStripeSecret === undefined)
+      delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = originalStripeSecret;
+  });
 
   it('runs reservation and reconciliation under Serializable isolation', async () => {
     const tx = { $queryRaw: jest.fn().mockResolvedValue([]) };
@@ -30,6 +41,10 @@ describe('StripeSettlementService', () => {
         payment_reference: 'pi_missing',
         from_status: StripeSubscriptionSourceStatus.PENDING,
         status: StripeSubscriptionTargetStatus.COMPLETED,
+        provider_amount: '100.00',
+        provider_currency: 'USD',
+        provider_livemode: false,
+        provider_source: 'platform',
       }),
     ).resolves.toEqual({ applied: false });
     for (const call of (prisma.$transaction as jest.Mock).mock.calls) {
@@ -79,6 +94,10 @@ describe('StripeSettlementService', () => {
       payment_reference: 'pi_paid_checkout',
       from_status: StripeSubscriptionSourceStatus.PENDING,
       status: StripeSubscriptionTargetStatus.COMPLETED,
+      provider_amount: '100.00',
+      provider_currency: 'USD',
+      provider_livemode: false,
+      provider_source: 'platform',
     });
 
     expect(cache.invalidateTenantCache).toHaveBeenCalledWith(tenant);

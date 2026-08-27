@@ -74,7 +74,7 @@ vi.mock('@/components/ui/select', () => ({
   SelectValue: (props: any) => <div data-testid="selectvalue" {...props} />,
 }));
 
-import { FeeStructureTable, FeeStructureDialog } from '@/pages/finance/FeeProfilesComponents';
+import { FeeStructureTable, FeeStructureDialog, type FeeStructureForm } from '@/pages/finance/FeeProfilesComponents';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -91,7 +91,7 @@ const mockStructure = {
   is_mandatory: true,
 };
 
-const defaultFormData = {
+const defaultFormData: FeeStructureForm = {
   name: '',
   // INV-MONEY-002: FeeStructureForm.amount is the exact decimal STRING that goes
   // on the wire (@IsExactMoney rejects a JSON number).
@@ -146,7 +146,7 @@ describe('FeeStructureTable', () => {
         onDelete={vi.fn()}
       />
     );
-    expect(getByText('NGN 15,000')).toBeInTheDocument();
+    expect(getByText('NGN 15000.00')).toBeInTheDocument();
   });
 
   it('renders without crashing', () => {

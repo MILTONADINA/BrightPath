@@ -27,8 +27,12 @@ import {
   readdirSync,
   statSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, normalize } from 'node:path';
 import { APPLIED_THROUGH } from './vendor-applied-ddl.mjs';
+import {
+  compareIdentityRecordDebt,
+  updateShrinkOnlyRatchet,
+} from './shrink-only-ratchet.mjs';
 
 const APPLIED = [
   'backend/prisma/migrations/0_baseline/migration.sql',
@@ -70,6 +74,31 @@ const SQL_NON_TABLE_WORDS = new Set([
   'excluded',
   'of',
   'skip',
+]);
+const SQL_ALIAS_TERMINATORS = new Set([
+  'cross',
+  'except',
+  'for',
+  'full',
+  'group',
+  'having',
+  'inner',
+  'intersect',
+  'join',
+  'left',
+  'limit',
+  'offset',
+  'on',
+  'order',
+  'outer',
+  'returning',
+  'right',
+  'set',
+  'union',
+  'using',
+  'values',
+  'where',
+  'window',
 ]);
 
 function identifierParts(value) {
@@ -265,6 +294,54 @@ export function rpcRefsIn(src) {
 
 export function rpcNamesIn(src) {
   return rpcRefsIn(src).map(({ name }) => name);
+}
+
+/**
+ * Resolve custom database-function calls embedded in Prisma raw SQL.  Only
+ * names from the applied/pending DDL catalog are candidates: treating every
+ * `name(` token as a database dependency would misclassify SQL keywords,
+ * built-ins, aliases, and ordinary expressions.
+ */
+export function rawSqlFunctionRefsIn(src, knownFunctions) {
+  const refs = [];
+  const candidates = [...knownFunctions].filter((name) =>
+    /^[A-Za-z_][A-Za-z0-9_]*$/.test(name),
+  );
+  for (const snippet of rawSqlSnippetsIn(src)) {
+    const code = sqlCodeOnly(snippet.sql);
+    for (const name of candidates) {
+      const escaped = escapedRegex(name);
+      const regex = new RegExp(
+        String.raw`(?:(?:"public"|\bpublic\b)\s*\.\s*)?(?:"${escaped}"|\b${escaped}\b)\s*\(`,
+        'gi',
+      );
+      for (const match of code.matchAll(regex)) {
+        refs.push({ name, index: snippet.index + match.index });
+      }
+    }
+  }
+  return refs;
+}
+
+/**
+ * A shared RPC wrapper often receives a constant instead of a literal at the
+ * `.rpc(...)` call.  When that call and an exact catalogued function-name
+ * literal live in the same shipped module, retain the dependency rather than
+ * letting one level of indirection make gate [43] vacuous.
+ */
+export function dynamicRpcFunctionRefsIn(src, knownFunctions) {
+  if (!/\.rpc\s*\(/.test(jsCodeOnly(src))) return [];
+  const uncommented = jsCommentsOnly(src);
+  const refs = [];
+  for (const name of knownFunctions) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name)) continue;
+    const escaped = escapedRegex(name);
+    const regex = new RegExp(`(['"\x60])${escaped}\\1`, 'g');
+    for (const match of uncommented.matchAll(regex)) {
+      refs.push({ name, index: match.index });
+    }
+  }
+  return refs;
 }
 
 /** Function names defined by DDL; schema qualification is optional. */
@@ -605,7 +682,7 @@ export function rawSqlTableRefsIn(sql) {
   }
   const refs = [];
   const tableRegex = new RegExp(
-    String.raw`\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|FROM|JOIN)\s+(?:ONLY\s+)?(${QUALIFIED_IDENTIFIER})`,
+    String.raw`\b(INSERT\s+INTO|UPDATE|DELETE\s+FROM|FROM|JOIN)\s+(?:ONLY\s+)?(?:LATERAL\s+)?(${QUALIFIED_IDENTIFIER})`,
     'gi',
   );
   for (const match of code.matchAll(tableRegex)) {
@@ -626,7 +703,21 @@ export function rawSqlTableRefsIn(sql) {
       (/^(?:FROM|JOIN)$/i.test(match[1]) && next === '(')
     )
       continue;
-    refs.push({ name, index: match.index });
+    const tail = code.slice(match.index + match[0].length);
+    const explicitAlias = tail.match(
+      new RegExp(String.raw`^\s+AS\s+(${IDENTIFIER})(?=\s|$)`, 'i'),
+    );
+    const implicitAlias = explicitAlias
+      ? null
+      : tail.match(new RegExp(String.raw`^\s+(${IDENTIFIER})(?=\s|$)`, 'i'));
+    const aliasToken = explicitAlias?.[1] ?? implicitAlias?.[1] ?? '';
+    const [parsedAlias = ''] = identifierParts(aliasToken);
+    const alias =
+      parsedAlias &&
+      (explicitAlias || !SQL_ALIAS_TERMINATORS.has(parsedAlias.toLowerCase()))
+        ? parsedAlias
+        : identifierParts(match[2]).at(-1) ?? '';
+    refs.push({ name, alias, index: match.index });
   }
   return refs;
 }
@@ -908,26 +999,38 @@ export function columnRefsIn(src, models, tableRefs) {
   );
   for (const snippet of rawSqlSnippetsIn(src)) {
     const sqlTables = rawSqlTableRefsIn(snippet.sql);
+    const code = sqlCodeOnly(snippet.sql);
     for (const tableRef of sqlTables) {
       const model = modelsByTable.get(tableRef.name);
       if (!model) continue;
-      for (const columnRef of objectPropertyRefsIn(
-        snippet.sql.replace(/\bAS\b/gi, ','),
-        model.columns,
-        snippet.index,
-      ))
-        add(
-          canonicalColumnName(model.table, columnRef.column),
-          columnRef.index,
-        );
-      const code = sqlCodeOnly(snippet.sql);
       for (const column of model.columns) {
-        const match = new RegExp(`\\b${escapedRegex(column)}\\b`).exec(code);
-        if (match)
+        const quotedAlias = escapedRegex(tableRef.alias);
+        const quotedColumn = escapedRegex(column);
+        const qualified = new RegExp(
+          `(?:"${quotedAlias}"|\\b${quotedAlias}\\b)\\s*\\.\\s*` +
+            `(?:"${quotedColumn}"|\\b${quotedColumn}\\b)`,
+          'i',
+        ).exec(code);
+        if (qualified) {
+          add(
+            canonicalColumnName(model.table, column),
+            snippet.index + qualified.index,
+          );
+          continue;
+        }
+        const unqualified = new RegExp(
+          `"${quotedColumn}"|\\b${quotedColumn}\\b`,
+          'gi',
+        );
+        for (const match of code.matchAll(unqualified)) {
+          const prefix = code.slice(0, match.index).match(/\S\s*$/)?.[0].trim();
+          if (prefix === '.') continue;
           add(
             canonicalColumnName(model.table, column),
             snippet.index + match.index,
           );
+          break;
+        }
       }
     }
   }
@@ -1094,6 +1197,26 @@ const SELFTEST = [
       ).join(',') === 'real_call',
   },
   {
+    name: 'raw SQL resolves only catalogued custom database functions',
+    run: () => {
+      const refs = rawSqlFunctionRefsIn(
+        `const rows = await tx.$queryRaw\`SELECT public.future_proof(id), COALESCE(value, 0) FROM widgets\`;`,
+        new Set(['future_proof']),
+      );
+      return refs.map(({ name }) => name).join(',') === 'future_proof';
+    },
+  },
+  {
+    name: 'dynamic RPC constants cannot hide a catalogued dependency',
+    run: () => {
+      const refs = dynamicRpcFunctionRefsIn(
+        `const MATERIALIZE = 'future_materialization';\n// const SPOOF = 'comment_only';\nclient.rpc(MATERIALIZE, args);`,
+        new Set(['future_materialization', 'comment_only']),
+      );
+      return refs.map(({ name }) => name).join(',') === 'future_materialization';
+    },
+  },
+  {
     name: 'CREATE FUNCTION accepts optional schema and quoting',
     run: () => {
       const defined = definedFunctionsIn(
@@ -1190,9 +1313,41 @@ const SELFTEST = [
   {
     name: 'raw SQL ignores CTEs, functions, comments, and prose outside raw tags',
     run: () => {
-      const src = `// SELECT * FROM invented\nconst note = "UPDATE prose";\nconst rows = await tx.$queryRaw\`WITH chosen AS (SELECT * FROM public.real_table) SELECT * FROM chosen JOIN jsonb_array_elements(data) item ON true\`;`;
+      const src = `// SELECT * FROM invented\nconst note = "UPDATE prose";\nconst rows = await tx.$queryRaw\`WITH chosen AS (SELECT * FROM public.real_table) SELECT * FROM chosen CROSS JOIN LATERAL jsonb_array_elements(data) item JOIN jsonb_each(data) pair ON true\`;`;
       const refs = tableRefsIn(src, new Map()).map(({ name }) => name);
       return refs.join(',') === 'real_table';
+    },
+  },
+  {
+    name: 'raw SQL column ownership follows aliases instead of every joined table',
+    run: () => {
+      const models = prismaModelsIn(`
+        model invoices {
+          id String @id
+          created_at DateTime
+          updated_at DateTime
+        }
+        model invoice_items {
+          id String @id
+          created_at DateTime
+          updated_at DateTime
+        }
+      `);
+      const src = `const rows = await tx.$queryRaw\`
+        SELECT i.updated_at, item.created_at
+        FROM invoices AS i
+        LEFT JOIN invoice_items item ON item.invoice_id = i.id
+      \`;`;
+      const tables = tableRefsIn(src, models);
+      const columns = new Set(
+        columnRefsIn(src, models, tables).map(({ name }) => name),
+      );
+      return (
+        columns.has('invoices.updated_at') &&
+        columns.has('invoice_items.created_at') &&
+        !columns.has('invoice_items.updated_at') &&
+        !columns.has('invoices.created_at')
+      );
     },
   },
   {
@@ -1284,6 +1439,29 @@ const SELFTEST = [
     },
   },
   {
+    name: 'classifier wires raw SQL and constant-indirected function dependencies',
+    run: () => {
+      const missing = classifyDependencies({
+        sources: [
+          {
+            file: 'functions.ts',
+            source:
+              `const RPC = 'future_indirect'; client.rpc(RPC, {});\n` +
+              `tx.$queryRaw\`SELECT public.future_raw()\`;`,
+          },
+        ],
+        models: new Map(),
+        appliedFunctions: new Set(),
+        knownFunctions: new Set(['future_indirect', 'future_raw']),
+        appliedSchema: { tables: new Set(), columns: new Set() },
+      });
+      return (
+        dependencyNames(missing).rpcs.join(',') ===
+        'future_indirect,future_raw'
+      );
+    },
+  },
+  {
     name: 'classifier accepts only the canonical fail-closed pending-schema boundary',
     run: () => {
       const models = prismaModelsIn(`
@@ -1302,34 +1480,72 @@ const SELFTEST = [
       const real = classifyDependencies({
         sources: [
           {
-            file: 'guarded.ts',
+            file: 'backend/src/finance/guarded.ts',
             source:
-              `import { requireAppliedSchema } from './pending-schema.helper';\n` +
+              `import { requireAppliedSchema } from '../common/pending-schema.helper';\n` +
               `requireAppliedSchema('feature', 'pending.sql', () => ` +
+              `tx.$queryRaw\`SELECT public.future_proof()\`; ` +
               `prisma.future_rows.create({ data: { id: 'x' } }));`,
+          },
+          {
+            file: 'supabase/functions/_shared/edge-guarded.ts',
+            source:
+              `import { requireAppliedSchema } from './pending-schema.ts';\n` +
+              `requireAppliedSchema('feature', 'pending.sql', () => ` +
+              `client.rpc('future_rpc', {}));`,
           },
         ],
         models,
         appliedFunctions: new Set(),
+        knownFunctions: new Set(['future_proof', 'future_rpc']),
         appliedSchema,
       });
       const spoof = classifyDependencies({
         sources: [
           {
-            file: 'spoof.ts',
+            file: 'backend/src/finance/spoof.ts',
             source:
+              `// import { requireAppliedSchema } from '../common/pending-schema.helper';\n` +
               `const requireAppliedSchema = (_a, _b, run) => run();\n` +
               `requireAppliedSchema('feature', 'pending.sql', () => ` +
               `prisma.widgets.findMany());`,
           },
+          {
+            file: 'backend/src/finance/wrong-import.ts',
+            source:
+              `import { requireAppliedSchema } from './pending-schema.helper';\n` +
+              `requireAppliedSchema('feature', 'pending.sql', () => ` +
+              `tx.$queryRaw\`SELECT public.future_proof()\`);`,
+          },
         ],
         models,
         appliedFunctions: new Set(),
+        knownFunctions: new Set(['future_proof']),
+        appliedSchema,
+      });
+      const sibling = classifyDependencies({
+        sources: [
+          {
+            file: 'supabase/functions/_shared/edge-sibling.ts',
+            source:
+              `import { requireAppliedSchema } from './pending-schema.ts';\n` +
+              `requireAppliedSchema('feature', 'pending.sql', () => ` +
+              `client.rpc('future_rpc', {}));\n` +
+              `client.rpc('future_sibling', {});`,
+          },
+        ],
+        models,
+        appliedFunctions: new Set(),
+        knownFunctions: new Set(['future_rpc', 'future_sibling']),
         appliedSchema,
       });
       return (
+        dependencyNames(real).rpcs.length === 0 &&
         dependencyNames(real).tables.length === 0 &&
-        dependencyNames(spoof).columns.join(',') === 'widgets.pending_value'
+        dependencyNames(spoof).rpcs.join(',') === 'future_proof' &&
+        dependencyNames(spoof).columns.join(',') ===
+          'widgets.pending_value' &&
+        dependencyNames(sibling).rpcs.join(',') === 'future_sibling'
       );
     },
   },
@@ -1404,11 +1620,31 @@ function addMissing(map, name, file, source, index) {
   if (!map.get(name).includes(callSite)) map.get(name).push(callSite);
 }
 
+const CANONICAL_SCHEMA_GUARDS = new Set([
+  'backend/src/common/pending-schema.helper',
+  'supabase/functions/_shared/pending-schema',
+]);
+
 /** R124: ranges protected by the real, imported fail-closed schema helper. */
-export function appliedSchemaGuardRanges(source) {
-  const imported = /import\s*{[^}]*\brequireAppliedSchema\b[^}]*}\s*from\s*['"][^'"]*pending-schema\.helper['"]\s*;?/s.test(
-    source,
-  );
+export function appliedSchemaGuardRanges(source, file) {
+  const uncommented = jsCommentsOnly(source);
+  let imported = false;
+  const importRegex =
+    /\bimport\s*{([^}]*)}\s*from\s*(['"])([^'"]+)\2\s*;?/gs;
+  for (const match of uncommented.matchAll(importRegex)) {
+    const exactBinding = match[1]
+      .split(',')
+      .some((binding) => binding.trim() === 'requireAppliedSchema');
+    if (!exactBinding || !match[3].startsWith('.')) continue;
+    const target = normalize(join(dirname(file), match[3])).replace(
+      /\.ts$/,
+      '',
+    );
+    if (CANONICAL_SCHEMA_GUARDS.has(target)) {
+      imported = true;
+      break;
+    }
+  }
   if (!imported) return [];
   const code = jsCodeOnly(source);
   const ranges = [];
@@ -1433,6 +1669,7 @@ export function classifyDependencies({
   sources,
   models,
   appliedFunctions,
+  knownFunctions = appliedFunctions,
   appliedSchema,
 }) {
   const missing = {
@@ -1441,8 +1678,18 @@ export function classifyDependencies({
     columns: new Map(),
   };
   for (const { file, source } of sources) {
-    const schemaGuardRanges = appliedSchemaGuardRanges(source);
-    for (const ref of rpcRefsIn(source)) {
+    const schemaGuardRanges = appliedSchemaGuardRanges(source, file);
+    const functionRefs = [
+      ...rpcRefsIn(source),
+      ...rawSqlFunctionRefsIn(source, knownFunctions),
+      ...dynamicRpcFunctionRefsIn(source, knownFunctions),
+    ];
+    const seenFunctions = new Set();
+    for (const ref of functionRefs) {
+      const identity = `${ref.name}\0${ref.index}`;
+      if (seenFunctions.has(identity)) continue;
+      seenFunctions.add(identity);
+      if (indexInRanges(ref.index, schemaGuardRanges)) continue;
       if (!appliedFunctions.has(ref.name))
         addMissing(missing.rpcs, ref.name, file, source, ref.index);
     }
@@ -1599,10 +1846,15 @@ function main() {
     file,
     source: readFileSync(file, 'utf8'),
   }));
+  const knownFunctions = new Set([
+    ...appliedFunctions,
+    ...pendingSources.rpcs.keys(),
+  ]);
   const missing = classifyDependencies({
     sources,
     models: prismaModels,
     appliedFunctions,
+    knownFunctions,
     appliedSchema,
   });
 
@@ -1627,9 +1879,21 @@ function main() {
 
   const names = dependencyNames(missing);
   if (process.argv.includes('--update')) {
-    writeFileSync(BASELINE_FILE, `${JSON.stringify(names, null, 2)}\n`);
+    const transition = updateShrinkOnlyRatchet({
+      baselinePath: BASELINE_FILE,
+      current: names,
+      parseBaseline: (text) => {
+        const value = JSON.parse(text);
+        if (!validateBaseline(value)) throw new Error('expected sorted, unique dependency arrays');
+        return value;
+      },
+      compare: (current, baseline) =>
+        compareIdentityRecordDebt(current, baseline, BASELINE_KEYS),
+      serialize: (current) => `${JSON.stringify(current, null, 2)}\n`,
+      label: 'applied-schema dependency baseline',
+    });
     console.log(
-      `baseline updated -> ${names.rpcs.length} RPC / ${names.tables.length} table / ${names.columns.length} column dependencies`,
+      `baseline ${transition.changed ? 'tightened' : 'unchanged'} -> ${names.rpcs.length} RPC / ${names.tables.length} table / ${names.columns.length} column dependencies`,
     );
     return;
   }

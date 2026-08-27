@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -31,16 +31,23 @@ vi.mock('date-fns', () => ({ format: () => '2024-01-01', formatDistanceToNow: ()
 vi.mock('@/hooks/useToast', () => ({ useToast: () => ({ toast: vi.fn() }) }));
 
 const paymentTableState = vi.hoisted(() => ({
+  data: [] as any[],
   hasNextPage: false,
   fetchNextPage: vi.fn(),
+  loadMoreError: null as Error | null,
+  restartFromFirstPage: vi.fn(),
+  snapshotConflict: false,
 }));
 
 vi.mock('@/hooks/useFees', () => ({
   usePayments: () => ({
-    data: [], isLoading: false, error: null, isError: false, refetch: vi.fn(),
+    data: paymentTableState.data, isLoading: false, error: null, isError: false, refetch: vi.fn(),
     hasNextPage: paymentTableState.hasNextPage,
     fetchNextPage: paymentTableState.fetchNextPage,
     isFetchingNextPage: false,
+    loadMoreError: paymentTableState.loadMoreError,
+    restartFromFirstPage: paymentTableState.restartFromFirstPage,
+    snapshotConflict: paymentTableState.snapshotConflict,
   }),
   useGenerateReceiptPDF: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -86,6 +93,15 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('PaymentsTable', () => {
+  beforeEach(() => {
+    paymentTableState.data = [];
+    paymentTableState.hasNextPage = false;
+    paymentTableState.loadMoreError = null;
+    paymentTableState.snapshotConflict = false;
+    paymentTableState.fetchNextPage.mockReset();
+    paymentTableState.restartFromFirstPage.mockReset();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<PaymentsTable searchQuery={undefined as any} />);
     expect(container).toBeTruthy();
@@ -93,10 +109,38 @@ describe('PaymentsTable', () => {
 
   it('offers and follows the server continuation for older payments', () => {
     paymentTableState.hasNextPage = true;
-    paymentTableState.fetchNextPage.mockClear();
     const view = wrap(<PaymentsTable searchQuery="" />);
     fireEvent.click(view.getByText('Load older payments'));
     expect(paymentTableState.fetchNextPage).toHaveBeenCalledTimes(1);
-    paymentTableState.hasNextPage = false;
+  });
+
+  it('keeps a failed continuation retryable without claiming the ledger is empty', () => {
+    paymentTableState.data = [{
+      id: 'payment-1',
+      amount: '10.00',
+      currency: 'KES',
+      payment_method: 'cash',
+      payment_reference: null,
+      payment_date: '2026-08-25',
+      students: { first_name: 'Ada', last_name: 'Lovelace' },
+      invoices: { invoice_number: 'INV-1' },
+    }];
+    paymentTableState.loadMoreError = new Error('older page unavailable');
+    const view = wrap(<PaymentsTable searchQuery="" />);
+
+    expect(view.queryByText('No payments found')).toBeNull();
+    expect(view.getByRole('alert')).toHaveTextContent('payments already loaded are still available');
+    fireEvent.click(view.getByRole('button', { name: 'Retry loading older payments' }));
+    expect(paymentTableState.fetchNextPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('quarantines a changed payment snapshot and offers a first-page restart', () => {
+    paymentTableState.snapshotConflict = true;
+    const view = wrap(<PaymentsTable searchQuery="" />);
+
+    expect(view.queryByText('No payments found')).toBeNull();
+    expect(view.getByRole('alert')).toHaveTextContent('avoid showing a mixed snapshot');
+    fireEvent.click(view.getByRole('button', { name: 'Restart from first page' }));
+    expect(paymentTableState.restartFromFirstPage).toHaveBeenCalledTimes(1);
   });
 });

@@ -47,7 +47,7 @@ const statsFixture = {
   total_institutions: 1,
   total_students: 321,
   total_staff: 44,
-  total_revenue: 98765,
+  total_revenue: '98765.00',
   // The backend narrows the aggregate to ONE denomination and states it.
   currency: 'NGN',
   collection_rate: 88,
@@ -117,7 +117,7 @@ describe('NetworkDashboard', () => {
    */
   it("REGRESSION: labels network revenue in the SERVER's currency, not '$'", async () => {
     renderDashboard();
-    await waitFor(() => expect(screen.getByText('NGN 98765')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('NGN 98765.00')).toBeTruthy());
     expect(document.body.textContent).not.toContain('$98,765');
     expect(document.body.textContent).not.toContain('$98765');
   });
@@ -125,6 +125,6 @@ describe('NetworkDashboard', () => {
   it('falls back to the tenant formatter when the server names no unit', async () => {
     mockFetchStats.mockResolvedValue({ ...statsFixture, currency: null });
     renderDashboard();
-    await waitFor(() => expect(screen.getByText('TENANT 98765')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('TENANT 98765.00')).toBeTruthy());
   });
 });

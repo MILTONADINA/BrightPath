@@ -6,6 +6,8 @@
  */
 
 import { backendApi } from './backendApi';
+import { normalizeExactMoney } from '@/lib/exact-money';
+import { isExactStoreQuantity } from '@/lib/store-quantity';
 
 // ============================================
 // Types
@@ -19,10 +21,12 @@ export interface StoreItem {
   category?: string | null;
   description?: string | null;
   unit?: string | null;
-  current_quantity: number;
-  min_stock_level?: number | null;
-  max_stock_level?: number | null;
-  unit_cost?: number | null;
+  /** PostgreSQL DECIMAL(10,2) is serialized as an exact decimal string. */
+  current_quantity: string;
+  min_stock_level: string | null;
+  max_stock_level: string | null;
+  /** PostgreSQL DECIMAL(10,2) is serialized as an exact decimal string. */
+  unit_cost: string | null;
   location?: string | null;
   is_active: boolean;
   created_at: string;
@@ -68,6 +72,68 @@ export interface StoreItemsPage {
   meta: { page: number; limit: number; total: number; hasMore: boolean };
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function decodeNullableQuantity(value: unknown, field: string): string | null {
+  if (value === null) return null;
+  if (!isExactStoreQuantity(value)) {
+    throw new Error(`Store item ${field} must be an exact decimal string`);
+  }
+  return value;
+}
+
+export function decodeStoreItem(value: unknown): StoreItem {
+  if (!isRecord(value) || typeof value.id !== 'string' || typeof value.name !== 'string') {
+    throw new Error('Store item contract is unavailable');
+  }
+  if (!isExactStoreQuantity(value.current_quantity)) {
+    throw new Error('Store item current_quantity must be an exact decimal string');
+  }
+  const minStockLevel = decodeNullableQuantity(value.min_stock_level, 'min_stock_level');
+  const maxStockLevel = decodeNullableQuantity(value.max_stock_level, 'max_stock_level');
+  if (
+    value.unit_cost !== null &&
+    (typeof value.unit_cost !== 'string' || normalizeExactMoney(value.unit_cost) === null)
+  ) {
+    throw new Error('Store item unit_cost must be an exact decimal string or null');
+  }
+  return {
+    ...(value as unknown as StoreItem),
+    current_quantity: value.current_quantity,
+    min_stock_level: minStockLevel,
+    max_stock_level: maxStockLevel,
+    unit_cost: value.unit_cost as string | null,
+  };
+}
+
+function decodeStoreItemsPage(value: unknown): StoreItemsPage {
+  if (!isRecord(value) || !Array.isArray(value.items) || !isRecord(value.meta)) {
+    throw new Error('Store items page contract is unavailable');
+  }
+  const { page, limit, total, hasMore } = value.meta;
+  if (
+    !Number.isSafeInteger(page) ||
+    !Number.isSafeInteger(limit) ||
+    !Number.isSafeInteger(total) ||
+    (page as number) < 1 ||
+    (limit as number) < 1 ||
+    (total as number) < 0 ||
+    typeof hasMore !== 'boolean'
+  ) {
+    throw new Error('Store items page metadata is unavailable');
+  }
+  return {
+    items: value.items.map(decodeStoreItem),
+    meta: {
+      page: page as number,
+      limit: limit as number,
+      total: total as number,
+      hasMore,
+    },
+  };
+}
+
 // ============================================
 // Stats Functions
 // ============================================
@@ -87,10 +153,10 @@ export async function fetchStoreItems(
   limit: number = 50,
   page: number = 1,
 ): Promise<StoreItemsPage> {
-  const { data } = await backendApi.get<StoreItemsPage>('/assets/stores/items', {
+  const { data } = await backendApi.get<unknown>('/assets/stores/items', {
     params: { search: searchTerm, limit: String(limit), page: String(page) },
   });
-  return data;
+  return decodeStoreItemsPage(data);
 }
 
 export async function fetchAllStoreItemsForReport(
@@ -116,18 +182,18 @@ export async function fetchAllStoreItemsForReport(
 }
 
 export async function fetchStoreItem(itemId: string): Promise<StoreItem> {
-  const { data } = await backendApi.get<StoreItem>(`/assets/stores/items/${itemId}`);
-  return data;
+  const { data } = await backendApi.get<unknown>(`/assets/stores/items/${itemId}`);
+  return decodeStoreItem(data);
 }
 
 export async function updateStoreItemQuantity(
   itemId: string,
   newQuantity: number
 ): Promise<StoreItem> {
-  const { data } = await backendApi.patch<StoreItem>(`/assets/stores/items/${itemId}`, {
+  const { data } = await backendApi.patch<unknown>(`/assets/stores/items/${itemId}`, {
     current_quantity: newQuantity,
   });
-  return data;
+  return decodeStoreItem(data);
 }
 
 // ============================================

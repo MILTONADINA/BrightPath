@@ -56,11 +56,28 @@ void main() {
   test('accepts the complete backend response envelope', () {
     final decoded = decodeDashboardStats({
       'success': true,
-      'data': {..._stats(), 'collectionRate': 76, 'revenue': 3200.50},
+      'data': {
+        ..._stats(),
+        'collectionRate': 76,
+        'revenue': '90071992547409.93',
+      },
     });
 
     expect(decoded['totalStudents'], 120);
     expect(decoded['collectionRate'], 76);
+    expect(decoded['revenue'], '90071992547409.93');
+  });
+
+  test('rejects numeric and malformed dashboard revenue wire values', () {
+    for (final revenue in <Object>[3200.50, '3200.5', '03.20']) {
+      expect(
+        () => decodeDashboardStats({
+          'success': true,
+          'data': {..._stats(), 'revenue': revenue},
+        }),
+        throwsFormatException,
+      );
+    }
   });
 
   test('null attendance is an unmeasured value and produces no zero tile', () {

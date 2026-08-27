@@ -7,6 +7,13 @@ import {
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from '../finance/finance-organization-scope.helper';
+import { Prisma } from '@prisma/client';
+import {
+  assertFinanceCohortRelationIntegrity,
+  readFinanceCohortSnapshot,
+} from '../finance/finance-relation-integrity-preflight.helper';
+
+type FinancialScopeClient = PrismaService | Prisma.TransactionClient;
 
 // Roles that see ALL students' financial records (no per-family scoping). Any
 // caller WITHOUT one of these (i.e. parent/student only) is scoped to their own
@@ -59,7 +66,7 @@ export function resolveParentScope(
  * the self arm is a no-op for them (parent scoping is unchanged).
  */
 export async function childStudentIds(
-  prisma: PrismaService,
+  prisma: FinancialScopeClient,
   tenantId: string,
   userId: string,
 ): Promise<string[]> {
@@ -77,7 +84,7 @@ export async function childStudentIds(
 }
 
 async function allGuardianStudentLinks(
-  prisma: PrismaService,
+  prisma: FinancialScopeClient,
   tenantId: string,
   userId: string,
 ): Promise<Array<{ student_id: string }>> {
@@ -164,6 +171,88 @@ export async function paymentBelongsToParentChildren(
   return childIds.includes(studentId);
 }
 
+const MPESA_STATUS_PAYMENT_SELECT = {
+  id: true,
+  status: true,
+  payment_reference: true,
+  amount: true,
+  currency: true,
+  receipt_number: true,
+  updated_at: true,
+  metadata: true,
+  invoice_id: true,
+  student_id: true,
+} as const;
+
+/** Read a legacy M-Pesa status target only after proving its exact base cohort. */
+export function readLegacyMpesaStatusPayment(
+  prisma: PrismaService,
+  tenantId: string,
+  checkoutRequestId: string,
+  actorScope?: ActorOrganizationScope,
+) {
+  return readFinanceCohortSnapshot(
+    prisma,
+    {
+      tenantId,
+      context: 'Legacy M-Pesa status',
+      actorScope,
+      paymentFilter: Prisma.sql`
+        AND (
+          integrity_base_payment.payment_reference = ${checkoutRequestId}
+          OR integrity_base_payment.receipt_number = ${checkoutRequestId}
+        )
+      `,
+    },
+    (tx) =>
+      tx.payments.findFirst({
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          OR: [
+            { payment_reference: checkoutRequestId },
+            { receipt_number: checkoutRequestId },
+          ],
+          ...paymentOrganizationWhere(actorScope, tenantId),
+        },
+        select: MPESA_STATUS_PAYMENT_SELECT,
+      }),
+  );
+}
+
+/** Re-read a settlement race winner under the same exact relation proof. */
+export function readLegacyMpesaStatusPaymentById(
+  prisma: PrismaService,
+  tenantId: string,
+  paymentId: string,
+  expectedStudentId: string,
+  actorScope?: ActorOrganizationScope,
+) {
+  return readFinanceCohortSnapshot(
+    prisma,
+    {
+      tenantId,
+      context: 'Legacy M-Pesa settlement state',
+      actorScope,
+      paymentFilter: Prisma.sql`
+        AND integrity_base_payment.id = ${paymentId}::uuid
+        AND integrity_base_payment.student_id = ${expectedStudentId}::uuid
+      `,
+    },
+    (tx) =>
+      tx.payments.findFirst({
+        where: {
+          id: paymentId,
+          tenant_id: tenantId,
+          student_id: expectedStudentId,
+          deleted_at: null,
+          ...paymentOrganizationWhere(actorScope, tenantId),
+        },
+        select: MPESA_STATUS_PAYMENT_SELECT,
+      }),
+  );
+}
+
 export async function getReceiptScoped(
   prisma: PrismaService,
   tenantId: string,
@@ -171,32 +260,54 @@ export async function getReceiptScoped(
   parentScopeUserId?: string,
   scope?: ActorOrganizationScope,
 ) {
-  const payment = await prisma.payments.findFirst({
-    where: {
-      id,
-      tenant_id: tenantId,
-      ...paymentOrganizationWhere(scope),
-    },
-    include: {
-      // PII clamp (parent/student-exposed): NEVER project date_of_birth /
-      // national_id / guardian_* / address. The receipt renders only the name.
-      students: {
-        select: {
-          id: true,
-          first_name: true,
-          last_name: true,
-          profiles: { select: { full_name: true } },
+  return prisma.$transaction(
+    async (tx) => {
+      const childIds = parentScopeUserId
+        ? await childStudentIds(tx, tenantId, parentScopeUserId)
+        : null;
+      if (childIds?.length === 0) return null;
+      const childFilter = childIds
+        ? Prisma.sql`AND integrity_base_payment.student_id IN (${Prisma.join(
+            childIds.map((childId) => Prisma.sql`${childId}::uuid`),
+          )})`
+        : Prisma.empty;
+      await assertFinanceCohortRelationIntegrity(tx, {
+        tenantId,
+        context: 'Legacy payment receipt',
+        paymentFilter: Prisma.sql`
+          AND integrity_base_payment.id = ${id}::uuid
+          ${childFilter}
+        `,
+      });
+      const payment = await tx.payments.findFirst({
+        where: {
+          id,
+          tenant_id: tenantId,
+          deleted_at: null,
+          ...(childIds ? { student_id: { in: childIds } } : {}),
+          ...paymentOrganizationWhere(scope, tenantId),
         },
-      },
-      invoices: true,
+        include: {
+          // PII clamp: receipt rendering needs only the student's name.
+          students: {
+            select: {
+              id: true,
+              first_name: true,
+              last_name: true,
+              profiles: { select: { full_name: true } },
+            },
+          },
+          invoices: true,
+        },
+      });
+      if (childIds && payment && !childIds.includes(payment.student_id)) {
+        return null;
+      }
+      return payment;
     },
-  });
-  if (parentScopeUserId) {
-    if (!payment) return null;
-    const childIds = await childStudentIds(prisma, tenantId, parentScopeUserId);
-    if (!payment.student_id || !childIds.includes(payment.student_id)) {
-      return null;
-    }
-  }
-  return payment;
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      timeout: 10_000,
+    },
+  );
 }

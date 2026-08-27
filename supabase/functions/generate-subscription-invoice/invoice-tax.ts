@@ -85,7 +85,7 @@ function decimalRatio(
   );
   if (!match) throw new Error("Tax rate is not a finite decimal");
   const fraction = match[2] ?? "";
-  const exponent = Number(match[3] ?? 0);
+  const exponent = Number(match[3] ?? 0); // justified: dimensionless base-10 exponent parsed after the tax-rate grammar match.
   const digits = BigInt(`${match[1]}${fraction}`);
   const scale = fraction.length - exponent;
   return scale >= 0

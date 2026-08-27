@@ -4,6 +4,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { currentPaymentDateForWrite } from '../finance/payment-date-guard';
 import { createPaymentWithReceiptRetry } from './financial-receipt-number.helper';
+import {
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+} from '../finance/finance-exact-relation-guard.helper';
 
 export interface PendingMpesaPayment {
   tenantId: string;
@@ -45,25 +49,39 @@ export async function persistPendingMpesaPayment(
     const paymentDate = await currentPaymentDateForWrite(prisma, p.tenantId);
     // Bounded P2002-retry: regenerate a colliding receipt_number rather than
     // orphaning a live STK charge on a rare per-tenant collision.
-    await createPaymentWithReceiptRetry(
-      prisma.payments,
-      'MPE',
-      {
-        tenant_id: p.tenantId,
-        student_id: p.studentId,
-        organization_id: p.organizationId,
-        amount: p.amount,
-        currency: 'KES',
-        payment_method: 'mpesa',
-        payment_date: paymentDate,
-        status: 'pending',
-        payment_reference: p.checkoutRequestId,
-        invoice_id: p.invoiceId,
-        processed_by: p.userId,
-        notes: `MerchantRequestID: ${p.merchantRequestId}`,
-      },
-      { select: { id: true } },
-    );
+    await prisma.$transaction(async (tx) => {
+      if (p.invoiceId) {
+        await lockAndAssertInvoiceRelations(tx, {
+          tenantId: p.tenantId,
+          invoiceId: p.invoiceId,
+          context: 'Accepted M-Pesa invoice',
+        });
+      }
+      const payment = await createPaymentWithReceiptRetry(
+        tx.payments,
+        'MPE',
+        {
+          tenant_id: p.tenantId,
+          student_id: p.studentId,
+          organization_id: p.organizationId,
+          amount: p.amount,
+          currency: 'KES',
+          payment_method: 'mpesa',
+          payment_date: paymentDate,
+          status: 'pending',
+          payment_reference: p.checkoutRequestId,
+          invoice_id: p.invoiceId,
+          processed_by: p.userId,
+          notes: `MerchantRequestID: ${p.merchantRequestId}`,
+        },
+        { select: { id: true } },
+      );
+      await lockAndAssertPaymentRelations(tx, {
+        tenantId: p.tenantId,
+        paymentId: payment.id,
+        context: 'Accepted M-Pesa pending payment',
+      });
+    });
   } catch (e) {
     logger.error(
       `M-Pesa STK push was accepted for invoice ${p.invoiceId ?? '(none)'} ` +

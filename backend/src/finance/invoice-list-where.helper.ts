@@ -25,7 +25,7 @@ export function buildInvoiceListWhere(
   const where: Prisma.invoicesWhereInput = {
     tenant_id: tenantId,
     deleted_at: null,
-    ...invoiceOrganizationWhere(actorScope),
+    ...invoiceOrganizationWhere(actorScope, tenantId),
   };
   if (f.studentId) where.student_id = f.studentId;
   if (f.status) where.status = invoiceStatusFilter(f.status);

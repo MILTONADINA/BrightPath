@@ -30,14 +30,13 @@ interface Invoice {
   id: string;
   invoice_number?: string;
   currency?: string | null;
-  description?: string;
-  due_date?: string;
+  description?: string | null;
+  due_date?: string | null;
   total_amount?: string;
   paid_amount?: string;
   status: string;
   terms?: { name?: string } | null;
   academic_years?: { name?: string } | null;
-  [key: string]: unknown;
 }
 
 interface InvoicesTableProps {
@@ -134,10 +133,10 @@ export function InvoicesTable({ invoices, isLoading, childName }: InvoicesTableP
 
 interface Payment {
   id: string;
-  payment_date?: string;
+  payment_date?: string | null;
   created_at?: string;
-  payment_method?: string;
-  payment_reference?: string;
+  payment_method?: string | null;
+  payment_reference?: string | null;
   amount?: string;
   /** payments.currency is its own column — a payment need not match the
    *  invoice's unit (a refund/settlement can be booked in another). */
@@ -145,9 +144,8 @@ interface Payment {
   status: string;
   invoices?: {
     invoice_number?: string;
-    notes?: string;
+    notes?: string | null;
   } | null;
-  [key: string]: unknown;
 }
 
 interface PaymentHistoryTableProps {

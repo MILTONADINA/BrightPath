@@ -13,12 +13,12 @@ import { formatCurrency } from "@/lib/utils";
 interface Payment {
   id: string;
   receipt_number?: string;
-  payment_reference?: string;
+  payment_reference?: string | null;
   amount?: string;
   currency?: string | null;
   payment_date?: string;
-  students?: { first_name?: string; last_name?: string; admission_number?: string };
-  invoices?: { invoice_number?: string };
+  students?: { first_name?: string; last_name?: string; admission_number?: string } | null;
+  invoices?: { invoice_number?: string } | null;
 }
 
 interface RecentReconciledTableProps {

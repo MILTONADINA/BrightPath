@@ -1,18 +1,17 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolvePlanInvoiceId } from './payment-plan-invoice-link.helper';
-import { reconcileCompletedPaymentPlans } from './payment-plan-status-reconciliation.helper';
 import { Prisma } from '@prisma/client';
 import { addUtcMonthsClamped } from './payment-plan-date.helper';
 import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
-import { readCompleteSet } from '../common/complete-read.helper';
 import { splitPlanInstallments } from './payment-plan-money.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   organizationIdScopeSql,
-  paymentPlanOrganizationWhere,
   studentOrganizationWhere,
 } from './finance-organization-scope.helper';
+import { findPaymentPlanSummaries } from './payment-plan-summary.helper';
+import { lockAndAssertPaymentPlanRelations } from './finance-exact-payment-plan-guard.helper';
 
 @Injectable()
 export class PaymentsPlansService {
@@ -23,43 +22,7 @@ export class PaymentsPlansService {
     studentId?: string,
     actorScope?: ActorOrganizationScope,
   ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    if (!user?.tenant_id) return [];
-    await reconcileCompletedPaymentPlans(
-      this.prisma,
-      user.tenant_id,
-      actorScope,
-    );
-    const rows = await readCompleteSet(
-      'payment plans visible to this caller',
-      (take, cursorId) =>
-        this.prisma.payment_plans.findMany({
-          where: {
-            tenant_id: user.tenant_id!,
-            deleted_at: null,
-            ...(studentId ? { student_id: studentId } : {}),
-            ...paymentPlanOrganizationWhere(actorScope),
-          },
-          take,
-          ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
-          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        }),
-      { pageSize: 200, ceiling: 5_000 },
-    );
-    return rows.map((p) => ({
-      id: p.id,
-      tenant_id: p.tenant_id,
-      student_id: p.student_id,
-      total_amount: new Prisma.Decimal(p.total_amount ?? 0).toFixed(2),
-      currency: p.currency,
-      installments: p.installments_count,
-      frequency: p.frequency,
-      status: p.status,
-      payment_schedule: [] as Array<{ due_date: string; amount: string }>,
-    }));
+    return findPaymentPlanSummaries(this.prisma, userId, studentId, actorScope);
   }
 
   async createPaymentPlan(
@@ -81,13 +44,22 @@ export class PaymentsPlansService {
         id: data.studentId,
         tenant_id: tenantId,
         deleted_at: null,
-        ...studentOrganizationWhere(actorScope),
+        ...studentOrganizationWhere(actorScope, tenantId),
       },
       select: { id: true, organization_id: true },
     });
     if (!student) {
       throw new NotFoundException(`Student ${data.studentId} not found`);
     }
+
+    // Compute the exact schedule before opening a transaction. Three-decimal
+    // currencies cannot be represented by the current Decimal(10,2)
+    // installment column, so they must fail before any plan row is written.
+    const installmentAmounts = splitPlanInstallments(
+      data.totalAmount,
+      data.currency,
+      data.installmentsCount,
+    );
 
     const startDate = await resolveTenantCalendarDateInput(
       this.prisma,
@@ -138,11 +110,18 @@ export class PaymentsPlansService {
           invoice_id: linkedInvoiceId,
           status: 'active',
           deleted_at: null,
-          ...paymentPlanOrganizationWhere(actorScope),
         },
         orderBy: { created_at: 'desc' },
       });
-      if (existing) return existing;
+      if (existing) {
+        await lockAndAssertPaymentPlanRelations(tx, {
+          tenantId,
+          planId: existing.id,
+          context: 'Payment-plan replay',
+          actorScope,
+        });
+        return existing;
+      }
 
       const plan = await tx.payment_plans.create({
         data: {
@@ -158,12 +137,6 @@ export class PaymentsPlansService {
           status: 'active',
         },
       });
-
-      const installmentAmounts = splitPlanInstallments(
-        data.totalAmount,
-        data.currency,
-        data.installmentsCount,
-      );
 
       const installments = Array.from(
         { length: data.installmentsCount },
@@ -188,6 +161,13 @@ export class PaymentsPlansService {
       );
 
       await tx.payment_installments.createMany({ data: installments });
+
+      await lockAndAssertPaymentPlanRelations(tx, {
+        tenantId,
+        planId: plan.id,
+        context: 'Created payment plan',
+        actorScope,
+      });
 
       return plan;
     });

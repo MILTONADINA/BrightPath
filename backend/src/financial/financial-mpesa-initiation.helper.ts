@@ -1,4 +1,8 @@
-import { Logger, ServiceUnavailableException } from '@nestjs/common';
+import {
+  ConflictException,
+  Logger,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { currentPaymentDateForWrite } from '../finance/payment-date-guard';
@@ -7,6 +11,11 @@ import {
   generateMpesaPassword,
   getMpesaAccessToken,
 } from './financial-mpesa-daraja.helper';
+import {
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+} from '../finance/finance-exact-relation-guard.helper';
+import { FinanceRelationIntegrityException } from '../finance/finance-relation-integrity-preflight.helper';
 
 export type MpesaInitiationAttempt = {
   id: string;
@@ -47,6 +56,71 @@ export type MpesaStkResponse = {
   CustomerMessage: string;
 };
 
+type AttemptRow = {
+  invoice_id: string | null;
+  metadata: Prisma.JsonValue | null;
+};
+
+function metadataRecord(value: Prisma.JsonValue | null): Prisma.JsonObject {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value
+    : {};
+}
+
+async function readPendingAttempt(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  attempt: MpesaInitiationAttempt,
+): Promise<AttemptRow | null> {
+  return tx.payments.findFirst({
+    where: {
+      id: attempt.id,
+      tenant_id: tenantId,
+      status: 'pending',
+      payment_reference: attempt.provisionalReference,
+      deleted_at: null,
+    },
+    select: { invoice_id: true, metadata: true },
+  });
+}
+
+async function quarantineAcceptedAttempt(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  attempt: MpesaInitiationAttempt,
+  accepted: Pick<MpesaStkResponse, 'CheckoutRequestID' | 'MerchantRequestID'>,
+  reason: string,
+): Promise<boolean> {
+  const live = await readPendingAttempt(tx, tenantId, attempt);
+  if (!live) return false;
+  const updated = await tx.payments.updateMany({
+    where: {
+      id: attempt.id,
+      tenant_id: tenantId,
+      status: 'pending',
+      payment_reference: attempt.provisionalReference,
+      invoice_id: live.invoice_id,
+      deleted_at: null,
+    },
+    data: {
+      invoice_id: null,
+      notes: `Daraja accepted ${accepted.CheckoutRequestID}; payment requires reconciliation`,
+      metadata: {
+        ...metadataRecord(live.metadata),
+        provider_outcome: 'accepted',
+        provider_confirmed: true,
+        needs_reconciliation: true,
+        review_reason: reason,
+        original_invoice_id: live.invoice_id,
+        checkout_request_id: accepted.CheckoutRequestID,
+        merchant_request_id: accepted.MerchantRequestID,
+      },
+      updated_at: new Date(),
+    },
+  });
+  return updated.count === 1;
+}
+
 export class MpesaRequestNotSentError extends Error {}
 export class MpesaDefinitiveRejectionError extends Error {}
 
@@ -68,33 +142,45 @@ export async function createMpesaInitiationAttempt(
 ): Promise<MpesaInitiationAttempt> {
   const provisionalReference = `provider-outcome-unknown:${args.reservationToken}`;
   const paymentDate = await currentPaymentDateForWrite(prisma, args.tenantId);
-  const row = await createPaymentWithReceiptRetry(
-    prisma.payments,
-    'MPE',
-    {
-      tenant_id: args.tenantId,
-      student_id: args.studentId,
-      organization_id: args.organizationId,
-      invoice_id: args.invoiceId,
-      processed_by: args.userId,
-      amount: args.amount,
-      currency: 'KES',
-      payment_method: 'mpesa',
-      payment_date: paymentDate,
-      phone_number: args.phoneNumber,
-      status: 'pending',
-      payment_reference: provisionalReference,
-      notes: 'M-Pesa provider outcome awaiting confirmation',
-      metadata: {
-        provider_outcome: 'not_sent',
-        reservation_token: args.reservationToken,
-        account_reference: args.accountReference,
-        transaction_description: args.transactionDesc,
+  return prisma.$transaction(async (tx) => {
+    await lockAndAssertInvoiceRelations(tx, {
+      tenantId: args.tenantId,
+      invoiceId: args.invoiceId,
+      context: 'M-Pesa initiation invoice',
+    });
+    const row = await createPaymentWithReceiptRetry(
+      tx.payments,
+      'MPE',
+      {
+        tenant_id: args.tenantId,
+        student_id: args.studentId,
+        organization_id: args.organizationId,
+        invoice_id: args.invoiceId,
+        processed_by: args.userId,
+        amount: args.amount,
+        currency: 'KES',
+        payment_method: 'mpesa',
+        payment_date: paymentDate,
+        phone_number: args.phoneNumber,
+        status: 'pending',
+        payment_reference: provisionalReference,
+        notes: 'M-Pesa provider outcome awaiting confirmation',
+        metadata: {
+          provider_outcome: 'not_sent',
+          reservation_token: args.reservationToken,
+          account_reference: args.accountReference,
+          transaction_description: args.transactionDesc,
+        },
       },
-    },
-    { select: { id: true } },
-  );
-  return { id: row.id, provisionalReference };
+      { select: { id: true } },
+    );
+    await lockAndAssertPaymentRelations(tx, {
+      tenantId: args.tenantId,
+      paymentId: row.id,
+      context: 'Created M-Pesa initiation payment',
+    });
+    return { id: row.id, provisionalReference };
+  });
 }
 
 /** Contact Daraja while distinguishing no-send, rejection, and ambiguity. */
@@ -167,43 +253,51 @@ export async function finalizeMpesaInitiationAttempt(
   attempt: MpesaInitiationAttempt,
   response: MpesaStkResponse,
 ): Promise<void> {
-  const updated = await prisma.payments.updateMany({
-    where: {
-      id: attempt.id,
-      tenant_id: tenantId,
-      status: 'pending',
-      payment_reference: attempt.provisionalReference,
-      deleted_at: null,
-    },
-    data: {
-      payment_reference: response.CheckoutRequestID,
-      notes: `MerchantRequestID: ${response.MerchantRequestID}`,
-      metadata: {
-        provider_outcome: 'accepted',
-        merchant_request_id: response.MerchantRequestID,
-      },
-      updated_at: new Date(),
-    },
-  });
-  if (updated.count !== 1) {
-    await prisma.payments.updateMany({
+  const finalized = await prisma.$transaction(async (tx) => {
+    try {
+      await lockAndAssertPaymentRelations(tx, {
+        tenantId,
+        paymentId: attempt.id,
+        context: 'Accepted M-Pesa initiation payment',
+      });
+    } catch (error) {
+      if (!(error instanceof FinanceRelationIntegrityException)) throw error;
+      return quarantineAcceptedAttempt(
+        tx,
+        tenantId,
+        attempt,
+        response,
+        'relation_integrity_failure',
+      );
+    }
+    const updated = await tx.payments.updateMany({
       where: {
         id: attempt.id,
         tenant_id: tenantId,
         status: 'pending',
+        payment_reference: attempt.provisionalReference,
         deleted_at: null,
       },
       data: {
-        notes: `Daraja accepted ${response.CheckoutRequestID}; payment reference finalization needs reconciliation`,
+        payment_reference: response.CheckoutRequestID,
+        notes: `MerchantRequestID: ${response.MerchantRequestID}`,
         metadata: {
           provider_outcome: 'accepted',
-          needs_reconciliation: true,
-          checkout_request_id: response.CheckoutRequestID,
           merchant_request_id: response.MerchantRequestID,
         },
         updated_at: new Date(),
       },
     });
+    if (updated.count === 1) return true;
+    return quarantineAcceptedAttempt(
+      tx,
+      tenantId,
+      attempt,
+      response,
+      'payment_reference_finalization_failed',
+    );
+  });
+  if (!finalized) {
     throw new MpesaProviderOutcomeUnknownError(
       `Daraja accepted CheckoutRequestID ${response.CheckoutRequestID}, but its provisional payment row could not be finalized`,
     );
@@ -216,13 +310,24 @@ export async function discardMpesaInitiationAttempt(
   tenantId: string,
   attempt: MpesaInitiationAttempt,
 ): Promise<void> {
-  await prisma.payments.deleteMany({
-    where: {
-      id: attempt.id,
-      tenant_id: tenantId,
-      status: 'pending',
-      payment_reference: attempt.provisionalReference,
-    },
+  await prisma.$transaction(async (tx) => {
+    await lockAndAssertPaymentRelations(tx, {
+      tenantId,
+      paymentId: attempt.id,
+      context: 'Unsent M-Pesa initiation payment',
+    });
+    const deleted = await tx.payments.deleteMany({
+      where: {
+        id: attempt.id,
+        tenant_id: tenantId,
+        status: 'pending',
+        payment_reference: attempt.provisionalReference,
+        deleted_at: null,
+      },
+    });
+    if (deleted.count !== 1) {
+      throw new ConflictException('M-Pesa initiation attempt changed');
+    }
   });
 }
 
@@ -235,23 +340,52 @@ export async function markMpesaInitiationUnknown(
   error: unknown,
 ): Promise<void> {
   const detail = (error as Error).message;
-  await prisma.payments.updateMany({
-    where: {
-      id: attempt.id,
-      tenant_id: tenantId,
-      status: 'pending',
-      payment_reference: attempt.provisionalReference,
-      deleted_at: null,
-    },
-    data: {
-      notes: `M-Pesa provider outcome unknown: ${detail}`,
-      metadata: {
-        provider_outcome: 'unknown',
-        needs_reconciliation: true,
-        detail,
+  await prisma.$transaction(async (tx) => {
+    let relationPoisoned = false;
+    try {
+      await lockAndAssertPaymentRelations(tx, {
+        tenantId,
+        paymentId: attempt.id,
+        context: 'Ambiguous M-Pesa initiation payment',
+      });
+    } catch (relationError) {
+      if (!(relationError instanceof FinanceRelationIntegrityException)) {
+        throw relationError;
+      }
+      relationPoisoned = true;
+    }
+    const live = await readPendingAttempt(tx, tenantId, attempt);
+    if (!live) throw new ConflictException('M-Pesa initiation attempt changed');
+    const updated = await tx.payments.updateMany({
+      where: {
+        id: attempt.id,
+        tenant_id: tenantId,
+        status: 'pending',
+        payment_reference: attempt.provisionalReference,
+        invoice_id: live.invoice_id,
+        deleted_at: null,
       },
-      updated_at: new Date(),
-    },
+      data: {
+        ...(relationPoisoned ? { invoice_id: null } : {}),
+        notes: `M-Pesa provider outcome unknown: ${detail}`,
+        metadata: {
+          ...metadataRecord(live.metadata),
+          provider_outcome: 'unknown',
+          needs_reconciliation: true,
+          detail,
+          ...(relationPoisoned
+            ? {
+                review_reason: 'relation_integrity_failure',
+                original_invoice_id: live.invoice_id,
+              }
+            : {}),
+        },
+        updated_at: new Date(),
+      },
+    });
+    if (updated.count !== 1) {
+      throw new ConflictException('M-Pesa initiation attempt changed');
+    }
   });
   logger.warn(
     `Retaining ambiguous M-Pesa attempt ${attempt.id} for tenant ${tenantId}: ${detail}`,

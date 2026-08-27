@@ -7,6 +7,17 @@ describe('updateInvoice — generic-PATCH illegal-transition guard', () => {
   const invFindFirst = jest.fn();
   const invUpdateMany = jest.fn();
   const prisma = {
+    $queryRaw: jest.fn().mockImplementation((query) =>
+      query.strings.join(' ').includes('locked_invoice AS MATERIALIZED')
+        ? [{ invoices: 1n }]
+        : [
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ],
+    ),
+    $transaction: jest.fn((callback) => callback(prisma)),
     profiles: { findUnique: profilesFindUnique },
     invoices: { findFirst: invFindFirst, updateMany: invUpdateMany },
   } as never;

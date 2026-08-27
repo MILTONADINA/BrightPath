@@ -102,7 +102,7 @@ describe('FeesPaymentDialogs', () => {
       stripeDialogOpen={false}
       setStripeDialogOpen={noop}
     />);
-    expect(screen.getByText('NGN 5000')).toBeInTheDocument();
+    expect(screen.getByText('NGN 5000.00')).toBeInTheDocument();
     expect(screen.getByTestId('banktransferdialog')).toHaveAttribute('data-currency', 'NGN');
     expect(screen.getByTestId('manualpaymentdialog')).toHaveAttribute('data-currency', 'NGN');
   });

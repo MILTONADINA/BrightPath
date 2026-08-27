@@ -64,13 +64,21 @@ Deno.test("R96/Airtel: success settles payment and invoice through one canonical
   const { client, rpcCalls, updateCalls } = makeSupabase();
 
   assertEquals(
-    await reconcileSubscription(client, SUB, "TS", 5000, undefined),
-    true,
+    await reconcileSubscription(
+      client,
+      SUB,
+      "TS",
+      5000,
+      undefined,
+      "airtel-money-1",
+    ),
+    "settled",
   );
   assertEquals(rpcCalls.length, 1);
   assertEquals(rpcCalls[0].kind, "subscription");
   assertEquals(rpcCalls[0].payment_id, SUB.id);
   assertEquals(rpcCalls[0].tenant_id, SUB.tenant_id);
+  assertEquals(rpcCalls[0].provider_reference, "airtel-money-1");
   assertEquals(updateCalls.length, 0, "no fallible compensating write remains");
 });
 
@@ -81,8 +89,15 @@ Deno.test("R96/Airtel: an aborted settlement is surfaced for provider retry with
   });
 
   assertEquals(
-    await reconcileSubscription(client, SUB, "TS", 5000, undefined),
-    false,
+    await reconcileSubscription(
+      client,
+      SUB,
+      "TS",
+      5000,
+      undefined,
+      "airtel-money-1",
+    ),
+    "retryable",
   );
   assertEquals(rpcCalls.length, 1);
   assertEquals(updateCalls.length, 0, "PostgreSQL owns rollback atomically");
@@ -91,8 +106,15 @@ Deno.test("R96/Airtel: an aborted settlement is surfaced for provider retry with
 Deno.test("R96/Airtel: a malformed settlement response is never acknowledged", async () => {
   const { client } = makeSupabase({ data: null, error: null });
   assertEquals(
-    await reconcileSubscription(client, SUB, "TS", 5000, undefined),
-    false,
+    await reconcileSubscription(
+      client,
+      SUB,
+      "TS",
+      5000,
+      undefined,
+      "airtel-money-1",
+    ),
+    "retryable",
   );
 });
 
@@ -101,7 +123,7 @@ Deno.test("R96/Airtel: a non-terminal status does not settle anything", async ()
 
   assertEquals(
     await reconcileSubscription(client, SUB, "TA", undefined, undefined),
-    true,
+    "pending",
   );
   assertEquals(rpcCalls.length, 0);
   assertEquals(updateCalls.length, 0);

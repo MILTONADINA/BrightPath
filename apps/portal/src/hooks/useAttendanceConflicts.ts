@@ -1,11 +1,11 @@
-/**
- * Attendance conflict detection and resolution logic
- * Extracted from MarkAttendance page for component size management
- */
-
 import { useState, useCallback } from 'react';
 import { toast } from 'sonner';
-import { type AttendanceDraft, requireCompleteAttendanceEntries } from '@/pages/attendance-marking-guard';
+import {
+  type AttendanceDraft,
+  isMarkedAttendanceStatus,
+  requireCompleteAttendanceEntries,
+} from '@/pages/attendance-marking-guard';
+import type { QueuedOperation } from '@/lib/offline/offlineQueue';
 
 export type AttendanceEntry = {
   student_id: string;
@@ -56,12 +56,9 @@ interface UseAttendanceConflictsOptions {
   }) => Promise<{ id: string; updated_at?: string }>;
   bulkUpsertAttendance: (records: unknown[]) => Promise<void>;
   isOnline: boolean;
-  queueOperation: (op: {
-    type: string;
-    table: string;
-    data: unknown;
-    conflictResolution?: 'manual';
-  }) => void;
+  queueOperation: (
+    op: Omit<QueuedOperation, 'id' | 'timestamp' | 'retries' | 'status'>,
+  ) => void;
   pendingCount: number;
 }
 
@@ -78,9 +75,8 @@ export function useAttendanceConflicts({
   isOnline,
   queueOperation,
 }: UseAttendanceConflictsOptions) {
-  const [previousAttendance, setPreviousAttendance] = useState<
-    Record<string, { status: string; remarks: string }>
-  >({});
+  const [previousAttendance, setPreviousAttendance] =
+    useState<AttendanceDraft>({});
   const [conflictDialogOpen, setConflictDialogOpen] = useState(false);
   const [conflictData, setConflictData] =
     useState<AttendanceConflictData | null>(null);
@@ -88,7 +84,6 @@ export function useAttendanceConflicts({
     initialSessionId,
   );
 
-  // Sync sessionId when prop changes
   if (initialSessionId !== undefined && initialSessionId !== sessionId) {
     setSessionId(initialSessionId);
   }
@@ -271,14 +266,19 @@ export function useAttendanceConflicts({
           toast.error('The merged register is unavailable. Please try again.');
           return;
         }
-        setAttendance(
-          Object.fromEntries(
-            mergedData.map((entry) => [
-              entry.student_id,
-              { status: entry.status, remarks: entry.remarks ?? '' },
-            ]),
-          ),
-        );
+        if (mergedData.some((entry) => !isMarkedAttendanceStatus(entry.status))) {
+          toast.error('The merged register contains an invalid attendance status.');
+          return;
+        }
+        const mergedAttendance: AttendanceDraft = {};
+        for (const entry of mergedData) {
+          if (!isMarkedAttendanceStatus(entry.status)) continue;
+          mergedAttendance[entry.student_id] = {
+            status: entry.status,
+            remarks: entry.remarks ?? '',
+          };
+        }
+        setAttendance(mergedAttendance);
         setConflictDialogOpen(false);
         toast.info('Merged changes. Review and save again if needed.');
       }

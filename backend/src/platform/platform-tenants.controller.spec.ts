@@ -101,7 +101,7 @@ describe('PlatformTenantsController', () => {
         level: 'k12',
         students: 5,
         staff: 2,
-        revenue: 100,
+        revenue: '100.00',
         engagement: 80,
       },
     ];

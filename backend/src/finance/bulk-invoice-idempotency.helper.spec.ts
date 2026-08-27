@@ -15,6 +15,25 @@ describe('bulk invoice idempotency', () => {
     feeStructureIds: ['fee-b', 'fee-a'],
   };
 
+  function replayPrisma(findFirst: jest.Mock, poisoned = false) {
+    const tx = {
+      invoices: { findFirst },
+      $queryRaw: jest.fn().mockImplementation((query) =>
+        query.strings.join(' ').includes('locked_invoice AS MATERIALIZED')
+          ? [{ invoices: 1n }]
+          : [
+              {
+                poisoned_invoice_relation: poisoned,
+                poisoned_payment_relation: false,
+              },
+            ],
+      ),
+    };
+    return {
+      $transaction: jest.fn((work) => work(tx)),
+    };
+  }
+
   it('derives the same UUID for the same obligation regardless of fee order', () => {
     const first = bulkInvoiceRequestId(obligation);
     const replay = bulkInvoiceRequestId({
@@ -68,7 +87,7 @@ describe('bulk invoice idempotency', () => {
 
     await expect(
       isBulkInvoiceReplay(
-        { invoices: { findFirst } } as never,
+        replayPrisma(findFirst) as never,
         'tenant-1',
         requestId,
         conflict,
@@ -90,7 +109,7 @@ describe('bulk invoice idempotency', () => {
 
     await expect(
       isBulkInvoiceReplay(
-        { invoices: { findFirst } } as never,
+        replayPrisma(findFirst) as never,
         'tenant-1',
         bulkInvoiceRequestId(obligation),
         new Error('database unavailable'),
@@ -117,11 +136,30 @@ describe('bulk invoice idempotency', () => {
 
     await expect(
       isBulkInvoiceReplay(
-        { invoices: { findFirst } } as never,
+        replayPrisma(findFirst) as never,
         'tenant-1',
         requestId,
         conflict,
       ),
     ).resolves.toBe(false);
+  });
+
+  it('never acknowledges a same-tenant relation-poisoned conflict winner', async () => {
+    const requestId = bulkInvoiceRequestId(obligation);
+    const findFirst = jest.fn().mockResolvedValue({ id: requestId });
+    const conflict = new Prisma.PrismaClientKnownRequestError('duplicate', {
+      code: 'P2002',
+      clientVersion: 'test',
+    });
+
+    await expect(
+      isBulkInvoiceReplay(
+        replayPrisma(findFirst, true) as never,
+        'tenant-1',
+        requestId,
+        conflict,
+      ),
+    ).resolves.toBe(false);
+    expect(findFirst).not.toHaveBeenCalled();
   });
 });

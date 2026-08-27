@@ -11,6 +11,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
+  ApiOkResponse,
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
@@ -23,6 +24,7 @@ import {
   FinancePaginationQueryDto,
   FinanceStudentPaginationQueryDto,
 } from './dto/finance-student-pagination-query.dto';
+import { StudentStatementResponseDto } from './dto/student-statement-response.dto';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -89,16 +91,15 @@ export class FinanceStudentsController {
   @ApiOperation({
     summary: 'Per-student statement (invoices + payments + summary)',
   })
+  @ApiOkResponse({ type: StudentStatementResponseDto })
   @ApiParam({ name: 'studentId', format: 'uuid' })
   statement(
     @Req() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
-    @Query() query: FinancePaginationQueryDto,
   ) {
     return this.students.getStatement(
       this.sub(req),
       studentId,
-      query.limit ?? 100,
       req.organizationScope,
     );
   }

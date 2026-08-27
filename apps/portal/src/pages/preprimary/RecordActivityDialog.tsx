@@ -13,9 +13,19 @@ interface Child {
   last_name: string;
 }
 
-interface ActivityType {
-  value: string;
+export interface ActivityType {
+  value: ActivityAssessmentType['activity_type'] | 'all';
   label: string;
+  icon?: React.ElementType;
+}
+
+export interface ActivityAssessmentDraft {
+  student_id: string;
+  activity_type: ActivityAssessmentType['activity_type'] | '';
+  activity_name: string;
+  engagement_level: ActivityAssessmentType['engagement_level'] | '';
+  skill_demonstrated: string;
+  observations: string;
 }
 
 interface RecordActivityDialogProps {
@@ -23,14 +33,7 @@ interface RecordActivityDialogProps {
   onOpenChange: (open: boolean) => void;
   children: Child[] | undefined;
   activityTypes: ActivityType[];
-  newAssessment: {
-    student_id: string;
-    activity_type: string;
-    activity_name: string;
-    engagement_level: string;
-    skill_demonstrated: string;
-    observations: string;
-  };
+  newAssessment: ActivityAssessmentDraft;
   setNewAssessment: React.Dispatch<React.SetStateAction<RecordActivityDialogProps['newAssessment']>>;
   onSave: () => void;
   isPending: boolean;
@@ -74,7 +77,13 @@ export function RecordActivityDialog({
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
             <div>
               <Label>Activity Type</Label>
-              <Select value={newAssessment.activity_type} onValueChange={(v) => setNewAssessment(prev => ({ ...prev, activity_type: v as ActivityAssessmentType['activity_type'] }))}>
+              <Select value={newAssessment.activity_type} onValueChange={(value) => {
+                const type = activityTypes.find((candidate) => candidate.value === value);
+                const selectedValue = type?.value;
+                if (selectedValue && selectedValue !== 'all') {
+                  setNewAssessment((previous) => ({ ...previous, activity_type: selectedValue }));
+                }
+              }}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
@@ -89,7 +98,11 @@ export function RecordActivityDialog({
             </div>
             <div>
               <Label>Engagement Level</Label>
-              <Select value={newAssessment.engagement_level} onValueChange={(v) => setNewAssessment(prev => ({ ...prev, engagement_level: v as ActivityAssessmentType['engagement_level'] }))}>
+              <Select value={newAssessment.engagement_level} onValueChange={(value) => {
+                if (value === 'high' || value === 'moderate' || value === 'low' || value === 'disengaged') {
+                  setNewAssessment((previous) => ({ ...previous, engagement_level: value }));
+                }
+              }}>
                 <SelectTrigger>
                   <SelectValue placeholder="Select level" />
                 </SelectTrigger>

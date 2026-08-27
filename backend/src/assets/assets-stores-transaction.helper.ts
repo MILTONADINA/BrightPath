@@ -93,7 +93,7 @@ export async function createStoreTransactionAtomic(
         );
     }
 
-    const onHand = Number(item.current_quantity ?? 0);
+    const onHand = Number(item.current_quantity ?? 0); // justified: bounded DECIMAL(10,2) inventory quantity used only for stock comparison, never money.
     if (data.type === 'stock_out') {
       if (onHand < data.quantity)
         throw new BadRequestException('insufficient stock');

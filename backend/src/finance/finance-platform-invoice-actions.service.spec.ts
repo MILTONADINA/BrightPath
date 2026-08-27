@@ -21,7 +21,14 @@ describe('FinancePlatformInvoiceActionsService', () => {
         }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
+      subscription_payments: {
+        aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+      },
+      $queryRaw: jest.fn().mockResolvedValue([]),
     };
+    prisma.$transaction = jest.fn((work: (tx: typeof prisma) => unknown) =>
+      work(prisma),
+    );
     email = {
       resendSubscriptionInvoice: jest.fn().mockResolvedValue({ sent: true }),
     };
@@ -83,7 +90,7 @@ describe('FinancePlatformInvoiceActionsService', () => {
   });
 
   it('does not directly edit a paid invoice or reopen a cancelled invoice', async () => {
-    prisma.subscription_invoices.findFirst.mockResolvedValueOnce({
+    prisma.subscription_invoices.findFirst.mockResolvedValue({
       tenant_id: targetTenant,
       status: 'paid',
       paid_at: new Date(),
@@ -91,7 +98,7 @@ describe('FinancePlatformInvoiceActionsService', () => {
     await expect(
       service.update(userId, invoiceId, { due_date: '2026-09-10' }),
     ).rejects.toThrow(ConflictException);
-    prisma.subscription_invoices.findFirst.mockResolvedValueOnce({
+    prisma.subscription_invoices.findFirst.mockResolvedValue({
       tenant_id: targetTenant,
       status: 'cancelled',
       paid_at: null,
@@ -107,5 +114,15 @@ describe('FinancePlatformInvoiceActionsService', () => {
     await expect(
       service.update(userId, invoiceId, { status: 'cancelled' }),
     ).rejects.toThrow(ConflictException);
+  });
+
+  it('does not cancel an invoice that already has completed payment coverage', async () => {
+    prisma.subscription_payments.aggregate.mockResolvedValue({
+      _sum: { amount: '1.00' },
+    });
+    await expect(
+      service.update(userId, invoiceId, { status: 'cancelled' }),
+    ).rejects.toThrow(/reverse the payments first/);
+    expect(prisma.subscription_invoices.updateMany).not.toHaveBeenCalled();
   });
 });

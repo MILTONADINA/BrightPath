@@ -1,10 +1,27 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  NotFoundException,
+  BadRequestException,
+  ConflictException,
+} from '@nestjs/common';
 import { RefundsService } from './refunds.service';
 import { RefundsQueryService } from './refunds-query.service';
 import { RefundsWorkflowService } from './refunds-workflow.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
+import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
+
+// Exact-lock SQL behavior has its own non-vacuous guard specs. This broad
+// service suite keeps the boundary explicit so its workflow fixtures exercise
+// refund decisions instead of having to duplicate the entire finance graph.
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
+  lockFinanceTenantWriter: jest.fn().mockResolvedValue(undefined),
+}));
+
+const mockLockAndAssertPaymentRelations = jest.mocked(
+  lockAndAssertPaymentRelations,
+);
 
 describe('RefundsService', () => {
   let service: RefundsService;
@@ -28,6 +45,7 @@ describe('RefundsService', () => {
     },
     refunds: {
       findMany: jest.fn(),
+      count: jest.fn().mockResolvedValue(0),
       aggregate: jest.fn(),
       findFirst: jest.fn(),
       create: jest.fn(),
@@ -40,13 +58,7 @@ describe('RefundsService', () => {
     $transaction: jest.fn((cb: (tx: typeof mockTx) => Promise<unknown>) =>
       cb(mockTx),
     ),
-    refunds: {
-      findMany: jest.fn(),
-      findFirst: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      updateMany: jest.fn(),
-    },
+    refunds: mockTx.refunds,
   };
 
   const mockAuditService = {
@@ -66,6 +78,28 @@ describe('RefundsService', () => {
 
     service = module.get<RefundsService>(RefundsService);
     jest.clearAllMocks();
+    mockLockAndAssertPaymentRelations.mockResolvedValue(undefined);
+    mockTx.$queryRaw.mockImplementation((query, ...boundValues) => {
+      const strings = Array.isArray(query) ? query : query.strings;
+      const values = Array.isArray(query) ? boundValues : query.values;
+      const sql = strings.join(' ');
+      if (sql.includes('SELECT r.id, r.payment_id FROM refunds r')) {
+        return Promise.resolve([
+          { id: String(values[0]), payment_id: 'pay-1' },
+        ]);
+      }
+      if (sql.includes('SELECT id FROM payments')) {
+        return Promise.resolve([{ id: String(values[0]) }]);
+      }
+      if (sql.includes('AS poisoned')) {
+        return Promise.resolve([{ poisoned: false }]);
+      }
+      if (sql.includes('AS generation')) {
+        return Promise.resolve([{ generation: '0'.repeat(32) }]);
+      }
+      return Promise.resolve([]);
+    });
+    mockTx.refunds.findFirst.mockResolvedValue(null);
   });
 
   it('should be defined', () => {
@@ -161,7 +195,13 @@ describe('RefundsService', () => {
       };
       mockTx.payments.findFirst.mockResolvedValue(payment);
       mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: null } });
-      const created = { id: 'ref-1', amount: 400, status: 'pending' };
+      const created = {
+        id: 'ref-1',
+        amount: 400,
+        status: 'pending',
+        refund_method: 'cash',
+        reason: 'Partial refund double-click',
+      };
       // First submit: no recent duplicate -> creates. Second submit: the just-
       // created still-pending refund is found and returned without a 2nd create.
       mockTx.refunds.findFirst
@@ -195,6 +235,35 @@ describe('RefundsService', () => {
           }),
         }),
       );
+    });
+
+    it('rejects an equal-amount replay when method or reason differs', async () => {
+      mockTx.payments.findFirst.mockResolvedValue({
+        id: 'pay-1',
+        amount: 1000,
+        currency: 'KES',
+        payment_method: 'cash',
+        student_id: 'stu-1',
+        status: 'completed',
+      });
+      mockTx.refunds.aggregate.mockResolvedValue({ _sum: { amount: null } });
+      mockTx.refunds.findFirst.mockResolvedValue({
+        id: 'ref-existing',
+        amount: 400,
+        status: 'pending',
+        refund_method: 'cash',
+        reason: 'Original exact reason',
+      });
+
+      await expect(
+        service.create(tenantId, userId, {
+          payment_id: 'pay-1',
+          amount: 400,
+          refund_method: 'bank_transfer',
+          reason: 'Changed exact reason',
+        }),
+      ).rejects.toThrow(ConflictException);
+      expect(mockTx.refunds.create).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when payment not found', async () => {
@@ -273,6 +342,34 @@ describe('RefundsService', () => {
           refund_method: 'cash',
         }),
       ).rejects.toThrow(/remaining refundable amount \(500\.00\)/);
+      expect(mockTx.refunds.create).not.toHaveBeenCalled();
+    });
+
+    it('subtracts an active Stripe dispute from request-time manual headroom', async () => {
+      mockTx.payments.findFirst.mockResolvedValue({
+        id: 'pay-1',
+        amount: '1000.00',
+        currency: 'USD',
+        payment_method: 'stripe',
+        student_id: 'stu-1',
+        status: 'completed',
+        metadata: {
+          refunded_amount: '100.00',
+          stripe_disputed_amount: '300.00',
+        },
+      });
+      mockTx.refunds.aggregate.mockResolvedValue({
+        _sum: { amount: '200.00' },
+      });
+
+      await expect(
+        service.create(tenantId, userId, {
+          payment_id: 'pay-1',
+          amount: '400.01',
+          reason: 'Cannot spend active dispute headroom',
+          refund_method: 'cash',
+        }),
+      ).rejects.toThrow(/remaining refundable amount \(400\.00\)/);
       expect(mockTx.refunds.create).not.toHaveBeenCalled();
     });
 
@@ -444,14 +541,13 @@ describe('RefundsService', () => {
       },
     );
 
-    // Regression lock (cross-tenant / deleted payment): the raw FOR UPDATE lock
-    // is the FIRST thing create() does, and its predicate is the only filter
-    // applied before any read. A payment id belonging to another tenant (or a
-    // soft-deleted payment) locks zero rows and must abort with NotFound
-    // BEFORE anything is read or written — no refund row, and no leak of the
-    // other tenant's payment via the findFirst re-read.
-    it('aborts with NotFoundException and reads/writes nothing when the payment row lock finds no row', async () => {
-      mockTx.$queryRaw.mockResolvedValueOnce([]);
+    // The exact guard owns the physical lock and full relation proof. A missing,
+    // deleted, out-of-scope, or poisoned payment must abort before refund state
+    // is read or written.
+    it('aborts with NotFoundException and reads/writes nothing when the exact payment guard finds no row', async () => {
+      mockLockAndAssertPaymentRelations.mockRejectedValueOnce(
+        new NotFoundException('Payment not found'),
+      );
 
       await expect(
         service.create(tenantId, userId, {
@@ -469,11 +565,9 @@ describe('RefundsService', () => {
       expect(mockTx.refunds.create).not.toHaveBeenCalled();
     });
 
-    // Backend Prisma connects as service_role and BYPASSES RLS, so the explicit
-    // tenant predicate inside this raw lock is the ONLY thing stopping tenant A
-    // from locking (and then refunding) tenant B's payment. Assert the bind
-    // params and the predicate text, not just that some SQL ran.
-    it('row-locks the source payment scoped to the tenant, unfiltered by nothing else', async () => {
+    // The broad workflow must invoke the canonical guard on its transaction
+    // client. SQL structure and zero-row behavior are pinned in the guard spec.
+    it('proves the exact source payment in the refund transaction', async () => {
       mockTx.payments.findFirst.mockResolvedValue({
         id: 'pay-1',
         amount: '10000.00',
@@ -493,14 +587,11 @@ describe('RefundsService', () => {
         reason: 'Locks the source payment before summing refunds',
       });
 
-      const [fragments, boundPaymentId, boundTenantId] =
-        mockTx.$queryRaw.mock.calls[0];
-      const sql: string = fragments.join(' ? ');
-      expect(sql).toContain('FOR UPDATE');
-      expect(sql).toContain('tenant_id =');
-      expect(sql).toContain('deleted_at IS NULL');
-      expect(boundPaymentId).toBe('pay-1');
-      expect(boundTenantId).toBe(tenantId);
+      expect(mockLockAndAssertPaymentRelations).toHaveBeenCalledWith(mockTx, {
+        tenantId,
+        paymentId: 'pay-1',
+        context: 'Manual refund payment',
+      });
     });
 
     // payments.amount is @db.Decimal(15,2) and refunds._sum.amount is
@@ -610,12 +701,19 @@ describe('RefundsService', () => {
 
   describe('findAll', () => {
     it('should return refunds scoped to tenant excluding soft-deleted', async () => {
-      mockPrisma.refunds.findMany.mockResolvedValue([{ id: 'ref-1' }]);
+      mockTx.refunds.findMany.mockResolvedValue([
+        {
+          id: 'ref-1',
+          student_id: 'student-1',
+          payments: { student_id: 'student-1' },
+        },
+      ]);
+      mockTx.refunds.count.mockResolvedValue(1);
 
       const result = await service.findAll(tenantId);
 
-      expect(result).toHaveLength(1);
-      expect(mockPrisma.refunds.findMany).toHaveBeenCalledWith(
+      expect(result.data).toHaveLength(1);
+      expect(mockTx.refunds.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             tenant_id: tenantId,
@@ -626,11 +724,11 @@ describe('RefundsService', () => {
     });
 
     it('should filter by single status', async () => {
-      mockPrisma.refunds.findMany.mockResolvedValue([]);
+      mockTx.refunds.findMany.mockResolvedValue([]);
 
       await service.findAll(tenantId, { status: 'pending' });
 
-      expect(mockPrisma.refunds.findMany).toHaveBeenCalledWith(
+      expect(mockTx.refunds.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({ status: 'pending' }),
         }),
@@ -638,11 +736,11 @@ describe('RefundsService', () => {
     });
 
     it('should filter by comma-separated statuses', async () => {
-      mockPrisma.refunds.findMany.mockResolvedValue([]);
+      mockTx.refunds.findMany.mockResolvedValue([]);
 
       await service.findAll(tenantId, { status: 'pending,approved' });
 
-      expect(mockPrisma.refunds.findMany).toHaveBeenCalledWith(
+      expect(mockTx.refunds.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
             status: { in: ['pending', 'approved'] },
@@ -651,23 +749,29 @@ describe('RefundsService', () => {
       );
     });
 
-    it('should respect skip and take with max 100', async () => {
-      mockPrisma.refunds.findMany.mockResolvedValue([]);
+    it('should cap the cursor page size at 100 without an offset', async () => {
+      mockTx.refunds.findMany.mockResolvedValue([]);
 
-      await service.findAll(tenantId, { skip: 10, take: 200 });
+      await service.findAll(tenantId, { take: 200 });
 
-      expect(mockPrisma.refunds.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ skip: 10, take: 100 }),
+      expect(mockTx.refunds.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 101 }),
+      );
+      expect(mockTx.refunds.findMany.mock.calls.at(-1)?.[0]).not.toHaveProperty(
+        'skip',
       );
     });
 
-    it('should default skip to 0 and take to 100', async () => {
-      mockPrisma.refunds.findMany.mockResolvedValue([]);
+    it('should default to a bounded 25-row cursor page', async () => {
+      mockTx.refunds.findMany.mockResolvedValue([]);
 
       await service.findAll(tenantId);
 
-      expect(mockPrisma.refunds.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ skip: 0, take: 100 }),
+      expect(mockTx.refunds.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: 26 }),
+      );
+      expect(mockTx.refunds.findMany.mock.calls.at(-1)?.[0]).not.toHaveProperty(
+        'skip',
       );
     });
   });
@@ -681,17 +785,26 @@ describe('RefundsService', () => {
       const refund = {
         id: 'ref-1',
         tenant_id: tenantId,
-        payments: {},
+        student_id: 'student-1',
+        payments: { student_id: 'student-1' },
         students: {},
       };
-      mockPrisma.refunds.findFirst.mockResolvedValue(refund);
+      mockTx.refunds.findFirst.mockResolvedValue(refund);
 
       const result = await service.findOne('ref-1', tenantId);
 
       expect(result.id).toBe('ref-1');
-      expect(mockPrisma.refunds.findFirst).toHaveBeenCalledWith(
+      expect(mockTx.refunds.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'ref-1', tenant_id: tenantId, deleted_at: null },
+          where: expect.objectContaining({
+            id: 'ref-1',
+            tenant_id: tenantId,
+            deleted_at: null,
+            AND: expect.arrayContaining([
+              expect.objectContaining({ payments: expect.any(Object) }),
+              expect.objectContaining({ students: expect.any(Object) }),
+            ]),
+          }),
           include: expect.objectContaining({
             payments: expect.any(Object),
             students: expect.any(Object),
@@ -717,7 +830,12 @@ describe('RefundsService', () => {
     it('should approve a pending refund and audit log', async () => {
       // R88: atomic compare-and-set — findFirst (existence) then a re-read.
       mockPrisma.refunds.findFirst
-        .mockResolvedValueOnce({ id: 'ref-1', status: 'pending' })
+        .mockResolvedValueOnce({
+          id: 'ref-1',
+          status: 'pending',
+          student_id: 'student-1',
+          payments: { student_id: 'student-1' },
+        })
         .mockResolvedValueOnce({ id: 'ref-1', status: 'approved' });
       mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
 
@@ -725,7 +843,11 @@ describe('RefundsService', () => {
 
       expect(result.status).toBe('approved');
       expect(mockPrisma.refunds.updateMany).toHaveBeenCalledWith({
-        where: { id: 'ref-1', tenant_id: tenantId, status: 'pending' },
+        where: expect.objectContaining({
+          id: 'ref-1',
+          tenant_id: tenantId,
+          status: 'pending',
+        }),
         data: expect.objectContaining({
           status: 'approved',
           approved_by: approverId,
@@ -754,6 +876,8 @@ describe('RefundsService', () => {
       mockPrisma.refunds.findFirst.mockResolvedValue({
         id: 'ref-1',
         status: 'approved',
+        student_id: 'student-1',
+        payments: { student_id: 'student-1' },
       });
 
       await expect(
@@ -773,6 +897,8 @@ describe('RefundsService', () => {
           id: 'ref-1',
           status: 'pending',
           reason: 'Original reason',
+          student_id: 'student-1',
+          payments: { student_id: 'student-1' },
         })
         .mockResolvedValueOnce({ id: 'ref-1', status: 'rejected' });
       mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
@@ -786,7 +912,11 @@ describe('RefundsService', () => {
 
       expect(result.status).toBe('rejected');
       expect(mockPrisma.refunds.updateMany).toHaveBeenCalledWith({
-        where: { id: 'ref-1', tenant_id: tenantId, status: 'pending' },
+        where: expect.objectContaining({
+          id: 'ref-1',
+          tenant_id: tenantId,
+          status: 'pending',
+        }),
         data: expect.objectContaining({
           status: 'rejected',
           approved_by: approverId,
@@ -809,6 +939,8 @@ describe('RefundsService', () => {
           id: 'ref-1',
           status: 'pending',
           reason: 'Original reason',
+          student_id: 'student-1',
+          payments: { student_id: 'student-1' },
         })
         .mockResolvedValueOnce({ id: 'ref-1', status: 'rejected' });
       mockPrisma.refunds.updateMany.mockResolvedValue({ count: 1 });
@@ -816,7 +948,11 @@ describe('RefundsService', () => {
       await service.reject('ref-1', tenantId, approverId);
 
       expect(mockPrisma.refunds.updateMany).toHaveBeenCalledWith({
-        where: { id: 'ref-1', tenant_id: tenantId, status: 'pending' },
+        where: expect.objectContaining({
+          id: 'ref-1',
+          tenant_id: tenantId,
+          status: 'pending',
+        }),
         data: expect.objectContaining({ reason: 'Original reason' }),
       });
     });
@@ -833,6 +969,8 @@ describe('RefundsService', () => {
       mockPrisma.refunds.findFirst.mockResolvedValue({
         id: 'ref-1',
         status: 'processed',
+        student_id: 'student-1',
+        payments: { student_id: 'student-1' },
       });
 
       await expect(
@@ -852,7 +990,8 @@ describe('RefundsService', () => {
         status: 'approved',
         amount: 5000,
         payment_id: 'pay-1',
-        payments: {},
+        student_id: 'student-1',
+        payments: { student_id: 'student-1' },
       };
       mockTx.refunds.findFirst
         .mockResolvedValueOnce(refund)
@@ -871,12 +1010,12 @@ describe('RefundsService', () => {
 
       expect(result.status).toBe('processed');
       expect(mockTx.refunds.updateMany).toHaveBeenCalledWith({
-        where: {
+        where: expect.objectContaining({
           id: 'ref-1',
           tenant_id: tenantId,
           status: 'approved',
           deleted_at: null,
-        },
+        }),
         data: expect.objectContaining({
           status: 'processed',
           processed_date: expect.any(Date),
@@ -884,7 +1023,10 @@ describe('RefundsService', () => {
       });
       expect(mockAuditService.log).toHaveBeenCalledWith(
         expect.objectContaining({
-          changes: expect.objectContaining({ action: 'process', amount: 5000 }),
+          changes: expect.objectContaining({
+            action: 'process',
+            amount: '5000.00',
+          }),
         }),
       );
     });
@@ -901,6 +1043,8 @@ describe('RefundsService', () => {
       mockTx.refunds.findFirst.mockResolvedValue({
         id: 'ref-1',
         status: 'pending',
+        student_id: 'student-1',
+        payments: { student_id: 'student-1' },
       });
 
       await expect(service.process('ref-1', tenantId, userId)).rejects.toThrow(
@@ -923,7 +1067,11 @@ describe('RefundsService', () => {
 
       expect(result.deleted_at).toBeDefined();
       expect(mockTx.refunds.updateMany).toHaveBeenCalledWith({
-        where: { id: 'ref-1', tenant_id: tenantId, deleted_at: null },
+        where: expect.objectContaining({
+          id: 'ref-1',
+          tenant_id: tenantId,
+          deleted_at: null,
+        }),
         data: expect.objectContaining({
           deleted_at: expect.any(Date),
           updated_at: expect.any(Date),

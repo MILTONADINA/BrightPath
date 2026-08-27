@@ -116,8 +116,8 @@ describe('BillingDashboard', () => {
       ...hookState.value,
       stats: {
         amountsByCurrency: [
-          { currency: 'KES', totalRevenue: 1000, thisMonthRevenue: 0, pendingAmount: 250 },
-          { currency: 'USD', totalRevenue: 25.5, thisMonthRevenue: 25.5, pendingAmount: 0 },
+          { currency: 'KES', totalRevenue: '1000.00', thisMonthRevenue: '0.00', pendingAmount: '250.00' },
+          { currency: 'USD', totalRevenue: '25.50', thisMonthRevenue: '25.50', pendingAmount: '0.00' },
         ],
         overdueInvoices: 0,
         totalInvoices: 2,

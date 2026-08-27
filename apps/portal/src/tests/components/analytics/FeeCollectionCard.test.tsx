@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -23,14 +23,14 @@ vi.mock('@/hooks/useAdvancedAnalytics', () => ({
 // `formatCurrency: vi.fn()`, which returned UNDEFINED — no assertion about a
 // rendered amount, let alone its unit, was possible.
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (amount: number, currency = 'KES') => `${currency} ${amount}`,
+  formatCurrency: (amount: unknown, currency = 'KES') => `${currency} ${amount}`,
   cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
 }));
 
 // The tenant's own formatter, used only when the server names no currency.
 vi.mock('@/hooks/useTenantConfig', () => ({
   useTenantConfig: () => ({
-    formatCurrency: (amount: number) => `TENANT ${amount}`,
+    formatCurrency: (amount: unknown) => `TENANT ${amount}`,
   }),
 }));
 
@@ -55,10 +55,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 const collection = (over: Record<string, unknown> = {}) => ({
-  totalInvoiced: 500000,
+  totalInvoiced: '500000.00',
   currency: 'NGN',
   collectionRate: 62.5,
-  statusBreakdown: { paid: 312500, pending: 100000, overdue: 87500 },
+  statusBreakdown: { paid: '312500.00', pending: '100000.00', overdue: '87500.00' },
   ...over,
 });
 
@@ -82,15 +82,15 @@ describe('FeeCollectionCard', () => {
    */
   it("REGRESSION: labels the total in the currency the SERVER stated", () => {
     const { getByText, queryByText } = wrap(<FeeCollectionCard />);
-    expect(getByText('NGN 500000')).toBeTruthy();
-    expect(queryByText('KES 500000')).toBeNull();
+    expect(getByText('NGN 500000.00')).toBeTruthy();
+    expect(queryByText('KES 500000.00')).toBeNull();
   });
 
   it('falls back to the TENANT formatter, never a hard-coded unit', () => {
     wire.data = collection({ currency: null });
     const { getByText, queryByText } = wrap(<FeeCollectionCard />);
-    expect(getByText('TENANT 500000')).toBeTruthy();
-    expect(queryByText('KES 500000')).toBeNull();
+    expect(getByText('TENANT 500000.00')).toBeTruthy();
+    expect(queryByText('KES 500000.00')).toBeNull();
   });
 
   /**
@@ -101,22 +101,31 @@ describe('FeeCollectionCard', () => {
    * an assertion against the rendered chart would pass either way.
    */
   it('REGRESSION: plots the real overdue figure, not a zero literal', () => {
-    const series = feeCollectionSeries({ paid: 312500, pending: 100000, overdue: 87500 });
+    const series = feeCollectionSeries({ paid: '312500.00', pending: '100000.00', overdue: '87500.00' });
     expect(series.map((s) => s.name)).toEqual(['Paid', 'Pending', 'Overdue']);
     expect(series.find((s) => s.name === 'Overdue')?.value).toBe(87500);
     expect(series.find((s) => s.name === 'Pending')?.value).toBe(100000);
   });
 
   it('OMITS the overdue series when the server could not state it', () => {
-    const series = feeCollectionSeries({ paid: 1, pending: 2, overdue: null });
+    const series = feeCollectionSeries({ paid: '1.00', pending: '2.00', overdue: null });
     expect(series.map((s) => s.name)).toEqual(['Paid', 'Pending']);
   });
 
   it('still plots a genuine zero when the server measured one', () => {
     // 0 and "unknown" are different answers and must render differently.
-    const series = feeCollectionSeries({ paid: 1, pending: 2, overdue: 0 });
+    const series = feeCollectionSeries({ paid: '1.00', pending: '2.00', overdue: '0.00' });
     expect(series.map((s) => s.name)).toContain('Overdue');
     expect(series.find((s) => s.name === 'Overdue')?.value).toBe(0);
+  });
+
+  it('keeps an unsafe-cent amount exact until the chart boundary', () => {
+    const series = feeCollectionSeries({
+      paid: '90071992547409.92',
+      pending: '0.00',
+      overdue: null,
+    });
+    expect(series.find((s) => s.name === 'Paid')?.value).toBeNull();
   });
 
   it('renders a retryable failure instead of claiming there are no invoices', () => {

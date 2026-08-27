@@ -9,6 +9,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
+import { PAYMENT_RESPONSE_METHODS } from './payment-response-vocabulary';
 
 /**
  * Whitelisted correction statuses — every value MUST be a subset of DB CHECK
@@ -55,11 +56,16 @@ export class UpdatePaymentDto {
   @IsIn(PAYMENT_UPDATE_STATUSES)
   status?: string;
 
-  @ApiPropertyOptional({ description: 'Payment method', example: 'mpesa' })
+  @ApiPropertyOptional({
+    description: 'Payment method',
+    example: 'mpesa',
+    enum: PAYMENT_RESPONSE_METHODS,
+  })
   @IsOptional()
   @IsString()
   // Matches payments.payment_method VarChar(50) — overlong → 400, not DB 500.
   @MaxLength(50)
+  @IsIn(PAYMENT_RESPONSE_METHODS)
   payment_method?: string;
 
   @ApiPropertyOptional({ description: 'External payment reference' })

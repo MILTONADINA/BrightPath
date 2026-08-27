@@ -15,6 +15,11 @@ vi.mock('@/lib/production-logger', () => ({
 
 import { backendApi } from '@/lib/api/backendApi';
 import {
+  summaryPayment,
+  summaryStudentId,
+  validStudentFinancialSummary,
+} from '@/tests/fixtures/student-financial-summary';
+import {
   fetchStudents,
   fetchStudentById,
   createStudent,
@@ -431,25 +436,41 @@ describe('Students API', () => {
     it('derives payments from the student/parent-accessible summary route', async () => {
       // R63: no GET /finance/students/:id/payments route exists; read { payments }
       // off GET /finance/students/:id/summary instead.
-      mockGet.mockResolvedValue({ data: { payments: [{ id: 'p1', amount: 50 }] } } as never);
-      const result = await fetchStudentPayments('s1');
-      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/summary');
-      expect(result).toEqual([{ id: 'p1', amount: 50, reference_number: undefined }]);
+      mockGet.mockResolvedValue({
+        data: validStudentFinancialSummary(summaryStudentId, {
+          payments: [summaryPayment(summaryStudentId)],
+        }),
+      } as never);
+      const result = await fetchStudentPayments(summaryStudentId);
+      expect(mockGet).toHaveBeenCalledWith(
+        `/finance/students/${summaryStudentId}/summary`,
+      );
+      expect(result[0]).toMatchObject({
+        id: '80000000-0000-4000-8000-000000000001',
+        amount: '50.00',
+        reference_number: 'PAY-1',
+      });
     });
 
-    it('returns an empty list when the summary carries no payments', async () => {
-      mockGet.mockResolvedValue({ data: { invoices: [] } } as never);
-      const result = await fetchStudentPayments('s1');
-      expect(result).toEqual([]);
+    it('rejects a missing payment array instead of manufacturing an empty list', async () => {
+      const malformed = validStudentFinancialSummary(summaryStudentId);
+      delete (malformed as { payments?: unknown[] }).payments;
+      mockGet.mockResolvedValue({ data: malformed } as never);
+      await expect(fetchStudentPayments(summaryStudentId)).rejects.toThrow(
+        'Student financial summary is incomplete or inconsistent',
+      );
     });
   });
 
   describe('fetchStudentFeeSummary', () => {
     it('should fetch fee summary', async () => {
-      mockGet.mockResolvedValue({ data: { total: 1000, paid: 500 } } as never);
-      const result = await fetchStudentFeeSummary('s1');
-      expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/summary');
-      expect(result).toEqual({ total: 1000, paid: 500 });
+      const response = validStudentFinancialSummary(summaryStudentId);
+      mockGet.mockResolvedValue({ data: response } as never);
+      const result = await fetchStudentFeeSummary(summaryStudentId);
+      expect(mockGet).toHaveBeenCalledWith(
+        `/finance/students/${summaryStudentId}/summary`,
+      );
+      expect(result).toEqual(response);
     });
   });
 

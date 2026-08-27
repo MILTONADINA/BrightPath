@@ -3,18 +3,35 @@
  * Extracted from ResearchProjects page for component size management
  */
 
-import { useCallback } from "react";
-import Box from "@mui/material/Box";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { type ResearchProjectFormData } from "./ResearchProjectDialog.types";
+import { useCallback } from 'react';
+import Box from '@mui/material/Box';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { type ResearchProjectFormData } from './ResearchProjectDialog.types';
 
-interface StaffItem { id: string; profiles?: { full_name: string } }
+export { DeleteResearchProjectDialog } from './DeleteResearchProjectDialog';
+
+interface StaffItem {
+  id: string;
+  profiles?: { full_name: string };
+}
 
 interface EnrollmentItem {
   id: string;
@@ -24,15 +41,20 @@ interface EnrollmentItem {
 }
 
 const researchTypes = [
-  { value: "thesis", label: "Thesis" }, { value: "dissertation", label: "Dissertation" },
-  { value: "project", label: "Research Project" }, { value: "capstone", label: "Capstone" },
+  { value: 'thesis', label: 'Thesis' },
+  { value: 'dissertation', label: 'Dissertation' },
+  { value: 'project', label: 'Research Project' },
+  { value: 'capstone', label: 'Capstone' },
 ];
 
 const statusOptions = [
-  { value: "proposal", label: "Proposal" }, { value: "ongoing", label: "Ongoing" },
-  { value: "submitted", label: "Submitted" }, { value: "under_review", label: "Under Review" },
-  { value: "corrections", label: "Corrections" }, { value: "approved", label: "Approved" },
-  { value: "published", label: "Published" },
+  { value: 'proposal', label: 'Proposal' },
+  { value: 'ongoing', label: 'Ongoing' },
+  { value: 'submitted', label: 'Submitted' },
+  { value: 'under_review', label: 'Under Review' },
+  { value: 'corrections', label: 'Corrections' },
+  { value: 'approved', label: 'Approved' },
+  { value: 'published', label: 'Published' },
 ];
 
 interface ResearchProjectDialogProps {
@@ -69,13 +91,9 @@ export function ResearchProjectDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent sx={{ maxWidth: 'lg', maxHeight: '90vh', overflowY: 'auto' }}>
         <DialogHeader>
-          <DialogTitle>
-            {isEditing ? "Edit Research Project" : "Add Research Project"}
-          </DialogTitle>
+          <DialogTitle>{isEditing ? 'Edit Research Project' : 'Add Research Project'}</DialogTitle>
           <DialogDescription>
-            {isEditing
-              ? "Update the project details"
-              : "Add a new research project"}
+            {isEditing ? 'Update the project details' : 'Add a new research project'}
           </DialogDescription>
         </DialogHeader>
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, py: 2 }}>
@@ -85,16 +103,22 @@ export function ResearchProjectDialog({
               id="title"
               placeholder="Research project title"
               value={formData.title}
-              onChange={(e) => updateField("title", e.target.value)}
+              onChange={(e) => updateField('title', e.target.value)}
             />
           </Box>
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              gap: 2,
+            }}
+          >
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="research_type">Type *</Label>
               <Select
                 value={formData.research_type}
-                onValueChange={(value) => updateField("research_type", value)}
+                onValueChange={(value) => updateField('research_type', value)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select type" />
@@ -112,7 +136,7 @@ export function ResearchProjectDialog({
               <Label htmlFor="status">Status</Label>
               <Select
                 value={formData.status}
-                onValueChange={(value) => updateField("status", value)}
+                onValueChange={(value) => updateField('status', value)}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -132,9 +156,7 @@ export function ResearchProjectDialog({
             <Label htmlFor="student">Student *</Label>
             <Select
               value={formData.student_program_enrollment_id}
-              onValueChange={(value) =>
-                updateField("student_program_enrollment_id", value)
-              }
+              onValueChange={(value) => updateField('student_program_enrollment_id', value)}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select student" />
@@ -142,7 +164,7 @@ export function ResearchProjectDialog({
               <SelectContent>
                 {enrollments?.map((enrollment) => (
                   <SelectItem key={enrollment.id} value={enrollment.id}>
-                    {enrollment.students?.profiles?.full_name || enrollment.registration_number} —{" "}
+                    {enrollment.students?.profiles?.full_name || enrollment.registration_number} —{' '}
                     {enrollment.programs?.program_name}
                   </SelectItem>
                 ))}
@@ -150,12 +172,18 @@ export function ResearchProjectDialog({
             </Select>
           </Box>
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              gap: 2,
+            }}
+          >
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="supervisor">Supervisor *</Label>
               <Select
                 value={formData.supervisor_id}
-                onValueChange={(value) => updateField("supervisor_id", value)}
+                onValueChange={(value) => updateField('supervisor_id', value)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select supervisor" />
@@ -173,7 +201,7 @@ export function ResearchProjectDialog({
               <Label htmlFor="co_supervisor">Co-Supervisor</Label>
               <Select
                 value={formData.co_supervisor_id}
-                onValueChange={(value) => updateField("co_supervisor_id", value)}
+                onValueChange={(value) => updateField('co_supervisor_id', value)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Optional" />
@@ -190,14 +218,20 @@ export function ResearchProjectDialog({
             </Box>
           </Box>
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              gap: 2,
+            }}
+          >
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
               <Label htmlFor="proposal_date">Proposal Date</Label>
               <Input
                 id="proposal_date"
                 type="date"
                 value={formData.proposal_date}
-                onChange={(e) => updateField("proposal_date", e.target.value)}
+                onChange={(e) => updateField('proposal_date', e.target.value)}
               />
             </Box>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -206,7 +240,7 @@ export function ResearchProjectDialog({
                 id="keywords"
                 placeholder="AI, Machine Learning, ..."
                 value={formData.keywords}
-                onChange={(e) => updateField("keywords", e.target.value)}
+                onChange={(e) => updateField('keywords', e.target.value)}
               />
             </Box>
           </Box>
@@ -217,7 +251,7 @@ export function ResearchProjectDialog({
               id="abstract"
               placeholder="Research abstract..."
               value={formData.abstract}
-              onChange={(e) => updateField("abstract", e.target.value)}
+              onChange={(e) => updateField('abstract', e.target.value)}
               rows={4}
             />
           </Box>
@@ -236,48 +270,10 @@ export function ResearchProjectDialog({
               isSaving
             }
           >
-            {isSaving
-              ? "Saving..."
-              : isEditing
-              ? "Update"
-              : "Create"}
+            {isSaving ? 'Saving...' : isEditing ? 'Update' : 'Create'}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-interface DeleteConfirmDialogProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onConfirm: () => void;
-}
-
-export function DeleteResearchProjectDialog({
-  open,
-  onOpenChange,
-  onConfirm,
-}: DeleteConfirmDialogProps) {
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete Research Project</AlertDialogTitle>
-          <AlertDialogDescription>
-            Are you sure you want to delete this research project? This action cannot be undone.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
-            onClick={onConfirm}
-          >
-            Delete
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
   );
 }

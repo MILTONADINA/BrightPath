@@ -90,11 +90,9 @@ export async function gatherInsightsTenantData(
     avgScore,
     gradeCount,
     collectionRate: exactCollectionRate(totalCollected, totalInvoiced),
-    // Decimal arithmetic internally; numbers only at the established JSON
-    // response boundary, with fractional invoice units retained.
-    totalInvoiced: totalInvoiced.toNumber(),
-    totalCollected: totalCollected.toNumber(),
-    outstanding: totalInvoiced.minus(totalCollected).toNumber(),
+    totalInvoiced: totalInvoiced.toFixed(2),
+    totalCollected: totalCollected.toFixed(2),
+    outstanding: totalInvoiced.minus(totalCollected).toFixed(2),
     overdueCount,
     failingStudents,
   };

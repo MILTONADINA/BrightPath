@@ -55,8 +55,9 @@ describe('useFinanceAnalytics', () => {
 
   it('returns the exact payment-date collection series', async () => {
     fetchMRR.mockResolvedValueOnce({
-      current_mrr: 275000,
-      previous_mrr: 250000,
+      currency: 'KES',
+      current_mrr: '275000.00',
+      previous_mrr: '250000.00',
       growth_percentage: 10,
     });
 
@@ -65,8 +66,9 @@ describe('useFinanceAnalytics', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(fetchMRR).toHaveBeenCalledTimes(1);
     expect(result.current.data).toEqual({
-      current_mrr: 275000,
-      previous_mrr: 250000,
+      currency: 'KES',
+      current_mrr: '275000.00',
+      previous_mrr: '250000.00',
       growth_percentage: 10,
     });
   });

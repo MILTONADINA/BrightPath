@@ -353,13 +353,16 @@ describe('Transport API', () => {
         totalPassengers: 180,
         totalStudents: 175,
         utilizationRate: 0.875,
-        monthlyRevenue: 50000,
+        monthlyRevenue: '50000.00',
+        currency: 'NGN',
       };
       mockGet.mockResolvedValue({ data: stats });
       const result = await fetchTransportStats();
       expect(mockGet).toHaveBeenCalledWith('/transport/stats');
       expect(result.totalRoutes).toBe(5);
       expect(result.utilizationRate).toBe(0.875);
+      expect(result.monthlyRevenue).toBe('50000.00');
+      expect(result.currency).toBe('NGN');
     });
   });
 

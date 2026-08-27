@@ -22,6 +22,7 @@ import { useInvoices } from "@/hooks/useFees";
 import { formatStoredFeeMoney, deriveStoredFeeBalance } from "@/lib/fee-currency";
 import { compareExactMoney, normalizeExactMoney } from "@/lib/exact-money";
 import { ErrorState } from '@/components/shared/ErrorState';
+import { InvoiceContinuationControls } from '@/components/finance/InvoiceContinuationControls';
 
 import Box from "@mui/material/Box";
 
@@ -42,7 +43,18 @@ export default function MTNMobileMoneyPayments() {
   // Only invoices with an outstanding balance can be paid. The picker supplies a
   // real invoice UUID (satisfies @IsUUID) and its outstanding balance becomes the
   // `amount` the backend DTO requires (@IsExactMoney, >= 1).
-  const { data: invoices } = useInvoices();
+  const {
+    data: invoices,
+    error: invoicesError,
+    fetchNextPage,
+    hasNextPage,
+    isError: isInvoicesError,
+    isFetchingNextPage,
+    loadMoreError,
+    refetch: refetchInvoices,
+    restartFromFirstPage,
+    snapshotConflict,
+  } = useInvoices();
   const payableInvoices = useMemo(
     () =>
       (Array.isArray(invoices) ? invoices : []).filter(
@@ -85,6 +97,18 @@ export default function MTNMobileMoneyPayments() {
         message="The payment may still be processing. Do not start another charge; retry this status check."
         retry={() => void refetchStatus()}
         retryLabel="Retry status"
+      />
+    );
+  }
+
+  if (isInvoicesError) {
+    return (
+      <ErrorState
+        error={invoicesError}
+        title="Invoices unavailable"
+        message="Outstanding invoices could not be loaded. Retry before starting a mobile money charge."
+        retry={() => void refetchInvoices()}
+        retryLabel="Retry invoices"
       />
     );
   }
@@ -156,6 +180,7 @@ export default function MTNMobileMoneyPayments() {
               <Input value={selectedInvoice ? formatStoredFeeMoney(amount, selectedInvoice.currency) : ""} placeholder="Select an invoice" readOnly disabled />
             </Box>
           </Box>
+          <InvoiceContinuationControls fetchNextPage={fetchNextPage} hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} loadMoreError={loadMoreError} restartFromFirstPage={restartFromFirstPage} snapshotConflict={snapshotConflict} />
           <Button onClick={handleInitiate} disabled={initiatePayment.isPending || !!paymentId || !invoiceId || !phoneNumber || !exactAmount || exactAmount === "0.00" || !currency}>
             {initiatePayment.isPending ? <CircularProgress sx={{ height: 16, width: 16, mr: 1 }} /> : null}
             Initiate Payment

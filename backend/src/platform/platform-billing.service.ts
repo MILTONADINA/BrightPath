@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { UpsertSubscriptionPlanDto } from './dto/update-tenant.dto';
 import { upsertPlatformPlanAggregate } from './platform-plan-catalog-write.helper';
 import { listSupportTicketPage } from './platform-support-ticket-page.helper';
+import { fixedMoney } from './revenue-math.util';
 
 @Injectable()
 export class PlatformBillingService {
@@ -29,8 +30,8 @@ export class PlatformBillingService {
         status: 'active',
         version: 1,
         pricing: {
-          monthly: Number(plan.monthly_price),
-          annual: Number(plan.yearly_price),
+          monthly: fixedMoney(plan.monthly_price),
+          annual: fixedMoney(plan.yearly_price),
         },
         features: planEntitlements
           .filter((e) => e.is_enabled)

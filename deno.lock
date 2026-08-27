@@ -280,7 +280,8 @@
         "npm:husky@^9.1.7",
         "npm:knip@^5.88.1",
         "npm:supabase@^2.111.0",
-        "npm:tsx@^4.23.1"
+        "npm:tsx@^4.23.1",
+        "npm:typescript@5.9.3"
       ]
     }
   }

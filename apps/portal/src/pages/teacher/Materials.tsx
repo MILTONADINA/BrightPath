@@ -52,10 +52,10 @@ const Materials = () => {
   const [fileDescription, setFileDescription] = useState("");
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
-  const { data: staffRecord, error: staffError, refetch: refetchStaff } = useStaffRecord(user?.id, profile?.tenant_id);
+  const { data: staffRecord, error: staffError, refetch: refetchStaff } = useStaffRecord(user?.id, profile?.tenant_id ?? undefined);
   const { data: teacherCourses, isLoading: coursesLoading, error: coursesError, refetch: refetchCourses } = useTeacherClassSubjects(
     staffRecord?.id,
-    profile?.tenant_id
+    profile?.tenant_id ?? undefined
   );
   const { data: materials, isLoading: materialsLoading, error: materialsError, refetch: refetchMaterials } = useTeacherMaterials(staffRecord?.id);
 
@@ -109,11 +109,8 @@ const Materials = () => {
         class_id: null,
         title: uploadedFile.name,
         description: fileDescription || null,
-        category: "notes",
-        term_id: null,
+        category: "document",
         is_published: true,
-        published_at: new Date().toISOString(),
-        uploaded_by: user?.id || null,
       },
     });
     setUploadDialogOpen(false);
@@ -184,7 +181,7 @@ const Materials = () => {
               />
             </Box>
             <Select value={courseFilter} onValueChange={setCourseFilter}>
-              <SelectTrigger className="md:w-[200px]" sx={{ width: '100%' }}>
+              <SelectTrigger>
                 <SelectValue placeholder="All Courses" />
               </SelectTrigger>
               <SelectContent>

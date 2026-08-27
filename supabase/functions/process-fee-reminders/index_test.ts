@@ -31,12 +31,19 @@ import { resolveRuleDueDate } from "./reminder-calendar.ts";
 
 const SRC_URL = new URL("./index.ts", import.meta.url);
 const src = await Deno.readTextFile(SRC_URL);
+const migration = await Deno.readTextFile(
+  new URL(
+    "../../migrations/20260826090000_finance_relation_coherence_materializations.sql",
+    import.meta.url,
+  ),
+);
 
 // --- The real "unpaid" predicate uses the real columns ---
 
 Deno.test("SG-25: invoices are filtered by the REAL outstanding status set, not 'unpaid'/'sent'", () => {
   assert(
-    src.includes('.in("status", ["pending", "partial", "overdue"])'),
+    src.includes("financeReminderPageLoader(") &&
+      migration.includes("invoice.status IN ('pending', 'partial', 'overdue')"),
     "must select status IN ('pending','partial','overdue') — the canonical outstanding set",
   );
   assert(
@@ -55,9 +62,9 @@ Deno.test("SG-25: remaining-amount selection uses maintained ledger columns", ()
     "must page every candidate before applying the derived amount filter",
   );
   assert(
-    src.includes('.order("id", { ascending: true })') &&
-      src.includes(".range(from, to)"),
-    "PostgREST reads must use stable bounded pages so max_rows cannot truncate debtors",
+    src.includes("financeReminderPageLoader(") &&
+      migration.includes("p_after_id") && migration.includes("p_generation"),
+    "RPC reads must use bounded keyset pages with a stable generation",
   );
   assert(
     src.includes("invoicesWithOutstandingAmount(invoiceRows || [])"),
@@ -85,7 +92,7 @@ Deno.test("SG-25: remaining-amount selection uses maintained ledger columns", ()
 // same scope or it will SMS/email parents a payment demand for a voided fee.
 Deno.test("SG-25: unpaid-invoice query excludes soft-deleted (voided) invoices", () => {
   assert(
-    src.includes('.is("deleted_at", null)'),
+    migration.includes("invoice.deleted_at IS NULL"),
     "the invoices query must filter deleted_at IS NULL to match the REST soft-delete contract",
   );
 });

@@ -10,6 +10,7 @@ import {
   isSupportedCurrencyCode,
   normalizeCurrencyCode,
 } from '../common/iso-currency';
+import { withFeeCatalogLock } from '../finance/fee-catalog-lock.helper';
 
 /**
  * Write-side service for tenant-scoped system settings and the caller's own
@@ -83,13 +84,6 @@ export class SettingsSystemService {
     // read-modify-write to lose. The settings patch is then merged ATOMICALLY
     // (jsonb ||, right operand wins per top-level key), so a concurrent sub-key
     // save (taxConfig/calendar/...) is never clobbered. Scalars are direct.
-    const tenant = await this.prisma.tenants.findUnique({
-      where: { id: tenantId },
-      select: { id: true, currency: true },
-    });
-    if (!tenant) throw new NotFoundException('Tenant not found');
-
-    const currentCurrency = (tenant.currency ?? '').trim().toUpperCase();
     const requestedCurrency =
       data.currency === undefined
         ? undefined
@@ -99,27 +93,30 @@ export class SettingsSystemService {
         'currency must be a supported ISO 4217 code',
       );
     }
-    if (requestedCurrency && requestedCurrency !== currentCurrency) {
-      const templates = await this.prisma.fee_structures.count({
-        where: { tenant_id: tenantId, deleted_at: null },
+    return withFeeCatalogLock(this.prisma, tenantId, async (tx) => {
+      const tenant = await tx.tenants.findUnique({
+        where: { id: tenantId },
+        select: { id: true, currency: true },
       });
-      if (templates > 0) {
-        throw new BadRequestException(
-          'Currency cannot change while fee templates exist; archive and re-enter every template under the new denomination',
-        );
+      if (!tenant) throw new NotFoundException('Tenant not found');
+      const currentCurrency = normalizeCurrencyCode(tenant.currency ?? '');
+      if (requestedCurrency && requestedCurrency !== currentCurrency) {
+        const templates = await tx.fee_structures.count({
+          where: { tenant_id: tenantId, deleted_at: null },
+        });
+        if (templates > 0) {
+          throw new BadRequestException(
+            'Currency cannot change while fee templates exist; archive and re-enter every template under the new denomination',
+          );
+        }
       }
-    }
-
-    if (data.settings !== undefined) {
-      await mergeTenantSettings(this.prisma, tenantId, data.settings);
-    }
-
-    const update: Prisma.tenantsUpdateInput = { updated_at: new Date() };
-    if (data.timezone !== undefined) update.timezone = data.timezone;
-    if (requestedCurrency !== undefined) update.currency = requestedCurrency;
-    return this.prisma.tenants.update({
-      where: { id: tenantId },
-      data: update,
+      if (data.settings !== undefined) {
+        await mergeTenantSettings(tx, tenantId, data.settings);
+      }
+      const update: Prisma.tenantsUpdateInput = { updated_at: new Date() };
+      if (data.timezone !== undefined) update.timezone = data.timezone;
+      if (requestedCurrency !== undefined) update.currency = requestedCurrency;
+      return tx.tenants.update({ where: { id: tenantId }, data: update });
     });
   }
 }

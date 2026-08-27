@@ -2,16 +2,21 @@
 
 import { backendApi } from "../backend-api-client";
 import axios from "axios";
-import { fetchAllRows } from "../pagination";
 import { toExactMoneyString } from "@/lib/exact-money";
 import type {
   Payment,
   RecordPaymentInput,
   DuplicatePaymentResult,
-  PaymentPlanWithDetails,
   PaymentPlan,
 } from "./types";
 import { fetchAllPaymentRows, type PaymentListParams } from "./payment-pages";
+import { fetchAllPaymentExportRows } from "./payment-export-pages";
+import {
+  assertPaymentPlansDetailedPage,
+  type PaymentPlansDetailedPage,
+} from "./payment-plan-page-validation";
+import { decodePaymentPlanSummaries } from "./payment-plan-summary-validation";
+export type { PaymentPlansDetailedPage } from "./payment-plan-page-validation";
 export { fetchPaymentsPage } from "./payment-pages";
 export {
   fetchPaymentHistoryForTimeline,
@@ -60,37 +65,16 @@ export async function recordPaymentFromHook(input: RecordPaymentInput) {
   return data;
 }
 
-export type PaymentExportRow = Payment & {
-  students?: {
-    id: string;
-    first_name: string | null;
-    last_name: string | null;
-    admission_number: string | null;
-  } | null;
-  invoices?: { invoice_number: string } | null;
-};
-
 export async function fetchPaymentsForExport(params?: {
   fromDate?: string;
   toDate?: string;
   status?: string;
   method?: string;
 }) {
-  return fetchAllRows<PaymentExportRow>(
-    (after) =>
-      backendApi.get<PaymentExportRow[]>("/finance/payments/export-page", {
-        params: {
-          ...(params?.fromDate ? { start_date: params.fromDate } : {}),
-          ...(params?.toDate ? { end_date: params.toDate } : {}),
-          ...(params?.status ? { status: params.status } : {}),
-          ...(params?.method ? { method: params.method } : {}),
-          limit: 100,
-          ...(after ? { after } : {}),
-        },
-      }),
-    { resource: "Payment export" },
-  );
+  return fetchAllPaymentExportRows(params);
 }
+
+export type { PaymentExportRow } from "./payment-export-pages";
 
 export async function fetchPaymentById(id: string) {
   const { data } = await backendApi.get(`/finance/payments/${id}`);
@@ -205,25 +189,33 @@ export async function checkDuplicatePayment(
 export * from "./payment-initiations";
 
 // Payment Plans
-export async function fetchPaymentPlansWithDetails(): Promise<
-  PaymentPlanWithDetails[]
-> {
-  const { data } = await backendApi.get<PaymentPlanWithDetails[]>(
+export async function fetchPaymentPlansWithDetails(params: {
+  limit?: number;
+  after?: string;
+} = {}): Promise<PaymentPlansDetailedPage> {
+  const { data } = await backendApi.get<PaymentPlansDetailedPage>(
     "/finance/payment-plans/detailed",
+    {
+      params: {
+        limit: params.limit ?? 20,
+        ...(params.after ? { after: params.after } : {}),
+      },
+    },
   );
+  assertPaymentPlansDetailedPage(data, { firstPage: !params.after });
   return data;
 }
 
 export async function fetchPaymentPlans(
   studentId?: string,
 ): Promise<PaymentPlan[]> {
-  const { data } = await backendApi.get<PaymentPlan[]>(
+  const { data } = await backendApi.get<unknown>(
     "/finance/payment-plans",
     {
       params: studentId ? { studentId } : undefined,
     },
   );
-  return data;
+  return decodePaymentPlanSummaries(data, studentId);
 }
 
 // Aligned to CreatePaymentPlanDto (backend/src/finance/dto/create-payment-plan.dto.ts):
@@ -243,8 +235,8 @@ export interface CreatePaymentPlanInput {
 
 export async function createPaymentPlan(
   plan: CreatePaymentPlanInput,
-): Promise<PaymentPlan> {
-  const { data } = await backendApi.post<PaymentPlan>(
+): Promise<{ id: string }> {
+  const { data } = await backendApi.post<{ id: string }>(
     "/finance/payment-plans",
     {
       ...plan,
@@ -258,8 +250,8 @@ export async function updatePaymentPlanProgress(
   planId: string,
   installmentIndex: number,
   status: "paid",
-): Promise<PaymentPlan> {
-  const { data } = await backendApi.patch<PaymentPlan>(
+): Promise<{ id: string }> {
+  const { data } = await backendApi.patch<{ id: string }>(
     `/finance/payment-plans/${planId}/installments/${installmentIndex}`,
     { status },
   );

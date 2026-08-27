@@ -29,6 +29,22 @@ import {
   processRequisition,
 } from '@/lib/api/stores';
 
+function storeItem(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'i1',
+    tenant_id: 't1',
+    name: 'Store item',
+    current_quantity: '1.00',
+    min_stock_level: null,
+    max_stock_level: null,
+    unit_cost: null,
+    is_active: true,
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-01T00:00:00.000Z',
+    ...overrides,
+  };
+}
+
 describe('api/stores', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -50,7 +66,7 @@ describe('api/stores', () => {
   // ---- Store Items ----
 
   it('fetchStoreItems calls GET /assets/stores/items with search and limit params', async () => {
-    const items = [{ id: 'i1', name: 'Chalk', current_quantity: 100 }];
+    const items = [storeItem({ name: 'Chalk', current_quantity: '100.00' })];
     mockGet.mockResolvedValue({ data: { items, meta: { page: 2, limit: 30, total: 31, hasMore: false } } });
     const result = await fetchStoreItems(undefined, 'chalk', 30, 2);
     expect(mockGet).toHaveBeenCalledWith('/assets/stores/items', {
@@ -68,23 +84,47 @@ describe('api/stores', () => {
     });
   });
 
+  it('preserves exact Decimal strings and rejects a numeric quantity wire regression', async () => {
+    mockGet.mockResolvedValueOnce({
+      data: {
+        items: [storeItem({ current_quantity: '1.50', unit_cost: '0.20' })],
+        meta: { page: 1, limit: 50, total: 1, hasMore: false },
+      },
+    });
+    await expect(fetchStoreItems()).resolves.toMatchObject({
+      items: [{ current_quantity: '1.50', unit_cost: '0.20' }],
+    });
+
+    mockGet.mockResolvedValueOnce({
+      data: {
+        items: [storeItem({ current_quantity: 1.5 })],
+        meta: { page: 1, limit: 50, total: 1, hasMore: false },
+      },
+    });
+    await expect(fetchStoreItems()).rejects.toThrow(
+      'current_quantity must be an exact decimal string',
+    );
+  });
+
   it('exhausts bounded pages so item 101 is included in inventory exports', async () => {
-    const first = Array.from({ length: 100 }, (_, index) => ({ id: `i${index + 1}` }));
+    const first = Array.from({ length: 100 }, (_, index) =>
+      storeItem({ id: `i${index + 1}`, name: `Item ${index + 1}` }),
+    );
     mockGet
       .mockResolvedValueOnce({ data: { items: first, meta: { page: 1, limit: 100, total: 101, hasMore: true } } })
-      .mockResolvedValueOnce({ data: { items: [{ id: 'i101' }], meta: { page: 2, limit: 100, total: 101, hasMore: false } } });
+      .mockResolvedValueOnce({ data: { items: [storeItem({ id: 'i101', name: 'Item 101' })], meta: { page: 2, limit: 100, total: 101, hasMore: false } } });
 
     const result = await fetchAllStoreItemsForReport('t1');
 
     expect(result).toHaveLength(101);
-    expect(result.at(-1)).toEqual({ id: 'i101' });
+    expect(result.at(-1)?.id).toBe('i101');
     expect(mockGet).toHaveBeenLastCalledWith('/assets/stores/items', {
       params: { search: undefined, limit: '100', page: '2' },
     });
   });
 
   it('fetchStoreItem calls GET /assets/stores/items/:id', async () => {
-    const item = { id: 'i1', name: 'Marker', current_quantity: 50 };
+    const item = storeItem({ name: 'Marker', current_quantity: '50.00' });
     mockGet.mockResolvedValue({ data: item });
     const result = await fetchStoreItem('i1');
     expect(mockGet).toHaveBeenCalledWith('/assets/stores/items/i1');
@@ -92,11 +132,11 @@ describe('api/stores', () => {
   });
 
   it('updateStoreItemQuantity calls PATCH /assets/stores/items/:id with current_quantity', async () => {
-    const item = { id: 'i1', current_quantity: 75 };
+    const item = storeItem({ current_quantity: '75.00' });
     mockPatch.mockResolvedValue({ data: item });
     const result = await updateStoreItemQuantity('i1', 75);
     expect(mockPatch).toHaveBeenCalledWith('/assets/stores/items/i1', { current_quantity: 75 });
-    expect(result.current_quantity).toBe(75);
+    expect(result.current_quantity).toBe('75.00');
   });
 
   // ---- Transactions ----
@@ -137,7 +177,7 @@ describe('api/stores', () => {
   it('adjustStock records a stock_in movement then re-fetches the authoritative item (no client PATCH)', async () => {
     const txn = { id: 'tx1', type: 'stock_in', quantity: 20 };
     // Backend applied the movement atomically; re-fetch returns post-movement on-hand.
-    const item = { id: 'i1', current_quantity: 120 };
+    const item = storeItem({ current_quantity: '120.00' });
     mockPost.mockResolvedValue({ data: txn });
     mockGet.mockResolvedValue({ data: item });
 
@@ -146,12 +186,12 @@ describe('api/stores', () => {
     // On-hand comes from the backend re-fetch, never from a client-computed absolute PATCH.
     expect(mockGet).toHaveBeenCalledWith('/assets/stores/items/i1');
     expect(mockPatch).not.toHaveBeenCalled();
-    expect(result.current_quantity).toBe(120);
+    expect(result.current_quantity).toBe('120.00');
   });
 
   it('adjustStock records a stock_out movement and returns the backend re-fetched on-hand', async () => {
     const txn = { id: 'tx2', type: 'stock_out', quantity: 30 };
-    const item = { id: 'i1', current_quantity: 20 };
+    const item = storeItem({ current_quantity: '20.00' });
     mockPost.mockResolvedValue({ data: txn });
     mockGet.mockResolvedValue({ data: item });
 
@@ -159,7 +199,7 @@ describe('api/stores', () => {
     expect(mockPost).toHaveBeenCalledWith('/assets/stores/transactions', expect.objectContaining({ type: 'stock_out', quantity: 30 }));
     expect(mockGet).toHaveBeenCalledWith('/assets/stores/items/i1');
     expect(mockPatch).not.toHaveBeenCalled();
-    expect(result.current_quantity).toBe(20);
+    expect(result.current_quantity).toBe('20.00');
   });
 
   // ---- Requisitions ----

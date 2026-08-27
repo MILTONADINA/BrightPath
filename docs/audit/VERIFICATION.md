@@ -32,11 +32,11 @@ Last calibrated: 2026-06-11 (measured on `audit/launch-final` @ c0de1682; supers
 
 | # | Check | Command | Expected |
 |---|-------|---------|----------|
-| P1 | Typecheck | `cd apps/portal && npx tsc --noEmit` | exit 0 |
+| P1 | Typecheck ratchet | `pnpm --filter @brightpath/portal typecheck` | real app + E2E projects compile; the static five-file portal/Stripe contract compiles with zero errors; current app diagnostics are a subset of the checked-in content-addressed identity multiset and its scalar total does not increase |
 | P2 | Lint (zero-warning) | `cd apps/portal && npm run lint:ci` | exit 0 (`--max-warnings=0`) |
 | P3 | Full vitest ⏱ (sharded ×4 locally) | `cd apps/portal && for s in 1 2 3 4; do npx vitest run --no-coverage --reporter=dot --shard=$s/4 & done; wait` | every shard: 0 failed |
 | P4 | Coverage ⏱ | `cd apps/portal && npx vitest run --coverage --reporter=dot` | record %; ratchet gate must hold (see §9) |
-| P5 | Build | `cd apps/portal && npm run build` | exit 0 |
+| P5 | Build | `pnpm --filter @brightpath/portal build` | exit 0; no missing-export or unresolved-import diagnostic |
 
 ## 3. Flutter (native)
 

@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { LibraryBorrowingsService } from './library-borrowings.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 
 describe('LibraryBorrowingsService', () => {
   let service: LibraryBorrowingsService;
@@ -590,7 +591,8 @@ describe('LibraryBorrowingsService', () => {
       );
 
       expect(result.returned_date).toBeDefined();
-      expect(result.fineAmount).toBe(0);
+      expect(result.fineAmount).toBe('0.00');
+      expect(result).not.toHaveProperty('fine_amount');
       // R74: the stock bump is a raw LEAST(available+1, total) UPDATE, not the
       // old unbounded library_books.update({ increment: 1 }).
       expect(txExecuteRaw).toHaveBeenCalled();
@@ -744,8 +746,12 @@ describe('LibraryBorrowingsService', () => {
         'librarian-1',
       );
 
-      expect(result.fineAmount).toBeGreaterThan(0);
+      expect(new Prisma.Decimal(result.fineAmount).isPositive()).toBe(true);
       expect(txFineCreate).toHaveBeenCalled();
+      const fineData = txFineCreate.mock.calls[0][0].data;
+      expect(fineData.amount).toBeInstanceOf(Prisma.Decimal);
+      expect(fineData.amount.toFixed(2)).toBe(result.fineAmount);
+      expect(Number.isInteger(fineData.days_overdue)).toBe(true);
     });
 
     // R4-20 regression: the overdue fine MUST be created on the same tx handle
@@ -841,7 +847,7 @@ describe('LibraryBorrowingsService', () => {
         'librarian-1',
       );
 
-      expect(result.fineAmount).toBe(0);
+      expect(result.fineAmount).toBe('0.00');
       expect(txFineCreate).not.toHaveBeenCalled();
       expect(mockPrismaService.library_fines.create).not.toHaveBeenCalled();
     });
@@ -871,7 +877,7 @@ describe('LibraryBorrowingsService', () => {
       );
 
       // The fine is still calculated and stamped on the returned borrowing...
-      expect(result.fineAmount).toBeGreaterThan(0);
+      expect(new Prisma.Decimal(result.fineAmount).isPositive()).toBe(true);
       // ...but no student fine row is persisted for a staff borrower.
       expect(txFineCreate).not.toHaveBeenCalled();
       // Stock is still returned to inventory (R74: via the capped LEAST UPDATE).

@@ -1,5 +1,10 @@
+import { ConflictException } from '@nestjs/common';
 import { isValidIanaTimezone } from '../common/decorators/is-iana-timezone.decorator';
 import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
 export type PlatformInvoiceSourceRow = {
   id: string;
@@ -31,6 +36,12 @@ export function mapPlatformInvoiceRows(
 ) {
   const tenantById = new Map(tenants.map((tenant) => [tenant.id, tenant]));
   return rows.map((row) => {
+    const amountMinor = minorUnitsFromMoney(row.total_amount ?? row.amount);
+    if (amountMinor === null) {
+      throw new ConflictException(
+        'Platform subscription invoice contains malformed money',
+      );
+    }
     const tenant = tenantById.get(row.tenant_id);
     const storedStatus = (row.status ?? '').toLowerCase();
     const status =
@@ -47,7 +58,7 @@ export function mapPlatformInvoiceRows(
       tenant_id: row.tenant_id,
       tenant_name: tenant?.name ?? '',
       invoice_number: row.invoice_number,
-      amount: Number(row.total_amount ?? row.amount ?? 0),
+      amount: fixedMoneyFromMinorUnits(amountMinor),
       currency: row.currency ?? PLATFORM_DEFAULT_CURRENCY,
       status,
       due_date: row.due_date,

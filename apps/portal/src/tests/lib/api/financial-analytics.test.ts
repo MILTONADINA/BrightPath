@@ -34,8 +34,8 @@ describe('Financial API — Subscription Analytics', () => {
   describe('fetchMonthlyRevenueTrend', () => {
     it('calls GET /finance/analytics/monthly-revenue', async () => {
       const trend = [
-        { month: '2026-01', revenue: 50000, invoice_count: 100, paid_count: 90 },
-        { month: '2026-02', revenue: 55000, invoice_count: 110, paid_count: 100 },
+        { month: '2026-01', currency: 'KES', revenue: '50000.00', invoice_count: 90, paid_count: 100 },
+        { month: '2026-02', currency: 'KES', revenue: '55000.00', invoice_count: 100, paid_count: 110 },
       ];
       mockGet.mockResolvedValue({ data: trend });
 
@@ -43,7 +43,7 @@ describe('Financial API — Subscription Analytics', () => {
       expect(mockGet).toHaveBeenCalledWith('/finance/analytics/monthly-revenue');
       expect(result).toHaveLength(2);
       expect(result[0].month).toBe('2026-01');
-      expect(result[0].revenue).toBe(50000);
+      expect(result[0].revenue).toBe('50000.00');
     });
 
     it('returns empty array when no data', async () => {
@@ -55,46 +55,46 @@ describe('Financial API — Subscription Analytics', () => {
 
   describe('fetchMRR', () => {
     it('calls GET /finance/analytics/mrr', async () => {
-      const mrr = { current_mrr: 15000, previous_mrr: 12000, growth_percentage: 25 };
+      const mrr = { currency: 'KES', current_mrr: '15000.00', previous_mrr: '12000.00', growth_percentage: 25 };
       mockGet.mockResolvedValue({ data: mrr });
 
       const result = await fetchMRR();
       expect(mockGet).toHaveBeenCalledWith('/finance/analytics/mrr');
-      expect(result.current_mrr).toBe(15000);
+      expect(result.current_mrr).toBe('15000.00');
       expect(result.growth_percentage).toBe(25);
     });
   });
 
   describe('fetchAvgInvoice', () => {
     it('calls GET /finance/analytics/avg-invoice', async () => {
-      const avg = { average_amount: 5000, median_amount: 4500, total_invoices: 200 };
+      const avg = { currency: 'KES', average_amount: '5000.00', median_amount: '4500.00', total_invoices: 200 };
       mockGet.mockResolvedValue({ data: avg });
 
       const result = await fetchAvgInvoice();
       expect(mockGet).toHaveBeenCalledWith('/finance/analytics/avg-invoice');
-      expect(result.average_amount).toBe(5000);
+      expect(result.average_amount).toBe('5000.00');
       expect(result.total_invoices).toBe(200);
     });
   });
 
   describe('fetchCollectionRate', () => {
     it('calls GET /finance/analytics/collection-rate', async () => {
-      const rate = { collection_rate: 85.5, total_invoiced: 100000, total_collected: 85500 };
+      const rate = { currency: 'KES', collection_rate: 85.5, total_invoiced: '100000.00', total_collected: '85500.00' };
       mockGet.mockResolvedValue({ data: rate });
 
       const result = await fetchCollectionRate();
       expect(mockGet).toHaveBeenCalledWith('/finance/analytics/collection-rate');
       expect(result.collection_rate).toBe(85.5);
-      expect(result.total_invoiced).toBe(100000);
-      expect(result.total_collected).toBe(85500);
+      expect(result.total_invoiced).toBe('100000.00');
+      expect(result.total_collected).toBe('85500.00');
     });
   });
 
   describe('fetchSubscriptionInvoices', () => {
     it('calls the authoritative subscription-invoice page', async () => {
       const invoices = [
-        { id: 'si1', tenant_id: 't1', amount: 5000, status: 'paid', due_date: '2026-03-01' },
-        { id: 'si2', tenant_id: 't2', amount: 7500, status: 'pending', due_date: '2026-04-01' },
+        { id: 'si1', tenant_id: 't1', amount: '5000.00', status: 'paid', due_date: '2026-03-01' },
+        { id: 'si2', tenant_id: 't2', amount: '7500.00', status: 'pending', due_date: '2026-04-01' },
       ];
       mockGet.mockResolvedValue({
         data: {
@@ -116,9 +116,9 @@ describe('Financial API — Subscription Analytics', () => {
   describe('fetchPaymentMethodDistribution', () => {
     it('calls GET /finance/analytics/payment-methods', async () => {
       const distribution = [
-        { method: 'mpesa', count: 150, total_amount: 750000, percentage: 60 },
-        { method: 'bank_transfer', count: 50, total_amount: 500000, percentage: 20 },
-        { method: 'card', count: 50, total_amount: 250000, percentage: 20 },
+        { method: 'mpesa', currency: 'KES', count: 150, total_amount: '750000.00', percentage: 50 },
+        { method: 'bank_transfer', currency: 'KES', count: 50, total_amount: '500000.00', percentage: 33.33 },
+        { method: 'card', currency: 'KES', count: 50, total_amount: '250000.00', percentage: 16.67 },
       ];
       mockGet.mockResolvedValue({ data: distribution });
 
@@ -126,7 +126,7 @@ describe('Financial API — Subscription Analytics', () => {
       expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payment-methods');
       expect(result).toHaveLength(3);
       expect(result[0].method).toBe('mpesa');
-      expect(result[0].percentage).toBe(60);
+      expect(result[0].percentage).toBe(50);
     });
   });
 

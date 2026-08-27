@@ -20,6 +20,7 @@ import { Box } from "@mui/material";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { PaymentContinuationControls } from "@/components/finance/PaymentContinuationControls";
 
 export function PaymentsTab() {
   const {
@@ -31,6 +32,9 @@ export function PaymentsTab() {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
+    loadMoreError,
+    restartFromFirstPage,
+    snapshotConflict,
   } = usePayments();
   const navigate = useNavigate();
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
@@ -88,7 +92,7 @@ export function PaymentsTab() {
           <div>Loading...</div>
         ) : isError ? (
           <ErrorState error={error} retry={() => { void refetch(); }} retryLabel="Retry payments" />
-        ) : !payments || payments.length === 0 ? (
+        ) : snapshotConflict ? null : !payments || payments.length === 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: { sm: 6 }, textAlign: 'center', px: 2 }}>
             <CreditCardIcon sx={{ height: { sm: 48 }, width: { sm: 48 }, color: 'text.secondary', mb: { sm: 2 } }} />
             <Box component="h3" sx={{ fontSize: { sm: '1.125rem' }, fontWeight: 600, mb: { sm: 1 } }}>No Payments</Box>
@@ -122,7 +126,7 @@ export function PaymentsTab() {
                     {payment.students?.id ? (
                       <Button
                         variant="ghost"
-                        onClick={() => navigate(`/students/${payment.students.id}/details`)}
+                        onClick={() => navigate(`/students/${payment.students?.id}/details`)}
                         sx={{ background: 'none', border: 'none', cursor: 'pointer', fontWeight: 500, textDecoration: 'underline', color: 'inherit', p: 0, minWidth: 'auto' }}
                       >
                         {[payment.students.first_name, payment.students.last_name].filter(Boolean).join(" ") || "N/A"}
@@ -151,17 +155,7 @@ export function PaymentsTab() {
             </TableBody>
           </Table>
         )}
-        {hasNextPage && !isError && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>
-            <Button
-              variant="outline"
-              onClick={() => { void fetchNextPage(); }}
-              disabled={isFetchingNextPage}
-            >
-              {isFetchingNextPage ? "Loading older payments..." : "Load older payments"}
-            </Button>
-          </Box>
-        )}
+        {!isError && <PaymentContinuationControls fetchNextPage={fetchNextPage} hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} loadMoreError={loadMoreError} restartFromFirstPage={restartFromFirstPage} snapshotConflict={snapshotConflict} />}
       </CardContent>
     </Card>
 

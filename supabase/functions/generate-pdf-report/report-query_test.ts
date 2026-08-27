@@ -9,6 +9,7 @@ import {
   fetchStableReportRows,
   parseFinanceReportFilters,
 } from "./report-query.ts";
+import { boundedPageLoader } from "../_shared/materialization-limit.ts";
 
 const STUDENT = "11111111-1111-4111-8111-111111111111";
 const indexSource = await Deno.readTextFile(
@@ -123,6 +124,65 @@ Deno.test("continuously changing report generations fail closed", async () => {
   );
 });
 
+Deno.test("each stable-report pass receives the full materialization ceiling", async () => {
+  const source = Array.from({ length: 6 }, (_, id) => ({ id }));
+  let calls = 0;
+  const rows = await fetchStableReportRows(
+    (from, to) => {
+      calls += 1;
+      return Promise.resolve({
+        data: source.slice(from, to + 1),
+        error: null,
+      });
+    },
+    10,
+    "Stable near-limit report",
+    10,
+  );
+  assertEquals(rows, source);
+  assertEquals(calls, 2, "six rows must fit independently in both passes");
+});
+
+Deno.test("a restarted third pass also receives a fresh ceiling", async () => {
+  const versions = [1, 2, 2];
+  let pass = 0;
+  const rows = await fetchStableReportRows(
+    () => {
+      const version = versions[Math.min(pass++, versions.length - 1)];
+      return Promise.resolve({
+        data: Array.from({ length: 6 }, (_, id) => ({ id, version })),
+        error: null,
+      });
+    },
+    10,
+    "Restarted near-limit report",
+    10,
+    3,
+  );
+  assertEquals(rows.length, 6);
+  assertEquals(rows[0].version, 2);
+  assertEquals(pass, 3);
+});
+
+Deno.test("a repeated zero offset cannot reset one bounded accumulation", async () => {
+  const source = Array.from({ length: 6 }, (_, id) => ({ id }));
+  const loader = boundedPageLoader(
+    (from, to) =>
+      Promise.resolve({
+        data: source.slice(from, to + 1),
+        error: null,
+      }),
+    "Restart bypass proof",
+    10,
+  );
+  await loader(0, 9);
+  await assertRejects(
+    () => loader(0, 9),
+    Error,
+    "exceeded the 10-row materialisation ceiling",
+  );
+});
+
 Deno.test("attendance report pages the canonical entry/record source", () => {
   const attendanceCase = indexSource.slice(
     indexSource.indexOf('case "attendance"'),
@@ -153,7 +213,7 @@ for (
     [
       'case "fee_collection"',
       'case "student_list"',
-      ['.eq("student.tenant_id", profile.tenant_id)'],
+      ["financeReportPageLoader(", "tenantId: profile.tenant_id"],
     ],
     [
       'case "grades"',
@@ -166,7 +226,7 @@ for (
     [
       'case "financial"',
       "default:",
-      ['.eq("student.tenant_id", profile.tenant_id)'],
+      ["financeReportPageLoader(", "tenantId: profile.tenant_id"],
     ],
   ] as const
 ) {

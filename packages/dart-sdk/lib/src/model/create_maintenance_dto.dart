@@ -17,7 +17,7 @@ part 'create_maintenance_dto.g.dart';
 /// * [description] - Description of maintenance needed
 /// * [status] - Status
 /// * [performedBy] - Performed by / technician name
-/// * [cost] - Cost estimate
+/// * [cost] - Exact decimal maintenance cost estimate
 /// * [notes] - Notes
 @BuiltValue()
 abstract class CreateMaintenanceDto
@@ -46,9 +46,9 @@ abstract class CreateMaintenanceDto
   @BuiltValueField(wireName: r'performed_by')
   String? get performedBy;
 
-  /// Cost estimate
+  /// Exact decimal maintenance cost estimate
   @BuiltValueField(wireName: r'cost')
-  num? get cost;
+  String? get cost;
 
   /// Notes
   @BuiltValueField(wireName: r'notes')
@@ -123,7 +123,7 @@ class _$CreateMaintenanceDtoSerializer
       yield r'cost';
       yield serializers.serialize(
         object.cost,
-        specifiedType: const FullType(num),
+        specifiedType: const FullType(String),
       );
     }
     if (object.notes != null) {
@@ -216,8 +216,11 @@ class _$CreateMaintenanceDtoSerializer
           break;
         case r'cost':
           final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.cost = valueDes;
           break;
         case r'notes':

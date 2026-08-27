@@ -24,6 +24,10 @@ describe('StripeSettlementController', () => {
       payment_reference: 'pi_exact_1',
       from_status: 'pending' as const,
       status: 'completed' as const,
+      provider_amount: '100.00',
+      provider_currency: 'USD',
+      provider_livemode: false,
+      provider_source: 'platform' as const,
     };
     const effect = {
       payment_domain: StripeFinancialPaymentDomain.FEE,

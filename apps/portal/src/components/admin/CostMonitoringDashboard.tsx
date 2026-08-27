@@ -11,7 +11,11 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import WarningIcon from "@mui/icons-material/Warning";
 import ScheduleIcon from "@mui/icons-material/Schedule";
 import { useAuth } from "@/contexts/AuthContext";
-import { COST_METRICS_AVAILABLE, fetchCostMetrics } from "@/lib/api/admin";
+import {
+  COST_METRICS_AVAILABLE,
+  fetchCostMetrics,
+  type CostMetricsData,
+} from "@/lib/api/admin";
 import { EmptyState } from "@/components/states/EmptyState";
 import {
   Card,
@@ -30,15 +34,6 @@ import { formatCurrency } from "@/lib/utils";
 // that provider denomination explicit; these are not tenant-ledger amounts.
 const SUPABASE_BILLING_CURRENCY = "USD" as const;
 
-interface CostMetrics {
-  apiRequests: { current: number; estimated: number; limit: number | null };
-  databaseSize: { current: number; estimated: number; limit: number | null };
-  storage: { current: number; estimated: number; limit: number | null };
-  realtimeConnections: { current: number; estimated: number; limit: number | null };
-  estimatedMonthlyCost: number;
-  costBreakdown: { database: number; storage: number; api: number; realtime: number };
-}
-
 // A hard-coded Supabase price book ("as of 2025") and a `_calculateCost()`
 // that turned it into a monthly total used to live here. Nothing called it —
 // the panel renders `estimatedMonthlyCost` / `costBreakdown` off the
@@ -50,16 +45,12 @@ interface CostMetrics {
 export function CostMonitoringDashboard() {
   const { profile } = useAuth();
 
-  const { data: metrics, isLoading, error } = useQuery<CostMetrics>({
+  const { data: metrics, isLoading, error } = useQuery<CostMetricsData>({
     queryKey: ["cost-metrics", profile?.tenant_id],
     queryFn: async () => {
       if (!profile?.tenant_id) throw new Error("No tenant ID");
-      const data = await fetchCostMetrics();
-      return data as CostMetrics;
+      return fetchCostMetrics();
     },
-    // The GET /admin/cost-metrics backend route is not built yet, so the query
-    // stays disabled (COST_METRICS_AVAILABLE === false) to avoid a guaranteed
-    // 404 and the destructive error alert below. Renders a "coming soon" state.
     enabled: COST_METRICS_AVAILABLE && !!profile?.tenant_id,
     refetchInterval: 5 * 60 * 1000,
   });

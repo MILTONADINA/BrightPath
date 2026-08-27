@@ -1,10 +1,13 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
-import { sameCurrencyWhere } from './reconciliation-currency';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import { invoiceOrganizationSql } from './finance-organization-scope.helper';
+import { sameCurrencySql } from './finance-analytics-scope.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 
 export interface InvoiceStats {
   /**
@@ -16,13 +19,9 @@ export interface InvoiceStats {
    * balance rendered "$15,000" is a ~130x misstatement).
    */
   currency: string | null;
-  // justified: pre-existing wire contract — the money fields are exact
-  // @db.Decimal aggregates internally (see toDecimal/minus below) and are
-  // narrowed to JSON numbers only at this response boundary, matching the
-  // sibling /financial/stats payload (financial-fee-stats.helper).
-  totalInvoiced: number;
-  totalCollected: number;
-  totalPending: number;
+  totalInvoiced: string;
+  totalCollected: string;
+  totalPending: string;
   totalInvoices: number;
   paidCount: number;
   pendingCount: number;
@@ -40,9 +39,9 @@ export interface InvoiceStatsScope {
 export function emptyInvoiceStats(): InvoiceStats {
   return {
     currency: null,
-    totalInvoiced: 0,
-    totalCollected: 0,
-    totalPending: 0,
+    totalInvoiced: '0.00',
+    totalCollected: '0.00',
+    totalPending: '0.00',
     totalInvoices: 0,
     paidCount: 0,
     pendingCount: 0,
@@ -91,89 +90,83 @@ export async function computeInvoiceStats(
   actorScope?: ActorOrganizationScope,
 ): Promise<InvoiceStats> {
   const currency = await resolveTenantCurrency(prisma, tenantId);
-  const currencyWhere = sameCurrencyWhere(currency);
-  const issueDate = {
-    ...(scope.startDate
-      ? { gte: new Date(`${scope.startDate}T00:00:00.000Z`) }
-      : {}),
-    ...(scope.endDate
-      ? { lte: new Date(`${scope.endDate}T00:00:00.000Z`) }
-      : {}),
+  const effectiveScope = scope.organizationId
+    ? { tenantWide: false, organizationIds: [scope.organizationId] }
+    : actorScope;
+  type Row = {
+    total_invoiced: Prisma.Decimal | string | number | null;
+    total_collected: Prisma.Decimal | string | number | null;
+    total_invoices: number;
+    paid_count: number;
+    pending_count: number;
+    overdue_count: number;
   };
-  const reportWhere: Prisma.invoicesWhereInput = {
-    ...invoiceOrganizationWhere(
-      scope.organizationId
-        ? { tenantWide: false, organizationIds: [scope.organizationId] }
-        : actorScope,
-    ),
-    ...(Object.keys(issueDate).length ? { issue_date: issueDate } : {}),
-  };
-
-  const realInvoiceWhere: Prisma.invoicesWhereInput = {
-    tenant_id: tenantId,
-    deleted_at: null,
-    status: { in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'] },
-    ...reportWhere,
-    ...currencyWhere,
-  };
-
-  const aggregations = await prisma.invoices.aggregate({
-    where: realInvoiceWhere,
-    _sum: { total_amount: true, amount_paid: true },
-    _count: { id: true },
-  });
-
-  const paidCount = await prisma.invoices.count({
-    where: {
-      tenant_id: tenantId,
-      deleted_at: null,
-      status: 'paid',
-      ...reportWhere,
-      ...currencyWhere,
+  // One SQL statement gives every status count and money total one MVCC
+  // statement snapshot. Separate autocommit aggregate/count calls could splice
+  // a reconciliation's before-money into its after-status in one response.
+  const statuses = [...OUTSTANDING_INVOICE_STATUSES, 'paid'];
+  const startDate = scope.startDate
+    ? new Date(`${scope.startDate}T00:00:00.000Z`)
+    : undefined;
+  const endDate = scope.endDate
+    ? new Date(`${scope.endDate}T00:00:00.000Z`)
+    : undefined;
+  const rows = await readFinanceCohortSnapshot(
+    prisma,
+    {
+      tenantId,
+      context: 'Invoice statistics',
+      actorScope: effectiveScope,
+      invoiceFilter: Prisma.sql`
+        AND integrity_base_invoice.status IN (${Prisma.join(statuses)})
+        ${sameCurrencySql('integrity_base_invoice', currency)}
+        ${startDate ? Prisma.sql`AND integrity_base_invoice.issue_date >= ${startDate}` : Prisma.empty}
+        ${endDate ? Prisma.sql`AND integrity_base_invoice.issue_date <= ${endDate}` : Prisma.empty}
+      `,
     },
-  });
-
-  const pendingCount = await prisma.invoices.count({
-    where: {
-      tenant_id: tenantId,
-      deleted_at: null,
-      // Pending card = issued obligations not yet overdue. Derive it from the
-      // canonical owing cohort so partial invoices count and drafts never do;
-      // overdue has its own count below and must not be double-classified.
-      status: {
-        in: OUTSTANDING_INVOICE_STATUSES.filter(
-          (status) => status !== 'overdue',
-        ),
-      },
-      ...reportWhere,
-      ...currencyWhere,
-    },
-  });
-
-  const overdueCount = await prisma.invoices.count({
-    where: {
-      tenant_id: tenantId,
-      deleted_at: null,
-      status: 'overdue',
-      ...reportWhere,
-      ...currencyWhere,
-    },
-  });
-
-  // Decimal subtraction, not float: Number(0.30) - Number(0.20) yields
-  // 0.09999999999999998, leaking a visibly wrong outstanding amount even though
-  // both database aggregates are exact @db.Decimal sums.
-  const invoiced = toDecimal(aggregations._sum.total_amount);
-  const collected = toDecimal(aggregations._sum.amount_paid);
+    (tx) =>
+      tx.$queryRaw<Row[]>(Prisma.sql`
+        SELECT
+          COALESCE(SUM(i.total_amount), 0) AS total_invoiced,
+          COALESCE(SUM(COALESCE(i.amount_paid, 0)), 0) AS total_collected,
+          COUNT(*)::int AS total_invoices,
+          COUNT(*) FILTER (WHERE i.status = 'paid')::int AS paid_count,
+          COUNT(*) FILTER (
+            WHERE i.status IN (${Prisma.join(
+              OUTSTANDING_INVOICE_STATUSES.filter(
+                (status) => status !== 'overdue',
+              ),
+            )})
+          )::int AS pending_count,
+          COUNT(*) FILTER (WHERE i.status = 'overdue')::int AS overdue_count
+        FROM invoices i
+        WHERE i.tenant_id = ${tenantId}::uuid
+          AND i.deleted_at IS NULL
+          AND i.status IN (${Prisma.join(statuses)})
+          ${sameCurrencySql('i', currency)}
+          ${invoiceOrganizationSql(effectiveScope, tenantId)}
+          ${startDate ? Prisma.sql`AND i.issue_date >= ${startDate}` : Prisma.empty}
+          ${endDate ? Prisma.sql`AND i.issue_date <= ${endDate}` : Prisma.empty}
+      `),
+  );
+  const row = rows[0];
+  const invoiced = toDecimal(row?.total_invoiced);
+  const collected = toDecimal(row?.total_collected);
+  if (collected.greaterThan(invoiced)) {
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      'Invoice statistics ledger is internally inconsistent',
+    );
+  }
 
   return {
     currency,
-    totalInvoiced: invoiced.toNumber(),
-    totalCollected: collected.toNumber(),
-    totalPending: invoiced.minus(collected).toNumber(),
-    totalInvoices: aggregations._count.id || 0,
-    paidCount,
-    pendingCount,
-    overdueCount,
+    totalInvoiced: invoiced.toFixed(2),
+    totalCollected: collected.toFixed(2),
+    totalPending: invoiced.minus(collected).toFixed(2),
+    totalInvoices: row?.total_invoices ?? 0,
+    paidCount: row?.paid_count ?? 0,
+    pendingCount: row?.pending_count ?? 0,
+    overdueCount: row?.overdue_count ?? 0,
   };
 }

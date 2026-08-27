@@ -57,11 +57,18 @@ export function readInvoiceTaxSnapshot(
   return null;
 }
 
-function normaliseRate(rate: number | string | null | undefined): number | null {
+function normaliseRate(rate: number | string | null | undefined): string | null {
   if (rate === null || rate === undefined || rate === '') return null;
-  // @db.Decimal serialises to a string; a rate may arrive either way.
-  const parsed = typeof rate === 'number' ? rate : Number(rate);
-  return Number.isFinite(parsed) ? parsed : null;
+  // @db.Decimal serialises to a string. Keep that dimensionless rate exact at
+  // its final label boundary instead of routing it through an IEEE float.
+  const raw = typeof rate === 'number'
+    ? Number.isFinite(rate) ? String(rate) : null
+    : rate.trim();
+  if (raw === null) return null;
+  const match = /^(0|[1-9]\d*)(?:\.(\d+))?$/.exec(raw);
+  if (!match) return null;
+  const fraction = (match[2] ?? '').replace(/0+$/, '');
+  return fraction ? `${match[1]}.${fraction}` : match[1] ?? null;
 }
 
 /**

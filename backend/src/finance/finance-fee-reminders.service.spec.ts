@@ -1,10 +1,30 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { FinanceFeeRemindersService } from './finance-fee-reminders.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { toGenerationBoundPage } from './report-generation-cursor.helper';
 
 const U = 'user-1';
 const T = 'tenant-1';
+const GENERATION_A = 'a'.repeat(32);
+const GENERATION_B = 'b'.repeat(32);
+const cursorFor = (id: string) =>
+  toGenerationBoundPage(
+    [
+      {
+        id: '00000000-0000-4000-8000-000000000999',
+        created_at: new Date('2026-08-25T00:00:00.000Z'),
+      },
+      { id, created_at: new Date('2026-08-24T00:00:00.000Z') },
+    ],
+    1,
+    2,
+    GENERATION_A,
+  ).meta.nextCursor!;
 const rule = (over = {}) => ({
   id: 'r-1',
   tenant_id: T,
@@ -27,6 +47,7 @@ describe('FinanceFeeRemindersService', () => {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       fee_reminder_rules: {
         findMany: jest.fn().mockResolvedValue([rule()]),
+        count: jest.fn().mockResolvedValue(1),
         create: jest.fn().mockResolvedValue(rule()),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findFirst: jest.fn().mockResolvedValue(rule()),
@@ -49,7 +70,12 @@ describe('FinanceFeeRemindersService', () => {
           { status: 'queued', _count: { _all: 2 } },
         ]),
       },
+      $transaction: jest.fn(),
+      $queryRaw: jest.fn().mockResolvedValue([{ generation: GENERATION_A }]),
     };
+    prisma.$transaction.mockImplementation((work: (tx: unknown) => unknown) =>
+      work(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinanceFeeRemindersService,
@@ -63,7 +89,7 @@ describe('FinanceFeeRemindersService', () => {
 
   it('listRules derives trigger_type=before_due + channels from reminder_type', async () => {
     const res = await service.listRules(U);
-    expect(res[0]).toMatchObject({
+    expect(res.data[0]).toMatchObject({
       trigger_type: 'before_due',
       days_offset: 3,
       channels: ['sms'],
@@ -72,18 +98,101 @@ describe('FinanceFeeRemindersService', () => {
     });
   });
 
+  it('returns a stable <=100 page with an authoritative total', async () => {
+    prisma.fee_reminder_rules.findMany.mockResolvedValueOnce(
+      Array.from({ length: 101 }, (_unused, index) =>
+        rule({ id: `rule-${index}`, created_at: new Date(101 - index) }),
+      ),
+    );
+    prisma.fee_reminder_rules.count.mockResolvedValueOnce(250);
+    prisma.fee_reminder_rules.count.mockResolvedValueOnce(173);
+    const result = await service.listRules(U, { limit: 100 });
+    expect(result.data).toHaveLength(100);
+    expect(result.meta).toMatchObject({
+      total: 250,
+      activeTotal: 173,
+      limit: 100,
+      hasMore: true,
+      nextCursor: expect.any(String),
+      generation: GENERATION_A,
+    });
+    expect(prisma.fee_reminder_rules.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        take: 101,
+        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      }),
+    );
+    expect(prisma.fee_reminder_rules.count).toHaveBeenNthCalledWith(2, {
+      where: {
+        tenant_id: T,
+        OR: [{ is_active: true }, { is_active: null }],
+      },
+    });
+  });
+
+  it.each(['missing', 'foreign-tenant'])(
+    'rejects a %s UUID cursor anchor before issuing a page query',
+    async () => {
+      const anchorId = '11111111-1111-4111-8111-111111111111';
+      prisma.fee_reminder_rules.findFirst.mockResolvedValueOnce(null);
+
+      await expect(
+        service.listRules(U, {
+          after: cursorFor(anchorId),
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+
+      expect(prisma.fee_reminder_rules.findFirst).toHaveBeenCalledWith({
+        where: { id: anchorId, tenant_id: T },
+        select: { id: true },
+      });
+      expect(prisma.fee_reminder_rules.findMany).not.toHaveBeenCalled();
+      expect(prisma.fee_reminder_rules.count).not.toHaveBeenCalled();
+    },
+  );
+
+  it('rejects a non-UUID cursor without looking up or paginating it', async () => {
+    await expect(
+      service.listRules(U, {
+        after: cursorFor('not-a-uuid'),
+      }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(prisma.fee_reminder_rules.findFirst).not.toHaveBeenCalled();
+    expect(prisma.fee_reminder_rules.findMany).not.toHaveBeenCalled();
+  });
+
   it('ruleDto maps after_due + on_due correctly', async () => {
     prisma.fee_reminder_rules.findMany.mockResolvedValueOnce([
       rule({ days_before_due: null, days_after_due: 5 }),
       rule({ days_before_due: 0, days_after_due: null, reminder_type: null }),
     ]);
     const res = await service.listRules(U);
-    expect(res[0]).toMatchObject({ trigger_type: 'after_due', days_offset: 5 });
-    expect(res[1]).toMatchObject({
+    expect(res.data[0]).toMatchObject({
+      trigger_type: 'after_due',
+      days_offset: 5,
+    });
+    expect(res.data[1]).toMatchObject({
       trigger_type: 'on_due',
       days_offset: 0,
       channels: [],
     });
+  });
+
+  it('409s a same-count continuation after an emitted rule value changes', async () => {
+    const anchorId = '11111111-1111-4111-8111-111111111111';
+    prisma.$queryRaw.mockResolvedValueOnce([{ generation: GENERATION_B }]);
+
+    await expect(
+      service.listRules(U, { after: cursorFor(anchorId), limit: 50 }),
+    ).rejects.toMatchObject({ status: 409 });
+
+    expect(prisma.fee_reminder_rules.findFirst).toHaveBeenCalledWith({
+      where: { id: anchorId, tenant_id: T },
+      select: { id: true },
+    });
+    expect(prisma.fee_reminder_rules.count).not.toHaveBeenCalled();
+    expect(prisma.fee_reminder_rules.findMany).not.toHaveBeenCalled();
   });
 
   it('ruleDto reads a legacy all-null row as an enabled on_due rule', async () => {
@@ -97,14 +206,14 @@ describe('FinanceFeeRemindersService', () => {
     ]);
 
     const res = await service.listRules(U);
-    expect(res[0]).toMatchObject({
+    expect(res.data[0]).toMatchObject({
       trigger_type: 'on_due',
       days_offset: 0,
       // A NULL is_active column is the pre-default state, not "disabled" — the
       // portal toggle must not read it as off.
       is_enabled: true,
     });
-    expect(res[0].message_template_id).toBeUndefined();
+    expect(res.data[0].message_template_id).toBeUndefined();
   });
 
   it('createRule defaults the channel to email when none is supplied', async () => {
@@ -282,7 +391,17 @@ describe('FinanceFeeRemindersService', () => {
 
   it('degrades without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
-    expect(await service.listRules(U)).toEqual([]);
+    expect(await service.listRules(U)).toEqual({
+      data: [],
+      meta: {
+        total: 0,
+        activeTotal: 0,
+        limit: 100,
+        hasMore: false,
+        nextCursor: null,
+        generation: 'd41d8cd98f00b204e9800998ecf8427e',
+      },
+    });
     expect(await service.listLogs(U)).toEqual([]);
     expect((await service.stats(U)).total_sent).toBe(0);
     await expect(service.createRule(U, {} as any)).rejects.toThrow(

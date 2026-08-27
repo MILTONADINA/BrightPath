@@ -56,7 +56,7 @@ export default function LibraryDashboard() {
   }
   const typedBooks = (books || []) as Book[];
   const typedBorrowings = (borrowings || []) as Borrowing[];
-  const typedStats = stats || { totalBooks: 0, totalBorrowed: 0, overdueBorrowings: 0, pendingFinesAmount: 0 };
+  const typedStats = stats || { totalBooks: 0, totalBorrowed: 0, overdueBorrowings: 0, pendingFinesAmount: '0.00' };
 
   const activeBorrowings = typedBorrowings.filter(b => !b.returned_date);
   // due_date is @db.Date — a calendar DAY. Comparing it to `new Date()` made a

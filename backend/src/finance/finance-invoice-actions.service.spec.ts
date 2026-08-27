@@ -9,6 +9,15 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { Prisma } from '@prisma/client';
+import {
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+} from './finance-exact-relation-guard.helper';
+
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
+}));
 
 // R122 / INV-MONEY: creditInvoice normalises the credited amount to an exact
 // Prisma.Decimal (2dp) before it reaches `{ increment }` / `{ gte }`, so the
@@ -39,6 +48,7 @@ describe('FinanceInvoiceActionsService', () => {
       create: jest.Mock;
       update: jest.Mock;
     };
+    idempotency_keys: { findFirst: jest.Mock; create: jest.Mock };
     payments: {
       updateMany: jest.Mock;
       findFirst: jest.Mock;
@@ -88,6 +98,10 @@ describe('FinanceInvoiceActionsService', () => {
         create: jest.fn().mockResolvedValue({ id: 'log-1' }),
         update: jest.fn().mockResolvedValue({ id: 'log-1' }),
       },
+      idempotency_keys: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+      },
       payments: {
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         findFirst: jest.fn().mockResolvedValue({
@@ -101,7 +115,25 @@ describe('FinanceInvoiceActionsService', () => {
       audit_logs: {
         create: jest.fn().mockResolvedValue({ id: 'audit-1' }),
       },
-      $queryRaw: jest.fn().mockResolvedValue([{ id: 'pay-1' }]),
+      $queryRaw: jest.fn().mockImplementation((query) => {
+        const sql = query?.strings?.join(' ') ?? '';
+        if (sql.includes('locked_tenant AS MATERIALIZED')) {
+          return Promise.resolve([{ tenants: 1, poisoned_contacts: false }]);
+        }
+        if (sql.includes('FROM public.invoices')) {
+          return Promise.resolve([
+            {
+              student_id: 's-1',
+              status: 'pending',
+              invoice_number: 'INV-1',
+              total_amount: '100.00',
+              amount_paid: '0.00',
+              currency: 'KES',
+            },
+          ]);
+        }
+        return Promise.resolve([{ id: 'pay-1' }]);
+      }),
       // Interactive transaction passes the same mock client through as tx.
       $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(prisma)),
     };
@@ -132,14 +164,16 @@ describe('FinanceInvoiceActionsService', () => {
     const res = await service.cancelInvoice(U, 'inv-1');
     expect(res).toEqual({ success: true, id: 'inv-1', status: 'cancelled' });
     // Guard: cancellable states only + no recorded payment (amount_paid = 0).
-    expect(prisma.invoices.updateMany.mock.calls[0][0].where).toEqual({
-      id: 'inv-1',
-      tenant_id: T,
-      deleted_at: null,
-      amount_paid: 0,
-      status: { in: ['draft', 'pending', 'partial', 'overdue'] },
-      paymentPlans: { none: { status: 'active', deleted_at: null } },
-    });
+    expect(prisma.invoices.updateMany.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({
+        id: 'inv-1',
+        tenant_id: T,
+        deleted_at: null,
+        amount_paid: 0,
+        status: { in: ['draft', 'pending', 'partial', 'overdue'] },
+        paymentPlans: { none: { status: 'active', deleted_at: null } },
+      }),
+    );
     // count 0 + the disambiguating findFirst returning null ⇒ genuine 404.
     prisma.invoices.updateMany.mockResolvedValueOnce({ count: 0 });
     prisma.invoices.findFirst.mockResolvedValueOnce(null);
@@ -166,20 +200,25 @@ describe('FinanceInvoiceActionsService', () => {
     });
 
     expect(prisma.invoices.updateMany.mock.calls[0][0].where).toMatchObject({
-      AND: [
+      AND: expect.arrayContaining([
         {
-          OR: [
-            { organization_id: { in: ['school-1'] } },
-            {
-              organization_id: null,
-              students: {
-                is: { organization_id: { in: ['school-1'] } },
-              },
-            },
-          ],
+          students: {
+            is: { organization_id: { in: ['school-1'] } },
+          },
         },
-      ],
+      ]),
     });
+    expect(lockAndAssertInvoiceRelations).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        tenantId: T,
+        invoiceId: 'inv-1',
+        actorScope: {
+          tenantWide: false,
+          organizationIds: ['school-1'],
+        },
+      }),
+    );
   });
 
   it('voidInvoice 409s when the invoice has recorded payments', async () => {
@@ -299,7 +338,9 @@ describe('FinanceInvoiceActionsService', () => {
         },
       }),
     );
-    prisma.invoices.findFirst.mockResolvedValueOnce(null);
+    (lockAndAssertInvoiceRelations as jest.Mock).mockRejectedValueOnce(
+      new NotFoundException('Invoice not found'),
+    );
     await expect(service.sendReminder(U, 'inv-x', {})).rejects.toThrow(
       NotFoundException,
     );
@@ -321,20 +362,18 @@ describe('FinanceInvoiceActionsService', () => {
         };
       },
     );
-    prisma.fee_reminder_logs.create.mockResolvedValueOnce({
-      id: 'durable-log-accepted',
-      status: 'queued',
-    });
+    let durableLogId = '';
+    prisma.fee_reminder_logs.create.mockImplementationOnce(
+      async ({ data }: { data: { id: string } }) => {
+        durableLogId = data.id;
+        return { id: durableLogId, status: 'queued' };
+      },
+    );
     prisma.fee_reminder_logs.findFirst
-      // First request: no exact request claim and no older queued dispatch.
+      // First request: no legacy/exact/natural claim.
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null)
-      // A new UI click has a new request key, but finds the durable queued row.
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        id: 'durable-log-accepted',
-        status: 'queued',
-      });
+      .mockResolvedValueOnce(null);
     prisma.fee_reminder_logs.update
       .mockRejectedValueOnce(new Error('reporting database unavailable'))
       .mockResolvedValueOnce({ id: 'durable-log-accepted', status: 'sent' });
@@ -345,11 +384,20 @@ describe('FinanceInvoiceActionsService', () => {
       { channel: 'sms' },
       'outer-click-first',
     );
+    const binding =
+      prisma.idempotency_keys.create.mock.calls[0][0].data.response;
+    prisma.idempotency_keys.findFirst.mockResolvedValueOnce({
+      response: binding,
+    });
+    prisma.fee_reminder_logs.findFirst.mockResolvedValueOnce({
+      id: durableLogId,
+      status: 'queued',
+    });
     const retry = await service.sendReminder(
       U,
       'inv-1',
       { channel: 'sms' },
-      'outer-click-new-key',
+      'outer-click-first',
     );
 
     const providerKeys = relayInvoke.mock.calls.map(
@@ -357,13 +405,13 @@ describe('FinanceInvoiceActionsService', () => {
     );
     expect(first).toEqual({
       success: true,
-      log_id: 'durable-log-accepted',
+      log_id: durableLogId,
       status: 'sent',
       reporting_pending: true,
     });
     expect(retry).toEqual({
       success: true,
-      log_id: 'durable-log-accepted',
+      log_id: durableLogId,
       status: 'queued',
     });
     expect(providerKeys).toHaveLength(1);
@@ -605,19 +653,26 @@ describe('FinanceInvoiceActionsService', () => {
     });
     expect(res).toEqual({ success: true, id: 'pay-1', status: 'verified' });
     // read is tenant + soft-delete scoped
-    expect(prisma.payments.findFirst.mock.calls[0][0].where).toEqual({
-      id: 'pay-1',
-      tenant_id: T,
-      deleted_at: null,
-    });
+    expect(prisma.payments.findFirst.mock.calls[0][0].where).toEqual(
+      expect.objectContaining({
+        id: 'pay-1',
+        tenant_id: T,
+        deleted_at: null,
+      }),
+    );
     // The canonical correction path locks and re-reads the same live tenant row
     // before updating it, so concurrent status/ledger writers serialize.
-    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
-    expect(prisma.payments.findFirst.mock.calls[1][0].where).toEqual({
-      id: 'pay-1',
-      tenant_id: T,
-      deleted_at: null,
-    });
+    expect(lockAndAssertPaymentRelations).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ tenantId: T, paymentId: 'pay-1' }),
+    );
+    expect(prisma.payments.findFirst.mock.calls[1][0].where).toEqual(
+      expect.objectContaining({
+        id: 'pay-1',
+        tenant_id: T,
+        deleted_at: null,
+      }),
+    );
     expect(prisma.payments.update).toHaveBeenCalledWith({
       where: { id: 'pay-1', tenant_id: T },
       data: expect.objectContaining({ status: 'verified', notes: 'ok' }),
@@ -637,19 +692,13 @@ describe('FinanceInvoiceActionsService', () => {
     expect(prisma.payments.findFirst.mock.calls[0][0].where).toMatchObject({
       id: 'pay-1',
       tenant_id: T,
-      AND: [
+      AND: expect.arrayContaining([
         {
-          OR: [
-            { organization_id: { in: ['school-1'] } },
-            {
-              organization_id: null,
-              students: {
-                is: { organization_id: { in: ['school-1'] } },
-              },
-            },
-          ],
+          students: {
+            is: { organization_id: { in: ['school-1'] } },
+          },
         },
-      ],
+      ]),
     });
   });
 
@@ -698,12 +747,13 @@ describe('FinanceInvoiceActionsService', () => {
       where: {
         id: 'inv-1',
         tenant_id: T,
+        deleted_at: null,
         status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
       data: { amount_paid: { increment: money('250') } },
     });
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: T },
+      where: { id: 'inv-1', tenant_id: T, deleted_at: null },
       data: expect.objectContaining({ status: 'paid' }),
     });
   });
@@ -751,6 +801,7 @@ describe('FinanceInvoiceActionsService', () => {
       where: {
         id: 'inv-1',
         tenant_id: T,
+        deleted_at: null,
         status: { notIn: ['cancelled', 'void', 'refunded'] },
       },
       data: { amount_paid: { increment: money('250') } },
@@ -869,12 +920,17 @@ describe('FinanceInvoiceActionsService', () => {
     // creditInvoice ran with a NEGATIVE amount: amount_paid decremented by 250,
     // guarded (R73) so the decrement can't drive amount_paid below zero.
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: T, amount_paid: { gte: money('250') } },
+      where: {
+        id: 'inv-1',
+        tenant_id: T,
+        deleted_at: null,
+        amount_paid: { gte: money('250') },
+      },
       data: { amount_paid: { increment: money('-250') } },
     });
     // ...and the invoice status was recomputed from the post-decrement total.
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: T },
+      where: { id: 'inv-1', tenant_id: T, deleted_at: null },
       data: expect.objectContaining({ status: expect.any(String) }),
     });
   });
@@ -892,7 +948,12 @@ describe('FinanceInvoiceActionsService', () => {
     await service.verifyReceipt(U, 'pay-1', { status: 'failed' });
     expect(prisma.payments.update.mock.calls[0][0].data.status).toBe('failed');
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: T, amount_paid: { gte: money('80') } },
+      where: {
+        id: 'inv-1',
+        tenant_id: T,
+        deleted_at: null,
+        amount_paid: { gte: money('80') },
+      },
       data: { amount_paid: { increment: money('-80') } },
     });
   });

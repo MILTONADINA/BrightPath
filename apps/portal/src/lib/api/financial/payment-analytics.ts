@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backend-api-client';
+import { assertPaymentAnalyticsResponse } from './analytics-response-validation';
 
 export interface PaymentAnalytics {
   /**
@@ -63,5 +64,6 @@ export async function fetchPaymentAnalytics(
       },
     },
   );
+  assertPaymentAnalyticsResponse(data);
   return data;
 }

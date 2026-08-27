@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MESSAGE_TEMPLATES } from "./hooks/useTeacherMessagesLogic";
 import { MessageComposerSidebar } from "./MessageComposerSidebar";
-import type { RecipientType } from "@/components/teacher/messages/types";
+import type { MessageChannel, RecipientType } from "@/components/teacher/messages/types";
 import type { TeacherMessageComposerProps } from "./TeacherMessageComposer.types";
 import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 
@@ -42,7 +42,11 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                 <Label>Message Channel</Label>
                 <Select
                   value={channel}
-                  onValueChange={(v) => setChannel(v as MessageChannel)}
+                  onValueChange={(value) => {
+                    if (value === "email" || value === "sms" || value === "whatsapp") {
+                      setChannel(value satisfies MessageChannel);
+                    }
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -75,7 +79,11 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                 <Label>Recipients</Label>
                 <Select
                   value={recipientType}
-                  onValueChange={(v) => setRecipientType(v as RecipientType)}
+                  onValueChange={(value) => {
+                    if (value === "all_parents" || value === "class" || value === "individual") {
+                      setRecipientType(value satisfies RecipientType);
+                    }
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue />
@@ -116,11 +124,7 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                     </SelectTrigger>
                     <SelectContent>
                       {teacherCourses?.map(
-                        (course: {
-                          class_id: string;
-                          class_name: string;
-                          subject_name: string;
-                        }) => (
+                        (course) => (
                           <SelectItem
                             key={course.class_id}
                             value={course.class_id}
@@ -145,7 +149,7 @@ export function TeacherMessageComposer(props: TeacherMessageComposerProps) {
                   <Label>Select Recipients</Label>
                   <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1.5, maxHeight: 192, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 1 }}>
                     {(allParents || []).map(
-                      (parent: { id: string;[key: string]: unknown }) => (
+                      (parent) => (
                         <Box
                           key={parent.id}
                           sx={{ display: 'flex', alignItems: 'center', gap: 1 }}

@@ -112,8 +112,8 @@ export default function NetworkDashboard() {
                   narrowed to one currency and names it; with no unit stated we
                   fall back to the tenant's own formatter, never a symbol. */}
               {stats?.currency
-                ? formatCurrency(stats.total_revenue || 0, stats.currency)
-                : formatTenantMoney(stats?.total_revenue || 0)}
+                ? formatCurrency(stats.total_revenue ?? "0.00", stats.currency)
+                : formatTenantMoney(stats?.total_revenue ?? "0.00")}
             </Box>
           </CardContent>
         </Card>

@@ -102,9 +102,9 @@ describe('RecentPaymentsCard', () => {
     const { getByText, queryByText } = wrap(
       <RecentPaymentsCard payments={payments as any} error={undefined as any} onViewAll={() => {}} />,
     );
-    expect(getByText('NGN 2,500')).toBeTruthy();
-    expect(getByText('KES 700')).toBeTruthy();
-    expect(queryByText('KES 2,500')).toBeNull();
+    expect(getByText('NGN 2500.00')).toBeTruthy();
+    expect(getByText('KES 700.00')).toBeTruthy();
+    expect(queryByText('KES 2500.00')).toBeNull();
   });
 
   it('treats a stored NULL currency as the legacy KES default', () => {
@@ -114,6 +114,6 @@ describe('RecentPaymentsCard', () => {
     const { getByText } = wrap(
       <RecentPaymentsCard payments={payments as any} error={undefined as any} onViewAll={() => {}} />,
     );
-    expect(getByText('KES 100')).toBeTruthy();
+    expect(getByText('KES 100.00')).toBeTruthy();
   });
 });

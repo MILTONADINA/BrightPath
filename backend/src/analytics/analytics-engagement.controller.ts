@@ -16,6 +16,7 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { AuthUser } from '../auth/authenticated-request.interface';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
+import { AnalyticsRevenueByMethodResponse } from './analytics-money-responses.swagger';
 
 /**
  * Analytics Engagement Controller (split from AnalyticsMetricsController)
@@ -69,8 +70,7 @@ export class AnalyticsEngagementController {
   }
 
   @Get('finance/revenue-by-method')
-  @ApiOperation({ summary: 'Get revenue by payment method' })
-  @ApiResponse({ status: 200, description: 'Success' })
+  @AnalyticsRevenueByMethodResponse()
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   async getRevenueByPaymentMethod(

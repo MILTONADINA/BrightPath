@@ -10,31 +10,45 @@ import {
   invoiceOrganizationSql,
   paymentOrganizationSql,
 } from './finance-organization-scope.helper';
-import { AvgRow, MonthRow, n, round2 } from './finance-analytics.util';
+import { AvgRow, exactMoney, MonthRow } from './finance-analytics.util';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 
 export async function monthlyRevenueQuery(
   prisma: PrismaService,
   scope: AnalyticsScope,
   actorScope?: ActorOrganizationScope,
 ) {
-  const rows = await prisma.$queryRaw<MonthRow[]>(Prisma.sql`
-    SELECT to_char(date_trunc('month', p.payment_date), 'YYYY-MM') AS month,
-           COALESCE(SUM(${NET_PAYMENT_AMOUNT_SQL}), 0) AS revenue,
-           COUNT(DISTINCT p.invoice_id)::int AS invoice_count,
-           COUNT(*)::int AS paid_count
-    FROM payments p
-    WHERE p.tenant_id = ${scope.tenantId}::uuid
-      AND p.status = 'completed'
-      AND p.deleted_at IS NULL
-      ${sameCurrencySql('p', scope.currency)}
-      ${paymentOrganizationSql(actorScope)}
-    GROUP BY 1 ORDER BY 1 DESC LIMIT 12
-  `);
+  const rows = await readFinanceCohortSnapshot(
+    prisma,
+    {
+      tenantId: scope.tenantId,
+      context: 'Monthly revenue analytics',
+      actorScope,
+      paymentFilter: Prisma.sql`
+        AND integrity_base_payment.status = 'completed'
+        ${sameCurrencySql('integrity_base_payment', scope.currency)}
+      `,
+    },
+    (tx) =>
+      tx.$queryRaw<MonthRow[]>(Prisma.sql`
+        SELECT to_char(date_trunc('month', p.payment_date), 'YYYY-MM') AS month,
+               COALESCE(SUM(${NET_PAYMENT_AMOUNT_SQL}), 0) AS revenue,
+               COUNT(DISTINCT p.invoice_id)::int AS invoice_count,
+               COUNT(*)::int AS paid_count
+        FROM payments p
+        WHERE p.tenant_id = ${scope.tenantId}::uuid
+          AND p.status = 'completed'
+          AND p.deleted_at IS NULL
+          ${sameCurrencySql('p', scope.currency)}
+          ${paymentOrganizationSql(actorScope, scope.tenantId)}
+        GROUP BY 1 ORDER BY 1 DESC LIMIT 12
+      `),
+  );
   return rows
     .map((row) => ({
       month: row.month,
       currency: scope.currency,
-      revenue: n(row.revenue),
+      revenue: exactMoney(row.revenue),
       invoice_count: row.invoice_count,
       paid_count: row.paid_count,
     }))
@@ -46,20 +60,44 @@ export async function averageInvoiceQuery(
   scope: AnalyticsScope,
   actorScope?: ActorOrganizationScope,
 ) {
-  const rows = await prisma.$queryRaw<AvgRow[]>(Prisma.sql`
-    SELECT COALESCE(AVG(total_amount), 0) AS average_amount,
-           COALESCE(PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY total_amount), 0) AS median_amount,
-           COUNT(*)::int AS total_invoices
-    FROM invoices i
-    WHERE i.tenant_id = ${scope.tenantId}::uuid AND i.deleted_at IS NULL
-      ${sameCurrencySql('i', scope.currency)}
-      ${invoiceOrganizationSql(actorScope)}
-  `);
+  const rows = await readFinanceCohortSnapshot(
+    prisma,
+    {
+      tenantId: scope.tenantId,
+      context: 'Average invoice analytics',
+      actorScope,
+      invoiceFilter: Prisma.sql`${sameCurrencySql(
+        'integrity_base_invoice',
+        scope.currency,
+      )}`,
+    },
+    (tx) =>
+      tx.$queryRaw<AvgRow[]>(Prisma.sql`
+        WITH ordered AS (
+          SELECT i.total_amount,
+                 ROW_NUMBER() OVER (ORDER BY i.total_amount) AS position,
+                 COUNT(*) OVER () AS total_invoices
+          FROM invoices i
+          WHERE i.tenant_id = ${scope.tenantId}::uuid AND i.deleted_at IS NULL
+            ${sameCurrencySql('i', scope.currency)}
+            ${invoiceOrganizationSql(actorScope, scope.tenantId)}
+        )
+        SELECT COALESCE(AVG(total_amount), 0) AS average_amount,
+               COALESCE(AVG(total_amount) FILTER (
+                 WHERE position IN (
+                   (total_invoices + 1) / 2,
+                   (total_invoices + 2) / 2
+                 )
+               ), 0) AS median_amount,
+               COALESCE(MAX(total_invoices), 0)::int AS total_invoices
+        FROM ordered
+      `),
+  );
   const row = rows[0];
   return {
     currency: scope.currency,
-    average_amount: round2(row?.average_amount),
-    median_amount: round2(row?.median_amount),
+    average_amount: exactMoney(row?.average_amount),
+    median_amount: exactMoney(row?.median_amount),
     total_invoices: row?.total_invoices ?? 0,
   };
 }

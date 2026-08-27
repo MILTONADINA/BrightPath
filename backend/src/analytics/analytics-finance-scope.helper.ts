@@ -5,9 +5,12 @@ import { PrismaService } from '../prisma/prisma.service';
 
 /** Exact Decimal coercion for database money aggregates. */
 export function analyticsMoneyDecimal(
-  value: Prisma.Decimal | number | string | null | undefined,
+  value: Prisma.Decimal | number | bigint | string | null | undefined,
 ): Prisma.Decimal {
-  return value == null ? new Prisma.Decimal(0) : new Prisma.Decimal(value);
+  if (value == null) return new Prisma.Decimal(0);
+  return new Prisma.Decimal(
+    typeof value === 'bigint' ? value.toString() : value,
+  );
 }
 
 /**
@@ -34,5 +37,5 @@ export function exactCollectionRate(
   invoiced: Prisma.Decimal,
 ): number {
   if (invoiced.isZero() || invoiced.isNegative()) return 0;
-  return collected.mul(100).div(invoiced).toDecimalPlaces(0).toNumber();
+  return collected.mul(100).div(invoiced).toDecimalPlaces(0).toNumber(); // justified: dimensionless whole percentage emitted only after exact Decimal money division.
 }

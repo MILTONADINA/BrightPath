@@ -24,13 +24,14 @@ import { useToast } from '@/hooks/useToast';
 import type { PlanInstance } from '@/types/common';
 import { Box } from '@mui/material';
 import { formatCurrency } from '@/lib/utils';
+import { normalizeExactMoney } from '@/lib/exact-money';
 
 function monthlyPriceLabel(pricing: unknown): string | null {
   if (!pricing || typeof pricing !== 'object' || !('base_monthly' in pricing)) return null;
   const record = pricing as Record<string, unknown>;
-  const amount = Number(record.base_monthly);
+  const amount = normalizeExactMoney(record.base_monthly);
   const currency = typeof record.currency === 'string' ? record.currency.trim().toUpperCase() : '';
-  if (!Number.isFinite(amount) || !/^[A-Z]{3}$/.test(currency)) {
+  if (amount === null || !/^[A-Z]{3}$/.test(currency)) {
     return 'Currency unavailable';
   }
   return `${formatCurrency(amount, currency)}/mo`;

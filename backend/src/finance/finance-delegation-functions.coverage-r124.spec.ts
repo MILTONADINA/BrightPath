@@ -82,6 +82,7 @@ describe('finance delegation and transform contracts (r124 coverage)', () => {
 
   it('binds the reconciliation partial-match callback to its transaction and payment snapshot', async () => {
     const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([{ payments: 1 }]),
       payments: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'payment-1',

@@ -3,6 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import { FinancialMpesaStatusService } from './financial-mpesa-status.service';
 import { PrismaService } from '../prisma/prisma.service';
 
+jest.mock('../finance/finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
+}));
+
 // R18-08 regression: the user-facing M-Pesa status poll must only flip a
 // 'pending' payment out of pending on a DEFINITIVELY-terminal Daraja code.
 // An ambiguous/still-processing code must leave the row 'pending' so the
@@ -11,12 +16,29 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
   let service: FinancialMpesaStatusService;
 
   const mockPrisma = {
+    $queryRaw: jest.fn(),
     payments: { findFirst: jest.fn(), updateMany: jest.fn() },
     invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
     students: { findMany: jest.fn() },
     student_guardians: { findMany: jest.fn() },
     $transaction: jest.fn(),
   };
+
+  const transactionMock =
+    (writeTx: unknown) => async (cb: Function, snapshotOptions?: unknown) => {
+      if (snapshotOptions) return cb(mockPrisma);
+      const candidate = writeTx as {
+        payments?: Record<string, unknown>;
+      };
+      return cb({
+        $queryRaw: mockPrisma.$queryRaw,
+        ...(writeTx as object),
+        payments: {
+          findFirst: jest.fn().mockResolvedValue(pendingPayment),
+          ...(candidate.payments ?? {}),
+        },
+      });
+    };
 
   const config = {
     get: jest.fn((key: string, def?: string) => {
@@ -46,6 +68,28 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockPrisma.$queryRaw.mockImplementation((query: unknown) => {
+      const sql =
+        (query as { strings?: string[] })?.strings?.join('') ?? String(query);
+      if (sql.includes('FROM public.payments AS candidate')) {
+        return Promise.resolve([
+          {
+            id: 'pay-1',
+            invoice_id: 'inv-1',
+            metadata: {},
+          },
+        ]);
+      }
+      return Promise.resolve([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]);
+    });
+    mockPrisma.$transaction.mockImplementation(
+      transactionMock(mockPrisma) as never,
+    );
     mockPrisma.payments.updateMany.mockResolvedValue({ count: 1 });
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -81,72 +125,90 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
 
     const result = await service.checkMpesaStatus('t1', 'cr-1');
 
-    // No terminal write happened — the $transaction (which performs the
-    // pending->status flip) was never entered.
-    expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    // Only the repeatable-read relation snapshot ran; no terminal write did.
+    expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
     expect(result.status).toBe('pending');
   });
 
   it('flips to failed only on a definitively-terminal code', async () => {
     mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
     const updateMany = jest.fn().mockResolvedValue({ count: 1 });
-    mockPrisma.$transaction.mockImplementation(async (cb: Function) =>
-      cb({
+    mockPrisma.$transaction.mockImplementation(
+      transactionMock({
         payments: { updateMany },
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
-      }),
+      }) as never,
     );
     mockDaraja('1032'); // request cancelled by user — terminal
 
     const result = await service.checkMpesaStatus('t1', 'cr-1');
 
-    expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(mockPrisma.$transaction).toHaveBeenCalledTimes(2);
     expect(result.status).toBe('failed');
     expect(updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
+        where: expect.objectContaining({
           id: 'pay-1',
           tenant_id: 't1',
+          student_id: 'stu-1',
           status: 'pending',
           deleted_at: null,
-        },
+        }),
       }),
     );
   });
 
-  it('returns the persisted status instead of false success when another callback wins the CAS', async () => {
-    mockPrisma.payments.findFirst
-      .mockResolvedValueOnce(pendingPayment)
-      .mockResolvedValueOnce({
-        status: 'failed',
-        updated_at: new Date('2026-01-02'),
-      });
+  it('does not enter a CAS for a status-only success observation', async () => {
+    mockPrisma.payments.findFirst.mockResolvedValueOnce(pendingPayment);
     const updateMany = jest.fn().mockResolvedValue({ count: 0 });
-    mockPrisma.$transaction.mockImplementation(async (cb: Function) =>
-      cb({
+    mockPrisma.$transaction.mockImplementation(
+      transactionMock({
         payments: { updateMany },
         invoices: { findFirst: jest.fn(), updateMany: jest.fn() },
-      }),
+      }) as never,
     );
     mockDaraja('0');
 
     const result = await service.checkMpesaStatus('t1', 'cr-1');
 
-    expect(result.status).toBe('failed');
-    expect(result.updated_at).toEqual(new Date('2026-01-02'));
-    expect(mockPrisma.payments.findFirst).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({
-        where: {
-          id: 'pay-1',
-          tenant_id: 't1',
-          deleted_at: null,
-        },
-      }),
-    );
+    expect(result).toMatchObject({
+      status: 'pending',
+      provider_observation: 'status_only',
+    });
+    expect(updateMany).not.toHaveBeenCalled();
+    expect(mockPrisma.payments.findFirst).toHaveBeenCalledTimes(1);
   });
 
-  it('completes and credits the invoice on ResultCode 0', async () => {
+  it('keeps an organization-scoped status read on the authorized school cohort', async () => {
+    mockPrisma.payments.findFirst.mockResolvedValue(null);
+    const actorScope = {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    };
+
+    await expect(
+      service.checkMpesaStatus('t1', 'cr-1', undefined, actorScope),
+    ).resolves.toEqual({ status: 'NOT_FOUND', checkoutRequestId: 'cr-1' });
+
+    const preflight = mockPrisma.$queryRaw.mock.calls[0][0];
+    expect(preflight.values).toContain('school-a');
+    expect(mockPrisma.payments.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: expect.arrayContaining([
+            {
+              students: {
+                is: { organization_id: { in: ['school-a'] } },
+              },
+            },
+          ]),
+        }),
+      }),
+    );
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('keeps ResultCode 0 observation-only because it authenticates no money', async () => {
     mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
     const txInvoices = {
       // First call: the invoice lookup (id only). Second call: the
@@ -157,49 +219,28 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
         .mockResolvedValueOnce({ amount_paid: 500, total_amount: 500 }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     };
-    mockPrisma.$transaction.mockImplementation(async (cb: Function) =>
-      cb({
+    mockPrisma.$transaction.mockImplementation(
+      transactionMock({
         payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
         invoices: txInvoices,
-      }),
+      }) as never,
     );
     mockDaraja('0');
 
     const result = await service.checkMpesaStatus('t1', 'cr-1');
 
-    expect(result.status).toBe('completed');
-    // The credit is an increment-only updateMany (no status in the same write).
-    expect(txInvoices.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: {
-          id: 'inv-1',
-          tenant_id: 't1',
-          status: { notIn: ['cancelled', 'void', 'refunded'] },
-        },
-        data: expect.objectContaining({ amount_paid: expect.any(Object) }),
-      }),
-    );
-    // The increment write must NOT carry an inline status (R27-01).
-    const incrementCall = txInvoices.updateMany.mock.calls.find(
-      (c: [{ data?: { amount_paid?: unknown; status?: unknown } }]) =>
-        (c[0].data as { amount_paid?: unknown }).amount_paid !== undefined,
-    );
-    expect(
-      (incrementCall![0].data as { status?: unknown }).status,
-    ).toBeUndefined();
-    expect(
-      String(
-        (
-          incrementCall![0].data as {
-            amount_paid: { increment: unknown };
-          }
-        ).amount_paid.increment,
-      ),
-    ).toBe('500');
+    expect(result).toMatchObject({
+      status: 'pending',
+      provider_observation: 'status_only',
+    });
+    expect(txInvoices.updateMany).not.toHaveBeenCalled();
   });
 
-  it('quarantines provider-confirmed cash when payment and invoice currencies differ', async () => {
+  it('does not quarantine status-only success as provider-confirmed cash', async () => {
     mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
+    const txPayments = {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    };
     const txInvoices = {
       findFirst: jest.fn().mockResolvedValue({
         id: 'inv-1',
@@ -208,47 +249,25 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
       }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     };
-    mockPrisma.$transaction.mockImplementation(async (cb: Function) =>
-      cb({
-        payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    mockPrisma.$transaction.mockImplementation(
+      transactionMock({
+        payments: txPayments,
         invoices: txInvoices,
-      }),
+      }) as never,
     );
     mockDaraja('0');
 
     const result = await service.checkMpesaStatus('t1', 'cr-1');
 
     expect(result).toMatchObject({
-      status: 'completed',
-      provider_confirmed: true,
-      needs_review: true,
+      status: 'pending',
+      provider_observation: 'status_only',
     });
-    expect(mockPrisma.payments.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          id: 'pay-1',
-          tenant_id: 't1',
-          status: 'pending',
-          invoice_id: 'inv-1',
-        }),
-        data: expect.objectContaining({
-          status: 'completed',
-          invoice_id: null,
-          metadata: expect.objectContaining({
-            provider_confirmed: true,
-            needs_review: true,
-            original_invoice_id: 'inv-1',
-          }),
-        }),
-      }),
-    );
-    const credit = txInvoices.updateMany.mock.calls.find(
-      (call) => call[0]?.data?.amount_paid,
-    );
-    expect(credit).toBeUndefined();
+    expect(txPayments.updateMany).not.toHaveBeenCalled();
+    expect(txInvoices.updateMany).not.toHaveBeenCalled();
   });
 
-  it('marks cash completed-but-unapplied when its invoice was written off', async () => {
+  it('does not infer captured cash from a status query after invoice write-off', async () => {
     mockPrisma.payments.findFirst.mockResolvedValue(pendingPayment);
     const txInvoices = {
       // the invoice was cancelled after the STK push was raised
@@ -257,20 +276,19 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
         .mockResolvedValue({ id: 'inv-1', status: 'cancelled' }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     };
-    mockPrisma.$transaction.mockImplementation(async (cb: Function) =>
-      cb({
+    mockPrisma.$transaction.mockImplementation(
+      transactionMock({
         payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
         invoices: txInvoices,
-      }),
+      }) as never,
     );
     mockDaraja('0');
 
     const result = await service.checkMpesaStatus('t1', 'cr-1');
 
     expect(result).toMatchObject({
-      status: 'completed',
-      provider_confirmed: true,
-      needs_review: true,
+      status: 'pending',
+      provider_observation: 'status_only',
     });
     const creditCall = txInvoices.updateMany.mock.calls.find(
       (c: [{ data?: { amount_paid?: unknown } }]) =>
@@ -279,7 +297,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
     expect(creditCall).toBeUndefined();
   });
 
-  it('quarantines cash when a linked invoice is race-cancelled', async () => {
+  it('does not enter invoice race handling for a status-only success', async () => {
     // Pre-read is non-terminal (passes), but a concurrent cancel commits so the
     // terminal-filtered increment matches 0 rows. The status recompute MUST be
     // gated on that count — else it recomputes 'pending' and resurrects the row.
@@ -290,17 +308,20 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
         .mockResolvedValue({ id: 'inv-1', status: 'pending' }),
       updateMany: jest.fn().mockResolvedValue({ count: 0 }), // race-cancelled
     };
-    mockPrisma.$transaction.mockImplementation(async (cb: Function) =>
-      cb({
+    mockPrisma.$transaction.mockImplementation(
+      transactionMock({
         payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
         invoices: txInvoices,
-      }),
+      }) as never,
     );
     mockDaraja('0');
 
     const result = await service.checkMpesaStatus('t1', 'cr-1');
 
-    expect(result).toMatchObject({ status: 'completed', needs_review: true });
+    expect(result).toMatchObject({
+      status: 'pending',
+      provider_observation: 'status_only',
+    });
     // The status-recompute updateMany (data.status) never fired.
     const statusWrite = txInvoices.updateMany.mock.calls.find(
       (c: [{ data?: { status?: unknown } }]) => c[0].data?.status !== undefined,
@@ -314,7 +335,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
   // Here a concurrent sibling credit lands BEFORE this poll's increment, so the
   // pre-increment row still reads 0 (would compute 'partial' for a 500 credit
   // on a 1000 invoice), but the fresh post-increment total is 1000 ⇒ 'paid'.
-  it('derives invoice status from the fresh post-increment total, not the stale pre-increment read (R27-01)', async () => {
+  it('never reaches invoice status derivation from a status-only success', async () => {
     mockPrisma.payments.findFirst.mockResolvedValue({
       ...pendingPayment,
       amount: 500,
@@ -333,11 +354,11 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
         .mockResolvedValueOnce({ amount_paid: 1000, total_amount: 1000 }),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     };
-    mockPrisma.$transaction.mockImplementation(async (cb: Function) =>
-      cb({
+    mockPrisma.$transaction.mockImplementation(
+      transactionMock({
         payments: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
         invoices: txInvoices,
-      }),
+      }) as never,
     );
     mockDaraja('0');
 
@@ -349,11 +370,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
       (c: [{ data?: { status?: unknown } }]) =>
         (c[0].data as { status?: unknown }).status !== undefined,
     );
-    expect(statusCall).toBeDefined();
-    expect((statusCall![0].data as { status: string }).status).toBe('paid');
-    expect((statusCall![0].data as { status: string }).status).not.toBe(
-      'partial',
-    );
+    expect(statusCall).toBeUndefined();
   });
 
   // R55-02 regression: the parent-reachable status read matches a payment by
@@ -382,7 +399,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
       });
       // Scoped out BEFORE any reconciliation — neither Daraja nor a status flip.
       expect(fetchMock).not.toHaveBeenCalled();
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
     });
 
     it("returns the real status when the payment IS the parent's child", async () => {
@@ -498,7 +515,7 @@ describe('FinancialMpesaStatusService.checkMpesaStatus (R18-08)', () => {
             'M-Pesa status could not be confirmed. No payment state was changed; please try again.',
         },
       });
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
       expect(logger).toHaveBeenCalledWith(
         'M-Pesa status provider query failed',
       );

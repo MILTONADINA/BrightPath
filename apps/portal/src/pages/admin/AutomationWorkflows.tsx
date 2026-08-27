@@ -1,7 +1,4 @@
-/**
- * Automation Workflows
- * Manage automated workflows for school operations
- */
+/** Manage automated workflows for school operations. */
 
 import { useState } from "react";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -11,34 +8,12 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAutomationWorkflows, type AutomationWorkflow } from "@/hooks/useAutomationWorkflows";
 import { AutomationWorkflowCard } from "./AutomationWorkflowCard";
 import { ConfigureWorkflowDialog } from "./ConfigureWorkflowDialog";
@@ -57,7 +32,11 @@ export default function AutomationWorkflows() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [deleteWorkflowId, setDeleteWorkflowId] = useState<string | null>(null);
   const [configureWorkflowId, setConfigureWorkflowId] = useState<string | null>(null);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<{
+    name: string;
+    description: string;
+    trigger_type: AutomationWorkflow["trigger_type"];
+  }>({
     name: "",
     description: "",
     trigger_type: "schedule",
@@ -76,7 +55,12 @@ export default function AutomationWorkflows() {
   const configureWorkflow =
     workflows?.find((w) => w.id === configureWorkflowId) ?? null;
 
-  const handleSaveConfigure = (input: { id: string; name: string; description: string; trigger_type: string }) => {
+  const handleSaveConfigure = (input: {
+    id: string;
+    name: string;
+    description: string;
+    trigger_type: AutomationWorkflow["trigger_type"];
+  }) => {
     updateWorkflow(input);
     setConfigureWorkflowId(null);
   };
@@ -238,7 +222,10 @@ export default function AutomationWorkflows() {
               <Label htmlFor="trigger">Trigger Type</Label>
               <Select
                 value={formData.trigger_type}
-                onValueChange={(value) => setFormData({ ...formData, trigger_type: value })}
+                onValueChange={(value) => {
+                  const trigger = triggerTypes.find((type) => type.value === value);
+                  if (trigger) setFormData({ ...formData, trigger_type: trigger.value });
+                }}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -282,10 +269,7 @@ export default function AutomationWorkflows() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              sx={{ bgcolor: 'error.main', color: 'error.contrastText', '&:hover': { bgcolor: 'error.dark' } }}
-              onClick={handleDelete}
-            >
+            <AlertDialogAction color="error" onClick={handleDelete}>
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

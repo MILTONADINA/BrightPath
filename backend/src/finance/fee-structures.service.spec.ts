@@ -89,6 +89,18 @@ describe('FeeStructuresService', () => {
   });
 
   describe('create', () => {
+    it('uses the immutable guard tenant snapshot without re-reading the profile', async () => {
+      mockPrismaService.profiles = { findUnique: jest.fn() };
+      mockPrismaService.fee_structures.create.mockResolvedValue({ id: 'fs-1' });
+      await service.create('user-1', feeDto() as any, undefined, TENANT_A);
+      expect(mockPrismaService.profiles.findUnique).not.toHaveBeenCalled();
+      expect(mockPrismaService.fee_structures.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ tenant_id: TENANT_A }),
+        }),
+      );
+    });
+
     it('should create fee structure with tenant_id from user profile', async () => {
       mockPrismaService.profiles = {
         findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),

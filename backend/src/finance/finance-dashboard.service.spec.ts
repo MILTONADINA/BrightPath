@@ -27,7 +27,16 @@ describe('FinanceDashboardService', () => {
           .fn()
           .mockResolvedValue({ timezone: 'UTC', currency: 'KES' }),
       },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
     };
+    prisma.$transaction = jest.fn((operation: (tx: unknown) => unknown) =>
+      operation(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinanceDashboardService,
@@ -45,7 +54,7 @@ describe('FinanceDashboardService', () => {
     });
     prisma.invoices.count.mockResolvedValueOnce(4);
     const res = await service.getOverdueFees(U);
-    expect(res).toEqual({ count: 4, total: 7000, currency: 'KES' });
+    expect(res).toEqual({ count: 4, total: '7000.00', currency: 'KES' });
     const where = prisma.invoices.count.mock.calls.at(-1)[0].where;
     // Only truly-owed statuses count as overdue — draft/cancelled/refunded/paid
     // are excluded so a voided invoice's total never inflates the KPI.
@@ -160,7 +169,7 @@ describe('FinanceDashboardService', () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     expect(await service.getOverdueFees(U)).toEqual({
       count: 0,
-      total: 0,
+      total: '0.00',
       // null, not 'KES' — "no school" is not "zero shillings", and the portal
       // must fall back to the tenant formatter rather than assume a unit.
       currency: null,
@@ -215,7 +224,7 @@ describe('FinanceDashboardService', () => {
       });
       prisma.invoices.count.mockResolvedValueOnce(1);
       // Number(0.30) - Number(0.20) === 0.09999999999999998
-      expect((await service.getOverdueFees(U)).total).toBe(0.1);
+      expect((await service.getOverdueFees(U)).total).toBe('0.10');
     });
   });
 });

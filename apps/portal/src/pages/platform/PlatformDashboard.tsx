@@ -23,7 +23,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { Input } from "@/components/ui/input";
-import { formatCurrency } from "@/lib/utils";
+import { formatMoneyWithCurrencySymbol } from "@/lib/currency-code-display";
 import { format } from "date-fns";
 import { usePlatformDashboardData, type TenantRow } from "@/hooks/usePlatformDashboardData";
 import { PlatformSystemCards } from "./PlatformSystemCards";
@@ -126,15 +126,20 @@ export default function PlatformDashboard() {
   const unconvertedNote = unconverted.length > 0
     ? `Excludes ${unconverted.join(', ')} — no exchange rate on file`
     : "";
+  const revenueThisMonth = platformMetrics.revenueCurrency
+    ? formatMoneyWithCurrencySymbol(
+        platformMetrics.revenueThisMonth,
+        platformMetrics.revenueCurrency,
+      )
+    : 'Amount unavailable';
 
   const metricCards = [
     { title: "Total Tenants", value: platformMetrics.totalTenants, sub: "Active schools/networks", icon: BusinessIcon, color: "primary.main" },
     { title: "Total Active Users", value: platformMetrics.totalActiveUsers, sub: "Across all tenants", icon: PeopleIcon, color: "secondary.main" },
     { title: "Total Students", value: platformMetrics.totalStudentsManaged, sub: "Managed across platform", icon: PeopleIcon, color: "primary.main" },
-    // formatCurrency defaults to KES; the backend now says which currency this
-    // converted cross-tenant total is in, and names any currency it had to leave
-    // out (no rate row) instead of adding it in at parity.
-    { title: "Revenue (This Month)", value: formatCurrency(platformMetrics.revenueThisMonth, platformMetrics.revenueCurrency), sub: unconvertedNote || "Monthly recurring revenue", icon: AttachMoneyIcon, color: "success.main" },
+    // The backend says which currency this converted cross-tenant total is in,
+    // and names any currency it had to leave out instead of adding it at parity.
+    { title: "Revenue (This Month)", value: revenueThisMonth, sub: unconvertedNote || "Monthly recurring revenue", icon: AttachMoneyIcon, color: "success.main" },
   ];
 
   return (
@@ -204,7 +209,7 @@ export default function PlatformDashboard() {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Box>
                 <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Monthly Recurring Revenue</Box>
-                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{formatCurrency(platformMetrics.revenueThisMonth, platformMetrics.revenueCurrency)}</Box>
+                <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{revenueThisMonth}</Box>
                 {unconvertedNote && (
                   <Box component="p" sx={{ fontSize: '0.75rem', color: 'warning.main' }}>{unconvertedNote}</Box>
                 )}

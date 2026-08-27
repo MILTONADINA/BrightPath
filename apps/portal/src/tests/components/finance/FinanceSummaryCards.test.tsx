@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -36,6 +36,14 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('FinanceSummaryCards', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(fetchFinanceSummaryStats).mockResolvedValue({
+      currency: 'KES', totalRevenue: '0.00', totalPending: '0.00',
+      paidCount: 0, pendingCount: 0, overdueCount: 0, totalOutstanding: '0.00',
+    });
+  });
+
   it('renders FinanceSummaryCards without crashing', () => {
     const { container } = wrap(<FinanceSummaryCards />);
     expect(container).toBeTruthy();
@@ -43,11 +51,32 @@ describe('FinanceSummaryCards', () => {
 
   it('renders summary amounts in the backend-named currency', async () => {
     vi.mocked(fetchFinanceSummaryStats).mockResolvedValue({
-      currency: 'NGN', totalRevenue: 12500, totalPending: 3000,
-      paidCount: 2, pendingCount: 1, overdueCount: 0, totalOutstanding: 3000,
+      currency: 'NGN', totalRevenue: '12500.00', totalPending: '3000.00',
+      paidCount: 2, pendingCount: 1, overdueCount: 0, totalOutstanding: '3000.00',
     });
     wrap(<FinanceSummaryCards />);
     expect(await screen.findByText('₦ 12,500')).toBeInTheDocument();
     expect(screen.getByText('₦ 3,000')).toBeInTheDocument();
+  });
+
+  it('keeps financial cards hidden while the summary is loading', () => {
+    vi.mocked(fetchFinanceSummaryStats).mockImplementationOnce(
+      () => new Promise(() => undefined),
+    );
+    wrap(<FinanceSummaryCards />);
+
+    expect(screen.getAllByTestId('skeleton')).toHaveLength(4);
+    expect(screen.queryByText('Paid Invoices')).not.toBeInTheDocument();
+  });
+
+  it('shows a retryable error without fabricating zero summary values', async () => {
+    vi.mocked(fetchFinanceSummaryStats).mockRejectedValueOnce(new Error('offline'));
+    wrap(<FinanceSummaryCards />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Finance summary could not be loaded',
+    );
+    expect(screen.getByRole('button', { name: 'Retry finance summary' })).toBeInTheDocument();
+    expect(screen.queryByText('Paid Invoices')).not.toBeInTheDocument();
   });
 });

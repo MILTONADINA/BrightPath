@@ -133,3 +133,30 @@ describe('CreatePaymentPlanDto.currency ISO 4217 shape', () => {
     expect(dto.currency).toBe('KES');
   });
 });
+
+describe('CreatePaymentPlanDto.startDate calendar-day contract', () => {
+  const UUID = '11111111-2222-4333-8444-555555555555';
+  const errorsFor = (startDate: string) =>
+    validate(
+      plainToInstance(CreatePaymentPlanDto, {
+        studentId: UUID,
+        totalAmount: '100.00',
+        installmentsCount: 2,
+        frequency: 'monthly',
+        startDate,
+        currency: 'KES',
+      }),
+    );
+
+  it.each(['2026-02-30', '2026-03-01T00:00:00Z'])(
+    'rejects non-calendar-day input %s',
+    async (startDate) => {
+      const errors = await errorsFor(startDate);
+      expect(errors.some((error) => error.property === 'startDate')).toBe(true);
+    },
+  );
+
+  it('accepts a real Gregorian day', async () => {
+    expect(await errorsFor('2026-02-28')).toEqual([]);
+  });
+});

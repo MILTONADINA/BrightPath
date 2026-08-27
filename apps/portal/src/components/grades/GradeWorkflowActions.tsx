@@ -143,12 +143,11 @@ export function GradeWorkflowActions({
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
           {availableActions.map((action) => {
             const ActionIconComponent = action.icon;
-            const isReject = action.operation === "reject";
             return (
               <Button
                 key={action.status}
                 onClick={() => {
-                  if (isReject) {
+                  if (action.operation === "reject") {
                     setRejectionDialogOpen(true);
                   } else {
                     openDialog(action.label, action.operation);

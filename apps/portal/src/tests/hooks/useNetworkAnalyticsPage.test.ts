@@ -28,7 +28,7 @@ vi.mock('@/lib/api/owner', () => ({
     total_schools: 2,
     total_students: 300,
     total_staff: 40,
-    total_revenue: 75000,
+    total_revenue: '75000.00',
     avg_collection_rate: 85,
     avg_attendance_rate: 90,
     avg_gpa: 3.0,

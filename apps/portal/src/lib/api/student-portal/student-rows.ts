@@ -21,3 +21,19 @@ export interface StudentInvoice {
     name: string;
   } | null;
 }
+
+export interface StudentPayment {
+  id: string;
+  amount: string;
+  currency?: string | null;
+  paid_at?: string | null;
+  payment_date?: string | null;
+  created_at: string;
+  payment_method?: string | null;
+  payment_reference?: string | null;
+  status: string;
+  invoices?: {
+    invoice_number: string;
+    notes?: string | null;
+  } | null;
+}

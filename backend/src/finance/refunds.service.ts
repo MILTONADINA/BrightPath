@@ -20,7 +20,7 @@ export class RefundsService {
 
   findAll(
     tenantId: string,
-    filters?: { status?: string; skip?: number; take?: number },
+    filters?: { status?: string; take?: number; after?: string },
     actorScope?: ActorOrganizationScope,
   ) {
     return this.query.findAll(tenantId, filters, actorScope);

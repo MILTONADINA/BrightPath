@@ -204,7 +204,16 @@ export function useRejectLeaveRequest() {
 export function useLeaveRequests(params: { staffId?: string; status?: string; year?: number }) {
   return useQuery({
     queryKey: staffKeys.leaveRequests(params),
-    queryFn: () => fetchLeaveRequests(params),
+    queryFn: () => {
+      const { status } = params;
+      if (
+        status !== undefined && status !== 'pending' && status !== 'approved' &&
+        status !== 'rejected' && status !== 'cancelled'
+      ) {
+        throw new Error(`Unsupported leave request status: ${status}`);
+      }
+      return fetchLeaveRequests({ ...params, status });
+    },
   });
 }
 

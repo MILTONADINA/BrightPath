@@ -139,14 +139,59 @@ describe('api/labTech', () => {
 
   describe('createLabMaintenance', () => {
     it('calls POST /lab/maintenance with snake_case fields', async () => {
-      const input = { equipmentId: 'eq1', type: 'routine', scheduledDate: '2026-05-01' };
+      const input = {
+        equipmentId: 'eq1',
+        type: 'routine',
+        scheduledDate: '2026-05-01',
+        cost: '99999999.99',
+      };
       await createLabMaintenance(input);
       expect(mockPost).toHaveBeenCalledWith('/lab/maintenance', {
         equipment_id: 'eq1',
         type: 'routine',
         description: undefined,
         scheduled_date: '2026-05-01',
+        cost: '99999999.99',
       });
+    });
+
+    it('rejects numeric maintenance money before posting', async () => {
+      await expect(
+        createLabMaintenance({
+          equipmentId: 'eq1',
+          type: 'routine',
+          scheduledDate: '2026-05-01',
+          cost: 12.5 as unknown as string,
+        }),
+      ).rejects.toThrow(/Invalid exact lab maintenance cost/);
+      expect(mockPost).not.toHaveBeenCalled();
+    });
+
+    it('normalizes and preserves exact cost strings on the response', async () => {
+      mockPost.mockResolvedValue({
+        data: { id: 'mnt1', cost: '99999999.99' },
+      });
+
+      const result = await createLabMaintenance({
+        equipmentId: 'eq1',
+        type: 'routine',
+        scheduledDate: '2026-05-01',
+        cost: '99999999.99',
+      });
+
+      expect(result.cost).toBe('99999999.99');
+    });
+
+    it('rejects numeric maintenance cost on the response boundary', async () => {
+      mockPost.mockResolvedValue({ data: { id: 'mnt1', cost: 12.5 } });
+
+      await expect(
+        createLabMaintenance({
+          equipmentId: 'eq1',
+          type: 'routine',
+          scheduledDate: '2026-05-01',
+        }),
+      ).rejects.toThrow(/Invalid exact lab maintenance cost/);
     });
   });
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Mutable state shared with hoisted mock factories so individual tests can
@@ -23,6 +23,14 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/hooks/useTimetable', () => ({
   useStudentTimetable: () => ({ data: state.timetable, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+}));
+
+vi.mock('@/hooks/useTenantTimetableClock', () => ({
+  useTenantTimetableClock: () => ({
+    weekday: 1,
+    minuteOfDay: 12 * 60,
+    dateLabel: 'Monday, August 25, 2026',
+  }),
 }));
 
 vi.mock('@/hooks/useGrades', () => ({
@@ -82,12 +90,9 @@ const wrap = (ui: React.ReactElement) => render(
   <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
 );
 
-// Reproduce the component's own weekday resolution so the injected slot always
-// matches "today" regardless of the day the test runs.
+// The tenant clock mock fixes the school-local day independently of the host.
 function todayDayName(): string {
-  const dow = new Date().getDay() === 0 ? 7 : new Date().getDay();
-  const dayNames = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
-  return dayNames[dow === 7 ? 0 : dow];
+  return 'monday';
 }
 
 describe('StudentHome', () => {

@@ -39,8 +39,7 @@ import {
   checkHasPermission,
   normalizeRoles,
 } from '@/contexts/auth-utils';
-
-type UserRole = { role: string };
+import type { UserRole } from '@/contexts/auth-types';
 
 describe('auth-utils', () => {
   // ---------- checkHasRole ----------
@@ -119,7 +118,7 @@ describe('auth-utils', () => {
     });
 
     it('returns false for role not in permissions map', () => {
-      const roles: UserRole[] = [{ role: 'unknown_role' }];
+      const roles = normalizeRoles([{ role: 'unknown_role' }]);
       expect(checkHasPermission(roles, 'view_students')).toBe(false);
     });
   });

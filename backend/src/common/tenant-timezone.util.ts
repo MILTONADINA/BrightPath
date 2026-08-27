@@ -268,6 +268,7 @@ export async function resolveTenantCalendarDateInput(
 ): Promise<Date> {
   const input = value.trim();
   if (DATE_ONLY_INPUT.test(input)) {
+    parseCalendarDay(input, 'calendar date');
     return new Date(`${input}T00:00:00.000Z`);
   }
   const timezone = await resolveTenantTimezone(prisma, tenantId);

@@ -68,7 +68,7 @@ describe('school comparison — placeholders are not measurements', () => {
     const [row] = normalizeSchoolComparison([
       {
         ...LIVE_COMPARISON_ROW,
-        total_revenue: 1_250_000,
+        total_revenue: '1250000.00',
         collection_rate: 88,
         attendance_rate: 94,
         avg_gpa: 3.4,
@@ -94,7 +94,7 @@ describe('school comparison — placeholders are not measurements', () => {
     const [row] = normalizeSchoolComparison([
       {
         ...LIVE_COMPARISON_ROW,
-        total_revenue: 900_000,
+        total_revenue: '900000.00',
         measured_metrics: ['total_revenue'],
       },
     ]);
@@ -129,12 +129,12 @@ describe('aggregated report — placeholders are not measurements', () => {
     total_schools: 4,
     total_students: 1600,
     total_staff: 120,
-    total_revenue: 8_400_000,
+    total_revenue: '8400000.00',
     avg_collection_rate: 71.5,
     avg_attendance_rate: 0,
     avg_gpa: 0,
     enrollment_trend: [{ month: '2026-01', count: 40 }],
-    revenue_trend: [{ month: '2026-01', amount: 900_000 }],
+    revenue_trend: [{ month: '2026-01', amount: '900000.00' }],
   };
 
   it('nulls the hardcoded averages and preserves the aggregated ones', () => {
@@ -167,8 +167,8 @@ describe('aggregated report — placeholders are not measurements', () => {
         data: {
           attendance_rate: 91,
           collection_rate: 64,
-          total_revenue: 500_000,
-          total_invoiced: 780_000,
+          total_revenue: '500000.00',
+          total_invoiced: '780000.00',
           currency: 'TZS',
         },
       })
@@ -200,8 +200,8 @@ describe('composed network dashboard stats — no stand-in constants', () => {
         data: {
           attendance_rate: 95,
           collection_rate: 80,
-          total_revenue: 100_000,
-          total_invoiced: 120_000,
+          total_revenue: '100000.00',
+          total_invoiced: '120000.00',
           currency: 'KES',
         },
       });

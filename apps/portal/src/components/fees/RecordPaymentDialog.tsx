@@ -51,6 +51,12 @@ export function RecordPaymentDialog({
   const { sendSMSAsync } = useSMS();
   const { profile } = useAuth();
   const { locale, isLoading: configLoading } = useTenantConfig();
+  const [clientOperationId, setClientOperationId] = useState(() =>
+    crypto.randomUUID(),
+  );
+  const [operationPaymentDate, setOperationPaymentDate] = useState<
+    string | null
+  >(null);
   // The INVOICE carries the unit the charge was raised in. `profile.currency`
   // does not exist — /users/me/profile selects id, tenant_id, school_id,
   // organization_id, full_name, email, phone, gender, avatar_url, status,
@@ -92,7 +98,8 @@ export function RecordPaymentDialog({
 
     // Resolve once so persistence and every follow-up receipt in this submit
     // agree on the tenant's calendar day even if midnight passes mid-flight.
-    const paymentDate = tenantToday(locale.timezone);
+    const paymentDate = operationPaymentDate ?? tenantToday(locale.timezone);
+    if (operationPaymentDate === null) setOperationPaymentDate(paymentDate);
 
     // Refuse anything that cannot cross the wire exactly (a third decimal, an
     // exponent, free text) instead of rounding it into the ledger.
@@ -125,7 +132,11 @@ export function RecordPaymentDialog({
       return;
     }
 
-    const paymentRef = formData.payment_reference || `PAY-${Date.now()}`;
+    // The generated reference is the durable identity of this logical payment,
+    // not of an individual HTTP attempt. Keep it (and the effect-defining
+    // calendar day) across a timeout/error so a retry reaches the backend's
+    // replay check instead of creating a second payment.
+    const paymentRef = formData.payment_reference || clientOperationId;
 
     try {
       // Map to the backend CreatePaymentDto: receipt_number + student_id +
@@ -141,7 +152,7 @@ export function RecordPaymentDialog({
         payment_reference: paymentRef,
         status: "completed",
         payment_date: paymentDate,
-        phone_number: formData.phone_number || null,
+        ...(formData.phone_number ? { phone_number: formData.phone_number } : {}),
       });
 
       toast.success("Payment recorded");
@@ -206,6 +217,8 @@ export function RecordPaymentDialog({
       }
 
       onOpenChange(false);
+      setClientOperationId(crypto.randomUUID());
+      setOperationPaymentDate(null);
       setFormData({ amount: normalizeExactMoney(balance) ?? "", method: "cash", payment_reference: "", phone_number: "" });
       setGenerateReceipt(true);
       setSendEmailReceipt(false);

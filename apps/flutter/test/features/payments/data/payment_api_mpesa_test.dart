@@ -259,6 +259,51 @@ void main() {
       expect(result, isNull);
     });
 
+    test('rejects a malformed payment-list success body', () async {
+      final fakeApi = FakeApiClient(
+        getResponses: {
+          '/finance/payments/by-invoices': {
+            'data': {'id': 'not-a-list'},
+          },
+          '/financial/invoices/inv-malformed': {
+            'data': <String, dynamic>{},
+          },
+        },
+      );
+
+      await expectLater(
+        PaymentApi(fakeApi).getMpesaConfirmation(
+          paymentId: 'pay-malformed',
+          invoiceId: 'inv-malformed',
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('rejects a malformed row in the payment list', () async {
+      final fakeApi = FakeApiClient(
+        getResponses: {
+          '/finance/payments/by-invoices': {
+            'data': [
+              {'id': 'well-shaped'},
+              'not-an-object',
+            ],
+          },
+          '/financial/invoices/inv-malformed-row': {
+            'data': <String, dynamic>{},
+          },
+        },
+      );
+
+      await expectLater(
+        PaymentApi(fakeApi).getMpesaConfirmation(
+          paymentId: 'pay-malformed-row',
+          invoiceId: 'inv-malformed-row',
+        ),
+        throwsFormatException,
+      );
+    });
+
     test('[INV-TRUTH-004] capped payment lookup cannot prove absence',
         () async {
       final fakeApi = FakeApiClient(

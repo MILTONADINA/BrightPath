@@ -1,14 +1,20 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateRefundDto } from './dto/create-refund.dto';
-import {
-  paymentOrganizationSql,
-  paymentOrganizationWhere,
-} from './finance-organization-scope.helper';
+import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 import { isProviderRefundMethod } from './refund-method.helper';
-import { readStripeRefundedAmount } from './refund-payment-state.helper';
+import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
+import { readStripeReversalHeadroom } from './stripe-reversal-headroom.helper';
 
 /** Create one manual refund request under the payment's row lock. */
 export async function createManualRefundRequest(
@@ -20,21 +26,19 @@ export async function createManualRefundRequest(
 ) {
   return prisma.$transaction(async (tx) => {
     // Serializes sum-existing-refunds -> guard -> create for this payment.
-    const locked = await tx.$queryRaw<{ id: string }[]>`
-      SELECT p.id FROM payments p
-      WHERE p.id = ${dto.payment_id}::uuid
-        AND p.tenant_id = ${tenantId}::uuid
-        AND p.deleted_at IS NULL
-        ${paymentOrganizationSql(actorScope)}
-      FOR UPDATE`;
-    if (!locked.length) throw new NotFoundException('Payment not found');
+    await lockAndAssertPaymentRelations(tx, {
+      tenantId,
+      paymentId: dto.payment_id,
+      context: 'Manual refund payment',
+      actorScope,
+    });
 
     const payment = await tx.payments.findFirst({
       where: {
         id: dto.payment_id,
         tenant_id: tenantId,
         deleted_at: null,
-        ...paymentOrganizationWhere(actorScope),
+        ...paymentOrganizationWhere(actorScope, tenantId),
       },
     });
     if (!payment) throw new NotFoundException('Payment not found');
@@ -64,14 +68,36 @@ export async function createManualRefundRequest(
     });
     const totalRefunded = new Prisma.Decimal(refundedAgg._sum.amount ?? 0);
     const paymentAmount = new Prisma.Decimal(payment.amount ?? 0);
-    const stripeRefunded = new Prisma.Decimal(
-      readStripeRefundedAmount(payment.metadata),
-    );
-    const remaining = paymentAmount.minus(totalRefunded).minus(stripeRefunded);
+    let providerRefunded = new Prisma.Decimal(0);
+    let activeDisputed = new Prisma.Decimal(0);
+    if (payment.payment_method === 'stripe') {
+      const reversal = await readStripeReversalHeadroom(tx, {
+        tenantId,
+        paymentId: payment.id,
+        metadata: payment.metadata,
+      });
+      const requestedManualMinor = minorUnitsFromMoney(totalRefunded);
+      if (
+        requestedManualMinor === null ||
+        requestedManualMinor < reversal.manualMinor
+      ) {
+        throw new BadRequestException('Stripe refund history is not canonical');
+      }
+      providerRefunded = new Prisma.Decimal(
+        fixedMoneyFromMinorUnits(reversal.providerRefundedMinor),
+      );
+      activeDisputed = new Prisma.Decimal(
+        fixedMoneyFromMinorUnits(reversal.activeDisputedMinor),
+      );
+    }
+    const remaining = paymentAmount
+      .minus(totalRefunded)
+      .minus(providerRefunded)
+      .minus(activeDisputed);
     if (new Prisma.Decimal(dto.amount).greaterThan(remaining)) {
       throw new BadRequestException(
         `Refund amount (${dto.amount}) exceeds remaining refundable amount (${remaining.toFixed(2)}). ` +
-          `Payment: ${paymentAmount.toFixed(2)}, already refunded: ${totalRefunded.plus(stripeRefunded).toFixed(2)}`,
+          `Payment: ${paymentAmount.toFixed(2)}, already reversed: ${totalRefunded.plus(providerRefunded).plus(activeDisputed).toFixed(2)}`,
       );
     }
 
@@ -86,7 +112,17 @@ export async function createManualRefundRequest(
         created_at: { gte: new Date(Date.now() - 45_000) },
       },
     });
-    if (duplicate) return duplicate;
+    if (duplicate) {
+      if (
+        duplicate.refund_method !== refundMethod ||
+        duplicate.reason !== dto.reason
+      ) {
+        throw new ConflictException(
+          'A recent refund request for this payment and amount used different terms',
+        );
+      }
+      return duplicate;
+    }
 
     return tx.refunds.create({
       data: {

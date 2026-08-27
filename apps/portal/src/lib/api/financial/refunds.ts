@@ -9,9 +9,15 @@
  */
 
 import { backendApi } from '../backend-api-client';
-import { fetchAllRows } from '../pagination';
+import { unwrapPage, type PageMeta } from '../pagination';
 import { toExactMoneyString } from '@/lib/exact-money';
 import type { Payment } from './types';
+import {
+  assertRefundPage,
+  type RefundPageWireItem,
+} from './refund-page-validation';
+import { fetchAllPaymentExportRows } from './payment-export-pages';
+import { fetchAllPaymentRows } from './payment-pages';
 
 // ---------------------------------------------------------------------------
 // UI-facing shapes
@@ -32,15 +38,23 @@ export interface RefundListItem {
 }
 
 export interface RefundsPageParams {
-  page: number;
   limit: number;
+  after?: string;
+  status?: string;
+}
+
+export interface RefundsPage {
+  data: RefundListItem[];
+  meta: Required<Pick<PageMeta, 'hasMore' | 'nextCursor' | 'total' | 'limit'>> & {
+    generation: string;
+  };
 }
 
 // UI-facing payment-history row consumed by PaymentHistoryView.
 export interface PaymentHistoryRow {
   id: string;
   amount: string;
-  currency: string;
+  currency: string | null;
   payment_type: string;
   payment_method: string;
   status: string;
@@ -64,40 +78,6 @@ export interface PaymentStats {
   }>;
 }
 
-// Raw backend row shapes (subset of fields we read).
-interface RawRefund {
-  id: string;
-  amount: string;
-  currency?: string | null;
-  reason?: string | null;
-  status: string;
-  created_at: string;
-  payments?: { receipt_number?: string | null } | null;
-  students?: {
-    first_name?: string | null;
-    last_name?: string | null;
-  } | null;
-}
-
-interface RawPaymentRow {
-  id: string;
-  amount: string;
-  currency?: string | null;
-  payment_method?: string | null;
-  status?: string | null;
-  receipt_number?: string | null;
-  payment_reference?: string | null;
-  notes?: string | null;
-  created_at?: string | null;
-  payment_date?: string | null;
-}
-
-function asArray<T>(data: unknown): T[] {
-  if (Array.isArray(data)) return data as T[];
-  const wrapped = (data as { data?: unknown })?.data;
-  return Array.isArray(wrapped) ? (wrapped as T[]) : [];
-}
-
 // ---------------------------------------------------------------------------
 // Refunds
 // ---------------------------------------------------------------------------
@@ -105,26 +85,35 @@ function asArray<T>(data: unknown): T[] {
 /** List one backend page of refunds for the current tenant. */
 export async function fetchRefunds(
   params?: RefundsPageParams,
-): Promise<RefundListItem[]> {
-  const { data } = params
-    ? await backendApi.get('/finance/refunds', { params })
-    : await backendApi.get('/finance/refunds');
-  return asArray<RawRefund>(data).map((r) => ({
+): Promise<RefundsPage> {
+  const page = unwrapPage(
+    params
+      ? await backendApi.get<unknown>('/finance/refunds', { params })
+      : await backendApi.get<unknown>('/finance/refunds'),
+  );
+  assertRefundPage(page, { firstPage: !params?.after });
+  const data = page.data.map((r: RefundPageWireItem) => ({
     id: r.id,
     amount: toExactMoneyString(r.amount, 'refund amount'),
-    currency: r.currency ?? 'KES',
-    reason: r.reason ?? null,
+    currency: r.currency,
+    reason: r.reason,
     status: r.status,
     created_at: r.created_at,
     student: {
-      full_name:
-        [r.students?.first_name, r.students?.last_name]
-          .filter(Boolean)
-          .join(' ')
-          .trim() || 'Unknown',
+      full_name: `${r.students.first_name} ${r.students.last_name}`.trim(),
     },
-    payment: { reference: r.payments?.receipt_number ?? '-' },
+    payment: { reference: r.payments.receipt_number },
   }));
+  return {
+    data,
+    meta: {
+      hasMore: page.meta.hasMore,
+      nextCursor: page.meta.nextCursor ?? null,
+      total: page.meta.total,
+      limit: page.meta.limit,
+      generation: page.meta.generation,
+    },
+  };
 }
 
 /**
@@ -207,9 +196,8 @@ export async function getPaymentStats(
 }
 
 /** All payments for the current tenant (GET /finance/payments). */
-export async function fetchTenantPayments(): Promise<unknown[]> {
-  const { data } = await backendApi.get('/finance/payments');
-  return asArray<unknown>(data);
+export async function fetchTenantPayments(): Promise<Payment[]> {
+  return fetchAllPaymentRows();
 }
 
 /**
@@ -221,24 +209,24 @@ export async function fetchPaymentHistory(filters?: {
   method?: string;
   status?: string;
 }): Promise<PaymentHistoryRow[]> {
-  const params: Record<string, string | number> = { limit: 100 };
-  if (filters?.method && filters.method !== 'all') params.method = filters.method;
-  if (filters?.status && filters.status !== 'all') params.status = filters.status;
-  const payments = await fetchAllRows<RawPaymentRow>((after) =>
-    backendApi.get<RawPaymentRow[]>('/finance/payments/export-page', {
-      params: { ...params, ...(after ? { after } : {}) },
-    }),
-  );
+  const payments = await fetchAllPaymentExportRows({
+    ...(filters?.method && filters.method !== 'all'
+      ? { method: filters.method }
+      : {}),
+    ...(filters?.status && filters.status !== 'all'
+      ? { status: filters.status }
+      : {}),
+  });
   return payments.map((p) => ({
     id: p.id,
     amount: toExactMoneyString(p.amount, 'payment amount'),
-    currency: p.currency ?? 'KES',
+    currency: p.currency ?? null,
     payment_type: 'payment',
-    payment_method: p.payment_method ?? 'unknown',
-    status: p.status ?? 'completed',
-    transaction_id: p.receipt_number ?? null,
+    payment_method: p.payment_method,
+    status: p.status,
+    transaction_id: p.receipt_number,
     transaction_ref: p.payment_reference ?? null,
     description: p.notes ?? null,
-    created_at: p.created_at ?? p.payment_date ?? new Date().toISOString(),
+    created_at: p.created_at,
   }));
 }

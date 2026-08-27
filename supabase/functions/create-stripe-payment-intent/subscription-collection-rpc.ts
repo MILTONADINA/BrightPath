@@ -33,6 +33,22 @@ function exactPositiveDecimal(value: unknown): value is string {
   return BigInt(value.replace(".", "")) > 0n;
 }
 
+function exactKeys(
+  row: Record<string, unknown>,
+  expected: readonly string[],
+): boolean {
+  const keys = Object.keys(row).sort();
+  const sorted = [...expected].sort();
+  return keys.length === sorted.length &&
+    keys.every((key, index) => key === sorted[index]);
+}
+
+function uuid(value: unknown): value is string {
+  return typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+      .test(value);
+}
+
 export async function reserveStripeSubscriptionCollection(
   client: StripeSubscriptionReservationClient,
   invoiceId: string,
@@ -50,6 +66,11 @@ export async function reserveStripeSubscriptionCollection(
     row.outcome === "not_found" || row.outcome === "not_payable" ||
     row.outcome === "in_progress"
   ) {
+    if (!exactKeys(row, ["outcome"])) {
+      throw new Error(
+        "Stripe subscription reservation returned invalid fields",
+      );
+    }
     return { outcome: row.outcome };
   }
   if (
@@ -61,8 +82,8 @@ export async function reserveStripeSubscriptionCollection(
     );
   }
   if (
-    typeof row.payment_id !== "string" ||
-    typeof row.payment_reference !== "string" ||
+    !uuid(row.payment_id) ||
+    typeof row.payment_reference !== "string" || !row.payment_reference ||
     !exactPositiveDecimal(row.amount) ||
     typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency)
   ) {
@@ -71,6 +92,19 @@ export async function reserveStripeSubscriptionCollection(
     );
   }
   if (row.outcome === "recover") {
+    if (
+      !exactKeys(row, [
+        "outcome",
+        "payment_id",
+        "payment_reference",
+        "amount",
+        "currency",
+      ])
+    ) {
+      throw new Error(
+        "Stripe subscription reservation returned invalid fields",
+      );
+    }
     return {
       outcome: "recover",
       paymentId: row.payment_id,
@@ -80,7 +114,14 @@ export async function reserveStripeSubscriptionCollection(
     };
   }
   if (
-    typeof row.reservation_key !== "string" ||
+    !exactKeys(row, [
+      "outcome",
+      "payment_id",
+      "payment_reference",
+      "reservation_key",
+      "amount",
+      "currency",
+    ]) || !uuid(row.reservation_key) ||
     row.payment_reference !==
       buildStripeSubscriptionCollectionReference(row.reservation_key)
   ) {

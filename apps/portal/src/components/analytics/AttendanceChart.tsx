@@ -1,13 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
-import Box from "@mui/material/Box";
-import { fetchAttendanceChartData } from "@/lib/api/analytics";
-import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from "recharts";
+import { useQuery } from '@tanstack/react-query';
+import Box from '@mui/material/Box';
+import { fetchAttendanceChartData } from '@/lib/api/analytics';
+import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 
-const COLORS = ["hsl(var(--primary))", "hsl(var(--destructive))", "hsl(var(--warning))"];
+const COLORS = ['hsl(var(--primary))', 'hsl(var(--destructive))', 'hsl(var(--warning))'];
 
 export default function AttendanceChart() {
   const { data: attendanceData } = useQuery({
-    queryKey: ["attendance-chart"],
+    queryKey: ['attendance-chart'],
     queryFn: async () => {
       const data = await fetchAttendanceChartData();
       return data as Array<{ name: string; value: number }>;
@@ -16,7 +16,15 @@ export default function AttendanceChart() {
 
   if (!attendanceData || attendanceData.length === 0) {
     return (
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '300px', color: 'text.secondary' }}>
+      <Box
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          height: '300px',
+          color: 'text.secondary',
+        }}
+      >
         No attendance data available
       </Box>
     );
@@ -30,7 +38,7 @@ export default function AttendanceChart() {
           cx="50%"
           cy="50%"
           labelLine={false}
-          label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+          label={({ name, percent }) => `${name}: ${((percent ?? 0) * 100).toFixed(0)}%`}
           outerRadius={80}
           fill="#8884d8"
           dataKey="value"

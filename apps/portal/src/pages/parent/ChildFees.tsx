@@ -12,7 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { useAuth } from "@/contexts/AuthContext";
 import { useChildrenForParent } from "@/hooks/useStudents";
-import { formatFeeAggregate, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
+import { aggregateStoredFeeLedger, formatFeeAggregate, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
 import Box from "@mui/material/Box";
 import { InvoicesTable, PaymentHistoryTable } from "./ChildFeesComponents";
 import { NON_OWING_INVOICE_STATUSES } from "@/lib/constants/finance";
@@ -97,14 +97,11 @@ const ChildFees = () => {
     (inv) => !NON_OWING_INVOICE_STATUSES.has(String(inv.status ?? "").toLowerCase()),
   );
 
-  const totalOwed = owing.reduce((sum, inv) => {
-    const total = Number(inv.total_amount || 0);
-    const paid = Number(inv.paid_amount || 0);
-    return sum + (total - paid);
-  }, 0);
-
-  const totalPaid = owing.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0);
-  const totalInvoiced = owing.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
+  const {
+    totalOutstanding: totalOwed,
+    totalPaid,
+    totalInvoiced,
+  } = aggregateStoredFeeLedger(owing);
   // These three tiles sum across EVERY owing invoice, so no single row's unit
   // describes them. Taking owing[0].currency stamped whichever invoice happened
   // to sort first onto a cross-currency sum — a school billing both KES and USD

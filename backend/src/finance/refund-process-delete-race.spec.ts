@@ -77,18 +77,22 @@ describe('refund process/delete serialization', () => {
       {
         id: PAYMENT,
         tenant_id: TENANT,
+        student_id: STUDENT,
         amount: 100,
         status: options?.paymentStatus ?? 'completed',
         invoice_id: null,
+        payment_method: 'cash',
         metadata: null as Record<string, unknown> | null,
         deleted_at: null,
       },
       {
         id: OTHER_PAYMENT,
         tenant_id: OTHER_TENANT,
+        student_id: STUDENT,
         amount: 200,
         status: 'completed',
         invoice_id: null,
+        payment_method: 'cash',
         metadata: null as Record<string, unknown> | null,
         deleted_at: null,
       },
@@ -117,21 +121,36 @@ describe('refund process/delete serialization', () => {
       payments.find((row) => match(row, where));
 
     const refundApi = (txState?: TxState) => ({
-      findFirst: jest.fn(async ({ where }: { where: Record<string, any> }) => {
-        const row = findRefund(where);
-        if (
-          options?.forceOldInterleaving &&
-          !txState?.ownsRefundLock &&
-          row?.id === REFUND &&
-          row.status === 'approved' &&
-          unguardedApprovedReads < 2
-        ) {
-          unguardedApprovedReads += 1;
-          if (unguardedApprovedReads === 2) bothReadApproved.resolve();
-          await bothReadApproved.promise;
-        }
-        return row ? { ...row } : null;
-      }),
+      findFirst: jest.fn(
+        async ({
+          where,
+          include,
+        }: {
+          where: Record<string, any>;
+          include?: Record<string, unknown>;
+        }) => {
+          const row = findRefund(where);
+          if (
+            options?.forceOldInterleaving &&
+            !txState?.ownsRefundLock &&
+            row?.id === REFUND &&
+            row.status === 'approved' &&
+            unguardedApprovedReads < 2
+          ) {
+            unguardedApprovedReads += 1;
+            if (unguardedApprovedReads === 2) bothReadApproved.resolve();
+            await bothReadApproved.promise;
+          }
+          if (!row) return null;
+          const payment = findPayment({
+            id: row.payment_id,
+            tenant_id: row.tenant_id,
+          });
+          return include?.payments
+            ? { ...row, payments: payment ? { ...payment } : null }
+            : { ...row };
+        },
+      ),
       updateMany: jest.fn(
         async ({
           where,
@@ -210,20 +229,36 @@ describe('refund process/delete serialization', () => {
             updateMany: jest.fn(),
           },
           credit_notes: { create: jest.fn() },
-          $queryRaw: jest.fn(async (strings: TemplateStringsArray) => {
-            const sql = Array.from(strings).join(' ');
-            if (sql.includes('FROM refunds')) {
-              if (refundLockHeld) await refundLockReleased.promise;
-              refundLockHeld = true;
-              refundLockReleased = deferred();
-              txState.ownsRefundLock = true;
-              return [{ id: REFUND }];
-            }
-            const payment = payments.find(
-              (row) => row.id === PAYMENT && row.tenant_id === TENANT,
-            );
-            return payment ? [{ id: payment.id }] : [];
-          }),
+          $queryRaw: jest.fn(
+            async (query: TemplateStringsArray | { sql: string }) => {
+              const sql =
+                'sql' in query ? query.sql : Array.from(query).join(' ');
+              if (sql.includes('SELECT r.id, r.payment_id FROM refunds')) {
+                if (refundLockHeld) await refundLockReleased.promise;
+                refundLockHeld = true;
+                refundLockReleased = deferred();
+                txState.ownsRefundLock = true;
+                return [{ id: REFUND, payment_id: PAYMENT }];
+              }
+              if (sql.includes('locked_payment AS MATERIALIZED')) {
+                return [{ payments: 1 }];
+              }
+              if (sql.includes('FROM public.payment_allocations')) return [];
+              if (sql.includes('poisoned_invoice_relation')) {
+                return [
+                  {
+                    poisoned_invoice_relation: false,
+                    poisoned_payment_relation: false,
+                  },
+                ];
+              }
+              if (sql.includes('AS poisoned')) return [{ poisoned: false }];
+              const payment = payments.find(
+                (row) => row.id === PAYMENT && row.tenant_id === TENANT,
+              );
+              return payment ? [{ id: payment.id }] : [];
+            },
+          ),
         };
         try {
           const result = await callback(tx);
@@ -292,7 +327,7 @@ describe('refund process/delete serialization', () => {
     expect(db.refundableHeadroom()).toBe(60);
     expect(db.payments[0]).toMatchObject({
       status: 'completed',
-      metadata: { manual_refunded_amount: 40 },
+      metadata: { manual_refunded_amount: '40.00' },
     });
     expect(db.refunds[1]).toMatchObject({
       tenant_id: OTHER_TENANT,
@@ -338,7 +373,9 @@ describe('refund process/delete serialization', () => {
       status: 'processed',
       deleted_at: null,
     });
-    expect(db.payments[0].metadata).toEqual({ manual_refunded_amount: 40 });
+    expect(db.payments[0].metadata).toEqual({
+      manual_refunded_amount: '40.00',
+    });
     expect(db.visibleRefunds()).toHaveLength(1);
     expect(db.refundableHeadroom()).toBe(60);
   });

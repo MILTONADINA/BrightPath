@@ -10,7 +10,7 @@ import { toIso } from './revenue-math.util';
 export interface OutstandingData {
   tenant_id: string;
   tenant_name: string;
-  amount: number; // justified: FX-converted reporting projection, not a Decimal-backed field.
+  amount: string;
   currency: string;
   byCurrency: CurrencyBucket[];
   mixedCurrency: boolean;
@@ -76,7 +76,7 @@ export async function getOutstandingSubscriptions(
     string,
     {
       tenant_name: string;
-      byCurrency: Map<string, number>;
+      byCurrency: Map<string, Prisma.Decimal>;
       earliest_due: Date;
       invoice_count: number;
     }
@@ -88,17 +88,19 @@ export async function getOutstandingSubscriptions(
       paidByInvoiceCurrency.get(`${invoice.id}:${currency}`) ??
       new Prisma.Decimal(0);
     const balance = new Prisma.Decimal(invoice.total_amount).minus(paid);
-    const outstanding = balance.isNegative() ? 0 : balance.toNumber();
-    if (outstanding <= 0) continue;
+    const outstanding = balance.isNegative() ? new Prisma.Decimal(0) : balance;
+    if (outstanding.lte(0)) continue;
     const entry = byTenant.get(invoice.tenant_id) ?? {
       tenant_name: nameByTenant.get(invoice.tenant_id) ?? '',
-      byCurrency: new Map<string, number>(),
+      byCurrency: new Map<string, Prisma.Decimal>(),
       earliest_due: invoice.due_date,
       invoice_count: 0,
     };
     entry.byCurrency.set(
       currency,
-      (entry.byCurrency.get(currency) ?? 0) + outstanding,
+      (entry.byCurrency.get(currency) ?? new Prisma.Decimal(0)).plus(
+        outstanding,
+      ),
     );
     entry.invoice_count += 1;
     if (invoice.due_date < entry.earliest_due) {

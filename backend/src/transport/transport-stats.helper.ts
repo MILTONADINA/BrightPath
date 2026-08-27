@@ -1,13 +1,10 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   resolveTransportReadOrganizationWhere,
   TRANSPORT_STATS_ROLES,
 } from './transport-read-organization-scope.helper';
 
-// justified: these are wire-shape COUNTS (totalVehicles/totalStops/…), not money
-// columns. The single monetary field, `monthlyRevenue`, is an already-summed
-// display total derived from @db.Decimal via Number() below — it is never written
-// back to the database, so it does not need Decimal precision on the wire.
 export interface TransportStatsResult {
   totalVehicles: number;
   activeVehicles: number;
@@ -18,8 +15,16 @@ export interface TransportStatsResult {
   studentsUsingTransport: number;
   totalStops: number;
   totalStudents: number;
-  monthlyRevenue: number;
-  currency: string;
+  /** Exact fixed-decimal money string; never an IEEE-754 number. */
+  monthlyRevenue: string;
+  /** Canonical tenant currency, or null when the source row cannot name it. */
+  currency: string | null;
+}
+
+function canonicalCurrency(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const normalized = value.trim().toUpperCase();
+  return /^[A-Z]{3}$/.test(normalized) ? normalized : null;
 }
 
 /**
@@ -110,17 +115,24 @@ export async function computeTransportStats(
     }),
   ]);
 
-  // monthly_fee is @db.Decimal(10,2) — Prisma hands back a Decimal that
-  // serialises to a JSON STRING, so `+` on it concatenates. Number() per row.
+  // monthly_fee is @db.Decimal(10,2). Keep both multiplication and addition in
+  // Decimal, then serialize the aggregate as a fixed-decimal wire string.
+  // Crossing through Number here used to turn 0.10 * 3 into
+  // 0.30000000000000004 before Math.round attempted to repair it.
   const feeByRoute = new Map(
-    activeRouteFees.map((route) => [route.id, Number(route.monthly_fee ?? 0)]),
+    activeRouteFees.map((route) => [
+      route.id,
+      new Prisma.Decimal(route.monthly_fee ?? 0),
+    ]),
   );
   const revenue = activeAssignmentsByRoute.reduce((sum, group) => {
     // Assignments pointing at a DEACTIVATED route are deliberately skipped: an
     // inactive route bills nobody, so counting its fee would overstate revenue.
     const routeFee = feeByRoute.get(group.route_id);
-    return routeFee === undefined ? sum : sum + routeFee * group._count._all;
-  }, 0);
+    return routeFee === undefined
+      ? sum
+      : sum.plus(routeFee.times(group._count._all));
+  }, new Prisma.Decimal(0));
 
   return {
     totalVehicles,
@@ -135,11 +147,9 @@ export async function computeTransportStats(
     // portal tile binds `totalStudents`; renaming the wire key would break the
     // "Students Using" tile that already reads the old one.
     totalStudents: totalAssignments,
-    // Round to cents — fee * count on a 2dp Decimal can land on 12345.600000001.
-    monthlyRevenue: Math.round(revenue * 100) / 100,
-    // Money is per tenant AND per currency; tenants.currency is VARCHAR(3)
-    // DEFAULT 'KES' per ROW (schema.prisma:4946). The portal used to hardcode
-    // the "KES" prefix, mislabelling every non-Kenyan tenant's figures.
-    currency: tenant?.currency ?? 'KES',
+    monthlyRevenue: revenue.toFixed(2),
+    // Money is per tenant AND per currency. A missing or malformed source must
+    // remain unavailable; inventing KES here would relabel every non-KES total.
+    currency: canonicalCurrency(tenant?.currency),
   };
 }

@@ -5,6 +5,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
 import { createPaymentWithReceiptRetry } from './financial-receipt-number.helper';
 import { persistPendingMpesaPayment } from './financial-mpesa-persist.helper';
+import {
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+} from '../finance/finance-exact-relation-guard.helper';
 
 jest.mock('../common/tenant-timezone.util', () => ({
   resolveTenantLocalDate: jest.fn(),
@@ -12,9 +16,15 @@ jest.mock('../common/tenant-timezone.util', () => ({
 jest.mock('./financial-receipt-number.helper', () => ({
   createPaymentWithReceiptRetry: jest.fn(),
 }));
+jest.mock('../finance/finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn(),
+  lockAndAssertPaymentRelations: jest.fn(),
+}));
 
 const mockResolveDate = resolveTenantLocalDate as jest.Mock;
 const mockCreate = createPaymentWithReceiptRetry as jest.Mock;
+const mockInvoiceGuard = lockAndAssertInvoiceRelations as jest.Mock;
+const mockPaymentGuard = lockAndAssertPaymentRelations as jest.Mock;
 
 /**
  * This runs AFTER the STK prompt is already live on the parent's phone, so
@@ -31,7 +41,12 @@ describe('persistPendingMpesaPayment', () => {
   const TENANT = 'tenant-1';
 
   const payments = {} as PrismaService['payments'];
-  const prisma = { payments } as unknown as PrismaService;
+  const prisma = {
+    payments,
+    $transaction: jest.fn((work: (tx: unknown) => Promise<unknown>) =>
+      work(prisma),
+    ),
+  } as unknown as PrismaService;
 
   const base = {
     tenantId: TENANT,
@@ -51,6 +66,8 @@ describe('persistPendingMpesaPayment', () => {
     logger = { error: jest.fn() } as unknown as Logger;
     mockResolveDate.mockResolvedValue('2026-08-17');
     mockCreate.mockResolvedValue({ id: 'pay-1' });
+    mockInvoiceGuard.mockResolvedValue(undefined);
+    mockPaymentGuard.mockResolvedValue(undefined);
   });
 
   it('persists a pending KES M-Pesa row keyed by the CheckoutRequestID', async () => {
@@ -79,6 +96,14 @@ describe('persistPendingMpesaPayment', () => {
       { select: { id: true } },
     );
     expect(logger.error).not.toHaveBeenCalled();
+    expect(mockInvoiceGuard).toHaveBeenCalledWith(
+      prisma,
+      expect.objectContaining({ tenantId: TENANT, invoiceId: 'inv-1' }),
+    );
+    expect(mockPaymentGuard).toHaveBeenCalledWith(
+      prisma,
+      expect.objectContaining({ tenantId: TENANT, paymentId: 'pay-1' }),
+    );
   });
 
   it('anchors payment_date to the TENANT-local calendar date', async () => {

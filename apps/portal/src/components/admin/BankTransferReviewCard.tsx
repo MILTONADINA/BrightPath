@@ -27,7 +27,7 @@ export function BankTransferReviewCard({
   isVerifying,
 }: BankTransferReviewCardProps) {
   const amount = request.currency
-    ? formatCurrency(Number(request.amount), request.currency)
+    ? formatCurrency(request.amount, request.currency)
     : `${request.amount} (currency unavailable)`;
   const reference = request.reference_number ?? 'Reference unavailable';
 

@@ -12,6 +12,7 @@ import {
   foldRevenueByCurrency,
   normaliseCurrency,
 } from './platform-revenue-currency.helper';
+import { exactDecimal } from './revenue-math.util';
 
 export interface PlatformPaymentRevenueWhere {
   status: 'completed';
@@ -77,7 +78,7 @@ export class PlatformRevenueFxService {
     const wanted = new Set<string>();
     for (const code of currencies) wanted.add(normaliseCurrency(code));
 
-    const table = new Map<string, number | null>();
+    const table = new Map<string, Prisma.Decimal | null>();
     for (const from of wanted) table.set(from, await this.lookupRate(from));
 
     return {
@@ -95,16 +96,20 @@ export class PlatformRevenueFxService {
    * NGN→KES); an inverted mid-rate is the same rate, whereas returning null
    * would drop real revenue out of the total for no reason.
    */
-  private async lookupRate(from: string): Promise<number | null> {
+  private async lookupRate(from: string): Promise<Prisma.Decimal | null> {
     const to = PLATFORM_REPORTING_CURRENCY;
-    if (from === to) return 1;
+    if (from === to) return new Prisma.Decimal(1);
     // effective_date is `@db.Date` (a calendar day): bound the lookup to today
     // so a future-dated rate row cannot be applied before it takes effect.
     const date = utcCalendarDay();
     const direct = await this.rates.getRate({ from, to, date });
-    if (direct.rate !== null && direct.rate > 0) return direct.rate;
+    if (direct.rate !== null && exactDecimal(direct.rate).gt(0)) {
+      return exactDecimal(direct.rate);
+    }
     const inverse = await this.rates.getRate({ from: to, to: from, date });
-    if (inverse.rate !== null && inverse.rate > 0) return 1 / inverse.rate;
+    if (inverse.rate !== null && exactDecimal(inverse.rate).gt(0)) {
+      return new Prisma.Decimal(1).div(exactDecimal(inverse.rate));
+    }
     this.logger.warn(
       `No currency_rates pair ${from}->${to}: ${from} revenue is reported separately and EXCLUDED from the ${to} total.`,
     );
@@ -167,9 +172,7 @@ export class PlatformRevenueFxService {
       const rows = byTenant.get(tenantId) ?? [];
       rows.push({
         currency: group.currency,
-        // Raw NUMERIC values follow the same Decimal/string boundary as Prisma
-        // aggregates; Number() is confined to this read-only display projection.
-        revenue: Number(group.revenue ?? 0),
+        revenue: exactDecimal(group.revenue ?? 0),
       });
       byTenant.set(tenantId, rows);
     }
@@ -186,8 +189,7 @@ export class PlatformRevenueFxService {
   ): CurrencyRevenueRow[] {
     return grouped.map((g) => ({
       currency: g.currency ?? null,
-      // payments.amount is Decimal(15,2), so the driver value may be a string.
-      revenue: Number(g.revenue ?? 0),
+      revenue: exactDecimal(g.revenue ?? 0),
     }));
   }
 }

@@ -3,6 +3,10 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { refundOrganizationWhere } from './finance-organization-scope.helper';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 import { reverseRefundAcrossAllocations } from './refund-allocation-reversal.helper';
 import { isProviderRefundMethod } from './refund-method.helper';
 import {
@@ -11,6 +15,8 @@ import {
   recordManualRefundOnPayment,
 } from './refund-payment-state.helper';
 import { lockRefundRow } from './refund-row-lock.helper';
+import { assertRefundRelationIdentity } from './refund-relation-identity.helper';
+import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 
 /** Process a manual refund as one organization-scoped accounting transaction. */
 export async function processManualRefund(
@@ -28,11 +34,12 @@ export async function processManualRefund(
         id,
         tenant_id: tenantId,
         deleted_at: null,
-        ...refundOrganizationWhere(actorScope),
+        ...refundOrganizationWhere(actorScope, tenantId),
       },
       include: { payments: true },
     });
     if (!refund) throw new NotFoundException('Refund not found');
+    assertRefundRelationIdentity(refund);
     if (refund.status !== 'approved') {
       throw new BadRequestException(
         `Cannot process refund with status '${refund.status}'. Only approved refunds can be processed.`,
@@ -51,7 +58,7 @@ export async function processManualRefund(
         tenant_id: tenantId,
         status: 'approved',
         deleted_at: null,
-        ...refundOrganizationWhere(actorScope),
+        ...refundOrganizationWhere(actorScope, tenantId),
       },
       data: {
         status: 'processed',
@@ -68,17 +75,22 @@ export async function processManualRefund(
       where: {
         id,
         tenant_id: tenantId,
-        ...refundOrganizationWhere(actorScope),
+        ...refundOrganizationWhere(actorScope, tenantId),
       },
     });
 
-    const refundAmount = Math.round(Number(refund.amount ?? 0) * 100) / 100;
+    const refundMinorUnits = minorUnitsFromMoney(refund.amount);
+    if (refundMinorUnits === null || refundMinorUnits <= 0n) {
+      throw new BadRequestException('Refund amount must be exact and positive');
+    }
+    const refundAmount = fixedMoneyFromMinorUnits(refundMinorUnits);
     await mintCreditNote(tx, tenantId, refund, refundAmount, processedBy);
     const invoiceBalanceReversed = await reverseRefundAcrossAllocations(
       tx,
       tenantId,
       payment,
       refundAmount,
+      refund.id,
     );
     if (!invoiceBalanceReversed) {
       throw new BadRequestException(
@@ -90,6 +102,11 @@ export async function processManualRefund(
       tenantId,
       payment,
     );
+    await lockAndAssertPaymentRelations(tx, {
+      tenantId,
+      paymentId: payment.id,
+      context: 'Manual refund final state',
+    });
 
     auditService.log({
       tenantId,
@@ -100,7 +117,7 @@ export async function processManualRefund(
       changes: {
         action: 'process',
         previousStatus: 'approved',
-        amount: Number(refund.amount),
+        amount: refundAmount,
         paymentId: refund.payment_id,
         invoiceBalanceReversed,
         cumulativeRefunded: paymentRefundState.cumulativeAmount,

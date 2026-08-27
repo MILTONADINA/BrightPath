@@ -3,7 +3,6 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import React from 'react';
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => vi.fn(),
@@ -65,7 +64,7 @@ describe('FinanceInvoices page', () => {
 
   it('shows search input', () => {
     render(<FinanceInvoices />);
-    expect(screen.getByPlaceholderText('Search invoices...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Search loaded invoices...')).toBeInTheDocument();
   });
 
   it('renders InvoicesTable component', () => {

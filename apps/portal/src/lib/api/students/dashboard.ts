@@ -2,6 +2,7 @@ import { backendApi } from '../backendApi';
 import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
 import { fetchAllRows } from '../pagination';
 import type { StudentFeeSummary } from './dashboard.types';
+import { fetchStudentFinancialSummarySnapshot } from '../financial/student-summary';
 
 export type {
   StudentFeeSummary,
@@ -167,17 +168,10 @@ export async function fetchStudentFees(studentId: string): Promise<StudentFee[]>
  * the payments row carries payment_reference / receipt_number, not reference_number.
  */
 export async function fetchStudentPayments(studentId: string): Promise<StudentPayment[]> {
-  const { data } = await backendApi.get<{
-    payments?: Array<
-      StudentPayment & {
-        payment_reference?: string | null;
-        receipt_number?: string | null;
-      }
-    >;
-  }>(`/finance/students/${studentId}/summary`);
-  return (data?.payments || []).map((p) => ({
+  const snapshot = await fetchStudentFinancialSummarySnapshot(studentId);
+  return snapshot.payments.map((p) => ({
     ...p,
-    reference_number: p.reference_number ?? p.payment_reference ?? p.receipt_number ?? undefined,
+    reference_number: p.payment_reference ?? undefined,
   }));
 }
 
@@ -187,10 +181,7 @@ export async function fetchStudentPayments(studentId: string): Promise<StudentPa
 export async function fetchStudentFeeSummary(
   studentId: string,
 ): Promise<StudentFeeSummary> {
-  const { data } = await backendApi.get<StudentFeeSummary>(
-    `/finance/students/${studentId}/summary`,
-  );
-  return data;
+  return fetchStudentFinancialSummarySnapshot(studentId);
 }
 
 /**

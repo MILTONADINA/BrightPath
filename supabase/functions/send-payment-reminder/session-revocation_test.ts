@@ -464,7 +464,7 @@ Deno.test("wiring: index.ts gates on authorizeReminderCaller before reading the 
     "index.ts must import the authorization gate",
   );
 
-  const gateAt = handlerSource.indexOf("await authorizeReminderCaller({");
+  const gateAt = handlerSource.indexOf("await dependencies.authorizeCaller({");
   const shortCircuitAt = handlerSource.indexOf("if (!authz.ok)", gateAt);
   // The invoice read and the fee_reminder_logs write live in
   // reminder-dispatch.ts (so their own tests can exercise the real code); the
@@ -479,7 +479,10 @@ Deno.test("wiring: index.ts gates on authorizeReminderCaller before reading the 
   );
   const logAt = handlerSource.indexOf("await writeReminderLog(", invokeAt);
 
-  assert(gateAt >= 0, "authorizeReminderCaller must be called");
+  assert(
+    gateAt >= 0,
+    "the injected authorizeReminderCaller gate must be called",
+  );
   assert(shortCircuitAt > gateAt, "a failed decision must short-circuit");
   assert(invoiceAt > shortCircuitAt, "invoice read happens after the gate");
   assert(invokeAt > invoiceAt, "provider send happens after the gate");

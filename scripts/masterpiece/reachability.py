@@ -20,6 +20,7 @@ import json, os, re, sys
 # Resolve from this script, not the caller's cwd or one developer's checkout.
 # Every worktree therefore reads and writes its own audit denominator.
 ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))
+MANIFEST = os.path.join(ROOT, "scripts", "masterpiece", "reachable_files.json")
 
 ENTRIES = [
     "apps/portal/src/main.tsx",
@@ -98,7 +99,7 @@ def walk(entries):
     return seen
 
 
-def main():
+def production_entries():
     missing_entries = [
         entry for entry in ENTRIES
         if not os.path.isfile(os.path.join(ROOT, entry))
@@ -121,7 +122,11 @@ def main():
             if n.endswith(".module.ts"):
                 entries.append(
                     os.path.relpath(os.path.join(dirpath, n), ROOT))
+    return entries
 
+
+def compute_reachable():
+    entries = production_entries()
     reach = walk(entries)
     if len(reach) < MIN_REACHABLE_FILES:
         raise RuntimeError(
@@ -130,8 +135,57 @@ def main():
         )
     print(f"entry points: {len(entries)}")
     print(f"reachable files: {len(reach)}")
-    json.dump(sorted(reach), open(
-        f"{ROOT}/scripts/masterpiece/reachable_files.json", "w"), indent=0)
+    return reach
+
+
+def write_manifest(reach):
+    with open(MANIFEST, "w", encoding="utf-8") as output:
+        json.dump(sorted(reach), output, indent=0)
+
+
+def check_manifest(reach):
+    try:
+        with open(MANIFEST, encoding="utf-8") as source:
+            recorded = json.load(source)
+    except (OSError, json.JSONDecodeError) as error:
+        raise RuntimeError(f"reachable manifest cannot be read: {error}") from error
+    if not isinstance(recorded, list) or any(
+            not isinstance(path, str) for path in recorded):
+        raise RuntimeError("reachable manifest must be an array of paths")
+
+    expected = sorted(reach)
+    if recorded != expected:
+        recorded_paths = set(recorded)
+        expected_paths = set(expected)
+        missing = sorted(expected_paths - recorded_paths)
+        extra = sorted(recorded_paths - expected_paths)
+        details = [
+            f"expected {len(expected)} paths but recorded {len(recorded)}",
+            f"missing {len(missing)}",
+            f"extra {len(extra)}",
+        ]
+        if missing:
+            details.append(f"first missing: {missing[0]}")
+        if extra:
+            details.append(f"first extra: {extra[0]}")
+        if not missing and not extra:
+            details.append("path order or duplicate entries are noncanonical")
+        raise RuntimeError(
+            "reachable manifest is stale (" + "; ".join(details) + "). "
+            "Regenerate it with `python3 scripts/masterpiece/reachability.py --write`."
+        )
+    print("reachable manifest: exact current-tree match")
+
+
+def main(argv=None):
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments not in ([], ["--write"], ["--check"]):
+        raise RuntimeError("usage: reachability.py [--write|--check]")
+    reach = compute_reachable()
+    if arguments == ["--check"]:
+        check_manifest(reach)
+    else:
+        write_manifest(reach)
     return reach
 
 

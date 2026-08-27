@@ -1,11 +1,21 @@
 import { Controller, Get, Query, Req, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { InvoicesService } from './invoices.service';
 import { PaymentsService } from './payments.service';
+import {
+  FinanceQuarantinePageDto,
+  FinanceQuarantinePageQueryDto,
+} from './dto/finance-quarantine-page.dto';
+import { FinanceQuarantineService } from './finance-quarantine.service';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -15,6 +25,7 @@ export class FinanceReconciliationCandidatesController {
   constructor(
     private readonly payments: PaymentsService,
     private readonly invoices: InvoicesService,
+    private readonly quarantine: FinanceQuarantineService,
   ) {}
 
   @Get('payments/unmatched')
@@ -43,5 +54,17 @@ export class FinanceReconciliationCandidatesController {
       req.organizationScope,
       { limit: query.limit ?? 100, after: query.after },
     );
+  }
+
+  @Get('payments/quarantine')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Review captured cash held in finance quarantine' })
+  @ApiOkResponse({ type: FinanceQuarantinePageDto })
+  quarantinePage(
+    @Req() req: RoleScopedRequest,
+    @Query()
+    query: FinanceQuarantinePageQueryDto = new FinanceQuarantinePageQueryDto(),
+  ) {
+    return this.quarantine.page(req.tenantId, req.organizationScope, query);
   }
 }

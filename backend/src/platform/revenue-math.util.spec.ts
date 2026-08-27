@@ -1,9 +1,10 @@
 import {
+  exactDecimal,
+  fixedMoney,
   monthKey,
   monthStart,
   pct,
-  round2,
-  sum,
+  sumExact,
   toIso,
 } from './revenue-math.util';
 
@@ -48,30 +49,39 @@ describe('revenue-math.util', () => {
     });
   });
 
-  describe('round2', () => {
-    it('rounds to two decimals', () => {
-      expect(round2(1.014)).toBe(1.01);
-      expect(round2(1.016)).toBe(1.02);
-      expect(round2(2)).toBe(2);
+  describe('exact money', () => {
+    it('formats exact decimal inputs to two places', () => {
+      expect(fixedMoney('1.014')).toBe('1.01');
+      expect(fixedMoney('1.016')).toBe('1.02');
+      expect(fixedMoney('2')).toBe('2.00');
     });
-  });
 
-  describe('sum', () => {
-    it('sums a list and returns 0 for empty', () => {
-      expect(sum([1, 2, 3])).toBe(6);
-      expect(sum([])).toBe(0);
+    it('sums without losing cents above Number.MAX_SAFE_INTEGER', () => {
+      expect(fixedMoney(sumExact(['90071992547409.90', '0.01']))).toBe(
+        '90071992547409.91',
+      );
+      expect(sumExact([]).toString()).toBe('0');
+    });
+
+    it('rejects malformed decimal data', () => {
+      expect(() => exactDecimal('')).toThrow(/malformed decimal data/);
+      expect(() => exactDecimal(0.1)).toThrow(/malformed decimal data/);
+      expect(() => exactDecimal(Number.POSITIVE_INFINITY)).toThrow(
+        /malformed decimal data/,
+      );
+      expect(exactDecimal(100).toString()).toBe('100');
     });
   });
 
   describe('pct', () => {
     it('computes a 2-decimal percentage', () => {
-      expect(pct(25, 100)).toBe(25);
-      expect(pct(1, 3)).toBe(33.33);
+      expect(pct('25', '100')).toBe(25);
+      expect(pct('1', '3')).toBe(33.33);
     });
 
     it('returns 0 when total is non-positive', () => {
-      expect(pct(5, 0)).toBe(0);
-      expect(pct(5, -10)).toBe(0);
+      expect(pct('5', '0')).toBe(0);
+      expect(pct('5', '-10')).toBe(0);
     });
   });
 });

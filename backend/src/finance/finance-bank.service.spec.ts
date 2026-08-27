@@ -9,18 +9,21 @@ import * as idempotency from './pending-payment-idempotency.helper';
 import * as tz from '../common/tenant-timezone.util';
 
 jest.mock('./finance-gateway-invoice.helper', () => ({
-  resolveChargeContext: jest.fn(),
+  resolveLockedChargeContext: jest.fn(),
   isValidChargeAmount: jest.fn(),
-  assertCallerLinkedToInvoiceStudent: jest.fn(),
+  lockAndAssertCallerLinkedToInvoiceStudent: jest.fn(),
 }));
 jest.mock('./pending-payment-idempotency.helper', () => ({
   findRecentPendingPayment: jest.fn(),
-  releaseInvoicePaymentAttempt: jest.fn(),
   reserveInvoicePaymentAttempt: jest.fn(),
   waitForWinningPendingPayment: jest.fn(),
 }));
 jest.mock('../common/tenant-timezone.util', () => ({
   resolveTenantLocalDate: jest.fn(),
+}));
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
 }));
 
 const INV = '11111111-1111-1111-1111-111111111111';
@@ -29,17 +32,18 @@ describe('FinanceBankService', () => {
   let service: FinanceBankService;
   const prisma = {
     profiles: { findUnique: jest.fn() },
+    invoices: { findFirst: jest.fn() },
     payments: { create: jest.fn() },
+    $transaction: jest.fn((work: (tx: unknown) => unknown) => work(prisma)),
   };
 
-  const resolveChargeContext = invoiceHelper.resolveChargeContext as jest.Mock;
+  const resolveLockedChargeContext =
+    invoiceHelper.resolveLockedChargeContext as jest.Mock;
   const isValidChargeAmount = invoiceHelper.isValidChargeAmount as jest.Mock;
   const assertLinked =
-    invoiceHelper.assertCallerLinkedToInvoiceStudent as jest.Mock;
+    invoiceHelper.lockAndAssertCallerLinkedToInvoiceStudent as jest.Mock;
   const findRecentPendingPayment =
     idempotency.findRecentPendingPayment as jest.Mock;
-  const releaseInvoicePaymentAttempt =
-    idempotency.releaseInvoicePaymentAttempt as jest.Mock;
   const reserveInvoicePaymentAttempt =
     idempotency.reserveInvoicePaymentAttempt as jest.Mock;
   const waitForWinningPendingPayment =
@@ -56,7 +60,7 @@ describe('FinanceBankService', () => {
     jest.clearAllMocks();
     service = new FinanceBankService(prisma as never);
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
-    resolveChargeContext.mockResolvedValue({
+    resolveLockedChargeContext.mockResolvedValue({
       studentId: 'student-9',
       balance: 800,
       currency: 'KES',
@@ -71,8 +75,15 @@ describe('FinanceBankService', () => {
       tenantId: 'tenant-1',
     });
     waitForWinningPendingPayment.mockResolvedValue(null);
-    releaseInvoicePaymentAttempt.mockResolvedValue(undefined);
     resolveTenantLocalDate.mockResolvedValue(new Date('2026-07-14'));
+    prisma.invoices.findFirst.mockResolvedValue({
+      student_id: 'student-9',
+      organization_id: 'school-1',
+      total_amount: 1000,
+      amount_paid: 200,
+      status: 'partial',
+      currency: 'KES',
+    });
     prisma.payments.create.mockResolvedValue({ id: 'pay-1' });
   });
 
@@ -80,9 +91,17 @@ describe('FinanceBankService', () => {
     // Same omission as bank-transfer.service.ts — payments.currency defaults to
     // KES, so a non-KES invoice was settled by a row claiming KES.
     // This suite mocks the charge-context helper rather than Prisma directly.
-    resolveChargeContext.mockResolvedValue({
+    resolveLockedChargeContext.mockResolvedValue({
       studentId: 'student-9',
       balance: 800,
+      currency: 'ngn',
+    });
+    prisma.invoices.findFirst.mockResolvedValue({
+      student_id: 'student-9',
+      organization_id: 'school-1',
+      total_amount: 1000,
+      amount_paid: 200,
+      status: 'partial',
       currency: 'ngn',
     });
 
@@ -104,7 +123,7 @@ describe('FinanceBankService', () => {
   });
 
   it('throws when the invoice is not in the tenant', async () => {
-    resolveChargeContext.mockResolvedValue(null);
+    resolveLockedChargeContext.mockResolvedValue(null);
     await expect(service.bankInitiate('u1', dto)).rejects.toBeInstanceOf(
       NotFoundException,
     );
@@ -148,7 +167,6 @@ describe('FinanceBankService', () => {
     expect(
       reserveInvoicePaymentAttempt.mock.invocationCallOrder[0],
     ).toBeLessThan(findRecentPendingPayment.mock.invocationCallOrder[0]);
-    expect(releaseInvoicePaymentAttempt).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
@@ -179,7 +197,6 @@ describe('FinanceBankService', () => {
     expect(winner).toEqual({ id: 'pay-winner' });
     expect(loser).toEqual({ id: 'pay-winner' });
     expect(prisma.payments.create).toHaveBeenCalledTimes(1);
-    expect(releaseInvoicePaymentAttempt).not.toHaveBeenCalled();
   });
 
   it('preserves another gateway reservation and fails closed without its bank row', async () => {
@@ -196,21 +213,16 @@ describe('FinanceBankService', () => {
         paymentMethod: 'bank_transfer',
       }),
     );
-    expect(releaseInvoicePaymentAttempt).not.toHaveBeenCalled();
     expect(prisma.payments.create).not.toHaveBeenCalled();
   });
 
-  it('releases only its owned reservation when the local write fails', async () => {
+  it('propagates a local write failure so the enclosing transaction rolls back', async () => {
     const error = new Error('write failed');
     prisma.payments.create.mockRejectedValue(error);
 
     await expect(service.bankInitiate('u1', dto)).rejects.toBe(error);
 
-    expect(releaseInvoicePaymentAttempt).toHaveBeenCalledWith(
-      prisma,
-      expect.objectContaining({ token: 'attempt-token' }),
-      'bank_transfer',
-    );
+    expect(prisma.payments.create).toHaveBeenCalledTimes(1);
   });
 
   it('writes a pending bank_transfer row anchored to the invoice + derived student', async () => {
@@ -235,6 +247,38 @@ describe('FinanceBankService', () => {
     expect(data.payment_reference).toMatch(/^BANK-/);
     expect(data.receipt_number).toBe(data.payment_reference);
     expect(data.payment_date).toBeInstanceOf(Date);
-    expect(releaseInvoicePaymentAttempt).not.toHaveBeenCalled();
+  });
+
+  it('uses the same transaction client for derive, authorization, reservation, replay, and write', async () => {
+    const tx = {
+      invoices: prisma.invoices,
+      payments: prisma.payments,
+    };
+    prisma.$transaction.mockImplementationOnce(
+      (work: (client: unknown) => unknown) => work(tx),
+    );
+
+    await service.bankInitiate('u1', dto);
+
+    expect(resolveLockedChargeContext).toHaveBeenCalledWith(
+      tx,
+      'tenant-1',
+      INV,
+    );
+    expect(assertLinked).toHaveBeenCalledWith(
+      tx,
+      'u1',
+      'tenant-1',
+      expect.objectContaining({ studentId: 'student-9' }),
+      undefined,
+    );
+    expect(reserveInvoicePaymentAttempt).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({ invoiceId: INV }),
+    );
+    expect(findRecentPendingPayment).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({ invoiceId: INV }),
+    );
   });
 });

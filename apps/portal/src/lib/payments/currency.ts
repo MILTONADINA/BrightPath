@@ -13,6 +13,7 @@ import {
   signedMoneyMinorUnits,
   sumExactMoney,
 } from "@/lib/exact-money";
+import { requireExactWireRate } from '@/lib/api/platform/exact-response';
 
 export const SUPPORTED_CURRENCIES = {
   USD: { symbol: '$', name: 'US Dollar', decimals: 2 },
@@ -49,13 +50,6 @@ export function formatCurrency(amount: unknown, currency: Currency): string {
  */
 export interface ExactExchangeRate { numerator: string; denominator: string }
 
-function exactRate(value: unknown): string | null {
-  const text = typeof value === 'number' && Number.isFinite(value) ? String(value) : value;
-  return typeof text === 'string' && /^\d+(?:\.\d+)?$/.test(text) && !/^0(?:\.0+)?$/.test(text)
-    ? text
-    : null;
-}
-
 export async function getExchangeRate(
   from: Currency,
   to: Currency,
@@ -75,9 +69,11 @@ export async function getExchangeRate(
     .then(res => ({ data: res.data }))
     .catch(() => ({ data: null }));
 
-  const apiRate = exactRate(data?.rate);
-  if (apiRate) {
-    return { numerator: apiRate, denominator: '1' };
+  if (data?.rate != null) {
+    return {
+      numerator: requireExactWireRate(data.rate, 'currency rate'),
+      denominator: '1',
+    };
   }
 
   // Fallback to approximate rates (should be updated regularly in production)

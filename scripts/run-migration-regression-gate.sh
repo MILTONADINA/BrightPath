@@ -3,8 +3,12 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
-readonly MINIMUM_MIGRATION_FILES=31
-readonly MINIMUM_MIGRATION_TESTS=90
+readonly MINIMUM_MIGRATION_FILES=33
+readonly MINIMUM_PORTABLE_MIGRATION_TESTS=90
+readonly MINIMUM_R124_FINANCE_PGLITE_TESTS=46
+readonly MINIMUM_MIGRATION_TESTS=136
+readonly R124_FINANCE_PGLITE_FILE="supabase/migrations/tests/r124_finance_relation_coherence.test.mjs"
+readonly R124_FINANCE_POSTGRES_FILE="supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs"
 readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/r100_atomic_stripe_financial_lifecycle.test.mjs
   supabase/migrations/tests/r101_assessment_grade_max_marks.test.mjs
@@ -18,6 +22,8 @@ readonly REQUIRED_MIGRATION_FILES=(
   supabase/migrations/tests/r124_announcement_org_scope.test.mjs
   supabase/migrations/tests/r124_currency_canonicalization.test.mjs
   supabase/migrations/tests/r124_drop_unsafe_imported_staff_rpc.test.mjs
+  supabase/migrations/tests/r124_finance_relation_coherence.test.mjs
+  supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs
   supabase/migrations/tests/r124_live_fee_identity.test.mjs
   supabase/migrations/tests/r124_lms_assignment_contract.test.mjs
   supabase/migrations/tests/r124_primary_bank_account.test.mjs
@@ -43,6 +49,14 @@ shopt -s nullglob
 migration_files=(supabase/migrations/tests/*.test.mjs)
 shopt -u nullglob
 
+portable_migration_files=()
+for migration_file in "${migration_files[@]}"; do
+  case "$migration_file" in
+    "$R124_FINANCE_PGLITE_FILE"|"$R124_FINANCE_POSTGRES_FILE") ;;
+    *) portable_migration_files+=("$migration_file") ;;
+  esac
+done
+
 missing_files=()
 for required_file in "${REQUIRED_MIGRATION_FILES[@]}"; do
   if [ ! -f "$required_file" ]; then
@@ -50,19 +64,59 @@ for required_file in "${REQUIRED_MIGRATION_FILES[@]}"; do
   fi
 done
 
-migration_output=""
-migration_status=1
-if [ "${#migration_files[@]}" -gt 0 ]; then
-  migration_output=$(node --test --test-reporter=tap "${migration_files[@]}" 2>&1)
-  migration_status=$?
+portable_output=""
+portable_status=1
+if [ "${#portable_migration_files[@]}" -gt 0 ]; then
+  portable_output=$(node --test --test-reporter=tap "${portable_migration_files[@]}" 2>&1)
+  portable_status=$?
 fi
 
-migration_tests=$(printf '%s\n' "$migration_output" \
+portable_tests=$(printf '%s\n' "$portable_output" \
   | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
-migration_passes=$(printf '%s\n' "$migration_output" \
+portable_passes=$(printf '%s\n' "$portable_output" \
   | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
-migration_tests=${migration_tests:-0}
-migration_passes=${migration_passes:-0}
+portable_tests=${portable_tests:-0}
+portable_passes=${portable_passes:-0}
+
+# INV-MONEY-015 and INV-VERIFY-002: keep the R124 finance predicate suite on
+# an explicit floor. Leaving it inside only the aggregate floor would let
+# exact-money/relationship proofs disappear while unrelated suites subsidised
+# the aggregate count.
+r124_pglite_output=""
+r124_pglite_status=1
+if [ -f "$R124_FINANCE_PGLITE_FILE" ]; then
+  r124_pglite_output=$(node --test --test-reporter=tap \
+    "$R124_FINANCE_PGLITE_FILE" 2>&1)
+  r124_pglite_status=$?
+fi
+r124_pglite_tests=$(printf '%s\n' "$r124_pglite_output" \
+  | awk '/^# tests [0-9]+$/ {print $3}' | tail -1)
+r124_pglite_passes=$(printf '%s\n' "$r124_pglite_output" \
+  | awk '/^# pass [0-9]+$/ {print $3}' | tail -1)
+r124_pglite_skipped=$(printf '%s\n' "$r124_pglite_output" \
+  | awk '/^# skipped [0-9]+$/ {print $3}' | tail -1)
+r124_pglite_todo=$(printf '%s\n' "$r124_pglite_output" \
+  | awk '/^# todo [0-9]+$/ {print $3}' | tail -1)
+r124_pglite_tests=${r124_pglite_tests:-0}
+r124_pglite_passes=${r124_pglite_passes:-0}
+r124_pglite_skipped=${r124_pglite_skipped:-0}
+r124_pglite_todo=${r124_pglite_todo:-0}
+
+migration_tests=$((portable_tests + r124_pglite_tests))
+migration_passes=$((portable_passes + r124_pglite_passes))
+
+# INV-CONC-001 and INV-VERIFY-001/008/014: a real PostgreSQL proof is
+# mandatory. The runner provisions and destroys PostgreSQL 17 itself; no
+# caller-supplied URL and no environment-dependent skip are accepted.
+postgres_selftest_output=$(bash \
+  scripts/run-r124-finance-postgres-regression.sh --selftest 2>&1)
+postgres_selftest_status=$?
+postgres_output=""
+postgres_status=1
+if [ "$postgres_selftest_status" -eq 0 ]; then
+  postgres_output=$(bash scripts/run-r124-finance-postgres-regression.sh 2>&1)
+  postgres_status=$?
+fi
 
 failed=0
 if [ "${#migration_files[@]}" -lt "$MINIMUM_MIGRATION_FILES" ]; then
@@ -74,9 +128,32 @@ if [ "${#missing_files[@]}" -gt 0 ]; then
   printf '  %s\n' "${missing_files[@]}"
   failed=1
 fi
-if [ "$migration_status" -ne 0 ]; then
-  echo "FAIL: migration test process exited $migration_status"
-  printf '%s\n' "$migration_output"
+if [ "$portable_status" -ne 0 ]; then
+  echo "FAIL: portable migration test process exited $portable_status"
+  printf '%s\n' "$portable_output"
+  failed=1
+fi
+if [ "$portable_tests" -lt "$MINIMUM_PORTABLE_MIGRATION_TESTS" ]; then
+  echo "FAIL: discovered $portable_tests portable migration tests; minimum is $MINIMUM_PORTABLE_MIGRATION_TESTS"
+  failed=1
+fi
+if [ "$portable_passes" -ne "$portable_tests" ]; then
+  echo "FAIL: only $portable_passes/$portable_tests portable migration tests passed"
+  failed=1
+fi
+if [ "$r124_pglite_status" -ne 0 ]; then
+  echo "FAIL: R124 finance PGlite suite exited $r124_pglite_status"
+  printf '%s\n' "$r124_pglite_output"
+  failed=1
+fi
+if [ "$r124_pglite_tests" -lt "$MINIMUM_R124_FINANCE_PGLITE_TESTS" ]; then
+  echo "FAIL: discovered $r124_pglite_tests R124 finance PGlite tests; minimum is $MINIMUM_R124_FINANCE_PGLITE_TESTS"
+  failed=1
+fi
+if [ "$r124_pglite_passes" -ne "$r124_pglite_tests" ] \
+    || [ "$r124_pglite_skipped" -ne 0 ] \
+    || [ "$r124_pglite_todo" -ne 0 ]; then
+  echo "FAIL: R124 finance PGlite suite is incomplete ($r124_pglite_passes/$r124_pglite_tests passed, $r124_pglite_skipped skipped, $r124_pglite_todo todo)"
   failed=1
 fi
 if [ "$migration_tests" -lt "$MINIMUM_MIGRATION_TESTS" ]; then
@@ -87,9 +164,21 @@ if [ "$migration_passes" -ne "$migration_tests" ]; then
   echo "FAIL: only $migration_passes/$migration_tests migration tests passed"
   failed=1
 fi
+if [ "$postgres_selftest_status" -ne 0 ]; then
+  echo "FAIL: real-PostgreSQL runner selftest exited $postgres_selftest_status"
+  printf '%s\n' "$postgres_selftest_output"
+  failed=1
+fi
+if [ "$postgres_status" -ne 0 ]; then
+  echo "FAIL: mandatory real-PostgreSQL finance proof exited $postgres_status"
+  printf '%s\n' "$postgres_output"
+  failed=1
+fi
 
 if [ "$failed" -ne 0 ]; then
   exit 1
 fi
 
-echo "PASS: migration regressions (${#migration_files[@]} files, $migration_passes/$migration_tests tests)"
+printf '%s\n' "$postgres_selftest_output"
+printf '%s\n' "$postgres_output"
+echo "PASS: migration regressions (${#migration_files[@]} files, $migration_passes/$migration_tests portable/PGlite tests; real PostgreSQL separately floored)"

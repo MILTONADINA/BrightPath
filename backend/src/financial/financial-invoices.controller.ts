@@ -10,7 +10,12 @@ import {
   Query,
   ParseUUIDPipe,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+} from '@nestjs/swagger';
 import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -19,6 +24,8 @@ import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
 import { resolveParentScope } from './financial-child-scope.helper';
 import { CreateInvoiceDto, UpdateInvoiceDto } from './financial-invoice.dto';
+import { FinancialInvoiceListQueryDto } from './financial-list-query.dto';
+import { FinancialInvoicePageResponseDto } from './financial-ledger-response.dto';
 
 // Preserve the established import surface while keeping DTOs visible to gate
 // [42]'s *.dto.ts walker (INV-CONTRACT-007 / INV-VERIFY-001).
@@ -51,7 +58,8 @@ export class FinancialInvoicesController {
   }
 
   @Get('invoices')
-  @ApiOperation({ summary: 'List all invoices' })
+  @ApiOperation({ summary: 'List invoices' })
+  @ApiOkResponse({ type: FinancialInvoicePageResponseDto })
   // R63: 'student' is granted so a logged-in student can read their OWN fees
   // (the Flutter student "Pay fees" flow hit a hard 403 here). The service
   // family-scopes a non-staff caller via resolveParentScope → childStudentIds,
@@ -62,12 +70,11 @@ export class FinancialInvoicesController {
   @UseGuards(ParentChildGuard)
   findAllInvoices(
     @Request() req: RoleScopedRequest,
-    @Query('studentId') studentId?: string,
-    @Query('status') status?: string,
+    @Query() query: FinancialInvoiceListQueryDto,
   ) {
     return this.financialService.findAllInvoices(
       req.user.tenant_id ?? '',
-      { studentId, status },
+      { ...query },
       resolveParentScope(req),
       req.organizationScope,
     );

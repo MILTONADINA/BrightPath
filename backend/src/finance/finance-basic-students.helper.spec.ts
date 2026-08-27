@@ -41,11 +41,13 @@ describe('listBasicStudents', () => {
     });
     expect(prisma.students.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
+        where: expect.objectContaining({
           tenant_id: 'tenant-a',
           deleted_at: null,
-          organization_id: { in: ['school-a'] },
-        },
+          AND: expect.arrayContaining([
+            { organization_id: { in: ['school-a'] } },
+          ]),
+        }),
         take: 3,
         orderBy: [{ last_name: 'asc' }, { first_name: 'asc' }, { id: 'asc' }],
       }),

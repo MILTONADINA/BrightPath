@@ -8,9 +8,9 @@ import { backendApi } from '../backendApi';
 import { fetchAllStudentGradeRows, fetchStudentGradePage } from '../grades/student-grade-pages';
 import { prodConsole } from "@/lib/production-logger";
 import { fetchAllStudentInvoiceRows } from '../financial/student-invoice-pages';
-import type { StudentInvoice } from './student-rows';
+import type { StudentInvoice, StudentPayment } from './student-rows';
 import { toExactMoneyString } from '@/lib/exact-money';
-export type { StudentInvoice } from './student-rows';
+export type { StudentInvoice, StudentPayment } from './student-rows';
 
 // ============= INTERFACES =============
 
@@ -181,9 +181,9 @@ export const studentPortalService = {
     return data;
   },
 
-  async getStudentPayments(invoiceIds: string[], _tenantId: string): Promise<Record<string, unknown>[]> {
+  async getStudentPayments(invoiceIds: string[], _tenantId: string): Promise<StudentPayment[]> {
     if (invoiceIds.length === 0) return [];
-    const { data } = await backendApi.get<Record<string, unknown>[]>(
+    const { data } = await backendApi.get<StudentPayment[]>(
       '/finance/payments/by-invoices',
       { params: { invoiceIds: invoiceIds.join(',') } }
     );

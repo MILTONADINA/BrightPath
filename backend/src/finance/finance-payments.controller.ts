@@ -21,6 +21,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ReconcileWithReceiptDto } from './dto/reconcile-with-receipt.dto';
 import { PaymentsQueryDto } from './dto/payments-query.dto';
+import { ApiFinancePaymentList } from './finance-list-docs.decorator';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -60,16 +61,13 @@ export class FinancePaymentsController {
   }
 
   @Get('payments')
-  @ApiOperation({ summary: 'List all payments' })
+  @ApiFinancePaymentList()
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   findAllPayments(
     @Request() req: RoleScopedRequest,
     @Query() query: PaymentsQueryDto,
   ) {
-    const pagination =
-      query.limit === undefined && !query.after
-        ? undefined
-        : { limit: query.limit ?? 25, after: query.after };
+    const pagination = { limit: query.limit ?? 100, after: query.after };
     return this.paymentService.findAll(
       req.user.sub,
       query.student_id,
@@ -90,7 +88,7 @@ export class FinancePaymentsController {
   ) {
     return this.paymentService.findRecent(
       req.user.sub,
-      Number(limit) || 10,
+      Number(limit) || 10, // justified: bounded recent-row query limit, not money.
       req.organizationScope,
     );
   }

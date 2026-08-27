@@ -7,13 +7,17 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { TransportFuelService } from './transport-fuel.service';
 import { CreateFuelLogDto, ListLimitQueryDto } from './dto/transport-trips.dto';
 import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import {
+  TransportFuelCreateResponse,
+  TransportFuelListResponse,
+} from './transport-money.swagger';
 
 /** Transport fuel logs (portal /transport/fuel-logs). */
 @ApiTags('Transport')
@@ -30,7 +34,7 @@ export class TransportFuelController {
     UserRole.PRINCIPAL,
     UserRole.TRANSPORT_OFFICER,
   )
-  @ApiOperation({ summary: 'List fuel logs (most recent first)' })
+  @TransportFuelListResponse()
   list(@Req() req: AuthenticatedRequest, @Query() query: ListLimitQueryDto) {
     return this.service.list(req.user.sub, query.limit ?? 15);
   }
@@ -42,7 +46,7 @@ export class TransportFuelController {
     UserRole.PRINCIPAL,
     UserRole.TRANSPORT_OFFICER,
   )
-  @ApiOperation({ summary: 'Record a fuel log' })
+  @TransportFuelCreateResponse()
   create(@Req() req: AuthenticatedRequest, @Body() dto: CreateFuelLogDto) {
     return this.service.create(req.user.sub, dto);
   }

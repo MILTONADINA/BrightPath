@@ -37,9 +37,7 @@ import { toast } from "sonner";
 import { deriveStoredFeeBalance, formatStoredFeeMoney } from "@/lib/fee-currency";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { compareExactMoney } from '@/lib/exact-money';
-
-// Keep this boundary aligned with the row mapper so a renamed money field
-// cannot silently make settled invoices look wholly unpaid again.
+import { InvoiceContinuationControls } from '@/components/finance/InvoiceContinuationControls';
 interface InvoiceWithDetails {
   id: string;
   invoice_number: string;
@@ -66,8 +64,7 @@ export function InvoicesTab() {
   const [manualPaymentInvoice, setManualPaymentInvoice] = useState<InvoiceWithDetails | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ open: boolean; id: string | null }>({ open: false, id: null });
 
-  // Fix: pass filters as object
-  const { data: invoices, isLoading, isError, error } = useInvoices({
+  const { data: invoices, error, fetchNextPage, hasNextPage, isError, isFetchingNextPage, isLoading, loadMoreError, restartFromFirstPage, snapshotConflict } = useInvoices({
     status: statusFilter === "all" ? undefined : statusFilter
   });
   
@@ -116,18 +113,20 @@ export function InvoicesTab() {
           <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: { xs: 'flex-start', sm: 'center' }, justifyContent: 'space-between', gap: { xs: 2, sm: 1 } }}>
             <CardTitle sx={{ fontSize: { md: '1.125rem' } }}>Invoices</CardTitle>
             <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: { xs: 1.5, sm: 1 }, width: { xs: '100%', sm: 'auto' } }}>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger sx={{ width: { sm: '150px' }, height: { sm: 40 } }}>
-                  <SelectValue placeholder="All Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="paid">Paid</SelectItem>
-                  <SelectItem value="overdue">Overdue</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
+              <Box sx={{ width: { xs: '100%', sm: 150 } }}>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="All Status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Status</SelectItem>
+                    <SelectItem value="pending">Pending</SelectItem>
+                    <SelectItem value="paid">Paid</SelectItem>
+                    <SelectItem value="overdue">Overdue</SelectItem>
+                    <SelectItem value="cancelled">Cancelled</SelectItem>
+                  </SelectContent>
+                </Select>
+              </Box>
               <Button
                 variant="outline"
                 onClick={() => setExportDialogOpen(true)}
@@ -260,6 +259,7 @@ export function InvoicesTab() {
               </TableBody>
             </Table>
           )}
+          <InvoiceContinuationControls fetchNextPage={fetchNextPage} hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} loadMoreError={loadMoreError} restartFromFirstPage={restartFromFirstPage} snapshotConflict={snapshotConflict} />
         </CardContent>
       </Card>
 

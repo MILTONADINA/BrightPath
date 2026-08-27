@@ -229,13 +229,27 @@ describe('FinancePlatformInvoicesService', () => {
     const res = await service.listAllTenantInvoices();
 
     expect(res.data[0]).toMatchObject({
-      amount: 42,
+      amount: '42.00',
       currency: 'USD',
       status: 'paid',
       tenant_name: '',
       invoice_number: 'INV-A-0001',
     });
     expect(res.data[0].paid_date).toBeInstanceOf(Date);
+  });
+
+  it('rejects malformed stored row money instead of publishing zero', async () => {
+    prisma.subscription_invoices.count.mockResolvedValueOnce(1);
+    prisma.subscription_invoices.findMany.mockResolvedValueOnce([
+      invoiceRow({ total_amount: { corrupted: true }, amount: null }),
+    ]);
+    prisma.tenants.findMany.mockResolvedValueOnce([
+      { id: TENANT_A, name: 'Alpha Academy', timezone: 'Africa/Nairobi' },
+    ]);
+
+    await expect(service.listAllTenantInvoices()).rejects.toThrow(
+      'Platform subscription invoice contains malformed money',
+    );
   });
 
   it('skips the tenant lookup when the page is empty', async () => {

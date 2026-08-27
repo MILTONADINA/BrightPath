@@ -27,4 +27,10 @@ describe('FinanceSummaryQueryDto', () => {
   ])('rejects invalid or non-day value %s', async (value, field) => {
     await expect(invalidFields({ [field]: value })).resolves.toContain(field);
   });
+
+  it('rejects a reversed paired range', async () => {
+    await expect(
+      invalidFields({ startDate: '2026-03-31', endDate: '2026-03-01' }),
+    ).resolves.toContain('endDate');
+  });
 });

@@ -42,78 +42,68 @@ describe('InvoicesAnalyticsService', () => {
       prisma.profiles.findUnique.mockResolvedValueOnce(null);
       const res = await service.getSummaryStats(U);
       expect(res).toEqual({
-        totalRevenue: 0,
-        totalPending: 0,
+        totalRevenue: '0.00',
+        totalPending: '0.00',
         paidCount: 0,
         pendingCount: 0,
         overdueCount: 0,
-        totalOutstanding: 0,
+        totalOutstanding: '0.00',
         currency: null,
       });
-      expect(prisma.invoices.aggregate).not.toHaveBeenCalled();
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
     });
 
-    it('derives revenue and outstanding from aggregates', async () => {
-      prisma.invoices.aggregate
-        .mockResolvedValueOnce({ _sum: { amount_paid: 1000 } })
-        .mockResolvedValueOnce({
-          _sum: { total_amount: 800, amount_paid: 300 },
-        });
-      prisma.invoices.count
-        .mockResolvedValueOnce(4)
-        .mockResolvedValueOnce(2)
-        .mockResolvedValueOnce(1);
+    it('derives exact revenue, outstanding and counts in one statement', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        {
+          total_revenue: '1000.00',
+          total_outstanding: '500.00',
+          paid_count: 4,
+          pending_count: 2,
+          overdue_count: 1,
+        },
+      ]);
       const res = await service.getSummaryStats(U);
       expect(res).toEqual({
-        totalRevenue: 1000,
-        totalPending: 500,
+        totalRevenue: '1000.00',
+        totalPending: '500.00',
         paidCount: 4,
         pendingCount: 2,
         overdueCount: 1,
-        totalOutstanding: 500,
+        totalOutstanding: '500.00',
         currency: 'KES',
       });
-      const collectedWhere = prisma.invoices.aggregate.mock.calls[0][0].where;
-      expect(collectedWhere.OR).toEqual([
-        { currency: { equals: 'KES', mode: 'insensitive' } },
-        { currency: null },
-      ]);
-      expect(
-        prisma.invoices.count.mock.calls.map(
-          ([query]: [{ where: { status: unknown } }]) => query.where.status,
-        ),
-      ).toEqual(['paid', { in: ['pending', 'partial'] }, 'overdue']);
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+      const sql = prisma.$queryRaw.mock.calls.at(-1)[0].strings.join('?');
+      expect(sql).toContain('COUNT(*) FILTER');
+      expect(sql).toContain('total_outstanding');
     });
 
     it('treats null aggregate sums as zero', async () => {
-      prisma.invoices.aggregate
-        .mockResolvedValueOnce({ _sum: { amount_paid: null } })
-        .mockResolvedValueOnce({
-          _sum: { total_amount: null, amount_paid: null },
-        });
-      prisma.invoices.count
-        .mockResolvedValueOnce(0)
-        .mockResolvedValueOnce(0)
-        .mockResolvedValueOnce(0);
+      prisma.$queryRaw.mockResolvedValue([]);
       const res = await service.getSummaryStats(U);
-      expect(res.totalRevenue).toBe(0);
-      expect(res.totalOutstanding).toBe(0);
+      expect(res.totalRevenue).toBe('0.00');
+      expect(res.totalOutstanding).toBe('0.00');
     });
 
-    it('rounds float subtraction drift to 2dp (0.3 - 0.1 → 0.2)', async () => {
-      // 0.3 - 0.1 = 0.19999999999999998 in JS floats; API must return 0.2.
-      prisma.invoices.aggregate
-        .mockResolvedValueOnce({ _sum: { amount_paid: 0.1 } })
-        .mockResolvedValueOnce({
-          _sum: { total_amount: 0.3, amount_paid: 0.1 },
-        });
-      prisma.invoices.count
-        .mockResolvedValueOnce(0)
-        .mockResolvedValueOnce(1)
-        .mockResolvedValueOnce(0);
+    it('never narrows exact database money to a JSON number', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { total_revenue: '0.10', total_outstanding: '0.20' },
+      ]);
       const res = await service.getSummaryStats(U);
-      expect(res.totalOutstanding).toBe(0.2);
-      expect(res.totalPending).toBe(0.2);
+      expect(res.totalRevenue).toBe('0.10');
+      expect(res.totalOutstanding).toBe('0.20');
+      expect(res.totalPending).toBe('0.20');
+    });
+
+    it('fails closed instead of publishing negative dashboard money', async () => {
+      prisma.$queryRaw.mockResolvedValue([
+        { total_revenue: '10.00', total_outstanding: '-0.01' },
+      ]);
+
+      await expect(service.getSummaryStats(U)).rejects.toThrow(
+        'Invoice summary ledger is internally inconsistent',
+      );
     });
   });
 
@@ -254,12 +244,12 @@ describe('InvoicesAnalyticsService', () => {
       expect(prisma.invoices.groupBy).toHaveBeenCalledWith(
         expect.objectContaining({
           by: ['status', 'currency'],
-          where: {
+          where: expect.objectContaining({
             tenant_id: T,
             term_id: 'term-1',
             deleted_at: null,
             status: { in: ['pending', 'partial', 'overdue', 'paid'] },
-          },
+          }),
         }),
       );
     });
@@ -294,7 +284,7 @@ describe('InvoicesAnalyticsService', () => {
   describe('sumTotalForStudent (R62)', () => {
     it('returns 0 without a tenant', async () => {
       prisma.profiles.findUnique.mockResolvedValueOnce(null);
-      expect(await service.sumTotalForStudent(U, 's-1')).toBe(0);
+      expect(await service.sumTotalForStudent(U, 's-1')).toBe('0.00');
       expect(prisma.invoices.aggregate).not.toHaveBeenCalled();
     });
 
@@ -303,9 +293,9 @@ describe('InvoicesAnalyticsService', () => {
         _sum: { total_amount: 250000 },
       });
       const total = await service.sumTotalForStudent(U, 's-1');
-      expect(total).toBe(250000);
+      expect(total).toBe('250000.00');
       expect(prisma.invoices.aggregate).toHaveBeenCalledWith({
-        where: {
+        where: expect.objectContaining({
           tenant_id: T,
           student_id: 's-1',
           deleted_at: null,
@@ -313,7 +303,8 @@ describe('InvoicesAnalyticsService', () => {
             { currency: { equals: 'KES', mode: 'insensitive' } },
             { currency: null },
           ],
-        },
+          AND: expect.any(Array),
+        }),
         _sum: { total_amount: true },
       });
     });
@@ -322,7 +313,7 @@ describe('InvoicesAnalyticsService', () => {
       prisma.invoices.aggregate.mockResolvedValueOnce({
         _sum: { total_amount: null },
       });
-      expect(await service.sumTotalForStudent(U, 's-1')).toBe(0);
+      expect(await service.sumTotalForStudent(U, 's-1')).toBe('0.00');
     });
   });
 
@@ -335,7 +326,7 @@ describe('InvoicesAnalyticsService', () => {
 
     it('keeps each grade amount in its own normalized currency bucket', async () => {
       // Postgres numeric/bigint come back as string/BigInt — must coerce.
-      prisma.$queryRaw.mockResolvedValueOnce([
+      prisma.$queryRaw.mockResolvedValue([
         { grade: 'Grade 1', currency: 'KES', amount: '200' },
         { grade: 'Grade 1', currency: 'USD', amount: 60n },
       ]);
@@ -350,12 +341,12 @@ describe('InvoicesAnalyticsService', () => {
       await service.getCollectionByGrade(U);
       // Root-cause fix: no bounded findMany slice — a single grouped SQL sum.
       expect(prisma.invoices.findMany).not.toHaveBeenCalled();
-      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
     });
 
     it('scopes the aggregate by tenant, deletion, active obligations, and active enrolment', async () => {
       await service.getCollectionByGrade(U);
-      const sql = prisma.$queryRaw.mock.calls[0][0];
+      const sql = prisma.$queryRaw.mock.calls.at(-1)[0];
       const text = sql.strings.join(' ');
       expect(text).toContain('i.deleted_at IS NULL');
       expect(text).toContain(

@@ -93,7 +93,12 @@ describe('usePlatform hooks', () => {
   });
 
   it('usePlatformStats fetches platform statistics', async () => {
-    const stats = { total_tenants: 120, active_tenants: 110, mrr: 50000 };
+    const stats = {
+      totalTenants: 120,
+      activeTenants: 110,
+      totalUsers: 2_000,
+      monthlyRevenue: '50000.00',
+    };
     mockFetchPlatformStats.mockResolvedValue(stats);
 
     const { result } = renderHook(() => usePlatformStats(), { wrapper });
@@ -134,7 +139,7 @@ describe('usePlatform hooks', () => {
   });
 
   it('useTenantAnalytics fetches analytics for a tenant', async () => {
-    const analytics = { student_count: 500, revenue: 120000 };
+    const analytics = { studentCount: 500, staffCount: 45, classCount: 18 };
     mockFetchTenantAnalytics.mockResolvedValue(analytics);
 
     const { result } = renderHook(() => useTenantAnalytics('t-1'), { wrapper });

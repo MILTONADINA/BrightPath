@@ -202,7 +202,7 @@ export interface Staff {
   position?: string;
   hireDate?: string;
   status?: string;
-  salary?: number;
+  salary?: string;
   qualifications?: string[];
   metadata?: Record<string, unknown>;
   createdAt?: string;

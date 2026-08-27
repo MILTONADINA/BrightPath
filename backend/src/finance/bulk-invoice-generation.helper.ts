@@ -13,7 +13,10 @@ import {
   createdAtCursorArgs,
   type CreatedAtCursor,
 } from '../common/keyset-pagination.helper';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import {
+  resolveTenantCalendarDateInput,
+  resolveTenantLocalDate,
+} from '../common/tenant-timezone.util';
 import { sanitizeImportError } from '../common/errors/sanitize-import-error';
 import { Prisma } from '@prisma/client';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
@@ -22,6 +25,10 @@ import {
   resolveBulkInvoicePreflight,
 } from './bulk-invoice-preflight.helper';
 import { DEFAULT_CURRENCY } from './currency-default';
+import { assertBulkInvoiceApplicabilityLocked } from './bulk-invoice-applicability.helper';
+import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 const logger = new Logger('BulkInvoiceGeneration');
 
@@ -95,24 +102,88 @@ async function findLogicalInvoice(
     termId?: string;
     dueDate: string;
     lines: BulkLine[];
+    scope: ActorOrganizationScope;
   },
 ): Promise<ExistingBulkInvoice | null> {
-  let cursor: CreatedAtCursor | null = null;
-  // R121-20 / INV-TRUTH-006: candidates stay page-local and the scan returns
-  // immediately on the first identity match; it never materialises the sweep.
-  for (;;) {
-    const rows: ExistingBulkInvoice[] = await prisma.invoices.findMany({
-      // INV-TRUTH-004: fee-set equality is evaluated in memory, so a full page
-      // is not absence; follow the stable cursor until a match or a short page.
-      where: {
-        tenant_id: args.tenantId,
-        student_id: args.studentId,
-        academic_year_id: args.academicYearId,
-        term_id: args.termId ?? null,
-        due_date: new Date(args.dueDate),
-        deleted_at: null,
-        status: { notIn: TERMINAL_CREDIT_STATUSES },
-      },
+  const dueDate = new Date(args.dueDate);
+  return readFinanceCohortSnapshot(
+    prisma,
+    {
+      tenantId: args.tenantId,
+      context: 'Bulk invoice replay candidates',
+      actorScope: args.scope,
+      invoiceFilter: Prisma.sql`
+        AND integrity_base_invoice.student_id = ${args.studentId}::uuid
+        AND integrity_base_invoice.academic_year_id =
+          ${args.academicYearId}::uuid
+        AND integrity_base_invoice.term_id IS NOT DISTINCT FROM
+          ${args.termId ?? null}::uuid
+        AND integrity_base_invoice.due_date = ${dueDate}
+        AND integrity_base_invoice.status NOT IN
+          (${Prisma.join(TERMINAL_CREDIT_STATUSES)})
+      `,
+    },
+    async (tx) => {
+      let cursor: CreatedAtCursor | null = null;
+      // R121-20 / INV-TRUTH-006: candidates stay page-local and the scan
+      // returns immediately on the first identity match.
+      for (;;) {
+        const rows: ExistingBulkInvoice[] = await tx.invoices.findMany({
+          where: {
+            tenant_id: args.tenantId,
+            student_id: args.studentId,
+            academic_year_id: args.academicYearId,
+            term_id: args.termId ?? null,
+            due_date: dueDate,
+            deleted_at: null,
+            status: { notIn: TERMINAL_CREDIT_STATUSES },
+          },
+          select: {
+            id: true,
+            subtotal: true,
+            discount_amount: true,
+            total_amount: true,
+            amount_paid: true,
+            status: true,
+            currency: true,
+            // Relation integrity is proved before this complete child read;
+            // filtering children first can erase poison into a false replay miss.
+            invoiceItems: {
+              select: { fee_structure_id: true, amount: true },
+            },
+          },
+          orderBy: { id: 'asc' },
+          take: 50,
+          ...createdAtCursorArgs(cursor),
+        });
+        const match = rows.find((row) => sameFeeSet(row, args.lines));
+        if (match) return match;
+        if (rows.length < 50) return null;
+        cursor = { id: rows[rows.length - 1].id };
+      }
+    },
+  );
+}
+
+async function amendUncollectedInvoice(
+  prisma: PrismaService,
+  tenantId: string,
+  invoice: ExistingBulkInvoice,
+  lines: BulkLine[],
+  total: string,
+  currency: string,
+  applicability: Parameters<typeof assertBulkInvoiceApplicabilityLocked>[1],
+): Promise<void> {
+  await prisma.$transaction(async (tx) => {
+    await lockAndAssertInvoiceRelations(tx, {
+      tenantId,
+      invoiceId: invoice.id,
+      context: 'Bulk invoice amendment',
+      actorScope: applicability.scope,
+    });
+    await assertBulkInvoiceApplicabilityLocked(tx, applicability);
+    const live = (await tx.invoices.findFirst({
+      where: { id: invoice.id, tenant_id: tenantId, deleted_at: null },
       select: {
         id: true,
         subtotal: true,
@@ -125,63 +196,52 @@ async function findLogicalInvoice(
           select: { fee_structure_id: true, amount: true },
         },
       },
-      orderBy: { id: 'asc' },
-      take: 50,
-      ...createdAtCursorArgs(cursor),
-    });
-    const match = rows.find((row) => sameFeeSet(row, args.lines));
-    if (match) return match;
-    if (rows.length < 50) return null;
-    cursor = { id: rows[rows.length - 1].id };
-  }
-}
-
-async function amendUncollectedInvoice(
-  prisma: PrismaService,
-  tenantId: string,
-  invoice: ExistingBulkInvoice,
-  lines: BulkLine[],
-  total: string,
-  currency: string,
-): Promise<void> {
-  if ((invoice.currency ?? DEFAULT_CURRENCY).toUpperCase() !== currency) {
-    throw new BadRequestException(
-      'An existing invoice in another currency requires an explicit adjustment',
-    );
-  }
-  const priceChanged = !alreadyAtPrice(invoice, lines, total);
-  const issueDraft = invoice.status === 'draft';
-  if (!priceChanged && !issueDraft) return;
-  if (money(invoice.amount_paid).greaterThan(0) || invoice.status === 'paid') {
-    throw new BadRequestException(
-      'A collected bulk invoice requires an explicit debit or credit adjustment',
-    );
-  }
-  const selected = new Set(lines.map(({ fee_profile_id }) => fee_profile_id));
-  const retained = invoice.invoiceItems
-    .filter(
-      ({ fee_structure_id }) =>
-        !fee_structure_id || !selected.has(fee_structure_id),
-    )
-    .reduce((sum, item) => sum.plus(money(item.amount)), new Prisma.Decimal(0));
-  const revisedSubtotal = money(total).plus(retained);
-  const discount = money(invoice.discount_amount);
-  if (discount.greaterThan(revisedSubtotal)) {
-    throw new BadRequestException(
-      'The retained invoice discount exceeds the revised subtotal; use an explicit adjustment',
-    );
-  }
-  const revisedTotal = revisedSubtotal.minus(discount).toFixed(2);
-  await prisma.$transaction(async (tx) => {
+    })) as ExistingBulkInvoice | null;
+    if (!live) {
+      throw new BadRequestException(
+        'Bulk invoice changed concurrently; retry before applying an adjustment',
+      );
+    }
+    if ((live.currency ?? DEFAULT_CURRENCY).toUpperCase() !== currency) {
+      throw new BadRequestException(
+        'An existing invoice in another currency requires an explicit adjustment',
+      );
+    }
+    const priceChanged = !alreadyAtPrice(live, lines, total);
+    const issueDraft = live.status === 'draft';
+    if (!priceChanged && !issueDraft) return;
+    if (money(live.amount_paid).greaterThan(0) || live.status === 'paid') {
+      throw new BadRequestException(
+        'A collected bulk invoice requires an explicit debit or credit adjustment',
+      );
+    }
+    const selected = new Set(lines.map(({ fee_profile_id }) => fee_profile_id));
+    const retained = live.invoiceItems
+      .filter(
+        ({ fee_structure_id }) =>
+          !fee_structure_id || !selected.has(fee_structure_id),
+      )
+      .reduce(
+        (sum, item) => sum.plus(money(item.amount)),
+        new Prisma.Decimal(0),
+      );
+    const revisedSubtotal = money(total).plus(retained);
+    const discount = money(live.discount_amount);
+    if (discount.greaterThan(revisedSubtotal)) {
+      throw new BadRequestException(
+        'The retained invoice discount exceeds the revised subtotal; use an explicit adjustment',
+      );
+    }
+    const revisedTotal = revisedSubtotal.minus(discount).toFixed(2);
     const claimed = await tx.invoices.updateMany({
       where: {
-        id: invoice.id,
+        id: live.id,
         tenant_id: tenantId,
         deleted_at: null,
         amount_paid: 0,
-        discount_amount: invoice.discount_amount as never,
-        total_amount: invoice.total_amount as never,
-        status: invoice.status,
+        discount_amount: live.discount_amount as never,
+        total_amount: live.total_amount as never,
+        status: live.status,
       },
       data: {
         ...(priceChanged
@@ -220,6 +280,12 @@ async function amendUncollectedInvoice(
         })),
       });
     }
+    await lockAndAssertInvoiceRelations(tx, {
+      tenantId,
+      invoiceId: live.id,
+      context: 'Amended bulk invoice',
+      actorScope: applicability.scope,
+    });
   });
 }
 
@@ -234,10 +300,30 @@ export async function bulkGenerateInvoices(args: {
   warn: (message: string) => void;
 }) {
   const { prisma, invoices, userId, tenantId, dto, stamp } = args;
+  const issueDate = await resolveTenantLocalDate(
+    prisma,
+    tenantId,
+    new Date(stamp),
+  );
+  let dueDate: string;
+  try {
+    dueDate = (
+      await resolveTenantCalendarDateInput(prisma, tenantId, dto.dueDate)
+    )
+      .toISOString()
+      .slice(0, 10);
+  } catch {
+    throw new BadRequestException('dueDate must be a real Gregorian date');
+  }
+  if (dueDate < issueDate) {
+    throw new BadRequestException(
+      'dueDate must be on or after the tenant-local issue date',
+    );
+  }
   // Validate the COMPLETE fee/student/reference set and every school authority
   // before the first per-student mutation. A partial preflight must not produce
   // a partially billed cohort.
-  const { structures, currency } = await resolveBulkInvoicePreflight({
+  const { structures, currency, scope } = await resolveBulkInvoicePreflight({
     prisma,
     tenantId,
     userId,
@@ -252,11 +338,6 @@ export async function bulkGenerateInvoices(args: {
   const total = lines
     .reduce((sum, line) => sum.plus(line.amount), new Prisma.Decimal(0))
     .toFixed(2);
-  const issueDate = await resolveTenantLocalDate(
-    prisma,
-    tenantId,
-    new Date(stamp),
-  );
   const run = randomUUID().split('-')[0].toUpperCase();
   let created = 0;
   const errors: { studentId: string; error: string }[] = [];
@@ -270,8 +351,9 @@ export async function bulkGenerateInvoices(args: {
         studentId,
         academicYearId: dto.academicYearId,
         termId: dto.termId,
-        dueDate: dto.dueDate,
+        dueDate,
         lines,
+        scope,
       });
       if (existing) {
         await amendUncollectedInvoice(
@@ -281,6 +363,14 @@ export async function bulkGenerateInvoices(args: {
           lines,
           total,
           currency,
+          {
+            tenantId,
+            studentId,
+            academicYearId: dto.academicYearId,
+            termId: dto.termId,
+            structures,
+            scope,
+          },
         );
         created += 1;
         continue;
@@ -290,7 +380,7 @@ export async function bulkGenerateInvoices(args: {
         studentId,
         academicYearId: dto.academicYearId,
         termId: dto.termId,
-        dueDate: dto.dueDate,
+        dueDate,
         feeStructures: structures,
       });
       const invoice = await invoices.create(
@@ -301,7 +391,7 @@ export async function bulkGenerateInvoices(args: {
           academic_year_id: dto.academicYearId,
           term_id: dto.termId,
           issue_date: issueDate,
-          due_date: dto.dueDate,
+          due_date: dueDate,
           total_amount: total,
           status: 'pending',
           client_request_id: requestId,
@@ -311,6 +401,16 @@ export async function bulkGenerateInvoices(args: {
           authorizedRoleRows: args.authorizedRoleRows,
           capabilityRoles: BULK_INVOICE_ROLES,
           currency,
+          beforeInsert: (tx, lockedStudent) =>
+            assertBulkInvoiceApplicabilityLocked(tx, {
+              tenantId,
+              studentId,
+              academicYearId: dto.academicYearId,
+              termId: dto.termId,
+              structures,
+              scope,
+              lockedStudent,
+            }),
         },
       );
       if (isTerminalBulkInvoice(invoice)) {
@@ -320,7 +420,7 @@ export async function bulkGenerateInvoices(args: {
     } catch (error) {
       const replay =
         requestId &&
-        (await isBulkInvoiceReplay(prisma, tenantId, requestId, error));
+        (await isBulkInvoiceReplay(prisma, tenantId, requestId, error, scope));
       if (replay) {
         created += 1;
         continue;

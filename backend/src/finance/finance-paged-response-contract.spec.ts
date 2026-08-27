@@ -1,0 +1,150 @@
+import { DECORATORS } from '@nestjs/swagger';
+import { FinanceFeeRemindersController } from './finance-fee-reminders.controller';
+import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
+import { FinanceReconciliationController } from './finance-reconciliation.controller';
+import { FinanceRefundsController } from './finance-refunds.controller';
+import { FinanceReportsController } from './finance-reports.controller';
+import {
+  CreditNotePageResponseDto,
+  CreditNoteResponseDto,
+} from './dto/credit-note-redemption.dto';
+import {
+  FeeReminderRulesPageResponseDto,
+  FeeReminderRuleResponseDto,
+  PaymentExportPageItemDto,
+  PaymentExportPageResponseDto,
+  RefundPageItemDto,
+  RefundPageResponseDto,
+  TermFinancialReportResponseDto,
+  TermInvoiceResponseDto,
+  RefundPaymentSummaryDto,
+} from './dto/finance-paged-response.dto';
+import {
+  PAYMENT_RESPONSE_METHODS,
+  PAYMENT_RESPONSE_STATUSES,
+  REFUND_RESPONSE_STATUSES,
+} from './dto/payment-response-vocabulary';
+
+function expectRequiredNullableProperty(dto: object, field: string) {
+  const metadata = Reflect.getMetadata(
+    DECORATORS.API_MODEL_PROPERTIES,
+    (dto as { prototype: object }).prototype,
+    field,
+  );
+  expect(metadata).toMatchObject({ nullable: true });
+  expect(metadata?.required).not.toBe(false);
+}
+
+describe('finance paged response contracts', () => {
+  it.each([
+    [
+      FinanceFeeRemindersController,
+      'listRules',
+      FeeReminderRulesPageResponseDto,
+    ],
+    [FinanceRefundsController, 'findAllRefunds', RefundPageResponseDto],
+    [
+      FinancePaymentsExtraController,
+      'exportPaymentsPage',
+      PaymentExportPageResponseDto,
+    ],
+    [FinanceReportsController, 'reportByTerm', TermFinancialReportResponseDto],
+    [
+      FinanceReconciliationController,
+      'listCreditNotes',
+      CreditNotePageResponseDto,
+    ],
+  ] as const)(
+    '%s.%s publishes a concrete 200 response DTO',
+    (controller, handler, dto) => {
+      const responses = Reflect.getMetadata(
+        DECORATORS.API_RESPONSE,
+        controller.prototype[handler],
+      );
+      expect(responses['200'].type).toBe(dto);
+      expect(responses['200'].schema).not.toBeNull();
+    },
+  );
+
+  it.each([
+    [RefundPageItemDto, 'amount'],
+    [PaymentExportPageItemDto, 'amount'],
+    [TermFinancialReportResponseDto, 'totalExpected'],
+    [TermFinancialReportResponseDto, 'totalCollected'],
+    [TermFinancialReportResponseDto, 'totalOutstanding'],
+    [TermInvoiceResponseDto, 'total_amount'],
+    [TermInvoiceResponseDto, 'amount_paid'],
+    [CreditNoteResponseDto, 'amount'],
+    [CreditNoteResponseDto, 'remaining_balance'],
+  ] as const)('%s.%s documents exact fixed-decimal money', (dto, field) => {
+    expect(
+      Reflect.getMetadata(
+        DECORATORS.API_MODEL_PROPERTIES,
+        dto.prototype,
+        field,
+      ),
+    ).toMatchObject({ type: String });
+  });
+
+  it.each([
+    [PaymentExportPageItemDto, 'payment_method', PAYMENT_RESPONSE_METHODS],
+    [PaymentExportPageItemDto, 'status', PAYMENT_RESPONSE_STATUSES],
+    [RefundPaymentSummaryDto, 'payment_method', PAYMENT_RESPONSE_METHODS],
+    [RefundPaymentSummaryDto, 'status', PAYMENT_RESPONSE_STATUSES],
+    [RefundPageItemDto, 'status', REFUND_RESPONSE_STATUSES],
+  ] as const)(
+    '%s.%s publishes the canonical backend vocabulary',
+    (dto, field, values) => {
+      expect(
+        Reflect.getMetadata(
+          DECORATORS.API_MODEL_PROPERTIES,
+          dto.prototype,
+          field,
+        ),
+      ).toMatchObject({ enum: values });
+    },
+  );
+
+  it.each([
+    [FeeReminderRuleResponseDto, 'created_at'],
+    [RefundPageItemDto, 'reason'],
+    [RefundPageItemDto, 'refund_method'],
+    [RefundPageItemDto, 'requested_by'],
+    [RefundPageItemDto, 'approved_by'],
+    [RefundPageItemDto, 'processed_date'],
+    [RefundPageItemDto, 'deleted_at'],
+    [PaymentExportPageItemDto, 'invoice_id'],
+    [PaymentExportPageItemDto, 'guardian_id'],
+    [PaymentExportPageItemDto, 'payment_reference'],
+    [PaymentExportPageItemDto, 'phone_number'],
+    [PaymentExportPageItemDto, 'processed_by'],
+    [PaymentExportPageItemDto, 'notes'],
+    [PaymentExportPageItemDto, 'metadata'],
+    [PaymentExportPageItemDto, 'currency'],
+    [PaymentExportPageItemDto, 'organization_id'],
+    [PaymentExportPageItemDto, 'deleted_at'],
+    [PaymentExportPageItemDto, 'invoices'],
+    [TermInvoiceResponseDto, 'invoice_number'],
+    [TermInvoiceResponseDto, 'status'],
+    [TermFinancialReportResponseDto, 'totalExpected'],
+    [TermFinancialReportResponseDto, 'totalCollected'],
+    [TermFinancialReportResponseDto, 'totalOutstanding'],
+    [TermFinancialReportResponseDto, 'currency'],
+    [TermFinancialReportResponseDto, 'collectionRate'],
+    [CreditNoteResponseDto, 'refund_id'],
+    [CreditNoteResponseDto, 'reason'],
+    [CreditNoteResponseDto, 'expires_at'],
+  ] as const)(
+    '%s.%s is required even when its wire value is null',
+    (dto, field) => {
+      expect(
+        Reflect.getMetadata(
+          DECORATORS.API_MODEL_PROPERTIES,
+          dto.prototype,
+          field,
+        ),
+      ).toBeDefined();
+      expectRequiredNullableProperty(dto, field);
+    },
+  );
+});

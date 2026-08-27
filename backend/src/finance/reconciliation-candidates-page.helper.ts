@@ -8,6 +8,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import { Prisma } from '@prisma/client';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 
 export interface ReconciliationPageRequest {
   limit: number;
@@ -40,22 +42,43 @@ export async function findUnmatchedPaymentCandidates(
     status: 'completed',
     invoice_id: null,
     deleted_at: null,
-    ...paymentOrganizationWhere(actorScope),
+    ...paymentOrganizationWhere(actorScope, tenantId),
   };
   const limit = request?.limit ?? 100;
-  const rows = await prisma.payments.findMany({
-    where,
-    take: request ? limit + 1 : limit,
-    include: {
-      students: {
-        select: { first_name: true, last_name: true, admission_number: true },
-      },
+  const { rows, total } = await readFinanceCohortSnapshot(
+    prisma,
+    {
+      tenantId,
+      context: 'Unmatched payment candidates',
+      actorScope,
+      paymentFilter: Prisma.sql`
+        AND integrity_base_payment.status = 'completed'
+        AND integrity_base_payment.invoice_id IS NULL
+      `,
     },
-    orderBy: [{ payment_date: 'desc' }, { id: 'desc' }],
-    ...createdAtCursorArgs(decodeCreatedAtCursor(request?.after)),
-  });
+    async (tx) => {
+      const rows = await tx.payments.findMany({
+        where,
+        take: request ? limit + 1 : limit,
+        include: {
+          students: {
+            select: {
+              first_name: true,
+              last_name: true,
+              admission_number: true,
+            },
+          },
+        },
+        orderBy: [{ payment_date: 'desc' }, { id: 'desc' }],
+        ...createdAtCursorArgs(decodeCreatedAtCursor(request?.after)),
+      });
+      return {
+        rows,
+        total: request ? await tx.payments.count({ where }) : 0,
+      };
+    },
+  );
   if (!request) return rows;
-  const total = await prisma.payments.count({ where });
   return toCursorPage(rows, limit, total);
 }
 
@@ -71,21 +94,43 @@ export async function findUnpaidInvoiceCandidates(
     tenant_id: tenantId,
     deleted_at: null,
     status: { in: OUTSTANDING_INVOICE_STATUSES },
-    ...invoiceOrganizationWhere(actorScope),
+    ...invoiceOrganizationWhere(actorScope, tenantId),
   };
   const limit = request?.limit ?? 100;
-  const rows = await prisma.invoices.findMany({
-    where,
-    take: request ? limit + 1 : limit,
-    include: {
-      students: {
-        select: { first_name: true, last_name: true, admission_number: true },
-      },
+  const { rows, total } = await readFinanceCohortSnapshot(
+    prisma,
+    {
+      tenantId,
+      context: 'Unpaid invoice candidates',
+      actorScope,
+      invoiceFilter: Prisma.sql`
+        AND integrity_base_invoice.status IN (${Prisma.join(
+          OUTSTANDING_INVOICE_STATUSES,
+        )})
+      `,
     },
-    orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
-    ...createdAtCursorArgs(decodeCreatedAtCursor(request?.after)),
-  });
+    async (tx) => {
+      const rows = await tx.invoices.findMany({
+        where,
+        take: request ? limit + 1 : limit,
+        include: {
+          students: {
+            select: {
+              first_name: true,
+              last_name: true,
+              admission_number: true,
+            },
+          },
+        },
+        orderBy: [{ due_date: 'asc' }, { id: 'asc' }],
+        ...createdAtCursorArgs(decodeCreatedAtCursor(request?.after)),
+      });
+      return {
+        rows,
+        total: request ? await tx.invoices.count({ where }) : 0,
+      };
+    },
+  );
   if (!request) return rows;
-  const total = await prisma.invoices.count({ where });
   return toCursorPage(rows, limit, total);
 }

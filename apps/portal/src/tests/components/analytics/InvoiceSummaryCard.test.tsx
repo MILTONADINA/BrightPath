@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -17,13 +17,13 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 // ONE argument and hard-coded the very literal this card was wrong about, so a
 // discarded currency was unobservable here by construction.
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (n: number, currency = 'KES') => `${currency} ${n}`,
+  formatCurrency: (n: unknown, currency = 'KES') => `${currency} ${n}`,
   cn: (...args: unknown[]) => args.filter(Boolean).join(' '),
 }));
 
 // The tenant's own formatter, used only when the server names no currency.
 vi.mock('@/hooks/useTenantConfig', () => ({
-  useTenantConfig: () => ({ formatCurrency: (n: number) => `TENANT ${n}` }),
+  useTenantConfig: () => ({ formatCurrency: (n: unknown) => `TENANT ${n}` }),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -55,10 +55,10 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 const collection = (over: Record<string, unknown> = {}) => ({
-  totalInvoiced: 500000,
+  totalInvoiced: '500000.00',
   currency: 'NGN',
   collectionRate: 62.5,
-  statusBreakdown: { paid: 312500, pending: 100000, overdue: 87500 },
+  statusBreakdown: { paid: '312500.00', pending: '100000.00', overdue: '87500.00' },
   ...over,
 });
 
@@ -90,12 +90,12 @@ describe('InvoiceSummaryCard', () => {
   it('renders real tenant-scoped status amounts (no fabricated figures)', () => {
     useFeeCollectionMock.mockReturnValue({
       data: {
-        totalInvoiced: 1000,
+        totalInvoiced: '1000.00',
         // The endpoint states the unit it narrowed the aggregate to; the
         // fixture says so because the wire does.
         currency: 'KES',
         collectionRate: 60,
-        statusBreakdown: { paid: 600, pending: 400, overdue: 0 },
+        statusBreakdown: { paid: '600.00', pending: '400.00', overdue: '0.00' },
       },
       isLoading: false,
       error: null,
@@ -103,8 +103,8 @@ describe('InvoiceSummaryCard', () => {
     });
     wrap(<InvoiceSummaryCard />);
     expect(screen.getByText('Paid')).toBeTruthy();
-    expect(screen.getByText('KES 600')).toBeTruthy();
-    expect(screen.getByText('KES 400')).toBeTruthy();
+    expect(screen.getByText('KES 600.00')).toBeTruthy();
+    expect(screen.getByText('KES 400.00')).toBeTruthy();
     // The old hardcoded figures must be gone.
     expect(screen.queryByText('KES 890000')).toBeNull();
     expect(screen.queryByText(/234 invoices/)).toBeNull();
@@ -112,19 +112,19 @@ describe('InvoiceSummaryCard', () => {
   it("REGRESSION: labels each row in the currency the SERVER stated", () => {
     showing();
     const { getByText, queryByText } = wrap(<InvoiceSummaryCard />);
-    expect(getByText('NGN 312500')).toBeTruthy();
-    expect(getByText('NGN 87500')).toBeTruthy();
-    expect(queryByText('KES 312500')).toBeNull();
+    expect(getByText('NGN 312500.00')).toBeTruthy();
+    expect(getByText('NGN 87500.00')).toBeTruthy();
+    expect(queryByText('KES 312500.00')).toBeNull();
   });
 
   it('falls back to the TENANT formatter when the server names none', () => {
     showing({ currency: null });
     const { getByText } = wrap(<InvoiceSummaryCard />);
-    expect(getByText('TENANT 312500')).toBeTruthy();
+    expect(getByText('TENANT 312500.00')).toBeTruthy();
   });
 
   it('omits the Overdue row rather than showing an unmeasured zero', () => {
-    showing({ statusBreakdown: { paid: 1, pending: 2, overdue: null } });
+    showing({ statusBreakdown: { paid: '1.00', pending: '2.00', overdue: null } });
     const { queryByText } = wrap(<InvoiceSummaryCard />);
     expect(queryByText('Overdue')).toBeNull();
   });

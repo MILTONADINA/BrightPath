@@ -38,13 +38,14 @@ import { CustomPlanBuilder } from "./CustomPlanBuilder";
 import { PlanTemplateEditDialog } from "./PlanTemplateEditDialog";
 import { formatCurrency } from "@/lib/utils";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { compareExactMoney, normalizeExactMoney } from '@/lib/exact-money';
 
 const ISO_CURRENCY = /^[A-Z]{3}$/;
 
 function monthlyPriceLabel(pricing: Record<string, unknown>): string {
-  const amount = Number(pricing.base_monthly);
-  if (!Number.isFinite(amount)) return "Price unavailable";
-  if (amount === 0) return "Free";
+  const amount = normalizeExactMoney(pricing.base_monthly);
+  if (amount === null) return "Price unavailable";
+  if (compareExactMoney(amount, '0.00') === 0) return "Free";
   const currency = typeof pricing.currency === "string"
     ? pricing.currency.trim().toUpperCase()
     : "";

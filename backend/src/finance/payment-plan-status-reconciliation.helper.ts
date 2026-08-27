@@ -3,6 +3,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentPlanOrganizationSql } from './finance-organization-scope.helper';
 
+type ExecuteClient = Pick<PrismaService, '$executeRaw'>;
+
 /**
  * Heal plans stranded as active after every live installment was paid.
  *
@@ -11,9 +13,10 @@ import { paymentPlanOrganizationSql } from './finance-organization-scope.helper'
  * being mistaken for a completed plan.
  */
 export async function reconcileCompletedPaymentPlans(
-  prisma: PrismaService,
+  prisma: ExecuteClient,
   tenantId: string,
   actorScope?: ActorOrganizationScope,
+  studentId?: string,
 ): Promise<void> {
   await prisma.$executeRaw(Prisma.sql`
     UPDATE public.payment_plans AS p
@@ -21,7 +24,8 @@ export async function reconcileCompletedPaymentPlans(
     WHERE p.tenant_id = ${tenantId}::uuid
       AND p.deleted_at IS NULL
       AND p.status = 'active'
-      ${paymentPlanOrganizationSql(actorScope)}
+      ${studentId ? Prisma.sql`AND p.student_id = ${studentId}::uuid` : Prisma.empty}
+      ${paymentPlanOrganizationSql(actorScope, tenantId)}
       AND EXISTS (
         SELECT 1
         FROM public.payment_installments AS i

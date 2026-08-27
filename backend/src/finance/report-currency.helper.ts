@@ -17,13 +17,9 @@ import { Prisma } from '@prisma/client';
  * predate the default), so it folds into DEFAULT_CURRENCY rather than forming
  * its own group.
  *
- * justified: the `number` totals below are NOT a new float-money representation
- * — they are this endpoint's existing response contract, moved verbatim out of
- * invoices-analytics.service.ts (which was at its 200-line cap) so the currency
- * could be derived in the same pass. Prisma returns `_sum` as Decimal; the
- * Number() conversion and round2 at the call site are unchanged from the code
- * this replaces. Money is still Decimal in the database and in every write
- * path; this is a read-only display projection at the API boundary.
+ * Money remains Decimal during the fold and crosses the API boundary only as
+ * fixed-decimal strings. The currency is derived in the same pass so no caller
+ * can pair an exact scalar with the wrong unit.
  */
 export interface LedgerGroup {
   status: string | null;

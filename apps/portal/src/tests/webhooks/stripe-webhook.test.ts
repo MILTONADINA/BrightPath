@@ -46,6 +46,7 @@ type GatewayRow = {
   tenant_id: string;
   gateway: string;
   is_active: boolean;
+  test_mode: boolean;
   settings: { _enc: string };
 };
 
@@ -154,7 +155,7 @@ function fakeDb(options: {
 function stubVerify() {
   return vi.fn(async (_body: string, _signature: string, secret: string) => {
     if (secret !== TENANT_WEBHOOK_SECRET) throw new Error('signature mismatch');
-    return { id: 'evt_tenant_a' };
+    return { id: 'evt_tenant_a', livemode: false };
   });
 }
 
@@ -183,6 +184,7 @@ describe('Stripe Webhook Security', () => {
             tenant_id: TENANT_A,
             gateway: 'stripe',
             is_active: true,
+            test_mode: true,
             settings: {
               _enc: await encryptGatewaySettings({
                 webhook_secret: TENANT_WEBHOOK_SECRET,
@@ -224,6 +226,7 @@ describe('Stripe Webhook Security', () => {
             tenant_id: TENANT_A,
             gateway: 'stripe',
             is_active: true,
+            test_mode: true,
             settings: {
               _enc: await encryptGatewaySettings({
                 webhook_secret: TENANT_WEBHOOK_SECRET,
@@ -278,12 +281,12 @@ describe('Stripe Webhook Security', () => {
     it('should update invoice status on payment success', () => {
       // A full capture credits the exact major-unit Decimal and closes the
       // invoice. The currency exponent matters: the same provider integer is
-      // 500.00 in a two-decimal currency and 500 in a zero-decimal one, so a
-      // fixed /100 would under-credit every JPY/XOF/RWF invoice by 100x.
+      // 500.00 in the fixed-two ledger for both two-decimal and zero-decimal
+      // currencies; only the provider integer exponent differs.
       expect(stripeAmountToDecimal(50_000, 'usd')).toBe('500.00');
       expect(stripeAmountToDecimal(50_000, 'kes')).toBe('500.00');
-      expect(stripeAmountToDecimal(500, 'jpy')).toBe('500');
-      expect(stripeAmountToDecimal(500, 'xof')).toBe('500');
+      expect(stripeAmountToDecimal(500, 'jpy')).toBe('500.00');
+      expect(stripeAmountToDecimal(500, 'xof')).toBe('500.00');
 
       expect(deriveSubscriptionInvoiceRefundStatus('500.00', '500.00')).toBe('paid');
       // Over-coverage (an overpayment) still closes the invoice, never re-opens it.

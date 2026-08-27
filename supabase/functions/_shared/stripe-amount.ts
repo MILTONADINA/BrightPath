@@ -74,10 +74,11 @@ export function toStripeAmount(
   const exponent = stripeCurrencyExponent(currency);
   const integerText = `${parts.whole}${parts.fraction.padEnd(exponent, "0")}`
     .replace(/^0+(?=\d)/, "");
-  const providerAmount = Number(BigInt(integerText || "0"));
-  if (!Number.isSafeInteger(providerAmount)) {
+  const exactProviderAmount = BigInt(integerText || "0");
+  if (exactProviderAmount > BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new Error("Stripe amount exceeds the safe integer range");
   }
+  const providerAmount = Number(exactProviderAmount); // justified: Stripe's SDK requires this pre-bounded exact minor-unit integer as a JavaScript number.
   return providerAmount as StripeMinorUnitAmount;
 }
 
@@ -91,11 +92,29 @@ export function stripeAmountToDecimal(
     throw new Error("Stripe amount must be a non-negative safe integer");
   }
   const scale = stripeCurrencyExponent(currency);
-  if (scale === 0) return String(providerAmount);
-  const divisor = 10n ** BigInt(scale);
-  const amount = BigInt(providerAmount);
+  if (scale === 0) return `${providerAmount}.00`;
+  let amount = BigInt(providerAmount);
+  if (
+    STRIPE_WHOLE_ONLY_TWO_PLACE.has((currency || "").toLowerCase()) &&
+    amount % 100n !== 0n
+  ) {
+    throw new Error(
+      "Stripe amount is not exactly representable by the whole-unit ledger",
+    );
+  }
+  if (scale === 3) {
+    // Ledger columns are Decimal(...,2). Accept only provider amounts whose
+    // third decimal is zero, then canonicalise without database rounding.
+    if (amount % 10n !== 0n) {
+      throw new Error(
+        "Stripe amount is not exactly representable by the two-decimal ledger",
+      );
+    }
+    amount /= 10n;
+  }
+  const divisor = 100n;
   const whole = amount / divisor;
-  const fraction = String(amount % divisor).padStart(scale, "0");
+  const fraction = String(amount % divisor).padStart(2, "0");
   return `${whole}.${fraction}`;
 }
 

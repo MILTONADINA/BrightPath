@@ -16,7 +16,7 @@ import { usePricingTiers } from "@/hooks/usePricingTiers";
 
 import Box from "@mui/material/Box";
 import { compareExactMoney } from '@/lib/exact-money';
-import { formatCurrency } from '@/lib/utils';
+import { formatMoneyWithCurrencySymbol } from '@/lib/currency-code-display';
 
 interface PricingTier { id: string; name: string; display_name: string; price_monthly: string; price_annual?: string; currency: string; max_students?: number; features?: string[] }
 
@@ -57,14 +57,14 @@ export default function PricingTiersPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Lowest</CardTitle>
             <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedTiers.length > 0 ? formatCurrency(typedTiers[0].price_monthly, typedTiers[0].currency) : "-"}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{typedTiers.length > 0 ? formatMoneyWithCurrencySymbol(typedTiers[0].price_monthly, typedTiers[0].currency) : "-"}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Premium</CardTitle>
             <StarIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedTiers.length > 0 ? formatCurrency(typedTiers[typedTiers.length - 1].price_monthly, typedTiers[typedTiers.length - 1].currency) : "-"}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{typedTiers.length > 0 ? formatMoneyWithCurrencySymbol(typedTiers[typedTiers.length - 1].price_monthly, typedTiers[typedTiers.length - 1].currency) : "-"}</Box></CardContent>
         </Card>
       </Box>
 
@@ -77,11 +77,11 @@ export default function PricingTiersPage() {
                 <Badge sx={{ bgcolor: 'primary.light', color: 'primary.main' }}>{tier.name}</Badge>
               </Box>
               <CardDescription>
-                <Box component="span" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{formatCurrency(tier.price_monthly, tier.currency)}</Box>
+                <Box component="span" sx={{ fontSize: '1.875rem', fontWeight: 700 }}>{formatMoneyWithCurrencySymbol(tier.price_monthly, tier.currency)}</Box>
                 <Box component="span" sx={{ color: 'text.secondary' }}>/month</Box>
               </CardDescription>
               {tier.price_annual && compareExactMoney(tier.price_annual, '0.00') === 1 && (
-                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>or {formatCurrency(tier.price_annual, tier.currency)}/year</Box>
+                <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>or {formatMoneyWithCurrencySymbol(tier.price_annual, tier.currency)}/year</Box>
               )}
             </CardHeader>
             <CardContent sx={{ flex: 1 }}>

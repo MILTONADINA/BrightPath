@@ -17,6 +17,12 @@ import { CurrentUser } from '../auth/current-user.decorator';
 import { DASHBOARD_STATS_ROLES } from './dashboard-stats-roles';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 import { analyticsAccessContext } from './analytics-access-scope.helper';
+import { DashboardStatsResponse } from './dashboard-stats.swagger';
+import {
+  AnalyticsFinancialTrendsResponse,
+  AnalyticsInsightsRefreshResponse,
+  AnalyticsInsightsResponse,
+} from './analytics-money-responses.swagger';
 
 @ApiTags('Analytics')
 @ApiBearerAuth('supabase-jwt')
@@ -30,6 +36,7 @@ export class AnalyticsController {
 
   @Get('dashboard/stats')
   @ApiOperation({ summary: 'Get dashboard statistics' })
+  @DashboardStatsResponse()
   @Roles(...DASHBOARD_STATS_ROLES)
   async getDashboardStats(
     @CurrentUser() user: { userId: string },
@@ -45,10 +52,7 @@ export class AnalyticsController {
   }
 
   @Get('insights')
-  @ApiOperation({
-    summary:
-      'Get AI-powered school insights (cached 1hr, rate-limited 10/hr per tenant)',
-  })
+  @AnalyticsInsightsResponse()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
   async getInsights(
     @CurrentUser() user: { userId: string; tenant_id?: string },
@@ -67,7 +71,7 @@ export class AnalyticsController {
   }
 
   @Post('insights/refresh')
-  @ApiOperation({ summary: 'Clear insights cache and regenerate' })
+  @AnalyticsInsightsRefreshResponse()
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.SCHOOL_ADMIN)
   refreshInsights(
     @CurrentUser() user: { userId: string; tenant_id?: string },
@@ -104,7 +108,7 @@ export class AnalyticsController {
   }
 
   @Get('finance/trends')
-  @ApiOperation({ summary: 'Get financial trends' })
+  @AnalyticsFinancialTrendsResponse()
   @Roles(
     UserRole.ADMIN,
     UserRole.FINANCE,

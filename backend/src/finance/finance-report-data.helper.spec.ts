@@ -21,7 +21,17 @@ describe('loadCompleteFinanceReportData', () => {
           .mockResolvedValueOnce(paymentPage)
           .mockResolvedValueOnce([{ id: 'payment-10000' }]),
       },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
+      $transaction: jest.fn(),
     };
+    prisma.$transaction.mockImplementation(
+      (work: (tx: typeof prisma) => unknown) => work(prisma),
+    );
 
     const result = await loadCompleteFinanceReportData(
       prisma as never,
@@ -44,5 +54,41 @@ describe('loadCompleteFinanceReportData', () => {
         skip: 1,
       }),
     );
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: 'RepeatableRead',
+      timeout: 30_000,
+    });
   });
+
+  it.each([
+    ['missing invoice relation', 'poisoned_invoice_relation'],
+    ['cross-tenant payment relation', 'poisoned_payment_relation'],
+  ] as const)(
+    'fails before workbook materialization for a %s',
+    async (_label, poisonedKey) => {
+      const prisma = {
+        invoices: { findMany: jest.fn() },
+        payments: { findMany: jest.fn() },
+        $queryRaw: jest.fn().mockResolvedValue([
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+            [poisonedKey]: true,
+          },
+        ]),
+        $transaction: jest.fn(),
+      };
+      prisma.$transaction.mockImplementation(
+        (work: (tx: typeof prisma) => unknown) => work(prisma),
+      );
+
+      await expect(
+        loadCompleteFinanceReportData(prisma as never, 'tenant-1'),
+      ).rejects.toThrow(
+        'Finance workbook relation ownership could not be established',
+      );
+      expect(prisma.invoices.findMany).not.toHaveBeenCalled();
+      expect(prisma.payments.findMany).not.toHaveBeenCalled();
+    },
+  );
 });

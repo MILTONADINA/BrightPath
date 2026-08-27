@@ -98,6 +98,73 @@ Deno.test("Airtel persists one canonical notification for the guardian user", as
   assert(typeof row.id === "string" && row.id !== IDS.payment);
 });
 
+Deno.test("Airtel resolves an owner subscription through its exact global correlation", async () => {
+  const db = client();
+  const subscriptionId = "80000000-0000-4000-8000-000000000008";
+  db.subscriptionPayment = {
+    id: subscriptionId,
+    payment_reference: IDS.reference,
+    payment_method: "airtel_money",
+    status: "pending",
+    amount: "731.25",
+    currency: "KES",
+    invoice_id: IDS.invoice,
+    tenant_id: IDS.tenant,
+  };
+  db.correlationRows = [{
+    key: `provider-correlation:airtel:${IDS.reference}`,
+    tenant_id: IDS.tenant,
+    response: {
+      __providerCorrelation: true,
+      provider: "airtel",
+      tenantId: IDS.tenant,
+      paymentTable: "subscription_payments",
+      paymentId: subscriptionId,
+    },
+  }];
+
+  const response = await handleAirtelWebhook(request(), deps(db));
+
+  assertEquals(response.status, 200);
+  assertEquals(await response.json(), { success: true });
+  assertEquals(db.rpcCalls.length, 1);
+  assertEquals(db.rpcCalls[0].args.kind, "subscription");
+  assertEquals(db.rpcCalls[0].args.payment_id, subscriptionId);
+  assertEquals(db.rpcCalls[0].args.tenant_id, IDS.tenant);
+  assertEquals(db.rpcCalls[0].args.provider_reference, IDS.reference);
+  assertEquals(db.notifications.length, 0);
+});
+
+Deno.test("Airtel rejects a correlation whose global row and payload tenants disagree", async () => {
+  const db = client();
+  const airtel = db.correlationRows.find((row) =>
+    row.key === `provider-correlation:airtel:${IDS.reference}`
+  )!;
+  airtel.tenant_id = "wrong-tenant";
+
+  const response = await handleAirtelWebhook(request(), deps(db));
+
+  assertEquals(response.status, 503);
+  assertEquals(db.payment.status, "pending");
+  assertEquals(db.rpcCalls.length, 0);
+  assertEquals(db.notifications.length, 0);
+});
+
+Deno.test("Airtel rejects a correlation response with an unreviewed extra field", async () => {
+  const db = client();
+  const airtel = db.correlationRows.find((row) =>
+    row.key === `provider-correlation:airtel:${IDS.reference}`
+  )!;
+  (airtel.response as Record<string, unknown>).unexpected = true;
+
+  const response = await handleAirtelWebhook(request(), deps(db));
+
+  assertEquals(response.status, 503);
+  assertEquals(db.payment.status, "pending");
+  assertEquals(db.rpcCalls.length, 0);
+  assertEquals(db.notifications.length, 0);
+});
+
 Deno.test("an adult student payer receives the receipt without a guardian link", async () => {
   const db = client(IDS.studentProfile);
   db.payment.guardian_id = null;
@@ -122,6 +189,19 @@ Deno.test("Airtel cannot resolve a same-reference payment owned by another provi
   assertEquals(db.notifications.length, 0);
 });
 
+Deno.test("Airtel captured success never ACKs a same-reference foreign-provider row", async () => {
+  const db = client();
+  db.payment.payment_method = "mtn";
+
+  for (let delivery = 0; delivery < 2; delivery += 1) {
+    const response = await handleAirtelWebhook(request("SUCCESS"), deps(db));
+    assertEquals(response.status, 500);
+  }
+  assertEquals(db.payment.status, "pending");
+  assertEquals(db.rpcCalls.length, 0);
+  assertEquals(db.notifications.length, 0);
+});
+
 Deno.test("Airtel duplicate delivery does not double-insert", async () => {
   const db = client();
   assertEquals((await handleAirtelWebhook(request(), deps(db))).status, 200);
@@ -129,7 +209,7 @@ Deno.test("Airtel duplicate delivery does not double-insert", async () => {
 
   assertEquals(db.notifications.length, 1);
   assertEquals(db.notificationInsertAttempts, 2);
-  assertEquals(db.rpcCalls.length, 1);
+  assertEquals(db.rpcCalls.length, 2);
   assertEquals(db.notifications[0].recipient_id, IDS.guardianUser);
 });
 
@@ -166,7 +246,7 @@ Deno.test("Airtel transient notification failure is not acknowledged and recover
   assertEquals(recovered.status, 200);
   assertEquals(db.notifications.length, 1);
   assertEquals(db.notifications[0].recipient_id, IDS.guardianUser);
-  assertEquals(db.rpcCalls.length, 1);
+  assertEquals(db.rpcCalls.length, 2);
 });
 
 Deno.test("Airtel permanent notification failure is terminal, not an endless 500", async () => {
@@ -191,4 +271,16 @@ Deno.test("Airtel unrelated non-terminal event passes through untouched", async 
   assertEquals(db.notifications.length, 0);
   assertEquals(db.notificationInsertAttempts, 0);
   assertEquals(db.rpcCalls.length, 0);
+});
+
+Deno.test("Airtel never ACKs a superficial completed row without canonical proof", async () => {
+  const db = client();
+  db.payment.status = "completed";
+  db.feeSettlementResult = "unchanged";
+
+  const response = await handleAirtelWebhook(request(), deps(db));
+
+  assertEquals(response.status, 500);
+  assertEquals(db.notifications.length, 0);
+  assertEquals(db.rpcCalls.length, 1);
 });

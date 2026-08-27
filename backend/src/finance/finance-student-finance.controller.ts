@@ -11,7 +11,12 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+} from '@nestjs/swagger';
 import { PaymentsService } from './payments.service';
 import { InvoicesService } from './invoices.service';
 import { FinanceStudentsService } from './finance-students.service';
@@ -19,10 +24,15 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
+import {
+  FINANCE_STUDENT_RECORD_ROLES,
+  FinanceStudentRecordGuard,
+} from './finance-student-record.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { VerifyReceiptDto } from './dto/verify-receipt.dto';
 import { CreatePaymentPlanDto } from './dto/create-payment-plan.dto';
 import { FinancePaginationQueryDto } from './dto/finance-student-pagination-query.dto';
+import { StudentFinancialSummaryResponseDto } from './dto/student-statement-response.dto';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -36,9 +46,10 @@ export class FinanceStudentFinanceController {
   ) {}
 
   @Get('students/:studentId/summary')
-  @UseGuards(ParentChildGuard)
+  @UseGuards(FinanceStudentRecordGuard)
   @ApiOperation({ summary: 'Get financial summary for a student' })
-  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.STUDENT, UserRole.PARENT)
+  @ApiOkResponse({ type: StudentFinancialSummaryResponseDto })
+  @Roles(...FINANCE_STUDENT_RECORD_ROLES)
   async getStudentFinancialSummary(
     @Request() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,
@@ -47,7 +58,6 @@ export class FinanceStudentFinanceController {
     const { data: stmt } = await this.studentsService.getStatement(
       req.user.sub,
       studentId,
-      100,
       req.organizationScope,
     );
     return {
@@ -65,15 +75,9 @@ export class FinanceStudentFinanceController {
   }
 
   @Get('students/:studentId/invoices')
-  @UseGuards(ParentChildGuard)
+  @UseGuards(FinanceStudentRecordGuard)
   @ApiOperation({ summary: 'Invoices for a student' })
-  @Roles(
-    UserRole.ADMIN,
-    UserRole.FINANCE,
-    UserRole.BURSAR,
-    UserRole.STUDENT,
-    UserRole.PARENT,
-  )
+  @Roles(...FINANCE_STUDENT_RECORD_ROLES)
   getStudentInvoices(
     @Request() req: RoleScopedRequest,
     @Param('studentId', ParseUUIDPipe) studentId: string,

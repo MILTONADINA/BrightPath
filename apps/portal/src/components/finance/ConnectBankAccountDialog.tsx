@@ -19,6 +19,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { OAuthTabContent, type OAuthProvider } from "./OAuthTabContent";
 import { ManualEntryTabContent, type ManualFormData } from "./ManualEntryTabContent";
+import { useTenantConfig } from "@/hooks/useTenantConfig";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface ConnectBankAccountDialogProps {
   open: boolean;
@@ -32,6 +34,11 @@ export function ConnectBankAccountDialog({
   onOpenChange,
 }: ConnectBankAccountDialogProps) {
   const { profile } = useAuth();
+  const {
+    currency: tenantCurrency,
+    availability: tenantConfigAvailability,
+    refetch: refetchTenantConfig,
+  } = useTenantConfig();
   const queryClient = useQueryClient();
   const popupCheckIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const [connectionMethod, setConnectionMethod] = useState<ConnectionMethod>("oauth");
@@ -54,9 +61,18 @@ export function ConnectBankAccountDialog({
     bank_name: "",
     account_number: "",
     account_type: "checking",
-    currency: "KES",
+    currency: "",
     balance: '0.00',
   });
+
+  useEffect(() => {
+    if (tenantConfigAvailability !== "ready") return;
+    setManualFormData((current) =>
+      current.currency
+        ? current
+        : { ...current, currency: tenantCurrency.code },
+    );
+  }, [tenantConfigAvailability, tenantCurrency.code]);
 
   // OAuth connection mutation
   const oauthConnectionMutation = useMutation({
@@ -132,7 +148,8 @@ export function ConnectBankAccountDialog({
         bank_name: "",
         account_number: "",
         account_type: "checking",
-        currency: "KES",
+        currency:
+          tenantConfigAvailability === "ready" ? tenantCurrency.code : "",
         balance: '0.00',
       });
     },
@@ -153,7 +170,13 @@ export function ConnectBankAccountDialog({
   };
 
   const handleManualSubmit = () => {
-    if (!manualFormData.name || !manualFormData.bank_name || !manualFormData.account_number) {
+    const hasValidCurrency = /^[A-Z]{3}$/.test(manualFormData.currency);
+    if (
+      !manualFormData.name ||
+      !manualFormData.bank_name ||
+      !manualFormData.account_number ||
+      !hasValidCurrency
+    ) {
       toast.error("Please fill in all required fields");
       return;
     }
@@ -174,7 +197,7 @@ export function ConnectBankAccountDialog({
         </DialogHeader>
 
         <Tabs value={connectionMethod} onValueChange={(v) => setConnectionMethod(v as ConnectionMethod)} sx={{ width: '100%' }}>
-          <TabsList sx={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
+          <TabsList style={{ display: 'grid', width: '100%', gridTemplateColumns: 'repeat(2, 1fr)' }}>
             <TabsTrigger value="oauth">OAuth Connection</TabsTrigger>
             <TabsTrigger value="manual">Manual Entry</TabsTrigger>
           </TabsList>
@@ -182,6 +205,25 @@ export function ConnectBankAccountDialog({
           <OAuthTabContent oauthProvider={oauthProvider} setOauthProvider={setOauthProvider} />
           <ManualEntryTabContent formData={manualFormData} setFormData={setManualFormData} />
         </Tabs>
+
+        {connectionMethod === "manual" && tenantConfigAvailability === "error" && (
+          <Alert variant="destructive">
+            <AlertTitle>Tenant currency unavailable</AlertTitle>
+            <AlertDescription sx={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 1 }}>
+              <span>
+                Select a three-letter currency explicitly to add this account, or retry loading the tenant default.
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => { void refetchTenantConfig(); }}
+              >
+                Retry tenant currency
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -207,7 +249,11 @@ export function ConnectBankAccountDialog({
           ) : (
             <Button
               onClick={handleManualSubmit}
-              disabled={manualAccountMutation.isPending}
+              disabled={
+                manualAccountMutation.isPending ||
+                tenantConfigAvailability === "pending" ||
+                !/^[A-Z]{3}$/.test(manualFormData.currency)
+              }
             >
               {manualAccountMutation.isPending ? (
                 <>

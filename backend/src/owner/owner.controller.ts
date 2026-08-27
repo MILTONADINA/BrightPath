@@ -20,6 +20,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { toValidDate } from '../common/date-query.helper';
 import { CreateSchoolDto } from './dto/create-school.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
+import {
+  OwnerNetworkMetricsResponse,
+  OwnerNetworkStatsResponse,
+} from './owner-money.swagger';
 
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
@@ -101,10 +105,8 @@ export class OwnerController {
     return this.ownerService.getAvailablePrincipals(organizationId, tenantId);
   }
 
-  // ========== NETWORK STATS ==========
-
   @Get('network/stats')
-  @ApiOperation({ summary: 'Get network statistics' })
+  @OwnerNetworkStatsResponse()
   @Roles(UserRole.OWNER)
   getNetworkStats(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
@@ -120,7 +122,7 @@ export class OwnerController {
   }
 
   @Get('network/metrics')
-  @ApiOperation({ summary: 'Get aggregated network metrics' })
+  @OwnerNetworkMetricsResponse()
   @Roles(UserRole.OWNER)
   getAggregatedMetrics(
     @Query('start') start?: string,
@@ -135,8 +137,6 @@ export class OwnerController {
     const dateRange = start && end ? { start, end } : undefined;
     return this.ownerService.getAggregatedMetrics(tenantId, dateRange);
   }
-
-  // ========== OWNER CONTEXT ==========
 
   @Get('context')
   @ApiOperation({ summary: 'Get owner context for the current user' })

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import { PlatformTenantAnalyticsService } from './platform-tenant-analytics.service';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { BillingCurrencyRatesService } from '../billing/billing-currency-rates.service';
@@ -70,11 +71,11 @@ describe('PlatformTenantAnalyticsService', () => {
           level: 'k12',
           students: 10,
           staff: 3,
-          revenue: 1500.5,
+          revenue: '1500.50',
           // A NULL payments.currency is the column DEFAULT, which is KES
           // (schema.prisma model payments), so it needs no rate and converts 1:1.
           revenueCurrency: 'KES',
-          revenueByCurrency: [{ currency: 'KES', revenue: 1500.5 }],
+          revenueByCurrency: [{ currency: 'KES', revenue: '1500.50' }],
           revenueUnconvertedCurrencies: [],
           engagement: 80,
         },
@@ -84,9 +85,9 @@ describe('PlatformTenantAnalyticsService', () => {
           level: 'university',
           students: 0,
           staff: 0,
-          revenue: 0,
+          revenue: '0.00',
           revenueCurrency: 'KES',
-          revenueByCurrency: [{ currency: 'KES', revenue: 0 }],
+          revenueByCurrency: [{ currency: 'KES', revenue: '0.00' }],
           revenueUnconvertedCurrencies: [],
           engagement: 0, // no students -> honest zero, never divide-by-zero
         },
@@ -135,29 +136,31 @@ describe('PlatformTenantAnalyticsService', () => {
       prisma.students.groupBy.mockResolvedValue([]);
       prisma.staff.groupBy.mockResolvedValue([]);
       prisma.$queryRaw.mockResolvedValue([
-        { tenant_id: 'ke', currency: 'KES', revenue: 500000 },
-        { tenant_id: 'ng', currency: 'NGN', revenue: 500000 },
+        { tenant_id: 'ke', currency: 'KES', revenue: '500000.00' },
+        { tenant_id: 'ng', currency: 'NGN', revenue: '500000.00' },
       ]);
       // 1 NGN = 0.0836 KES
       rates.getRate.mockImplementation(({ from }: { from: string }) =>
-        Promise.resolve({ rate: from === 'NGN' ? 0.0836 : null }),
+        Promise.resolve({ rate: from === 'NGN' ? '0.0836' : null }),
       );
 
       const result = await service.getTenantAnalyticsComparison();
 
       expect(result[0]).toMatchObject({
         id: 'ke',
-        revenue: 500000,
+        revenue: '500000.00',
         revenueCurrency: 'KES',
       });
       expect(result[1]).toMatchObject({
         id: 'ng',
-        revenue: 41800, // 500,000 NGN in KES — NOT 500,000
+        revenue: '41800.00', // 500,000 NGN in KES — NOT 500,000
         revenueCurrency: 'KES',
-        revenueByCurrency: [{ currency: 'NGN', revenue: 500000 }],
+        revenueByCurrency: [{ currency: 'NGN', revenue: '500000.00' }],
         revenueUnconvertedCurrencies: [],
       });
-      expect(result[1].revenue).toBeLessThan(result[0].revenue);
+      expect(new Prisma.Decimal(result[1].revenue).lt(result[0].revenue)).toBe(
+        true,
+      );
     });
 
     it('excludes an unconvertible currency from the total and names it', async () => {
@@ -167,8 +170,8 @@ describe('PlatformTenantAnalyticsService', () => {
       prisma.students.groupBy.mockResolvedValue([]);
       prisma.staff.groupBy.mockResolvedValue([]);
       prisma.$queryRaw.mockResolvedValue([
-        { tenant_id: 'gh', currency: 'KES', revenue: 1000 },
-        { tenant_id: 'gh', currency: 'GHS', revenue: 2000 },
+        { tenant_id: 'gh', currency: 'KES', revenue: '1000.00' },
+        { tenant_id: 'gh', currency: 'GHS', revenue: '2000.00' },
       ]);
       // No rate row in either direction for GHS.
       rates.getRate.mockResolvedValue({ rate: null });
@@ -177,13 +180,13 @@ describe('PlatformTenantAnalyticsService', () => {
 
       // 1 GHS is NEVER treated as 1 KES: the GHS money is reported separately.
       expect(result[0]).toMatchObject({
-        revenue: 1000,
+        revenue: '1000.00',
         revenueCurrency: 'KES',
         revenueUnconvertedCurrencies: ['GHS'],
       });
       expect(result[0].revenueByCurrency).toEqual([
-        { currency: 'GHS', revenue: 2000 },
-        { currency: 'KES', revenue: 1000 },
+        { currency: 'GHS', revenue: '2000.00' },
+        { currency: 'KES', revenue: '1000.00' },
       ]);
     });
 
@@ -220,7 +223,7 @@ describe('PlatformTenantAnalyticsService', () => {
           level: 'k12',
           students: 0,
           staff: 0,
-          revenue: 0,
+          revenue: '0.00',
           // A tenant with no payments has no currency of its own; the reporting
           // currency is still declared so the portal never guesses.
           revenueCurrency: 'KES',
@@ -279,7 +282,7 @@ describe('PlatformTenantAnalyticsService', () => {
         {
           id: 'pc1',
           name: 'Basic',
-          price: 15,
+          price: '15.00',
           billing_period: 'monthly',
           is_active: true,
         },
@@ -287,7 +290,7 @@ describe('PlatformTenantAnalyticsService', () => {
         {
           id: 'pc2',
           name: 'pro',
-          price: 0,
+          price: '0.00',
           billing_period: 'monthly',
           is_active: true,
         },

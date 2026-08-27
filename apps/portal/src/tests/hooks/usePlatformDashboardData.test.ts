@@ -27,10 +27,15 @@ vi.mock('@/lib/production-logger', () => ({
 import { usePlatformDashboardData } from '@/hooks/usePlatformDashboardData';
 
 const sampleMetrics = {
-  total_tenants: 200,
-  active_tenants: 185,
-  mrr: 120000,
-  new_signups_this_month: 12,
+  totalTenants: 200,
+  activeSubscriptions: 185,
+  totalActiveUsers: 300,
+  totalStudentsManaged: 4_000,
+  revenueThisMonth: '120000.00',
+  revenueCurrency: 'KES',
+  revenueByCurrency: [{ currency: 'KES', revenue: '120000.00' }],
+  revenueMixedCurrency: false,
+  revenueUnconvertedCurrencies: [],
 };
 
 const sampleTenantsRaw = [

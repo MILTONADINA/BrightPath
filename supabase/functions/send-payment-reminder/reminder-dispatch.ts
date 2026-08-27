@@ -18,6 +18,10 @@ import {
   decimalMinorUnits,
   type DecimalMoneyString,
 } from "../_shared/exact-money.ts";
+import {
+  fetchFinanceReminderInvoice,
+  type FinanceMaterializationClient,
+} from "../_shared/finance-relation-materialization.ts";
 
 /** The only channels this function can actually dispatch. */
 export const ALLOWED_CHANNELS = ["sms", "email", "whatsapp"] as const;
@@ -82,18 +86,7 @@ export interface PostgrestErrorLike {
   message?: string;
 }
 
-export interface InvoiceQueryBuilder {
-  select(columns: string): InvoiceQueryBuilder;
-  eq(column: string, value: unknown): InvoiceQueryBuilder;
-  is(column: string, value: unknown): InvoiceQueryBuilder;
-  maybeSingle(): PromiseLike<
-    { data: ReminderInvoice | null; error: PostgrestErrorLike | null }
-  >;
-}
-
-export interface InvoiceQueryClient {
-  from(table: string): InvoiceQueryBuilder;
-}
+export type InvoiceQueryClient = FinanceMaterializationClient;
 
 /**
  * Read the invoice a reminder is about.
@@ -108,13 +101,10 @@ export interface InvoiceQueryClient {
 export async function fetchReminderInvoice(
   client: InvoiceQueryClient,
   invoiceId: string,
+  tenantId: string,
 ): Promise<{ data: ReminderInvoice | null; error: PostgrestErrorLike | null }> {
-  return await client
-    .from("invoices")
-    .select(REMINDER_INVOICE_SELECT)
-    .eq("id", invoiceId)
-    .is("deleted_at", null)
-    .maybeSingle();
+  const data = await fetchFinanceReminderInvoice(client, invoiceId, tenantId);
+  return { data, error: null };
 }
 
 export type ChannelInvocation =

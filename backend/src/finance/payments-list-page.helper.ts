@@ -1,17 +1,21 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  createdAtCursorArgs,
-  decodeCreatedAtCursor,
-  toCursorPage,
-} from '../common/keyset-pagination.helper';
 import type { PaymentsQueryDto } from './dto/payments-query.dto';
 import { buildCreatedAtRange, csv } from './payments-scope.util';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
+import { assertScopedUuidPaginationAnchor } from '../common/scoped-pagination-anchor.helper';
+import {
+  assertSameReportGeneration,
+  decodeReportGenerationCursor,
+  toGenerationBoundPage,
+} from './report-generation-cursor.helper';
+import { paymentListGeneration } from './payments-export-generation.helper';
+import { assertPaymentListRelationIdentity } from './payment-invoice-relation-identity.helper';
 
 const STUDENT_SELECT = {
   id: true,
+  tenant_id: true,
   first_name: true,
   last_name: true,
   admission_number: true,
@@ -21,29 +25,30 @@ export async function findPaymentsList(
   prisma: PrismaService,
   userId: string,
   query: PaymentsQueryDto,
-  paginated: boolean,
   actorScope?: ActorOrganizationScope,
 ) {
   const profile = await prisma.profiles.findUnique({
     where: { id: userId },
     select: { tenant_id: true },
   });
-  const limit = paginated
-    ? Math.min(Math.max(1, Number(query.limit) || 25), 100)
-    : 100;
+  const limit = Math.min(Math.max(1, Number(query.limit) || 100), 100); // justified: bounded pagination count, not money.
   if (!profile?.tenant_id) {
-    return paginated
-      ? {
-          data: [],
-          meta: { total: 0, limit, hasMore: false, nextCursor: null },
-        }
-      : [];
+    return {
+      data: [],
+      meta: {
+        total: 0,
+        limit,
+        hasMore: false,
+        nextCursor: null,
+        generation: '0'.repeat(32),
+      },
+    };
   }
 
   const where: Prisma.paymentsWhereInput = {
     tenant_id: profile.tenant_id,
     deleted_at: null,
-    ...paymentOrganizationWhere(actorScope),
+    ...paymentOrganizationWhere(actorScope, profile.tenant_id),
     ...(query.student_id ? { student_id: query.student_id } : {}),
     ...(query.status ? { status: csv(query.status) } : {}),
     ...(query.method ? { payment_method: csv(query.method) } : {}),
@@ -55,15 +60,64 @@ export async function findPaymentsList(
     query.end_date,
   );
   if (createdAt) where.created_at = createdAt;
-  const cursor = decodeCreatedAtCursor(query.after);
-  const rows = await prisma.payments.findMany({
-    where,
-    ...(paginated ? createdAtCursorArgs(cursor) : {}),
-    take: paginated ? limit + 1 : limit,
-    orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-    include: { students: { select: STUDENT_SELECT }, invoices: true },
-  });
-  if (!paginated) return rows;
-  const total = await prisma.payments.count({ where });
-  return toCursorPage(rows, limit, total);
+  const cursor = decodeReportGenerationCursor(query.after);
+  return prisma.$transaction(
+    async (tx) => {
+      await assertScopedUuidPaginationAnchor(
+        cursor,
+        (id) =>
+          tx.payments.findFirst({
+            where: { ...where, id },
+            select: { id: true },
+          }),
+        'Invalid payment pagination cursor',
+      );
+      const generation = await paymentListGeneration(tx, {
+        tenantId: profile.tenant_id!,
+        studentId: query.student_id,
+        status: query.status,
+        method: query.method,
+        createdAt,
+        actorScope,
+      });
+      assertSameReportGeneration(cursor, generation);
+      const [rows, total] = await Promise.all([
+        tx.payments.findMany({
+          where,
+          ...(cursor ? { cursor: { id: cursor.id }, skip: 0 } : {}),
+          take: limit + 1,
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+          include: {
+            students: { select: STUDENT_SELECT },
+            invoices: {
+              select: {
+                id: true,
+                invoice_number: true,
+                student_id: true,
+                tenant_id: true,
+              },
+            },
+          },
+        }),
+        tx.payments.count({ where }),
+      ]);
+      const safeRows = rows.map((row) => {
+        assertPaymentListRelationIdentity(row);
+        const { tenant_id: _studentTenantId, ...student } = row.students;
+        const invoice = row.invoices
+          ? (({
+              student_id: _relationStudentId,
+              tenant_id: _invoiceTenantId,
+              ...publicInvoice
+            }) => publicInvoice)(row.invoices)
+          : null;
+        return { ...row, students: student, invoices: invoice };
+      });
+      return toGenerationBoundPage(safeRows, limit, total, generation);
+    },
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      timeout: 10_000,
+    },
+  );
 }

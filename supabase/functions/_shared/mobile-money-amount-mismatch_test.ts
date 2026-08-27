@@ -190,15 +190,21 @@ Deno.test("the mismatch predicate quarantines one-cent differences and unusable 
   assert(!hasAuthenticatedAmountMismatch("100.0", "100.00"));
 });
 
-Deno.test("all provider fee and subscription branches use the shared quarantine", async () => {
+Deno.test("all provider fee and subscription branches use canonical locked settlement", async () => {
   for (const provider of ["mpesa", "airtel", "mtn"]) {
     const source = await Deno.readTextFile(
       new URL(`../${provider}-webhook/index.ts`, import.meta.url),
     );
     assertEquals(
-      source.match(/quarantineAuthenticatedAmountMismatch\(/g)?.length,
-      2,
-      `${provider} must quarantine both fee and subscription mismatches`,
+      (source.match(/settleMobileMoneyFeePayment\(/g)?.length ?? 0) >= 1,
+      true,
+      `${provider} must delegate fee provider truth to canonical settlement`,
+    );
+    assertEquals(
+      (source.match(/settleMobileMoneySubscriptionPayment\(/g)?.length ?? 0) >=
+        1,
+      true,
+      `${provider} must delegate subscription provider truth to canonical settlement`,
     );
   }
 

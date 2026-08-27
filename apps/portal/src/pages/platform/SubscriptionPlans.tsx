@@ -35,6 +35,8 @@ import {
   buildSubscriptionPlanUpsertBody,
   type PlanForm,
 } from "./subscription-plan-payload";
+import { PLAN_CATALOG_CURRENCY } from '@/lib/platform-billing';
+import { formatMoneyWithCurrencySymbol } from '@/lib/currency-code-display';
 
 export default function SubscriptionPlans() {
   const { toast } = useToast();
@@ -52,8 +54,8 @@ export default function SubscriptionPlans() {
       id: plan.id,
       name: plan.display_name,
       tier: plan.tier_name,
-      monthly_price: String(plan.monthly_price ?? ""),
-      annual_price: String(plan.annual_price ?? ""),
+      monthly_price: plan.monthly_price ?? "",
+      annual_price: plan.annual_price ?? "",
     });
     setDialogOpen(true);
   };
@@ -165,7 +167,10 @@ export default function SubscriptionPlans() {
                       <Box component="span" sx={{ fontSize: '0.875rem' }}>Monthly</Box>
                     </Box>
                     <Box component="span" sx={{ fontWeight: 600 }}>
-                      ${Number(plan.monthly_price).toFixed(2)}
+                      {formatMoneyWithCurrencySymbol(
+                        plan.monthly_price,
+                        PLAN_CATALOG_CURRENCY,
+                      )}
                     </Box>
                   </Box>
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -174,7 +179,10 @@ export default function SubscriptionPlans() {
                       <Box component="span" sx={{ fontSize: '0.875rem' }}>Annual</Box>
                     </Box>
                     <Box component="span" sx={{ fontWeight: 600 }}>
-                      ${Number(plan.annual_price).toFixed(2)}
+                      {formatMoneyWithCurrencySymbol(
+                        plan.annual_price,
+                        PLAN_CATALOG_CURRENCY,
+                      )}
                     </Box>
                   </Box>
                   {plan.trial_days > 0 && (

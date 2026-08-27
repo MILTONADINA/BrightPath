@@ -13,6 +13,7 @@ import {
 import { deriveInvoiceBalance } from './invoice-balance.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { invoiceOrganizationWhere } from '../finance/finance-organization-scope.helper';
+import { lockAndAssertInvoiceRelations } from '../finance/finance-exact-relation-guard.helper';
 
 /**
  * R18-03: builds the Prisma `data` payload for a tenant-scoped invoice PATCH.
@@ -35,12 +36,18 @@ type InvoiceUpdatePlan = {
 };
 
 async function buildInvoiceUpdatePlan(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   id: string,
   data: Record<string, unknown>,
   scope?: ActorOrganizationScope,
 ): Promise<InvoiceUpdatePlan> {
+  await lockAndAssertInvoiceRelations(prisma, {
+    tenantId,
+    invoiceId: id,
+    context: 'Legacy invoice update',
+    actorScope: scope,
+  });
   // Always read the invoice (status + total) — a written-off invoice must not be
   // mutated via the generic PATCH regardless of which fields are sent. A
   // {status:'paid'} or amount_paid write against a cancelled/void/refunded
@@ -50,7 +57,7 @@ async function buildInvoiceUpdatePlan(
     where: {
       id,
       tenant_id: tenantId,
-      ...invoiceOrganizationWhere(scope),
+      ...invoiceOrganizationWhere(scope, tenantId),
     },
     select: { total_amount: true, status: true, amount_paid: true },
   });
@@ -70,7 +77,7 @@ async function buildInvoiceUpdatePlan(
   assertGenericInvoiceTransition(
     invoice.status,
     data.status as string | undefined,
-    Number(invoice.amount_paid ?? 0),
+    invoice.amount_paid,
   );
   const { amount_paid: rawPaid, ...rest } = data;
   if (rawPaid === undefined) {
@@ -110,10 +117,7 @@ async function buildInvoiceUpdatePlan(
   };
   // Caller-supplied status wins; otherwise derive it from the new paid total.
   if (rest.status === undefined) {
-    updateData.status = invoiceStatusForPaid(
-      newPaid.toNumber(),
-      total.toNumber(),
-    );
+    updateData.status = invoiceStatusForPaid(newPaid, total);
   }
   return { data: updateData, expectedAmountPaid: invoice.amount_paid };
 }
@@ -125,7 +129,14 @@ export async function buildInvoiceUpdateData(
   data: Record<string, unknown>,
   scope?: ActorOrganizationScope,
 ): Promise<Record<string, unknown>> {
-  return (await buildInvoiceUpdatePlan(prisma, tenantId, id, data, scope)).data;
+  return prisma.$transaction(
+    async (tx) =>
+      (await buildInvoiceUpdatePlan(tx, tenantId, id, data, scope)).data,
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      timeout: 10_000,
+    },
+  );
 }
 
 /**
@@ -141,21 +152,29 @@ export async function updateInvoiceWithPaidCas(
   data: Record<string, unknown>,
   scope?: ActorOrganizationScope,
 ) {
-  const plan = await buildInvoiceUpdatePlan(prisma, tenantId, id, data, scope);
-  const updated = await prisma.invoices.updateMany({
-    where: {
-      id,
-      tenant_id: tenantId,
-      status: { notIn: TERMINAL_CREDIT_STATUSES },
-      amount_paid: plan.expectedAmountPaid as Prisma.Decimal | null,
-      ...invoiceOrganizationWhere(scope),
+  return prisma.$transaction(
+    async (tx) => {
+      const plan = await buildInvoiceUpdatePlan(tx, tenantId, id, data, scope);
+      const updated = await tx.invoices.updateMany({
+        where: {
+          id,
+          tenant_id: tenantId,
+          status: { notIn: TERMINAL_CREDIT_STATUSES },
+          amount_paid: plan.expectedAmountPaid as Prisma.Decimal | null,
+          ...invoiceOrganizationWhere(scope, tenantId),
+        },
+        data: plan.data,
+      });
+      if (updated.count !== 1) {
+        throw new ConflictException(
+          'Invoice changed while the update was being applied; refresh and retry',
+        );
+      }
+      return updated;
     },
-    data: plan.data,
-  });
-  if (updated.count !== 1) {
-    throw new ConflictException(
-      'Invoice changed while the update was being applied; refresh and retry',
-    );
-  }
-  return updated;
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      timeout: 10_000,
+    },
+  );
 }

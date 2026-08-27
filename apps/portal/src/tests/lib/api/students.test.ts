@@ -41,6 +41,11 @@ import {
   fetchChildrenForParent,
   fetchStudentActivities,
 } from '@/lib/api/students';
+import {
+  summaryPayment,
+  summaryStudentId,
+  validStudentFinancialSummary,
+} from '@/tests/fixtures/student-financial-summary';
 
 describe('api/students', () => {
   beforeEach(() => {
@@ -101,7 +106,7 @@ describe('api/students', () => {
       },
     });
     expect(result.students).toHaveLength(101);
-    expect(result.students.at(-1)?.id).toBe('s101');
+    expect(result.students.slice(-1)[0]?.id).toBe('s101');
     expect(result.total).toBe(101);
   });
 
@@ -123,7 +128,6 @@ describe('api/students', () => {
   it('createStudent calls POST /students', async () => {
     mockPost.mockResolvedValue({ data: { id: 's1', first_name: 'Carol' } });
     const result = await createStudent({
-      organization_id: 'org1',
       first_name: 'Carol',
       last_name: 'Smith',
       date_of_birth: '2010-01-01',
@@ -224,13 +228,28 @@ describe('api/students', () => {
     // R63: GET /finance/students/:id/payments does not exist; the list is read
     // from the student/parent-accessible summary route which returns { payments }.
     mockGet.mockResolvedValue({
-      data: { payments: [{ id: 'pay1', amount: 2000, payment_reference: 'R1' }] },
+      data: validStudentFinancialSummary(summaryStudentId, {
+        payments: [summaryPayment(summaryStudentId, { payment_reference: 'R1' })],
+      }),
     });
-    const result = await fetchStudentPayments('s1');
-    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/summary');
-    expect(result[0].amount).toBe(2000);
+    const result = await fetchStudentPayments(summaryStudentId);
+    expect(mockGet).toHaveBeenCalledWith(
+      `/finance/students/${summaryStudentId}/summary`,
+    );
+    expect(result[0].amount).toBe('50.00');
     // payment_reference is coalesced into reference_number at the boundary
     expect(result[0].reference_number).toBe('R1');
+  });
+
+  it('fetchStudentPayments rejects numeric money in a successful summary', async () => {
+    mockGet.mockResolvedValue({
+      data: validStudentFinancialSummary(summaryStudentId, {
+        payments: [summaryPayment(summaryStudentId, { amount: 50 })],
+      }),
+    });
+    await expect(fetchStudentPayments(summaryStudentId)).rejects.toThrow(
+      'Student financial summary is incomplete or inconsistent',
+    );
   });
 
   it('fetchStudentAttendance calls GET /attendance/student/:id/records with date params', async () => {

@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { Prisma } from '@prisma/client';
+import { currencyFractionDigits } from './payment-plan-money.helper';
 
 export type MomoRequestToPayArgs = {
   collectionUrl: string;
@@ -74,7 +75,7 @@ export function isValidMomoSettlementAmount(
 ): boolean {
   const wholeUnitRail =
     (gateway === 'airtel' && currency === 'KES') ||
-    (gateway === 'mtn' && currency === 'UGX');
+    currencyFractionDigits(currency) === 0;
   if (!wholeUnitRail) return true;
   try {
     return new Prisma.Decimal(amount).isInteger();
@@ -128,8 +129,11 @@ export async function raiseMomoRequestToPay(
     // Once axios has attempted the POST, no-response transport failures cannot
     // prove rejection. Return the stable externalId so the caller persists the
     // webhook-reconcilable pending row and retains its invoice reservation.
-    if (axios.isAxiosError(error) && !error.response) {
-      return { reference: args.reference, providerOutcome: 'unknown' };
+    if (axios.isAxiosError(error)) {
+      const status = error.response?.status;
+      if (!status || status >= 500) {
+        return { reference: args.reference, providerOutcome: 'unknown' };
+      }
     }
     throw error;
   }

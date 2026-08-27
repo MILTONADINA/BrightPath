@@ -63,6 +63,7 @@ describe('finance PDFs name the currency', () => {
     invoices: { findFirst: jest.Mock };
     payments: { findFirst: jest.Mock };
     subscription_invoices: { findFirst: jest.Mock };
+    $queryRaw: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -72,6 +73,12 @@ describe('finance PDFs name the currency', () => {
       invoices: { findFirst: jest.fn() },
       payments: { findFirst: jest.fn() },
       subscription_invoices: { findFirst: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [

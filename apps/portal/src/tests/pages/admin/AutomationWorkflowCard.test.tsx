@@ -25,6 +25,7 @@ vi.mock('@/components/ui/card', () => ({
 vi.mock('@/components/ui/switch', () => ({ Switch: ({ onCheckedChange, checked, ...p }: any) => <input type="checkbox" checked={checked} onChange={() => onCheckedChange?.(!checked)} {...p} /> }));
 
 import { AutomationWorkflowCard } from '@/pages/admin/AutomationWorkflowCard';
+import type { AutomationWorkflow } from '@/hooks/useAutomationWorkflows';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -39,7 +40,10 @@ const mockWorkflow = {
   is_enabled: true,
   execution_count: 42,
   last_executed_at: '2024-01-10T08:00:00Z',
-};
+} satisfies Pick<
+  AutomationWorkflow,
+  'id' | 'name' | 'description' | 'trigger_type' | 'is_enabled' | 'execution_count' | 'last_executed_at'
+>;
 
 describe('AutomationWorkflowCard', () => {
   it('renders without crashing', () => {

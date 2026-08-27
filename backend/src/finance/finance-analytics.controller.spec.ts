@@ -5,6 +5,15 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { ROLES_KEY, UserRole } from '../auth/roles.decorator';
+import { DECORATORS } from '@nestjs/swagger';
+import {
+  AverageInvoiceAnalyticsResponseDto,
+  CollectionRateAnalyticsResponseDto,
+  MonthlyRevenueResponseDto,
+  MrrAnalyticsResponseDto,
+  PaymentAnalyticsResponseDto,
+  PaymentMethodAnalyticsResponseDto,
+} from './dto/finance-analytics-response.dto';
 
 const organizationScope = { tenantWide: false, organizationIds: ['school-a'] };
 const req = {
@@ -106,5 +115,32 @@ describe('FinanceAnalyticsController', () => {
   it('falls back to empty sub when JWT has none', async () => {
     await controller.mrr({ user: {} } as unknown as RoleScopedRequest);
     expect(analytics.mrr).toHaveBeenCalledWith('', undefined);
+  });
+
+  it('publishes explicit response DTOs for every analytics contract', () => {
+    const expected = {
+      monthlyRevenue: MonthlyRevenueResponseDto,
+      mrr: MrrAnalyticsResponseDto,
+      avgInvoice: AverageInvoiceAnalyticsResponseDto,
+      collectionRate: CollectionRateAnalyticsResponseDto,
+      paymentMethods: PaymentMethodAnalyticsResponseDto,
+      paymentAnalytics: PaymentAnalyticsResponseDto,
+    } as const;
+    for (const [handler, dto] of Object.entries(expected)) {
+      const responses = Reflect.getMetadata(
+        DECORATORS.API_RESPONSE,
+        FinanceAnalyticsController.prototype[handler as keyof typeof expected],
+      );
+      expect(responses['200'].type).toBe(dto);
+    }
+    const currentMrr = Reflect.getMetadata(
+      DECORATORS.API_MODEL_PROPERTIES,
+      MrrAnalyticsResponseDto.prototype,
+      'current_mrr',
+    );
+    expect(currentMrr).toMatchObject({
+      type: String,
+      pattern: '^-?\\d+\\.\\d{2}$',
+    });
   });
 });

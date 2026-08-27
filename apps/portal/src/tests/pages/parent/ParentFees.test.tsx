@@ -108,8 +108,8 @@ describe('ParentFees', () => {
     ];
     wrap(<ParentFees />);
 
-    await waitFor(() => expect(screen.getByText('USD 100')).toBeInTheDocument());
-    expect(screen.getByText('NGN 200')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText('USD 100.00')).toBeInTheDocument());
+    expect(screen.getByText('NGN 200.00')).toBeInTheDocument();
     expect(feeState.summaryProps?.currencyResolution).toEqual({ kind: 'mixed' });
   });
 });

@@ -442,6 +442,47 @@ export const handleInitiateAirtelPayment = async (
       );
     };
 
+    // INV-TENANCY-007: Airtel's callback carries a provider reference but no
+    // tenant authority. Reserve one globally unique server-owned mapping before
+    // dispatch so the service-role webhook can resolve exactly one ledger row.
+    const correlationKey = `provider-correlation:airtel:${transactionId}`;
+    const { error: correlationError } = await supabase
+      .from("idempotency_keys")
+      .insert({
+        key: correlationKey,
+        tenant_id: userTenantId,
+        method: "CALLBACK",
+        path: "/payment-provider/airtel/callback",
+        response: {
+          __providerCorrelation: true,
+          provider: "airtel",
+          tenantId: userTenantId,
+          paymentTable: "subscription_payments",
+          paymentId: reservedPayment.id,
+        },
+        expires_at: new Date(
+          Date.now() + 90 * 24 * 60 * 60 * 1000,
+        ).toISOString(),
+      });
+    if (correlationError) {
+      await retireDefiniteFailure(
+        "Airtel callback correlation reservation failed",
+      );
+      return new Response(
+        JSON.stringify({
+          error: "Could not reserve callback correlation; no payment was sent",
+          code: "PAYMENT_PRECHECK_FAILED",
+        }),
+        {
+          status: 503,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        },
+      );
+    }
+
     // Close the settle-between-read-and-reserve window BEFORE contacting Airtel.
     // invoice/status and the completed coverage above were read outside the
     // per-invoice lock, so a webhook settlement committing in between frees the
@@ -463,6 +504,7 @@ export const handleInitiateAirtelPayment = async (
         supabase
           .from("subscription_payments")
           .select("amount")
+          .eq("tenant_id", userTenantId)
           .eq("invoice_id", invoice_id)
           .eq("status", "completed"),
     });

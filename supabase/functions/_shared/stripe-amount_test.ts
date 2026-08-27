@@ -47,6 +47,14 @@ Deno.test("currency matching is case-insensitive and tolerates empty/undefined",
   assertEquals(toStripeAmount("10", undefined as unknown as string), 1000);
 });
 
+Deno.test("Stripe minor units stop exactly at the JavaScript safe-integer boundary", () => {
+  assertEquals(
+    toStripeAmount("90071992547409.91", "usd"),
+    Number.MAX_SAFE_INTEGER,
+  );
+  assertThrows(() => toStripeAmount("90071992547409.92", "usd"));
+});
+
 // --- fromStripeAmount (read-side, R75 follow-up) -------------------------------
 // Refunds use the same provider exponent as charges and return Decimal strings.
 
@@ -61,16 +69,24 @@ Deno.test("R101 money3: KES/TZS/UGX provider refunds return exact Decimal string
   assertEquals(fromStripeAmount(225_000, "tzs"), "2250.00");
 });
 
-Deno.test("fromStripeAmount: true zero-decimal currencies are not divided", () => {
-  assertEquals(fromStripeAmount(2500, "rwf"), "2500");
-  assertEquals(fromStripeAmount(10000, "xof"), "10000");
-  assertEquals(fromStripeAmount(750, "xaf"), "750");
-  assertEquals(fromStripeAmount(124, "jpy"), "124");
+Deno.test("whole-only two-place currencies reject provider fractional residue", () => {
+  assertThrows(() => fromStripeAmount(101, "ugx"));
+  assertThrows(() => stripeAmountToDecimal(1, "ISK"));
+  assertEquals(fromStripeAmount(100, "UGX"), "1.00");
+  assertEquals(fromStripeAmount(12_300, "isk"), "123.00");
 });
 
-Deno.test("fromStripeAmount: three-decimal currencies divide by 1000", () => {
-  assertEquals(fromStripeAmount(10000, "bhd"), "10.000");
-  assertEquals(fromStripeAmount(1230, "kwd"), "1.230");
+Deno.test("fromStripeAmount: true zero-decimal currencies are not divided", () => {
+  assertEquals(fromStripeAmount(2500, "rwf"), "2500.00");
+  assertEquals(fromStripeAmount(10000, "xof"), "10000.00");
+  assertEquals(fromStripeAmount(750, "xaf"), "750.00");
+  assertEquals(fromStripeAmount(124, "jpy"), "124.00");
+});
+
+Deno.test("fromStripeAmount: three-decimal values canonicalise exactly to ledger scale", () => {
+  assertEquals(fromStripeAmount(10000, "bhd"), "10.00");
+  assertEquals(fromStripeAmount(1230, "kwd"), "1.23");
+  assertThrows(() => fromStripeAmount(1234, "kwd"));
 });
 
 Deno.test("fromStripeAmount: case-insensitive and tolerates empty/undefined", () => {
@@ -97,7 +113,7 @@ Deno.test("stripeAmountToDecimal returns exact PostgreSQL Decimal strings", () =
   assertEquals(stripeAmountToDecimal(5_000_000, "ugx"), "50000.00");
   assertEquals(stripeAmountToDecimal(225_000, "tzs"), "2250.00");
   assertEquals(stripeAmountToDecimal(13_709, "usd"), "137.09");
-  assertEquals(stripeAmountToDecimal(12_340, "bhd"), "12.340");
+  assertEquals(stripeAmountToDecimal(12_340, "bhd"), "12.34");
 });
 
 Deno.test("zero-decimal set includes the BrightPath provider currency contract", () => {

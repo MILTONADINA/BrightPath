@@ -89,13 +89,10 @@ describe('FinanceStudentsController', () => {
   });
 
   it('statement / invoiceTenant / invoiceStudentProfile delegate', async () => {
-    await controller.statement(req('u-1'), 's-1', {
-      limit: 30,
-    } as any);
+    await controller.statement(req('u-1'), 's-1');
     expect(students.getStatement).toHaveBeenCalledWith(
       'u-1',
       's-1',
-      30,
       organizationScope,
     );
     await controller.invoiceTenant(req('u-1'), 'inv-1');

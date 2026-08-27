@@ -10,7 +10,10 @@ import {
 } from './organization-tenant-guard';
 import {
   PG_UNDEFINED_COLUMN,
+  PG_UNDEFINED_FUNCTION,
+  PendingMigrationException,
   isMissingSchemaError,
+  requireAppliedSchema,
 } from './pending-schema.helper';
 import { canonicalizePhone } from './phone-normalization.helper';
 import { maskPhone, scrubPhoneNumbers } from './pii-mask.util';
@@ -78,10 +81,43 @@ describe('common fail-closed edge contracts', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('recognizes direct PostgreSQL missing-table and missing-column states', () => {
+  it('recognizes direct PostgreSQL missing table, column, and function states', () => {
     expect(isMissingSchemaError({ code: '42P01' })).toBe(true);
     expect(isMissingSchemaError({ code: PG_UNDEFINED_COLUMN })).toBe(true);
+    expect(isMissingSchemaError({ code: PG_UNDEFINED_FUNCTION })).toBe(true);
+    expect(
+      isMissingSchemaError({
+        code: 'P2010',
+        meta: { code: PG_UNDEFINED_FUNCTION },
+      }),
+    ).toBe(true);
+    expect(
+      isMissingSchemaError(
+        new Error('function public.pending_proof(uuid) does not exist'),
+      ),
+    ).toBe(true);
     expect(isMissingSchemaError({ code: '23505' })).toBe(false);
+  });
+
+  it('maps an absent queued function to the named fail-closed 503 boundary', async () => {
+    const run = jest.fn().mockRejectedValue({
+      code: 'P2010',
+      meta: { code: PG_UNDEFINED_FUNCTION },
+    });
+
+    const failure = await requireAppliedSchema(
+      'Authoritative finance relation proof',
+      '20260826090000_finance_relation_coherence_materializations.sql',
+      run,
+    ).catch((error) => error);
+
+    expect(run).toHaveBeenCalledTimes(1);
+    expect(failure).toBeInstanceOf(PendingMigrationException);
+    expect(failure.getStatus()).toBe(503);
+    expect(failure.message).toContain('Authoritative finance relation proof');
+    expect(failure.message).toContain(
+      '20260826090000_finance_relation_coherence_materializations.sql',
+    );
   });
 
   it('canonicalizes international prefixes without inventing country context', () => {

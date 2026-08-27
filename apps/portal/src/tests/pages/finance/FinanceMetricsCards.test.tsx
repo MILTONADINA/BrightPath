@@ -87,8 +87,8 @@ describe('FinanceMetricsCards', () => {
       const { container } = wrap(
         <FinanceMetricsCards {...defaultProps} currency="NGN" />,
       );
-      expect(container.textContent).toContain('NGN 100,000');
-      expect(container.textContent).not.toContain('KES 100,000');
+      expect(container.textContent).toContain('NGN 100000.00');
+      expect(container.textContent).not.toContain('KES 100000.00');
     });
 
     it('does not invent KES when the server named no currency', () => {
@@ -97,7 +97,7 @@ describe('FinanceMetricsCards', () => {
       );
       // formatFeeAggregate says so plainly instead of guessing a symbol.
       expect(container.textContent).toContain('Currency unavailable');
-      expect(container.textContent).not.toContain('KES 100,000');
+      expect(container.textContent).not.toContain('KES 100000.00');
     });
   });
 });

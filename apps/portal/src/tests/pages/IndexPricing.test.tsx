@@ -14,7 +14,9 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock('@/components/pricing/CustomPlanBuilder', () => ({ CustomPlanBuilder: () => <div>CustomPlanBuilder</div> }));
-vi.mock('@/lib/pricing/constants', () => ({ STANDALONE_BASE_PRICES: { free: 0, basic: 2000, premium: 5000 } }));
+vi.mock('@/lib/pricing/constants', () => ({
+  STANDALONE_BASE_PRICES: { free: '0.00', basic: '2000.00', premium: '5000.00' },
+}));
 
 vi.mock('@/components/ui/button', () => ({ Button: ({ children, ...props }: any) => <button {...props}>{children}</button> }));
 vi.mock('@/components/ui/card', () => ({ Card: ({ children, ...props }: any) => <div {...props}>{children}</div> }));

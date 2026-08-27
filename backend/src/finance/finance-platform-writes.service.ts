@@ -17,6 +17,7 @@ import {
 import { assertPlatformAdminCaller } from './credit-note-apply.helper';
 import {
   applySubscriptionCoverage,
+  assertPayableSubscriptionInvoiceStatus,
   assertSubscriptionPaymentWithinBalance,
   lockSubscriptionInvoice,
 } from './subscription-invoice-lock.helper';
@@ -140,14 +141,11 @@ export class FinancePlatformWritesService {
     dto: RecordSubscriptionPaymentDto,
   ) {
     return this.prisma.$transaction(async (tx) => {
-      // Serialize concurrent settlements of the SAME invoice: the coverage
-      // recompute below is READ COMMITTED, so two partials each miss the
-      // other's insert and leave a fully-covered invoice 'partial' forever.
-      // Taken BEFORE the read. See subscription-invoice-lock.helper.ts.
+      // Serialize settlements before reading or recomputing invoice coverage.
       await lockSubscriptionInvoice(tx, invoiceId, t);
       const inv = await tx.subscription_invoices.findFirst({
         where: { id: invoiceId, tenant_id: t },
-        select: { id: true, total_amount: true, currency: true },
+        select: { id: true, total_amount: true, currency: true, status: true },
       });
       if (!inv) throw new NotFoundException('Subscription invoice not found');
       const now = new Date();
@@ -166,6 +164,7 @@ export class FinancePlatformWritesService {
       });
       if (dup)
         return completedSubscriptionPaymentReplay(dup, dto, invoiceCurrency);
+      assertPayableSubscriptionInvoiceStatus(inv.status);
       const currency = await assertSubscriptionPaymentWithinBalance(tx, {
         tenantId: t,
         invoiceId,

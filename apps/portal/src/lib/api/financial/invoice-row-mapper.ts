@@ -56,6 +56,7 @@ export interface RawInvoiceItemAmounts {
   unit_price?: string | null;
   amount?: string | null;
   created_at: string;
+  updated_at: string | null;
 }
 
 /** The normalised money fields the portal's `Invoice` shape expects. */
@@ -175,18 +176,23 @@ export type RawInvoiceWireRow = Omit<
   | 'balance'
 > &
   RawInvoiceAmounts & {
+    organization_id: string | null;
+    issued_date: string | null;
+    deleted_at: string | null;
+    notes: string | null;
     students?: {
       id?: string;
       first_name?: string;
       last_name?: string;
       admission_number?: string;
     } | null;
-    terms?: { name: string } | null;
-    academic_years?: { name: string } | null;
+    terms?: { id: string; name: string } | null;
+    academic_years?: { id: string; name: string } | null;
     invoiceItems?: Array<
       Omit<InvoiceItem, 'unit_price' | 'amount'> & {
         unit_price?: string | null;
         amount?: string | null;
+        updated_at: string | null;
       }
     >;
   };

@@ -37,6 +37,7 @@ import {
 } from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
+import { updateShrinkOnlyRatchet } from "./shrink-only-ratchet.mjs";
 
 const ROOT = normalize(resolve("."));
 const BASELINE_FILE = "scripts/.browser-supabase-resolved-errors-baseline";
@@ -1560,8 +1561,27 @@ function main() {
       console.error(error.message);
       process.exit(1);
     }
-    writeFileSync(BASELINE_FILE, `${JSON.stringify(next, null, 2)}\n`);
-    console.log(`${CLAUSE}: baseline tightened`);
+    let transition;
+    try {
+      transition = updateShrinkOnlyRatchet({
+        baselinePath: BASELINE_FILE,
+        current: next,
+        parseBaseline,
+        compare: (candidate, prior) => ({
+          regressions: [],
+          improvements:
+            JSON.stringify(candidate) === JSON.stringify(prior)
+              ? []
+              : ["derived source-bound debt or corpus floor tightened"],
+        }),
+        serialize: (candidate) => `${JSON.stringify(candidate, null, 2)}\n`,
+        label: `${CLAUSE} browser resolved-error baseline`,
+      });
+    } catch (error) {
+      console.error(error.message);
+      process.exit(1);
+    }
+    console.log(`${CLAUSE}: baseline ${transition.changed ? "tightened" : "unchanged"}`);
     return;
   }
 

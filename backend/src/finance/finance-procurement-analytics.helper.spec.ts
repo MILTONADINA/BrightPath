@@ -19,8 +19,8 @@ describe('procurementAnalytics', () => {
     const raw = jest.fn().mockImplementation((sql: { strings: string[] }) =>
       sql.strings.join('').includes('FROM purchase_orders')
         ? [
-            { unit_code: 'NGN', amount: '125000.50', row_count: 2 },
-            { unit_code: null, amount: '25.00', row_count: 1 },
+            { unit_code: 'NGN', amount: '125000.50', row_count: 2n },
+            { unit_code: null, amount: '25.00', row_count: 1n },
           ]
         : [{ days: '4.25' }],
     );
@@ -70,7 +70,7 @@ describe('procurementAnalytics', () => {
     (prisma.$queryRaw as jest.Mock).mockImplementation(
       (sql: { strings: string[] }) =>
         sql.strings.join('').includes('FROM purchase_orders')
-          ? [{ unit_code: 'USD', amount: '90071992547409.91', row_count: 4 }]
+          ? [{ unit_code: 'USD', amount: '90071992547409.91', row_count: 4n }]
           : [{ days: null }],
     );
     const result = await procurementAnalytics(prisma, TENANT, SCHOOL, NOW);
@@ -85,6 +85,7 @@ describe('procurementAnalytics', () => {
     const spendSql = (prisma.$queryRaw as jest.Mock).mock.calls[0][0];
     const source = spendSql.strings.join('');
     expect(source).toContain('to_jsonb(po)->>');
+    expect(source).toContain('COUNT(*)::bigint AS row_count');
     expect(source).toContain('GROUP BY 1');
     expect(source).not.toMatch(/\b(?:po\.)?currency\b/);
     expect(

@@ -88,9 +88,9 @@ describe('MatchPaymentDialog', () => {
         }) as any)}
       />,
     );
-    expect(getByText('UGX 4100')).toBeTruthy();
-    expect(getByText(/INV-1 - Balance: KES 4100/)).toBeTruthy();
-    expect(queryByText('KES 4100')).toBeNull();
+    expect(getByText('UGX 4100.00')).toBeTruthy();
+    expect(getByText(/INV-1 - Balance: KES 4100\.00/)).toBeTruthy();
+    expect(queryByText('KES 4100.00')).toBeNull();
   });
 
   /**
@@ -117,7 +117,7 @@ describe('MatchPaymentDialog', () => {
         }) as any)}
       />,
     );
-    expect(getByText(/INV-1 - Balance: KES 4100/)).toBeTruthy();
-    expect(queryByText(/INV-1 - Balance: KES 0/)).toBeNull();
+    expect(getByText(/INV-1 - Balance: KES 4100\.00/)).toBeTruthy();
+    expect(queryByText(/INV-1 - Balance: KES 0\.00/)).toBeNull();
   });
 });

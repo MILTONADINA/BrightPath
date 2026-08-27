@@ -16,6 +16,7 @@ import { ErrorState } from "@/components/shared/ErrorState";
 import {
   MATERIAL_TYPE_KEYS,
   MATERIAL_TYPE_LABELS,
+  isMaterialTypeKey,
   type MaterialTypeKey,
 } from "./courseMaterialView";
 
@@ -127,7 +128,6 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
         </DialogHeader>
 
         <Box component="form" onSubmit={handleSubmit} sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          {/* File Upload */}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="file">File *</Label>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
@@ -150,7 +150,6 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
             </Box>
           </Box>
 
-          {/* Title */}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="title">Title *</Label>
             <Input
@@ -162,7 +161,6 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
             />
           </Box>
 
-          {/* Description */}
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Label htmlFor="description">Description</Label>
             <Textarea
@@ -180,7 +178,11 @@ export function UploadMaterialDialog({ open, onOpenChange }: UploadMaterialDialo
               <Label>Category *</Label>
               <Select
                 value={formData.category}
-                onValueChange={(value: MaterialTypeKey) => setFormData(prev => ({ ...prev, category: value }))}
+                onValueChange={(value) => {
+                  if (isMaterialTypeKey(value)) {
+                    setFormData((prev) => ({ ...prev, category: value }));
+                  }
+                }}
               >
                 <SelectTrigger>
                   <SelectValue />

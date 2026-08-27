@@ -35,7 +35,7 @@ export async function listScopedStoreItems(
       SELECT count(*) AS total FROM public.store_items WHERE ${predicate}
     `),
   ]);
-  const total = Number(totals[0]?.total ?? 0);
+  const total = Number(totals[0]?.total ?? 0); // justified: dimensionless PostgreSQL count(*) used as pagination metadata, never asset value or money.
   return {
     items,
     meta: {

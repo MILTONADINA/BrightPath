@@ -1,8 +1,8 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
 
 /**
  * Invoice states a cancel/void may legitimately move FROM. A terminal state
@@ -27,12 +27,18 @@ export const CANCELLABLE_INVOICE_STATUSES = [
  *   - row exists but is paid/terminal         → 409 Conflict
  */
 export async function applyInvoiceCancel(
-  prisma: Pick<PrismaService, 'invoices'>,
+  prisma: Prisma.TransactionClient,
   tenantId: string,
   invoiceId: string,
   data: Prisma.invoicesUpdateManyMutationInput,
   actorScope?: ActorOrganizationScope,
 ): Promise<void> {
+  await lockAndAssertInvoiceRelations(prisma, {
+    tenantId,
+    invoiceId,
+    context: 'Invoice cancellation',
+    actorScope,
+  });
   const { count } = await prisma.invoices.updateMany({
     where: {
       id: invoiceId,
@@ -44,7 +50,7 @@ export async function applyInvoiceCancel(
       // obligation while installments remain collectible strands the plan and
       // lets later settlements write money against a terminal document.
       paymentPlans: { none: { status: 'active', deleted_at: null } },
-      ...invoiceOrganizationWhere(actorScope),
+      ...invoiceOrganizationWhere(actorScope, tenantId),
     },
     data,
   });
@@ -54,7 +60,7 @@ export async function applyInvoiceCancel(
       id: invoiceId,
       tenant_id: tenantId,
       deleted_at: null,
-      ...invoiceOrganizationWhere(actorScope),
+      ...invoiceOrganizationWhere(actorScope, tenantId),
     },
     select: { id: true },
   });

@@ -85,11 +85,8 @@ case "$COUNT" in
 esac
 
 if [ "${1:-}" = "--update" ]; then
-  {
-    echo "# Numeric ratchet value; comments are provenance, not shell arithmetic."
-    echo "$COUNT"
-  } > "$BASELINE_FILE"
-  echo "baseline updated -> $COUNT"
+  TRANSITION=$(node scripts/shrink-only-ratchet-cli.mjs scalar "$BASELINE_FILE" "$COUNT") || exit 1
+  echo "baseline $TRANSITION -> $COUNT"
   exit 0
 fi
 

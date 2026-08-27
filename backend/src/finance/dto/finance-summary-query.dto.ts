@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsDateString, IsOptional, IsUUID, Matches } from 'class-validator';
+import { IsDateOnOrAfter } from '../../common/is-date-on-or-after.decorator';
 
 /** Validated school and invoice-cohort window for GET /finance/summary. */
 export class FinanceSummaryQueryDto {
@@ -27,6 +28,9 @@ export class FinanceSummaryQueryDto {
   )
   @Matches(/^\d{4}-\d{2}-\d{2}$/, {
     message: 'endDate must be a calendar date in YYYY-MM-DD form',
+  })
+  @IsDateOnOrAfter('startDate', {
+    message: 'endDate must be on or after startDate',
   })
   endDate?: string;
 }

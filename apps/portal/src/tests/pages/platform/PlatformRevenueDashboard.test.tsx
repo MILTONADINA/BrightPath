@@ -21,13 +21,13 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 const fx = vi.hoisted(() => ({
   topTenants: [] as any[],
   outstanding: [
-    { tenant_id: 't1', tenant_name: 'A', amount: 30000, currency: 'KES', byCurrency: [{ currency: 'USD', revenue: 230.77 }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-01', days_overdue: 10, invoice_count: 2 },
-    { tenant_id: 't2', tenant_name: 'B', amount: 15000, currency: 'KES', byCurrency: [{ currency: 'USD', revenue: 115.38 }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-02-01', days_overdue: 5, invoice_count: 1 },
-    { tenant_id: 't3', tenant_name: 'C', amount: 5000, currency: 'KES', byCurrency: [{ currency: 'USD', revenue: 38.46 }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-12-01', days_overdue: 0, invoice_count: 1 },
+    { tenant_id: 't1', tenant_name: 'A', amount: '30000.00', currency: 'KES', byCurrency: [{ currency: 'USD', revenue: '230.77' }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-01', days_overdue: 10, invoice_count: 2 },
+    { tenant_id: 't2', tenant_name: 'B', amount: '15000.00', currency: 'KES', byCurrency: [{ currency: 'USD', revenue: '115.38' }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-02-01', days_overdue: 5, invoice_count: 1 },
+    { tenant_id: 't3', tenant_name: 'C', amount: '5000.00', currency: 'KES', byCurrency: [{ currency: 'USD', revenue: '38.46' }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-12-01', days_overdue: 0, invoice_count: 1 },
   ] as any[],
   monthlyRevenue: [
-    { month: '2026-01', revenue: 100000 },
-    { month: '2026-02', revenue: 120000 },
+    { month: '2026-01', revenue: '100000.00' },
+    { month: '2026-02', revenue: '120000.00' },
   ] as any[],
   errors: {
     mrr: null as Error | null,
@@ -40,7 +40,7 @@ const fx = vi.hoisted(() => ({
 }));
 
 vi.mock('@/hooks/usePlatformRevenue', () => ({
-  useMrrData: () => ({ data: { current_mrr: 120000, previous_mrr: 100000, growth_rate: 20, projected_arr: 1440000 }, error: fx.errors.mrr, refetch: vi.fn() }),
+  useMrrData: () => ({ data: { current_mrr: '120000.00', previous_mrr: '100000.00', growth_rate: 20, projected_arr: '1440000.00' }, error: fx.errors.mrr, refetch: vi.fn() }),
   useMonthlyRevenue: () => ({ data: fx.monthlyRevenue, error: fx.errors.monthly, refetch: vi.fn() }),
   useRevenueByPlan: () => ({ data: [], error: fx.errors.plan, refetch: vi.fn() }),
   useRevenueByCountry: () => ({ data: [], error: fx.errors.country, refetch: vi.fn() }),
@@ -122,13 +122,13 @@ describe('PlatformRevenueDashboard', () => {
   afterEach(() => {
     fx.topTenants = [];
     fx.outstanding = [
-      { tenant_id: 't1', tenant_name: 'A', amount: 30000, currency: 'KES', byCurrency: [{ currency: 'USD', revenue: 230.77 }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-01', days_overdue: 10, invoice_count: 2 },
-      { tenant_id: 't2', tenant_name: 'B', amount: 15000, currency: 'KES', byCurrency: [{ currency: 'USD', revenue: 115.38 }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-02-01', days_overdue: 5, invoice_count: 1 },
-      { tenant_id: 't3', tenant_name: 'C', amount: 5000, currency: 'KES', byCurrency: [{ currency: 'USD', revenue: 38.46 }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-12-01', days_overdue: 0, invoice_count: 1 },
+      { tenant_id: 't1', tenant_name: 'A', amount: '30000.00', currency: 'KES', byCurrency: [{ currency: 'USD', revenue: '230.77' }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-01', days_overdue: 10, invoice_count: 2 },
+      { tenant_id: 't2', tenant_name: 'B', amount: '15000.00', currency: 'KES', byCurrency: [{ currency: 'USD', revenue: '115.38' }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-02-01', days_overdue: 5, invoice_count: 1 },
+      { tenant_id: 't3', tenant_name: 'C', amount: '5000.00', currency: 'KES', byCurrency: [{ currency: 'USD', revenue: '38.46' }], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-12-01', days_overdue: 0, invoice_count: 1 },
     ];
     fx.monthlyRevenue = [
-      { month: '2026-01', revenue: 100000 },
-      { month: '2026-02', revenue: 120000 },
+      { month: '2026-01', revenue: '100000.00' },
+      { month: '2026-02', revenue: '120000.00' },
     ];
     Object.values(fx.errors).forEach((_error, index) => {
       const key = Object.keys(fx.errors)[index] as keyof typeof fx.errors;
@@ -183,8 +183,8 @@ describe('PlatformRevenueDashboard', () => {
     // The column used to hardcode "KES", so a Nigerian school's converted total
     // was printed as KES and an unconvertible one was printed at parity.
     fx.topTenants = [
-      { id: 'ng', name: 'Lagos Academy', country: 'Nigeria', level: 'primary', monthlyRevenue: 500000, currency: 'NGN', byCurrency: [{ currency: 'NGN', revenue: 500000 }], unconvertedCurrencies: [] },
-      { id: 'gh', name: 'Accra High', country: 'Ghana', level: 'primary', monthlyRevenue: 0, currency: 'KES', byCurrency: [{ currency: 'GHS', revenue: 900000 }], unconvertedCurrencies: ['GHS'] },
+      { id: 'ng', name: 'Lagos Academy', country: 'Nigeria', level: 'primary', monthlyRevenue: '500000.00', currency: 'NGN', byCurrency: [{ currency: 'NGN', revenue: '500000.00' }], unconvertedCurrencies: [] },
+      { id: 'gh', name: 'Accra High', country: 'Ghana', level: 'primary', monthlyRevenue: '0.00', currency: 'KES', byCurrency: [{ currency: 'GHS', revenue: '900000.00' }], unconvertedCurrencies: ['GHS'] },
     ];
     const { getByText } = wrap(<PlatformRevenueDashboard />);
     expect(getByText(/GHS not converted \(no rate\)/)).toBeTruthy();
@@ -205,9 +205,9 @@ describe('PlatformRevenueDashboard', () => {
 
   it('keeps outstanding totals separate when the API returns different currencies', () => {
     fx.outstanding = [
-      { tenant_id: 'usd-1', tenant_name: 'USD A', amount: 100, currency: 'USD', byCurrency: [], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-01', days_overdue: 3, invoice_count: 1 },
-      { tenant_id: 'kes-1', tenant_name: 'KES A', amount: 200, currency: 'KES', byCurrency: [], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-02', days_overdue: 2, invoice_count: 1 },
-      { tenant_id: 'usd-2', tenant_name: 'USD B', amount: 50, currency: 'USD', byCurrency: [], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-03', days_overdue: 1, invoice_count: 1 },
+      { tenant_id: 'usd-1', tenant_name: 'USD A', amount: '100.00', currency: 'USD', byCurrency: [], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-01', days_overdue: 3, invoice_count: 1 },
+      { tenant_id: 'kes-1', tenant_name: 'KES A', amount: '200.00', currency: 'KES', byCurrency: [], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-02', days_overdue: 2, invoice_count: 1 },
+      { tenant_id: 'usd-2', tenant_name: 'USD B', amount: '50.00', currency: 'USD', byCurrency: [], mixedCurrency: false, unconvertedCurrencies: [], due_date: '2026-01-03', days_overdue: 1, invoice_count: 1 },
     ];
 
     const { getByText, queryByText } = wrap(<PlatformRevenueDashboard />);
@@ -230,8 +230,8 @@ describe('PlatformRevenueDashboard', () => {
 
   it('suppresses growth when either compared month excludes missing-FX revenue', () => {
     fx.monthlyRevenue = [
-      { month: '2026-01', revenue: 100000, currency: 'KES', unconvertedCurrencies: [] },
-      { month: '2026-02', revenue: 120000, currency: 'KES', unconvertedCurrencies: ['GHS'] },
+      { month: '2026-01', revenue: '100000.00', currency: 'KES', unconvertedCurrencies: [] },
+      { month: '2026-02', revenue: '120000.00', currency: 'KES', unconvertedCurrencies: ['GHS'] },
     ];
 
     const { getByText, queryByText } = wrap(<PlatformRevenueDashboard />);

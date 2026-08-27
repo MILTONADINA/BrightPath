@@ -2,200 +2,129 @@ import { Prisma } from '@prisma/client';
 import { computeInvoiceStats, emptyInvoiceStats } from './invoice-stats.helper';
 import { PrismaService } from '../prisma/prisma.service';
 
-/**
- * Money is per-currency in this codebase. `invoices.currency` is a per-row
- * ISO-4217 code and a tenant can hold KES, NGN and USD invoices at once, so a
- * cross-currency Σ is a unitless scalar that the portal then labels as money.
- *
- * These tests pin BOTH halves of the honest shape:
- *   1. the aggregate is scoped to ONE currency (the tenant's), and
- *   2. the response names that currency so nobody has to guess a symbol.
- */
-describe('computeInvoiceStats — per-currency aggregate', () => {
-  const TENANT = 'tenant-1';
+describe('computeInvoiceStats — coherent exact summary', () => {
+  const TENANT = '00000000-0000-4000-8000-000000000001';
 
-  function makePrisma(overrides: {
-    tenantCurrency?: string | null;
-    sum?: { total_amount: unknown; amount_paid: unknown };
-    count?: number;
-    counts?: number[];
-  }) {
-    const counts = overrides.counts ?? [0, 0, 0];
-    let countCall = 0;
-    return {
+  function makePrisma(
+    tenantCurrency: string | null = 'KES',
+    row: Record<string, unknown> = {},
+  ) {
+    const $queryRaw = jest.fn().mockResolvedValue([
+      {
+        total_invoiced: '0',
+        total_collected: '0',
+        total_invoices: 0,
+        paid_count: 0,
+        pending_count: 0,
+        overdue_count: 0,
+        ...row,
+      },
+    ]);
+    const prisma = {
       tenants: {
-        findUnique: jest
-          .fn()
-          .mockResolvedValue(
-            overrides.tenantCurrency === undefined
-              ? { currency: 'KES' }
-              : { currency: overrides.tenantCurrency },
-          ),
+        findUnique: jest.fn().mockResolvedValue({ currency: tenantCurrency }),
       },
-      invoices: {
-        aggregate: jest.fn().mockResolvedValue({
-          _sum: overrides.sum ?? { total_amount: null, amount_paid: null },
-          _count: { id: overrides.count ?? 0 },
-        }),
-        count: jest.fn().mockImplementation(() => {
-          const value = counts[countCall] ?? 0;
-          countCall += 1;
-          return Promise.resolve(value);
-        }),
-      },
-    } as unknown as PrismaService & {
-      tenants: { findUnique: jest.Mock };
-      invoices: { aggregate: jest.Mock; count: jest.Mock };
+      $queryRaw,
+    } as unknown as PrismaService;
+    (prisma as any).$transaction = jest.fn(
+      (operation: (tx: unknown) => unknown) => operation(prisma),
+    );
+    return {
+      prisma,
+      $queryRaw,
     };
   }
 
-  it('restricts the Σ to the tenant currency so KES and USD invoices are never added together', async () => {
-    const prisma = makePrisma({ tenantCurrency: 'NGN' });
-
-    await computeInvoiceStats(prisma, TENANT);
-
-    const aggWhere = prisma.invoices.aggregate.mock.calls[0][0].where;
-    // A non-default currency matches that code EXACTLY — a USD or KES row must
-    // not fall into an NGN tenant's total.
-    expect(aggWhere.currency).toEqual({
-      equals: 'NGN',
-      mode: 'insensitive',
-    });
-    expect(aggWhere.OR).toBeUndefined();
-    expect(aggWhere.tenant_id).toBe(TENANT);
-  });
-
-  it('counts legacy NULL-currency rows as KES for a KES tenant (the invoices column default)', async () => {
-    const prisma = makePrisma({ tenantCurrency: 'KES' });
-
-    await computeInvoiceStats(prisma, TENANT);
-
-    const aggWhere = prisma.invoices.aggregate.mock.calls[0][0].where;
-    expect(aggWhere.OR).toEqual([
-      { currency: { equals: 'KES', mode: 'insensitive' } },
-      { currency: null },
-    ]);
-  });
-
-  it('falls back to the platform default currency when the tenant row has none', async () => {
-    const prisma = makePrisma({ tenantCurrency: null });
-
-    const stats = await computeInvoiceStats(prisma, TENANT);
-
-    expect(stats.currency).toBe('KES');
-  });
-
-  it('applies the same currency filter to every count so the cards describe one population', async () => {
-    const prisma = makePrisma({ tenantCurrency: 'USD', counts: [4, 3, 2] });
-
-    const stats = await computeInvoiceStats(prisma, TENANT);
-
-    expect(prisma.invoices.count).toHaveBeenCalledTimes(3);
-    for (const call of prisma.invoices.count.mock.calls) {
-      expect(call[0].where.currency).toEqual({
-        equals: 'USD',
-        mode: 'insensitive',
-      });
-    }
-    expect(stats.paidCount).toBe(4);
-    expect(stats.pendingCount).toBe(3);
-    expect(stats.overdueCount).toBe(2);
-  });
-
-  it('counts pending and partial obligations, never draft, in pendingCount', async () => {
-    const prisma = makePrisma({ tenantCurrency: 'KES' });
-
-    await computeInvoiceStats(prisma, TENANT);
-
-    const pendingWhere = prisma.invoices.count.mock.calls[1][0].where;
-    // Pin the externally meaningful cohort instead of recomputing the helper's
-    // filter from its production constant (INV-VERIFY-023).
-    expect(pendingWhere.status).toEqual({ in: ['pending', 'partial'] });
-    expect(pendingWhere.status.in).toContain('partial');
-    expect(pendingWhere.status.in).not.toContain('draft');
-    // Overdue has its own card/count and is not double-classified as pending.
-    expect(pendingWhere.status.in).not.toContain('overdue');
-  });
-
-  it('applies one organization and issue-date cohort to every sum and count', async () => {
-    const prisma = makePrisma({ tenantCurrency: 'KES' });
-    await computeInvoiceStats(prisma, TENANT, {
-      organizationId: 'school-a',
-      startDate: '2026-03-01',
-      endDate: '2026-03-31',
+  it('gets money and every status count from one SQL snapshot', async () => {
+    const { prisma, $queryRaw } = makePrisma('NGN', {
+      total_invoiced: new Prisma.Decimal('100000.00'),
+      total_collected: new Prisma.Decimal('60000.00'),
+      total_invoices: 25,
+      paid_count: 10,
+      pending_count: 8,
+      overdue_count: 3,
     });
 
-    const calls = [
-      prisma.invoices.aggregate.mock.calls[0],
-      ...prisma.invoices.count.mock.calls,
-    ];
-    expect(calls).toHaveLength(4);
-    for (const [args] of calls) {
-      expect(args.where).toMatchObject({
-        tenant_id: TENANT,
-        AND: [
-          {
-            OR: [
-              { organization_id: { in: ['school-a'] } },
-              {
-                organization_id: null,
-                students: {
-                  is: { organization_id: { in: ['school-a'] } },
-                },
-              },
-            ],
-          },
-        ],
-        issue_date: {
-          gte: new Date('2026-03-01T00:00:00.000Z'),
-          lte: new Date('2026-03-31T00:00:00.000Z'),
-        },
-      });
-    }
-  });
-
-  it('returns the currency the money fields are denominated in', async () => {
-    const prisma = makePrisma({
-      tenantCurrency: 'NGN',
-      sum: {
-        total_amount: new Prisma.Decimal('100000'),
-        amount_paid: new Prisma.Decimal('60000'),
-      },
-      count: 25,
-      counts: [10, 8, 3],
-    });
-
-    const stats = await computeInvoiceStats(prisma, TENANT);
-
-    expect(stats).toEqual({
+    await expect(computeInvoiceStats(prisma, TENANT)).resolves.toEqual({
       currency: 'NGN',
-      totalInvoiced: 100000,
-      totalCollected: 60000,
-      totalPending: 40000,
+      totalInvoiced: '100000.00',
+      totalCollected: '60000.00',
+      totalPending: '40000.00',
       totalInvoices: 25,
       paidCount: 10,
       pendingCount: 8,
       overdueCount: 3,
     });
+    expect($queryRaw).toHaveBeenCalledTimes(2);
+    const query = $queryRaw.mock.calls.at(-1)![0] as {
+      strings: string[];
+      values: unknown[];
+    };
+    const sql = query.strings.join('?');
+    expect(sql).toContain('COUNT(*) FILTER');
+    expect(sql).toContain("i.status = 'paid'");
+    expect(sql).toContain("i.status = 'overdue'");
+    expect(query.values).toContain('NGN');
   });
 
-  it('subtracts in Decimal so totalPending carries no float error', async () => {
-    const prisma = makePrisma({
-      sum: {
-        total_amount: new Prisma.Decimal('0.30'),
-        amount_paid: new Prisma.Decimal('0.20'),
-      },
-      count: 1,
+  it('uses the default currency and includes legacy NULL-currency rows', async () => {
+    const { prisma, $queryRaw } = makePrisma(null);
+    const result = await computeInvoiceStats(prisma, TENANT);
+    expect(result.currency).toBe('KES');
+    const sql = (
+      $queryRaw.mock.calls.at(-1)![0] as { strings: string[] }
+    ).strings.join('?');
+    expect(sql).toContain('i.currency IS NULL');
+  });
+
+  it('binds organization and dates into the same statement as every result', async () => {
+    const { prisma, $queryRaw } = makePrisma();
+    await computeInvoiceStats(prisma, TENANT, {
+      organizationId: '00000000-0000-4000-8000-000000000002',
+      startDate: '2026-03-01',
+      endDate: '2026-03-31',
+    });
+    const query = $queryRaw.mock.calls.at(-1)![0] as {
+      strings: string[];
+      values: unknown[];
+    };
+    const sql = query.strings.join('?');
+    expect(sql).toContain('i.organization_id');
+    expect(sql).toContain('i.issue_date >=');
+    expect(sql).toContain('i.issue_date <=');
+    expect(query.values).toContainEqual(new Date('2026-03-01T00:00:00.000Z'));
+  });
+
+  it('subtracts with Decimal and always serializes fixed strings', async () => {
+    const { prisma } = makePrisma('KES', {
+      total_invoiced: '0.30',
+      total_collected: '0.20',
+      total_invoices: 1,
+    });
+    const result = await computeInvoiceStats(prisma, TENANT);
+    expect(result.totalPending).toBe('0.10');
+    expect(result.totalInvoiced).toBe('0.30');
+  });
+
+  it('fails closed instead of publishing negative outstanding money', async () => {
+    const { prisma } = makePrisma('KES', {
+      total_invoiced: '10.00',
+      total_collected: '10.01',
+      total_invoices: 1,
+      paid_count: 1,
     });
 
-    const stats = await computeInvoiceStats(prisma, TENANT);
-
-    // 0.30 - 0.20 in float is 0.09999999999999998.
-    expect(stats.totalPending).toBe(0.1);
+    await expect(computeInvoiceStats(prisma, TENANT)).rejects.toThrow(
+      /ledger is internally inconsistent/,
+    );
   });
 
-  it('emptyInvoiceStats names no currency — there is no ledger to denominate', () => {
-    expect(emptyInvoiceStats().currency).toBeNull();
-    expect(emptyInvoiceStats().totalInvoiced).toBe(0);
+  it('emptyInvoiceStats names no denomination but keeps exact money shape', () => {
+    expect(emptyInvoiceStats()).toMatchObject({
+      currency: null,
+      totalInvoiced: '0.00',
+      totalCollected: '0.00',
+      totalPending: '0.00',
+    });
   });
 });

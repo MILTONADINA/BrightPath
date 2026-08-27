@@ -61,9 +61,14 @@ import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from '
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { APPLIED_THROUGH } from './vendor-applied-ddl.mjs';
+import {
+  compareIdentityRecordDebt,
+  updateShrinkOnlyRatchet,
+} from './shrink-only-ratchet.mjs';
 
 const GATE_43 = 'scripts/check-applied-schema-deps.mjs';
 const VENDOR = 'scripts/vendor-applied-ddl.mjs';
+const RATCHET_HELPER = 'scripts/shrink-only-ratchet.mjs';
 const APPLIED = [
   'backend/prisma/migrations/0_baseline/migration.sql',
   'backend/prisma/applied-ddl.sql',
@@ -156,7 +161,7 @@ const WRITE_METHODS = new Set(['insert', 'update', 'upsert']);
  * result as an inert data: module. If the shape ever changes such that inertness
  * cannot be PROVEN, this fails closed instead of importing something that runs.
  */
-export function inertGate43Source(source, vendorHref) {
+export function inertGate43Source(source, vendorHref, ratchetHref) {
   let out = source.replace(/^[ \t]*main\(\);?[ \t]*$/m, '');
   if (/^[ \t]*main\s*\(/m.test(out)) {
     throw new Error(
@@ -167,6 +172,14 @@ export function inertGate43Source(source, vendorHref) {
   out = out.replace(/(['"])\.\/vendor-applied-ddl\.mjs\1/, JSON.stringify(vendorHref));
   if (out === before) {
     throw new Error(`${GATE_43} no longer imports ./vendor-applied-ddl.mjs — loader is stale`);
+  }
+  const withVendor = out;
+  out = out.replace(
+    /(['"])\.\/shrink-only-ratchet\.mjs\1/,
+    JSON.stringify(ratchetHref),
+  );
+  if (out === withVendor) {
+    throw new Error(`${GATE_43} no longer imports ./shrink-only-ratchet.mjs — loader is stale`);
   }
   return out;
 }
@@ -180,11 +193,16 @@ const REQUIRED_EXPORTS = [
 ];
 
 async function loadGate43Parsers() {
-  for (const file of [GATE_43, VENDOR]) {
+  for (const file of [GATE_43, VENDOR, RATCHET_HELPER]) {
     if (!existsSync(file)) throw new Error(`${file} is missing — the applied catalog cannot be built`);
   }
   const vendorHref = pathToFileURL(resolve(VENDOR)).href;
-  const source = inertGate43Source(readFileSync(GATE_43, 'utf8'), vendorHref);
+  const ratchetHref = pathToFileURL(resolve(RATCHET_HELPER)).href;
+  const source = inertGate43Source(
+    readFileSync(GATE_43, 'utf8'),
+    vendorHref,
+    ratchetHref,
+  );
   const mod = await import(
     `data:text/javascript;base64,${Buffer.from(source, 'utf8').toString('base64')}`
   );
@@ -1145,7 +1163,11 @@ const SELFTEST = [
     name: 'CATALOG: the gate [43] loader refuses a source it cannot prove inert',
     run: () => {
       try {
-        inertGate43Source(`import x from './vendor-applied-ddl.mjs';\nmain();\nmain();\n`, 'file:///v');
+        inertGate43Source(
+          `import x from './vendor-applied-ddl.mjs';\nimport y from './shrink-only-ratchet.mjs';\nmain();\nmain();\n`,
+          'file:///v',
+          'file:///r',
+        );
         return ['no-throw'];
       } catch {
         return ['throws'];
@@ -1413,16 +1435,34 @@ async function main() {
   }
 
   if (process.argv.includes('--update')) {
-    let provenance = [];
-    try {
-      const existing = JSON.parse(readFileSync(BASELINE_FILE, 'utf8'));
-      if (Array.isArray(existing._provenance)) provenance = existing._provenance;
-    } catch { provenance = []; }
-    const body = { ...Object.fromEntries(BASELINE_KEYS.map((key) => [key, names[key]])) };
-    if (provenance.length) body._provenance = provenance;
-    writeFileSync(BASELINE_FILE, `${JSON.stringify(body, null, 2)}\n`);
+    const current = Object.fromEntries(BASELINE_KEYS.map((key) => [key, names[key]]));
+    const transition = updateShrinkOnlyRatchet({
+      baselinePath: BASELINE_FILE,
+      current,
+      parseBaseline: (text) => {
+        const value = JSON.parse(text);
+        if (!validateBaseline(value)) {
+          throw new Error(`expected sorted, unique ${BASELINE_KEYS.join(', ')} arrays`);
+        }
+        return value;
+      },
+      compare: (next, baseline) =>
+        compareIdentityRecordDebt(
+          next,
+          Object.fromEntries(BASELINE_KEYS.map((key) => [key, baseline[key]])),
+          BASELINE_KEYS,
+        ),
+      serialize: (next, baseline) => {
+        const body = { ...next };
+        if (Array.isArray(baseline._provenance) && baseline._provenance.length) {
+          body._provenance = baseline._provenance;
+        }
+        return `${JSON.stringify(body, null, 2)}\n`;
+      },
+      label: 'unapplied-schema dependency baseline',
+    });
     console.log(
-      `baseline updated -> ${BASELINE_KEYS.map((key) => `${names[key].length} ${key}`).join(' / ')}`,
+      `baseline ${transition.changed ? 'tightened' : 'unchanged'} -> ${BASELINE_KEYS.map((key) => `${names[key].length} ${key}`).join(' / ')}`,
     );
     return;
   }

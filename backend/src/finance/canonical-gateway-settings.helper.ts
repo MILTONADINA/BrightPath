@@ -9,6 +9,7 @@ import {
   decryptGatewaySettings,
   isGatewayReady,
   mergeGatewaySecrets,
+  stripeKeysMatchMode,
 } from './finance-gateway-settings.util';
 import { findOrMigrateMpesaGatewayRow } from './mpesa-canonical-settings.helper';
 
@@ -109,13 +110,19 @@ export async function patchCanonicalGateway(args: {
     args.encryption.decrypt(cipher),
   );
   const merged = mergeGatewaySecrets(current, incoming);
-  if (is_enabled === true && !isGatewayReady(args.gateway, merged)) {
+  const requestedTestMode =
+    args.gateway === 'stripe' ? is_test_mode : is_sandbox;
+  const effectiveTestMode = requestedTestMode ?? existing?.test_mode ?? true;
+  if (
+    is_enabled === true &&
+    (!isGatewayReady(args.gateway, merged) ||
+      (args.gateway === 'stripe' &&
+        !stripeKeysMatchMode(merged, effectiveTestMode)))
+  ) {
     throw new BadRequestException(
       `Complete ${args.gateway} credentials are required before enabling the gateway`,
     );
   }
-  const requestedTestMode =
-    args.gateway === 'stripe' ? is_test_mode : is_sandbox;
   const data = {
     settings: {
       _enc: args.encryption.encrypt(JSON.stringify(merged)),

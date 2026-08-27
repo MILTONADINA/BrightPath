@@ -11,6 +11,17 @@ import { resolveTenantCurrency } from './financial-currency.helper';
 import { lockInvoiceCreate } from '../finance/invoice-create-lock.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
+import { lockAndAssertInvoiceRelations } from '../finance/finance-exact-relation-guard.helper';
+import { assertFinanceCohortRelationIntegrity } from '../finance/finance-relation-integrity-preflight.helper';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from '../finance/exact-decimal.helper';
+
+const positiveMoney = (value: unknown): string | null => {
+  const minor = minorUnitsFromMoney(value);
+  return minor !== null && minor > 0n ? fixedMoneyFromMinorUnits(minor) : null;
+};
 
 /**
  * R21-02: builds the tenant-scoped Prisma `create` payload for
@@ -86,11 +97,10 @@ export async function buildInvoiceCreateData(
     if (!feeStructure) throw new NotFoundException('Fee structure not found');
   }
 
-  const amount = Number(data.amount);
-  if (!Number.isFinite(amount) || amount <= 0) {
+  const totalAmount = positiveMoney(data.amount);
+  if (!totalAmount) {
     throw new BadRequestException('amount must be a positive number');
   }
-  const totalAmount = Math.round(amount * 100) / 100;
   const description = (data.description as string) || 'Invoice';
   const currency = await resolveTenantCurrency(prisma, tenantId);
 
@@ -161,7 +171,11 @@ export async function createFinancialInvoiceSerialized(
     scope,
   );
   return prisma.$transaction(async (tx) => {
-    const amount = Number(data.amount);
+    const amount = positiveMoney(data.amount);
+    if (!amount) {
+      throw new BadRequestException('amount must be a positive number');
+    }
+    const recentCutoff = new Date(Date.now() - INVOICE_CREATE_DEDUP_WINDOW_MS);
     await lockInvoiceCreate(tx, {
       tenantId,
       clientRequestId: data.client_request_id as string | undefined,
@@ -179,15 +193,75 @@ export async function createFinancialInvoiceSerialized(
         },
       ],
     });
+    const clientRequestId = data.client_request_id as string | undefined;
+    const requestedDueDate = data.due_date
+      ? new Date(data.due_date as string)
+      : undefined;
+    const description = (data.description as string) || 'Invoice';
+    const feeStructureId = data.fee_structure_id as string | undefined;
+    // Select the replay cohort from tenant-owned base rows and the requested
+    // line scalars, never through a valid-relation join. Otherwise a poisoned
+    // prior obligation is erased as "no replay" and the retry bills twice.
+    await assertFinanceCohortRelationIntegrity(tx, {
+      tenantId,
+      context: 'Legacy invoice-create replay',
+      actorScope: scope,
+      invoiceFilter: clientRequestId
+        ? Prisma.sql`AND integrity_base_invoice.id = ${clientRequestId}::uuid`
+        : Prisma.sql`
+            AND integrity_base_invoice.student_id =
+              ${data.student_id}::uuid
+            AND integrity_base_invoice.total_amount = ${amount}
+            AND integrity_base_invoice.status = 'pending'
+            AND integrity_base_invoice.created_at >= ${recentCutoff}
+            ${
+              requestedDueDate
+                ? Prisma.sql`AND integrity_base_invoice.due_date = ${requestedDueDate}`
+                : Prisma.empty
+            }
+            AND EXISTS (
+              SELECT 1 FROM invoice_items integrity_requested_item
+              WHERE integrity_requested_item.invoice_id =
+                integrity_base_invoice.id
+                AND integrity_requested_item.description = ${description}
+                AND integrity_requested_item.fee_structure_id IS NOT DISTINCT
+                  FROM ${feeStructureId ?? null}::uuid
+                AND integrity_requested_item.amount = ${amount}
+            )
+          `,
+    });
     const existing = await findExistingInvoice(
       tx as unknown as PrismaService,
       tenantId,
       data,
+      recentCutoff,
     );
-    if (existing) return existing;
-    return createInvoiceWithNumberRetry(tx.invoices, createData, {
-      include: { invoiceItems: true },
+    if (existing) {
+      await lockAndAssertInvoiceRelations(tx, {
+        tenantId,
+        invoiceId: existing.id,
+        context: 'Legacy invoice-create replay result',
+        actorScope: scope,
+      });
+      return tx.invoices.findFirst({
+        where: { id: existing.id, tenant_id: tenantId, deleted_at: null },
+        include: { invoiceItems: true },
+      });
+    }
+    const created = await createInvoiceWithNumberRetry(
+      tx.invoices,
+      createData,
+      {
+        include: { invoiceItems: { where: { tenant_id: tenantId } } },
+      },
+    );
+    await lockAndAssertInvoiceRelations(tx, {
+      tenantId,
+      invoiceId: created.id,
+      context: 'Legacy created invoice',
+      actorScope: scope,
     });
+    return created;
   });
 }
 
@@ -215,18 +289,18 @@ export async function findExistingInvoice(
   prisma: PrismaService,
   tenantId: string,
   data: Record<string, unknown>,
+  recentCutoff = new Date(Date.now() - INVOICE_CREATE_DEDUP_WINDOW_MS),
 ): Promise<{ id: string } | null> {
   const clientRequestId = data.client_request_id as string | undefined;
   if (clientRequestId) {
     return prisma.invoices.findFirst({
       where: { id: clientRequestId, tenant_id: tenantId },
-      include: { invoiceItems: true },
+      include: { invoiceItems: { where: { tenant_id: tenantId } } },
     });
   }
 
-  const amount = Number(data.amount);
-  if (!Number.isFinite(amount) || amount <= 0) return null;
-  const totalAmount = Math.round(amount * 100) / 100;
+  const totalAmount = positiveMoney(data.amount);
+  if (!totalAmount) return null;
   const dueDate = data.due_date ? new Date(data.due_date as string) : undefined;
   const description = (data.description as string) || 'Invoice';
   const feeStructureId = data.fee_structure_id as string | undefined;
@@ -243,6 +317,7 @@ export async function findExistingInvoice(
       // second charge is mistaken for a retry and silently never invoiced.
       invoiceItems: {
         some: {
+          tenant_id: tenantId,
           description,
           fee_structure_id: feeStructureId ?? null,
           amount: totalAmount,
@@ -253,10 +328,10 @@ export async function findExistingInvoice(
       // replay; a legitimate re-bill of the same amount later must create (else
       // under-billing). Mirrors invoice-idempotency.helper.
       created_at: {
-        gte: new Date(Date.now() - INVOICE_CREATE_DEDUP_WINDOW_MS),
+        gte: recentCutoff,
       },
     },
-    include: { invoiceItems: true },
+    include: { invoiceItems: { where: { tenant_id: tenantId } } },
     orderBy: { created_at: 'desc' },
   });
 }

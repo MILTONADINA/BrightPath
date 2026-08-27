@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import { fetchFinancialChartData } from "@/lib/api/analytics";
+import { toFinancialChartPoints } from "./financial-chart-points";
 import {
   LineChart,
   Line,
@@ -17,7 +18,7 @@ export default function FinancialChart() {
     queryKey: ["financial-chart"],
     queryFn: async () => {
       const data = await fetchFinancialChartData();
-      return data as Array<{ month: string; revenue: number }>;
+      return toFinancialChartPoints(data);
     },
   });
 
@@ -39,10 +40,24 @@ export default function FinancialChart() {
         <Legend />
         <Line
           type="monotone"
-          dataKey="revenue"
+          dataKey="chartInvoiced"
           stroke="hsl(var(--primary))"
           strokeWidth={2}
-          name="Revenue ($)"
+          name="Invoiced"
+        />
+        <Line
+          type="monotone"
+          dataKey="chartCollected"
+          stroke="hsl(var(--success))"
+          strokeWidth={2}
+          name="Collected"
+        />
+        <Line
+          type="monotone"
+          dataKey="chartOutstanding"
+          stroke="hsl(var(--warning))"
+          strokeWidth={2}
+          name="Outstanding"
         />
       </LineChart>
     </ResponsiveContainer>

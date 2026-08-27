@@ -8,7 +8,6 @@ import {
   formatInvoiceTotal,
   type MoneyValue,
   normalizeCurrencyCode,
-  toInvoiceAmount,
 } from "./invoice-amounts.ts";
 
 export interface SubscriptionInvoice {
@@ -123,7 +122,7 @@ function invoiceLines(invoice: SubscriptionInvoice, currency: string) {
 export function prepareInvoiceBreakdown(invoice: SubscriptionInvoice) {
   const currency = invoiceCurrency(invoice.currency);
   const subtotal = requiredMoney(invoice.amount, "invoice amount");
-  const tax = requiredMoney(invoice.tax_amount ?? 0, "invoice tax amount");
+  const tax = requiredMoney(invoice.tax_amount ?? "0", "invoice tax amount");
   const total = requiredMoney(invoice.total_amount, "invoice total amount");
   if (subtotal + tax !== total) {
     throw new InvalidInvoiceBreakdownError(
@@ -229,9 +228,9 @@ export function generateInvoiceHtml(invoice: SubscriptionInvoice): string {
   <div class="total">
     <p>Subtotal: ${formatInvoiceMoney(invoice.amount, breakdown.currency)}</p>
     ${
-    toInvoiceAmount(invoice.tax_amount) > 0
+    breakdown.tax > 0n
       ? `<p>Tax: ${
-        formatInvoiceMoney(invoice.tax_amount, breakdown.currency)
+        formatInvoiceMoney(invoice.tax_amount ?? "0.00", breakdown.currency)
       }</p>`
       : ""
   }

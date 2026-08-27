@@ -25,6 +25,7 @@ describe('GradeLevelsService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       delete: jest.fn(),
       deleteMany: jest.fn(),
       count: jest.fn(),
@@ -33,6 +34,8 @@ describe('GradeLevelsService', () => {
     // never consult them. Non-zero so a regression would be visible.
     student_enrollments: { count: jest.fn().mockResolvedValue(5) },
     classes: { count: jest.fn().mockResolvedValue(4) },
+    fee_structures: { count: jest.fn().mockResolvedValue(0) },
+    audit_logs: { create: jest.fn().mockResolvedValue({ id: 'audit-1' }) },
     profiles: {
       findUnique: jest.fn(),
     },
@@ -208,7 +211,10 @@ describe('GradeLevelsService', () => {
 
   describe('update', () => {
     it('should update grade level', async () => {
-      mockPrismaService.grade_levels.findFirst.mockResolvedValue({ id: 'gl1' });
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue({
+        id: 'gl1',
+        name: 'Updated',
+      });
       mockPrismaService.grade_levels.update.mockResolvedValue({
         id: 'gl1',
         name: 'Updated',
@@ -220,6 +226,12 @@ describe('GradeLevelsService', () => {
         'actor-1',
       );
       expect(result.name).toBe('Updated');
+      expect(mockPrismaService.grade_levels.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: 'gl1', tenant_id: 'tenant-1' }),
+          data: { name: 'Updated' },
+        }),
+      );
     });
 
     it('should throw when not found', async () => {
@@ -227,6 +239,118 @@ describe('GradeLevelsService', () => {
       await expect(
         service.update('bad', 'tenant-1', {} as any, 'actor-1'),
       ).rejects.toThrow('Grade level not found');
+    });
+
+    it('rejects and audits school reparenting while a live fee depends on the grade', async () => {
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue({
+        id: GRADE_LEVEL_ID,
+        organization_id: 'school-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'school-2',
+      });
+      mockPrismaService.fee_structures.count.mockResolvedValue(2);
+
+      await expect(
+        service.update(
+          GRADE_LEVEL_ID,
+          TENANT_ID,
+          { organization_id: 'school-2' } as any,
+          'actor-1',
+        ),
+      ).rejects.toThrow(/referenced by fee structures/);
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          tenant_id: TENANT_ID,
+          user_id: 'actor-1',
+          action: 'grade_level.reparent_denied',
+          status: 'denied',
+          changes: expect.objectContaining({ fee_structure_dependants: 2 }),
+        }),
+      });
+      expect(mockPrismaService.grade_levels.update).not.toHaveBeenCalled();
+    });
+
+    it('does not let Prisma set-operation syntax bypass the fee-dependant guard', async () => {
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue({
+        id: GRADE_LEVEL_ID,
+        organization_id: 'school-1',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'school-2',
+      });
+      mockPrismaService.fee_structures.count.mockResolvedValue(1);
+
+      await expect(
+        service.update(
+          GRADE_LEVEL_ID,
+          TENANT_ID,
+          { organization_id: { set: 'school-2' } } as any,
+          'actor-1',
+        ),
+      ).rejects.toThrow(/referenced by fee structures/);
+      expect(mockPrismaService.grade_levels.update).not.toHaveBeenCalled();
+      expect(mockPrismaService.audit_logs.create).toHaveBeenCalled();
+    });
+
+    it('re-authorizes the current school after the catalog lock instead of trusting a stale same-school read', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-1' },
+      ]);
+      // Deterministic interleaving: by the time this request owns the catalog
+      // lock, another authorized writer has moved the grade to school-2.
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue({
+        id: GRADE_LEVEL_ID,
+        organization_id: 'school-2',
+      });
+      mockPrismaService.organizations.findFirst.mockResolvedValue({
+        id: 'school-1',
+      });
+
+      await expect(
+        service.update(
+          GRADE_LEVEL_ID,
+          TENANT_ID,
+          { organization_id: 'school-1' } as any,
+          'actor-1',
+        ),
+      ).rejects.toThrow(/not scoped to the grade-level school/i);
+      expect(mockPrismaService.fee_structures.count).not.toHaveBeenCalled();
+      expect(mockPrismaService.grade_levels.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('conditions a name-only write on the grade current authorized school', async () => {
+      mockPrismaService.user_roles.findMany.mockResolvedValue([
+        { role: 'admin', organization_id: 'school-1' },
+      ]);
+      mockPrismaService.grade_levels.findFirst.mockResolvedValue({
+        id: GRADE_LEVEL_ID,
+        name: 'Updated',
+        organization_id: 'school-1',
+      });
+
+      await service.update(
+        GRADE_LEVEL_ID,
+        TENANT_ID,
+        { name: 'Updated' } as any,
+        'actor-1',
+      );
+
+      expect(mockPrismaService.grade_levels.updateMany).toHaveBeenCalledWith({
+        where: {
+          id: GRADE_LEVEL_ID,
+          tenant_id: TENANT_ID,
+          AND: [
+            {
+              OR: [
+                { organization_id: { in: ['school-1'] } },
+                { organization_id: null },
+              ],
+            },
+          ],
+        },
+        data: { name: 'Updated' },
+      });
     });
   });
 

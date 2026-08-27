@@ -7,6 +7,14 @@ import {
   type AdvancedAnalyticsData as AdvancedDashboardData,
   type CoursePerformanceItem,
 } from '@/lib/api/analytics';
+import type { CollectionRateData } from '@/lib/api/financial';
+import {
+  compareExactMoney,
+  exactMoneyRatioPercent,
+  normalizeExactMoney,
+  subtractExactMoney,
+} from '@/lib/exact-money';
+import { normalizeCurrencyCode } from '@/lib/fee-currency';
 import type {
   AdvancedAnalyticsData,
   StudentAtRisk,
@@ -16,6 +24,15 @@ import type {
 } from '@/types/analytics';
 
 export type { AdvancedDashboardData };
+
+export interface PerformanceTrend {
+  courseName: string;
+  courseId: string;
+  average: number;
+  dates: string[];
+  scores: number[];
+  trend: 'improving' | 'declining' | 'stable';
+}
 
 /**
  * Hook for AdvancedDashboard page - uses API layer instead of inline queries
@@ -68,7 +85,7 @@ export function useAttendancePatterns(
 export function usePerformanceTrends(studentId?: string, termId?: string) {
   const { profile } = useAuth();
 
-  return useQuery({
+  return useQuery<PerformanceTrend[]>({
     queryKey: ['performance-trends', studentId, termId, profile?.tenant_id],
     queryFn: async () => {
       if (!studentId && !profile?.tenant_id) return [];
@@ -77,7 +94,7 @@ export function usePerformanceTrends(studentId?: string, termId?: string) {
       if (studentId) params.append('studentId', studentId);
       if (termId) params.append('termId', termId);
 
-      const response = await backendApi.get(
+      const response = await backendApi.get<PerformanceTrend[]>(
         `/analytics/advanced/performance-trends?${params.toString()}`,
       );
       return response.data;
@@ -94,46 +111,57 @@ export function useFeeCollectionAnalytics(academicYearId?: string) {
     queryFn: async () => {
       if (!profile?.tenant_id) return null;
 
-      // Backend has no /analytics/fees; derive collection analytics from the
-      // finance collection-rate endpoint and map into the card's shape.
-      //
-      // The OVERDUE bucket is fetched, not invented: it used to be the literal
-      // `overdue: 0` while every unpaid shilling — past due or not — was
-      // bucketed as Pending, so a school with nothing but overdue debt saw a
-      // destructive-coloured bar at zero. /finance/overdue-fees is narrowed by
-      // the same resolveTenantCurrency and is open to every caller of
-      // collection-rate.
-      const [response, overdueResponse] = await Promise.all([
-        backendApi.get('/finance/analytics/collection-rate'),
-        backendApi
-          .get('/finance/overdue-fees')
-          .catch(() => ({ data: null as unknown })),
-      ]);
-      const d = (response.data ?? {}) as Record<string, unknown>;
-      const o = (overdueResponse?.data ?? null) as Record<string, unknown> | null;
-      const totalInvoiced = Number(d.total_invoiced) || 0;
-      const totalCollected = Number(d.total_collected) || 0;
-      const outstanding = Math.max(totalInvoiced - totalCollected, 0);
+      // Backend has no cohort-bound collection/overdue endpoint. Use the one
+      // authoritative collection-rate snapshot and keep overdue explicitly
+      // unknown; combining independently timed reads can create an impossible
+      // paid + overdue total after a settlement lands between them.
+      const response = await backendApi.get<CollectionRateData>(
+        '/finance/analytics/collection-rate',
+      );
+      const d = (response.data ?? {}) as Partial<CollectionRateData>;
+      const totalInvoiced = normalizeExactMoney(d.total_invoiced);
+      const totalCollected = normalizeExactMoney(d.total_collected);
+      const collectionRate = d.collection_rate;
+      const currency = normalizeCurrencyCode(d.currency);
+      if (
+        totalInvoiced === null ||
+        totalCollected === null ||
+        compareExactMoney(totalInvoiced, '0.00') === -1 ||
+        compareExactMoney(totalCollected, '0.00') === -1 ||
+        typeof collectionRate !== 'number' ||
+        !Number.isFinite(collectionRate) ||
+        collectionRate < 0 ||
+        collectionRate > 100 ||
+        currency === null
+      ) {
+        throw new Error('Fee collection response is incomplete or invalid');
+      }
+      const expectedCollectionRate =
+        compareExactMoney(totalInvoiced, '0.00') === 0
+          ? 0
+          : exactMoneyRatioPercent(totalCollected, totalInvoiced);
+      const outstandingDifference = subtractExactMoney(
+        totalInvoiced,
+        totalCollected,
+      );
+      if (
+        outstandingDifference === null ||
+        compareExactMoney(outstandingDifference, '0.00') === -1 ||
+        expectedCollectionRate === null ||
+        collectionRate !== expectedCollectionRate
+      ) {
+        throw new Error('Fee collection response is incomplete or invalid');
+      }
       // The server states which denomination each aggregate was narrowed to.
       // Never label a server-summed figure with a client default.
-      const currency = typeof d.currency === 'string' ? d.currency : null;
-      // Combine the two aggregates only when they describe the SAME
-      // denomination; a mismatch means one side is stale, which is a
-      // "cannot say" and not a zero.
-      const overdueComparable =
-        o != null && (o.currency ?? null) === currency;
-      const overdue = overdueComparable ? Number(o.total) || 0 : null;
       return {
         totalInvoiced,
         currency,
-        collectionRate: Number(d.collection_rate) || 0,
+        collectionRate,
         statusBreakdown: {
           paid: totalCollected,
-          // The two buckets PARTITION the balance rather than double-counting
-          // it; with no comparable overdue figure, everything unpaid stays in
-          // Pending and Overdue is reported as unknown.
-          pending: overdue === null ? outstanding : Math.max(outstanding - overdue, 0),
-          overdue,
+          pending: outstandingDifference,
+          overdue: null,
         },
       };
     },

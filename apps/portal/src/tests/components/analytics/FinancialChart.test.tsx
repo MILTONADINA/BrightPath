@@ -18,6 +18,7 @@ vi.mock('@/lib/api/analytics', () => ({
 }));
 
 import FinancialChart from '@/components/analytics/FinancialChart';
+import { toFinancialChartPoints } from '@/components/analytics/financial-chart-points';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -28,5 +29,33 @@ describe('FinancialChart', () => {
   it('renders without crashing', () => {
     const { container } = wrap(<FinancialChart />);
     expect(container).toBeTruthy();
+  });
+
+  it('projects exact wire money only at the final chart boundary', () => {
+    expect(toFinancialChartPoints([{
+      month: '2026-01',
+      invoiced: '1234.56',
+      collected: '1000.01',
+      outstanding: '234.55',
+    }])).toEqual([{
+      month: '2026-01',
+      chartInvoiced: 1234.56,
+      chartCollected: 1000.01,
+      chartOutstanding: 234.55,
+    }]);
+  });
+
+  it('does not round money above the safe chart projection boundary', () => {
+    expect(toFinancialChartPoints([{
+      month: '2026-01',
+      invoiced: '9007199254740993.01',
+      collected: '9007199254740992.99',
+      outstanding: '0.02',
+    }])).toEqual([{
+      month: '2026-01',
+      chartInvoiced: null,
+      chartCollected: null,
+      chartOutstanding: 0.02,
+    }]);
   });
 });

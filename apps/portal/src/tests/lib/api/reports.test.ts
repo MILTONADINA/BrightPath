@@ -46,9 +46,9 @@ describe('api/reports', () => {
   it('generateFinancialReport returns the actual /finance/summary contract with scoped date params', async () => {
     const report = {
       currency: 'KES',
-      totalInvoiced: 1000,
-      totalCollected: 800,
-      totalPending: 200,
+      totalInvoiced: '1000.00',
+      totalCollected: '800.00',
+      totalPending: '200.00',
       totalInvoices: 4,
       paidCount: 2,
       pendingCount: 1,
@@ -78,6 +78,52 @@ describe('api/reports', () => {
     expect(result).not.toHaveProperty('outstanding');
     expect(result).not.toHaveProperty('collectionRate');
     expect(result).not.toHaveProperty('byPaymentMethod');
+  });
+
+  it.each(['totalInvoiced', 'totalCollected', 'totalPending'] as const)(
+    'generateFinancialReport rejects numeric wire money in %s',
+    async (field) => {
+      mockGet.mockResolvedValue({
+        data: {
+          currency: 'KES',
+          totalInvoiced: '1000.00',
+          totalCollected: '800.00',
+          totalPending: '200.00',
+          totalInvoices: 4,
+          paidCount: 2,
+          pendingCount: 1,
+          overdueCount: 1,
+          [field]: 9007199254740992,
+        },
+      });
+
+      await expect(
+        generateFinancialReport('org1', '2026-01-01', '2026-03-31'),
+      ).rejects.toThrow(`Invalid financial report ${field}`);
+    },
+  );
+
+  it('generateFinancialReport preserves exact money above MAX_SAFE_INTEGER', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        currency: 'KES',
+        totalInvoiced: '9007199254740993.01',
+        totalCollected: '9007199254740992.99',
+        totalPending: '0.02',
+        totalInvoices: 2,
+        paidCount: 1,
+        pendingCount: 1,
+        overdueCount: 0,
+      },
+    });
+
+    const result = await generateFinancialReport(
+      'org1',
+      '2026-01-01',
+      '2026-03-31',
+    );
+    expect(result.totalInvoiced).toBe('9007199254740993.01');
+    expect(result.totalCollected).toBe('9007199254740992.99');
   });
 
   // The official report-card response owns student identity, term, weighted

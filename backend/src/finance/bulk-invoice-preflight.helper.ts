@@ -2,23 +2,21 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorRoleRow } from '../common/organization-scope.helper';
 import {
-  assertScopeCoversOrganization,
   resolveActorCapabilityOrganizationScope,
-  scopeCoversRecordOrganization,
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 import type { BulkInvoiceDto } from './dto/bulk-invoice.dto';
+import { ENROLLED_STATUSES } from '../students/enrollment-status';
+import { readCompleteSet } from '../common/complete-read.helper';
+import {
+  assertBulkInvoiceApplicability,
+  type BulkFeeStructure,
+} from './bulk-invoice-applicability.helper';
 
 export const BULK_INVOICE_ROLES = ['admin', 'finance', 'bursar'] as const;
 
-export type BulkFeeStructure = {
-  id: string;
-  name: string;
-  amount: unknown;
-  academic_year_id: string;
-  organization_id: string | null;
-};
+export type { BulkFeeStructure } from './bulk-invoice-applicability.helper';
 
 export async function resolveBulkInvoicePreflight(args: {
   prisma: PrismaService;
@@ -29,6 +27,7 @@ export async function resolveBulkInvoicePreflight(args: {
 }): Promise<{
   structures: BulkFeeStructure[];
   currency: string;
+  scope: ReturnType<typeof scopeFromRoleRows>;
 }> {
   const { prisma, tenantId, userId, dto } = args;
   const studentIds = [...new Set(dto.studentIds)];
@@ -81,6 +80,7 @@ export async function resolveBulkInvoicePreflight(args: {
           amount: true,
           academic_year_id: true,
           organization_id: true,
+          grade_level_id: true,
         },
         take: feeIds.length,
       }),
@@ -116,27 +116,30 @@ export async function resolveBulkInvoicePreflight(args: {
     throw new NotFoundException('One or more students were not found');
   }
 
-  for (const student of students) {
-    assertScopeCoversOrganization(
-      scope,
-      student.organization_id,
-      'the invoice student school',
-    );
-    for (const structure of structures) {
-      if (!scopeCoversRecordOrganization(scope, structure.organization_id)) {
-        throw new BadRequestException(
-          'A selected fee is outside your authorized school scope',
-        );
-      }
-      if (
-        structure.organization_id !== null &&
-        structure.organization_id !== student.organization_id
-      ) {
-        throw new BadRequestException(
-          'A school-specific fee cannot be applied to another school student',
-        );
-      }
-    }
-  }
-  return { structures, currency: currency.toUpperCase() };
+  const needsGradeProof = structures.some(
+    (structure) => structure.grade_level_id != null,
+  );
+  const enrollments = needsGradeProof
+    ? await readCompleteSet(
+        'bulk invoice live enrollment applicability',
+        (take, cursorId) =>
+          prisma.student_enrollments.findMany({
+            where: {
+              tenant_id: tenantId,
+              student_id: { in: studentIds },
+              academic_year_id: dto.academicYearId,
+              ...(dto.termId ? { term_id: dto.termId } : {}),
+              status: { in: ENROLLED_STATUSES },
+              deleted_at: null,
+            },
+            select: { id: true, student_id: true, grade_level_id: true },
+            orderBy: { id: 'asc' },
+            take,
+            ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+          }),
+        { pageSize: 200, ceiling: 5_000 },
+      )
+    : [];
+  assertBulkInvoiceApplicability({ scope, students, structures, enrollments });
+  return { structures, currency: currency.toUpperCase(), scope };
 }

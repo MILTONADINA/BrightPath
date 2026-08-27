@@ -70,14 +70,17 @@ Deno.test("R96/MTN: success settles payment and invoice through one canonical tr
       SUB,
       "SUCCESSFUL",
       5000,
+      "UGX",
       undefined,
+      "mtn-reference-1",
     ),
-    true,
+    "settled",
   );
   assertEquals(rpcCalls.length, 1);
   assertEquals(rpcCalls[0].kind, "subscription");
   assertEquals(rpcCalls[0].payment_id, SUB.id);
   assertEquals(rpcCalls[0].tenant_id, SUB.tenant_id);
+  assertEquals(rpcCalls[0].provider_reference, "mtn-reference-1");
   assertEquals(updateCalls.length, 0, "no fallible compensating write remains");
 });
 
@@ -93,9 +96,11 @@ Deno.test("R96/MTN: an aborted settlement is surfaced for provider retry without
       SUB,
       "SUCCESSFUL",
       5000,
+      "UGX",
       undefined,
+      "mtn-reference-1",
     ),
-    false,
+    "retryable",
   );
   assertEquals(rpcCalls.length, 1);
   assertEquals(updateCalls.length, 0, "PostgreSQL owns rollback atomically");
@@ -109,9 +114,11 @@ Deno.test("R96/MTN: a malformed settlement response is never acknowledged", asyn
       SUB,
       "SUCCESSFUL",
       5000,
+      "UGX",
       undefined,
+      "mtn-reference-1",
     ),
-    false,
+    "retryable",
   );
 });
 
@@ -124,9 +131,10 @@ Deno.test("R96/MTN: a non-terminal status does not settle anything", async () =>
       SUB,
       "PENDING",
       undefined,
+      "UGX",
       undefined,
     ),
-    true,
+    "pending",
   );
   assertEquals(rpcCalls.length, 0);
   assertEquals(updateCalls.length, 0);

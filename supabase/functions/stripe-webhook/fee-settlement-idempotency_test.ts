@@ -14,7 +14,9 @@ type FeePayment = {
   id: string;
   tenant_id: string;
   amount: string;
+  currency: string;
   invoice_id: string | null;
+  payment_method: "stripe";
   payment_reference: string;
   status: string;
   metadata: Record<string, unknown> | null;
@@ -52,6 +54,7 @@ function fakeSettlementDb(options: {
   feeReadError?: { message: string };
   invoiceCreditError?: { message: string };
   feeInvoiceStatus?: string;
+  feeRearmRaceStatus?: string;
 }) {
   const state = {
     fee: options.fee ?? null,
@@ -60,7 +63,7 @@ function fakeSettlementDb(options: {
       ? {
         id: options.subscription.invoice_id,
         tenant_id: options.subscription.tenant_id,
-        status: "open",
+        status: "pending",
         total_amount: options.subscription.amount,
         currency: options.subscription.currency,
         paid_at: null as string | null,
@@ -102,6 +105,12 @@ function fakeSettlementDb(options: {
         applied: true,
         payment_status: payment.status,
         invoice_status: state.subscriptionInvoice?.status ?? null,
+        ...(args.status === "completed"
+          ? {
+            completed_coverage: payment.amount,
+            plan_activated: true,
+          }
+          : {}),
       });
     },
   };
@@ -121,6 +130,12 @@ function fakeSettlementDb(options: {
               return query;
             },
             select(_columns: string) {
+              if (
+                table === "payments" && values.status === "pending" &&
+                options.feeRearmRaceStatus && state.fee?.status === "failed"
+              ) {
+                state.fee.status = options.feeRearmRaceStatus;
+              }
               const row = rowFor(table);
               const matched = !!row && matches(row, filters);
               if (
@@ -200,11 +215,34 @@ function fakeSettlementDb(options: {
           });
         }
         if (
-          !payment || payment.status !== "pending" ||
+          !payment ||
           args.payment_id !== payment.id ||
           args.tenant_id !== payment.tenant_id
         ) {
           return Promise.resolve({ data: "unchanged", error: null });
+        }
+
+        if (payment.status === "completed") {
+          return Promise.resolve({ data: "settled", error: null });
+        }
+        if (payment.status !== "pending") {
+          return Promise.resolve({ data: "unchanged", error: null });
+        }
+
+        if (
+          args.provider_amount !== payment.amount ||
+          args.provider_currency !== payment.currency
+        ) {
+          payment.status = "completed";
+          payment.invoice_id = null;
+          payment.amount = String(args.provider_amount);
+          payment.currency = String(args.provider_currency);
+          payment.metadata = {
+            ...payment.metadata,
+            needs_review: true,
+            review_reason: "provider_payment_amount_mismatch",
+          };
+          return Promise.resolve({ data: "quarantined", error: null });
         }
 
         payment.status = "completed";
@@ -237,10 +275,12 @@ const feePayment = (): FeePayment => ({
   id: "fee-1",
   tenant_id: "11111111-1111-1111-1111-111111111111",
   amount: "125.00",
+  currency: "USD",
   invoice_id: "22222222-2222-2222-2222-222222222222",
+  payment_method: "stripe",
   payment_reference: "pi_fee",
   status: "pending",
-  metadata: null,
+  metadata: { stripe_livemode: true },
 });
 
 const subscriptionPayment = (): SubscriptionPayment => ({
@@ -254,19 +294,69 @@ const subscriptionPayment = (): SubscriptionPayment => ({
   processed_at: null,
 });
 
+function settleFeeCapture(
+  fake: ReturnType<typeof fakeSettlementDb>,
+  eventId: string,
+  amount = "125.00",
+  currency = "USD",
+  livemode = true,
+  source: "platform" | "tenant" = "tenant",
+) {
+  return settleStripeSucceededPayment(
+    fake.db,
+    "pi_fee",
+    eventId,
+    amount,
+    currency,
+    fake.db as never,
+    fake.stripeClient,
+    "11111111-1111-1111-1111-111111111111",
+    livemode,
+    source,
+  );
+}
+
 Deno.test("concurrent duplicate succeeded webhooks credit a fee invoice exactly once", async () => {
   const fake = fakeSettlementDb({ fee: feePayment() });
 
   const [first, duplicate] = await Promise.all([
-    settleStripeSucceededPayment(fake.db, "pi_fee", "evt_1"),
-    settleStripeSucceededPayment(fake.db, "pi_fee", "evt_1"),
+    settleFeeCapture(fake, "evt_1"),
+    settleFeeCapture(fake, "evt_1"),
   ]);
 
   assertEquals(first, "fee-settled");
-  assertEquals(duplicate, "fee-already-settled");
+  assertEquals(duplicate, "fee-settled");
   assertEquals(fake.state.fee?.status, "completed");
   assertEquals(fake.state.invoiceCredits, 1);
   assertEquals(fake.state.subscriptionClaims, 0);
+});
+
+Deno.test("a reserved test-mode fee payment rejects a live-mode success event", async () => {
+  const payment = feePayment();
+  payment.metadata = { stripe_livemode: false };
+  const fake = fakeSettlementDb({ fee: payment });
+
+  await assertRejects(
+    () => settleFeeCapture(fake, "evt_wrong_mode"),
+    StripeFeeInvoiceCreditError,
+    "event mode does not match",
+  );
+  assertEquals(fake.state.fee?.status, "pending");
+  assertEquals(fake.state.invoiceCredits, 0);
+});
+
+Deno.test("a matching test-mode event still cannot credit the production fee ledger", async () => {
+  const payment = feePayment();
+  payment.metadata = { stripe_livemode: false };
+  const fake = fakeSettlementDb({ fee: payment });
+
+  await assertRejects(
+    () => settleFeeCapture(fake, "evt_test_mode", "125.00", "USD", false),
+    StripeFeeInvoiceCreditError,
+    "test-mode Stripe events cannot settle",
+  );
+  assertEquals(fake.state.invoiceCredits, 0);
+  assertEquals(fake.state.fee?.status, "pending");
 });
 
 Deno.test("a failed fee PaymentIntent can later succeed and credit exactly once", async () => {
@@ -274,35 +364,38 @@ Deno.test("a failed fee PaymentIntent can later succeed and credit exactly once"
 
   const failedRows = await reconcileFeePayment(fake.db, "pi_fee", "pending", {
     status: "failed",
-    metadata: { stripe_event_id: "evt_failed" },
+    metadata: { stripe_event_id: "evt_failed", stripe_livemode: true },
   });
   assertEquals(failedRows.length, 1);
   assertEquals(fake.state.fee?.status, "failed");
 
   assertEquals(
-    await settleStripeSucceededPayment(fake.db, "pi_fee", "evt_succeeded"),
+    await settleFeeCapture(fake, "evt_succeeded"),
     "fee-settled",
   );
   assertEquals(fake.state.fee?.status, "completed");
   assertEquals(fake.state.invoiceCredits, 1);
 
   assertEquals(
-    await settleStripeSucceededPayment(fake.db, "pi_fee", "evt_succeeded"),
-    "fee-already-settled",
+    await settleFeeCapture(fake, "evt_succeeded"),
+    "fee-settled",
   );
   assertEquals(fake.state.invoiceCredits, 1);
 });
 
 Deno.test("late fee cash is unlinked for review instead of crediting a terminal invoice", async () => {
   const payment = feePayment();
-  payment.metadata = { checkout_session_id: "cs_preserved" };
+  payment.metadata = {
+    checkout_session_id: "cs_preserved",
+    stripe_livemode: true,
+  };
   const fake = fakeSettlementDb({
     fee: payment,
     feeInvoiceStatus: "cancelled",
   });
 
   assertEquals(
-    await settleStripeSucceededPayment(fake.db, "pi_fee", "evt_late"),
+    await settleFeeCapture(fake, "evt_late"),
     "fee-settled",
   );
   assertEquals(fake.state.fee?.status, "completed");
@@ -320,6 +413,19 @@ Deno.test("late fee cash is unlinked for review instead of crediting a terminal 
   assertEquals(fake.state.invoiceCredits, 0);
 });
 
+Deno.test("signed Stripe amount mismatch is atomically quarantined without invoice credit", async () => {
+  const fake = fakeSettlementDb({ fee: feePayment() });
+  assertEquals(
+    await settleFeeCapture(fake, "evt_amount_mismatch", "126.00"),
+    "fee-settled",
+  );
+  assertEquals(fake.state.fee?.status, "completed");
+  assertEquals(fake.state.fee?.invoice_id, null);
+  assertEquals(fake.state.fee?.metadata?.needs_review, true);
+  assertEquals(fake.state.fee?.amount, "126.00");
+  assertEquals(fake.state.invoiceCredits, 0);
+});
+
 Deno.test("a genuinely absent fee row falls back to subscription settlement", async () => {
   const fake = fakeSettlementDb({
     fee: null,
@@ -331,9 +437,13 @@ Deno.test("a genuinely absent fee row falls back to subscription settlement", as
       fake.db,
       "pi_subscription",
       "evt_subscription",
+      "500.00",
+      "USD",
       fake.db as never,
       fake.stripeClient,
       "11111111-1111-1111-1111-111111111111",
+      false,
+      "platform",
     ),
     "subscription-settled",
   );
@@ -357,20 +467,28 @@ Deno.test("a failed subscription PaymentIntent can later succeed and settle exac
       "pi_subscription",
       "pending",
       "failed",
+      "500.00",
+      "USD",
+      false,
+      "platform",
     ),
     true,
   );
   assertEquals(fake.state.subscription?.status, "failed");
-  assertEquals(fake.state.subscriptionInvoice?.status, "open");
+  assertEquals(fake.state.subscriptionInvoice?.status, "pending");
 
   assertEquals(
     await settleStripeSucceededPayment(
       fake.db,
       "pi_subscription",
       "evt_subscription_succeeded",
+      "500.00",
+      "USD",
       fake.db as never,
       fake.stripeClient,
       "11111111-1111-1111-1111-111111111111",
+      false,
+      "platform",
     ),
     "subscription-settled",
   );
@@ -383,9 +501,13 @@ Deno.test("a failed subscription PaymentIntent can later succeed and settle exac
     fake.db,
     "pi_subscription",
     "evt_subscription_succeeded",
+    "500.00",
+    "USD",
     fake.db as never,
     fake.stripeClient,
     "11111111-1111-1111-1111-111111111111",
+    false,
+    "platform",
   );
   assertEquals(fake.state.subscriptionInvoiceWrites, 1);
 });
@@ -397,7 +519,7 @@ Deno.test("an atomic fee-settlement failure leaves the payment pending for provi
   });
 
   await assertRejects(
-    () => settleStripeSucceededPayment(fake.db, "pi_fee", "evt_credit_error"),
+    () => settleFeeCapture(fake, "evt_credit_error"),
     StripeFeeInvoiceCreditError,
     "invoice credit failed",
   );
@@ -408,6 +530,78 @@ Deno.test("an atomic fee-settlement failure leaves the payment pending for provi
   );
   assertEquals(fake.state.invoiceCredits, 0);
   assertEquals(fake.state.subscriptionClaims, 0);
+});
+
+Deno.test("a zero-row failed re-arm cannot acknowledge a concurrent cancelled transition", async () => {
+  const payment = feePayment();
+  payment.status = "failed";
+  const fake = fakeSettlementDb({
+    fee: payment,
+    feeRearmRaceStatus: "cancelled",
+  });
+
+  await assertRejects(
+    () => settleFeeCapture(fake, "evt_race"),
+    StripeFeeInvoiceCreditError,
+    "no canonical settlement claim",
+  );
+  assertEquals(payment.status, "cancelled");
+  assertEquals(fake.state.invoiceCredits, 0);
+});
+
+Deno.test("a platform-authenticated event cannot settle a tenant fee payment", async () => {
+  const fake = fakeSettlementDb({ fee: feePayment() });
+  await assertRejects(
+    () =>
+      settleFeeCapture(
+        fake,
+        "evt_platform_fee",
+        "125.00",
+        "USD",
+        true,
+        "platform",
+      ),
+    StripeFeeInvoiceCreditError,
+    "does not own the fee payment",
+  );
+  assertEquals(fake.state.fee?.status, "pending");
+  assertEquals(fake.state.invoiceCredits, 0);
+});
+
+Deno.test("fee settlement rejects missing or nonboolean event and reservation modes", async () => {
+  for (const persistedMode of [undefined, null, "true"]) {
+    const payment = feePayment();
+    payment.metadata = { stripe_livemode: persistedMode };
+    const fake = fakeSettlementDb({ fee: payment });
+    await assertRejects(
+      () => settleFeeCapture(fake, "evt_bad_reserved_mode"),
+      StripeFeeInvoiceCreditError,
+      "reserved Stripe payment mode is missing or malformed",
+    );
+    assertEquals(fake.state.invoiceCredits, 0);
+  }
+
+  for (const eventMode of [undefined, null, "true"]) {
+    const fake = fakeSettlementDb({ fee: feePayment() });
+    await assertRejects(
+      () =>
+        settleStripeSucceededPayment(
+          fake.db,
+          "pi_fee",
+          "evt_bad_event_mode",
+          "125.00",
+          "USD",
+          fake.db as never,
+          fake.stripeClient,
+          "11111111-1111-1111-1111-111111111111",
+          eventMode as never,
+          "tenant",
+        ),
+      StripeFeeInvoiceCreditError,
+      "Stripe event mode is missing or malformed",
+    );
+    assertEquals(fake.state.invoiceCredits, 0);
+  }
 });
 
 Deno.test("a fee lookup error fails closed before subscription fallback", async () => {
@@ -423,6 +617,8 @@ Deno.test("a fee lookup error fails closed before subscription fallback", async 
         fake.db,
         "pi_subscription",
         "evt_read_error",
+        "500.00",
+        "USD",
       ),
     Error,
     "fee payment lookup failed",

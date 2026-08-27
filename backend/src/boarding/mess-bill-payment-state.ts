@@ -1,11 +1,15 @@
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+
 export function deriveMessBillPaymentStatus(
   totalAmount: unknown,
   amountPaid: unknown,
 ): 'pending' | 'partial' | 'paid' {
-  const total = Number(totalAmount);
-  const paid = Number(amountPaid ?? 0);
-  if (paid >= total) return 'paid';
-  if (paid > 0) return 'partial';
+  const total = new Prisma.Decimal(totalAmount as Prisma.Decimal.Value);
+  const paid = new Prisma.Decimal((amountPaid ?? 0) as Prisma.Decimal.Value);
+  if (paid.gte(total)) return 'paid';
+  if (paid.gt(0)) return 'partial';
   return 'pending';
 }
 
@@ -53,6 +57,3 @@ export async function updateMessBillWithDerivedState(
     throw error;
   }
 }
-import { ConflictException, NotFoundException } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';

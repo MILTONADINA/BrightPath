@@ -8,12 +8,30 @@ import { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 
 describe('financial-child-scope.helper', () => {
   const mockPrisma = {
+    $transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
+      callback(mockPrisma),
+    ),
+    $queryRaw: jest.fn().mockResolvedValue([
+      {
+        poisoned_invoice_relation: false,
+        poisoned_payment_relation: false,
+      },
+    ]),
     payments: { findFirst: jest.fn() },
     student_guardians: { findMany: jest.fn() },
     students: { findMany: jest.fn() },
   } as unknown as PrismaService;
 
   beforeEach(() => {
+    (mockPrisma.$transaction as jest.Mock).mockImplementation(
+      (callback: (tx: unknown) => Promise<unknown>) => callback(mockPrisma),
+    );
+    (mockPrisma.$queryRaw as jest.Mock).mockResolvedValue([
+      {
+        poisoned_invoice_relation: false,
+        poisoned_payment_relation: false,
+      },
+    ]);
     // Default: caller has no OWN student row (the parent case). Per-test
     // overrides supply a self row for the student case.
     (mockPrisma.students.findMany as jest.Mock).mockResolvedValue([]);
@@ -195,7 +213,7 @@ describe('financial-child-scope.helper', () => {
       );
 
       expect(result).toBeNull();
-      expect(mockPrisma.student_guardians.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.student_guardians.findMany).toHaveBeenCalledTimes(1);
     });
 
     it('returns null when the payment student_id is null under parent scope', async () => {

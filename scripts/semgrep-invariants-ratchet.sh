@@ -1,4 +1,6 @@
 #!/bin/sh
+# INV-VERIFY-038-SHRINK-ONLY: the paired scalar/fingerprint transition is
+# mutation-covered by scripts/tests/semgrep-gates-regression.sh.
 # Semgrep custom-invariant RATCHET (2026-07-25).
 #
 # `.claude/semgrep/brightpath-invariants.yml` holds 6 hand-written architecture
@@ -74,10 +76,9 @@ if [ "${1:-}" = "--selftest" ]; then
   exit "$SELFTEST_STATUS"
 fi
 
-BASELINE_TOTAL=""
-if [ "${1:-}" != "--update" ]; then
-  BASELINE_TOTAL=$(python3 scripts/semgrep-baseline.py "$BASELINE_FILE") || exit 1
-fi
+# Maintenance mode is not a bootstrap path: it must parse the reviewed scalar
+# before the identity manifest may be compared or replaced.
+BASELINE_TOTAL=$(python3 scripts/semgrep-baseline.py "$BASELINE_FILE") || exit 1
 
 OUT=$(mktemp)
 trap 'rm -f "$OUT"' EXIT
@@ -205,7 +206,7 @@ echo "semgrep targets (derived from paths.include): $SEMGREP_TARGETS"
 # Prisma/migration sources; every hand-authored portal file remains in this
 # scan and any parser error there is rejected by check-semgrep-errors.py.
 # shellcheck disable=SC2086
-semgrep scan --disable-version-check --config "$CONFIG" \
+semgrep scan --disable-version-check --no-git-ignore --config "$CONFIG" \
   $SEMGREP_TARGETS \
   --exclude apps/portal/src/integrations/supabase/types.ts \
   --exclude apps/portal/src/types/database.types.ts \
@@ -249,6 +250,11 @@ import pathlib
 import re
 import sys
 
+from scripts.shrink_only_ratchet import (
+    publish_prepared_bundle,
+    read_existing_snapshot,
+)
+
 (
     report_path,
     baseline_path,
@@ -258,6 +264,22 @@ import sys
 ) = sys.argv[1:]
 repo_root = pathlib.Path.cwd().resolve()
 algorithm = "sha256-v2:rule-null-posix-path-null-line-col-null-collapsed-match"
+
+scalar_snapshot = read_existing_snapshot(pathlib.Path(baseline_path))
+fingerprint_snapshot = read_existing_snapshot(
+    pathlib.Path(fingerprint_baseline_path)
+)
+snapshot_scalar_records = [
+    line.strip()
+    for line in scalar_snapshot.contents.decode("utf-8").splitlines()
+    if line.strip() and not line.lstrip().startswith("#")
+]
+if snapshot_scalar_records != [baseline_text]:
+    print(
+        "FAIL: scalar baseline changed between the shell parser and the "
+        "identity publication snapshot."
+    )
+    raise SystemExit(1)
 
 try:
     report = json.loads(pathlib.Path(report_path).read_text(encoding="utf-8"))
@@ -385,46 +407,11 @@ current_metadata = {
     for finding in findings
 }
 
-if mode == "--update":
-    entries = []
-    for fingerprint in sorted(current):
-        entry = current_metadata[fingerprint]
-        entry["count"] = current[fingerprint]
-        entries.append(entry)
-    manifest = {
-        "version": 1,
-        "algorithm": algorithm,
-        "total": sum(current.values()),
-        "entries": entries,
-    }
-    pathlib.Path(fingerprint_baseline_path).write_text(
-        json.dumps(manifest, indent=2, sort_keys=True) + "\n",
-        encoding="utf-8",
-    )
-    # Keep reviewed provenance comments across future *downward* tightening.
-    # The numeric record is regenerated; comments never affect comparison.
-    try:
-        existing_lines = pathlib.Path(baseline_path).read_text(
-            encoding="utf-8"
-        ).splitlines()
-    except OSError:
-        existing_lines = []
-    comments = [line for line in existing_lines if line.lstrip().startswith("#")]
-    scalar = f"{sum(current.values())}\n"
-    if comments:
-        scalar += "\n".join(comments) + "\n"
-    pathlib.Path(baseline_path).write_text(scalar, encoding="utf-8")
-    print(
-        f"fingerprint baseline updated "
-        f"({sum(current.values())} findings, {len(current)} fingerprints)"
-    )
-    raise SystemExit(0)
-
 try:
     manifest = json.loads(
-        pathlib.Path(fingerprint_baseline_path).read_text(encoding="utf-8")
+        fingerprint_snapshot.contents.decode("utf-8")
     )
-except (OSError, json.JSONDecodeError) as error:
+except (UnicodeDecodeError, json.JSONDecodeError) as error:
     print(f"FAIL: cannot read fingerprint baseline: {error}")
     raise SystemExit(1)
 
@@ -499,6 +486,52 @@ if new_fingerprints:
     raise SystemExit(1)
 
 improved = bool(baseline - current)
+if mode == "--update":
+    if not improved:
+        print(
+            f"fingerprint baseline unchanged "
+            f"({sum(current.values())} findings, {len(current)} fingerprints)"
+        )
+        raise SystemExit(0)
+
+    entries = []
+    for fingerprint in sorted(current):
+        entry = current_metadata[fingerprint]
+        entry["count"] = current[fingerprint]
+        entries.append(entry)
+    next_manifest = {
+        "version": 1,
+        "algorithm": algorithm,
+        "total": sum(current.values()),
+        "entries": entries,
+    }
+    # The existing scalar and identity baselines were both parsed and cross-
+    # checked above. Only now, after proving a strict identity-subset shrink,
+    # may maintenance mode replace them.
+    existing_lines = pathlib.Path(baseline_path).read_text(
+        encoding="utf-8"
+    ).splitlines()
+    comments = [line for line in existing_lines if line.lstrip().startswith("#")]
+    scalar = f"{sum(current.values())}\n"
+    if comments:
+        scalar += "\n".join(comments) + "\n"
+    try:
+        publish_prepared_bundle([
+            (
+                fingerprint_snapshot,
+                (json.dumps(next_manifest, indent=2, sort_keys=True) + "\n").encode("utf-8"),
+            ),
+            (scalar_snapshot, scalar.encode("utf-8")),
+        ])
+    except (OSError, ValueError) as error:
+        print(f"FAIL: {error}")
+        raise SystemExit(1)
+    print(
+        f"fingerprint baseline tightened "
+        f"({sum(current.values())} findings, {len(current)} fingerprints)"
+    )
+    raise SystemExit(0)
+
 if improved:
     print(
         "PASS (improved — tighten with: "

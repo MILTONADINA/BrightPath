@@ -5,6 +5,7 @@ import {
   toCursorPage,
 } from '../common/keyset-pagination.helper';
 import { PrismaService } from '../prisma/prisma.service';
+import { assertFeeStructureGradePairs } from './fee-structure-grade-pair.helper';
 
 export interface FeeStructurePageRequest {
   limit?: number;
@@ -39,6 +40,7 @@ export function listFeeStructurePage(
         }),
         tx.fee_structures.count({ where }),
       ]);
+      assertFeeStructureGradePairs(rows);
       return toCursorPage(rows, limit, total);
     },
     {
@@ -49,5 +51,5 @@ export function listFeeStructurePage(
 }
 
 function normalizeLimit(value?: number): number {
-  return Math.min(Math.max(1, Number(value) || 25), 100);
+  return Math.min(Math.max(1, Number(value) || 25), 100); // justified: bounded pagination count, not money.
 }

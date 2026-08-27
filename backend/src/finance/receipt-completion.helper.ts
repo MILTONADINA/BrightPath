@@ -1,11 +1,12 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { creditRequired } from './required-invoice-credit.helper';
+import { creditLockedRequired } from './required-invoice-credit.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 import {
-  paymentOrganizationSql,
-  paymentOrganizationWhere,
-} from './finance-organization-scope.helper';
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+} from './finance-exact-relation-guard.helper';
 
 const COMPLETABLE_RECEIPT_STATES = ['pending', 'verified'] as const;
 
@@ -17,21 +18,18 @@ export async function completeReceipt(
   notesPatch: { notes?: string },
   actorScope?: ActorOrganizationScope,
 ): Promise<{ changed: boolean; previousStatus: string | null }> {
-  const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-    SELECT p.id FROM payments p
-    WHERE p.id = ${receiptId}::uuid
-      AND p.tenant_id = ${tenantId}::uuid
-      AND p.deleted_at IS NULL
-      ${paymentOrganizationSql(actorScope)}
-    FOR UPDATE
-  `);
-  if (!locked.length) throw new NotFoundException('Receipt not found');
+  await lockAndAssertPaymentRelations(tx, {
+    tenantId,
+    paymentId: receiptId,
+    context: 'Receipt completion',
+    actorScope,
+  });
   const receipt = await tx.payments.findFirst({
     where: {
       id: receiptId,
       tenant_id: tenantId,
       deleted_at: null,
-      ...paymentOrganizationWhere(actorScope),
+      ...paymentOrganizationWhere(actorScope, tenantId),
     },
     select: { status: true, invoice_id: true, amount: true },
   });
@@ -48,6 +46,14 @@ export async function completeReceipt(
       `Receipt in ${receipt.status ?? 'unknown'} status cannot be completed`,
     );
   }
+  const invoiceLock = receipt.invoice_id
+    ? await lockAndAssertInvoiceRelations(tx, {
+        tenantId,
+        invoiceId: receipt.invoice_id,
+        context: 'Receipt completion invoice',
+        actorScope,
+      })
+    : null;
 
   const claimed = await tx.payments.updateMany({
     where: {
@@ -70,8 +76,22 @@ export async function completeReceipt(
       `Receipt changed to ${current?.status ?? 'unavailable'} while completing`,
     );
   }
-  if (receipt.invoice_id) {
-    await creditRequired(tx, tenantId, receipt.invoice_id, receipt.amount);
+  if (invoiceLock) {
+    await creditLockedRequired(tx, invoiceLock, receipt.amount);
+  }
+  await lockAndAssertPaymentRelations(tx, {
+    tenantId,
+    paymentId: receiptId,
+    context: 'Receipt completion final state',
+    actorScope,
+  });
+  if (invoiceLock) {
+    await lockAndAssertInvoiceRelations(tx, {
+      tenantId,
+      invoiceId: invoiceLock.invoiceId,
+      context: 'Receipt completion invoice final state',
+      actorScope,
+    });
   }
   return { changed: true, previousStatus: receipt.status };
 }

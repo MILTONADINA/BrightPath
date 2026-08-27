@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { usePaymentPlans } from "@/hooks/usePaymentPlans";
 import { formatCalendarDate } from "@/lib/calendar-date";
@@ -33,10 +34,34 @@ interface PaymentPlan {
 
 export default function PaymentPlansManager() {
 
-  const { plans, isLoading, error } = usePaymentPlans();
+  const {
+    plans,
+    totalPlans,
+    statusCounts,
+    hasMorePlans,
+    isLoadingMorePlans,
+    loadMorePlans,
+    loadMoreError,
+    restartFromFirstPage,
+    snapshotConflict,
+    isLoading,
+    error,
+  } = usePaymentPlans();
 
   if (isLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
+  }
+
+  if (snapshotConflict) {
+    return (
+      <ErrorState
+        error={new Error("Payment-plan snapshot changed")}
+        title="Payment plans changed while loading"
+        message="Previously loaded plans were hidden because they no longer form one authoritative snapshot. Restart from the newest first page."
+        retry={() => void restartFromFirstPage()}
+        retryLabel="Restart payment plans"
+      />
+    );
   }
 
   // Error state
@@ -50,9 +75,9 @@ export default function PaymentPlansManager() {
     );
   }
   const typedPlans = (plans || []) as PaymentPlan[];
-  const active = typedPlans.filter(p => p.status === "active");
-  const completed = typedPlans.filter(p => p.status === "completed");
-  const defaulted = typedPlans.filter(p => p.status === "defaulted");
+  const active = statusCounts?.active ?? 0;
+  const completed = statusCounts?.completed ?? 0;
+  const cancelled = statusCounts?.cancelled ?? 0;
 
   const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { active: "secondary", completed: "success", defaulted: "destructive", cancelled: "outline" };
   return (
@@ -65,39 +90,39 @@ export default function PaymentPlansManager() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Plans</CardTitle>
             <PaymentIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{typedPlans.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{totalPlans}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Active</CardTitle>
             <ScheduleIcon sx={{ height: 16, width: 16, color: 'primary.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{active.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'blue.600' }}>{active}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Completed</CardTitle>
             <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{completed.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'green.600' }}>{completed}</Box></CardContent>
         </Card>
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
-            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Defaulted</CardTitle>
+            <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Cancelled</CardTitle>
             <WarningIcon sx={{ height: 16, width: 16, color: 'error.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{defaulted.length}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'red.600' }}>{cancelled}</Box></CardContent>
         </Card>
       </Box>
 
       <Card>
-        <CardHeader><CardTitle>Payment Plans</CardTitle><CardDescription>{typedPlans.length} plans</CardDescription></CardHeader>
+        <CardHeader><CardTitle>Payment Plans</CardTitle><CardDescription>Showing {typedPlans.length} of {totalPlans} plans</CardDescription></CardHeader>
         <CardContent>
           {typedPlans.length > 0 ? (
             <Table>
               <TableHeader><TableRow><TableHead>Start Date</TableHead><TableHead>Student</TableHead><TableHead>Total</TableHead><TableHead>Installment</TableHead><TableHead sx={{ textAlign: 'center' }}>Progress</TableHead><TableHead sx={{ textAlign: 'center' }}>Status</TableHead></TableRow></TableHeader>
               <TableBody>
-                {typedPlans.slice(0, 20).map((p) => {
+                {typedPlans.map((p) => {
                   const schedule = p.installments ?? [];
                   const total = schedule.length;
                   const paid = schedule.filter((s) => s.status === "paid").length;
@@ -127,6 +152,43 @@ export default function PaymentPlansManager() {
               </TableBody>
             </Table>
           ) : (<Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}><PaymentIcon sx={{ height: 48, width: 48, mx: 'auto', mb: 2, opacity: 0.2 }} /><p>No payment plans</p></Box>)}
+          {loadMoreError ? (
+            <Box
+              role="alert"
+              sx={{
+                alignItems: 'center',
+                bgcolor: 'error.lighter',
+                borderRadius: 1,
+                color: 'error.main',
+                display: 'flex',
+                gap: 2,
+                justifyContent: 'space-between',
+                mt: 2,
+                p: 2,
+              }}
+            >
+              <Box component="span">Could not load older plans. The plans already loaded are still available.</Box>
+              <Button
+                variant="outline"
+                onClick={() => void loadMorePlans()}
+                disabled={isLoadingMorePlans}
+              >
+                {isLoadingMorePlans ? "Retrying…" : "Retry loading older plans"}
+              </Button>
+            </Box>
+          ) : hasMorePlans ? (
+            <Box sx={{ display: 'flex', justifyContent: 'center', pt: 2 }}>
+              <Button
+                variant="outline"
+                onClick={() => void loadMorePlans()}
+                disabled={isLoadingMorePlans}
+              >
+                {isLoadingMorePlans
+                  ? "Loading older plans…"
+                  : `Load older plans (${Math.max(totalPlans - typedPlans.length, 0)} remaining)`}
+              </Button>
+            </Box>
+          ) : null}
         </CardContent>
       </Card>
     </Box>

@@ -5,6 +5,7 @@ import {
   ReserveStripeSubscriptionDto,
   StripeFinancialEffectType,
   StripeFinancialPaymentDomain,
+  StripeProviderSource,
   StripeSubscriptionSourceStatus,
   StripeSubscriptionTargetStatus,
 } from './stripe-settlement.dto';
@@ -22,6 +23,10 @@ describe('Stripe settlement DTOs', () => {
       payment_reference: 'pi_exact_1',
       from_status: StripeSubscriptionSourceStatus.PENDING,
       status: StripeSubscriptionTargetStatus.COMPLETED,
+      provider_amount: '100.00',
+      provider_currency: 'USD',
+      provider_livemode: false,
+      provider_source: 'platform',
     });
     const effect = Object.assign(new ApplyStripeFinancialEffectDto(), {
       payment_domain: StripeFinancialPaymentDomain.SUBSCRIPTION,
@@ -34,6 +39,9 @@ describe('Stripe settlement DTOs', () => {
       refunded_amount: null,
       dispute_amount: '25.00',
       provider_status: 'needs_response',
+      provider_currency: 'USD',
+      provider_livemode: false,
+      provider_source: StripeProviderSource.PLATFORM,
     });
     expect(await validate(reserve)).toHaveLength(0);
     expect(await validate(reconcile)).toHaveLength(0);
@@ -46,6 +54,10 @@ describe('Stripe settlement DTOs', () => {
       payment_reference: 'pi:ambiguous',
       from_status: 'completed',
       status: 'refunded',
+      provider_amount: 100,
+      provider_currency: 'usd',
+      provider_livemode: 'false',
+      provider_source: 'tenant',
     });
     const effect = Object.assign(new ApplyStripeFinancialEffectDto(), {
       payment_domain: StripeFinancialPaymentDomain.FEE,
@@ -58,7 +70,7 @@ describe('Stripe settlement DTOs', () => {
       refunded_amount: null,
       dispute_amount: null,
     });
-    expect((await validate(reconcile)).length).toBeGreaterThanOrEqual(4);
+    expect((await validate(reconcile)).length).toBeGreaterThanOrEqual(8);
     expect((await validate(effect)).length).toBeGreaterThanOrEqual(3);
 
     Object.assign(effect, {

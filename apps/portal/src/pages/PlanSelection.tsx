@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTenantPlan } from "@/hooks/usePlanGating";
 import { usePlanDefinitions, useUpgradePlan } from "@/hooks/usePlanSelection";
-import { formatCurrency } from "@/lib/utils";
+import { formatMoneyWithCurrencySymbol } from "@/lib/currency-code-display";
 import { divideExactMoneyByInteger } from "@/lib/exact-money";
 import { ErrorState } from "@/components/shared/ErrorState";
 import Box from "@mui/material/Box";
@@ -113,7 +113,9 @@ export default function PlanSelection() {
                 <CardDescription sx={{ fontSize: { sm: '0.75rem' }, mt: { sm: 0.5 } }}>{plan.description}</CardDescription>
                 <Box sx={{ mt: { xs: 3, sm: 2 } }}>
                   <Box sx={{ fontSize: { xs: '3rem', sm: '1.875rem' }, fontWeight: 700 }}>
-                    {plan.tier === "free" ? "Free" : formatCurrency(price, currency)}
+                    {plan.tier === "free"
+                      ? "Free"
+                      : formatMoneyWithCurrencySymbol(price, currency)}
                   </Box>
                   {plan.tier !== "free" && (
                     <Box sx={{ fontSize: { xs: '1rem', sm: '0.75rem' }, color: 'text.secondary', mt: { xs: 1, sm: 0.5 } }}>

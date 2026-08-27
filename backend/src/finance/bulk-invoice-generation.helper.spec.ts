@@ -1,4 +1,14 @@
 import { bulkGenerateInvoices } from './bulk-invoice-generation.helper';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn(),
+}));
+jest.mock('./finance-relation-integrity-preflight.helper', () => ({
+  readFinanceCohortSnapshot: jest.fn((client, _args, read) => read(client)),
+}));
+
+const cohortSnapshot = readFinanceCohortSnapshot as jest.Mock;
 
 const dto = {
   studentIds: ['student-1'],
@@ -7,6 +17,50 @@ const dto = {
   termId: 'term-1',
   dueDate: '2026-09-01',
 };
+
+function applicabilityLockQuery(amount: string, enrolledGrade?: string) {
+  return jest.fn((query) => {
+    const sql = query.strings.join(' ');
+    if (sql.includes('FROM students')) {
+      return Promise.resolve([
+        {
+          id: 'student-1',
+          organization_id: 'school-1',
+          deleted_at: null,
+        },
+      ]);
+    }
+    if (sql.includes('FROM fee_structures')) {
+      return Promise.resolve([
+        {
+          id: 'fee-1',
+          name: 'Tuition',
+          amount,
+          academic_year_id: 'year-1',
+          organization_id: null,
+          grade_level_id: null,
+          is_active: true,
+          deleted_at: null,
+        },
+      ]);
+    }
+    if (sql.includes('FROM student_enrollments')) {
+      return Promise.resolve(
+        enrolledGrade
+          ? [
+              {
+                student_id: 'student-1',
+                grade_level_id: enrolledGrade,
+                status: 'active',
+                deleted_at: null,
+              },
+            ]
+          : [],
+      );
+    }
+    throw new Error(`Unexpected lock query: ${sql}`);
+  });
+}
 
 function prismaWith(overrides: Record<string, unknown> = {}) {
   return {
@@ -24,6 +78,7 @@ function prismaWith(overrides: Record<string, unknown> = {}) {
         .fn()
         .mockResolvedValue([{ id: 'student-1', organization_id: 'school-1' }]),
     },
+    student_enrollments: { findMany: jest.fn().mockResolvedValue([]) },
     fee_structures: {
       findMany: jest.fn().mockResolvedValue([
         {
@@ -44,6 +99,10 @@ function prismaWith(overrides: Record<string, unknown> = {}) {
 }
 
 describe('bulkGenerateInvoices R122 contract', () => {
+  beforeEach(() => {
+    cohortSnapshot.mockImplementation((client, _args, read) => read(client));
+  });
+
   it('preserves unaddressed manual lines while replacing selected fee lines', async () => {
     const updateMany = jest.fn().mockResolvedValue({ count: 1 });
     const deleteMany = jest.fn().mockResolvedValue({ count: 1 });
@@ -64,10 +123,29 @@ describe('bulkGenerateInvoices R122 contract', () => {
             ],
           },
         ]),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'invoice-1',
+          subtotal: '250.00',
+          discount_amount: '0.00',
+          total_amount: '250.00',
+          amount_paid: '0.00',
+          status: 'pending',
+          currency: 'KES',
+          invoiceItems: [
+            { fee_structure_id: 'fee-1', amount: '200.00' },
+            { fee_structure_id: null, amount: '50.00' },
+          ],
+        }),
       },
       $transaction: jest.fn(async (work) =>
         work({
-          invoices: { updateMany },
+          $queryRaw: applicabilityLockQuery('300.00'),
+          invoices: {
+            findFirst: (
+              prisma as never as { invoices: { findFirst: jest.Mock } }
+            ).invoices.findFirst,
+            updateMany,
+          },
           invoice_items: { deleteMany, createMany },
         }),
       ),
@@ -130,6 +208,50 @@ describe('bulkGenerateInvoices R122 contract', () => {
     );
   });
 
+  it('rejects a due day before the tenant-local issue day before any invoice write', async () => {
+    const create = jest.fn();
+    await expect(
+      bulkGenerateInvoices({
+        prisma: prismaWith(),
+        invoices: { create } as never,
+        userId: 'user-1',
+        tenantId: 'tenant-1',
+        dto: { ...dto, dueDate: '2026-08-21' },
+        stamp: Date.parse('2026-08-21T22:30:00.000Z'),
+        authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+        warn: jest.fn(),
+      }),
+    ).rejects.toThrow(/on or after the tenant-local issue date/);
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it('uses one canonical due day for lookup, idempotency identity, and write', async () => {
+    const create = jest.fn().mockResolvedValue({ status: 'pending' });
+    const prisma = prismaWith();
+    await bulkGenerateInvoices({
+      prisma,
+      invoices: { create } as never,
+      userId: 'user-1',
+      tenantId: 'tenant-1',
+      dto: { ...dto, dueDate: '2026-09-01T00:30:00+03:00' },
+      stamp: Date.parse('2026-08-21T22:30:00.000Z'),
+      authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+      warn: jest.fn(),
+    });
+    expect(prisma.invoices.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          due_date: new Date('2026-09-01T00:00:00.000Z'),
+        }),
+      }),
+    );
+    expect(create).toHaveBeenCalledWith(
+      'user-1',
+      expect.objectContaining({ due_date: '2026-09-01' }),
+      expect.any(Object),
+    );
+  });
+
   it('never returns a raw database error in a per-student result', async () => {
     const raw =
       'relation public.invoice_items missing; secret-value=foreign-tenant';
@@ -147,6 +269,16 @@ describe('bulkGenerateInvoices R122 contract', () => {
             invoiceItems: [{ fee_structure_id: 'fee-1', amount: '200.00' }],
           },
         ]),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'invoice-discounted',
+          subtotal: '100.00',
+          discount_amount: '10.00',
+          total_amount: '90.00',
+          amount_paid: '0.00',
+          status: 'pending',
+          currency: 'KES',
+          invoiceItems: [{ fee_structure_id: 'fee-1', amount: '100.00' }],
+        }),
       },
       $transaction: jest.fn().mockRejectedValue(new Error(raw)),
     });
@@ -191,6 +323,16 @@ describe('bulkGenerateInvoices R122 contract', () => {
             invoiceItems: [{ fee_structure_id: 'fee-1', amount: '100.00' }],
           },
         ]),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'invoice-discounted',
+          subtotal: '100.00',
+          discount_amount: '10.00',
+          total_amount: '90.00',
+          amount_paid: '0.00',
+          status: 'pending',
+          currency: 'KES',
+          invoiceItems: [{ fee_structure_id: 'fee-1', amount: '100.00' }],
+        }),
       },
       fee_structures: {
         findMany: jest.fn().mockResolvedValue([
@@ -205,7 +347,13 @@ describe('bulkGenerateInvoices R122 contract', () => {
       },
       $transaction: jest.fn(async (work) =>
         work({
-          invoices: { updateMany },
+          $queryRaw: applicabilityLockQuery('120.00'),
+          invoices: {
+            findFirst: (
+              prisma as never as { invoices: { findFirst: jest.Mock } }
+            ).invoices.findFirst,
+            updateMany,
+          },
           invoice_items: {
             deleteMany: jest.fn(),
             createMany: jest.fn(),
@@ -235,5 +383,99 @@ describe('bulkGenerateInvoices R122 contract', () => {
         }),
       }),
     );
+  });
+
+  it('revalidates a deterministic enrollment-grade interleaving inside the insert transaction', async () => {
+    let enrolledGrade = 'grade-1';
+    let invoiceLanded = false;
+    const lockedQuery = jest.fn((query) => {
+      const sql = query.strings.join(' ');
+      if (sql.includes('FROM fee_structures')) {
+        return Promise.resolve([
+          {
+            id: 'fee-1',
+            name: 'Tuition',
+            amount: '300.00',
+            academic_year_id: 'year-1',
+            organization_id: 'school-1',
+            grade_level_id: 'grade-1',
+            is_active: true,
+            deleted_at: null,
+          },
+        ]);
+      }
+      if (sql.includes('FROM student_enrollments')) {
+        return Promise.resolve([
+          {
+            student_id: 'student-1',
+            grade_level_id: enrolledGrade,
+            status: 'active',
+            deleted_at: null,
+          },
+        ]);
+      }
+      throw new Error(`Unexpected lock query: ${sql}`);
+    });
+    const prisma = prismaWith({
+      fee_structures: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'fee-1',
+            name: 'Tuition',
+            amount: '300.00',
+            academic_year_id: 'year-1',
+            organization_id: 'school-1',
+            grade_level_id: 'grade-1',
+          },
+        ]),
+      },
+      student_enrollments: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'enrollment-1',
+            student_id: 'student-1',
+            grade_level_id: 'grade-1',
+          },
+        ]),
+      },
+    });
+    const create = jest.fn(async (_userId, _data, context) => {
+      // Deterministic interleaving: preflight saw grade-1, but the enrollment
+      // writer commits grade-2 before the canonical insert transaction checks.
+      enrolledGrade = 'grade-2';
+      if (context.beforeInsert) {
+        await context.beforeInsert({ $queryRaw: lockedQuery } as never, {
+          id: 'student-1',
+          organization_id: 'school-1',
+        });
+      }
+      invoiceLanded = true;
+      return { status: 'pending' };
+    });
+
+    const result = await bulkGenerateInvoices({
+      prisma,
+      invoices: { create } as never,
+      userId: 'user-1',
+      tenantId: 'tenant-1',
+      dto,
+      stamp: Date.parse('2026-08-21T22:30:00.000Z'),
+      authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+      warn: jest.fn(),
+    });
+
+    expect(result).toEqual({
+      created: 0,
+      failed: 1,
+      errors: [
+        {
+          studentId: 'student-1',
+          error:
+            'A grade-specific fee cannot be applied outside the student live enrollment grade',
+        },
+      ],
+    });
+    expect(invoiceLanded).toBe(false);
+    expect(lockedQuery).toHaveBeenCalledTimes(2);
   });
 });

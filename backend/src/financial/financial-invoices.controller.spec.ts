@@ -140,10 +140,10 @@ describe('FinancialInvoicesController', () => {
         userRoles: ['student'],
         organizationScope: SCHOOL_SCOPE,
       } as any;
-      controller.findAllInvoices(studentReq);
+      controller.findAllInvoices(studentReq, {});
       expect(financial.findAllInvoices).toHaveBeenCalledWith(
         'tenant-1',
-        { studentId: undefined, status: undefined },
+        {},
         'stu-1',
         SCHOOL_SCOPE,
       );
@@ -153,7 +153,10 @@ describe('FinancialInvoicesController', () => {
   describe('findAllInvoices', () => {
     it('staff: passes filters with no parent scope', () => {
       financial.findAllInvoices.mockReturnValue([]);
-      controller.findAllInvoices(req(), 'stu-1', 'unpaid');
+      controller.findAllInvoices(req(), {
+        studentId: 'stu-1',
+        status: 'unpaid',
+      });
       expect(financial.findAllInvoices).toHaveBeenCalledWith(
         'tenant-1',
         { studentId: 'stu-1', status: 'unpaid' },
@@ -163,10 +166,10 @@ describe('FinancialInvoicesController', () => {
     });
 
     it('staff: passes undefined filters when not provided', () => {
-      controller.findAllInvoices(req());
+      controller.findAllInvoices(req(), {});
       expect(financial.findAllInvoices).toHaveBeenCalledWith(
         'tenant-1',
-        { studentId: undefined, status: undefined },
+        {},
         undefined,
         SCHOOL_SCOPE,
       );
@@ -179,7 +182,7 @@ describe('FinancialInvoicesController', () => {
         userRoles: ['parent'],
         organizationScope: SCHOOL_SCOPE,
       } as any;
-      controller.findAllInvoices(parentReq);
+      controller.findAllInvoices(parentReq, {});
       expect(financial.findAllInvoices).toHaveBeenCalledWith(
         'tenant-1',
         { studentId: undefined, status: undefined },

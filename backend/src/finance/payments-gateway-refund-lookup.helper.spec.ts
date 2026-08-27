@@ -1,9 +1,19 @@
 import { findStripeRefundPayment } from './payments-gateway-refund-lookup.helper';
 
 describe('findStripeRefundPayment', () => {
+  const prismaWith = (findFirst: jest.Mock) => ({
+    payments: { findFirst },
+    $queryRaw: jest.fn().mockResolvedValue([
+      {
+        poisoned_invoice_relation: false,
+        poisoned_payment_relation: false,
+      },
+    ]),
+  });
+
   it('binds the row id and PaymentIntent to one refundable payment', async () => {
     const findFirst = jest.fn().mockResolvedValue(null);
-    const prisma = { payments: { findFirst } };
+    const prisma = prismaWith(findFirst);
 
     await findStripeRefundPayment(prisma as never, 'tenant-1', {
       transactionId: 'payment-1',
@@ -13,7 +23,7 @@ describe('findStripeRefundPayment', () => {
 
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
+        where: expect.objectContaining({
           id: 'payment-1',
           tenant_id: 'tenant-1',
           deleted_at: null,
@@ -24,7 +34,7 @@ describe('findStripeRefundPayment', () => {
           },
           payment_reference: 'pi_1',
           amount: { gte: 25.5 },
-        },
+        }),
       }),
     );
     expect(findFirst.mock.calls[0][0].where.OR).toBeUndefined();
@@ -32,7 +42,7 @@ describe('findStripeRefundPayment', () => {
 
   it('omits optional reference and amount predicates for a full refund', async () => {
     const findFirst = jest.fn().mockResolvedValue(null);
-    const prisma = { payments: { findFirst } };
+    const prisma = prismaWith(findFirst);
 
     await findStripeRefundPayment(prisma as never, 'tenant-1', {
       transactionId: 'payment-1',
@@ -46,7 +56,7 @@ describe('findStripeRefundPayment', () => {
 
   it('resolves the opaque refund target inside the authorizing school', async () => {
     const findFirst = jest.fn().mockResolvedValue(null);
-    const prisma = { payments: { findFirst } };
+    const prisma = prismaWith(findFirst);
 
     await findStripeRefundPayment(
       prisma as never,
@@ -55,19 +65,15 @@ describe('findStripeRefundPayment', () => {
       { tenantWide: false, organizationIds: ['school-a'] },
     );
 
-    expect(findFirst.mock.calls[0][0].where.AND).toEqual([
-      {
-        OR: [
-          { organization_id: { in: ['school-a'] } },
-          {
-            organization_id: null,
-            students: {
-              is: { organization_id: { in: ['school-a'] } },
-            },
+    expect(findFirst.mock.calls[0][0].where.AND).toEqual(
+      expect.arrayContaining([
+        {
+          students: {
+            is: { organization_id: { in: ['school-a'] } },
           },
-        ],
-      },
-    ]);
+        },
+      ]),
+    );
   });
 
   it('rejects a corrupt cross-tenant invoice relation instead of trusting its currency', async () => {
@@ -77,7 +83,7 @@ describe('findStripeRefundPayment', () => {
       currency: 'KES',
       invoices: { currency: 'UGX', tenant_id: 'tenant-b' },
     });
-    const prisma = { payments: { findFirst } };
+    const prisma = prismaWith(findFirst);
 
     await expect(
       findStripeRefundPayment(prisma as never, 'tenant-a', {

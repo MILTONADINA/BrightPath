@@ -25,6 +25,11 @@ import {
   scopeFromRoleRows,
 } from '../common/organization-scope.helper';
 import { resolveTenantCalendarDateInput } from '../common/tenant-timezone.util';
+import {
+  lockAndAssertInvoiceRelations,
+  lockFinanceTenantWriter,
+} from './finance-exact-relation-guard.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 const RECENT_REPLAY_WINDOW_MS = 10 * 60 * 1000;
 
@@ -33,6 +38,11 @@ export type InvoiceCreateContext = {
   capabilityRoles?: readonly string[];
   /** Server-resolved currency shared by one bulk operation. */
   currency?: string;
+  /** Server-only bulk guard, run inside the locked insert transaction. */
+  beforeInsert?: (
+    tx: Prisma.TransactionClient,
+    student: { id: string; organization_id: string | null },
+  ) => Promise<void>;
 };
 
 type ReplayCandidate = {
@@ -61,6 +71,7 @@ async function findRecentPayloadReplay(
     totalAmount: string;
     dueDate: Date;
     expectedPayloadKey: string;
+    actorScope: ActorOrganizationScope;
   },
 ): Promise<ReplayCandidate | null> {
   // INV-CONC-002: replay eligibility must be evaluated at one operation-time
@@ -86,16 +97,35 @@ async function findRecentPayloadReplay(
           gte: recentReplayCutoff,
         },
       },
-      include: { invoiceItems: true },
+      include: {
+        invoiceItems: true,
+      },
       orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       take: 100,
       ...createdAtCursorArgs(cursor),
     })) as ReplayCandidate[];
-    const match = candidates.find(
-      (candidate) =>
-        payloadKey(args.tenantId, candidate) === args.expectedPayloadKey,
-    );
-    if (match) return match;
+    for (const candidate of candidates) {
+      await lockAndAssertInvoiceRelations(tx, {
+        tenantId: args.tenantId,
+        invoiceId: candidate.id,
+        context: 'Invoice-create replay candidate',
+        actorScope: args.actorScope,
+      });
+      const current = (await tx.invoices.findFirst({
+        where: {
+          id: candidate.id,
+          tenant_id: args.tenantId,
+          deleted_at: null,
+        },
+        include: { invoiceItems: true },
+      })) as ReplayCandidate | null;
+      if (
+        current &&
+        payloadKey(args.tenantId, current) === args.expectedPayloadKey
+      ) {
+        return current;
+      }
+    }
     if (candidates.length < 100) return null;
     cursor = { id: candidates[candidates.length - 1].id };
   }
@@ -204,6 +234,10 @@ export async function createFinanceInvoiceSerialized(
   });
 
   return prisma.$transaction(async (tx) => {
+    // One shared tenant key is the first lock in every finance writer. Taking
+    // the narrower create key or student row first can deadlock with provider
+    // writers that already own the shared key and then traverse this graph.
+    await lockFinanceTenantWriter(tx, tenantId);
     await lockInvoiceCreate(tx, identity);
     // INV-CONC-002: lock and revalidate the authoritative student inside the
     // insert transaction. A pre-read alone can race soft deletion and create
@@ -245,10 +279,29 @@ export async function createFinanceInvoiceSerialized(
         include: { invoiceItems: true },
         take: 1,
       })) as ReplayCandidate[];
-      existing =
-        candidates.find(
-          (candidate) => payloadKey(tenantId, candidate) === expectedPayloadKey,
-        ) ?? null;
+      const candidate = candidates[0];
+      if (candidate) {
+        await lockAndAssertInvoiceRelations(tx, {
+          tenantId,
+          invoiceId: candidate.id,
+          context: 'Invoice-create keyed replay',
+          actorScope: scope,
+        });
+        const current = (await tx.invoices.findFirst({
+          where: {
+            id: candidate.id,
+            tenant_id: tenantId,
+            deleted_at: null,
+          },
+          include: { invoiceItems: true },
+        })) as ReplayCandidate | null;
+        existing =
+          current && payloadKey(tenantId, current) === expectedPayloadKey
+            ? current
+            : null;
+      } else {
+        existing = null;
+      }
       if (candidates.length > 0 && !existing) {
         throw new ConflictException(
           'client_request_id was already used for a different invoice payload',
@@ -263,11 +316,14 @@ export async function createFinanceInvoiceSerialized(
         totalAmount: total_amount,
         dueDate,
         expectedPayloadKey,
+        actorScope: scope,
       });
     }
     if (existing) return existing;
 
-    return tx.invoices.create({
+    await context.beforeInsert?.(tx, lockedStudent);
+
+    const created = await tx.invoices.create({
       data: {
         ...(client_request_id ? { id: client_request_id } : {}),
         ...invoiceData,
@@ -297,7 +353,14 @@ export async function createFinanceInvoiceSerialized(
               }
             : undefined,
       },
-      include: { invoiceItems: true },
+      include: { invoiceItems: { where: { tenant_id: tenantId } } },
     });
+    await lockAndAssertInvoiceRelations(tx, {
+      tenantId,
+      invoiceId: created.id,
+      context: 'Created invoice',
+      actorScope: scope,
+    });
+    return created;
   });
 }

@@ -1,11 +1,11 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceCreateFeeStructureDto } from './dto/create-fee-structure.dto';
 import { assertFeeStructureFksInTenant } from './fee-structure-fk-guard';
 import { resolveFeeStructureCreateOrganization } from './fee-structure-organization-scope.helper';
+import { withFeeCatalogLock } from './fee-catalog-lock.helper';
 
 function normalized(value: string): string {
   return value.trim();
@@ -37,10 +37,9 @@ export function createFinanceFeeStructureSerialized(
   dto: FinanceCreateFeeStructureDto,
   scope?: ActorOrganizationScope,
 ) {
-  return withNaturalKeyLock(
+  return withFeeCatalogLock(
     prisma,
-    'fee-structure-catalog',
-    [tenantId],
+    tenantId,
     async (tx: Prisma.TransactionClient) => {
       const organizationId = await resolveFeeStructureCreateOrganization(
         tx,

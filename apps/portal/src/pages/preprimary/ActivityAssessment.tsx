@@ -18,15 +18,18 @@ import {
   createActivityAssessment,
   getActivityAssessmentStats,
   fetchActiveStudents,
-  type ActivityAssessment as ActivityAssessmentType
 } from '@/lib/api/institution';
 
 import Box from "@mui/material/Box";
-import { RecordActivityDialog } from './RecordActivityDialog';
+import {
+  RecordActivityDialog,
+  type ActivityAssessmentDraft,
+  type ActivityType,
+} from './RecordActivityDialog';
 import { ActivityCards } from './ActivityCards';
 import { ErrorState } from '@/components/shared/ErrorState';
 
-const activityTypes = [
+const activityTypes: ActivityType[] = [
   { value: 'all', label: 'All Activities', icon: AutoAwesomeIcon },
   { value: 'play', label: 'Play-Based', icon: PeopleIcon },
   { value: 'art', label: 'Art & Craft', icon: PaletteIcon },
@@ -46,11 +49,11 @@ const ActivityAssessment: React.FC = () => {
   const [isRecordDialogOpen, setIsRecordDialogOpen] = useState(false);
   const [selectedActivityType, setSelectedActivityType] = useState<string>('all');
 
-  const [newAssessment, setNewAssessment] = useState({
+  const [newAssessment, setNewAssessment] = useState<ActivityAssessmentDraft>({
     student_id: '',
-    activity_type: '' as ActivityAssessmentType['activity_type'],
+    activity_type: '',
     activity_name: '',
-    engagement_level: '' as ActivityAssessmentType['engagement_level'],
+    engagement_level: '',
     skill_demonstrated: '',
     observations: ''
   });
@@ -87,6 +90,7 @@ const ActivityAssessment: React.FC = () => {
   const createMutation = useMutation({
     mutationFn: async () => {
       if (configLoading) throw new Error('School timezone is still loading');
+      if (!newAssessment.activity_type) throw new Error('Activity type is required');
       return createActivityAssessment({
       student_id: newAssessment.student_id,
       activity_type: newAssessment.activity_type,
@@ -110,9 +114,9 @@ const ActivityAssessment: React.FC = () => {
       setIsRecordDialogOpen(false);
       setNewAssessment({
         student_id: '',
-        activity_type: '' as ActivityAssessmentType['activity_type'],
+        activity_type: '',
         activity_name: '',
-        engagement_level: '' as ActivityAssessmentType['engagement_level'],
+        engagement_level: '',
         skill_demonstrated: '',
         observations: ''
       });
@@ -201,14 +205,14 @@ const ActivityAssessment: React.FC = () => {
               </Select>
             </Box>
             <Select value={selectedActivityType} onValueChange={setSelectedActivityType}>
-              <SelectTrigger sx={{ width: '200px' }}>
+              <SelectTrigger>
                 <SelectValue placeholder="Activity type" />
               </SelectTrigger>
               <SelectContent>
                 {activityTypes.map(type => (
                   <SelectItem key={type.value} value={type.value}>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <type.icon sx={{ height: 16, width: 16 }} />
+                      {type.icon && <type.icon sx={{ height: 16, width: 16 }} />}
                       {type.label}
                     </Box>
                   </SelectItem>

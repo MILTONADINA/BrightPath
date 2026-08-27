@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
@@ -12,8 +12,20 @@ import {
 } from './subscription-billing-pages.helper';
 import { subscriptionBillingSummary } from './subscription-billing-summary.helper';
 import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
-const n = (v: unknown) => Number(v ?? 0);
+const money = (value: unknown): string => {
+  const minor = minorUnitsFromMoney(value ?? 0);
+  if (minor === null) {
+    throw new ConflictException(
+      'Subscription billing data contains malformed money',
+    );
+  }
+  return fixedMoneyFromMinorUnits(minor);
+};
 
 type InvRow = {
   id: string;
@@ -58,7 +70,7 @@ export class FinanceSubscriptionsService {
     return u?.tenant_id ?? null;
   }
 
-  private invoiceDto(i: InvRow, amount = n(i.total_amount ?? i.amount)) {
+  private invoiceDto(i: InvRow, amount = money(i.total_amount ?? i.amount)) {
     return {
       id: i.id,
       tenant_id: i.tenant_id,
@@ -114,7 +126,7 @@ export class FinanceSubscriptionsService {
       until,
     );
     return obligations.map(({ invoice, outstanding }) =>
-      this.invoiceDto(invoice as InvRow, Number(outstanding)),
+      this.invoiceDto(invoice as InvRow, money(outstanding)),
     );
   }
 
@@ -130,7 +142,7 @@ export class FinanceSubscriptionsService {
       id: p.id,
       invoice_id: p.invoice_id,
       tenant_id: p.tenant_id,
-      amount: n(p.amount),
+      amount: money(p.amount),
       // INV-MONEY-001: subscription_payments.currency is per row. Omitting it
       // forced the client to invent "$" for KES/NGN payments.
       currency: p.currency ?? PLATFORM_DEFAULT_CURRENCY,

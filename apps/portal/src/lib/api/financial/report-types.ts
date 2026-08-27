@@ -56,6 +56,8 @@ export interface FinancialReportByTerm {
     limit: number;
     hasMore: boolean;
     nextCursor: string | null;
+    /** Fingerprint of every row/value in this immutable pagination cohort. */
+    generation: string;
     /** Present and true only after the client has verified every page. */
     complete?: boolean;
   };

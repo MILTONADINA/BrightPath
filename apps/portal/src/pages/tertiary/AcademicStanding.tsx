@@ -24,19 +24,6 @@ import { useStudentGPARecords } from '@/hooks/useGrades';
 
 import Box from '@mui/material/Box';
 
-interface GPARecord {
-  id: string;
-  gpa_type: 'term' | 'cumulative' | 'major';
-  gpa: number;
-  credits_attempted: number;
-  credits_earned: number;
-  quality_points: number;
-  academic_standing: 'good' | 'probation' | 'suspension' | 'dean_list' | 'president_list';
-  term_name?: string;
-  calculated_at: string;
-  terms?: { name: string } | null;
-}
-
 const standingConfig: Record<
   string,
   {
@@ -55,11 +42,7 @@ const standingConfig: Record<
 export default function AcademicStanding() {
   const { data: gpaRecordsData, isLoading, error } = useStudentGPARecords();
 
-  // Transform data to include term_name from joined terms
-  const gpaRecords: GPARecord[] = (gpaRecordsData || []).map((record: GPARecord) => ({
-    ...record,
-    term_name: record.terms?.name,
-  }));
+  const gpaRecords = gpaRecordsData ?? [];
 
   const cumulativeGPA = gpaRecords?.find((r) => r.gpa_type === 'cumulative');
   const termGPAs = gpaRecords?.filter((r) => r.gpa_type === 'term') || [];
@@ -160,7 +143,7 @@ export default function AcademicStanding() {
             </Box>
             <Box sx={{ textAlign: 'center' }}>
               <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-                {cumulativeGPA.quality_points?.toFixed(1) ?? 'Unavailable'}
+                Unavailable
               </Box>
               <Box component="p" sx={{ fontSize: '0.875rem', color: 'text.secondary', mt: 0.5 }}>
                 Quality Points
@@ -212,14 +195,14 @@ export default function AcademicStanding() {
                     <TableCell sx={{ textAlign: 'center', fontFamily: 'monospace' }}>
                       {record.gpa?.toFixed(2)}
                     </TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{record.credits_earned}</TableCell>
-                    <TableCell sx={{ textAlign: 'center' }}>{record.credits_attempted}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{record.credits_earned ?? '—'}</TableCell>
+                    <TableCell sx={{ textAlign: 'center' }}>{record.credits_attempted ?? '—'}</TableCell>
                     <TableCell sx={{ textAlign: 'center' }}>
                       <Badge
-                        variant={standingConfig[record.academic_standing]?.variant || 'outline'}
+                        variant={standingConfig[record.academic_standing ?? '']?.variant || 'outline'}
                       >
-                        {standingConfig[record.academic_standing]?.label ||
-                          record.academic_standing}
+                        {standingConfig[record.academic_standing ?? '']?.label ||
+                          record.academic_standing || 'Unknown'}
                       </Badge>
                     </TableCell>
                   </TableRow>

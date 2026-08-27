@@ -91,7 +91,7 @@ export function positiveWholeProviderUnits(
   if (minor === null || minor <= 0n || minor % 100n !== 0n) return null;
   const units = minor / 100n;
   if (units > BigInt(Number.MAX_SAFE_INTEGER)) return null;
-  return Number(units) as ProviderInteger;
+  return Number(units) as ProviderInteger; // justified: provider SDK boundary after the exact BigInt safe-integer guard above.
 }
 
 /** Negate an exact Decimal without passing through a JavaScript number. */

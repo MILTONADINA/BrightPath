@@ -6,7 +6,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import * as financialApi from '@/lib/api/financial';
 
 vi.mock('@/lib/api/financial', () => ({
-  fetchFeeReminderRules: vi.fn().mockResolvedValue([]),
+  fetchFeeReminderRules: vi.fn().mockResolvedValue({
+    data: [],
+    meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+  }),
   createFeeReminderRule: vi.fn().mockResolvedValue({ id: 'r1' }),
   updateFeeReminderRule: vi.fn().mockResolvedValue({ id: 'r1' }),
   deleteFeeReminderRule: vi.fn().mockResolvedValue(undefined),

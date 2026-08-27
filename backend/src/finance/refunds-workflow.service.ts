@@ -1,16 +1,9 @@
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  Inject,
-  forwardRef,
-} from '@nestjs/common';
+import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { claimPendingRefund } from './refund-claim';
 import { AuditService } from '../audit/audit.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { refundOrganizationWhere } from './finance-organization-scope.helper';
 import { processManualRefund } from './refund-process.helper';
+import { decidePendingRefund } from './refund-decision.helper';
 
 @Injectable()
 export class RefundsWorkflowService {
@@ -27,34 +20,13 @@ export class RefundsWorkflowService {
     approverId: string,
     actorScope?: ActorOrganizationScope,
   ) {
-    const refund = await this.prisma.refunds.findFirst({
-      where: {
-        id,
-        tenant_id: tenantId,
-        deleted_at: null,
-        ...refundOrganizationWhere(actorScope),
-      },
-    });
-    if (!refund) throw new NotFoundException('Refund not found');
-    if (refund.status !== 'pending') {
-      throw new BadRequestException(
-        `Cannot approve refund with status '${refund.status}'. Only pending refunds can be approved.`,
-      );
-    }
-
-    // TOCTOU: the status check above is advisory. Atomic compare-and-set on the
-    // source state — see claimPendingRefund (409 on a concurrent decision).
-    const updated = await claimPendingRefund(
-      this.prisma,
+    const updated = await decidePendingRefund(this.prisma, {
       id,
       tenantId,
-      {
-        status: 'approved',
-        approved_by: approverId,
-        updated_at: new Date(),
-      },
+      approverId,
+      status: 'approved',
       actorScope,
-    );
+    });
 
     this.auditService.log({
       tenantId,
@@ -75,36 +47,14 @@ export class RefundsWorkflowService {
     reason?: string,
     actorScope?: ActorOrganizationScope,
   ) {
-    const refund = await this.prisma.refunds.findFirst({
-      where: {
-        id,
-        tenant_id: tenantId,
-        deleted_at: null,
-        ...refundOrganizationWhere(actorScope),
-      },
-    });
-    if (!refund) throw new NotFoundException('Refund not found');
-    if (refund.status !== 'pending') {
-      throw new BadRequestException(
-        `Cannot reject refund with status '${refund.status}'. Only pending refunds can be rejected.`,
-      );
-    }
-
-    // TOCTOU: atomic compare-and-set on the source state — see approve().
-    const updated = await claimPendingRefund(
-      this.prisma,
+    const updated = await decidePendingRefund(this.prisma, {
       id,
       tenantId,
-      {
-        status: 'rejected',
-        approved_by: approverId,
-        reason: reason
-          ? `${refund.reason} | Rejection: ${reason}`
-          : refund.reason,
-        updated_at: new Date(),
-      },
+      approverId,
+      status: 'rejected',
+      reason,
       actorScope,
-    );
+    });
 
     this.auditService.log({
       tenantId,

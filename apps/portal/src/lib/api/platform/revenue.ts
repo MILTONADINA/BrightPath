@@ -7,6 +7,8 @@ import { fetchAllPlatformTenantRows } from './tenant-pages';
 import { fetchAllFilteredAuditLogs } from './audit-log-pages';
 import type { RateLimitConfig } from './types';
 import { mapPlanCatalog, mapPlanFeatures, unwrapList, type BackendPlan } from './revenue-mappers';
+import { normalizeMrrData, normalizeMonthlyRevenue, normalizeOutstanding, normalizeRevenueByCountry, normalizeRevenueByPlan, normalizeTopTenants } from './revenue-response';
+import { requireCurrencyBuckets, requireExactWireMoney, requireRecord } from './exact-response';
 
 // ============================================================================
 // PLATFORM REVENUE
@@ -22,44 +24,36 @@ export type {
   OutstandingData,
 } from './revenue-types';
 
-import type {
-  CurrencyBucket,
-  MrrData,
-  MonthlyRevenueData,
-  RevenueByPlanData,
-  RevenueByCountryData,
-  TopTenantData,
-  OutstandingData,
-} from './revenue-types';
+import type { CurrencyBucket, MrrData, MonthlyRevenueData, RevenueByPlanData, RevenueByCountryData, TopTenantData, OutstandingData } from './revenue-types';
 
 export async function fetchMrrData(): Promise<MrrData> {
-  const { data } = await backendApi.get<MrrData>('/platform/revenue/mrr');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/revenue/mrr');
+  return normalizeMrrData(data);
 }
 
 export async function fetchMonthlyRevenue(): Promise<MonthlyRevenueData[]> {
-  const { data } = await backendApi.get<MonthlyRevenueData[]>('/platform/revenue/monthly');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/revenue/monthly');
+  return normalizeMonthlyRevenue(data);
 }
 
 export async function fetchRevenueByPlan(): Promise<RevenueByPlanData[]> {
-  const { data } = await backendApi.get<RevenueByPlanData[]>('/platform/revenue/by-plan');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/revenue/by-plan');
+  return normalizeRevenueByPlan(data);
 }
 
 export async function fetchRevenueByCountry(): Promise<RevenueByCountryData[]> {
-  const { data } = await backendApi.get<RevenueByCountryData[]>('/platform/revenue/by-country');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/revenue/by-country');
+  return normalizeRevenueByCountry(data);
 }
 
 export async function fetchTopPayingTenants(): Promise<TopTenantData[]> {
-  const { data } = await backendApi.get<TopTenantData[]>('/platform/revenue/top-tenants');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/revenue/top-tenants');
+  return normalizeTopTenants(data);
 }
 
 export async function fetchOutstandingInvoices(): Promise<OutstandingData[]> {
-  const { data } = await backendApi.get<OutstandingData[]>('/platform/revenue/outstanding');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/revenue/outstanding');
+  return normalizeOutstanding(data);
 }
 
 // ============================================================================
@@ -76,7 +70,7 @@ export interface PlatformDashboardMetrics {
    * this figure is converted; currencies without a rate are listed in
    * `revenueUnconvertedCurrencies` and are NOT included in the number.
    */
-  revenueThisMonth: number;
+  revenueThisMonth: string;
   revenueCurrency?: string;
   revenueByCurrency?: CurrencyBucket[];
   revenueMixedCurrency?: boolean;
@@ -101,8 +95,19 @@ export interface PlatformPaymentIssue {
 }
 
 export async function fetchPlatformDashboardMetrics(): Promise<PlatformDashboardMetrics> {
-  const { data } = await backendApi.get<PlatformDashboardMetrics>('/platform/dashboard/metrics');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/dashboard/metrics');
+  const row = requireRecord(data, 'platform dashboard metrics response');
+  return {
+    ...row,
+    revenueThisMonth: requireExactWireMoney(
+      row.revenueThisMonth,
+      'revenueThisMonth',
+    ),
+    revenueByCurrency: requireCurrencyBuckets(
+      row.revenueByCurrency,
+      'revenueByCurrency',
+    ),
+  } as unknown as PlatformDashboardMetrics;
 }
 
 export async function fetchPlatformDashboardTenants(searchQuery?: string): Promise<PlatformDashboardTenant[]> {

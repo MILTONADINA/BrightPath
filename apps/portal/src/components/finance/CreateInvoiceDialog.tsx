@@ -43,7 +43,7 @@ const invoiceSchema = z.object({
   academic_year_id: z.string().min(1, "Academic year is required"),
   // INV-MONEY-002: CreateInvoiceWithItemsDto.total_amount is @IsExactMoney — an
   // exact decimal string. Validate the typed text and send it verbatim; coercing
-  // it with Number() both broke the contract and could round the ledger figure.
+  // it through an IEEE float both broke the contract and could round the ledger figure.
   total_amount: z.string().min(1, "Amount is required").refine(
     (value) => isExactMoneyInRange(value, "0", "10000000"),
     { message: "Enter an amount up to 10,000,000 with at most 2 decimal places" },

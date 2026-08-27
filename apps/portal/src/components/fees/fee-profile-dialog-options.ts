@@ -5,6 +5,12 @@ export const FEE_PROFILE_CATEGORIES: CreateFeeStructureInput["category"][] = [
   "books", "lunch", "miscellaneous",
 ];
 
+export function isFeeProfileCategory(
+  value: string,
+): value is CreateFeeStructureInput["category"] {
+  return FEE_PROFILE_CATEGORIES.some((category) => category === value);
+}
+
 export const FEE_PROFILE_FREQUENCIES: Array<{
   value: CreateFeeStructureInput["billing_frequency"];
   label: string;
@@ -15,3 +21,9 @@ export const FEE_PROFILE_FREQUENCIES: Array<{
   { value: "annual", label: "Annual" },
   { value: "monthly", label: "Monthly" },
 ];
+
+export function isFeeProfileFrequency(
+  value: string,
+): value is CreateFeeStructureInput["billing_frequency"] {
+  return FEE_PROFILE_FREQUENCIES.some((frequency) => frequency.value === value);
+}

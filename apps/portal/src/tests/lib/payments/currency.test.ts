@@ -192,6 +192,23 @@ describe('currency utilities', () => {
       expect(rate).toEqual({ numerator: '1', denominator: '1' });
     });
 
+    it('keeps a six-place API rate as an exact string', async () => {
+      mockGet.mockResolvedValueOnce({ data: { rate: '0.083600' } });
+      const { getExchangeRate } = await import('@/lib/payments/currency');
+      await expect(getExchangeRate('NGN', 'KES')).resolves.toEqual({
+        numerator: '0.083600',
+        denominator: '1',
+      });
+    });
+
+    it('rejects a numeric API rate instead of coercing it through IEEE', async () => {
+      mockGet.mockResolvedValueOnce({ data: { rate: 0.0836 } });
+      const { getExchangeRate } = await import('@/lib/payments/currency');
+      await expect(getExchangeRate('NGN', 'KES')).rejects.toThrow(
+        'currency rate is not an exact positive decimal rate',
+      );
+    });
+
     it('returns approximate fallback rate for USD to KES', async () => {
       const { getExchangeRate } = await import('@/lib/payments/currency');
       const rate = await getExchangeRate('USD', 'KES');

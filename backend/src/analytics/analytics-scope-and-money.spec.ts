@@ -58,9 +58,9 @@ describe('analytics reporting scope', () => {
     );
     expect(result).toMatchObject({
       currency: 'USD',
-      totalInvoiced: 100.3,
-      totalCollected: 50.2,
-      outstanding: 50.1,
+      totalInvoiced: '100.30',
+      totalCollected: '50.20',
+      outstanding: '50.10',
       collectionRate: 50,
     });
   });
@@ -134,9 +134,48 @@ describe('analytics reporting scope', () => {
       attendanceRate: 75,
       passRate: 75,
       collectionRate: 67,
-      revenue: 0.2,
+      revenue: '0.20',
       currency: 'NGN',
     });
+  });
+
+  it('preserves aggregate money above the IEEE-754 safe boundary', async () => {
+    const prisma = baseAnalyticsPrisma();
+    prisma.tenants.findUnique.mockResolvedValue({ currency: 'USD' });
+    prisma.students.count.mockResolvedValue(1);
+    prisma.staff.count.mockResolvedValue(1);
+    prisma.classes.count.mockResolvedValue(1);
+    prisma.user_invitations_v2.count.mockResolvedValue(0);
+    prisma.attendance_entries.count.mockResolvedValue(0);
+    prisma.attendance_entries.aggregate.mockResolvedValue({
+      _count: { id: 0 },
+    });
+    prisma.grades.aggregate.mockResolvedValue({
+      _avg: { percentage: null },
+      _count: { _all: 0 },
+    });
+    prisma.grades.count.mockResolvedValue(0);
+    prisma.invoices.aggregate.mockResolvedValue({
+      _sum: {
+        total_amount: new Prisma.Decimal('90071992547409.93'),
+        amount_paid: new Prisma.Decimal('0.01'),
+      },
+    });
+    prisma.invoices.count.mockResolvedValue(0);
+
+    const insight = await gatherInsightsTenantData(
+      prisma as unknown as PrismaService,
+      'tenant-1',
+    );
+    const dashboard = await getScopedDashboardStats(
+      prisma as unknown as PrismaService,
+      'authenticated-user',
+      ['admin'],
+    );
+
+    expect(insight.totalInvoiced).toBe('90071992547409.93');
+    expect(insight.outstanding).toBe('90071992547409.92');
+    expect(dashboard.revenue).toBe('0.01');
   });
 
   it('uses the authenticated profile legacy school during contract migration', async () => {

@@ -77,12 +77,13 @@ describe('FinanceBankAccountsService', () => {
     });
   });
 
-  it('create maps bank_code → branch_code + defaults currency', async () => {
+  it('create maps bank_code → branch_code and persists required currency', async () => {
     await service.create(U, {
       account_name: 'Ops',
       account_number: '123',
       bank_name: 'KCB',
       bank_code: '02',
+      currency: 'KES',
     });
     expect(prisma.bank_accounts.create.mock.calls[0][0].data).toMatchObject({
       tenant_id: T,
@@ -131,18 +132,19 @@ describe('FinanceBankAccountsService', () => {
     expect(res[0].balance_available).toBe(false);
   });
 
-  it('create defaults branch_code/swift_code/currency/is_primary when omitted', async () => {
+  it('create defaults optional fields while retaining required currency', async () => {
     await service.create(U, {
       account_name: 'Ops',
       account_number: '123',
       bank_name: 'KCB',
-      // bank_code, swift_code, currency, is_primary all omitted → null/defaults
+      currency: 'UGX',
+      // bank_code, swift_code, is_primary all omitted → null/defaults
     } as any);
     expect(prisma.bank_accounts.create.mock.calls[0][0].data).toMatchObject({
       tenant_id: T,
       branch_code: null,
       swift_code: null,
-      currency: 'KES',
+      currency: 'UGX',
       is_primary: false,
     });
   });

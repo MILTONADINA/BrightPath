@@ -15,8 +15,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, waitFor } from '@testing-library/react';
-import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const tenantApi = vi.hoisted(() => ({
@@ -36,9 +35,9 @@ vi.mock('@/hooks/usePaymentAnalytics', () => ({
   usePaymentAnalytics: () => ({
     data: {
       currency: analytics.currency,
-      total_collected: 1250,
-      total_pending: 400,
-      total_overdue: 75,
+      total_collected: '1250.00',
+      total_pending: '400.00',
+      total_overdue: '75.00',
       collection_rate: 72.5,
       payment_method_breakdown: [],
     },

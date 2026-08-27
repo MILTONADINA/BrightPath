@@ -73,9 +73,26 @@ describe('stores data layer reports unavailable reads honestly', () => {
     await expect(fetchStoreRequisitions('t1')).rejects.toBeDefined();
   });
 
-  it('passes real items through on success', async () => {
-    mockGet.mockResolvedValueOnce({ data: [{ id: 'i1' }] });
-    await expect(fetchStoreItems('t1')).resolves.toEqual([{ id: 'i1' }]);
+  it('passes a valid paginated exact-decimal item contract through on success', async () => {
+    const item = {
+      id: 'i1',
+      tenant_id: 't1',
+      name: 'Exercise books',
+      current_quantity: '12.00',
+      min_stock_level: '5.00',
+      max_stock_level: null,
+      unit_cost: '1.25',
+      is_active: true,
+      created_at: '2026-01-01T00:00:00.000Z',
+      updated_at: '2026-01-01T00:00:00.000Z',
+    };
+    const page = {
+      items: [item],
+      meta: { page: 1, limit: 50, total: 1, hasMore: false },
+    };
+    mockGet.mockResolvedValueOnce({ data: page });
+
+    await expect(fetchStoreItems('t1')).resolves.toEqual(page);
   });
 });
 

@@ -53,7 +53,7 @@ export class BillingRateLimitService {
       const exactLimit = BigInt(limit);
       const requested = BigInt(data.count);
       const available =
-        currentUsage >= exactLimit ? 0 : Number(exactLimit - currentUsage);
+        currentUsage >= exactLimit ? 0 : Number(exactLimit - currentUsage); // justified: usage-counter difference bounded by the small configured quota, not money.
 
       if (currentUsage + requested <= exactLimit)
         return { allowed: true, available, limit };
@@ -120,7 +120,7 @@ export class BillingRateLimitService {
         LIMIT 1
       `;
       const current = usageCounterNumber(result?.[0]?.current_value ?? 0n);
-      const percentUsed = limit ? Math.round((current / limit) * 100) : 0;
+      const percentUsed = limit ? Math.round((current / limit) * 100) : 0; // justified: dimensionless usage percentage over exact counters.
       return { current, limit, percent_used: percentUsed, unlimited: !limit };
     } catch (error) {
       this.logger.error(

@@ -20,6 +20,11 @@ import { CreateInvoiceWithItemsDto } from './dto/create-invoice.dto';
 import { FinanceUpdateInvoiceDto } from './dto/update-invoice.dto';
 import { InvoicesQueryDto } from './dto/invoices-query.dto';
 import { FinanceSummaryQueryDto } from './dto/finance-summary-query.dto';
+import {
+  ApiFinanceStats,
+  ApiFinanceSummaryStats,
+} from './finance-stats-docs.decorator';
+import { ApiFinanceInvoiceList } from './finance-list-docs.decorator';
 
 const SUMMARY_ROLES = [
   UserRole.ADMIN,
@@ -34,7 +39,6 @@ const SUMMARY_ROLES = [
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceInvoicesController {
   constructor(private readonly invoiceService: InvoicesService) {}
-
   @Post('invoices')
   @ApiOperation({ summary: 'Create an invoice' })
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
@@ -47,9 +51,8 @@ export class FinanceInvoicesController {
       capabilityRoles: [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR],
     });
   }
-
   @Get('invoices')
-  @ApiOperation({ summary: 'List all invoices' })
+  @ApiFinanceInvoiceList()
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
   findAllInvoices(
     @Request() req: RoleScopedRequest,
@@ -80,7 +83,7 @@ export class FinanceInvoicesController {
   ) {
     return this.invoiceService.findRecent(
       req.user.sub,
-      Number(limit) || 10,
+      Number(limit) || 10, // justified: bounded recent-row query limit, not money.
       req.organizationScope,
     );
   }
@@ -112,7 +115,7 @@ export class FinanceInvoicesController {
   }
 
   @Get('stats')
-  @ApiOperation({ summary: 'Get financial statistics' })
+  @ApiFinanceStats('Get financial statistics')
   @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.PRINCIPAL)
   getStats(@Request() req: RoleScopedRequest) {
     return this.invoiceService.getStats(
@@ -123,7 +126,7 @@ export class FinanceInvoicesController {
   }
 
   @Get('summary')
-  @ApiOperation({ summary: 'Get financial summary' })
+  @ApiFinanceStats('Get financial summary')
   @Roles(...SUMMARY_ROLES)
   getSummary(
     @Request() req: RoleScopedRequest,
@@ -136,9 +139,7 @@ export class FinanceInvoicesController {
   }
 
   @Get('summary-stats')
-  @ApiOperation({
-    summary: 'Dashboard summary stats (FinanceSummaryStats shape)',
-  })
+  @ApiFinanceSummaryStats()
   @Roles(...SUMMARY_ROLES)
   getSummaryStats(@Request() req: RoleScopedRequest) {
     return this.invoiceService.getSummaryStats(

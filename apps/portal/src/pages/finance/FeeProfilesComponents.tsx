@@ -1,7 +1,4 @@
-/**
- * Sub-components for FeeProfiles page: table and dialog
- */
-
+/** Sub-components for FeeProfiles page: table and dialog. */
 import CircularProgress from "@mui/material/CircularProgress";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
@@ -12,39 +9,22 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import { feeCurrencyUnitLabel, formatFeeAggregate, type FeeCurrencyResolution } from "@/lib/fee-currency";
 import { isExactMoneyAtLeast } from "@/lib/exact-money";
 import Box from "@mui/material/Box";
+import type { CreateFeeStructureInput } from "@/lib/api/financial/types";
+import { isFeeProfileCategory, isFeeProfileFrequency } from "@/components/fees/fee-profile-dialog-options";
 
 export interface FeeStructureForm {
   name: string;
   amount: string; // INV-MONEY-002: exact decimal string on the wire, never a float
-  category: string;
-  billing_frequency: string;
+  category: CreateFeeStructureInput["category"];
+  billing_frequency: CreateFeeStructureInput["billing_frequency"];
   academic_year_id: string;
   is_active: boolean;
   is_mandatory: boolean;
@@ -231,7 +211,11 @@ export function FeeStructureDialog({
               <Label>Category</Label>
               <Select
                 value={formData.category}
-                onValueChange={(val) => setFormData({ ...formData, category: val })}
+                onValueChange={(value) => {
+                  if (isFeeProfileCategory(value)) {
+                    setFormData({ ...formData, category: value });
+                  }
+                }}
               >
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -250,7 +234,11 @@ export function FeeStructureDialog({
             <Label>Billing Frequency</Label>
             <Select
               value={formData.billing_frequency}
-              onValueChange={(val) => setFormData({ ...formData, billing_frequency: val })}
+              onValueChange={(value) => {
+                if (isFeeProfileFrequency(value)) {
+                  setFormData({ ...formData, billing_frequency: value });
+                }
+              }}
             >
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -263,23 +251,25 @@ export function FeeStructureDialog({
 
           <Box sx={{ display: 'flex', gap: 3, pt: 1 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <input
-                type="checkbox"
+              <Checkbox
                 id="is_mandatory"
                 aria-label="Mark fee as mandatory"
                 checked={formData.is_mandatory}
-                onChange={e => setFormData({ ...formData, is_mandatory: e.target.checked })}
+                onCheckedChange={(checked) =>
+                  setFormData({ ...formData, is_mandatory: checked === true })
+                }
                 sx={{ height: 16, width: 16, borderRadius: 1, borderColor: 'divider' }}
               />
               <Label htmlFor="is_mandatory" sx={{ cursor: 'pointer' }}>Mandatory</Label>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <input
-                type="checkbox"
+              <Checkbox
                 id="is_active"
                 aria-label="Mark fee as active"
                 checked={formData.is_active}
-                onChange={e => setFormData({ ...formData, is_active: e.target.checked })}
+                onCheckedChange={(checked) =>
+                  setFormData({ ...formData, is_active: checked === true })
+                }
                 sx={{ height: 16, width: 16, borderRadius: 1, borderColor: 'divider' }}
               />
               <Label htmlFor="is_active" sx={{ cursor: 'pointer' }}>Active</Label>

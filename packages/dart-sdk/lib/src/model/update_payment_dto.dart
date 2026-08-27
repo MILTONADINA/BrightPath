@@ -36,7 +36,8 @@ abstract class UpdatePaymentDto
 
   /// Payment method
   @BuiltValueField(wireName: r'payment_method')
-  String? get paymentMethod;
+  UpdatePaymentDtoPaymentMethodEnum? get paymentMethod;
+  // enum paymentMethodEnum {  mpesa,  bank_transfer,  cash,  cheque,  card,  mobile_money,  airtel_money,  mtn_momo,  mtn_mobile_money,  orange_money,  tigopesa,  stripe,  online,  manual_installment,  airtel,  mtn,  };
 
   /// External payment reference
   @BuiltValueField(wireName: r'payment_reference')
@@ -106,7 +107,7 @@ class _$UpdatePaymentDtoSerializer
       yield r'payment_method';
       yield serializers.serialize(
         object.paymentMethod,
-        specifiedType: const FullType(String),
+        specifiedType: const FullType(UpdatePaymentDtoPaymentMethodEnum),
       );
     }
     if (object.paymentReference != null) {
@@ -203,9 +204,11 @@ class _$UpdatePaymentDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType(String),
+                    specifiedType: const FullType(
+                      UpdatePaymentDtoPaymentMethodEnum,
+                    ),
                   )
-                  as String;
+                  as UpdatePaymentDtoPaymentMethodEnum;
           result.paymentMethod = valueDes;
           break;
         case r'payment_reference':
@@ -329,4 +332,96 @@ class UpdatePaymentDtoStatusEnum extends EnumClass {
       _$updatePaymentDtoStatusEnumValues;
   static UpdatePaymentDtoStatusEnum valueOf(String name) =>
       _$updatePaymentDtoStatusEnumValueOf(name);
+}
+
+class UpdatePaymentDtoPaymentMethodEnum extends EnumClass {
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'mpesa')
+  static const UpdatePaymentDtoPaymentMethodEnum mpesa =
+      _$updatePaymentDtoPaymentMethodEnum_mpesa;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'bank_transfer')
+  static const UpdatePaymentDtoPaymentMethodEnum bankTransfer =
+      _$updatePaymentDtoPaymentMethodEnum_bankTransfer;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'cash')
+  static const UpdatePaymentDtoPaymentMethodEnum cash =
+      _$updatePaymentDtoPaymentMethodEnum_cash;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'cheque')
+  static const UpdatePaymentDtoPaymentMethodEnum cheque =
+      _$updatePaymentDtoPaymentMethodEnum_cheque;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'card')
+  static const UpdatePaymentDtoPaymentMethodEnum card =
+      _$updatePaymentDtoPaymentMethodEnum_card;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'mobile_money')
+  static const UpdatePaymentDtoPaymentMethodEnum mobileMoney =
+      _$updatePaymentDtoPaymentMethodEnum_mobileMoney;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'airtel_money')
+  static const UpdatePaymentDtoPaymentMethodEnum airtelMoney =
+      _$updatePaymentDtoPaymentMethodEnum_airtelMoney;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'mtn_momo')
+  static const UpdatePaymentDtoPaymentMethodEnum mtnMomo =
+      _$updatePaymentDtoPaymentMethodEnum_mtnMomo;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'mtn_mobile_money')
+  static const UpdatePaymentDtoPaymentMethodEnum mtnMobileMoney =
+      _$updatePaymentDtoPaymentMethodEnum_mtnMobileMoney;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'orange_money')
+  static const UpdatePaymentDtoPaymentMethodEnum orangeMoney =
+      _$updatePaymentDtoPaymentMethodEnum_orangeMoney;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'tigopesa')
+  static const UpdatePaymentDtoPaymentMethodEnum tigopesa =
+      _$updatePaymentDtoPaymentMethodEnum_tigopesa;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'stripe')
+  static const UpdatePaymentDtoPaymentMethodEnum stripe =
+      _$updatePaymentDtoPaymentMethodEnum_stripe;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'online')
+  static const UpdatePaymentDtoPaymentMethodEnum online =
+      _$updatePaymentDtoPaymentMethodEnum_online;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'manual_installment')
+  static const UpdatePaymentDtoPaymentMethodEnum manualInstallment =
+      _$updatePaymentDtoPaymentMethodEnum_manualInstallment;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'airtel')
+  static const UpdatePaymentDtoPaymentMethodEnum airtel =
+      _$updatePaymentDtoPaymentMethodEnum_airtel;
+
+  /// Payment method
+  @BuiltValueEnumConst(wireName: r'mtn')
+  static const UpdatePaymentDtoPaymentMethodEnum mtn =
+      _$updatePaymentDtoPaymentMethodEnum_mtn;
+
+  static Serializer<UpdatePaymentDtoPaymentMethodEnum> get serializer =>
+      _$updatePaymentDtoPaymentMethodEnumSerializer;
+
+  const UpdatePaymentDtoPaymentMethodEnum._(String name) : super(name);
+
+  static BuiltSet<UpdatePaymentDtoPaymentMethodEnum> get values =>
+      _$updatePaymentDtoPaymentMethodEnumValues;
+  static UpdatePaymentDtoPaymentMethodEnum valueOf(String name) =>
+      _$updatePaymentDtoPaymentMethodEnumValueOf(name);
 }

@@ -65,7 +65,7 @@ describe('analytics CSV builders', () => {
 
     const pay = buildPaymentCsv({
       currency: 'KES',
-      total_collected: 0, total_pending: 0, total_overdue: 0, collection_rate: 0, avg_payment_time_days: 0,
+      total_collected: '0.00', total_pending: '0.00', total_overdue: '0.00', collection_rate: 0, avg_payment_time_days: 0,
       payment_method_breakdown: [{ method: 'M-Pesa', amount: '5000.00', count: 12 }],
     });
     expect(pay).toContain('Payment Method,Amount,Transaction Count');
@@ -101,7 +101,7 @@ describe('report exporters', () => {
   it('exportPaymentReport downloads a CSV', async () => {
     vi.mocked(fetchPaymentAnalytics).mockResolvedValue({
       currency: 'USD',
-      total_collected: 0, total_pending: 0, total_overdue: 0, collection_rate: 0, avg_payment_time_days: 0,
+      total_collected: '0.00', total_pending: '0.00', total_overdue: '0.00', collection_rate: 0, avg_payment_time_days: 0,
       payment_method_breakdown: [{ method: 'Card', amount: '100.00', count: 1 }],
     });
     await exportPaymentReport();

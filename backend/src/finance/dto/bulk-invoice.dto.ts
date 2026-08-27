@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsUUID,
   IsDateString,
+  Matches,
   ArrayMaxSize,
   ArrayNotEmpty,
   ArrayUnique,
@@ -40,6 +41,9 @@ export class BulkInvoiceDto {
 
   @ApiProperty({ example: '2026-07-31' })
   @IsNotEmpty()
-  @IsDateString()
+  @IsDateString({ strict: true, strictSeparator: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'dueDate must be a YYYY-MM-DD calendar date',
+  })
   dueDate!: string;
 }

@@ -11,6 +11,15 @@ import {
 } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Box } from "@mui/material";
+import { AFRICAN_CURRENCIES } from "@/lib/constants/countries";
+import { CURRENCIES } from "@/lib/constants/finance";
+
+const BANK_ACCOUNT_CURRENCIES = [
+  ...AFRICAN_CURRENCIES,
+  ...CURRENCIES.filter(
+    ({ code }) => !AFRICAN_CURRENCIES.some((currency) => currency.code === code),
+  ),
+].sort((left, right) => left.code.localeCompare(right.code));
 
 export interface ManualFormData {
   name: string;
@@ -98,10 +107,11 @@ export function ManualEntryTabContent({ formData, setFormData }: ManualEntryTabC
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="KES">KES (Kenyan Shilling)</SelectItem>
-              <SelectItem value="USD">USD (US Dollar)</SelectItem>
-              <SelectItem value="GBP">GBP (British Pound)</SelectItem>
-              <SelectItem value="EUR">EUR (Euro)</SelectItem>
+              {BANK_ACCOUNT_CURRENCIES.map((currency) => (
+                <SelectItem key={currency.code} value={currency.code}>
+                  {currency.code} ({currency.name})
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Box>

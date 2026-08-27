@@ -1,7 +1,5 @@
-import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import AddIcon from "@mui/icons-material/Add";
 import ChatIcon from "@mui/icons-material/Chat";
-import DeleteIcon from "@mui/icons-material/Delete";
 import Box from "@mui/material/Box";
 import {
   Card,
@@ -12,7 +10,6 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -32,19 +29,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFeeRemindersData } from "@/hooks/useFeeRemindersData";
-import { ReminderRuleDialog } from "@/components/finance/ReminderRuleDialog";
 import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
 import { FeeRemindersLogsTab } from "./FeeRemindersLogsTab";
+import { FeeReminderRulesTab } from "./FeeReminderRulesTab";
 import { FeesSummaryStats } from "./FeesSummaryStats";
 import { FeeRemindersReadState } from "./fee-reminders-read-state-helper";
 
@@ -59,31 +48,21 @@ const channelIcons = {
 };
 
 export default function FeeRemindersPage() {
+  const reminderData = useFeeRemindersData();
   const {
-    rules,
-    rulesLoading,
     isLoading,
     error,
     refetch,
     templates,
     stats,
     logs,
-    createRule,
     createTemplate,
-    deleteRule,
-    isAddRuleOpen,
-    setIsAddRuleOpen,
     isAddTemplateOpen,
     setIsAddTemplateOpen,
-    newRule,
-    setNewRule,
     newTemplate,
     setNewTemplate,
-    handleCreateRule,
     handleCreateTemplate,
-    handleToggleRule,
-    handleDeleteRule,
-  } = useFeeRemindersData();
+  } = reminderData;
 
   const readState = FeeRemindersReadState({
     isLoading,
@@ -101,7 +80,7 @@ export default function FeeRemindersPage() {
         </Box>
       </div>
 
-      <FeesSummaryStats stats={stats} />
+      <FeesSummaryStats stats={stats} activeRules={reminderData.rulesActiveTotal} />
 
       <Tabs defaultValue="rules" sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
         <TabsList>
@@ -112,89 +91,7 @@ export default function FeeRemindersPage() {
 
         {/* Rules Tab */}
         <TabsContent value="rules">
-          <Card>
-            <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <div>
-                <CardTitle>Reminder Rules</CardTitle>
-                <CardDescription>Configure when and how reminders are sent</CardDescription>
-              </div>
-              <ReminderRuleDialog
-                open={isAddRuleOpen}
-                onOpenChange={setIsAddRuleOpen}
-                newRule={newRule}
-                onRuleChange={setNewRule}
-                onSubmit={handleCreateRule}
-                isPending={createRule.isPending}
-                templates={templates}
-              />
-            </CardHeader>
-            <CardContent>
-              {rulesLoading ? (
-                <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>Loading...</Box>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Rule Name</TableHead>
-                      <TableHead>Trigger</TableHead>
-                      <TableHead>Channel</TableHead>
-                      <TableHead>Min Amount</TableHead>
-                      <TableHead>Sent</TableHead>
-                      <TableHead>Active</TableHead>
-                      <TableHead>Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rules?.map((rule) => {
-                      const primaryChannel = rule.channels?.[0] ?? "sms";
-                      // An unknown channel must not become React.createElement
-                      // (undefined) — the same crash the templates tab had.
-                      const ChannelIcon =
-                        channelIcons[primaryChannel as keyof typeof channelIcons] ?? Mail;
-                      return (
-                        <TableRow key={rule.id}>
-                          <TableCell sx={{ fontWeight: 500 }}>{rule.name}</TableCell>
-                          <TableCell>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                              <AccessTimeIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
-                              {rule.trigger_type === "on_due"
-                                ? "On due date"
-                                : rule.trigger_type === "before_due"
-                                ? `${rule.days_offset}d before`
-                                : `${rule.days_offset}d after`}
-                            </Box>
-                          </TableCell>
-                          <TableCell>
-                            <Badge variant="outline" sx={{ textTransform: 'capitalize' }}>
-                              <ChannelIcon sx={{ height: 12, width: 12, mr: 0.5 }} />
-                              {rule.channels?.join(", ") || primaryChannel}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>-</TableCell>
-                          <TableCell>-</TableCell>
-                          <TableCell>
-                            <Switch checked={rule.is_enabled} onCheckedChange={() => handleToggleRule(rule.id, rule.is_enabled)} />
-                          </TableCell>
-                          <TableCell>
-                            <Button variant="ghost" size="icon" aria-label={`Delete ${rule.name}`} onClick={() => handleDeleteRule(rule.id)} disabled={deleteRule.isPending}>
-                              <DeleteIcon sx={{ height: 16, width: 16 }} />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                    {rules?.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={7} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-                          No reminder rules yet. Create one to get started.
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+          <FeeReminderRulesTab data={reminderData} />
         </TabsContent>
 
         {/* Templates Tab */}

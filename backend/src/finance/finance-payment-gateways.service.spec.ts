@@ -18,7 +18,16 @@ describe('FinancePaymentGatewaysService', () => {
         count: jest.fn().mockResolvedValue(0),
         groupBy: jest.fn().mockResolvedValue([]),
       },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
     };
+    prisma.$transaction = jest.fn((operation: (tx: unknown) => unknown) =>
+      operation(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinancePaymentGatewaysService,
@@ -133,12 +142,12 @@ describe('FinancePaymentGatewaysService', () => {
     });
     expect(prisma.payments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
+        where: expect.objectContaining({
           tenant_id: T,
           deleted_at: null,
           status: 'completed',
           invoice_id: 'inv-1',
-        },
+        }),
         take: 101,
       }),
     );
@@ -159,7 +168,12 @@ describe('FinancePaymentGatewaysService', () => {
     });
     expect(prisma.payments.groupBy).toHaveBeenCalledWith({
       by: ['currency'],
-      where: { tenant_id: T, deleted_at: null, status: 'completed' },
+      where: expect.objectContaining({
+        tenant_id: T,
+        deleted_at: null,
+        status: 'completed',
+        invoice_id: 'inv-1',
+      }),
       _sum: { amount: true },
       _count: { _all: true },
     });

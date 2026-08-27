@@ -5,15 +5,42 @@ import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { sameCurrencyWhere } from './reconciliation-currency';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
-import { decimalFromUnknown } from './exact-decimal.helper';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import { sameCurrencySql } from './finance-analytics-scope.helper';
 
-/** Convert only at an API display boundary; all calculations stay Decimal. */
-export const decimal = (value: unknown): Prisma.Decimal =>
-  decimalFromUnknown(value);
-
-export const n = (value: unknown): number => decimal(value).toNumber();
-export const round2 = (value: unknown): number =>
-  decimal(value).toDecimalPlaces(2).toNumber();
+/** Strict database-decimal decoder; null aggregate means exact zero. */
+export const decimal = (value: unknown): Prisma.Decimal => {
+  if (value === null || value === undefined) return new Prisma.Decimal(0);
+  if (
+    !(value instanceof Prisma.Decimal) &&
+    typeof value !== 'string' &&
+    typeof value !== 'number' &&
+    typeof value !== 'bigint'
+  ) {
+    throw new Error('Finance analytics contains malformed numeric data');
+  }
+  if (typeof value === 'string' && value.trim() === '') {
+    throw new Error('Finance analytics contains malformed numeric data');
+  }
+  if (typeof value === 'number' && !Number.isFinite(value)) {
+    throw new Error('Finance analytics contains malformed numeric data');
+  }
+  try {
+    const exact =
+      value instanceof Prisma.Decimal
+        ? value
+        : new Prisma.Decimal(
+            typeof value === 'bigint' ? value.toString() : value,
+          );
+    if (!exact.isFinite()) throw new Error();
+    return exact;
+  } catch {
+    throw new Error('Finance analytics contains malformed numeric data');
+  }
+};
+/** Exact fixed-decimal finance API representation; never crosses JSON as float. */
+export const exactMoney = (value: unknown): string =>
+  decimal(value).toDecimalPlaces(2).toFixed(2);
 export const exactSum = (values: readonly unknown[]): Prisma.Decimal =>
   values.reduce<Prisma.Decimal>(
     (sum, value) => sum.plus(decimal(value)),
@@ -29,7 +56,7 @@ export const pct = (numerator: unknown, denominator: unknown): number => {
         .dividedBy(den)
         .times(100)
         .toDecimalPlaces(2)
-        .toNumber();
+        .toNumber(); // justified: dimensionless percentage after exact Decimal division, never money.
 };
 
 /**
@@ -52,22 +79,36 @@ export async function computeCollectionRate(
   currency: string,
   actorScope?: ActorOrganizationScope,
 ) {
-  const agg = await prisma.invoices.aggregate({
-    where: {
-      tenant_id: tenantId,
-      deleted_at: null,
-      status: { in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'] },
-      ...invoiceOrganizationWhere(actorScope),
-      ...sameCurrencyWhere(currency),
+  const statuses = [...OUTSTANDING_INVOICE_STATUSES, 'paid'];
+  const agg = await readFinanceCohortSnapshot(
+    prisma,
+    {
+      tenantId,
+      context: 'Collection-rate analytics',
+      actorScope,
+      invoiceFilter: Prisma.sql`
+        AND integrity_base_invoice.status IN (${Prisma.join(statuses)})
+        ${sameCurrencySql('integrity_base_invoice', currency)}
+      `,
     },
-    _sum: { total_amount: true, amount_paid: true },
-  });
+    (tx) =>
+      tx.invoices.aggregate({
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          status: { in: statuses },
+          ...invoiceOrganizationWhere(actorScope, tenantId),
+          ...sameCurrencyWhere(currency),
+        },
+        _sum: { total_amount: true, amount_paid: true },
+      }),
+  );
   const totalInvoiced = decimal(agg._sum.total_amount);
   const totalCollected = decimal(agg._sum.amount_paid);
   return {
     collection_rate: pct(totalCollected, totalInvoiced),
-    total_invoiced: totalInvoiced.toNumber(),
-    total_collected: totalCollected.toNumber(),
+    total_invoiced: exactMoney(totalInvoiced),
+    total_collected: exactMoney(totalCollected),
   };
 }
 
@@ -84,6 +125,6 @@ export type AvgRow = {
 };
 export type Breakdown = Array<{
   method: string;
-  amount: number; // justified: aggregated analytics output (already summed Decimal -> number for charting); not a stored monetary field
+  amount: string;
   count: number;
 }>;

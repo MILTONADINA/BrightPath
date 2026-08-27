@@ -19,8 +19,12 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 import {
   invoiceOrganizationSql,
   invoiceOrganizationWhere,
-  paymentOrganizationSql,
 } from './finance-organization-scope.helper';
+import {
+  NET_PAYMENT_ALLOCATION_AMOUNT_SQL,
+  PAYMENT_INVOICE_ALLOCATION_JOIN_SQL,
+} from './payment-allocation-analytics-sql.helper';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 
 export function dateWindow(range?: PaymentAnalyticsQueryDto) {
   return invoiceCalendarDateRange(range?.from, range?.to);
@@ -78,43 +82,67 @@ export async function computePaymentAnalytics(
     tenant_id: tenantId,
     deleted_at: null,
     ...sameCurrencyWhere(currency),
-    ...invoiceOrganizationWhere(actorScope),
+    ...invoiceOrganizationWhere(actorScope, tenantId),
     // Invoice side of the window is issue_date: "invoices raised in this
     // period", which is what the dashboard's range picker means.
     ...(window ? { issue_date: window } : {}),
   };
-  const [pending, overdue, methods, timing] = await Promise.all([
-    prisma.invoices.aggregate({
-      where: { ...base, status: { in: OUTSTANDING_INVOICE_STATUSES } },
-      _sum: { total_amount: true, amount_paid: true },
-    }),
-    prisma.invoices.aggregate({
-      where: { ...base, status: 'overdue' },
-      _sum: { total_amount: true, amount_paid: true },
-    }),
-    netCompletedPaymentsByMethodExact(prisma, {
+  const [pending, overdue, methods, timing] = await readFinanceCohortSnapshot(
+    prisma,
+    {
       tenantId,
-      currency,
+      context: 'Payment analytics',
       actorScope,
-      invoiceCohort: true,
-      // This endpoint is an invoice-issue cohort. Totals, counts, methods,
-      // obligations and timing therefore all describe the same invoices.
-      invoiceIssueDateGte: window?.gte,
-      invoiceIssueDateLte: window?.lte,
-    }),
-    prisma.$queryRaw<Array<{ days: unknown }>>(Prisma.sql`
-      SELECT COALESCE(AVG(p.payment_date - i.issue_date), 0) AS days
-      FROM payments p JOIN invoices i ON p.invoice_id = i.id
-      WHERE p.tenant_id = ${tenantId}::uuid AND p.status = 'completed'
-        AND p.deleted_at IS NULL AND i.deleted_at IS NULL
-        ${sameCurrencySql('p', currency)}
-        ${sameCurrencySql('i', currency)}
-        ${paymentOrganizationSql(actorScope)}
-        ${invoiceOrganizationSql(actorScope)}
-        ${window?.gte ? Prisma.sql`AND i.issue_date >= ${window.gte}` : Prisma.empty}
-        ${window?.lte ? Prisma.sql`AND i.issue_date <= ${window.lte}` : Prisma.empty}
-    `),
-  ]);
+      invoiceFilter: Prisma.sql`
+          ${sameCurrencySql('integrity_base_invoice', currency)}
+          ${window?.gte ? Prisma.sql`AND integrity_base_invoice.issue_date >= ${window.gte}` : Prisma.empty}
+          ${window?.lte ? Prisma.sql`AND integrity_base_invoice.issue_date <= ${window.lte}` : Prisma.empty}
+        `,
+      // The invoice proof walks every payment allocation capable of
+      // contributing to this exact invoice cohort. A separate all-payment
+      // preflight would over-apply beyond the requested issue-date range.
+    },
+    (tx) =>
+      Promise.all([
+        tx.invoices.aggregate({
+          where: {
+            ...base,
+            status: { in: OUTSTANDING_INVOICE_STATUSES },
+          },
+          _sum: { total_amount: true, amount_paid: true },
+        }),
+        tx.invoices.aggregate({
+          where: { ...base, status: 'overdue' },
+          _sum: { total_amount: true, amount_paid: true },
+        }),
+        netCompletedPaymentsByMethodExact(tx, {
+          tenantId,
+          currency,
+          actorScope,
+          invoiceCohort: true,
+          // This endpoint is an invoice-issue cohort. Totals, counts, methods,
+          // obligations and timing therefore all describe the same invoices.
+          invoiceIssueDateGte: window?.gte,
+          invoiceIssueDateLte: window?.lte,
+        }),
+        tx.$queryRaw<Array<{ days: unknown }>>(Prisma.sql`
+            SELECT COALESCE(
+              SUM((p.payment_date - i.issue_date) * (${NET_PAYMENT_ALLOCATION_AMOUNT_SQL}))
+                / NULLIF(SUM(${NET_PAYMENT_ALLOCATION_AMOUNT_SQL}), 0),
+              0
+            ) AS days
+            FROM payments p
+            ${PAYMENT_INVOICE_ALLOCATION_JOIN_SQL}
+            WHERE p.tenant_id = ${tenantId}::uuid AND p.status = 'completed'
+              AND p.deleted_at IS NULL AND i.deleted_at IS NULL
+              ${sameCurrencySql('p', currency)}
+              ${sameCurrencySql('i', currency)}
+              ${invoiceOrganizationSql(actorScope, tenantId)}
+              ${window?.gte ? Prisma.sql`AND i.issue_date >= ${window.gte}` : Prisma.empty}
+              ${window?.lte ? Prisma.sql`AND i.issue_date <= ${window.lte}` : Prisma.empty}
+          `),
+      ]),
+  );
   const totalCollected = exactSum(methods.map((method) => method.amount));
   const totalPending = exactSubtract(
     pending._sum.total_amount,
@@ -133,7 +161,7 @@ export async function computePaymentAnalytics(
     collection_rate: pct(totalCollected, invoiced),
     avg_payment_time_days: decimal(timing[0]?.days)
       .toDecimalPlaces(1)
-      .toNumber(),
+      .toNumber(), // justified: dimensionless elapsed days, never money.
     payment_method_breakdown: methods.map((g) => ({
       method: g.method ?? '',
       amount: g.amount.toFixed(2),

@@ -37,7 +37,7 @@ export function useOfflinePacks(classId?: string) {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "offline_packs");
       const result = await offlineApi.createOfflinePack({ ...packData, tenant_id: profile.tenant_id });
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "offline_pack.created", entityType: "offline_pack", entityId: result?.id, details: { title: packData.title } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "offline_pack.created", entityType: "offline_pack", entityId: result?.id, details: { name: packData.name } });
       return result;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["offline-packs"] }); toast({ title: "Offline pack created", description: "Content is now available for offline download." }); },
@@ -72,7 +72,7 @@ export function useOfflinePacksForPage() {
   const { profile } = useAuth();
   return useQuery({
     queryKey: ["offline-packs", profile?.tenant_id],
-    queryFn: () => fetchPacksForPage(profile!.tenant_id!),
+    queryFn: fetchPacksForPage,
     enabled: !!profile?.tenant_id,
   });
 }

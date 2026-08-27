@@ -59,7 +59,7 @@ beforeEach(() => {
     total_schools: 2,
     total_students: 300,
     total_staff: 40,
-    total_revenue: 75000,
+    total_revenue: '75000.00',
     avg_collection_rate: 85,
     avg_attendance_rate: 90,
     avg_gpa: 3,
@@ -118,6 +118,6 @@ describe('useNetworkAnalyticsPage — failed reads are never rendered as data', 
     await waitFor(() => expect(result.current.aggregatedReport).toBeDefined());
     expect(result.current.reportError).toBeNull();
     expect(result.current.comparisonError).toBeNull();
-    expect(result.current.aggregatedReport?.total_revenue).toBe(75000);
+    expect(result.current.aggregatedReport?.total_revenue).toBe('75000.00');
   });
 });

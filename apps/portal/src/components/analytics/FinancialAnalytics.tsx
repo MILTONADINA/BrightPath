@@ -7,7 +7,6 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import { TrendChart } from './TrendChart';
 import { FeeCollectionCard } from './FeeCollectionCard';
 import { InvoiceSummaryCard } from './InvoiceSummaryCard';
-import { useAdvancedAnalytics } from '@/hooks/useAdvancedAnalytics';
 import {
   useMonthlyRevenueTrend,
   useMonthlyCollectedRevenue,
@@ -16,6 +15,7 @@ import {
 import { LoadingSpinner } from '@/components/shared/LoadingSpinner';
 import { ErrorState } from '@/components/shared/ErrorState';
 import { formatCurrency as formatMoneyByCode } from '@/lib/utils';
+import { exactMoneyDisplayNumber } from '@/lib/exact-money';
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { PlanGate } from '@/components/auth/PlanGate';
 
@@ -30,12 +30,6 @@ function monthLabel(ym: string): string {
 
 export function FinancialAnalytics() {
   const { formatCurrency: formatTenantMoney } = useTenantConfig();
-  const {
-    isLoading: overviewLoading,
-    error: overviewError,
-    data: overview,
-    refetch: refetchOverview,
-  } = useAdvancedAnalytics();
   const {
     data: monthly,
     isLoading: monthlyLoading,
@@ -56,7 +50,6 @@ export function FinancialAnalytics() {
   } = useMonthlyCollectedRevenue();
 
   if (
-    overviewLoading ||
     monthlyLoading ||
     paymentsLoading ||
     collectionsLoading
@@ -64,8 +57,7 @@ export function FinancialAnalytics() {
     return <LoadingSpinner />;
   }
 
-  const error =
-    overviewError ?? monthlyError ?? paymentsError ?? collectionsError;
+  const error = monthlyError ?? paymentsError ?? collectionsError;
   if (error) {
     return (
       <ErrorState
@@ -74,7 +66,6 @@ export function FinancialAnalytics() {
         message="Financial figures are unavailable. Retry before using this dashboard."
         retry={() => {
           void Promise.all([
-            refetchOverview(),
             refetchMonthly(),
             refetchPayments(),
             refetchCollections(),
@@ -84,7 +75,24 @@ export function FinancialAnalytics() {
     );
   }
 
-  const trend = monthly ?? [];
+  if (!Array.isArray(monthly) || !payments || !monthlyCollections) {
+    return (
+      <ErrorState
+        error={new Error('Financial analytics response was incomplete')}
+        title="Failed to load financial analytics"
+        message="Financial figures are unavailable. Retry before using this dashboard."
+        retry={() => {
+          void Promise.all([
+            refetchMonthly(),
+            refetchPayments(),
+            refetchCollections(),
+          ]);
+        }}
+      />
+    );
+  }
+
+  const trend = monthly;
   const trendCurrencies = new Set(trend.map((row) => row.currency));
   if (trendCurrencies.size > 1) {
     return (
@@ -98,13 +106,12 @@ export function FinancialAnalytics() {
   }
   const trendCurrency = trendCurrencies.values().next().value as
     string | undefined;
-  const collectionRate =
-    overview?.overview.collectionRate ?? payments?.collection_rate ?? 0;
-  const totalRevenue = payments?.total_collected ?? 0;
+  const collectionRate = payments.collection_rate;
+  const totalRevenue = payments.total_collected;
   // The backend's total_pending is the complete outstanding set and already
   // includes overdue invoices; total_overdue is its informational subset.
-  const outstanding = payments?.total_pending ?? 0;
-  const collectedThisMonth = monthlyCollections?.current_mrr ?? 0;
+  const outstanding = payments.total_pending;
+  const collectedThisMonth = monthlyCollections.current_mrr;
   // Label what the BACKEND summed. /finance/analytics/* narrows each aggregate
   // to one denomination and returns which; `formatCurrency(x)` defaults its
   // second argument to KES, so every figure on this panel read "KSh" whatever
@@ -112,11 +119,13 @@ export function FinancialAnalytics() {
   // hard-coded unit — when the server names none.
   const money = (amount: unknown, code?: string | null) =>
     code ? formatMoneyByCode(amount, code) : formatTenantMoney(amount);
-  const collectionDelta = monthlyCollections?.growth_percentage;
+  const collectionDelta = monthlyCollections.growth_percentage;
   const chartData = trend.map((m) => ({
     month: monthLabel(m.month),
     currency: m.currency,
-    value: m.revenue,
+    // Recharts requires a binary number. Keep the authoritative API value as
+    // an exact string until this presentation-only boundary.
+    value: exactMoneyDisplayNumber(m.revenue),
   }));
 
   const statBox = {

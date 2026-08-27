@@ -12,146 +12,106 @@ import {
   canonicalPaymentDate,
   directPaymentStudent,
 } from "./receipt-identity.ts";
+import {
+  fetchFinanceReceiptPayment,
+  type FinanceMaterializationClient,
+} from "../_shared/finance-relation-materialization.ts";
+import {
+  isPendingSchemaUnavailable,
+  pendingSchemaUnavailablePayload,
+} from "../_shared/pending-schema.ts";
 
 interface ReceiptRequest {
   payment_id: string;
 }
 
-serve(async (req: Request) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", {
-      headers: corsHeaders(req.headers.get("origin")),
-    });
-  }
+interface ReceiptHandlerDependencies {
+  createClient: typeof createClient;
+  resolveCaller: typeof resolveCallerTenant;
+}
 
-  try {
-    // SECURITY (R6-27 sibling): the previous code only checked for the PRESENCE
-    // of an Authorization header and used the service-role key (which bypasses
-    // RLS). Any caller could fetch any tenant's payment + student name by
-    // enumerating payment_id. Validate the JWT, derive the caller's tenant, and
-    // scope the payment lookup to that tenant.
-    const caller = await resolveCallerTenant(req);
-    if ("error" in caller) {
-      return new Response(JSON.stringify({ error: caller.error }), {
-        status: caller.status,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
-      });
-    }
-    const tenantId = caller.tenantId;
-    const callerUserId = caller.userId;
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-    // Resolve the caller's role(s) for the authZ gate below. resolveCallerTenant
-    // only verifies the tenant — this function runs under the service-role key
-    // (RLS bypassed), so an in-code role/ownership gate is the only authZ
-    // backstop preventing any tenant member from enumerating payment_id and
-    // reading another student's payment + identity. The canonical role source is
-    // the user_roles table (profiles has NO `role` column); a caller may hold
-    // several roles, scoped to their tenant. Mirrors generate-pdf-report.
-    const { data: callerRoles, error: callerRolesError } = await supabase
-      .from("user_roles")
-      .select("role, organization_id")
-      .eq("user_id", callerUserId)
-      .eq("tenant_id", tenantId);
-    if (callerRolesError) throw callerRolesError;
-
-    const body: ReceiptRequest = await req.json().catch(
-      () => ({} as ReceiptRequest),
-    );
-    const { payment_id } = body;
-
-    if (!payment_id) {
-      return new Response(JSON.stringify({ error: "Missing payment_id" }), {
-        status: 400,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
+export function createGenerateReceiptPdfHandler(
+  overrides: Partial<ReceiptHandlerDependencies> = {},
+) {
+  const dependencies: ReceiptHandlerDependencies = {
+    createClient,
+    resolveCaller: resolveCallerTenant,
+    ...overrides,
+  };
+  return async (req: Request) => {
+    if (req.method === "OPTIONS") {
+      return new Response("ok", {
+        headers: corsHeaders(req.headers.get("origin")),
       });
     }
 
-    // Get payment details — tenant-scoped + honor soft-delete. A cross-tenant
-    // payment_id resolves to no row → 404 (never leak existence/identity).
-    // PII clamp: narrow the projection to ONLY the columns the receipt HTML
-    // renders (+ student_id/profile_id used by the ownership branch). The raw
-    // payments/invoices/students rows (which carry unrelated financial and PII
-    // columns) are never selected and never echoed back to the caller.
-    const { data: payment, error: paymentError } = await supabase
-      .from("payments")
-      .select(
-        `
-        id,
-        tenant_id,
-        amount,
-        currency,
-        payment_method,
-        payment_reference,
-        payment_date,
-        receipt_number,
-        student_id,
-        status,
-        student:students!inner(
-          first_name,
-          last_name,
-          admission_number,
-          profile_id,
-          organization_id
-        )
-      `,
-      )
-      .eq("id", payment_id)
-      .eq("tenant_id", tenantId)
-      .eq("student.tenant_id", tenantId)
-      .is("deleted_at", null)
-      .maybeSingle();
-
-    if (paymentError) throw paymentError;
-    if (!payment) {
-      return new Response(JSON.stringify({ error: "Payment not found" }), {
-        status: 404,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
-        },
-      });
-    }
-    const receiptStudent = directPaymentStudent(payment.student);
-    const callerPrivileged = isReceiptPrivilegedForOrganization(
-      callerRoles,
-      receiptStudent?.organization_id,
-    );
-
-    // Fail-closed ownership gate for non-privileged callers (student/parent).
-    // A student may pull only the receipt for THEIR OWN payment
-    // (payment.student.profile_id === callerUserId); a parent only one for a
-    // child they are verifiably linked to as a guardian. Anyone else
-    // gets 404 (never leak existence/identity of a cross-account payment).
-    if (!callerPrivileged) {
-      let allowed = receiptStudent?.profile_id === callerUserId;
-      if (!allowed && payment.student_id) {
-        // INV-CONTRACT-006 (F1152): reading only the legacy
-        // `parent_student_links` table denied every parent linked through
-        // POST /guardians/link (which writes `student_guardians`) — and because
-        // this branch answers 404, the parent was told their own child's
-        // receipt does not exist. The shared helper checks the canonical
-        // guardians -> student_guardians chain first and the legacy table
-        // second; a failed read throws (INV-CONC-003) rather than becoming a
-        // false 404.
-        const link = await isGuardianLinkedToStudent(supabase, {
-          userId: callerUserId,
-          studentId: payment.student_id,
-          tenantId,
+    try {
+      // SECURITY (R6-27 sibling): the previous code only checked for the PRESENCE
+      // of an Authorization header and used the service-role key (which bypasses
+      // RLS). Any caller could fetch any tenant's payment + student name by
+      // enumerating payment_id. Validate the JWT, derive the caller's tenant, and
+      // scope the payment lookup to that tenant.
+      const caller = await dependencies.resolveCaller(req);
+      if ("error" in caller) {
+        return new Response(JSON.stringify({ error: caller.error }), {
+          status: caller.status,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         });
-        if (!link.ok) throw link.error;
-        allowed = link.linked;
       }
-      if (!allowed) {
+      const tenantId = caller.tenantId;
+      const callerUserId = caller.userId;
+
+      const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+      const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+      const supabase = dependencies.createClient(
+        supabaseUrl,
+        supabaseServiceKey,
+      );
+
+      // Resolve the caller's role(s) for the authZ gate below. resolveCallerTenant
+      // only verifies the tenant — this function runs under the service-role key
+      // (RLS bypassed), so an in-code role/ownership gate is the only authZ
+      // backstop preventing any tenant member from enumerating payment_id and
+      // reading another student's payment + identity. The canonical role source is
+      // the user_roles table (profiles has NO `role` column); a caller may hold
+      // several roles, scoped to their tenant. Mirrors generate-pdf-report.
+      const { data: callerRoles, error: callerRolesError } = await supabase
+        .from("user_roles")
+        .select("role, organization_id")
+        .eq("user_id", callerUserId)
+        .eq("tenant_id", tenantId);
+      if (callerRolesError) throw callerRolesError;
+
+      const body: ReceiptRequest = await req.json().catch(
+        () => ({} as ReceiptRequest),
+      );
+      const { payment_id } = body;
+
+      if (!payment_id) {
+        return new Response(JSON.stringify({ error: "Missing payment_id" }), {
+          status: 400,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
+        });
+      }
+
+      // Get payment details — tenant-scoped + honor soft-delete. A cross-tenant
+      // payment_id resolves to no row → 404 (never leak existence/identity).
+      // PII clamp: narrow the projection to ONLY the columns the receipt HTML
+      // renders (+ student_id/profile_id used by the ownership branch). The raw
+      // payments/invoices/students rows (which carry unrelated financial and PII
+      // columns) are never selected and never echoed back to the caller.
+      const payment = await fetchFinanceReceiptPayment(
+        supabase as unknown as FinanceMaterializationClient,
+        payment_id,
+        tenantId,
+      );
+      if (!payment) {
         return new Response(JSON.stringify({ error: "Payment not found" }), {
           status: 404,
           headers: {
@@ -160,67 +120,125 @@ serve(async (req: Request) => {
           },
         });
       }
-    }
+      const receiptStudent = directPaymentStudent(payment.student);
+      const callerPrivileged = isReceiptPrivilegedForOrganization(
+        callerRoles,
+        receiptStudent?.organization_id,
+      );
 
-    // Get tenant info for branding
-    const { data: tenant, error: tenantError } = await supabase
-      .from("tenants")
-      .select("name, settings")
-      .eq("id", payment.tenant_id)
-      .single();
-    if (tenantError || !tenant) {
-      throw tenantError ?? new Error("Tenant not found");
-    }
+      // Fail-closed ownership gate for non-privileged callers (student/parent).
+      // A student may pull only the receipt for THEIR OWN payment
+      // (payment.student.profile_id === callerUserId); a parent only one for a
+      // child they are verifiably linked to as a guardian. Anyone else
+      // gets 404 (never leak existence/identity of a cross-account payment).
+      if (!callerPrivileged) {
+        let allowed = receiptStudent?.profile_id === callerUserId;
+        if (!allowed && payment.student_id) {
+          // INV-CONTRACT-006 (F1152): reading only the legacy
+          // `parent_student_links` table denied every parent linked through
+          // POST /guardians/link (which writes `student_guardians`) — and because
+          // this branch answers 404, the parent was told their own child's
+          // receipt does not exist. The shared helper checks the canonical
+          // guardians -> student_guardians chain first and the legacy table
+          // second; a failed read throws (INV-CONC-003) rather than becoming a
+          // false 404.
+          const link = await isGuardianLinkedToStudent(supabase, {
+            userId: callerUserId,
+            studentId: payment.student_id,
+            tenantId,
+          });
+          if (!link.ok) throw link.error;
+          allowed = link.linked;
+        }
+        if (!allowed) {
+          return new Response(JSON.stringify({ error: "Payment not found" }), {
+            status: 404,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          });
+        }
+      }
 
-    // Generate receipt HTML (will be converted to PDF by client or separate service)
-    const receiptHtml = generateReceiptHtml({
-      receipt_number: payment.receipt_number,
-      date: canonicalPaymentDate(payment.payment_date),
-      school_name: tenant?.name || "School",
-      student_name: `${receiptStudent?.first_name || ""} ${
-        receiptStudent?.last_name || ""
-      }`.trim(),
-      admission_number: receiptStudent?.admission_number || "",
-      amount: payment.amount,
-      // 54-country platform: render the payment's OWN stored currency, not a
-      // hardcoded 'KES'. Fall back to 'KES' only when the column is null.
-      currency: payment.currency || "KES",
-      payment_method: payment.payment_method,
-      transaction_ref: payment.payment_reference || "",
-      status: payment.status,
-    });
+      // Get tenant info for branding
+      const { data: tenant, error: tenantError } = await supabase
+        .from("tenants")
+        .select("name, settings")
+        .eq("id", payment.tenant_id)
+        .single();
+      if (tenantError || !tenant) {
+        throw tenantError ?? new Error("Tenant not found");
+      }
 
-    return new Response(
-      // Return only whitelisted fields — never echo the raw payment row.
-      JSON.stringify({
-        success: true,
-        receipt_html: receiptHtml,
+      // Generate receipt HTML (will be converted to PDF by client or separate service)
+      const receiptHtml = generateReceiptHtml({
         receipt_number: payment.receipt_number,
-      }),
-      {
-        status: 200,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
+        date: canonicalPaymentDate(payment.payment_date),
+        school_name: tenant?.name || "School",
+        student_name: `${receiptStudent?.first_name || ""} ${
+          receiptStudent?.last_name || ""
+        }`.trim(),
+        admission_number: receiptStudent?.admission_number || "",
+        amount: payment.amount,
+        // 54-country platform: render the payment's OWN stored currency, not a
+        // hardcoded 'KES'. Fall back to 'KES' only when the column is null.
+        currency: payment.currency || "KES",
+        payment_method: payment.payment_method,
+        transaction_ref: payment.payment_reference || "",
+        status: payment.status,
+      });
+
+      return new Response(
+        // Return only whitelisted fields — never echo the raw payment row.
+        JSON.stringify({
+          success: true,
+          receipt_html: receiptHtml,
+          receipt_number: payment.receipt_number,
+        }),
+        {
+          status: 200,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         },
-      },
-    );
-  } catch (error) {
-    console.error("Generate receipt error:", error);
-    return new Response(
-      JSON.stringify({
-        error: "Failed to generate receipt",
-      }),
-      {
-        status: 500,
-        headers: {
-          ...corsHeaders(req.headers.get("origin")),
-          "Content-Type": "application/json",
+      );
+    } catch (error) {
+      if (isPendingSchemaUnavailable(error)) {
+        return new Response(
+          JSON.stringify(pendingSchemaUnavailablePayload(error)),
+          {
+            status: 503,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
+      console.error("Generate receipt error:", error);
+      return new Response(
+        JSON.stringify({
+          error: "Failed to generate receipt",
+        }),
+        {
+          status: 500,
+          headers: {
+            ...corsHeaders(req.headers.get("origin")),
+            "Content-Type": "application/json",
+          },
         },
-      },
-    );
-  }
-});
+      );
+    }
+  };
+}
+
+export const handleGenerateReceiptPdf = createGenerateReceiptPdfHandler();
+
+if (import.meta.main) {
+  serve(handleGenerateReceiptPdf);
+}
 
 // Stored-XSS guard: student_name/admission_number/transaction_ref/school_name
 // are attacker-controllable and this HTML is rendered live in the privileged

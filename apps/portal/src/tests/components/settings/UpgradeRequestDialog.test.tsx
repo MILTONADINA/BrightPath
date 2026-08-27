@@ -29,8 +29,8 @@ vi.mock('@/hooks/useToast', () => ({
 }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (amount: number, currency: string) =>
-    `${currency} ${amount.toLocaleString('en-US')}`,
+  formatCurrency: (amount: unknown, currency: string) =>
+    `${currency} ${new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(amount))}`,
 }));
 
 vi.mock('@/lib/backend-api', () => ({

@@ -154,11 +154,13 @@ export class FinancialService {
     tenantId: string,
     checkoutRequestId: string,
     parentScopeUserId?: string,
+    actorScope?: ActorOrganizationScope,
   ) {
     return this.mpesaStatusSvc.checkMpesaStatus(
       tenantId,
       checkoutRequestId,
       parentScopeUserId,
+      actorScope,
     );
   }
 }

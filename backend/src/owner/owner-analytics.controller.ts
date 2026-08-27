@@ -6,6 +6,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { toValidDate } from '../common/date-query.helper';
+import { OwnerAggregatedReportResponse } from './owner-money.swagger';
 
 @ApiTags('Owner')
 @ApiBearerAuth('supabase-jwt')
@@ -17,7 +18,7 @@ export class OwnerAnalyticsController {
   // ========== ANALYTICS ==========
 
   @Get('analytics/aggregated-report')
-  @ApiOperation({ summary: 'Get aggregated analytics report' })
+  @OwnerAggregatedReportResponse()
   @Roles(UserRole.OWNER, UserRole.ORG_ADMIN)
   getAggregatedReport(
     @Query('start') start?: string,

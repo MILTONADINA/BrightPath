@@ -24,6 +24,8 @@ describe('FinanceGatewaySettingsService', () => {
   };
 
   beforeEach(async () => {
+    process.env.MPESA_CALLBACK_URL =
+      'https://brightpath.example/functions/v1/mpesa-webhook';
     prisma = {
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       payment_gateway_settings: {
@@ -88,17 +90,48 @@ describe('FinanceGatewaySettingsService', () => {
         _enc: `ENC[${JSON.stringify({
           publishable_key: 'pk_live_1',
           secret_key: 'sk_live_secret',
+          webhook_secret: 'whsec_live_secret',
         })}]`,
       },
       is_active: false,
+      test_mode: false,
     });
     const res = await service.get(U, 'stripe');
     expect(res).toEqual({
       is_enabled: false,
       is_configured: true,
+      is_test_mode: false,
       publishable_key: 'pk_live_1',
     });
     expect(JSON.stringify(res)).not.toContain('sk_live_secret');
+  });
+
+  it('fails stored swapped Stripe key roles closed without leaking the secret', async () => {
+    const swappedSecret = 'sk_test_do-not-leak';
+    prisma.payment_gateway_settings.findFirst.mockResolvedValue({
+      settings: {
+        _enc: `ENC[${JSON.stringify({
+          publishable_key: swappedSecret,
+          secret_key: 'pk_test_public',
+          webhook_secret: 'whsec_signing',
+        })}]`,
+      },
+      is_active: true,
+      test_mode: true,
+    });
+
+    const safe = await service.get(U, 'stripe');
+    expect(safe).toEqual({
+      is_enabled: false,
+      is_configured: false,
+      is_test_mode: true,
+    });
+    expect(JSON.stringify(safe)).not.toContain(swappedSecret);
+
+    await expect(service.getForCharge(U, 'stripe')).resolves.toMatchObject({
+      is_enabled: false,
+      is_test_mode: true,
+    });
   });
 
   it('get reports is_configured=false when only non-secret fields are stored', async () => {
@@ -148,23 +181,81 @@ describe('FinanceGatewaySettingsService', () => {
     });
   });
 
+  it('keeps complete M-Pesa credentials dispatch-disabled without a callback URL', async () => {
+    delete process.env.MPESA_CALLBACK_URL;
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      settings: {
+        _enc: `ENC[${JSON.stringify({
+          consumer_key: 'ck',
+          consumer_secret: 'cs',
+          passkey: 'pk',
+          business_shortcode: '174379',
+        })}]`,
+      },
+      is_active: true,
+      test_mode: true,
+    });
+
+    await expect(service.getForCharge(U, 'mpesa')).resolves.toMatchObject({
+      is_enabled: false,
+    });
+  });
+
+  it('migrates an incomplete legacy M-Pesa row as inactive', async () => {
+    prisma.mpesa_settings.findFirst.mockResolvedValueOnce({
+      consumer_key: 'legacy-key',
+      consumer_secret: 'ENC[legacy-secret]',
+      passkey: null,
+      shortcode: null,
+      environment: 'sandbox',
+    });
+
+    await expect(service.getForCharge(U, 'mpesa')).resolves.toMatchObject({
+      consumer_key: 'legacy-key',
+      is_enabled: false,
+    });
+    expect(prisma.payment_gateway_settings.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ gateway: 'mpesa', is_active: false }),
+    });
+  });
+
   it('getForCharge returns the stripe secret_key (not just the publishable key)', async () => {
     prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
       settings: {
         _enc: `ENC[${JSON.stringify({
-          publishable_key: 'pubk',
-          secret_key: 'sk',
+          publishable_key: 'pk_test_public',
+          secret_key: 'sk_test_secret',
+          webhook_secret: 'whsec_signing',
         })}]`,
       },
       is_active: true,
     });
     const charge = await service.getForCharge(U, 'stripe');
     expect(charge).toMatchObject({
-      secret_key: 'sk',
+      secret_key: 'sk_test_secret',
       is_enabled: true,
+      is_test_mode: true,
     });
     // mpesa-only flag must NOT be added for stripe.
     expect(charge).not.toHaveProperty('is_sandbox');
+  });
+
+  it('fails closed for Stripe charge initiation until a webhook secret exists', async () => {
+    prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
+      settings: {
+        _enc: `ENC[${JSON.stringify({
+          publishable_key: 'pk_test_ready_except_webhook',
+          secret_key: 'sk_test_ready_except_webhook',
+        })}]`,
+      },
+      is_active: true,
+      test_mode: true,
+    });
+
+    await expect(service.getForCharge(U, 'stripe')).resolves.toMatchObject({
+      is_enabled: false,
+      is_test_mode: true,
+    });
   });
 
   it('getForCharge is tenant-scoped and returns null without a tenant', async () => {
@@ -295,6 +386,20 @@ describe('FinanceGatewaySettingsService', () => {
     expect(prisma.payment_gateway_settings.updateMany).not.toHaveBeenCalled();
   });
 
+  it('refuses to enable Stripe when credential roles are swapped', async () => {
+    await expect(
+      service.upsert(U, 'stripe', {
+        publishable_key: 'sk_test_secret',
+        secret_key: 'pk_test_public',
+        webhook_secret: 'whsec_signing',
+        is_enabled: true,
+        is_test_mode: true,
+      }),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(prisma.payment_gateway_settings.create).not.toHaveBeenCalled();
+    expect(prisma.payment_gateway_settings.updateMany).not.toHaveBeenCalled();
+  });
+
   it('upsert overwrites only the re-entered secret, preserving the rest', async () => {
     prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
       id: 's-9',
@@ -332,7 +437,7 @@ describe('FinanceGatewaySettingsService', () => {
   it('test succeeds on a 200 from the gateway (stripe)', async () => {
     prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
       settings: {
-        _enc: `ENC[${JSON.stringify({ publishable_key: 'pk', secret_key: 'sk' })}]`,
+        _enc: `ENC[${JSON.stringify({ publishable_key: 'pk_test_public', secret_key: 'sk_test_secret', webhook_secret: 'whsec_signing' })}]`,
       },
       is_active: true,
     });
@@ -343,7 +448,9 @@ describe('FinanceGatewaySettingsService', () => {
     });
     expect(mockedAxios.get).toHaveBeenCalledWith(
       'https://api.stripe.com/v1/balance',
-      expect.objectContaining({ headers: { Authorization: 'Bearer sk' } }),
+      expect.objectContaining({
+        headers: { Authorization: 'Bearer sk_test_secret' },
+      }),
     );
   });
 
@@ -479,7 +586,7 @@ describe('FinanceGatewaySettingsService', () => {
 
       expect(charge).toMatchObject({
         api_key: 'stale-key-W007',
-        is_enabled: true,
+        is_enabled: false,
       });
       expect(charge?.api_key).not.toBe('rotated-key-W007');
     },
@@ -490,7 +597,7 @@ describe('FinanceGatewaySettingsService', () => {
     prisma.payment_gateway_settings.findFirst.mockResolvedValueOnce({
       id: 's-concurrent-W007',
       settings: {
-        _enc: `ENC[${JSON.stringify({ secret_key: 'old-secret-W007' })}]`,
+        _enc: `ENC[${JSON.stringify({ secret_key: 'sk_test_old_secret_W007', webhook_secret: 'whsec_old_W007' })}]`,
       },
       updated_at: version,
     });
@@ -500,7 +607,7 @@ describe('FinanceGatewaySettingsService', () => {
 
     await expect(
       service.upsert(U, 'stripe', {
-        publishable_key: 'new-public-W007',
+        publishable_key: 'pk_test_new_public_W007',
         is_enabled: true,
       }),
     ).rejects.toMatchObject({ status: 409 });

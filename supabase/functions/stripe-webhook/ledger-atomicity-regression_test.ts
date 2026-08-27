@@ -2,7 +2,23 @@ import {
   assertEquals,
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { applyFeeRefund } from "./index.ts";
+import { applyFeeRefund as productionFeeRefund } from "./index.ts";
+
+function applyFeeRefund(
+  db: Parameters<typeof productionFeeRefund>[0],
+  intentId: string,
+  eventId: string,
+  charge: Parameters<typeof productionFeeRefund>[3],
+) {
+  return productionFeeRefund(
+    db,
+    intentId,
+    eventId,
+    charge,
+    true,
+    "tenant",
+  );
+}
 
 type LedgerState = {
   payment: {
@@ -106,6 +122,7 @@ Deno.test("fee refund isolate loss cannot commit only the payment ledger", async
       applyFeeRefund(fake.db, "pi_atomic_137", "evt_atomic_abort_173", {
         // KES is zero-decimal: 137 is KES 137, not KES 1.37.
         amount_refunded: 137,
+        amount_captured: 137,
         currency: "kes",
       }),
     Error,

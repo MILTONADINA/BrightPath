@@ -1,6 +1,5 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { refundOrganizationWhere } from './finance-organization-scope.helper';
 
@@ -13,7 +12,7 @@ import { refundOrganizationWhere } from './finance-organization-scope.helper';
  * Returns the freshly re-read row.
  */
 export async function claimPendingRefund(
-  prisma: PrismaService,
+  prisma: Prisma.TransactionClient,
   id: string,
   tenantId: string,
   // Unchecked variant: allows setting the scalar FK approved_by (the relation's
@@ -26,7 +25,8 @@ export async function claimPendingRefund(
       id,
       tenant_id: tenantId,
       status: 'pending',
-      ...refundOrganizationWhere(actorScope),
+      deleted_at: null,
+      ...refundOrganizationWhere(actorScope, tenantId),
     },
     data,
   });
@@ -39,7 +39,8 @@ export async function claimPendingRefund(
     where: {
       id,
       tenant_id: tenantId,
-      ...refundOrganizationWhere(actorScope),
+      deleted_at: null,
+      ...refundOrganizationWhere(actorScope, tenantId),
     },
   });
 }

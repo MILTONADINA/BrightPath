@@ -113,17 +113,29 @@ export function assertClientInvoiceStatus(
  * and on the partial/partially_paid spelling.
  */
 export function invoiceStatusForPaid(
-  amountPaid: number, // justified: caller-provided Decimal values are converted immediately to integer cents.
-  totalAmount: number, // justified: caller-provided Decimal values are converted immediately to integer cents.
+  amountPaid: Prisma.Decimal.Value | null | undefined,
+  totalAmount: Prisma.Decimal.Value | null | undefined,
 ): InvoiceStatus {
-  const paid = Math.round((Number(amountPaid) || 0) * 100);
-  const total = Math.round((Number(totalAmount) || 0) * 100);
+  const exact = (
+    value: Prisma.Decimal.Value | null | undefined,
+  ): Prisma.Decimal => {
+    try {
+      const parsed = new Prisma.Decimal(value ?? 0);
+      return parsed.isFinite()
+        ? parsed.toDecimalPlaces(2)
+        : new Prisma.Decimal(0);
+    } catch {
+      return new Prisma.Decimal(0);
+    }
+  };
+  const paid = exact(amountPaid);
+  const total = exact(totalAmount);
   // Covered (or overpaid, or a zero-balance invoice) ⇒ paid. Checked before the
   // pending guard so a $0 invoice settles as paid rather than pending.
   // Integer cents matter: 10.11 - 10.10 is 0.009999… as a JS float, which used
   // to mark a still-owing one-cent invoice paid and hide it from collections.
-  if (paid >= total) return 'paid';
-  if (paid <= 0) return 'pending'; // nothing paid yet, or fully reversed
+  if (paid.greaterThanOrEqualTo(total)) return 'paid';
+  if (paid.lessThanOrEqualTo(0)) return 'pending'; // nothing paid yet, or fully reversed
   return 'partial';
 }
 

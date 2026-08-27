@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from './enrollment-status';
 import { loadCompleteStudentActivitySources } from './student-activity-complete-read.helper';
@@ -99,7 +100,7 @@ export class StudentsPagesService {
     payment_date: Date;
     created_at: Date;
   }): StudentActivityItem {
-    const amount = Number(p.amount ?? 0);
+    const amount = new Prisma.Decimal((p.amount ?? 0) as Prisma.Decimal.Value);
     return {
       id: `payment-${p.id}`,
       type: 'payment',

@@ -17,17 +17,20 @@ import {
   ApiBearerAuth,
   ApiParam,
   ApiQuery,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { FinanceFeeRemindersService } from './finance-fee-reminders.service';
 import {
   CreateFeeReminderRuleDto,
   ToggleFeeReminderRuleDto,
   UpdateFeeReminderRuleDto,
+  FeeReminderRulesQueryDto,
 } from './dto/fee-reminder-rule.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { requireTenantWideBillingAuthority } from './billing-tenant-wide.guard';
+import { FeeReminderRulesPageResponseDto } from './dto/finance-paged-response.dto';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
@@ -46,8 +49,12 @@ export class FinanceFeeRemindersController {
   @Get('rules')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'List fee reminder rules' })
-  listRules(@Req() req: RoleScopedRequest) {
-    return this.reminders.listRules(this.sub(req));
+  @ApiOkResponse({ type: FeeReminderRulesPageResponseDto })
+  listRules(
+    @Req() req: RoleScopedRequest,
+    @Query() query: FeeReminderRulesQueryDto,
+  ) {
+    return this.reminders.listRules(this.sub(req), query);
   }
 
   @Post('rules')

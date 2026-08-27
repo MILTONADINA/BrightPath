@@ -85,7 +85,7 @@ const FinanceInvoices = () => {
                 <Box sx={{ position: 'relative', width: '256px' }}>
                   <SearchIcon sx={{ position: 'absolute', top: 10, left: 8, fontSize: 16, color: 'text.secondary' }} />
                   <Input
-                    placeholder="Search invoices..."
+                    placeholder="Search loaded invoices..."
                     sx={{ pl: 4 }}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}

@@ -15,6 +15,7 @@ import { Invoice } from "@/types/common";
 import { formatStoredFeeMoney, resolveStoredFeeCurrency } from "@/lib/fee-currency";
 import { normalizeExactMoney } from "@/lib/exact-money";
 import { resolveDialingCode, normalizeMsisdn } from "@/lib/payments/msisdn";
+import { gatewayPaymentUnavailableMessage } from "@/lib/payments/gateway-payment-eligibility";
 import { Box } from "@mui/material";
 
 interface AirtelMoneyPaymentDialogProps {
@@ -34,13 +35,13 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
 
   const initiateAirtelMutation = useInitiateAirtelPayment();
   const { data: paymentStatus, isLoading: isCheckingStatus, error: statusError } = useAirtelPaymentStatus(lastPaymentId);
+  const paymentReference = paymentStatus?.payment_reference ?? paymentStatus?.receipt_number;
 
-  // A stored NULL is a legacy KES invoice; an absent/invalid unit fails closed.
   const invoiceCurrency = resolveStoredFeeCurrency(invoice.currency);
+  const unavailableMessage = gatewayPaymentUnavailableMessage('airtel', balance, invoice.currency);
   const dialingCode = resolveDialingCode(invoiceCurrency);
   const examplePlaceholder = `0712345678 or ${dialingCode}712345678`;
 
-  // Clear timeout on unmount
   useEffect(() => {
     return () => {
       if (timeoutTimer) {
@@ -104,13 +105,12 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
         invoiceId: invoice.id,
         phoneNumber: phone,
         amount: exactAmount,
-        currency: invoiceCurrency,
       });
 
       if (result?.paymentId) {
         setLastPaymentId(result.paymentId);
       } else if (result?.success === false) {
-        setErrorMessage(result.error || "Failed to initiate payment");
+        setErrorMessage(result.error_message ?? "Failed to initiate payment");
       }
     } catch (error: unknown) {
       // Error handling is done in the mutation, but we can set a local error message
@@ -198,10 +198,10 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
                     {paymentStatus.status}
                   </Badge>
                 </Box>
-                {paymentStatus.transaction_ref && (
+                {paymentReference && (
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <Box component="span" sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Transaction:</Box>
-                    <Box component="span" sx={{ fontSize: '0.875rem', fontFamily: 'monospace' }}>{paymentStatus.transaction_ref}</Box>
+                    <Box component="span" sx={{ fontSize: '0.875rem', fontFamily: 'monospace' }}>{paymentReference}</Box>
                   </Box>
                 )}
                 {paymentStatus.amount && (
@@ -218,7 +218,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
             <Alert>
               <InfoIcon sx={{ height: 16, width: 16 }} />
               <AlertDescription>
-                Make sure your phone number is registered with Airtel Money. You will receive a prompt to enter your PIN.
+                {unavailableMessage ?? 'Make sure your phone number is registered with Airtel Money. You will receive a prompt to enter your PIN.'}
               </AlertDescription>
             </Alert>
 
@@ -233,7 +233,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
                     setFormData({ ...formData, phone_number: e.target.value });
                     setErrorMessage(null);
                   }}
-                  disabled={initiateAirtelMutation.isPending}
+                  disabled={initiateAirtelMutation.isPending || !!unavailableMessage}
                 />
                 <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                   Enter your Airtel Money registered phone number
@@ -279,7 +279,7 @@ export function AirtelMoneyPaymentDialog({ open, onOpenChange, invoice, balance 
               </Button>
               <Button
                 onClick={handleSubmit}
-                disabled={initiateAirtelMutation.isPending || !formData.phone_number.trim() || !invoiceCurrency}
+                disabled={initiateAirtelMutation.isPending || !formData.phone_number.trim() || !invoiceCurrency || !!unavailableMessage}
               >
                 {initiateAirtelMutation.isPending ? (
                   <>

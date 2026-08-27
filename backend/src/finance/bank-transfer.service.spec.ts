@@ -51,7 +51,24 @@ describe('BankTransferService', () => {
       },
       students: { findFirst: jest.fn().mockResolvedValue(null) },
       guardians: { findFirst: jest.fn().mockResolvedValue(null) },
-      $queryRaw: jest.fn().mockResolvedValue([{ pg_advisory_xact_lock: null }]),
+      $queryRaw: jest.fn().mockImplementation((query) => {
+        const sql = query?.strings?.join(' ') ?? '';
+        if (sql.includes('locked_invoice AS MATERIALIZED')) {
+          return Promise.resolve([{ invoices: 1 }]);
+        }
+        if (sql.includes('locked_payment AS MATERIALIZED')) {
+          return Promise.resolve([{ payments: 1 }]);
+        }
+        if (sql.includes('poisoned_invoice_relation')) {
+          return Promise.resolve([
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ]);
+        }
+        return Promise.resolve([{ pg_advisory_xact_lock: null }]);
+      }),
     };
     prisma.$transaction = jest.fn((callback: (tx: unknown) => unknown) =>
       callback(prisma),
@@ -120,6 +137,27 @@ describe('BankTransferService', () => {
       ),
     ).rejects.toBeInstanceOf(DomainException);
     expect(prisma.payments.create).not.toHaveBeenCalled();
+  });
+
+  it('records the exact 0.01 storage unit without rounding or rejecting it', async () => {
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 's-1',
+      total_amount: '0.01',
+      amount_paid: '0.00',
+      currency: 'KES',
+      status: 'pending',
+      organization_id: 'school-1',
+    });
+
+    await service.recordBankTransfer(
+      U,
+      { ...dto, amount: '0.01', payment_reference: 'BANK-CENT-1' },
+      1_700_000_000_000,
+    );
+
+    const stored = prisma.payments.create.mock.calls[0][0].data;
+    expect(stored.amount.toString()).toBe('0.01');
+    expect(stored.currency).toBe('KES');
   });
 
   // Per-charge ownership: a PARENT-only caller not linked to the invoice's

@@ -45,6 +45,10 @@ Deno.test("provider numbers are admitted only through safe integer guards", () =
   assertEquals(positiveWholeProviderUnits("480.50"), null);
   assertEquals(positiveWholeProviderUnits("0.00"), null);
   assertEquals(
+    positiveWholeProviderUnits("9007199254740991.00"),
+    Number.MAX_SAFE_INTEGER,
+  );
+  assertEquals(
     positiveWholeProviderUnits("9007199254740992.00"),
     null,
   );

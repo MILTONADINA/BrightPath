@@ -73,7 +73,8 @@ Deno.test("REGRESSION: generic report queries apply school scope and paginate", 
     source.includes('query.in("organization_id", scope.organizationIds)') &&
       source.match(
           /query\.in\(\s*"student\.organization_id",\s*scope\.organizationIds,?\s*\)/g,
-        )?.length === 4,
+        )?.length === 2 &&
+      source.match(/organizationIds: scope\.tenantWide/g)?.length === 2,
     "every student-derived report must constrain organization-scoped roles",
   );
   assert(

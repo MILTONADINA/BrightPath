@@ -13,6 +13,10 @@ import {
 import { invoiceCalendarDateRange } from './invoice-date-range.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import {
+  assertFinanceCohortRelationIntegrity,
+  readFinanceCohortSnapshot,
+} from './finance-relation-integrity-preflight.helper';
 
 /**
  * Invoice operations: PDF data assembly, CSV export rows, and bulk generation
@@ -43,26 +47,36 @@ export class FinanceInvoiceOpsService {
   ) {
     const t = await this.tenant(userId);
     if (!t) return null;
-    return this.prisma.invoices.findFirst({
-      where: {
-        id: invoiceId,
-        tenant_id: t,
-        deleted_at: null,
-        ...invoiceOrganizationWhere(actorScope),
+    return readFinanceCohortSnapshot(
+      this.prisma,
+      {
+        tenantId: t,
+        context: 'Invoice PDF data',
+        actorScope,
+        invoiceFilter: Prisma.sql`AND integrity_base_invoice.id = ${invoiceId}::uuid`,
       },
-      include: {
-        invoiceItems: true,
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-            profiles: { select: { full_name: true, email: true } },
+      (tx) =>
+        tx.invoices.findFirst({
+          where: {
+            id: invoiceId,
+            tenant_id: t,
+            deleted_at: null,
+            ...invoiceOrganizationWhere(actorScope, t),
           },
-        },
-      },
-    });
+          include: {
+            invoiceItems: { where: { tenant_id: t } },
+            students: {
+              select: {
+                id: true,
+                first_name: true,
+                last_name: true,
+                admission_number: true,
+                profiles: { select: { full_name: true, email: true } },
+              },
+            },
+          },
+        }),
+    );
   }
 
   /** Flat invoice rows for CSV export within an optional issue-date range. */
@@ -79,10 +93,21 @@ export class FinanceInvoiceOpsService {
       tenant_id: t,
       deleted_at: null,
       ...(issue ? { issue_date: issue } : {}),
-      ...invoiceOrganizationWhere(actorScope),
+      ...invoiceOrganizationWhere(actorScope, t),
     };
     const rows = await this.prisma.$transaction(
-      (tx) => loadCompleteInvoiceExport(tx, where),
+      async (tx) => {
+        await assertFinanceCohortRelationIntegrity(tx, {
+          tenantId: t,
+          context: 'Invoice CSV export',
+          actorScope,
+          invoiceFilter: Prisma.sql`
+            ${issue?.gte ? Prisma.sql`AND integrity_base_invoice.issue_date >= ${issue.gte}` : Prisma.empty}
+            ${issue?.lte ? Prisma.sql`AND integrity_base_invoice.issue_date <= ${issue.lte}` : Prisma.empty}
+          `,
+        });
+        return loadCompleteInvoiceExport(tx, where);
+      },
       {
         isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
         timeout: 30_000,

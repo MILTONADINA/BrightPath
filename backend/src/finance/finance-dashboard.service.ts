@@ -1,17 +1,19 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
-import { sameCurrencyWhere } from './reconciliation-currency';
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
 import { DEFAULT_CURRENCY } from './currency-default';
 import {
   emptyStudentInvoicePage,
   readStudentInvoicePage,
 } from './student-fee-pages.helper';
+import { readOverdueInvoiceLedger } from './overdue-invoice-ledger.helper';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
 const toDecimal = (v: unknown) => new Prisma.Decimal((v ?? 0) as never);
 const currencyOf = (value: string | null | undefined) =>
@@ -46,37 +48,28 @@ export class FinanceDashboardService {
   async getOverdueFees(userId: string, actorScope?: ActorOrganizationScope) {
     const t = await this.tenant(userId);
     // null currency, not 'KES': "no school" is not "zero shillings".
-    if (!t) return { count: 0, total: 0, currency: null };
+    if (!t) return { count: 0, total: '0.00', currency: null };
     const currency = await resolveTenantCurrency(this.prisma, t);
     // due_date is @db.Date: { lt: start-of-tenant-local-day } EXCLUDES today —
     // an invoice due today is not yet overdue.
     const startOfToday = await startOfTenantLocalDay(this.prisma, t);
-    const where = {
-      tenant_id: t,
-      deleted_at: null,
-      // Only genuinely-owed invoices count as overdue. Excludes draft (not yet
-      // a real obligation), cancelled/refunded (voided/written off), and paid —
-      // matching every other "outstanding" query in the slice.
-      status: { in: OUTSTANDING_INVOICE_STATUSES },
-      due_date: { lt: startOfToday },
-      ...invoiceOrganizationWhere(actorScope),
-      ...sameCurrencyWhere(currency),
-    };
-    const [agg, count] = await Promise.all([
-      this.prisma.invoices.aggregate({
-        where,
-        _sum: { total_amount: true, amount_paid: true },
-      }),
-      this.prisma.invoices.count({ where }),
-    ]);
+    const [agg, count] = await readOverdueInvoiceLedger(
+      this.prisma,
+      t,
+      currency,
+      startOfToday,
+      actorScope,
+    );
+    const totalMinor = minorUnitsFromMoney(agg._sum.total_amount ?? 0);
+    const paidMinor = minorUnitsFromMoney(agg._sum.amount_paid ?? 0);
+    if (totalMinor === null || paidMinor === null) {
+      throw new ConflictException(
+        'Overdue invoice aggregate contains malformed money',
+      );
+    }
     return {
       count,
-      // Decimal subtraction: Number(0.30) - Number(0.20) is 0.09999999999999998,
-      // which reaches the dashboard as a visibly wrong outstanding balance even
-      // though both aggregates are exact @db.Decimal sums.
-      total: toDecimal(agg._sum.total_amount)
-        .minus(toDecimal(agg._sum.amount_paid))
-        .toNumber(),
+      total: fixedMoneyFromMinorUnits(totalMinor - paidMinor),
       currency,
     };
   }

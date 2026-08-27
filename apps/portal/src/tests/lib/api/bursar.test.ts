@@ -18,6 +18,15 @@ vi.mock('@/lib/api/backendApi', () => ({
   },
 }));
 
+vi.mock('@/lib/api/backend-api-client', () => ({
+  backendApi: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+    patch: (...args: unknown[]) => mockPatch(...args),
+    delete: (...args: unknown[]) => mockDelete(...args),
+  },
+}));
+
 import {
   fetchBursarStats,
   fetchRecentPayments,
@@ -31,7 +40,111 @@ import {
   updateInvoice,
   getStudentFinancialSummary,
 } from '@/lib/api/bursar';
+import {
+  summaryInvoice,
+  summaryStudentId,
+  validStudentFinancialSummary,
+} from '@/tests/fixtures/student-financial-summary';
 import { subtractExactMoney } from '@/lib/exact-money';
+
+const generation = '0123456789abcdef0123456789abcdef';
+const tenantId = '11111111-1111-4111-8111-111111111111';
+const studentId = '22222222-2222-4222-8222-222222222222';
+
+function paymentRow(
+  id = '33333333-3333-4333-8333-333333333333',
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    id,
+    tenant_id: tenantId,
+    receipt_number: `RCPT-${id.slice(-4)}`,
+    student_id: studentId,
+    invoice_id: null,
+    guardian_id: null,
+    amount: '1000.00',
+    currency: 'KES',
+    payment_method: 'mpesa',
+    payment_reference: null,
+    phone_number: null,
+    payment_date: '2026-08-25T00:00:00.000Z',
+    processed_by: null,
+    status: 'completed',
+    notes: null,
+    metadata: null,
+    created_at: '2026-08-25T00:00:00.000Z',
+    updated_at: '2026-08-25T00:00:00.000Z',
+    organization_id: null,
+    deleted_at: null,
+    students: {
+      id: studentId,
+      first_name: 'Ada',
+      last_name: 'Lovelace',
+      admission_number: 'BP-1',
+    },
+    invoices: null,
+    ...overrides,
+  };
+}
+
+function invoiceRow(
+  id = '44444444-4444-4444-8444-444444444444',
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    id,
+    tenant_id: tenantId,
+    invoice_number: `INV-${id.slice(-4)}`,
+    student_id: studentId,
+    academic_year_id: '55555555-5555-4555-8555-555555555555',
+    term_id: null,
+    issue_date: '2026-08-01T00:00:00.000Z',
+    due_date: '2026-08-31T00:00:00.000Z',
+    subtotal: '5000.00',
+    discount_amount: '0.00',
+    total_amount: '5000.00',
+    amount_paid: '1500.00',
+    balance: '3500.00',
+    currency: 'KES',
+    status: 'pending',
+    notes: null,
+    created_by: '66666666-6666-4666-8666-666666666666',
+    created_at: '2026-08-01T00:00:00.000Z',
+    updated_at: '2026-08-01T00:00:00.000Z',
+    organization_id: null,
+    issued_date: null,
+    deleted_at: null,
+    students: {
+      id: studentId,
+      first_name: 'Ada',
+      last_name: 'Lovelace',
+      admission_number: 'BP-1',
+    },
+    terms: null,
+    academic_years: {
+      id: '55555555-5555-4555-8555-555555555555',
+      name: '2026',
+    },
+    invoiceItems: [],
+    ...overrides,
+  };
+}
+
+function page<T>(data: T[], meta: Record<string, unknown> = {}) {
+  return {
+    data: {
+      data,
+      meta: {
+        total: data.length,
+        limit: 100,
+        hasMore: false,
+        nextCursor: null,
+        generation,
+        ...meta,
+      },
+    },
+  };
+}
 
 describe('api/bursar', () => {
   beforeEach(() => {
@@ -64,6 +177,7 @@ describe('api/bursar', () => {
     // the exact drift R48 fixed in the implementation.
     mockGet.mockResolvedValue({
       data: {
+        currency: 'KES',
         totalInvoiced: '100000.00',
         totalCollected: '75000.00',
         totalPending: '25000.00',
@@ -79,10 +193,37 @@ describe('api/bursar', () => {
     expect(result.collectionRate).toBe(75);
   });
 
+  it('rejects a malformed successful bursar stats response instead of fabricating zeros', async () => {
+    mockGet.mockResolvedValue({ data: {} });
+
+    await expect(fetchBursarStats()).rejects.toThrow(
+      'Fee statistics response is incomplete or inconsistent',
+    );
+  });
+
+  it('rejects a reconciled-looking bursar snapshot with negative ledger money', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        currency: 'KES',
+        totalInvoiced: '-100.00',
+        totalCollected: '-200.00',
+        totalPending: '100.00',
+        totalInvoices: 1,
+        paidCount: 0,
+        pendingCount: 1,
+        overdueCount: 0,
+      },
+    });
+
+    await expect(fetchBursarStats()).rejects.toThrow(
+      'Fee statistics response is incomplete or inconsistent',
+    );
+  });
+
   // ---- Payments ----
 
   it('fetchRecentPayments calls GET /finance/payments with limit', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'p1', amount: '1000.00' }] });
+    mockGet.mockResolvedValue(page([paymentRow()]));
     // First arg is the tenant id (derived server-side, not sent); limit is 2nd.
     const result = await fetchRecentPayments('t1', 5);
     expect(mockGet).toHaveBeenCalledWith('/finance/payments', { params: { limit: 5 } });
@@ -90,13 +231,13 @@ describe('api/bursar', () => {
   });
 
   it('fetchRecentPayments uses default limit of 20', async () => {
-    mockGet.mockResolvedValue({ data: [] });
+    mockGet.mockResolvedValue(page([]));
     await fetchRecentPayments();
     expect(mockGet).toHaveBeenCalledWith('/finance/payments', { params: { limit: 20 } });
   });
 
   it('fetchPayments calls GET /finance/payments with optional filters', async () => {
-    mockGet.mockResolvedValue({ data: [{ id: 'p1' }] });
+    mockGet.mockResolvedValue(page([paymentRow()]));
     const result = await fetchPayments('s1', 'completed', 'mpesa');
     expect(mockGet).toHaveBeenCalledWith('/finance/payments', {
       params: { student_id: 's1', status: 'completed', method: 'mpesa', limit: 100 },
@@ -107,17 +248,24 @@ describe('api/bursar', () => {
   it('fetchPayments follows payment cursors instead of exporting only page one', async () => {
     mockGet
       .mockResolvedValueOnce({
-        data: [{ id: 'p1' }],
-        meta: { hasMore: true, nextCursor: 'payment-page-2' },
+        data: {
+          data: [paymentRow()],
+          meta: { total: 2, limit: 100, hasMore: true, nextCursor: 'payment-page-2', generation },
+        },
       })
       .mockResolvedValueOnce({
-        data: [{ id: 'p101' }],
-        meta: { hasMore: false, nextCursor: null },
+        data: {
+          data: [paymentRow('77777777-7777-4777-8777-777777777777')],
+          meta: { total: 2, limit: 100, hasMore: false, nextCursor: null, generation },
+        },
       });
 
     const result = await fetchPayments();
 
-    expect(result.map((row) => row.id)).toEqual(['p1', 'p101']);
+    expect(result.map((row) => row.id)).toEqual([
+      '33333333-3333-4333-8333-333333333333',
+      '77777777-7777-4777-8777-777777777777',
+    ]);
     expect(mockGet).toHaveBeenNthCalledWith(2, '/finance/payments', {
       params: { limit: 100, after: 'payment-page-2' },
     });
@@ -153,25 +301,20 @@ describe('api/bursar', () => {
   // ---- Invoices ----
 
   it('fetchOutstandingAccounts uses the BURSAR-authorized multi-status page', async () => {
-    mockGet.mockResolvedValue({
-      data: [{ id: 'inv1', status: 'pending' }],
-      meta: { hasMore: false, nextCursor: null },
-    });
+    mockGet.mockResolvedValue(page([invoiceRow()]));
     const result = await fetchOutstandingAccounts('t1', 10);
     expect(mockGet).toHaveBeenCalledWith('/finance/invoices', {
       params: { status: 'pending,partial,overdue', limit: 100 },
     });
     expect(result).toHaveLength(1);
-    expect(result[0].id).toBe('inv1');
+    expect(result[0].id).toBe('44444444-4444-4444-8444-444444444444');
   });
 
   // R24-01: the backend returns raw `invoices` rows (total_amount / amount_paid).
   // The api client maps them onto the portal shape (total_amount / paid_amount)
   // so the dashboard renders a real, non-zero balance instead of 0.
   it('fetchOutstandingAccounts maps total_amount and amount_paid onto the portal shape', async () => {
-    mockGet.mockResolvedValue({
-      data: [{ id: 'inv1', status: 'pending', total_amount: '5000', amount_paid: '1500' }],
-    });
+    mockGet.mockResolvedValue(page([invoiceRow()]));
     const result = await fetchOutstandingAccounts('t1');
     expect(result[0].total_amount).toBe('5000.00');
     expect(result[0].paid_amount).toBe('1500.00');
@@ -180,13 +323,11 @@ describe('api/bursar', () => {
   });
 
   it('fetchOutstandingAccounts applies the client-side limit', async () => {
-    mockGet.mockResolvedValue({
-      data: [
-        { id: 'a', status: 'pending' },
-        { id: 'b', status: 'partial' },
-        { id: 'c', status: 'overdue' },
-      ],
-    });
+    mockGet.mockResolvedValue(page([
+      invoiceRow('77777777-7777-4777-8777-777777777777'),
+      invoiceRow('88888888-8888-4888-8888-888888888888', { status: 'partial' }),
+      invoiceRow('99999999-9999-4999-8999-999999999999', { status: 'overdue' }),
+    ]));
     const result = await fetchOutstandingAccounts('t1', 2);
     expect(result).toHaveLength(2);
     expect(result.map((row) => row.status)).toEqual(['overdue', 'partial']);
@@ -195,17 +336,21 @@ describe('api/bursar', () => {
   it('does not starve an overdue row returned on a later invoice page', async () => {
     mockGet
       .mockResolvedValueOnce({
-        data: [{ id: 'pending-1', status: 'pending' }],
-        meta: { hasMore: true, nextCursor: 'invoice-page-2' },
+        data: {
+          data: [invoiceRow()],
+          meta: { total: 2, limit: 100, hasMore: true, nextCursor: 'invoice-page-2', generation },
+        },
       })
       .mockResolvedValueOnce({
-        data: [{ id: 'overdue-101', status: 'overdue' }],
-        meta: { hasMore: false, nextCursor: null },
+        data: {
+          data: [invoiceRow('99999999-9999-4999-8999-999999999999', { status: 'overdue' })],
+          meta: { total: 2, limit: 100, hasMore: false, nextCursor: null, generation },
+        },
       });
 
     const result = await fetchOutstandingAccounts('t1', 1);
 
-    expect(result[0].id).toBe('overdue-101');
+    expect(result[0].id).toBe('99999999-9999-4999-8999-999999999999');
     expect(mockGet).toHaveBeenNthCalledWith(2, '/finance/invoices', {
       params: {
         status: 'pending,partial,overdue',
@@ -216,18 +361,18 @@ describe('api/bursar', () => {
   });
 
   it('fetchInvoices calls GET /finance/invoices with optional filters', async () => {
-    mockGet.mockResolvedValue({
-      data: {
-        data: [{ id: 'inv1', total_amount: '100.30', amount_paid: '20.10' }],
-        meta: { hasMore: false },
-      },
-    });
+    mockGet.mockResolvedValue(page([invoiceRow(undefined, {
+      subtotal: '100.30',
+      total_amount: '100.30',
+      amount_paid: '20.10',
+      balance: '80.20',
+    })]));
     const rows = await fetchInvoices('s1', 'paid');
     expect(mockGet).toHaveBeenCalledWith('/finance/invoices', {
-      params: { student_id: 's1', status: 'paid' },
+      params: { student_id: 's1', status: 'paid', limit: 100, after: undefined },
     });
     expect(rows).toEqual([
-      expect.objectContaining({ id: 'inv1', total_amount: '100.30', paid_amount: '20.10' }),
+      expect.objectContaining({ total_amount: '100.30', paid_amount: '20.10' }),
     ]);
   });
 
@@ -261,12 +406,29 @@ describe('api/bursar', () => {
   // ---- Student Financial Summary ----
 
   it('getStudentFinancialSummary calls GET /finance/students/:id/summary', async () => {
-    mockGet.mockResolvedValue({
-      data: { totalDue: '10000.00', totalPaid: '7000.00', balance: '3000.00', invoices: [], payments: [] },
+    const response = validStudentFinancialSummary(summaryStudentId, {
+      invoices: [summaryInvoice(summaryStudentId)],
     });
-    const result = await getStudentFinancialSummary('s1');
-    expect(mockGet).toHaveBeenCalledWith('/finance/students/s1/summary');
-    expect(result.totalDue).toBe('10000.00');
-    expect(result.balance).toBe('3000.00');
+    mockGet.mockResolvedValue({
+      data: response,
+    });
+    const result = await getStudentFinancialSummary(summaryStudentId);
+    expect(mockGet).toHaveBeenCalledWith(
+      `/finance/students/${summaryStudentId}/summary`,
+    );
+    expect(result.summary.totalInvoiced).toBe('10000.00');
+    expect(result.summary.balance).toBe('3000.00');
+  });
+
+  it('getStudentFinancialSummary rejects a non-reconciling successful response', async () => {
+    mockGet.mockResolvedValue({
+      data: validStudentFinancialSummary(summaryStudentId, {
+        invoices: [summaryInvoice(summaryStudentId)],
+        balance: '3000.01',
+      }),
+    });
+    await expect(getStudentFinancialSummary(summaryStudentId)).rejects.toThrow(
+      'Student financial summary is incomplete or inconsistent',
+    );
   });
 });

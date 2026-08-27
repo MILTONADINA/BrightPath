@@ -238,13 +238,18 @@ describe('reachable report dependency states', () => {
 
   it('preserves successful report data and enabled actions in every tab', () => {
     succeed(queryStates['financial-report'], {
-      currency: 'KES', totalExpected: 9001, totalCollected: 7000, totalOutstanding: 2001,
-      collectionRate: 77, pendingCount: 1, overdueCount: 0, invoices: [], mixedCurrency: false,
+      currency: 'KES', totalExpected: '9001.00', totalCollected: '7000.00',
+      totalOutstanding: '2001.00', collectionRate: '77', currencyTotals: [],
+      paidCount: 0, pendingCount: 1, overdueCount: 0, invoices: [], mixedCurrency: false,
+      meta: {
+        total: 0, limit: 100, hasMore: false, nextCursor: null,
+        generation: 'report-generation', complete: true,
+      },
     });
     const financial = render(<FinancialReportCard />);
     expect(financial.getByRole('option', { name: 'Term Tagged' })).toBeTruthy();
     choose(financial.getAllByRole('combobox')[0], 'term-tagged');
-    expect(financial.getByText('KES 9001')).toBeTruthy();
+    expect(financial.getByText('KES 9001.00')).toBeTruthy();
     expect(financial.getByRole('button', { name: 'Export Report' })).not.toBeDisabled();
     financial.unmount();
 

@@ -10,14 +10,28 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
   const INV = 'inv-1';
   let updateMany: jest.Mock;
   let findFirst: jest.Mock;
-  let tx: { invoices: { updateMany: jest.Mock; findFirst: jest.Mock } };
+  let queryRaw: jest.Mock;
+  let tx: {
+    $queryRaw: jest.Mock;
+    invoices: { updateMany: jest.Mock; findFirst: jest.Mock };
+  };
 
   beforeEach(() => {
     updateMany = jest.fn().mockResolvedValue({ count: 1 });
     findFirst = jest
       .fn()
       .mockResolvedValue({ amount_paid: 500, total_amount: 1000 });
-    tx = { invoices: { updateMany, findFirst } };
+    queryRaw = jest.fn().mockImplementation((query) =>
+      query.strings.join(' ').includes('locked_invoice AS MATERIALIZED')
+        ? [{ invoices: 1n }]
+        : [
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ],
+    );
+    tx = { $queryRaw: queryRaw, invoices: { updateMany, findFirst } };
   });
 
   it('POSITIVE credit filters out terminal statuses in the atomic WHERE', async () => {
@@ -26,6 +40,7 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
     expect(updateMany.mock.calls[0][0].where).toEqual({
       id: INV,
       tenant_id: T,
+      deleted_at: null,
       status: { notIn: ['cancelled', 'void', 'refunded'] },
     });
   });
@@ -48,6 +63,7 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
     expect(updateMany.mock.calls[0][0].where).toEqual({
       id: INV,
       tenant_id: T,
+      deleted_at: null,
       amount_paid: { gte: new Prisma.Decimal('250') },
     });
   });
@@ -57,6 +73,7 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
     expect(updateMany.mock.calls[0][0].where).toEqual({
       id: INV,
       tenant_id: T,
+      deleted_at: null,
       amount_paid: { gte: new Prisma.Decimal('0') },
     });
   });
@@ -74,7 +91,11 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
     const status = await setInvoiceStatusFromCurrentPaid(tx as never, T, INV);
     expect(status).toBe('partial'); // 500 of 1000
     const postWrite = updateMany.mock.calls.at(-1)![0];
-    expect(postWrite.where).toEqual({ id: INV, tenant_id: T });
+    expect(postWrite.where).toEqual({
+      id: INV,
+      tenant_id: T,
+      deleted_at: null,
+    });
     expect(postWrite.data.status).toBe('partial');
     // Every direct increment/decrement caller funnels through this write, so
     // the stored balance is repaired even when the pre-existing value was NULL.
@@ -127,5 +148,19 @@ describe('creditInvoice — terminal-status resurrection guard', () => {
         enforceNoOverCredit: true,
       }),
     ).rejects.toThrow(/over-credit/i);
+  });
+
+  it('rejects same-tenant relation poison before claiming any credit', async () => {
+    queryRaw.mockResolvedValueOnce([{ invoices: 1n }]).mockResolvedValueOnce([
+      {
+        poisoned_invoice_relation: true,
+        poisoned_payment_relation: false,
+      },
+    ]);
+
+    await expect(creditInvoice(tx as never, T, INV, 250)).rejects.toThrow(
+      /relation ownership could not be established/,
+    );
+    expect(updateMany).not.toHaveBeenCalled();
   });
 });

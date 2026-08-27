@@ -720,7 +720,7 @@ describe('TransportAssignmentsService', () => {
         studentsUsingTransport: 20,
         totalStops: 17,
         totalStudents: 20,
-        monthlyRevenue: 0,
+        monthlyRevenue: '0.00',
         currency: 'KES',
       });
     });
@@ -749,7 +749,7 @@ describe('TransportAssignmentsService', () => {
       const result = await service.getTransportStats('tenant-1', 'actor-1');
 
       // 4 * 3000.50 + 2 * 1500.00 + 5 * 0 = 15002
-      expect(result.monthlyRevenue).toBe(15002);
+      expect(result.monthlyRevenue).toBe('15002.00');
       expect(result.currency).toBe('NGN');
       expect(result.totalStops).toBe(17);
       expect(result.totalStudents).toBe(20);
@@ -764,6 +764,25 @@ describe('TransportAssignmentsService', () => {
         },
         _count: { _all: true },
       });
+    });
+
+    it('keeps 0.10 x 3 exact and serializes the aggregate as fixed-decimal text', async () => {
+      primeStats();
+      mockPrismaService.transport_routes.findMany.mockResolvedValueOnce([
+        { id: 'route-fractional', monthly_fee: '0.10' },
+      ]);
+      mockPrismaService.transport_assignments.groupBy.mockResolvedValueOnce([
+        { route_id: 'route-fractional', _count: { _all: 3 } },
+      ]);
+      mockPrismaService.tenants.findUnique.mockResolvedValueOnce({
+        currency: 'ngn',
+      });
+
+      const result = await service.getTransportStats('tenant-1', 'actor-1');
+
+      expect(result.monthlyRevenue).toBe('0.30');
+      expect(typeof result.monthlyRevenue).toBe('string');
+      expect(result.currency).toBe('NGN');
     });
 
     it('counts stops through the parent route because route_stops.tenant_id is nullable', async () => {
@@ -781,7 +800,7 @@ describe('TransportAssignmentsService', () => {
       });
     });
 
-    it('falls back to KES only when the tenant row carries no currency', async () => {
+    it('keeps currency unavailable when the tenant row cannot name it', async () => {
       primeStats();
       mockPrismaService.transport_routes.findMany.mockResolvedValueOnce([]);
       mockPrismaService.transport_assignments.groupBy.mockResolvedValueOnce([]);
@@ -789,7 +808,7 @@ describe('TransportAssignmentsService', () => {
 
       const result = await service.getTransportStats('tenant-1', 'actor-1');
 
-      expect(result.currency).toBe('KES');
+      expect(result.currency).toBeNull();
     });
 
     it('uses only the qualifying admin row in a mixed-school actor scope', async () => {

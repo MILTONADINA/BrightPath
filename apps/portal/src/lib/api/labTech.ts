@@ -7,6 +7,7 @@
 
 import { backendApi } from './backendApi';
 import { fetchAllLabPages } from './labTechPagination';
+import { decodeLabMaintenanceMoney, exactLabMaintenanceCost } from './lab-maintenance-money';
 
 // ============================================================================
 // TYPES - EQUIPMENT
@@ -56,7 +57,9 @@ export interface LabMaintenance {
   completed_date?: string | null;
   status: MaintenanceStatus;
   performed_by?: string | null;
-  cost?: number | null;
+  // `lab_maintenance.cost` is `@db.Decimal(10,2)`: exact string on both the
+  // Prisma response and the @IsExactMoney-guarded request boundary.
+  cost?: string | null;
   parts_used?: string | null;
   notes?: string | null;
   created_at: string;
@@ -184,11 +187,12 @@ export async function updateEquipment(
  * Fetch lab maintenance records.
  */
 export async function fetchLabMaintenance(limit = 20): Promise<LabMaintenance[]> {
-  return fetchAllLabPages<LabMaintenance>(
+  const rows = await fetchAllLabPages<LabMaintenance>(
     '/lab/maintenance',
     { status: 'pending' },
     Math.min(Math.max(limit, 1), 100),
   );
+  return rows.map(decodeLabMaintenanceMoney);
 }
 
 /**
@@ -197,11 +201,12 @@ export async function fetchLabMaintenance(limit = 20): Promise<LabMaintenance[]>
 export async function fetchMaintenanceByEquipment(
   equipmentId: string
 ): Promise<LabMaintenance[]> {
-  return fetchAllLabPages<LabMaintenance>(
+  const rows = await fetchAllLabPages<LabMaintenance>(
     '/lab/maintenance',
     { equipmentId },
     100,
   );
+  return rows.map(decodeLabMaintenanceMoney);
 }
 
 export interface CreateMaintenanceInput {
@@ -209,6 +214,7 @@ export interface CreateMaintenanceInput {
   type: string;
   description?: string;
   scheduledDate: string;
+  cost?: string;
 }
 
 /**
@@ -217,13 +223,14 @@ export interface CreateMaintenanceInput {
 export async function createLabMaintenance(
   input: CreateMaintenanceInput
 ): Promise<LabMaintenance> {
-  const { data } = await backendApi.post<LabMaintenance>('/lab/maintenance', {
+  const { data } = await backendApi.post<unknown>('/lab/maintenance', {
     equipment_id: input.equipmentId,
     type: input.type,
     description: input.description,
     scheduled_date: input.scheduledDate,
+    cost: exactLabMaintenanceCost(input.cost),
   });
-  return data;
+  return decodeLabMaintenanceMoney(data) as LabMaintenance;
 }
 
 /**
@@ -232,10 +239,10 @@ export async function createLabMaintenance(
 export async function completeLabMaintenance(
   maintenanceId: string
 ): Promise<LabMaintenance> {
-  const { data } = await backendApi.post<LabMaintenance>(
+  const { data } = await backendApi.post<unknown>(
     `/lab/maintenance/${maintenanceId}/complete`
   );
-  return data;
+  return decodeLabMaintenanceMoney(data) as LabMaintenance;
 }
 
 // ============================================================================

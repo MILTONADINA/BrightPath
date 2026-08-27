@@ -1,8 +1,11 @@
 import { backendApi } from '../backendApi';
+import { decodeFinancialTrends } from './core';
+import type { FinancialTrend } from './core-types';
+import { normalizeExactMoney } from '../../exact-money';
 
 export interface AdvancedAnalyticsData {
   enrollment_trends: Array<{ month: string; count: number }>;
-  revenue_trends: Array<{ month: string; revenue: number }>;
+  revenue_trends: Array<{ month: string; revenue: string }>;
   performance_metrics: {
     avg_attendance: number;
     avg_grade: number;
@@ -12,8 +15,25 @@ export interface AdvancedAnalyticsData {
 }
 
 export async function fetchAdvancedAnalytics(): Promise<AdvancedAnalyticsData> {
-  const { data } = await backendApi.get<AdvancedAnalyticsData>('/analytics/advanced/overview');
-  return data;
+  const { data } = await backendApi.get<unknown>('/analytics/advanced/overview');
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Invalid advanced analytics response');
+  }
+  const row = data as Record<string, unknown>;
+  if (Array.isArray(row.revenue_trends)) {
+    for (const [index, value] of row.revenue_trends.entries()) {
+      const trend = value as Record<string, unknown> | null;
+      if (
+        trend === null ||
+        typeof trend !== 'object' ||
+        typeof trend.revenue !== 'string' ||
+        normalizeExactMoney(trend.revenue) !== trend.revenue
+      ) {
+        throw new Error(`Invalid advanced analytics revenue at index ${index}`);
+      }
+    }
+  }
+  return row as unknown as AdvancedAnalyticsData;
 }
 
 export interface DashboardOverview {
@@ -117,9 +137,9 @@ export async function fetchStudentPerformanceChartData(params?: {
   return data;
 }
 
-export async function fetchFinancialChartData(): Promise<unknown[]> {
-  const { data } = await backendApi.get('/analytics/finance/trends');
-  return data;
+export async function fetchFinancialChartData(): Promise<FinancialTrend[]> {
+  const { data } = await backendApi.get<unknown>('/analytics/finance/trends');
+  return decodeFinancialTrends(data);
 }
 
 export async function fetchAttendanceChartData(): Promise<unknown[]> {

@@ -1,6 +1,14 @@
 import { DEFAULT_CURRENCY } from './currency-default';
 import { normalizeCurrencyCode } from '../common/iso-currency';
 
+/** Transitional read normalizer for legacy lower-case/padded currency rows. */
+export function canonicalReconciliationCurrency(
+  currency: string | null | undefined,
+  fallback: string = DEFAULT_CURRENCY,
+): string {
+  return normalizeCurrencyCode(currency ?? fallback);
+}
+
 /**
  * Prisma `where` fragment that matches invoices in the SAME currency as a
  * payment — so a KES payment is never settled against a USD invoice (and vice
@@ -13,7 +21,7 @@ import { normalizeCurrencyCode } from '../common/iso-currency';
  * KES invoice against a USD payment.
  */
 export function sameCurrencyWhere(currency: string | null | undefined) {
-  const cur = normalizeCurrencyCode(currency ?? DEFAULT_CURRENCY);
+  const cur = canonicalReconciliationCurrency(currency);
   return cur === DEFAULT_CURRENCY
     ? {
         OR: [

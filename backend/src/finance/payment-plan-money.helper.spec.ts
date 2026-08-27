@@ -35,4 +35,13 @@ describe('splitPlanInstallments exact currency units', () => {
       splitPlanInstallments(100 as unknown as string, 'KES', 3),
     ).toThrow('exact decimal string');
   });
+
+  it.each(['1.000', '2.000'])(
+    'fails %s TND closed before Decimal(10,2) installment storage can round it',
+    (total) => {
+      expect(() => splitPlanInstallments(total, 'TND', 3)).toThrow(
+        /storage supports 3 decimal places/,
+      );
+    },
+  );
 });

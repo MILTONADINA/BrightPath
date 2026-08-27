@@ -5,6 +5,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { normalizeExactMoney } from '../../exact-money';
 import type {
   AcademicPerformance,
   AttendanceTrend,
@@ -21,9 +22,24 @@ export * from './core-types';
 // Dashboard Stats
 // ============================================
 
+export function decodeDashboardStats(data: unknown): DashboardStats {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    throw new Error('Invalid dashboard statistics response');
+  }
+  const row = data as Record<string, unknown>;
+  if (
+    row.revenue !== undefined &&
+    (typeof row.revenue !== 'string' ||
+      normalizeExactMoney(row.revenue) !== row.revenue)
+  ) {
+    throw new Error('Invalid dashboard revenue response');
+  }
+  return row as unknown as DashboardStats;
+}
+
 export async function getDashboardStats(): Promise<DashboardStats> {
-  const { data } = await backendApi.get<DashboardStats>('/analytics/dashboard/stats');
-  return data;
+  const { data } = await backendApi.get<unknown>('/analytics/dashboard/stats');
+  return decodeDashboardStats(data);
 }
 
 // ============================================
@@ -48,17 +64,43 @@ export async function getAttendanceByClass(classId: string, startDate?: string, 
 // Financial Analytics
 // ============================================
 
-export async function getFinancialTrends(months = 12): Promise<FinancialTrend[]> {
-  const { data } = await backendApi.get<FinancialTrend[]>('/analytics/finance/trends', {
-    params: { months },
+export function decodeFinancialTrends(data: unknown): FinancialTrend[] {
+  if (!Array.isArray(data)) {
+    throw new Error('Invalid financial trends response');
+  }
+  return data.map((value, index) => {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+      throw new Error(`Invalid financial trend at index ${index}`);
+    }
+    const row = value as Record<string, unknown>;
+    if (typeof row.month !== 'string') {
+      throw new Error(`Invalid financial trend month at index ${index}`);
+    }
+    for (const field of ['invoiced', 'collected', 'outstanding'] as const) {
+      const amount = row[field];
+      if (typeof amount !== 'string' || normalizeExactMoney(amount) !== amount) {
+        throw new Error(`Invalid financial trend ${field} at index ${index}`);
+      }
+    }
+    return row as unknown as FinancialTrend;
   });
-  return data;
 }
 
-export async function getRevenueByPaymentMethod(startDate?: string, endDate?: string) {
-  const { data } = await backendApi.get('/analytics/finance/revenue-by-method', {
-    params: { startDate, endDate },
+export async function getFinancialTrends(months = 12): Promise<FinancialTrend[]> {
+  const { data } = await backendApi.get<unknown>('/analytics/finance/trends', {
+    params: { months },
   });
+  return decodeFinancialTrends(data);
+}
+
+export async function getRevenueByPaymentMethod(
+  startDate?: string,
+  endDate?: string,
+): Promise<Record<string, string>> {
+  const { data } = await backendApi.get<Record<string, string>>(
+    '/analytics/finance/revenue-by-method',
+    { params: { startDate, endDate } },
+  );
   return data;
 }
 

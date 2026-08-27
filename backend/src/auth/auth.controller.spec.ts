@@ -306,13 +306,38 @@ describe('AuthController', () => {
   describe('getCurrentUserRoles', () => {
     it('should return roles for the current user', async () => {
       mockPrisma.$queryRaw.mockResolvedValue([
-        { role: 'admin' },
-        { role: 'teacher' },
+        {
+          role_rows: [
+            {
+              role: 'admin',
+              tenant_id: 'tenant-1',
+              organization_id: 'organization-a',
+              department: null,
+              title: null,
+            },
+            {
+              role: 'teacher',
+              tenant_id: 'tenant-1',
+              organization_id: 'organization-a',
+              department: 'science',
+              title: null,
+            },
+          ],
+          profile_rows: [
+            {
+              tenant_id: 'tenant-1',
+              organization_id: 'organization-a',
+              school_id: 'organization-a',
+            },
+          ],
+          family_rows: [],
+        },
       ]);
 
       const result = await controller.getCurrentUserRoles(mockReq() as any);
 
       expect(result.roles).toEqual(['admin', 'teacher']);
+      expect(result.authorityVersion).toMatch(/^v1:[0-9a-f]{64}$/);
     });
 
     it('should propagate a role-store failure', async () => {

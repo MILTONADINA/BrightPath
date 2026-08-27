@@ -117,9 +117,18 @@ class in the loop's history — seen 29+ times. A parent was told their child ha
 no department, a student was shown "Attendance Rate 0%", and an operator was
 shown an empty support queue, all during outages.
 
-**Enforced by:** `UNENFORCED`
-— detection only. Mechanising this is an open problem; the shape is a
-_rendering_ decision, not a syntactic one.
+**Enforced by:** `PARTIALLY ENFORCED` — behavioral and mutation coverage for
+authoritative finance aggregates and their loading/error render states in
+`apps/portal/src/tests/hooks/useAdvancedAnalytics.test.ts`,
+`apps/portal/src/tests/components/finance/FinanceStats.test.tsx`, and
+`apps/portal/src/tests/components/finance/FinanceSummaryCards.test.tsx`, plus
+fail-closed invoice-page wire validation in
+`apps/portal/src/tests/lib/api/invoice-list-pages.test.ts`. Backend finance
+summaries reject internally inconsistent negative balances instead of emitting
+a schema-shaped success, as proved by
+`backend/src/finance/invoice-stats.helper.spec.ts` and
+`backend/src/finance/invoices-analytics.service.spec.ts`.
+Repository-wide rendering decisions remain detection-only.
 
 ### INV-TRUTH-002 — A displayed figure MUST be derived from the viewer's data
 
@@ -238,6 +247,17 @@ Cache identity MUST include tenant, user, and organization where those values
 affect visibility; a late older load MUST NOT replace newer authority; and
 independently mutable pages or status buckets MUST NOT be installed or summed as
 one authoritative snapshot unless mutation is detected and the read restarts.
+Credential rotation or session re-confirmation for the same authenticated
+identity MUST NOT by itself be treated as an authority transition. It MUST
+compare a server-derived version covering the complete effective authority;
+that version MUST include role-row provenance, the caller profile's tenant and
+organization/school scope, and student-self plus guardian-student relationship
+facts wherever those relationships authorize cached records;
+an unchanged version preserves mounted observers and in-progress client state,
+while a changed or unverifiable version invalidates them. A new-identity
+sign-in, sign-out, cross-identity event, explicit profile-or-role update event,
+or explicit authority refresh MUST still invalidate every prior-authority
+observer, query, and mutation snapshot.
 Known truncation and committed local rows MUST remain explicit until an
 authoritative complete read reconciles them.
 
@@ -245,7 +265,12 @@ authoritative complete read reconciles them.
 school transfer reusing the prior school's cache; an older response overwriting
 a newer cache generation; offset pages with different snapshot tokens replacing
 a cache; a capped directory losing its `hasMore` state; or parallel status reads
-being concatenated as one set.
+being concatenated as one set; a same-user background token refresh erasing an
+unsaved form even though the authority tuple did not change; or ADMIN@school-A
+remaining on school-A snapshots after a remote same-role move to school B
+because the refresh compared role names but not their organization provenance.
+It is also falsified by an equal-role profile organization reassignment or a
+removed guardian-child link preserving cached data from the old scope.
 
 **Why:** R123 found all five shapes in Flutter
 class, grade, clinic, message, timetable, security, and invoice reads. Each
@@ -260,13 +285,32 @@ even though every individual HTTP response was internally valid.
 `apps/flutter/test/features/clinic/clinic_student_directory_sync_test.dart`,
 `apps/flutter/test/features/messaging/data/message_recipient_directory_test.dart`,
 `apps/flutter/test/features/payments/data/payment_api_invoices_test.dart`,
+`apps/portal/src/tests/lib/finance-authority-cache.test.ts`,
+`apps/portal/src/tests/contexts/AuthContext.test.tsx`,
+`apps/portal/src/tests/contexts/useSessionManager.test.ts`,
+`backend/src/auth/current-user-authority.helper.spec.ts`,
 `backend/src/financial/financial.service.spec.ts`, and
 `backend/src/clinic-visits/clinic-visits.service.spec.ts` plus
 `backend/src/students/students.service.spec.ts`. Edge report materializations are
 covered by `supabase/functions/_shared/stable-keyset-read_test.ts` and
 `supabase/functions/_shared/report-pagination-wiring_test.ts`: they bind one
 request-start creation cutoff, advance a unique keyset, and publish only after
-two consecutive complete passes match.
+two consecutive complete passes match. Refund review pagination is covered by
+`backend/src/finance/refund-list-generation.helper.spec.ts`,
+`backend/src/finance/refunds-query-pagination.spec.ts`, and
+`apps/portal/src/tests/lib/api/financial-refunds.test.ts`; these proofs bind the
+generation to every mutable value emitted by a refund page and reject a mixed
+continuation generation. Portal invoice pages and authoritative fee analytics
+are covered by `apps/portal/src/tests/lib/api/invoice-list-pages.test.ts` and
+`apps/portal/src/tests/hooks/useAdvancedAnalytics.test.ts`; they reject
+malformed pages instead of installing them and do not combine independently
+mutable overdue and collection reads into one snapshot. Backend invoice-page
+generations are bound to every emitted scalar and relation by
+`backend/src/finance/invoice-list-generation.helper.spec.ts`; complete student
+statements and payment-plan schedules are exercised by
+`backend/src/finance/finance-students.service.spec.ts` and
+`backend/src/finance/payments.service.spec.ts` under one repeatable-read
+transaction instead of publishing a partial or fabricated set.
 
 ### INV-TRUTH-008 — One analytics result MUST describe one documented cohort
 
@@ -290,6 +334,9 @@ invoice paid in March.
 `backend/src/finance/payment-analytics.helper.spec.ts` proves the invoice-issue
 cohort on obligations, net settlements, method counts and timing, and proves the
 displayed collected total is the exact sum of that same method query.
+`apps/portal/src/tests/hooks/useAdvancedAnalytics.test.ts` proves the portal
+does not splice a separately mutable overdue response into the authoritative
+collection cohort.
 
 ### INV-TRUTH-009 — A failed user mutation MUST have a visible outcome
 
@@ -586,8 +633,15 @@ database independently of the loaded page and filters MUST execute server-side.
 **Falsified by:** an unbounded `SELECT ... ORDER BY`, a browser fetch that walks
 all cursors merely to render a table, or a KPI derived from `loadedRows.length`.
 
-**Enforced by:** `backend/src/platform/platform-support-ticket-page.helper.spec.ts`
-and `apps/portal/src/tests/pages/platform/SupportTicketsDashboard.test.tsx`.
+**Enforced by:** `backend/src/platform/platform-support-ticket-page.helper.spec.ts`,
+`backend/src/finance/payment-plan-completeness.spec.ts`,
+`backend/src/finance/refunds-query-pagination.spec.ts`,
+`backend/src/finance/finance-fee-reminders.service.spec.ts`,
+`apps/portal/src/tests/pages/platform/SupportTicketsDashboard.test.tsx`,
+`apps/portal/src/tests/hooks/usePaymentPlans.test.ts`,
+`apps/portal/src/tests/hooks/useInvoicesContinuation.test.ts`,
+`apps/portal/src/tests/hooks/queries/useRefundsContinuation.test.ts`, and
+`apps/portal/src/tests/hooks/useFeeReminderRulesContinuation.test.tsx`.
 
 ### INV-TRUTH-023 — Optimistic durable state MUST expose acknowledgement and recovery
 
@@ -646,7 +700,45 @@ used by its Daraja request, allowing absent secrets and account identity to reac
 the provider as plausible request fields.
 
 **Enforced by:**
-`supabase/functions/initiate-mpesa-payment/provider-config_test.ts`.
+`supabase/functions/initiate-mpesa-payment/provider-config_test.ts`,
+`backend/src/finance/finance-gateway-settings.util.spec.ts`, and
+`backend/src/finance/finance-gateway-settings.service.spec.ts`.
+
+### INV-TRUTH-026 — Integer measurements MUST remain exact
+
+**Applies to:** backend, portal, flutter, edge
+
+**Normative:** An integer measurement, cardinality, usage counter, sequence, or
+write count read from a database or wire contract MUST be decoded and compared
+as an exact integer before it participates in a correctness decision. Its
+storage or transport spelling MUST NOT be coerced through IEEE-754 arithmetic
+when it can exceed the safe-integer range. Projection to a JSON or JavaScript
+number is permitted only after the value is proven to be a non-negative safe
+integer and the published contract intentionally uses that bounded number.
+Malformed, negative, fractional, or unsafe projections MUST fail closed; they
+MUST NOT be rounded, clamped, or paired with an equally rounded counter.
+
+**Falsified by:** applying `Number(...)` to a PostgreSQL `COUNT(*)::bigint`
+before comparing affected and expected rows; treating two distinct counters
+above `Number.MAX_SAFE_INTEGER` as equal after both round to the same double; or
+emitting an unbounded bigint count as a JSON number without a safe-range proof.
+
+**Why:** R124 found captured-cash reversal proofs and operational usage counts
+crossing exact database cardinalities through JavaScript numbers. At the first
+unsafe boundary, adjacent integer counts collapse to the same IEEE-754 value,
+so an incomplete reversal can masquerade as exact.
+
+**Current conformance proof:** Shared exact decoding and safe projection are
+exercised by
+`backend/src/finance/finance-defensive-branches-c.coverage-r124.spec.ts`; the
+live captured-cash proof in
+`backend/src/finance/captured-cash-quarantine.helper.spec.ts` distinguishes
+adjacent PostgreSQL counts beyond `Number.MAX_SAFE_INTEGER`.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires a cross-surface exact-
+integer flow sweep and an adjacent-beyond-safe-integer mutation before this
+clause may be recorded as conforming.
 
 ---
 
@@ -669,7 +761,11 @@ fixed unit with a dynamic amount.
 `formatCurrency(amount, currency = "KES")` mislabelled every non-KES tenant, and
 the failure is invisible on a KES tenant — so it survived review.
 
-**Enforced by:** `scripts/check-portal-money-currency.mjs` (gate `[39]`)
+**Enforced by:** `scripts/check-portal-money-currency.mjs` (gate `[39]`).
+`apps/portal/src/tests/pages/admin/TransportRoutesList.test.tsx` and
+`apps/portal/src/tests/pages/transport/TransportDashboard.test.tsx` additionally
+prove that tenant-scoped transport money uses a non-KES source currency and
+renders currency unavailable when that source is absent.
 
 ### INV-MONEY-002 — Decimal money MUST NOT be arithmetic'd as a float
 
@@ -682,7 +778,8 @@ representation (integer minor units) before arithmetic, and MUST NOT be
 
 **Falsified by:**
 `amount: number` on a Decimal-backed field; `parseFloat` on a money field;
-`double` accumulation of ledger values.
+an unjustified `Number(...)`, `Math.round(...)`, or `Decimal.toNumber()`
+conversion at a money boundary; `double` accumulation of ledger values.
 
 **Why:** the Flutter invoice ledger lost
 cents through `double`; string concatenation has produced totals like `"100200"`
@@ -699,6 +796,10 @@ Both detector proofs run locally in gate `[38]` and in
 invoice Decimal strings survive the API boundary byte-for-byte and reconciles
 statement totals through integer minor units; coercing those rows to `Number` or
 summing the strings with `+` makes the proof fail.
+`backend/src/transport/transport-assignments.service.spec.ts` proves transport
+monthly revenue remains a fixed-decimal string and that `0.10 * 3` is exactly
+`0.30`; the paired portal transport tests prove the exact wire value reaches a
+currency-labelled renderer without a float conversion.
 
 ### INV-MONEY-003 — A cross-currency aggregate MUST NOT be shown as one amount
 
@@ -715,12 +816,16 @@ currency.
 
 **Why:** KES 300,000 + USD 10,000 was shown as "KSh 310,000".
 
-**Enforced by:** `UNENFORCED` — partially covered by INV-MONEY-001's gate, which
-catches the rendering half but not the aggregation half.
+**Enforced by:** `PARTIALLY ENFORCED` — INV-MONEY-001's gate catches the
+rendering half, while behavioral mixed-cohort rejection is covered by
+`apps/portal/src/tests/lib/api/financial-analytics-boundaries.test.ts`,
+`apps/portal/src/tests/components/owner/billing/RevenueForecastCard.test.tsx`,
+and `apps/portal/src/tests/components/parents/FeeStatus.test.tsx`. General
+cross-currency aggregation remains detection-only.
 
 ### INV-MONEY-004 — Provider unit rules apply to the provider amount only
 
-**Applies to:** backend, flutter, edge
+**Applies to:** backend, portal, flutter, edge
 
 **Normative:** A payment provider's
 minor-unit rule (Daraja takes whole KES; Stripe treats KES/TZS as ordinary
@@ -737,7 +842,14 @@ and charged an amount the Decimal invoice never stated; the Flutter client
 applied the whole-KES rule to ledger balances and left completed payments stuck
 pending.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** `supabase/functions/_shared/stripe-amount_test.ts` proves both
+provider directions: whole-only Stripe currencies reject fractional provider
+minor units on receipt, ordinary currencies retain their two-decimal rule, and
+the conversion never mutates invoice or ledger amounts.
+`apps/portal/src/tests/lib/payments/gateway-payment-eligibility.test.ts` and
+`apps/portal/src/tests/components/fees/mpesa-amount.test.ts` prove that the
+portal applies Daraja's whole-KES constraint to the chosen charge while a
+fractional invoice balance can still admit a smaller whole-KES partial charge.
 
 ### INV-MONEY-005 — A statutory rate MUST come from the payer's configuration
 
@@ -881,18 +993,236 @@ money differs from the expected local amount, the quarantined cash record MUST
 store the exact provider-authenticated captured amount and its canonical unit.
 The expected amount MAY remain as audit evidence, but MUST NOT remain the
 authoritative available, refundable, receipted, or reconcilable cash amount.
-Malformed or absent capture evidence MUST remain non-settled and retryable.
+Malformed or absent capture evidence MUST remain non-settled and retryable. A
+provider status observation that proves only lifecycle state MUST NOT substitute
+the locally requested amount or currency for authenticated capture evidence.
+An authenticated capture MUST NOT receive a provider-success acknowledgement
+unless one exact local claim was settled or a checked durable recovery record
+explicitly classifies the cash for review and preserves its provider reference,
+captured amount, canonical currency, and authenticated account provenance. An
+ordinary receipt/dedup log, an unowned row, or a missing local target is not a
+settlement or recovery claim and MUST remain retryable.
+
+Every authenticated refund, dispute, cancellation, or reinstatement MUST also
+remain bound to the provider-authenticated gross capture, currency, account,
+and remote-object identity from which its delta is derived. A local payment
+amount, even when internally coherent, MUST NOT substitute for the provider's
+original capture evidence when applying a later provider financial effect. A
+contradictory local/provider original MUST fail before any local allocation,
+invoice, payment, or effect-ledger state advances.
 
 **Falsified by:** changing a mismatched payment to completed and unallocated
 while leaving `payments.amount` equal to the original request instead of the
-authenticated callback amount.
+authenticated callback amount; or a cleanup job treating a status-only success
+response as permission to complete and credit the locally requested amount; or
+returning HTTP success for a signed capture whose provider reference resolves
+to no exact local payment and no explicitly reviewable recovery record.
 
 **Why:** R123 found amount-mismatch quarantine exposing the requested amount as
-captured cash to reconciliation and notification consumers.
+captured cash to reconciliation and notification consumers. R124 found delayed
+cleanup paths discarding provider amount and currency, then using the requested
+local values after observing only a completed status. The R124 hostile replay
+sweep also found signed capture events acknowledged when their local claim was
+missing, leaving neither settlement nor an actionable captured-cash record.
 
 **Enforced by:** behavioral and mutation coverage in
 `supabase/functions/_shared/mobile-money-amount-mismatch_test.ts` and the MTN
 webhook suite.
+
+### INV-MONEY-012 — A debt template MUST apply to the debtor it charges
+
+**Applies to:** backend and edge invoice-generation workflows
+
+**Normative:** Before a fee, levy, subscription rule, or other debt template is
+materialized into an obligation, the authoritative write MUST prove that every
+applicability predicate carried by that template matches the debtor's current,
+tenant-scoped eligibility facts. A caller-selected cohort MUST NOT override a
+template's grade, programme, organization, term, plan, or equivalent scope. A
+global template MUST be explicit; a missing applicability field MUST NOT be
+silently treated as a match when the template names one.
+
+**Falsified by:** selecting grade-B students in a bulk request and applying a
+fee template restricted to grade A because preflight checks only that both IDs
+belong to the tenant.
+
+**Why:** R124 found bulk invoice generation loading the selected fee and each
+student independently without comparing the fee's grade scope to the student's
+live enrolment grade.
+
+**Enforced by:** behavioral and mutation coverage in
+`backend/src/finance/bulk-invoice-fee-applicability.spec.ts`.
+
+### INV-MONEY-013 — Every admitted obligation MUST remain exactly settleable
+
+**Applies to:** backend, portal, flutter, and edge payment entry points
+
+**Normative:** If an authoritative writer can create a positive obligation at
+a currency and storage scale, every supported settlement path offered for that
+obligation MUST accept its exact remaining positive amount, or obligation
+creation MUST reject that scale before committing. A generic provider minimum,
+whole-unit default, or unrelated route MUST NOT strand a valid sub-unit balance.
+
+**Falsified by:** admitting a `0.50` invoice balance into a two-decimal ledger
+while the routed manual-payment and bank-transfer DTOs reject every amount below
+`1.00`.
+
+**Why:** R124 found valid sub-unit invoices that the production payment dialogs
+could display but no routed payment action could settle.
+
+**Enforced by:** behavioral and mutation coverage in
+`backend/src/finance/finance-subunit-settlement.spec.ts` and
+`apps/portal/src/tests/lib/payments/gateway-payment-eligibility.test.ts`.
+
+### INV-MONEY-014 — Every financial asset MUST have a reachable redemption path
+
+**Applies to:** backend, portal, flutter, and edge financial instruments
+
+**Normative:** A production workflow MUST NOT mint or admit a spendable credit,
+voucher, wallet balance, overpayment, or other financial asset unless an
+authorized production-reachable workflow can discover its exact balance and
+apply, redeem, refund, or otherwise settle it with durable idempotency and the
+same tenant and organization scope. An internal service method or dead UI is not
+a redemption path.
+
+**Falsified by:** processing a refund into an active credit note when no mounted
+controller, client contract, or screen can list or apply that credit note.
+
+**Why:** R124 found the refund lifecycle successfully minting credit-note value
+that remained permanently unusable outside an unexposed service primitive.
+
+**Enforced by:** behavioral and mutation coverage in
+`backend/src/finance/credit-note-redemption.controller.spec.ts`,
+`apps/portal/src/tests/components/finance/CreditNotesCard.test.tsx`, and the
+corresponding generated-client contract checks.
+
+### INV-MONEY-015 — A financial lifecycle summary MUST agree with its live constituents
+
+**Applies to:** backend and edge financial lifecycle writers, readers, reports,
+exports, and aggregates
+
+**Normative:** A terminal, completed, settled, refunded, or otherwise summary
+financial state MUST be derivable from and agree with the complete set of live
+installments, allocations, credits, reversals, or other constituent rows that
+authoritatively define that state. A writer MUST NOT create or retain a summary
+state that contradicts those constituents. A reader MUST reject the whole
+affected cohort, or deterministically repair it only when the constituents are
+the authoritative lifecycle source, before publishing a status, count, total,
+schedule, page, or export. The proof or repair and the claimed result MUST use
+one repeatable-read snapshot or the same locked write transaction as
+appropriate. Cancelled-parent semantics remain distinct and MUST NOT be
+silently treated as completed merely because no live work was materialized.
+For a spendable credit asset, the sum of its complete active application cohort
+and every exact source-effect reversal or correction debit MUST NOT exceed its
+original amount, and its remaining balance and lifecycle status MUST equal the
+exact original-minus-applications-minus-source-debits result. Each non-
+application debit MUST carry one durable source identity and amount, remain
+bound to the payment/refund/correction that destroyed that value, and be
+counted exactly once; a scalar balance change is not debit evidence. An
+application MUST NOT be counted on an invoice while the same amount remains
+available on the source credit asset.
+
+**Falsified by:** reporting a payment plan as `completed` while any live
+installment is `pending` or `overdue`; deriving completion from only the loaded
+page of installments; or publishing a settled/refunded parent while an
+authoritative allocation remains unapplied or unreversed.
+
+**Why:** the finance integrity sweep found that vocabulary and sum checks
+accepted a `completed` plan with a live non-paid installment, while the status
+reconciler only healed the opposite `active`-with-all-paid direction. The
+contradictory parent therefore looked final even though its authoritative
+schedule was not.
+
+**Enforced by:** complete-cohort SQL and emitted-row guards in the
+`payment-plan-schedule-integrity.helper` and
+`payment-plan-list-generation.helper`; behavioral and mutation coverage in
+`backend/src/finance/payment-plan-completeness.spec.ts` and
+`backend/src/finance/payment-plan-summary-contract.spec.ts`; lifecycle writer
+coherence is additionally exercised by
+`backend/src/finance/payment-installments.service.spec.ts` and
+`backend/src/finance/payment-plan-invoice-link.helper.spec.ts`. Credit-asset
+source debits and their invoice/payment cohort are exercised by
+`backend/src/finance/overpayment-refund-roundtrip.spec.ts`,
+`backend/src/finance/overpayment-correction.spec.ts`, and the executable
+PGlite and real-PostgreSQL predicate suites collected with independent floors
+by gate `[17]` through `scripts/run-migration-regression-gate.sh`; its
+real-PostgreSQL runner owns an isolated version-17 instance rather than
+accepting an environment-dependent skip, and invokes the production captured-
+cash reversal helper through a real Prisma transaction rather than substituting
+a SQL-shaped mock. The same runner separately replays the full applied schema
+and executes the high-risk manual-payment, receipt, installment,
+reconciliation, provider-settlement, quarantine, overpayment, ordinary-refund,
+and Stripe-reservation production call graphs through PrismaPg with an exact
+test floor.
+
+### INV-MONEY-016 — Reversal headroom MUST conserve the authenticated capture
+
+**Applies to:** backend and edge refund, dispute, cancellation, reinstatement,
+and provider-operation reservation workflows
+
+**Normative:** Before reserving or applying a financial reversal, the writer
+MUST lock the source payment and derive one exact fixed-precision headroom from
+the provider-authenticated gross capture and the complete durable reversal
+cohort. Non-rejected manual refunds, cumulative provider refunds, active
+disputes, and unresolved or successful outbound provider reservations MUST
+together never exceed that gross capture. A failed or rejected effect releases
+headroom only after its terminal outcome is durably recorded; a reinstated
+dispute releases exactly its previously active amount. Replays and different
+arrival orders MUST converge to the same constituent identities and balance.
+
+No writer may cap, clamp, or silently discard an excess reversal. Conflicting,
+malformed, missing, or lagging representations MUST fail closed unless an exact
+durable constituent ledger resolves the same identity without double-counting
+it. Manual and provider entry points MUST enforce the same equation before any
+external provider request or local reversal asset can commit.
+
+**Falsified by:** accepting a manual `20.00` refund and an active `40.00`
+dispute, then reserving a provider refund above `40.00` against a `100.00`
+capture; or releasing dispute headroom twice when a reinstatement event is
+replayed.
+
+**Why:** R124 found provider-refund reservation accounting only for prior
+provider refunds and its own reservations, while the manual request path
+ignored active disputes. Each path could therefore authorize a locally valid
+reversal whose combined durable cohort exceeded the captured cash.
+
+**Enforced by:** behavioral and mutation coverage in
+`backend/src/finance/stripe-refund-reservation.helper.spec.ts`,
+`backend/src/finance/refund-exact-money.spec.ts`,
+`backend/src/finance/refunds.service.spec.ts`, and
+`supabase/functions/stripe-webhook/financial-lifecycle-behavior_test.ts`.
+
+### INV-MONEY-017 — Derived money storage MUST have one write contract
+
+**Applies to:** database migrations, the canonical ORM schema, and every
+backend or edge writer that changes stored money from which another money
+column is derived
+
+**Normative:** The applied database schema, ORM schema, and production writers
+MUST agree whether a derived money column is database-generated or
+writer-maintained. A writer MUST NOT send a value for a generated column. A
+writer-maintained derived column MUST be written in the same atomic operation
+as its source money and MUST equal the exact fixed-precision derivation after
+that operation. A migration that changes either contract MUST convert the
+column explicitly and backfill every existing row to the same derivation before
+the new writers can run.
+
+**Falsified by:** defining `invoices.balance` as `GENERATED ALWAYS` in the
+replayable baseline while production invoice-credit writers include `balance`
+in `UPDATE`; or declaring it plain in Prisma while a writer changes
+`amount_paid` without storing `total_amount - amount_paid` in `balance`.
+
+**Why:** the R124 real-PostgreSQL production call-graph sweep found that the
+replayable baseline rejected every ordinary invoice-credit path with PostgreSQL
+`428C9`, even though the live applied contract intentionally requires writers
+to maintain the plain balance column.
+
+**Enforced by:** the canonical conversion and exact backfill in
+`supabase/migrations/20260826090000_finance_relation_coherence_materializations.sql`,
+the plain `balance` field in `backend/prisma/schema.prisma`, and gate `[17]` via
+`scripts/run-migration-regression-gate.sh`, whose mandatory PostgreSQL phase
+runs the catalog-contract assertion plus actual PrismaPg production writer
+calls in
+`backend/src/finance/finance-writer-callgraph.postgres.integration.spec.ts`.
 
 ---
 
@@ -1092,7 +1422,16 @@ only compares `tenant_id`.
 school-B student's submissions, and a school-A finance role could reach school
 B's billing.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** `PARTIALLY ENFORCED` — organization-scope resolution and
+finance relation predicates are covered by
+`backend/src/common/organization-scope.helper.spec.ts`,
+`backend/src/finance/finance-organization-scope.helper.spec.ts`,
+`backend/src/finance/finance-student-record.guard.spec.ts`,
+`backend/src/finance/net-payment-analytics.helper.spec.ts`, and
+`backend/src/finance/payment-analytics.helper.spec.ts`; Edge reminder dispatch
+role-row pairing is covered by
+`supabase/functions/send-payment-reminder/role-gate_test.ts`. Repository-wide
+coverage remains detection-only.
 
 ### INV-TENANCY-003 — A school-scoped label MUST be a school-scoped figure
 
@@ -1136,7 +1475,9 @@ cross-tenant child reached through globally keyed foreign keys.
 
 **Enforced by:**
 `supabase/functions/download-submissions/index_test.ts` and
-`supabase/functions/generate-pdf-report/report-query_test.ts`.
+`supabase/functions/generate-pdf-report/report-query_test.ts`; the detailed
+payment-plan relation guard is covered in
+`backend/src/finance/payment-installments.service.spec.ts`.
 
 ### INV-TENANCY-005 — Provider lifecycle authority MUST preserve account provenance
 
@@ -1146,15 +1487,33 @@ cross-tenant child reached through globally keyed foreign keys.
 provider account whose authenticated event or create response established that
 object's provenance. A tenant-account event MUST resolve lifecycle credentials
 from that verified tenant and MUST NOT fall back to a platform or other tenant
-account. Local reconciliation MUST remain bound to the same verified tenant.
+account. Conversely, an object created by the platform account, including a
+platform-created subscription PaymentIntent, MUST be authenticated only by the
+platform webhook secret and MUST NOT accept a tenant-controlled signing secret.
+The provider event's live/test-mode discriminator MUST be present with its exact
+wire type and MUST equal the configured account mode before any local state can
+advance. Local reconciliation MUST remain bound to the same verified account,
+mode, and tenant (when the provider account is tenant-owned). Before any local
+state or financial effect advances, the locked local row MUST also carry the
+canonical payment method for that same provider; a provider reference alone is
+not provenance and MUST NOT select a manual or different-provider row.
 
 **Falsified by:** verifying a tenant Stripe webhook secret and then retrieving
-its charge with the platform Stripe secret key, or accepting a local tenant
-selected independently of the authenticated provider account.
+its charge with the platform Stripe secret key; accepting a tenant-signed event
+for a platform-created subscription PaymentIntent; treating a missing,
+non-boolean, or wrong-mode `livemode` value as compatible; or accepting a local
+tenant selected independently of the authenticated provider account; or using
+a signed M-Pesa, MTN, Airtel, or Stripe reference to settle a same-reference
+cash, manual, or different-provider payment.
 
 **Why:** R123 found fee intents created in tenant-specific Stripe accounts while
 refund and dispute lifecycle calls always used the platform account, leaving
-real provider cash state unreconciled.
+real provider cash state unreconciled. R124 then found the inverse authority
+break: platform-created subscription intents were allowed to authenticate with
+a tenant-controlled endpoint secret, and a missing mode bit bypassed the only
+account-mode check. The same sweep found reference-only local lookups that
+could attach an otherwise authentic provider event to a row created by another
+payment method.
 
 **Enforced by:** gate `[12]`'s full Edge suite plus behavioral and handler-wiring
 coverage in
@@ -1233,21 +1592,27 @@ rounds because each pass covered only the reported instances.
 
 ### INV-AUTHZ-002 — Every assignable role MUST be reachable
 
-**Applies to:** backend
+**Applies to:** backend, edge
 
-**Normative:** For every role the product can assign, at
-least one controller MUST grant it, and its core workflow MUST be reachable. A
-role that can be assigned but is allowlisted nowhere gives the user a 403 on the
-very workflow the role exists for.
+**Normative:** For every role the product can assign, at least one backend
+controller or equivalent direct Edge handler MUST grant its canonical
+capability, and its core workflow MUST be reachable. A role that can be assigned
+but is allowlisted nowhere gives the user a 403 on the very workflow the role
+exists for. Canonical aliases MUST retain the same reachability at every direct
+boundary that implements the capability.
 
-**Falsified by:** a canonical assignable role
-appearing in no `@Roles(...)`.
+**Falsified by:** a canonical assignable role appearing in no `@Roles(...)`, or
+an Edge handler recognizing `bursar` while rejecting the canonical
+`university_bursar` alias for the same finance workflow.
 
 **Why:** `university_bursar` was inert across 29
 controllers; `instructor` could not reach the TVET dashboard.
 
-**Enforced by:**
-`UNENFORCED` — detection only.
+**Enforced by:** `PARTIALLY ENFORCED` — backend controller reachability is
+enumerated by `backend/src/auth/assignable-role-reachability.spec.ts`, and the
+Edge reminder finance aliases are exercised by
+`supabase/functions/send-payment-reminder/role-gate_test.ts`. Core-workflow
+reachability across every assignable role and surface remains detection-only.
 
 ### INV-AUTHZ-003 — A GRANT outranks an RLS policy
 
@@ -1818,9 +2183,21 @@ read from a response that no server code writes.
 a cursor envelope as an array and showed 0% for every class with NaN in the
 total; the parent grade page read a `grade` field that exists on no table.
 
-**Enforced by:** `UNENFORCED` — the portal typecheck ratchet (gate `[9]`)
-narrows this but does not close it, because the local types are themselves
-unvalidated.
+**Enforced by:** `PARTIALLY ENFORCED` — the server's documented paged finance
+DTOs and exact-string money fields are proved by
+`backend/src/finance/finance-paged-response-contract.spec.ts`; concrete legacy
+finance statistics, student-statement, and payment-plan response metadata are
+proved by `backend/src/finance/finance-http-response-contract.spec.ts`. Portal
+runtime decoding and malformed-success rejection are covered by
+`apps/portal/src/tests/lib/api/invoice-list-pages.test.ts`,
+`apps/portal/src/tests/lib/api/financial-refunds.test.ts`,
+`apps/portal/src/tests/lib/api/financial-reminders.test.ts`,
+`apps/portal/src/tests/lib/api/financial-credit-notes.test.ts`, and
+`apps/portal/src/tests/lib/api/financial-analytics-boundaries.test.ts`,
+`apps/portal/src/tests/lib/api/payment-pages.test.ts`, and
+`apps/portal/src/tests/lib/api/term-report-boundaries.test.ts`. The
+portal typecheck ratchet at gate `[9]` narrows the remaining surface, but
+repository-wide runtime response decoding remains detection-only.
 
 ### INV-CONTRACT-005 — The shared package MUST be the portal's API surface
 
@@ -1849,7 +2226,10 @@ carried a private 12-band ladder no school configured, contradicting the letter
 stored on the very marks they displayed; the Flutter app read the grading-scale
 _editor_ row while the server stamped letters from a different row.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** `PARTIALLY ENFORCED` — canonical finance-role alias parity
+between the Nest and Edge reminder paths is exercised by
+`supabase/functions/send-payment-reminder/role-gate_test.ts`; repository-wide
+single-source rule derivation remains detection-only.
 
 ### INV-CONTRACT-007 — A validation bound MUST match the column it writes
 
@@ -1889,9 +2269,11 @@ entry point to that operation MUST propagate its named fail-closed 503 and MUST
 perform no success side effect when the object is absent. A same-named local
 wrapper, a catch-all fallback, or an unguarded sibling call does not qualify.
 
-**Falsified by:** an `.rpc('name')` or a table reference resolving only in a
-migration dated after the applied-DDL cutoff outside that canonical boundary;
-or a guarded write whose missing-schema branch reports success or an opaque 500.
+**Falsified by:** an `.rpc('name')`, an RPC name hidden behind a static constant
+or shared wrapper, a custom function invoked from raw SQL, or a table/column
+reference resolving only in a migration dated after the applied-DDL cutoff
+outside that canonical boundary; or a guarded write whose missing-schema branch
+reports success or an opaque 500.
 
 **Why:** R120 — five settlement
 RPCs (`settle_mobile_money_fee_payment`,
@@ -1903,13 +2285,17 @@ migrations after the cutoff. A captured payment gets function-not-found, the
 invoice stays uncredited, and the provider retries forever.
 
 **Enforced by:**
-`scripts/check-applied-schema-deps.mjs` (gate `[43]`) covers RPCs, top-level
-Prisma delegates and raw SQL; `scripts/scan-unapplied-schema-deps.mjs` (gate
+`scripts/check-applied-schema-deps.mjs` (gate `[43]`) covers literal and
+constant-indirected RPCs, custom functions and tables in raw SQL, and top-level
+Prisma delegates/columns; `scripts/scan-unapplied-schema-deps.mjs` (gate
 `[52]`) covers supabase-js PostgREST chains and nested Prisma relation
 projections against the same applied catalog. Both accept only the real imported
-fail-closed boundary and mutation-test the same-name spoof and unguarded sibling
-shapes; gate `[43]` audits post-migration fixtures against the deployment
-catalog even when their production caller is safely guarded.
+fail-closed boundaries and mutation-test the same-name spoof, wrong-module
+import, and unguarded sibling shapes; their missing-function-to-named-503
+behavior is executed by `backend/src/common/common-edge-coverage.spec.ts` and
+`supabase/functions/_shared/pending-schema_test.ts`. Gate `[43]` audits
+post-migration fixtures against the deployment catalog even when their
+production caller is safely guarded.
 
 ### INV-CONTRACT-009 — Published query filters MUST survive runtime validation
 
@@ -2249,6 +2635,165 @@ could only terminate as database constraint failures.
 `backend/src/finance/dto/verify-receipt-status.dto.spec.ts` and
 `apps/portal/src/tests/components/fees/ReceiptVerificationDialog.test.tsx`.
 
+### INV-CONTRACT-023 — A structured success response MUST publish its schema
+
+**Applies to:** backend finance page, report, statistics, and payment-plan
+operations consumed by strict clients or generated SDKs
+
+**Normative:** Every successful HTTP response that clients consume as a
+structured object, array, or page MUST name a concrete OpenAPI schema matching
+the emitted wire envelope. A description-only success response MUST NOT leave a
+generated client with `void`, `unknown`, or an invented local shape. Every
+selectable `oneOf` or `anyOf` branch MUST independently resolve to a concrete
+shape; one valid alternative MUST NOT conceal a free-form or purely recursive
+alternative. An `allOf` composition is concrete when at least one constituent
+independently constrains the wire shape, while a reference graph that only loops
+back to itself is not concrete.
+
+**Falsified by:** an authoritative paged endpoint emitting
+`{ data, meta:{ total, limit, hasMore, nextCursor, generation } }` while its 200
+OpenAPI response contains only a description and no schema; or a response using
+`oneOf: [{ type: object }, { $ref: ... }]` so an unconstrained selectable branch
+passes merely because its sibling is concrete.
+
+**Why:** R124 made invoice and payment pages generation-bound and strict at the
+portal boundary, but their controller decorators still published empty 200
+responses, so the canonical OpenAPI/Dart contract could not represent either
+page.
+
+**Enforced by:** gate `[56]`, `scripts/check-openapi-response-schemas.mjs`,
+enumerates every non-204 2xx OpenAPI response with corpus floors, exact
+fingerprints, and positive/negative self-tests; existing omissions are a
+shrink-only ratcheted debt set, with its maintenance transition proved by
+`scripts/check-openapi-response-schemas.test.mjs`. Concrete response metadata for the repaired
+finance page, report, statistics, and payment-plan operations is also proved by
+`backend/src/finance/finance-http-response-contract.spec.ts` and
+`backend/src/finance/finance-paged-response-contract.spec.ts`, then exported
+through the independent OpenAPI freshness gate.
+
+### INV-CONTRACT-024 — A financial relation must remain one coherent authoritative cohort
+
+**Applies to:** backend and edge finance reads, writes, pages, reports,
+exports, aggregates, reconciliation jobs, and materializations
+
+**Normative:** Every finance row and every related row used to authorize,
+describe, aggregate, or mutate it MUST belong to one coherent authoritative
+cohort. Tenant identity MUST agree across the base row and every relation;
+organization identity MUST agree with the authoritative student's organization
+when stored; invoice, payment, plan, refund, item, guardian, student, term, and
+academic-year identities MUST agree wherever those relations coexist. A plain
+foreign key or independently tenant-valid row is not sufficient proof of that
+semantic identity. Before a single read, page, complete materialization,
+aggregate, KPI, CSV, export, or reconciliation result can publish, its exact
+base cohort MUST be selected by the requested scalar filters and the caller's
+authoritative organization scope, and any row that fails the full relation
+proof MUST fail the affected cohort closed in the same repeatable-read snapshot
+or locked write transaction as the result. A valid-relation `WHERE` or `JOIN`
+MUST NOT erase a poisoned tenant-owned base row and turn it into a plausible
+partial result.
+
+An invoice's stored paid amount, balance, and lifecycle MUST additionally
+reconcile to its complete active monetary constituent cohort in that same
+snapshot. That cohort includes table allocations, supported legacy direct or
+metadata allocations, exact applied credit-note amounts, and every versioned
+refund/dispute reversal that changes their net contribution. A constituent
+excluded because its payment is deleted, non-crediting, foreign, malformed, or
+otherwise ineligible MUST make the cohort fail closed; it MUST NOT remain in
+the invoice sum as anonymous paid money. One captured payment or credit effect
+MUST contribute through exactly one authoritative representation: overlapping
+table, direct-link, and metadata representations MUST NOT be added twice or
+accepted as independently valid constituents. An exact zero-total invoice is
+coherent only when subtotal, discount, total, paid amount, and balance are all
+zero and its status is exactly `draft`, `pending`, `overdue`, `paid`,
+`cancelled`, or `refunded`; it can never accept positive cash.
+
+The proof MUST be total over every stored JSON shape: scalar, array, object,
+null, missing, and malformed text must deterministically produce a coherent or
+incoherent result, never a PostgreSQL cast/key-enumeration exception. A JSON
+numeric or UUID cast MUST validate type and lexical form inside the same
+`CASE` expression that performs the cast; a preceding `AND`/`OR` predicate is
+not a safety boundary because SQL does not guarantee Boolean evaluation order.
+Likewise `jsonb_object_keys` and other shape-specific functions MUST receive a
+shape-normalized value rather than relying on a sibling type predicate.
+
+For a positive-total invoice, `paid` requires its paid amount to equal its
+total; zero paid money MUST NOT be published as `paid`. Each invoice line MUST
+carry a non-negative unit price and amount whose exact product agrees with its
+positive whole-number quantity. Because the persisted legacy column is
+nullable with a database default of one, a null quantity has exactly the same
+meaning as an omitted quantity: one. A zero-price, zero-amount line MAY belong
+to the exact zero-total cohort; one surface MUST NOT reject that representation
+while another admits it.
+
+**Falsified by:** accepting a tenant-valid term whose `academic_year_id`
+contradicts its invoice; admitting an organization-B invoice or payment for an
+organization-A student; accepting a guardian unrelated to the payment's
+student, an invoice linked to a different student, or a cross-tenant item; or
+silently undercounting any of those rows because a validity join removed it
+before completeness was claimed.
+
+**Why:** the finance integrity sweep found ordinary foreign keys and
+ownership-only Prisma predicates that admitted same-tenant semantic poison,
+while relation-scoped pages and totals could discard poisoned base rows before
+counting. This could expose one school's student finance to another school or
+publish a credible but incomplete ledger without crossing a tenant boundary.
+
+**Enforced by:** the `finance-organization-scope.helper` authoritative
+predicates, `finance-relation-integrity-preflight.helper` base-cohort checks,
+generation-bound invoice/payment helpers, refund relation-identity guard, and
+complete auto-match cohort; behavioral and mutation coverage in
+`backend/src/finance/finance-organization-scope.helper.spec.ts`,
+`backend/src/finance/finance-relation-integrity-preflight.helper.spec.ts`,
+`backend/src/finance/invoice-list-generation.helper.spec.ts`,
+`backend/src/finance/payments-export-generation.helper.spec.ts`,
+`backend/src/finance/refund-relation-identity.helper.spec.ts`, and
+`backend/src/finance/reconciliation-auto-match-cohort.helper.spec.ts`; legacy
+alias coverage in `backend/src/financial/financial.service.spec.ts` and
+`backend/src/financial/financial-payments.service.spec.ts`; and client
+continuation enforcement in
+`apps/flutter/test/features/payments/data/payment_api_invoices_test.dart`.
+
+Service-role materializations additionally publish only fully decoded coherent
+rows and envelopes: every money field is an exact decimal string and every RPC
+or provider result passes a strict runtime decoder before use. The exact scalar
+and authoritative organization cohort MUST be preflighted before a result is
+published. Pages MUST be bounded keyset pages whose initial/continuation tuple
+is exact and whose continuation is bound to a persisted generation. Every
+allocation constituent MUST be locked, positive, relation-coherent, and sum
+exactly to the payment it settles. Provider-confirmed cash that cannot pass that
+proof is atomically quarantined, unlinked from poisoned allocations, and marked
+`needs_review`; it remains operations-discoverable but is excluded from ordinary
+analytics. Pure credit/effect paths fail and roll back. A replay or receipt may
+acknowledge only a strictly decoded canonical settled or quarantined outcome,
+never a status value or inferred completed row alone. These guarantees are
+enforced by
+`supabase/migrations/20260826090000_finance_relation_coherence_materializations.sql`,
+`supabase/migrations/tests/r124_finance_relation_coherence.test.mjs`,
+`supabase/functions/_shared/finance-relation-materialization.ts`,
+`supabase/functions/_shared/finance-relation-materialization_test.ts`,
+`supabase/functions/send-payment-reminder/soft-delete_test.ts`,
+`supabase/functions/generate-receipt-pdf/receipt-authz_test.ts`,
+`supabase/functions/generate-receipt-pdf/receipt-identity_test.ts`,
+`supabase/functions/process-fee-reminders/index_test.ts`,
+`supabase/functions/process-fee-reminders/invoice-pagination-ceiling_test.ts`,
+`supabase/functions/process-fee-reminders/reminder-claim_test.ts`,
+`supabase/functions/generate-pdf-report/finance-lifecycle_test.ts`,
+`supabase/functions/generate-pdf-report/report-authz_test.ts`,
+`supabase/functions/generate-pdf-report/report-query_test.ts`,
+`supabase/functions/generate-pdf-report/report-ceiling_test.ts`,
+`supabase/functions/_shared/mobile-money-settlement_test.ts`,
+`supabase/functions/_shared/canonical-mobile-money-settlement_test.ts`,
+`supabase/functions/airtel-webhook/notification-delivery_test.ts`,
+`supabase/functions/mtn-webhook/notification-delivery_test.ts`,
+`supabase/functions/mtn-webhook/notification-eligibility_test.ts`,
+`supabase/functions/mpesa-webhook/settle-fee-payment_test.ts`,
+`supabase/functions/stripe-webhook/fee-settlement-idempotency_test.ts`, and
+`supabase/functions/stripe-webhook/financial-lifecycle-behavior_test.ts`.
+Actual backend writer enforcement is also exercised without mocked Prisma
+delegates by
+`backend/src/finance/finance-writer-callgraph.postgres.integration.spec.ts`
+under the isolated PostgreSQL 17 runner at gate `[17]`.
+
 ---
 
 ## INV-CONC — two writers, one truth
@@ -2268,7 +2813,18 @@ branch on its result, and a write, with no DB-level arbiter between them.
 
 **Why:** seen 15+ times.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** `PARTIALLY ENFORCED` — database-arbitrated fee-catalog writes
+and manual invoice-payment claims are covered by behavioral and mutation cases
+in `backend/src/financial/financial-fee-structure-ops.helper.spec.ts` and
+`backend/src/finance/manual-payment-idempotency.spec.ts`. The cross-writer
+advisory-lock contract between a Nest-compatible transaction and the provider
+settlement RPC is exercised on two independent connections by
+`supabase/migrations/tests/r124_finance_writer_lock_concurrency.test.mjs`, using
+the self-provisioning PostgreSQL 17 runner collected by gate `[17]`. That
+runner's full-schema production call-graph suite additionally races manual
+payment replay and canonical M-Pesa settlement, asserts one durable effect, and
+proves a late multi-invoice conflict rolls the enclosing transaction back.
+Repository-wide check-then-act coverage remains detection-only.
 
 ### INV-CONC-002 — An idempotency marker MUST precede the effect it guards
 
@@ -2293,10 +2849,13 @@ contract.
 
 **Enforced by:** `PARTIALLY ENFORCED` — behavioral
 reservation/finalization cases in
-`backend/src/finance/finance-idempotency.service.spec.ts` and resolved-error
-cases in `apps/portal/src/tests/lib/database/transactions.test.ts` preserve the
-repaired backend and portal instances. Cross-surface marker/effect ordering
-remains `UNENFORCED` and is swept by the audit loop.
+`backend/src/finance/finance-idempotency.service.spec.ts`, generic durable
+reservation/completion/indeterminate cases in
+`backend/src/common/interceptors/idempotency.interceptor.spec.ts`, and
+resolved-error cases in
+`apps/portal/src/tests/lib/database/transactions.test.ts` preserve the repaired
+backend and portal instances. Cross-surface marker/effect ordering remains
+`UNENFORCED` and is swept by the audit loop.
 
 ### INV-CONC-003 — supabase-js resolves with an error; it never throws
 
@@ -2473,8 +3032,12 @@ reporting success for changed monetary terms, which then caused bulk billing to
 use a price the operator did not submit.
 
 **Enforced by:**
-`backend/src/finance/fee-structures.service.spec.ts` and the content-bound
-delivery idempotency behavioral suites.
+`backend/src/finance/fee-structures.service.spec.ts`,
+`backend/src/finance/manual-payment-idempotency.spec.ts`,
+`backend/src/finance/finance-payments-extra.service.spec.ts`,
+`backend/src/common/interceptors/idempotency.interceptor.spec.ts`, and
+`backend/src/finance/finance-reminder-delivery.helper.spec.ts` prove request-,
+principal-, recipient-, and rendered-content-bound replay identities.
 
 ### INV-CONC-009 — Durable queue coordination MUST survive disposable workers
 
@@ -2560,6 +3123,12 @@ indeterminate state and MUST NOT permit the same intent to be submitted again
 until an authoritative provider or backend reconciliation proves a terminal
 outcome. A client-side single-flight guard supplements, but does not replace, a
 server idempotency key or durable reservation.
+
+A syntactically successful but unusable provider response, an unknown provider
+status, or an idempotency conflict that proves a prior request may exist is also
+indeterminate. The durable reservation MAY be released only when an exact
+provider rejection proves that this generation created no remote effect; a
+generic 4xx classification MUST NOT serve as that proof.
 
 **Falsified by:** re-enabling a
 card-payment button when `confirmCardPayment` returns `processing`, allowing a
@@ -2946,6 +3515,15 @@ already consumed, concurrently changed, or cannot be reversed exactly. A
 scalar payment amount or primary invoice link MUST NOT stand in for the
 authoritative allocation record.
 
+Partial reversal MUST shrink the exact durable allocation constituent and full
+reversal MUST delete or terminalize it; changing only the invoice scalar or
+payment metadata is not a reversal. Other still-active constituents, including
+applied credit notes, MUST remain counted and unchanged. If the authoritative
+effect representation is replaced, every predecessor refund/dispute identity,
+amount, and terminal state MUST be imported or read exactly before the new
+writer can derive a delta. Inferring an old refund or dispute from a scalar net
+amount is ambiguous and MUST fail closed rather than silently reclassifying it.
+
 **Falsified by:** marking an overpayment failed after debiting only its scalar
 invoice while leaving the originating credit note active and spendable.
 
@@ -2954,6 +3532,30 @@ credits and overpayment assets remained in the ledger.
 
 **Enforced by:** behavioral and mutation coverage in
 `backend/src/finance/receipt-status-write.spec.ts` and payment-correction suites.
+
+### INV-CONC-034 — A delayed capture MUST revalidate current settlement headroom
+
+**Applies to:** backend and edge asynchronous payment settlement
+
+**Normative:** When an authenticated provider result arrives after its payment
+request was reserved or initiated, the settlement transaction MUST lock the
+current obligation and revalidate amount, currency, lifecycle, and remaining
+settlement headroom against every intervening completed or reserved payment.
+The callback MUST NOT mark an obligation paid or book completed cash beyond its
+exact total merely because the provider request was valid when initiated. Any
+authenticated excess MUST become an explicit quarantined overpayment/refund
+asset; it MUST NOT disappear or inflate collected revenue.
+
+**Falsified by:** reserving a provider collection for `100.00`, accepting an
+intervening manual payment of `20.00`, then completing the delayed provider
+callback and booking `120.00` against a `100.00` invoice.
+
+**Why:** R124 found both mobile-money and Stripe subscription callbacks using
+their original requested amount without revalidating locked current coverage.
+
+**Enforced by:** behavioral and mutation coverage in
+`backend/src/finance/delayed-provider-settlement-headroom.spec.ts` and the
+canonical Stripe/mobile-money settlement suites.
 
 ---
 
@@ -3060,13 +3662,47 @@ start, or accepting a warning.
 
 ### INV-STRUCT-004 — Portal type errors MUST ratchet down
 
-**Applies to:** apps/portal
+**Applies to:** apps/portal and production modules imported by portal proofs
 
-**Normative:** The portal's own `typecheck` script
-points at a solution-style tsconfig and compiles **zero** files. A real compile
-MUST be run and its error count MUST never increase.
+**Normative:** The portal's package `typecheck` command MUST execute the real
+application-project ratchet; it MUST NOT invoke the solution-style tsconfig in
+project mode and compile **zero** files. The real compile's error count MUST
+never increase, and its legacy allowance MUST be bound to a normalized
+content-addressed diagnostic multiset of repo-relative file, TypeScript code,
+and full message (excluding line/column while preserving multiplicity). A new
+identity or increased multiplicity MUST fail even when another legacy error was
+removed and the scalar total stayed equal or fell. The scalar and multiset
+totals MUST agree; a missing, malformed, or parser-incomplete identity manifest
+MUST fail closed. A completed diagnostic exit status defined by the pinned
+TypeScript compiler MUST NOT be misclassified solely because a cold composite
+compile emitted its build-info file; an unsupported status, a diagnostic status
+without parsed diagnostics, or an incomplete transcript MUST fail closed.
+Baseline maintenance MAY write only a strict subset already
+allowed by both manifests; equality MUST be a byte-for-byte no-op, and a
+missing manifest MUST require explicit reviewed bootstrap rather than being
+generated by the gate. A portal verification program intentionally scoped
+outside the application project MUST compile with zero errors under a dedicated
+config, MUST retain static imports of the production modules whose exports and
+signatures it consumes, and MUST enforce a fixed declared-source floor. A
+dynamic import hidden behind a hand-written type assertion does not establish
+that cross-surface contract. The application project MUST compile every
+eligible TypeScript source under `apps/portal/src` exactly once, except a
+reviewed explicit exception independently compiled by a zero-error dedicated
+program. Source inventory and compiler membership MUST agree exactly; an
+omitted subtree or file, stale exception, unexpected source, unresolved
+symlink, or symlink escape MUST fail before any ratchet pass or baseline
+update.
 
 **Enforced by:** gate `[9]` and the workflow-floor mutation proof in
+`scripts/portal-typecheck-baseline.test.mjs`; the normalized manifest is
+`apps/portal/.typecheck-diagnostics-baseline`, implemented by
+`scripts/portal-typecheck-diagnostics.mjs` and mutation-proved by
+`scripts/portal-typecheck-diagnostics.test.mjs`. Package-script wiring is
+pinned by `scripts/portal-production-build.test.mjs`. The Stripe cross-surface
+program is `apps/portal/tsconfig.stripe-webhook.json`; its real export-drift
+mutation proof is `scripts/portal-stripe-typecheck.test.mjs`.
+Exact application membership and fail-closed symlink rejection are implemented
+by `scripts/portal-typecheck-source-membership.mjs` and mutation-proved in
 `scripts/portal-typecheck-baseline.test.mjs`.
 
 ### INV-STRUCT-005 — Dependency security overrides MUST agree across manifests
@@ -3161,6 +3797,31 @@ verification could not observe the architecture regression.
 `scripts/check-web-mui-only.mjs` (gate `[49]`) binds every grandfathered
 initializer to its path, normalized source digest, and occurrence ordinal; its
 self-test proves exact debt passes while moved utility styling fails.
+
+### INV-STRUCT-009 — A production bundle MUST reject broken module linkage
+
+**Applies to:** web production and PWA builds
+
+**Normative:** Every package-owned production build path MUST propagate the
+bundler's nonzero exit and MUST treat a missing export or unresolved import as
+fatal even when Rollup reports it as an exit-zero warning. Advisory chunk-size,
+chunk-splitting, and mixed static/dynamic-import warnings MAY remain non-fatal
+when they do not identify a broken module edge.
+
+**Falsified by:** Rollup reporting that a hook's namespace member is not
+exported by the production API barrel, then Vite exiting zero and publishing a
+bundle whose call target is `undefined`; or the PWA build bypassing the policy
+through a direct `vite build` package script.
+
+**Why:** R124 found three finance hooks whose Vitest double invented API exports
+that do not exist. The app-project compiler reported the bad members, but an
+aggregate error-count reduction could mask them; the production build printed
+all three missing-export warnings and still exited zero.
+
+**Enforced by:** `scripts/portal-production-build.mjs` on every portal package
+build path, behavioral and wiring proofs in
+`scripts/portal-production-build.test.mjs` at gate `[9]`, and the real
+service-worker-enabled build at gate `[21]`.
 
 ---
 
@@ -3308,7 +3969,10 @@ validation failure class able to return through a different binding shape.
 **Enforced by:** `scripts/check-endpoint-dto-binding.mjs` (gate `[54]`) joins
 the TypeScript AST and emitted metatype rules to `backend/openapi.json`, asserts
 the global pipe contract and non-vacuity floors, and proves every verdict class
-with positive and negative self-tests.
+with positive and negative self-tests. The canonical school-fee payment method
+vocabulary is enforced on both create and correction DTOs, including production
+mobile-money writer values, by
+`backend/src/finance/dto/payment-method-vocabulary.spec.ts`.
 
 ### INV-SEC-009 — A security diagnostic MUST measure the control it names
 
@@ -3504,13 +4168,15 @@ in `scripts/test-security-workflow-guards.py`.
 surface the rules claim to inspect
 
 **Normative:** Semgrep target roots MUST be derived from the rules' declared
-include scopes, every derived root MUST contribute scanned files, scanner
-errors MUST fail or match an exact source-bound debt identity, and every custom
-rule MUST retain positive and legitimate-negative behavioral canaries. A
-finding-count ratchet MUST NOT report clean when parsing or target collection
-was partial.
+include scopes, and the scan MUST cover both tracked files and non-ignored
+untracked files in those roots from the exact working tree. Every derived root
+MUST contribute scanned files, scanner errors MUST fail or match an exact
+source-bound debt identity, and every custom rule MUST retain positive and
+legitimate-negative behavioral canaries. A finding-count ratchet MUST NOT
+report clean when parsing or target collection was partial.
 
 **Falsified by:** a rule claiming an Edge scope while the invocation omits it;
+a newly created source file being absent only because Git does not track it yet;
 a Flutter argument contributing zero files to TypeScript rules; a new parser
 error disappearing from the result count; or deleting a rule pattern while its
 regression suite stays green.
@@ -3601,7 +4267,11 @@ above.
 or renamed tree returns nothing, and nothing found reads as nothing wrong. Every
 tree-walking gate MUST assert a non-empty floor of files or blocks scanned.
 
-**Enforced by:** `scripts/check-gate-floors.mjs` (gate `[35]`)
+**Enforced by:** `scripts/check-gate-floors.mjs` (gate `[35]`); gate `[17]`
+also pins the complete migration-file floor and independent R124 finance
+PGlite, focused production-helper, and full-schema production-call-graph
+real-PostgreSQL test floors through
+`scripts/run-migration-regression-gate.sh`.
 
 ### INV-VERIFY-003 — A test MUST be able to fail
 
@@ -3730,7 +4400,7 @@ false-green path for delegated portal work: the local gate checked Vitest
 discovery but never executed a single portal test. Marketing also started the
 last `.next` directory on disk unless verification rebuilt it first.
 
-**Enforced by:** gates `[12]`, `[21]`, `[28]`, and `[40]`
+**Enforced by:** gates `[12]`, `[17]`, `[21]`, `[28]`, and `[40]`
 
 ### INV-VERIFY-009 — Generated artefacts MUST be regenerated inside verification
 
@@ -3859,8 +4529,10 @@ regression that made every auth test fake inert.
 
 **Enforced by:** gate `[40]`
 for Flutter, `[12]` for edge, `[21]` for the portal and marketing web surfaces,
-and the canonical receipt (gate `[28]`) for the backend, including backend
-integration specs. Gates `[17]`, `[20]`, and `[48]` also pin the semantic
+gate `[17]` for the complete migration semantic suite (including its mandatory
+real-PostgreSQL predicate, production-helper, and production writer-call-graph
+proofs), and the canonical receipt (gate `[28]`) for the backend, including
+backend integration specs. Gates `[17]`, `[20]`, and `[48]` also pin the semantic
 migration inventory, portal/loop-graph regressions, and every declared fix-wave
 suite. Gate `[48]` refuses qualification unless the centrally recorded battery
 for every delegated lane is bound to the frozen source and complete.
@@ -4034,23 +4706,27 @@ clause forbids text as the ONLY proof, not text as an additional one.
 **Enforced by:** `scripts/check-behavioural-proofs.mjs` and
 `scripts/check-cross-surface-source-proofs.mjs` (gate `[44]`). Both ratchets
 bind debt identities to their surface and exact source location, enforce
-independent corpus floors, and mutation-prove the source-only trigger.
+independent corpus floors, and mutation-prove the source-only trigger. Live
+dependency-seamed pending-schema responses for the reminder handlers are
+invoked by `supabase/functions/_shared/pending-schema-handler_test.ts`.
 
 ### INV-VERIFY-025 — A test double MUST preserve the consumed dependency contract
 
 **Applies to:** every surface
 
-**Normative:** A dependency test double MUST
-provide every member, value kind, and callable contract the exercised subject
-branch consumes. It may omit members that branch cannot observe, but an
-incomplete double MUST NOT throw an unhandled exception, divert execution away
-from the intended branch, or let an assertion pass without exercising the
-subject's real dependency interaction.
+**Normative:** A dependency test double MUST provide every member, value kind,
+and callable contract the exercised subject branch consumes and MUST NOT invent
+a member absent from the production dependency. It may omit members that branch
+cannot observe, but an incomplete or over-permissive double MUST NOT throw an
+unhandled exception, make an impossible production call appear valid, divert
+execution away from the intended branch, or let an assertion pass without
+exercising the subject's real dependency interaction.
 
 **Falsified by:** a retry branch calling
 `query.refetch()` while the mocked query result omits `refetch`; a mock
 returning a value of a different kind from the real dependency so the subject
-exits before the asserted interaction.
+exits before the asserted interaction; or a mocked API barrel publishing a
+method that its production module does not export.
 
 **Why:** R122 — ParentHome's error-state
 test clicked its real retry control, but the upcoming-events and unread-message
@@ -4067,7 +4743,10 @@ clicks the real retry control and asserts each consumed refetch interaction;
 `apps/portal/src/tests/components/owner/billing/TaxConfigurationCard.test.tsx`
 preserves the native disabled-button contract; and
 `apps/portal/src/tests/pages/admin/EventManagement.test.tsx` preserves the
-one-argument `useUpcomingEvents(limit)` contract. These instance proofs do not
+one-argument `useUpcomingEvents(limit)` contract. The finance hook instance
+imports the real barrel before overriding members in
+`apps/portal/src/tests/hooks/usePayments.test.ts`, and broken production linkage
+is independently fatal under INV-STRUCT-009. These instance proofs do not
 pretend to be a class-wide scanner.
 
 ### INV-VERIFY-026 — A clean-sweep transition MUST be derived, frozen, and exclusive
@@ -4160,7 +4839,11 @@ database migrations, CI workflows, repository scripts, shared-contract packages,
 and Flutter native release configuration; the pinned hostile self-review MUST
 remain a separate, bounded task set. The anchor MUST freeze and exact-repeat the
 expanded matrix, including manifest, brief, resolved-scope, mandatory-surface,
-and task bindings.
+and task bindings. The committed reachable-file manifest MUST be an exact,
+canonically ordered match for a non-writing recomputation of the current
+production import graph. A newly reachable path, a no-longer-reachable path, a
+duplicate, or reordered entry MUST fail the gate until deterministic generation
+publishes the exact current denominator.
 
 A killed or prompt-only detector transcript MUST NOT count as coverage or a
 completed task. Every terminal finding emitted before interruption MUST instead
@@ -4173,8 +4856,10 @@ completed.
 **Falsified by:** chunking `reachable_files.json` under one angle
 brief while discarding the other declared briefs/scopes; omitting migrations,
 workflows, scripts, packages, or native release files; accepting a 41-file task;
-changing an angle brief or scope after freeze; treating a prompt echo as a
-completed sweep; or reducing R122 after dropping one recovered fleet finding.
+changing an angle brief or scope after freeze; adding a production import without
+refreshing `reachable_files.json`; retaining an orphan or duplicate manifest path;
+treating a prompt echo as a completed sweep; or reducing R122 after dropping one
+recovered fleet finding.
 
 **Why:** The first R122 partition implementation applied the c1 money brief to
 reachable-file chunks and silently discarded c2–c9 semantics. Several mandatory
@@ -4184,7 +4869,9 @@ and 21 terminal outputs containing 66 candidate findings. The lane importer
 covered the distinct 469-candidate lane set, so treating that set as exhaustive
 would lose real detector output and could manufacture a clean recovery.
 
-**Enforced by:** `scripts/masterpiece/test_control_plane.py` and
+**Enforced by:** the live `scripts/masterpiece/reachability.py --check`, its
+omission/extra/non-writing proofs in `scripts/masterpiece/test_reachability.py`,
+`scripts/masterpiece/test_control_plane.py`, and
 `scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
 
 ### INV-VERIFY-028 — Detector fan-out MUST be resource-bounded
@@ -4443,6 +5130,58 @@ Checking only `dist/main.js` certified the same unusable artifact.
 
 **Enforced by:** the missing-output, broken-edge, corpus-floor, and build
 entry-point proofs in `scripts/backend-build-artifact.test.mjs`, and gate `[6]`.
+
+### INV-VERIFY-038 — Ratchet maintenance MUST only tighten reviewed debt
+
+**Applies to:** every gate or detector with a baseline-maintenance mode
+
+**Normative:** A maintenance command MUST read and validate an existing
+reviewed baseline before considering a write. It MUST reject a higher debt
+counter, growth in any independent counter, a new or increased reviewed debt
+identity, and an identity replacement even when another identity disappeared.
+Only a strict component-wise or identity-subset improvement MAY replace a
+baseline. Equality MUST be a byte-for-byte no-op. A missing or malformed
+baseline MUST require a separately reviewed bootstrap and MUST NOT be silently
+seeded by maintenance mode. A maintenance operation that updates paired scalar
+and identity baselines, or any other multi-file baseline, MUST publish the
+strict improvement as one rollback-safe transition. Publication MUST hold a
+sorted exclusive lock for every baseline path and compare the live bytes to the
+validated snapshot immediately before replacement, so a stale concurrent
+maintenance process cannot widen a newer shrink. Failure of any later write
+MUST restore an earlier file only when the failing process still owns the lock
+and the file still carries the bytes that process published; rollback MUST NOT
+overwrite a concurrent change. Proposal/bootstrap commands MUST remain
+read-only. Every maintenance or proposal entry point, including helpers whose
+write mode is not spelled `--update`, MUST be registered with either the common
+fail-closed transition implementation or a blocking specialized hostile proof.
+
+**Falsified by:** running a maintenance command on a newly introduced finding
+and observing exit zero plus a widened baseline; letting one improved counter
+pay for another counter's growth; replacing an old fingerprint with a new one
+at the same total; creating a missing baseline; or changing a baseline's bytes
+or modification time on an equal scan; leaving the first file of a paired
+transition changed after the second write fails; or allowing a proposal command
+to create or modify a reviewed baseline; letting two processes both validate
+against debt 10 and allowing stale debt 8 to replace a newer debt-7 shrink; or
+letting rollback clobber bytes published by another lock owner.
+
+**Why:** R124 found the OpenAPI response-schema maintenance path writing the
+current omission set before it loaded or compared the reviewed set. The same
+write-first shape existed across multiple ratchets, allowing the command meant
+to lock in progress to bless a regression.
+
+**Enforced by:** gate `[57]`,
+`scripts/check-ratchet-maintenance-policy.mjs`, the shared transition in
+`scripts/shrink-only-ratchet.mjs`, its hostile proof in
+`scripts/shrink-only-ratchet.test.mjs`, the equivalent locked/CAS Python
+transition exercised by the Semgrep hostile regression, the read-only
+bootstrap/proposal proof in `scripts/ratchet-bootstrap-proposals.test.mjs`, and
+the specialized maintenance proofs in
+`scripts/check-openapi-response-schemas.test.mjs`,
+`scripts/portal-typecheck-baseline.test.mjs`, and
+`scripts/tests/semgrep-gates-regression.sh`. The registry covers all 23 current
+maintenance and proposal entry points and fails closed when a new entry point
+has no executed proof.
 
 ## Enforcement debt
 

@@ -163,8 +163,8 @@ describe('BankTransferDialog', () => {
   // account fixture is server-filtered to NGN. The payable amount keeps that unit.
   it('renders the invoice currency instead of the bank-account/default currency', async () => {
     wrap(<BankTransferDialog {...defaultProps} />);
-    expect((await screen.findAllByText('NGN 5000')).length).toBe(2);
-    expect(screen.queryByText('KES 5000')).not.toBeInTheDocument();
+    expect((await screen.findAllByText('NGN 5000.00')).length).toBe(2);
+    expect(screen.queryByText('KES 5000.00')).not.toBeInTheDocument();
   });
 
   // The dialog is parent-facing; the FIN_ROLES /finance/bank-accounts list 403s
@@ -234,7 +234,7 @@ describe('BankTransferDialog', () => {
       const notification = post.mock.calls.find(([url]) => url === '/notifications');
       const message = (notification?.[1] as { message?: string } | undefined)?.message;
       expect(message).toBe(
-        'Invoice INV-2026-001: Bank transfer payment of NGN 5000 pending verification. Reference: FT26ABC1234'
+        'Invoice INV-2026-001: Bank transfer payment of NGN 5000.00 pending verification. Reference: FT26ABC1234'
       );
     });
   });

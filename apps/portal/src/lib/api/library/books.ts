@@ -4,6 +4,7 @@
 
 import { backendApi } from '../backendApi';
 import type { LibraryStats } from './resources';
+import { decodeLibraryReturnMoney } from './return-money';
 
 export interface LibraryBook {
     id: string; tenant_id: string; organization_id: string; title: string;
@@ -28,9 +29,13 @@ export interface LibraryBorrowing {
     id: string; tenant_id: string; book_id: string; borrower_type: 'student' | 'staff';
     borrower_id: string; borrowed_date: string; due_date: string; returned_date?: string | null;
     status: 'borrowed' | 'returned' | 'overdue' | 'lost'; condition_at_return?: string | null;
-    fine_amount: string; fine_paid: boolean; notes?: string | null; issued_by: string;
+    fine_amount: string | null; fine_paid: boolean; notes?: string | null; issued_by: string;
     returned_to?: string | null; created_at: string; updated_at: string;
     library_books?: { id?: string; title?: string | null } | null;
+}
+
+export interface LibraryReturnResult extends LibraryBorrowing {
+    fineAmount: string;
 }
 
 export async function addBook(input: Omit<LibraryBook, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>): Promise<LibraryBook> {
@@ -67,8 +72,9 @@ export async function borrowBook(input: { book_id: string; borrower_type: 'stude
     const { data } = await backendApi.post('/library/borrow', { bookId: input.book_id, borrowerId, borrowerType: input.borrower_type, dueDate: input.due_date }); return data;
 }
 
-export async function returnBook(borrowingId: string, _condition?: string, _returnedTo?: string): Promise<LibraryBorrowing> {
-    const { data } = await backendApi.post(`/library/return/${borrowingId}`); return data;
+export async function returnBook(borrowingId: string, _condition?: string, _returnedTo?: string): Promise<LibraryReturnResult> {
+    const { data } = await backendApi.post<unknown>(`/library/return/${borrowingId}`);
+    return decodeLibraryReturnMoney<LibraryReturnResult>(data);
 }
 
 // No PATCH /library/borrowings/:id/renew route exists on any library

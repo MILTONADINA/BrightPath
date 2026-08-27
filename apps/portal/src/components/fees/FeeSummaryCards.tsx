@@ -82,7 +82,7 @@ export function FeeSummaryCards({ summary }: FeeSummaryCardsProps) {
         <CardContent>
           <Box component="p" sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
             {summary.currencyResolution.kind === "single"
-              ? Math.round(exactMoneyRatioPercent(summary.totalPaid, summary.totalInvoiced) ?? 0)
+              ? Math.round(exactMoneyRatioPercent(summary.totalPaid, summary.totalInvoiced) ?? 0) // justified: rounds a dimensionless display percentage, not money
               : summary.currencyResolution.kind === "empty" ? 0 : "—"}
             {summary.currencyResolution.kind === "single" || summary.currencyResolution.kind === "empty" ? "%" : ""}
           </Box>

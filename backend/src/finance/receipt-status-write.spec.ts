@@ -32,7 +32,21 @@ const makeTx = (args: {
     ]),
   ) as Record<string, Prisma.Decimal>;
   return {
-    $queryRaw: jest.fn().mockResolvedValue([{ id: 'pay-1' }]),
+    $queryRaw: jest.fn((query: { strings?: string[] }) => {
+      const sql = query.strings?.join('') ?? '';
+      if (sql.includes('locked_payment AS MATERIALIZED')) {
+        return Promise.resolve([{ payments: 1n }]);
+      }
+      if (sql.includes('locked_invoice AS MATERIALIZED')) {
+        return Promise.resolve([{ invoices: 1n }]);
+      }
+      return Promise.resolve([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]);
+    }),
     payments: {
       findFirst: jest.fn().mockResolvedValue(args.existing),
       update: jest
@@ -121,9 +135,19 @@ describe('writeNonMoneyReceiptStatus', () => {
       ),
     ).resolves.toBe('rejected');
 
-    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(tx.$queryRaw).toHaveBeenCalledWith(
+      expect.objectContaining({
+        strings: expect.arrayContaining([
+          expect.stringContaining('locked_payment AS MATERIALIZED'),
+        ]),
+      }),
+    );
     expect(tx.payments.findFirst).toHaveBeenCalledWith({
-      where: { id: 'pay-1', tenant_id: T, deleted_at: null },
+      where: expect.objectContaining({
+        id: 'pay-1',
+        tenant_id: T,
+        deleted_at: null,
+      }),
       select: expect.objectContaining({
         amount: true,
         status: true,

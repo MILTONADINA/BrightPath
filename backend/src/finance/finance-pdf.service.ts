@@ -3,10 +3,6 @@ import { PrismaService } from '../prisma/prisma.service';
 import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
-  invoiceOrganizationWhere,
-  paymentOrganizationWhere,
-} from './finance-organization-scope.helper';
-import {
   financePdfDataUrl,
   financePdfTenantId,
   renderFinancePdf,
@@ -18,6 +14,10 @@ import {
   schoolInvoicePdfAmounts,
   subscriptionInvoicePdfAmounts,
 } from './finance-pdf-money.helper';
+import {
+  readInvoiceForPdf,
+  readPaymentForReceiptPdf,
+} from './finance-pdf-scoped-read.helper';
 
 @Injectable()
 export class FinancePdfService {
@@ -35,21 +35,13 @@ export class FinancePdfService {
     // ParentChildGuard only proves the caller is linked to that student, so we
     // MUST also bind the invoice to it here — otherwise a linked parent could
     // pass another family's invoiceId (same tenant) and download it.
-    const inv = await this.prisma.invoices.findFirst({
-      where: {
-        id: invoiceId,
-        tenant_id: t,
-        deleted_at: null,
-        ...(studentId ? { student_id: studentId } : {}),
-        ...invoiceOrganizationWhere(actorScope),
-      },
-      include: {
-        invoiceItems: true,
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-    });
+    const inv = await readInvoiceForPdf(
+      this.prisma,
+      t,
+      invoiceId,
+      studentId,
+      actorScope,
+    );
     if (!inv) return null;
     const amounts = schoolInvoicePdfAmounts(inv);
     const buf = await renderFinancePdf((doc) => {
@@ -142,25 +134,13 @@ export class FinancePdfService {
   ) {
     const t = await financePdfTenantId(this.prisma, userId);
     if (!t) return null;
-    const pay = await this.prisma.payments.findFirst({
-      where: {
-        id: paymentId,
-        tenant_id: t,
-        deleted_at: null,
-        ...(studentId
-          ? {
-              student_id: studentId,
-              invoices: { is: { tenant_id: t, student_id: studentId } },
-            }
-          : {}),
-        ...paymentOrganizationWhere(actorScope),
-      },
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-    });
+    const pay = await readPaymentForReceiptPdf(
+      this.prisma,
+      t,
+      paymentId,
+      studentId,
+      actorScope,
+    );
     if (!pay) return null;
     const buf = await renderFinancePdf((doc) => {
       doc.fontSize(20).text('PAYMENT RECEIPT', { align: 'center' });

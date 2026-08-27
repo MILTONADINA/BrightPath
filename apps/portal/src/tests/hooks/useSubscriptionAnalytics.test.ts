@@ -6,9 +6,9 @@ import * as financialApi from '@/lib/api/financial';
 
 vi.mock('@/lib/api/financial', () => ({
   fetchMonthlyRevenueTrend: vi.fn().mockResolvedValue([]),
-  fetchMRR: vi.fn().mockResolvedValue({ current_mrr: 50000 }),
-  fetchAvgInvoice: vi.fn().mockResolvedValue({ average_amount: 1200 }),
-  fetchCollectionRate: vi.fn().mockResolvedValue({ collection_rate: 88 }),
+  fetchMRR: vi.fn().mockResolvedValue({ currency: 'USD', current_mrr: '50000.00', previous_mrr: '0.00', growth_percentage: 0 }),
+  fetchAvgInvoice: vi.fn().mockResolvedValue({ currency: 'USD', average_amount: '1200.00', median_amount: '1200.00', total_invoices: 1 }),
+  fetchCollectionRate: vi.fn().mockResolvedValue({ currency: 'USD', collection_rate: 88, total_invoiced: '100.00', total_collected: '88.00' }),
   fetchSubscriptionInvoices: vi.fn().mockResolvedValue([]),
   fetchSubscriptionPayments: vi.fn().mockResolvedValue([]),
   fetchPaymentMethodDistribution: vi.fn().mockResolvedValue([]),
@@ -58,9 +58,9 @@ describe('useSubscriptionAnalytics', () => {
     const utc = calculateSubscriptionAnalytics([], [payment], 'UTC', now);
 
     expect(nairobi.currentMonthCollections).toBe('100.00');
-    expect(nairobi.revenueTrend.at(-1)).toMatchObject({ month: '2026-09', revenue: '100.00' });
+    expect(nairobi.revenueTrend.slice(-1)[0]).toMatchObject({ month: '2026-09', revenue: '100.00' });
     expect(utc.currentMonthCollections).toBe('0.00');
-    expect(utc.revenueTrend.at(-2)).toMatchObject({ month: '2026-08', revenue: '100.00' });
+    expect(utc.revenueTrend.slice(-2)[0]).toMatchObject({ month: '2026-08', revenue: '100.00' });
   });
 
   it('returns expected analytics fields', () => {
@@ -117,8 +117,9 @@ describe('useSubscriptionAnalytics', () => {
       },
     ]);
     vi.mocked(financialApi.fetchMRR).mockResolvedValueOnce({
-      current_mrr: 100000,
-      previous_mrr: 0,
+      currency: 'USD',
+      current_mrr: '100000.00',
+      previous_mrr: '0.00',
       growth_percentage: 0,
     });
 
@@ -166,7 +167,7 @@ describe('useSubscriptionAnalytics', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.currentMonthCollections).toBe('100.00');
     expect(result.current.totalCollections).toBe('300.00');
-    expect(result.current.revenueTrend?.at(-1)).toMatchObject({
+    expect(result.current.revenueTrend?.slice(-1)[0]).toMatchObject({
       revenue: '100.00',
       paid_count: 1,
     });
@@ -189,7 +190,7 @@ describe('useSubscriptionAnalytics', () => {
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.revenueTrend).toHaveLength(6);
-    expect(result.current.revenueTrend?.at(-1)).toMatchObject({
+    expect(result.current.revenueTrend?.slice(-1)[0]).toMatchObject({
       revenue: '100.00',
       paid_count: 1,
     });

@@ -19,6 +19,12 @@ import {
 import { useTenantConfig } from '@/hooks/useTenantConfig';
 import { dbDateToLocalDate, localDateLabel } from '@/lib/db-calendar-date';
 import { tenantToday } from '@/lib/date/tenant-day';
+import {
+  classifyInfiniteFinanceFailure,
+  financeNextPageParam,
+  financeQueryAuthority,
+  useAuthoritativeFinanceContinuation,
+} from '@/hooks/finance-query-state';
 
 // Query keys
 const FINANCE_STATS_KEY = 'finance-stats';
@@ -132,9 +138,12 @@ export function useReconcilePayment() {
  * Hook for payments general query 
  */
 export function usePayments(options?: { status?: string, method?: string; limit?: number }) {
-  const { profile } = useAuth();
+  const { profile, roles, user } = useAuth();
+  const queryClient = useQueryClient();
+  const authority = financeQueryAuthority({ profile, roles, user });
+  const queryKey = ['payments', options, authority] as const;
   const query = useInfiniteQuery({
-     queryKey: ['payments', profile?.tenant_id, options],
+     queryKey,
      initialPageParam: undefined as string | undefined,
      queryFn: ({ pageParam }) => fetchPaymentsPage({
        status: options?.status,
@@ -142,13 +151,32 @@ export function usePayments(options?: { status?: string, method?: string; limit?
        limit: options?.limit ?? 100,
        after: pageParam,
      }),
-     getNextPageParam: (page) => page.meta.hasMore
-       ? page.meta.nextCursor ?? undefined
-       : undefined,
-     enabled: !!profile?.tenant_id,
+     getNextPageParam: financeNextPageParam,
+     enabled: Boolean(profile?.id && profile.tenant_id),
   });
+  const pages = query.data?.pages;
+  const continuation = useAuthoritativeFinanceContinuation(
+    query,
+    queryClient,
+    queryKey,
+    { generationBound: true },
+  );
+  const failure = classifyInfiniteFinanceFailure({
+    error: query.error,
+    generationBound: true,
+    hasPages: Boolean(pages),
+    isFetchNextPageError: query.isFetchNextPageError,
+  });
+  const snapshotConflict = failure.snapshotConflict || continuation.snapshotConflict;
   return {
     ...query,
-    data: query.data?.pages.flatMap((page) => page.data) ?? [],
+    fetchNextPage: continuation.fetchNextPage,
+    refetch: continuation.refetch,
+    data: snapshotConflict ? [] : pages?.flatMap((page) => page.data) ?? [],
+    loadMoreError: failure.continuationError ?? continuation.contractError,
+    restartFromFirstPage: continuation.restartFromFirstPage,
+    snapshotConflict,
+    isError: failure.suppressQueryError ? false : query.isError,
+    error: failure.suppressQueryError ? null : query.error,
   };
 }

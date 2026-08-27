@@ -4,6 +4,11 @@ import { PaymentCleanupCoreService } from './payment-cleanup-core.service';
 import { PaymentCleanupResolverService } from './payment-cleanup-resolver.service';
 import { PaymentProviderQueryService } from './payment-provider-query.service';
 import { PrismaService } from '../prisma/prisma.service';
+
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
+}));
 import { Prisma } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
@@ -13,8 +18,10 @@ describe('PaymentCleanupService', () => {
 
   const mockPrismaService = {
     $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
     payments: {
       findMany: jest.fn(),
+      findFirst: jest.fn(),
       update: jest.fn(),
       // needs_review now uses a CAS updateMany (status:'pending' guard).
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -74,6 +81,19 @@ describe('PaymentCleanupService', () => {
   beforeEach(async () => {
     mockPrismaService.payments.findMany.mockReset();
     mockPrismaService.$queryRaw.mockReset();
+    mockPrismaService.payments.findFirst.mockImplementation(
+      ({ where }: { where: { id: string; tenant_id: string } }) =>
+        Promise.resolve({
+          id: where.id,
+          tenant_id: where.tenant_id,
+          invoice_id: null,
+          metadata: {},
+        }),
+    );
+    mockPrismaService.$transaction.mockImplementation(
+      (work: (tx: typeof mockPrismaService) => Promise<unknown>) =>
+        work(mockPrismaService),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PaymentCleanupService,
@@ -218,6 +238,7 @@ describe('PaymentCleanupService', () => {
       // the pre-increment read could leave a fully-paid invoice 'partial').
       const mockTx = {
         payments: {
+          findFirst: jest.fn().mockResolvedValue(stalePayment),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
         invoices: {
@@ -245,7 +266,7 @@ describe('PaymentCleanupService', () => {
       // The invoice is re-read tenant-scoped AFTER the atomic increment.
       expect(mockTx.invoices.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'inv-1', tenant_id: 't1' },
+          where: { id: 'inv-1', tenant_id: 't1', deleted_at: null },
         }),
       );
       // Atomic increment, then status from the post-increment re-read.
@@ -254,6 +275,7 @@ describe('PaymentCleanupService', () => {
         where: {
           id: 'inv-1',
           tenant_id: 't1',
+          deleted_at: null,
           status: { notIn: ['cancelled', 'void', 'refunded'] },
         },
         // Exact-money increment: the credit reaches the Decimal column as a
@@ -261,7 +283,7 @@ describe('PaymentCleanupService', () => {
         data: { amount_paid: { increment: new Prisma.Decimal(500) } },
       });
       expect(mockTx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 't1' },
+        where: { id: 'inv-1', tenant_id: 't1', deleted_at: null },
         data: expect.objectContaining({ status: 'paid' }),
       });
     });
@@ -304,6 +326,12 @@ describe('PaymentCleanupService', () => {
 
       const mockTx = {
         payments: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'pay-3',
+            tenant_id: 't1',
+            invoice_id: null,
+            metadata: { cleanup_retries: 1 },
+          }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           update: jest.fn().mockResolvedValue({}),
         },
@@ -361,6 +389,12 @@ describe('PaymentCleanupService', () => {
 
       const mockTx = {
         payments: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'pay-4',
+            tenant_id: 't1',
+            invoice_id: null,
+            metadata: { cleanup_retries: 0 },
+          }),
           updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         },
         invoices: { update: jest.fn() },
@@ -449,6 +483,12 @@ describe('PaymentCleanupService', () => {
 
       const mockTx = {
         payments: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'pay-race',
+            tenant_id: 't1',
+            invoice_id: 'inv-1',
+            metadata: {},
+          }),
           updateMany: jest.fn().mockResolvedValue({ count: 0 }), // Already processed
           update: jest.fn().mockResolvedValue({}),
         },
@@ -1112,6 +1152,12 @@ describe('PaymentCleanupService', () => {
       (mockPrismaService as any).$transaction = jest.fn(async (cb: any) => {
         const tx = {
           payments: {
+            findFirst: jest.fn().mockResolvedValue({
+              id: 'p1',
+              tenant_id: 't1',
+              invoice_id: null,
+              metadata: { cleanup_retries: 0 },
+            }),
             updateMany: updateManyMock,
             update: jest.fn().mockResolvedValue({}),
           },

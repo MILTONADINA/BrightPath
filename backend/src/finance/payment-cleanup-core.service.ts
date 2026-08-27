@@ -9,6 +9,7 @@ import {
   StaleFeePayment,
 } from './payment-cleanup-fee-batch.helper';
 import { reconcileStaleSubscriptionPayments } from './payment-cleanup-subscriptions.helper';
+import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 
 /**
  * Resolves stale PENDING payments that never received a callback.
@@ -37,6 +38,7 @@ export class PaymentCleanupCoreService {
     private readonly providerQuery: PaymentProviderQueryService,
     private readonly resolver: PaymentCleanupResolverService,
     private readonly gateways: FinanceGatewaySettingsService,
+    private readonly subscriptionCache?: SubscriptionCacheService,
   ) {}
 
   // Triggered by Vercel Cron via GET /api/v1/internal/cron/payment-cleanup
@@ -108,6 +110,7 @@ export class PaymentCleanupCoreService {
       this.providerQuery,
       this.logger,
       tenMinutesAgo,
+      this.subscriptionCache,
     );
   }
 

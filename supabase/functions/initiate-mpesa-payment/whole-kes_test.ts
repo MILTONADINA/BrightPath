@@ -19,8 +19,8 @@ Deno.test("REGRESSION: initiator preserves the accepted amount exactly", async (
   assert(source.includes("positiveWholeProviderUnits(outstandingAmount)"));
   assert(source.includes("isWholeKesAmount(providerAmount)"));
   assert(source.includes('code: "WHOLE_KES_REQUIRED"'));
-  assertEquals(source.includes("amount: Math.round(amount)"), false);
-  assertEquals(source.includes("Amount: Math.round(amount)"), false);
+  assertEquals(source.includes("amount: Math.round(amount)"), false); // justified: quoted forbidden production spelling asserted absent.
+  assertEquals(source.includes("Amount: Math.round(amount)"), false); // justified: quoted forbidden production spelling asserted absent.
   assert(
     source.includes("amount: outstandingAmount,") &&
       source.includes("Amount: providerAmount,"),

@@ -14,6 +14,7 @@ import { InvoicesService } from './finance/invoices.service';
 import { PaymentsService } from './finance/payments.service';
 import { FinanceStudentsService } from './finance/finance-students.service';
 import { ReconciliationService } from './finance/reconciliation.service';
+import { ReconciliationCreditService } from './finance/reconciliation-credit.service';
 import { RefundsService } from './finance/refunds.service';
 import { PrismaService } from './prisma/prisma.service';
 import { SupabaseGuard } from './auth/supabase.guard';
@@ -77,6 +78,11 @@ describe('FinanceController', () => {
     matchPaymentToInvoice: jest.fn(),
   };
 
+  const mockReconciliationCreditService = {
+    getCreditNotes: jest.fn(),
+    applyCreditNote: jest.fn(),
+  };
+
   const mockRefundsService = {
     create: jest.fn(),
     findAll: jest.fn(),
@@ -130,6 +136,10 @@ describe('FinanceController', () => {
         { provide: PaymentsService, useValue: mockPaymentService },
         { provide: FinanceStudentsService, useValue: mockStudentsService },
         { provide: ReconciliationService, useValue: mockReconciliationService },
+        {
+          provide: ReconciliationCreditService,
+          useValue: mockReconciliationCreditService,
+        },
         { provide: RefundsService, useValue: mockRefundsService },
         { provide: PrismaService, useValue: mockPrisma },
       ],
@@ -217,6 +227,7 @@ describe('FinanceController', () => {
         'user-1',
         expect.objectContaining({ name: 'Term 1 Fees' }),
         organizationScope,
+        'tenant-1',
       );
       return expect(result).resolves.toEqual({ id: 'fs-1' });
     });
@@ -235,6 +246,7 @@ describe('FinanceController', () => {
         'gl-1',
         { limit: 25, after: undefined },
         organizationScope,
+        'tenant-1',
       );
       return expect(result).resolves.toEqual([]);
     });
@@ -248,6 +260,7 @@ describe('FinanceController', () => {
         'user-1',
         'fs-1',
         organizationScope,
+        'tenant-1',
       );
       return expect(result).resolves.toEqual({ id: 'fs-1' });
     });
@@ -263,6 +276,7 @@ describe('FinanceController', () => {
         'fs-1',
         expect.objectContaining({ amount: 6000 }),
         organizationScope,
+        'tenant-1',
       );
       return expect(result).resolves.toEqual({ id: 'fs-1', amount: 6000 });
     });
@@ -276,6 +290,7 @@ describe('FinanceController', () => {
         'user-1',
         'fs-1',
         organizationScope,
+        'tenant-1',
       );
       return expect(result).resolves.toEqual({ deleted: true });
     });
@@ -444,7 +459,7 @@ describe('FinanceController', () => {
         'mpesa',
         '2024-01-01T00:00:00.000Z',
         '2024-01-31T23:59:59.999Z',
-        undefined,
+        { limit: 100, after: undefined },
         organizationScope,
       );
       return expect(result).resolves.toEqual([]);
@@ -572,7 +587,7 @@ describe('FinanceController', () => {
             totalOutstanding: 700,
           },
         },
-        meta: { total: 2, page: 1, limit: 100, hasMore: false },
+        meta: { invoiceCount: 2, paymentCount: 2, complete: true },
       });
 
       const result = await controller.getStudentFinancialSummary(
@@ -582,7 +597,6 @@ describe('FinanceController', () => {
       expect(mockStudentsService.getStatement).toHaveBeenCalledWith(
         'user-1',
         'student-1',
-        100,
         organizationScope,
       );
       expect(result.summary).toEqual({
@@ -723,11 +737,15 @@ describe('FinanceController', () => {
   describe('findAllRefunds', () => {
     it('should call refundsService.findAll with tenant_id and pagination', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
-      const query = { page: 2, limit: 10, status: 'pending' } as any;
+      const query = {
+        after: 'next-refund',
+        limit: 10,
+        status: 'pending',
+      } as any;
       const result = await controller.findAllRefunds(mockReq, query);
       expect(mockRefundsService.findAll).toHaveBeenCalledWith(
         'tenant-1',
-        { status: 'pending', skip: 10, take: 10 },
+        { status: 'pending', take: 10, after: 'next-refund' },
         organizationScope,
       );
       expect(result).toEqual([]);
@@ -739,7 +757,7 @@ describe('FinanceController', () => {
       await controller.findAllRefunds(mockReq, pagination);
       expect(mockRefundsService.findAll).toHaveBeenCalledWith(
         'tenant-1',
-        { status: undefined, skip: 0, take: 25 },
+        { status: undefined, take: 25, after: undefined },
         organizationScope,
       );
     });
@@ -1135,7 +1153,7 @@ describe('FinanceController', () => {
       await controller.findAllRefunds(mockReq, {} as any);
       expect(mockRefundsService.findAll).toHaveBeenCalledWith(
         'tenant-1',
-        { status: undefined, skip: 0, take: 25 },
+        { status: undefined, take: 25, after: undefined },
         organizationScope,
       );
     });
@@ -1359,7 +1377,7 @@ describe('FinanceController', () => {
       await controller.findAllRefunds(mockReq, {} as any);
       expect(mockRefundsService.findAll).toHaveBeenCalledWith(
         'tenant-1',
-        { status: undefined, skip: 0, take: 25 },
+        { status: undefined, take: 25, after: undefined },
         organizationScope,
       );
     });
@@ -1367,13 +1385,13 @@ describe('FinanceController', () => {
     it('findAllRefunds with pagination and status', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
       await controller.findAllRefunds(mockReq, {
-        page: 2,
+        after: 'next-refund',
         limit: 10,
         status: 'pending',
       } as any);
       expect(mockRefundsService.findAll).toHaveBeenCalledWith(
         'tenant-1',
-        { status: 'pending', skip: 10, take: 10 },
+        { status: 'pending', take: 10, after: 'next-refund' },
         organizationScope,
       );
     });
@@ -1663,6 +1681,7 @@ describe('FinanceController', () => {
         'gl-1',
         { limit: 25, after: undefined },
         organizationScope,
+        'tenant-1',
       );
     });
 
@@ -1675,6 +1694,7 @@ describe('FinanceController', () => {
         undefined,
         { limit: 25, after: undefined },
         organizationScope,
+        'tenant-1',
       );
     });
 
@@ -1708,7 +1728,7 @@ describe('FinanceController', () => {
         'mpesa',
         undefined,
         undefined,
-        undefined,
+        { limit: 100, after: undefined },
         organizationScope,
       );
     });
@@ -1754,22 +1774,25 @@ describe('FinanceController', () => {
     it('should use null pagination to trigger defaults', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
       await controller.findAllRefunds(mockReq, {
-        page: null,
+        after: undefined,
         limit: null,
       } as any);
       expect(mockRefundsService.findAll).toHaveBeenCalledWith(
         'tenant-1',
-        { status: undefined, skip: 0, take: 25 },
+        { status: undefined, take: 25, after: undefined },
         organizationScope,
       );
     });
 
-    it('should calculate skip correctly for page 3 with limit 10', async () => {
+    it('should forward an opaque continuation with limit 10', async () => {
       mockRefundsService.findAll.mockResolvedValue([]);
-      await controller.findAllRefunds(mockReq, { page: 3, limit: 10 } as any);
+      await controller.findAllRefunds(mockReq, {
+        after: 'older-refunds',
+        limit: 10,
+      } as any);
       expect(mockRefundsService.findAll).toHaveBeenCalledWith(
         'tenant-1',
-        { status: undefined, skip: 20, take: 10 },
+        { status: undefined, take: 10, after: 'older-refunds' },
         organizationScope,
       );
     });

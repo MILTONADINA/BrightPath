@@ -18,6 +18,9 @@ import 'package:brightpath_api/src/model/create_route_stop_dto.dart';
 import 'package:brightpath_api/src/model/create_trip_dto.dart';
 import 'package:brightpath_api/src/model/create_vehicle_dto.dart';
 import 'package:brightpath_api/src/model/reorder_stops_dto.dart';
+import 'package:brightpath_api/src/model/transport_fuel_controller_create201_response.dart';
+import 'package:brightpath_api/src/model/transport_fuel_controller_list200_response.dart';
+import 'package:brightpath_api/src/model/transport_student_assignments_controller_get_stats200_response.dart';
 import 'package:brightpath_api/src/model/update_driver_dto.dart';
 import 'package:brightpath_api/src/model/update_route_dto.dart';
 import 'package:brightpath_api/src/model/update_route_stop_dto.dart';
@@ -868,9 +871,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportFuelControllerCreate201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportFuelControllerCreate({
+  Future<Response<TransportFuelControllerCreate201Response>>
+  transportFuelControllerCreate({
     required CreateFuelLogDto createFuelLogDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -919,7 +923,39 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportFuelControllerCreate201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportFuelControllerCreate201Response,
+                  ),
+                )
+                as TransportFuelControllerCreate201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportFuelControllerCreate201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List fuel logs (most recent first)
@@ -934,9 +970,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportFuelControllerList200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportFuelControllerList({
+  Future<Response<TransportFuelControllerList200Response>>
+  transportFuelControllerList({
     num? limit = 20,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -976,7 +1013,39 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportFuelControllerList200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportFuelControllerList200Response,
+                  ),
+                )
+                as TransportFuelControllerList200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportFuelControllerList200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Transport-officer dashboard headline counters
@@ -1731,9 +1800,10 @@ class TransportApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [TransportStudentAssignmentsControllerGetStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> transportStudentAssignmentsControllerGetStats({
+  Future<Response<TransportStudentAssignmentsControllerGetStats200Response>>
+  transportStudentAssignmentsControllerGetStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1762,7 +1832,39 @@ class TransportApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    TransportStudentAssignmentsControllerGetStats200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    TransportStudentAssignmentsControllerGetStats200Response,
+                  ),
+                )
+                as TransportStudentAssignmentsControllerGetStats200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<TransportStudentAssignmentsControllerGetStats200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Remove student from transport route

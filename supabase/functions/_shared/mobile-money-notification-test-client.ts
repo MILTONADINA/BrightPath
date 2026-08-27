@@ -99,9 +99,11 @@ class TestQuery implements PromiseLike<{ data: unknown; error: unknown }> {
     });
   }
 
-  private async execute(): Promise<{ data: unknown; error: unknown }> {
+  private execute(): Promise<{ data: unknown; error: unknown }> {
     if (this.operation === "insert") {
-      return this.client.insert(this.table, this.inserted ?? {});
+      return Promise.resolve(
+        this.client.insert(this.table, this.inserted ?? {}),
+      );
     }
 
     const rows = this.client.rows(this.table).filter((row) =>
@@ -110,10 +112,10 @@ class TestQuery implements PromiseLike<{ data: unknown; error: unknown }> {
     if (this.operation === "update") {
       for (const row of rows) Object.assign(row, this.inserted ?? {});
     }
-    return {
+    return Promise.resolve({
       data: this.rowLimit === undefined ? rows : rows.slice(0, this.rowLimit),
       error: null,
-    };
+    });
   }
 }
 
@@ -125,12 +127,29 @@ export class MobileMoneyNotificationTestClient {
     [];
   notificationInsertAttempts = 0;
   notificationInsertError: DatabaseError | null = null;
+  feeSettlementResult: "settled" | "quarantined" | "unchanged" = "settled";
+  subscriptionSettlementResult: "settled" | "quarantined" | "unchanged" =
+    "settled";
+  subscriptionPayment: Record<string, unknown> | null = null;
+  correlationRows: Record<string, unknown>[];
 
   constructor(
     readonly payment: TestPaymentRow,
     readonly guardianUserId: string,
     readonly studentProfileId: string | null,
-  ) {}
+  ) {
+    this.correlationRows = ["mtn", "airtel"].map((provider) => ({
+      key: `provider-correlation:${provider}:${payment.payment_reference}`,
+      tenant_id: payment.tenant_id,
+      response: {
+        __providerCorrelation: true,
+        provider,
+        tenantId: payment.tenant_id,
+        paymentTable: "payments",
+        paymentId: payment.id,
+      },
+    }));
+  }
 
   from(table: string) {
     return {
@@ -143,34 +162,64 @@ export class MobileMoneyNotificationTestClient {
     };
   }
 
-  async settleMobileMoney(args: Record<string, unknown>) {
+  settleMobileMoney(args: Record<string, unknown>) {
     this.rpcCalls.push({ name: String(args.kind), args });
     if (args.kind === "fee") {
-      this.payment.status = "completed";
-      return { data: "settled", error: null };
+      const amountMismatch = args.provider_amount !== this.payment.amount;
+      const currencyMismatch = args.provider_currency !== this.payment.currency;
+      const providerMismatch = amountMismatch || currencyMismatch;
+      if (providerMismatch) {
+        const originalInvoiceId = this.payment.invoice_id;
+        this.payment.status = "completed";
+        this.payment.invoice_id = null as unknown as string;
+        this.payment.amount = String(args.provider_amount);
+        this.payment.currency = String(args.provider_currency);
+        this.payment.metadata = {
+          ...this.payment.metadata,
+          needs_review: true,
+          review_reason: amountMismatch
+            ? "provider_payment_amount_mismatch"
+            : "provider_payment_currency_mismatch",
+          original_invoice_id: originalInvoiceId,
+        };
+        return Promise.resolve({ data: "quarantined", error: null });
+      }
+      if (this.feeSettlementResult !== "unchanged") {
+        this.payment.status = "completed";
+      }
+      const needsReview = this.payment.metadata.needs_review === true ||
+        this.payment.invoice_id === null;
+      return Promise.resolve({
+        data: needsReview ? "quarantined" : this.feeSettlementResult,
+        error: null,
+      });
     }
-    return {
+    if (args.kind === "subscription" && this.subscriptionPayment) {
+      if (this.subscriptionSettlementResult !== "unchanged") {
+        this.subscriptionPayment.status = this.subscriptionSettlementResult ===
+            "settled"
+          ? "completed"
+          : "refund_required";
+      }
+      return Promise.resolve({
+        data: this.subscriptionSettlementResult,
+        error: null,
+      });
+    }
+    return Promise.resolve({
       data: null,
       error: { code: "INVALID_KIND", message: "unexpected settlement kind" },
-    };
+    });
   }
 
   rows(table: string): Record<string, unknown>[] {
     if (table === "idempotency_keys") {
-      return [{
-        key: `provider-correlation:mtn:${this.payment.payment_reference}`,
-        tenant_id: this.payment.tenant_id,
-        response: {
-          __providerCorrelation: true,
-          provider: "mtn",
-          tenantId: this.payment.tenant_id,
-          paymentTable: "payments",
-          paymentId: this.payment.id,
-        },
-      }];
+      return this.correlationRows;
     }
     if (table === "payments") return [this.payment];
-    if (table === "subscription_payments") return [];
+    if (table === "subscription_payments") {
+      return this.subscriptionPayment ? [this.subscriptionPayment] : [];
+    }
     if (table === "students") {
       return [{
         id: this.payment.student_id,

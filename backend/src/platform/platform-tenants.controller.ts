@@ -27,6 +27,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
 import { PlatformTenantsQueryDto } from './dto/platform-tenants-query.dto';
+import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
 
 @ApiTags('Platform Admin')
 @ApiBearerAuth('supabase-jwt')
@@ -107,6 +108,7 @@ export class PlatformTenantsController {
   }
   @Get('plans')
   @ApiOperation({ summary: 'Get all subscription plans' })
+  @PlatformDocs.ApiPlatformPlansResponse()
   @Roles(
     UserRole.SCHOOL_ADMIN,
     UserRole.ADMIN,
@@ -118,6 +120,7 @@ export class PlatformTenantsController {
   }
   @Get('subscription-plans')
   @ApiOperation({ summary: 'Get assignable subscription plans (plan_catalog)' })
+  @PlatformDocs.ApiPlatformSubscriptionPlanCatalogResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   getSubscriptionPlans() {
     return this.tenantAnalyticsService.getSubscriptionPlanCatalog();

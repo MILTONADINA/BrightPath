@@ -5,7 +5,7 @@ import { EncryptionService } from '../common/encryption.service';
 import {
   decryptGatewaySettings,
   gatewayErrorMessage,
-  isGatewayReady,
+  isGatewayDispatchReady,
   safeGatewayView,
 } from './finance-gateway-settings.util';
 import {
@@ -50,7 +50,16 @@ export class FinanceGatewaySettingsService {
       gateway,
     );
     if (!row) return null;
-    return safeGatewayView(gateway, this.decryptSettings(row.settings), row);
+    const config = this.withRuntimeSettings(
+      gateway,
+      this.decryptSettings(row.settings),
+      row.test_mode,
+    );
+    return safeGatewayView(gateway, config, {
+      ...row,
+      is_active:
+        (row.is_active ?? false) && isGatewayDispatchReady(gateway, config),
+    });
   }
 
   /** Server-only decrypted config for charge initiation. */
@@ -75,11 +84,31 @@ export class FinanceGatewaySettingsService {
       gateway,
     );
     if (!row) return null;
+    const config = this.withRuntimeSettings(
+      gateway,
+      this.decryptSettings(row.settings),
+      row.test_mode,
+    );
     return {
-      ...this.decryptSettings(row.settings),
-      is_enabled: row.is_active ?? false,
+      ...config,
+      is_enabled:
+        (row.is_active ?? false) && isGatewayDispatchReady(gateway, config),
       ...(gateway === 'mpesa' ? { is_sandbox: row.test_mode ?? true } : {}),
+      ...(gateway === 'stripe' ? { is_test_mode: row.test_mode ?? true } : {}),
     };
+  }
+
+  private withRuntimeSettings(
+    gateway: string,
+    config: Record<string, unknown>,
+    testMode: boolean | null,
+  ): Record<string, unknown> {
+    if (gateway === 'mpesa') {
+      return { ...config, callback_url: process.env.MPESA_CALLBACK_URL };
+    }
+    return gateway === 'stripe'
+      ? { ...config, is_test_mode: testMode ?? true }
+      : config;
   }
 
   /** Encrypt and CAS-save; omitted secrets preserve their stored value. */
@@ -119,7 +148,7 @@ export class FinanceGatewaySettingsService {
     const cfg = await this.getForCharge(userId, gateway);
     // envelope: intentional 200 — connection-test outcome is report data the
     // portal renders (pass/fail + message), not an HTTP error.
-    if (!cfg || !isGatewayReady(gateway, cfg)) {
+    if (!cfg || !isGatewayDispatchReady(gateway, cfg)) {
       return { success: false, message: 'Gateway configuration is incomplete' };
     }
     try {

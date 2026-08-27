@@ -561,6 +561,9 @@ describe('timetable-generator', () => {
 
       const createCall = vi.mocked(supabase.functions.invoke).mock.calls[1];
       const body = createCall[1]?.body;
+      if (!body || typeof body !== 'object' || !('entries' in body) || !Array.isArray(body.entries)) {
+        throw new Error('Expected create_entries request body');
+      }
       expect(body.entries[0].day_of_week).toBe('monday');
     });
   });

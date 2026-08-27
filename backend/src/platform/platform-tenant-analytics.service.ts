@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { emptyConvertedRevenue } from './platform-revenue-currency.helper';
+import { fixedMoney } from './revenue-math.util';
 
 /**
  * Platform-admin cross-tenant analytics. Powers the Tenant Analytics Comparison
@@ -126,7 +128,9 @@ export class PlatformTenantAnalyticsService {
     return plans.map((p) => ({
       id: p.id,
       name: p.display_name || p.name,
-      price: (p.monthly_price_cents ?? 0) / 100,
+      price: fixedMoney(
+        new Prisma.Decimal(p.monthly_price_cents ?? 0).div(100),
+      ),
       billing_period: 'monthly',
       is_active: p.is_active ?? true,
     }));

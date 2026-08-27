@@ -1,7 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -19,21 +19,27 @@ const mtn = vi.hoisted(() => ({
   refetchStatus: vi.fn(),
 }));
 
+const invoiceState = vi.hoisted(() => ({
+  data: [
+    { id: 'inv-1', invoice_number: 'INV-001', total_amount: 1000, paid_amount: 200, currency: 'USD', status: 'partial' },
+    { id: 'inv-2', invoice_number: 'INV-002', total_amount: 500, paid_amount: 500, currency: 'KES', status: 'paid' },
+  ] as Array<Record<string, unknown>>,
+  error: null as Error | null,
+  fetchNextPage: vi.fn(),
+  hasNextPage: false,
+  isError: false,
+  isFetchingNextPage: false,
+  loadMoreError: null as Error | null,
+  refetch: vi.fn(),
+}));
+
 vi.mock('@/hooks/useMTNMobileMoney', () => ({
   useInitiateMTNPayment: () => ({ data: [], isLoading: false, error: null, mutate: mtn.initiateMutate, mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
   useMTNPaymentStatus: () => ({ data: [], isLoading: false, error: mtn.statusError, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: mtn.refetchStatus })
 }));
 
 vi.mock('@/hooks/useFees', () => ({
-  useInvoices: () => ({
-    data: [
-      { id: 'inv-1', invoice_number: 'INV-001', total_amount: 1000, paid_amount: 200, currency: 'USD', status: 'partial' },
-      { id: 'inv-2', invoice_number: 'INV-002', total_amount: 500, paid_amount: 500, currency: 'KES', status: 'paid' },
-    ],
-    isLoading: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
+  useInvoices: () => ({ ...invoiceState, isLoading: false }),
 }));
 
 vi.mock('@/components/ui/select', () => ({
@@ -80,6 +86,21 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 describe('MTNMobileMoneyPayments', () => {
+  beforeEach(() => {
+    mtn.statusError = null;
+    invoiceState.data = [
+      { id: 'inv-1', invoice_number: 'INV-001', total_amount: 1000, paid_amount: 200, currency: 'USD', status: 'partial' },
+      { id: 'inv-2', invoice_number: 'INV-002', total_amount: 500, paid_amount: 500, currency: 'KES', status: 'paid' },
+    ];
+    invoiceState.error = null;
+    invoiceState.fetchNextPage.mockReset();
+    invoiceState.hasNextPage = false;
+    invoiceState.isError = false;
+    invoiceState.isFetchingNextPage = false;
+    invoiceState.loadMoreError = null;
+    invoiceState.refetch.mockReset();
+  });
+
   it('renders without crashing', () => {
     const { container } = wrap(<MTNMobileMoneyPayments />);
     expect(container).toBeTruthy();
@@ -133,5 +154,50 @@ describe('MTNMobileMoneyPayments', () => {
     fireEvent.click(screen.getByText('Retry status'));
     expect(mtn.refetchStatus).toHaveBeenCalledTimes(1);
     mtn.statusError = null;
+  });
+
+  it('loads older invoices so an outstanding invoice beyond row 100 is reachable', () => {
+    invoiceState.data = Array.from({ length: 100 }, (_, index) => ({
+      id: `paid-${index + 1}`, invoice_number: `PAID-${index + 1}`,
+      total_amount: '100.00', paid_amount: '100.00', currency: 'GHS', status: 'paid',
+    }));
+    invoiceState.hasNextPage = true;
+    const { rerender } = wrap(<MTNMobileMoneyPayments />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load older invoices' }));
+    expect(invoiceState.fetchNextPage).toHaveBeenCalledTimes(1);
+
+    invoiceState.data = [...invoiceState.data, {
+      id: 'older-outstanding', invoice_number: 'OLDER-OUTSTANDING',
+      total_amount: '731.25', paid_amount: '0.00', currency: 'GHS', status: 'overdue',
+    }];
+    invoiceState.hasNextPage = false;
+    rerender(<QueryClientProvider client={qc}><MemoryRouter><MTNMobileMoneyPayments /></MemoryRouter></QueryClientProvider>);
+
+    const items = screen.getAllByTestId('selectitem');
+    expect(items).toHaveLength(1);
+    expect(items[0]).toHaveAttribute('data-value', 'older-outstanding');
+  });
+
+  it('preserves the payable picker and retries a failed continuation in place', () => {
+    invoiceState.hasNextPage = true;
+    invoiceState.loadMoreError = new Error('older page unavailable');
+    wrap(<MTNMobileMoneyPayments />);
+
+    expect(screen.getAllByTestId('selectitem')[0]).toHaveTextContent('INV-001');
+    expect(screen.getByRole('alert')).toHaveTextContent('invoices already loaded are still available');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry loading older invoices' }));
+    expect(invoiceState.fetchNextPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders an initial invoice failure separately and retries the first page', () => {
+    invoiceState.data = [];
+    invoiceState.error = new Error('invoice list unavailable');
+    invoiceState.isError = true;
+    wrap(<MTNMobileMoneyPayments />);
+
+    expect(screen.getByText('Invoices unavailable')).toBeTruthy();
+    fireEvent.click(screen.getByText('Retry invoices'));
+    expect(invoiceState.refetch).toHaveBeenCalledTimes(1);
   });
 });

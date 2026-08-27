@@ -191,7 +191,30 @@ describe('Auth flow integration (contract tests)', () => {
 
   beforeAll(async () => {
     mockPrisma = {
-      $queryRaw: jest.fn().mockResolvedValue([{ role: 'admin' }]),
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          // Hybrid fixture: permission checks consume the top-level role while
+          // GET /auth/roles consumes the atomic JSON authority snapshot.
+          role: 'admin',
+          role_rows: [
+            {
+              role: 'admin',
+              tenant_id: 'tenant-001',
+              organization_id: null,
+              department: null,
+              title: null,
+            },
+          ],
+          profile_rows: [
+            {
+              tenant_id: 'tenant-001',
+              organization_id: null,
+              school_id: null,
+            },
+          ],
+          family_rows: [],
+        },
+      ]),
       // The strategy refuses a decommissioned tenant now
       // (auth/tenant-active.guard.ts); these contract tests run as an active one.
       tenants: {
@@ -250,7 +273,28 @@ describe('Auth flow integration (contract tests)', () => {
   afterEach(() => {
     jest.clearAllMocks();
     // Re-prime mocks after clearAllMocks removes the mock implementations
-    mockPrisma.$queryRaw.mockResolvedValue([{ role: 'admin' }]);
+    mockPrisma.$queryRaw.mockResolvedValue([
+      {
+        role: 'admin',
+        role_rows: [
+          {
+            role: 'admin',
+            tenant_id: 'tenant-001',
+            organization_id: null,
+            department: null,
+            title: null,
+          },
+        ],
+        profile_rows: [
+          {
+            tenant_id: 'tenant-001',
+            organization_id: null,
+            school_id: null,
+          },
+        ],
+        family_rows: [],
+      },
+    ]);
     mockPrisma.$executeRaw.mockResolvedValue(1);
     (
       mockPrisma.user_roles as Record<string, jest.Mock>
@@ -349,6 +393,7 @@ describe('Auth flow integration (contract tests)', () => {
       // The controller returns { roles: [...] }; the response interceptor wraps it
       expect(res.body.data).toHaveProperty('roles');
       expect(Array.isArray(res.body.data.roles)).toBe(true);
+      expect(res.body.data.authorityVersion).toMatch(/^v1:[0-9a-f]{64}$/);
     });
 
     it('JWT sub claim is available in the controller (roles query uses userId from token)', async () => {

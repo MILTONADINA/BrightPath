@@ -3,7 +3,7 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import CircularProgress from "@mui/material/CircularProgress";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import SmartphoneIcon from "@mui/icons-material/Smartphone";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { backendApi } from "@/lib/backend-api";
@@ -22,6 +22,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Box } from "@mui/material";
+import MenuItem from "@mui/material/MenuItem";
+import TextField from "@mui/material/TextField";
 
 const mtnMomoSchema = z.object({
     subscriptionKey: z.string().min(1, "Subscription Key is required"),
@@ -49,8 +51,7 @@ export function MTNMoMoIntegration({
     const {
         register,
         handleSubmit,
-        _setValue,
-        watch,
+        control,
         formState: { errors },
     } = useForm<MTNMoMoForm>({
         resolver: zodResolver(mtnMomoSchema),
@@ -59,9 +60,6 @@ export function MTNMoMoIntegration({
             product: "collection",
         },
     });
-
-    const _environment = watch("environment");
-    const _product = watch("product");
 
     const onSubmit = async (data: MTNMoMoForm) => {
         setIsLoading(true);
@@ -85,7 +83,7 @@ export function MTNMoMoIntegration({
                 "integrations_mtn_momo",
                 Date.now(),
                 0,
-                correlationId
+                correlationId ?? crypto.randomUUID()
             );
 
             toast({
@@ -136,14 +134,16 @@ export function MTNMoMoIntegration({
                     <Box sx={{ display: 'grid', gridTemplateColumns: { md: 'repeat(2, 1fr)' }, gap: 2 }}>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="environment">Environment *</Label>
-                            <select
-                                id="environment"
-                                {...register("environment")}
-                                sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
-                            >
-                                <option value="sandbox">Sandbox (Testing)</option>
-                                <option value="production">Production (Live)</option>
-                            </select>
+                            <Controller
+                                control={control}
+                                name="environment"
+                                render={({ field }) => (
+                                    <TextField {...field} id="environment" select size="small">
+                                        <MenuItem value="sandbox">Sandbox (Testing)</MenuItem>
+                                        <MenuItem value="production">Production (Live)</MenuItem>
+                                    </TextField>
+                                )}
+                            />
                             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                 Use sandbox for testing
                             </Box>
@@ -151,15 +151,17 @@ export function MTNMoMoIntegration({
 
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Label htmlFor="product">Product *</Label>
-                            <select
-                                id="product"
-                                {...register("product")}
-                                sx={{ display: 'flex', height: 40, width: '100%', borderRadius: 1, border: 1, borderColor: 'divider', bgcolor: 'background.default', px: 1.5, py: 1, fontSize: '0.875rem' }}
-                            >
-                                <option value="collection">Collection (Receive Payments)</option>
-                                <option value="disbursement">Disbursement (Send Money)</option>
-                                <option value="remittance">Remittance (Transfers)</option>
-                            </select>
+                            <Controller
+                                control={control}
+                                name="product"
+                                render={({ field }) => (
+                                    <TextField {...field} id="product" select size="small">
+                                        <MenuItem value="collection">Collection (Receive Payments)</MenuItem>
+                                        <MenuItem value="disbursement">Disbursement (Send Money)</MenuItem>
+                                        <MenuItem value="remittance">Remittance (Transfers)</MenuItem>
+                                    </TextField>
+                                )}
+                            />
                             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary' }}>
                                 Start with Collection for fee payments
                             </Box>

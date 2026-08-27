@@ -19,14 +19,13 @@ interface Payment {
    * a different unit from the invoice it clears, so the row must label itself.
    */
   currency?: string | null;
-  description: string;
   paid_at?: string | null;
   payment_date?: string | null;
   created_at: string;
-  payment_method?: string;
-  payment_reference?: string;
+  payment_method?: string | null;
+  payment_reference?: string | null;
   status?: string;
-  invoices?: { invoice_number: string; notes?: string | null };
+  invoices?: { invoice_number: string; notes?: string | null } | null;
 }
 
 interface StudentPaymentHistoryProps {

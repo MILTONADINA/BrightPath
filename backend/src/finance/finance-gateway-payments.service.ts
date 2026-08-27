@@ -103,12 +103,15 @@ export class FinanceGatewayPaymentsService {
     // INV-AUTHZ-007/INV-SEC-004: only an authorized family may observe whether
     // its requested amount matches this invoice's protected balance/currency.
     if (!isValidMpesaCharge(dto.amount, ctx)) return failed;
+    // The guard above proves this transport number is a positive whole, safe
+    // KES integer. Do not round it: rounding would conceal a bypassed caller.
+    const wholeKesAmount = dto.amount;
     // R77-02 idempotency: short-circuit a double-click/offline-replay to any
     // recent still-pending M-Pesa row using the validated whole-shilling amount.
     const dupResp = await mpesaDuplicatePendingResponse(this.prisma, {
       tenantId: t,
       invoiceId: dto.invoiceId,
-      amount: Math.round(dto.amount),
+      amount: wholeKesAmount,
       nowMs,
     });
     if (dupResp) return dupResp;
@@ -116,7 +119,7 @@ export class FinanceGatewayPaymentsService {
       tenantId: t,
       invoiceId: dto.invoiceId,
       paymentMethod: 'mpesa',
-      amount: Math.round(dto.amount),
+      amount: wholeKesAmount,
       nowMs,
     });
     if (!reservation) return failed;
@@ -131,7 +134,7 @@ export class FinanceGatewayPaymentsService {
         organizationId: ctx.organizationId,
         invoiceId: dto.invoiceId,
         userId,
-        amount: Math.round(dto.amount),
+        amount: wholeKesAmount,
         phoneNumber: dto.phoneNumber,
         accountReference: dto.invoiceId,
         transactionDesc: 'Fee payment',

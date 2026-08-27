@@ -1,27 +1,18 @@
 import {
   Injectable,
   NotFoundException,
-  BadRequestException,
   ForbiddenException,
   Inject,
   forwardRef,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { creditRequired } from './required-invoice-credit.helper';
-import { assertNoOverCollection } from './payments-invoice-guards';
 import { AuditService } from '../audit/audit.service';
 import { Prisma } from '@prisma/client';
 import { createManualPayment } from './manual-payment-create.helper';
-import {
-  currentPaymentDateForWrite,
-  normalizePaymentDateFieldForWrite,
-} from './payment-date-guard';
+import { normalizePaymentDateFieldForWrite } from './payment-date-guard';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import {
-  invoiceOrganizationWhere,
-  paymentOrganizationWhere,
-  studentOrganizationWhere,
-} from './finance-organization-scope.helper';
+import { studentOrganizationWhere } from './finance-organization-scope.helper';
+import { reconcilePaymentWrite } from './payment-reconcile-write.helper';
 
 @Injectable()
 export class PaymentsWriteService {
@@ -54,30 +45,38 @@ export class PaymentsWriteService {
         id: data.student_id,
         tenant_id: tenantId,
         deleted_at: null,
-        ...studentOrganizationWhere(actorScope),
+        ...studentOrganizationWhere(actorScope, tenantId),
       },
       select: { id: true, organization_id: true },
     });
     if (!student) throw new NotFoundException('Student not found');
     await normalizePaymentDateFieldForWrite(this.prisma, tenantId, data);
 
-    const payment = await createManualPayment(this.prisma, tenantId, {
-      ...data,
-      organization_id: student.organization_id,
-    });
-
-    this.auditService.log({
+    const outcome = await createManualPayment(
+      this.prisma,
       tenantId,
-      userId,
-      action: 'CREATE',
-      resourceType: 'Payment',
-      resourceId: payment.id,
-      changes: {
-        amount: data.amount,
-        invoiceId: data.invoice_id,
-        method: data.payment_method,
+      {
+        ...data,
+        organization_id: student.organization_id,
       },
-    });
+      actorScope,
+    );
+    const payment = outcome.payment;
+
+    if (outcome.created) {
+      this.auditService.log({
+        tenantId,
+        userId,
+        action: 'CREATE',
+        resourceType: 'Payment',
+        resourceId: payment.id,
+        changes: {
+          amount: data.amount,
+          invoiceId: data.invoice_id,
+          method: data.payment_method,
+        },
+      });
+    }
 
     return payment;
   }
@@ -95,64 +94,14 @@ export class PaymentsWriteService {
       throw new ForbiddenException('User does not have a tenant assigned');
     const tenantId = user.tenant_id;
 
-    const outcome = await this.prisma.$transaction(async (tx) => {
-      const payment = await tx.payments.findFirst({
-        where: {
-          id: paymentId,
-          tenant_id: tenantId,
-          ...paymentOrganizationWhere(actorScope),
-          ...(actorScope && !actorScope.tenantWide
-            ? { invoices: { is: invoiceOrganizationWhere(actorScope) } }
-            : {}),
-        },
-        include: { invoices: true },
-      });
-      if (!payment) throw new NotFoundException('Payment not found');
-      if (payment.status === 'completed')
-        return { success: true, message: 'Payment already reconciled' };
-      if (payment.status !== 'pending')
-        throw new BadRequestException(
-          `Payment with status '${payment.status}' cannot be reconciled`,
-        );
-      if (!payment.invoices)
-        throw new BadRequestException('Payment is not linked to an invoice');
-
-      // R9-08: the line above is a stale-read guard, not a claim. Under
-      // Read-Committed (Prisma default) two concurrent reconcile() calls for the
-      // same pending payment both read status !== 'completed' and would each call
-      // the additive creditInvoice() → double-credit. Claim the pending→completed
-      // transition with a status-guarded updateMany (compare-and-set) and only
-      // credit on the winning claim — exactly-once, mirroring
-      // reconciliation-matching.service.ts:151-155 and refunds-workflow.service.ts.
-      const claimed = await tx.payments.updateMany({
-        where: {
-          id: paymentId,
-          tenant_id: tenantId,
-          status: 'pending',
-          ...paymentOrganizationWhere(actorScope),
-        },
-        data: {
-          payment_reference: receiptNumber,
-          status: 'completed',
-          // @db.Date: stamp tenant-local date (new Date() UTC-truncates a day early).
-          payment_date: await currentPaymentDateForWrite(this.prisma, tenantId),
-        },
-      });
-      if (claimed.count === 0)
-        return { success: true, message: 'Payment already reconciled' };
-
-      const newStatus = await creditRequired(
-        tx,
+    const outcome = await this.prisma.$transaction((tx) =>
+      reconcilePaymentWrite(this.prisma, tx, {
         tenantId,
-        payment.invoices.id,
-        payment.amount,
-      );
-      // Symmetric with create(): reject an over-collecting reconcile (rolls back).
-      if (Number(payment.amount) > 0)
-        await assertNoOverCollection(tx, tenantId, payment.invoices.id);
-
-      return { success: true, reconciled: true, newInvoiceStatus: newStatus };
-    });
+        paymentId,
+        receiptNumber,
+        actorScope,
+      }),
+    );
 
     // Audit AFTER the transaction commits, not inside it: auditService.log writes
     // on a separate connection, so a tx that rolls back after crediting (e.g. a

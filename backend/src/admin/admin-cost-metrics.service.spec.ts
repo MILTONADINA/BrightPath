@@ -1,6 +1,8 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { AdminCostMetricsService } from './admin-cost-metrics.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { Prisma } from '@prisma/client';
+import { exactOverageCost } from './admin-cost-metrics.helper';
 
 describe('AdminCostMetricsService', () => {
   let service: AdminCostMetricsService;
@@ -33,8 +35,13 @@ describe('AdminCostMetricsService', () => {
       databaseSize: { current: 0, estimated: 0, limit: null },
       storage: { current: 0, estimated: 0, limit: null },
       realtimeConnections: { current: 0, estimated: 0, limit: null },
-      estimatedMonthlyCost: 0,
-      costBreakdown: { database: 0, storage: 0, api: 0, realtime: 0 },
+      estimatedMonthlyCost: '0.00',
+      costBreakdown: {
+        database: '0.00',
+        storage: '0.00',
+        api: '0.00',
+        realtime: '0.00',
+      },
     });
     expect(prisma.audit_logs.count).not.toHaveBeenCalled();
   });
@@ -78,12 +85,12 @@ describe('AdminCostMetricsService', () => {
       // realtime has no per-tenant source
       expect(res.realtimeConnections.current).toBe(0);
       // small usage stays within Pro-plan allowances → just the base fee
-      expect(res.estimatedMonthlyCost).toBe(25);
+      expect(res.estimatedMonthlyCost).toBe('25.00');
       expect(res.costBreakdown).toEqual({
-        database: 0,
-        storage: 0,
-        api: 0,
-        realtime: 0,
+        database: '0.00',
+        storage: '0.00',
+        api: '0.00',
+        realtime: '0.00',
       });
     });
 
@@ -103,8 +110,8 @@ describe('AdminCostMetricsService', () => {
       // null file_size sum → zero storage, no crash
       expect(res.storage.current).toBe(0);
       expect(res.apiRequests.estimated).toBeGreaterThanOrEqual(600_000);
-      expect(res.costBreakdown.api).toBeGreaterThan(0);
-      expect(res.estimatedMonthlyCost).toBeGreaterThan(25);
+      expect(res.costBreakdown.api).not.toBe('0.00');
+      expect(res.estimatedMonthlyCost).not.toBe('25.00');
     });
 
     it('cannot switch tenants through a concurrent profile move', async () => {
@@ -128,5 +135,15 @@ describe('AdminCostMetricsService', () => {
         expect(call.mock.calls[0][0].where.tenant_id).toBe('tenant-a');
       }
     });
+  });
+
+  it('preserves an overage charge above the IEEE-754 safe-integer boundary', () => {
+    const cost = exactOverageCost(
+      new Prisma.Decimal('9007199254740993'),
+      0,
+      '0.01',
+    );
+
+    expect(cost.toFixed(2)).toBe('90071992547409.93');
   });
 });

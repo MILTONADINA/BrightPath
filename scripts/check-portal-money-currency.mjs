@@ -31,6 +31,10 @@
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
+import {
+  compareCounterDebt,
+  updateShrinkOnlyRatchet,
+} from './shrink-only-ratchet.mjs';
 
 const ROOT = 'apps/portal/src';
 const FLUTTER_ROOT = 'apps/flutter/lib';
@@ -681,14 +685,31 @@ function main() {
   };
 
   if (process.argv.includes('--update')) {
-    writeFileSync(
-      BASELINE_FILE,
-      `${BASELINE_PROVENANCE}${Object.entries(counts)
-        .map(([name, count]) => `${name}=${count}`)
-        .join('\n')}\n`,
-    );
+    const keys = Object.keys(counts);
+    const transition = updateShrinkOnlyRatchet({
+      baselinePath: BASELINE_FILE,
+      current: counts,
+      parseBaseline: (text) => {
+        const value = Object.fromEntries(
+          text.split('\n')
+            .filter((line) => line.includes('=') && !line.trimStart().startsWith('#'))
+            .map((line) => {
+              const [name, raw] = line.split('=', 2);
+              if (!/^\d+$/.test(raw.trim())) throw new Error(`non-numeric ${name.trim()}`);
+              return [name.trim(), Number(raw.trim())];
+            }),
+        );
+        return value;
+      },
+      compare: (current, baseline) => compareCounterDebt(current, baseline, keys),
+      serialize: (current) =>
+        `${BASELINE_PROVENANCE}${Object.entries(current)
+          .map(([name, count]) => `${name}=${count}`)
+          .join('\n')}\n`,
+      label: 'portal money/currency baseline',
+    });
     console.log(
-      `baseline updated -> bare=${counts.bare_calls}, literal-arg=${counts.literal_currency_args}, JSX-literal=${counts.jsx_currency_literals}`,
+      `baseline ${transition.changed ? 'tightened' : 'unchanged'} -> bare=${counts.bare_calls}, literal-arg=${counts.literal_currency_args}, JSX-literal=${counts.jsx_currency_literals}`,
     );
     return;
   }

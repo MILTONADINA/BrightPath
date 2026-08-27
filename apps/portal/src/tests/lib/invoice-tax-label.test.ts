@@ -54,11 +54,16 @@ describe('invoiceTaxLabel', () => {
     expect(invoiceTaxLabel({ tax_snapshot: { type: 'vat', rate: '7.50' } })).toBe(
       'Tax (VAT 7.5%)',
     );
+    expect(
+      invoiceTaxLabel({ tax_snapshot: { type: 'levy', rate: '7.500000000000000001' } }),
+    ).toBe('Tax (LEVY 7.500000000000000001%)');
   });
 
   it('degrades to the neutral caption rather than half-inventing one', () => {
     expect(invoiceTaxLabel({ tax_snapshot: {} })).toBe('Tax');
     expect(invoiceTaxLabel({ tax_snapshot: { rate: 'not-a-number' } })).toBe('Tax');
+    expect(invoiceTaxLabel({ tax_snapshot: { rate: '1e2' } })).toBe('Tax');
+    expect(invoiceTaxLabel({ tax_snapshot: { rate: Number.NaN } })).toBe('Tax');
     expect(invoiceTaxLabel({ tax_snapshot: { type: 'vat' } })).toBe('Tax (VAT)');
     expect(invoiceTaxLabel({ tax_snapshot: { rate: 12 } })).toBe('Tax (12%)');
   });

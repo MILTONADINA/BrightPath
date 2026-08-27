@@ -1,15 +1,23 @@
 import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import {
-  createdAtCursorArgs,
-  decodeCreatedAtCursor,
-  toCursorPage,
-} from '../common/keyset-pagination.helper';
+import { assertScopedUuidPaginationAnchor } from '../common/scoped-pagination-anchor.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEFAULT_CURRENCY } from './currency-default';
-import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import {
+  invoiceOrganizationSql,
+  invoiceOrganizationWhere,
+} from './finance-organization-scope.helper';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import {
+  financeRelationIntegrityFailure,
+  invoiceRelationPoisonExistsSql,
+} from './finance-relation-integrity-preflight.helper';
 import { foldLedgerGroups, toReportRow } from './report-currency.helper';
+import {
+  assertSameReportGeneration,
+  decodeReportGenerationCursor,
+  toGenerationBoundPage,
+} from './report-generation-cursor.helper';
 
 export interface TermReportPageRequest {
   limit?: number;
@@ -17,7 +25,9 @@ export interface TermReportPageRequest {
 }
 
 const limitFor = (value?: number) =>
-  Math.min(Math.max(1, Number(value) || 100), 100);
+  Math.min(Math.max(1, Number(value) || 100), 100); // justified: bounded report-row count, never money.
+
+const EMPTY_GENERATION = 'd41d8cd98f00b204e9800998ecf8427e';
 
 const empty = (limit: number) => ({
   totalExpected: '0.00',
@@ -31,7 +41,13 @@ const empty = (limit: number) => ({
   collectionRate: '0.0',
   currencyTotals: [],
   invoices: [],
-  meta: { total: 0, limit, hasMore: false, nextCursor: null },
+  meta: {
+    total: 0,
+    limit,
+    hasMore: false,
+    nextCursor: null,
+    generation: EMPTY_GENERATION,
+  },
 });
 
 export async function loadTermFinancialReport(
@@ -53,12 +69,69 @@ export async function loadTermFinancialReport(
     term_id: termId,
     deleted_at: null,
     status: { in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'] },
-    ...invoiceOrganizationWhere(actorScope),
+    ...invoiceOrganizationWhere(actorScope, tenantId),
   };
-  const cursor = decodeCreatedAtCursor(request.after);
+  const cursor = decodeReportGenerationCursor(request.after);
 
   return prisma.$transaction(
     async (tx) => {
+      await assertScopedUuidPaginationAnchor(
+        cursor,
+        (id) =>
+          tx.invoices.findFirst({
+            where: { ...where, id },
+            select: { id: true },
+          }),
+        'Invalid term report pagination cursor',
+      );
+      // Fingerprint every value emitted by the detail report, not only its
+      // totals. Equal-value payment reallocations preserve all aggregate sums
+      // while changing two invoice lines; binding this digest into the opaque
+      // next cursor makes the following request reject that mixed generation.
+      const generationRows = await tx.$queryRaw<
+        Array<{ generation: string; poisoned_relation: boolean }>
+      >(
+        Prisma.sql`
+          SELECT md5(COALESCE(string_agg(
+            jsonb_build_array(
+              i.id, i.invoice_number, i.total_amount::text,
+              COALESCE(i.amount_paid, 0)::text, i.currency, i.status,
+              i.student_id, i.due_date::text, i.created_at::text,
+              i.updated_at::text, s.first_name, s.last_name,
+              s.admission_number
+            )::text,
+            E'\n' ORDER BY i.created_at DESC, i.id DESC
+          ), '')) AS generation,
+          ${invoiceRelationPoisonExistsSql(
+            tenantId,
+            Prisma.sql`
+              AND integrity_base_invoice.term_id = ${termId}::uuid
+              AND integrity_base_invoice.status IN (${Prisma.join([
+                ...OUTSTANDING_INVOICE_STATUSES,
+                'paid',
+              ])})
+            `,
+            actorScope,
+          )} AS poisoned_relation
+          FROM invoices i
+          LEFT JOIN students s
+            ON s.id = i.student_id AND s.tenant_id = i.tenant_id
+          WHERE i.tenant_id = ${tenantId}::uuid
+            AND i.term_id = ${termId}::uuid
+            AND i.deleted_at IS NULL
+            AND i.status IN (${Prisma.join([
+              ...OUTSTANDING_INVOICE_STATUSES,
+              'paid',
+            ])})
+            ${invoiceOrganizationSql(actorScope, tenantId)}
+        `,
+      );
+      if (generationRows[0]?.poisoned_relation) {
+        financeRelationIntegrityFailure('Term financial report');
+      }
+      const generation = generationRows[0]?.generation ?? EMPTY_GENERATION;
+      assertSameReportGeneration(cursor, generation);
+
       const [rows, total, groups, tenant] = await Promise.all([
         tx.invoices.findMany({
           where,
@@ -82,7 +155,7 @@ export async function loadTermFinancialReport(
           },
           take: limit + 1,
           orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-          ...createdAtCursorArgs(cursor),
+          ...(cursor ? { cursor: { id: cursor.id }, skip: 0 } : {}),
         }),
         tx.invoices.count({ where }),
         tx.invoices.groupBy({
@@ -100,7 +173,7 @@ export async function loadTermFinancialReport(
         groups,
         tenant?.currency ?? DEFAULT_CURRENCY,
       );
-      const page = toCursorPage(rows, limit, total);
+      const page = toGenerationBoundPage(rows, limit, total, generation);
       return {
         totalExpected: fold.totalExpected,
         totalCollected: fold.totalCollected,

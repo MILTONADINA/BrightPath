@@ -208,6 +208,7 @@ describe('FinancialController', () => {
         't1',
         'cr1',
         'u1',
+        SCHOOL_SCOPE,
       );
     });
 
@@ -223,6 +224,7 @@ describe('FinancialController', () => {
       expect(mockFinancialService.checkMpesaStatus).toHaveBeenCalledWith(
         't1',
         'cr1',
+        undefined,
         undefined,
       );
     });
@@ -240,6 +242,7 @@ describe('FinancialController', () => {
         't1',
         'cr1',
         'parent-1',
+        undefined,
       );
     });
   });
@@ -504,6 +507,7 @@ describe('FinancialController', () => {
         't1',
         'checkout-1',
         'u1',
+        SCHOOL_SCOPE,
       );
     });
 
@@ -518,6 +522,7 @@ describe('FinancialController', () => {
         '',
         'checkout-1',
         'u1',
+        undefined,
       );
     });
 
@@ -531,6 +536,7 @@ describe('FinancialController', () => {
         '',
         'checkout-1',
         'u1',
+        undefined,
       );
     });
   });

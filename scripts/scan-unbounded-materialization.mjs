@@ -59,8 +59,12 @@
  *   node scripts/scan-unbounded-materialization.mjs --update   # tighten
  *   node scripts/scan-unbounded-materialization.mjs --selftest # prove it fires
  */
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+import {
+  compareCounterDebt,
+  updateShrinkOnlyRatchet,
+} from './shrink-only-ratchet.mjs';
 
 const BASELINE = 'scripts/.unbounded-materialization-baseline';
 const ALLOW_MARKER = 'inv-truth-006-allow';
@@ -496,22 +500,6 @@ export function parseBaseline(text) {
   return out;
 }
 
-function writeBaseline(counts) {
-  let comments = [];
-  if (existsSync(BASELINE)) {
-    comments = readFileSync(BASELINE, 'utf8').split('\n').filter((l) => l.trim().startsWith('#'));
-  }
-  if (comments.length === 0) {
-    comments = [
-      '# INV-TRUTH-006 — exhaustive pagers that materialise without a throwing ceiling.',
-      '# unbounded: accumulating pager, no ceiling at all.',
-      '# trim:      ceiling that truncates instead of raising an error.',
-      '# Neither may rise. Tighten with --update when either falls.',
-    ];
-  }
-  writeFileSync(BASELINE, `${[...comments, `unbounded ${counts.unbounded}`, `trim ${counts.trim}`].join('\n')}\n`);
-}
-
 /* ------------------------------------------------------------------ *
  * Self test
  * ------------------------------------------------------------------ */
@@ -762,8 +750,21 @@ function main() {
   }
 
   if (update) {
-    writeBaseline(counts);
-    console.log(`baseline updated to unbounded=${counts.unbounded} trim=${counts.trim}`);
+    const transition = updateShrinkOnlyRatchet({
+      baselinePath: BASELINE,
+      current: counts,
+      parseBaseline,
+      compare: (current, baseline) =>
+        compareCounterDebt(current, baseline, ['unbounded', 'trim']),
+      serialize: (current, _baseline, original) => {
+        const comments = original.split('\n').filter((line) => line.trim().startsWith('#'));
+        return `${[...comments, `unbounded ${current.unbounded}`, `trim ${current.trim}`].join('\n')}\n`;
+      },
+      label: 'unbounded-materialization baseline',
+    });
+    console.log(
+      `baseline ${transition.changed ? 'tightened' : 'unchanged'} at unbounded=${counts.unbounded} trim=${counts.trim}`,
+    );
     return;
   }
 

@@ -2,8 +2,7 @@ import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { timingSafeEqual } from "../_shared/constant-time.ts";
 import {
-  hasAuthenticatedAmountMismatch,
-  quarantineAuthenticatedAmountMismatch,
+  canonicalAuthenticatedProviderAmount,
 } from "../_shared/mobile-money-payment-state.ts";
 import {
   type MobileMoneySettlementClient,
@@ -90,6 +89,7 @@ export type PendingFeePayment = {
   tenant_id: string | null;
   invoice_id: string | null;
   amount: DecimalMoneyString | null;
+  payment_reference?: string | null;
   metadata?: Record<string, unknown> | null;
 };
 
@@ -141,6 +141,12 @@ export type PendingSubscriptionPayment = {
   payment_reference?: string | null;
 };
 
+export type MpesaSubscriptionSettlement =
+  | "settled"
+  | "quarantined"
+  | "updated"
+  | "unchanged";
+
 export class RetryableMpesaSettlementError extends Error {}
 
 function errorText(error: unknown): string {
@@ -162,15 +168,26 @@ export async function settleSubscriptionPayment(
   client: { from(table: string): any },
   pending: PendingSubscriptionPayment,
   status: string,
+  providerAmount: string | null,
   settlementClient: MobileMoneySettlementClient =
     client as unknown as MobileMoneySettlementClient,
-): Promise<boolean> {
+  providerReference: string = pending.payment_reference ?? "",
+): Promise<MpesaSubscriptionSettlement> {
   if (status === "completed") {
+    if (!providerAmount) {
+      throw new RetryableMpesaSettlementError(
+        `subscription payment ${pending.id} has no exact provider amount`,
+      );
+    }
     const settlement = await settleMobileMoneySubscriptionPayment(
       settlementClient,
       {
         paymentId: pending.id,
         tenantId: pending.tenant_id,
+        providerAmount,
+        providerCurrency: "KES",
+        providerReference,
+        provider: "mpesa",
         processedAt: new Date().toISOString(),
       },
     );
@@ -186,7 +203,12 @@ export async function settleSubscriptionPayment(
         `subscription payment settlement failed for ${pending.id}: ${detail}`,
       );
     }
-    return settlement.state === "settled";
+    if (settlement.state === "unchanged") {
+      throw new RetryableMpesaSettlementError(
+        `subscription payment ${pending.id} had no canonical settlement claim`,
+      );
+    }
+    return settlement.state;
   }
 
   const { data: claimed, error: claimError } = await client
@@ -194,6 +216,8 @@ export async function settleSubscriptionPayment(
     .update({ status, processed_at: new Date().toISOString() })
     .eq("id", pending.id)
     .eq("tenant_id", pending.tenant_id)
+    .eq("payment_reference", providerReference)
+    .eq("payment_method", "mpesa")
     .eq("status", "pending")
     .select("id")
     .maybeSingle();
@@ -205,8 +229,7 @@ export async function settleSubscriptionPayment(
       }`,
     );
   }
-  if (!claimed) return false;
-  return true;
+  return claimed ? "updated" : "unchanged";
 }
 
 /**
@@ -214,8 +237,8 @@ export async function settleSubscriptionPayment(
  * persist the provider receipt while the row is pending, then use one database
  * transaction for the payment claim, terminal-invoice decision, invoice
  * credit, and allocation. Returns:
- *  - 'already-processed' when the compare-and-set claim transitioned no row
- *    (a concurrent/replayed callback won) — NO credit is issued;
+ *  - 'already-processed' only for a non-success state whose compare-and-set
+ *    transitioned no row; captured-success replays require canonical proof;
  *  - 'deferred-non-creditable' when Daraja reports success without the
  *    CallbackMetadata needed to validate/credit it — the row stays pending for
  *    stale-payment reconciliation and the caller records a durable anomaly;
@@ -230,8 +253,10 @@ export async function settleFeePayment(
   status: string,
   receiptNumber: string | undefined,
   isCreditableCompletion: boolean,
+  providerAmount: string | null,
   settlementClient: MobileMoneySettlementClient =
     client as MobileMoneySettlementClient,
+  providerReference: string = pendingPayment.payment_reference ?? "",
 ): Promise<SettlementResult> {
   // ResultCode 0 without CallbackMetadata is not safe to settle: there is no
   // provider amount/receipt to validate and therefore no invoice credit can
@@ -239,7 +264,10 @@ export async function settleFeePayment(
   // Leaving the row pending keeps it visible to stale-payment reconciliation;
   // the caller also writes a checked, durable webhook_logs anomaly while
   // still ACKing Daraja so provider retries remain stopped.
-  if (status === "completed" && (!isCreditableCompletion || !receiptNumber)) {
+  if (
+    status === "completed" &&
+    (!isCreditableCompletion || !receiptNumber || !providerAmount)
+  ) {
     return "deferred-non-creditable";
   }
 
@@ -259,6 +287,8 @@ export async function settleFeePayment(
         .update({ receipt_number: receiptNumber, updated_at: processedAt })
         .eq("id", pendingPayment.id)
         .eq("tenant_id", pendingPayment.tenant_id)
+        .eq("payment_reference", providerReference)
+        .eq("payment_method", "mpesa")
         .eq("status", "pending")
         .select("id")
         .maybeSingle();
@@ -277,8 +307,6 @@ export async function settleFeePayment(
         }`,
       );
     }
-    if (!receiptWrite.data) return "already-processed";
-
     const priorMetadata =
       pendingPayment.metadata && !Array.isArray(pendingPayment.metadata)
         ? pendingPayment.metadata
@@ -288,6 +316,10 @@ export async function settleFeePayment(
       settlement = await settleMobileMoneyFeePayment(settlementClient, {
         paymentId: pendingPayment.id,
         tenantId: pendingPayment.tenant_id,
+        providerAmount,
+        providerCurrency: "KES",
+        providerReference,
+        provider: "mpesa",
         metadata: priorMetadata,
         processedAt,
       });
@@ -305,39 +337,12 @@ export async function settleFeePayment(
         }`,
       );
     }
+    if (settlement.state === "quarantined") {
+      return "deferred-non-creditable";
+    }
     if (settlement.state === "unchanged") {
-      let latest: { data: { status: string } | null; error: unknown };
-      try {
-        latest = await client
-          .from("payments")
-          .select("status")
-          .eq("id", pendingPayment.id)
-          .eq("tenant_id", pendingPayment.tenant_id)
-          .maybeSingle();
-      } catch (error) {
-        throw new RetryableMpesaSettlementError(
-          `payment settlement confirmation failed for ${pendingPayment.id}: ${
-            errorText(error)
-          }`,
-        );
-      }
-      if (latest.error) {
-        throw new RetryableMpesaSettlementError(
-          `payment settlement confirmation failed for ${pendingPayment.id}: ${
-            errorText(latest.error)
-          }`,
-        );
-      }
-      if (
-        latest.data?.status === "completed" ||
-        latest.data?.status === "refunded"
-      ) {
-        return "already-processed";
-      }
       throw new RetryableMpesaSettlementError(
-        `atomic fee settlement left payment ${pendingPayment.id} ${
-          latest.data?.status ?? "missing"
-        }`,
+        `captured payment ${pendingPayment.id} had no canonical settlement claim`,
       );
     }
     return pendingPayment.invoice_id ? "claimed-and-credited" : "claimed";
@@ -352,6 +357,8 @@ export async function settleFeePayment(
     })
     .eq("id", pendingPayment.id)
     .eq("tenant_id", pendingPayment.tenant_id)
+    .eq("payment_reference", providerReference)
+    .eq("payment_method", "mpesa")
     .eq("status", "pending")
     .select("id")
     .maybeSingle();
@@ -397,21 +404,112 @@ export async function revertClaimedFeePayment(
   }
 }
 
+/** Require the canonical locked relation/allocation proof for a cash replay. */
+export async function confirmMpesaCapturedFeeReplay(
+  settlementClient: MobileMoneySettlementClient,
+  payment: {
+    id: string;
+    tenant_id: unknown;
+    payment_reference?: unknown;
+    metadata?: unknown;
+  },
+  providerAmount: string,
+  providerReference: string = typeof payment.payment_reference === "string"
+    ? payment.payment_reference
+    : "",
+): Promise<"settled" | "quarantined"> {
+  if (typeof payment.tenant_id !== "string" || !payment.tenant_id) {
+    throw new RetryableMpesaSettlementError(
+      `existing payment ${payment.id} has no tenant`,
+    );
+  }
+  const replay = await settleMobileMoneyFeePayment(settlementClient, {
+    paymentId: payment.id,
+    tenantId: payment.tenant_id,
+    providerAmount,
+    providerCurrency: "KES",
+    providerReference,
+    provider: "mpesa",
+    metadata: payment.metadata && typeof payment.metadata === "object" &&
+        !Array.isArray(payment.metadata)
+      ? payment.metadata as Record<string, unknown>
+      : {},
+    processedAt: new Date().toISOString(),
+  });
+  if (replay.state === "settled" || replay.state === "quarantined") {
+    return replay.state;
+  }
+  throw new RetryableMpesaSettlementError(
+    `captured payment ${payment.id} had no canonical replay proof`,
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Payload structural validation
 // ---------------------------------------------------------------------------
 
-function isValidMpesaCallback(value: unknown): value is MpesaCallback {
-  if (typeof value !== "object" || value === null) return false;
+function exactKeys(
+  value: Record<string, unknown>,
+  required: readonly string[],
+  optional: readonly string[] = [],
+): boolean {
+  const keys = Object.keys(value);
+  return required.every((key) => keys.includes(key)) &&
+    keys.every((key) => required.includes(key) || optional.includes(key));
+}
+
+export function isValidMpesaCallback(value: unknown): value is MpesaCallback {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
   const v = value as Record<string, unknown>;
+  if (!exactKeys(v, ["Body"])) return false;
 
-  if (typeof v.Body !== "object" || v.Body === null) return false;
+  if (typeof v.Body !== "object" || v.Body === null || Array.isArray(v.Body)) {
+    return false;
+  }
   const body = v.Body as Record<string, unknown>;
+  if (!exactKeys(body, ["stkCallback"])) return false;
 
-  if (typeof body.stkCallback !== "object" || body.stkCallback === null) {
+  if (
+    typeof body.stkCallback !== "object" || body.stkCallback === null ||
+    Array.isArray(body.stkCallback)
+  ) {
     return false;
   }
   const stk = body.stkCallback as Record<string, unknown>;
+  if (
+    !exactKeys(stk, [
+      "MerchantRequestID",
+      "CheckoutRequestID",
+      "ResultCode",
+      "ResultDesc",
+    ], ["CallbackMetadata"])
+  ) return false;
+  if (stk.CallbackMetadata !== undefined) {
+    if (
+      !stk.CallbackMetadata || typeof stk.CallbackMetadata !== "object" ||
+      Array.isArray(stk.CallbackMetadata)
+    ) return false;
+    const metadata = stk.CallbackMetadata as Record<string, unknown>;
+    if (!exactKeys(metadata, ["Item"]) || !Array.isArray(metadata.Item)) {
+      return false;
+    }
+    for (const item of metadata.Item) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) {
+        return false;
+      }
+      const row = item as Record<string, unknown>;
+      if (
+        !exactKeys(row, ["Name", "Value"]) ||
+        typeof row.Name !== "string" || !row.Name.trim() ||
+        !((typeof row.Value === "string" && row.Value.trim()) ||
+          (typeof row.Value === "number" && Number.isFinite(row.Value)))
+      ) {
+        return false;
+      }
+    }
+  }
 
   return (
     typeof stk.MerchantRequestID === "string" &&
@@ -419,6 +517,7 @@ function isValidMpesaCallback(value: unknown): value is MpesaCallback {
     typeof stk.CheckoutRequestID === "string" &&
     stk.CheckoutRequestID.length > 0 &&
     typeof stk.ResultCode === "number" &&
+    Number.isSafeInteger(stk.ResultCode) &&
     typeof stk.ResultDesc === "string"
   );
 }
@@ -550,6 +649,7 @@ const handleMpesaWebhook = async (req: Request) => {
     const callback = rawBody;
     const { MerchantRequestID, CheckoutRequestID, ResultCode } =
       callback.Body.stkCallback;
+    const successDetails = ResultCode === 0 ? extractMetadata(callback) : null;
 
     console.log("[M-Pesa Webhook] Callback received:", {
       merchantRequestId: MerchantRequestID,
@@ -579,6 +679,7 @@ const handleMpesaWebhook = async (req: Request) => {
             .from("subscription_payments")
             .select("id, tenant_id, invoice_id, payment_reference, status")
             .eq("payment_reference", CheckoutRequestID)
+            .eq("payment_method", "mpesa")
             .limit(2),
         readLocalReservation: (identity) =>
           supabase
@@ -627,8 +728,9 @@ const handleMpesaWebhook = async (req: Request) => {
     const { data: existingPayment, error: existingPaymentError } =
       await supabase
         .from("payments")
-        .select("id, status")
+        .select("id, tenant_id, status, amount, currency, invoice_id, metadata")
         .eq("payment_reference", CheckoutRequestID)
+        .eq("payment_method", "mpesa")
         .neq("status", "pending")
         .maybeSingle();
     if (existingPaymentError) {
@@ -643,8 +745,11 @@ const handleMpesaWebhook = async (req: Request) => {
       ? { data: null, error: null }
       : await supabase
         .from("subscription_payments")
-        .select("id, status")
+        .select(
+          "id, tenant_id, status, amount, currency, invoice_id, payment_reference",
+        )
         .eq("payment_reference", CheckoutRequestID)
+        .eq("payment_method", "mpesa")
         .neq("status", "pending")
         .maybeSingle();
     if (existingSubError) {
@@ -652,6 +757,51 @@ const handleMpesaWebhook = async (req: Request) => {
         `subscription_payments idempotency lookup failed for ${CheckoutRequestID}: ${
           existingSubError.message ?? String(existingSubError)
         }`,
+      );
+    }
+
+    if (existingPayment && ResultCode === 0) {
+      if (!successDetails) {
+        throw new RetryableMpesaSettlementError(
+          `captured payment ${existingPayment.id} replay had malformed CallbackMetadata`,
+        );
+      }
+      await confirmMpesaCapturedFeeReplay(
+        settlementClient,
+        existingPayment,
+        successDetails.amount,
+        CheckoutRequestID,
+      );
+    }
+
+    if (existingSub && ResultCode === 0) {
+      if (!successDetails) {
+        throw new RetryableMpesaSettlementError(
+          `captured subscription ${existingSub.id} replay had malformed CallbackMetadata`,
+        );
+      }
+      const replay = await settleSubscriptionPayment(
+        supabase,
+        existingSub,
+        "completed",
+        successDetails.amount,
+        settlementClient,
+        CheckoutRequestID,
+      );
+      if (replay !== "settled" && replay !== "quarantined") {
+        throw new RetryableMpesaSettlementError(
+          `captured subscription ${existingSub.id} replay was not canonical`,
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          ResultCode: 0,
+          ResultDesc: replay === "settled"
+            ? "Already processed"
+            : "Review required",
+          ...(replay === "quarantined" ? { needs_review: true } : {}),
+        }),
+        { status: 200, headers: JSON_HEADERS },
       );
     }
 
@@ -759,6 +909,7 @@ export async function processCallback(
     .from("payments")
     .select("*")
     .eq("payment_reference", CheckoutRequestID)
+    .eq("payment_method", "mpesa")
     .eq("status", "pending")
     .maybeSingle();
   if (pendingPaymentError) {
@@ -797,52 +948,9 @@ export async function processCallback(
           `Unable to persist uncreditable success callback for payment ${pendingPayment.id}`,
         );
       }
-      return;
-    }
-
-    // --- Amount validation (defence-in-depth) ----------------------------
-    // The callback reports its own amount; never trust it to credit the
-    // invoice. Verify it matches the stored pending amount (within 0.01
-    // tolerance) exactly like the MTN/Airtel webhooks. On mismatch,
-    // quarantine the captured cash for review and do NOT credit anything.
-    if (
-      status === "completed" &&
-      details &&
-      details.amount !== undefined && details.amount !== null &&
-      hasAuthenticatedAmountMismatch(pendingPayment.amount, details.amount)
-    ) {
-      console.error(
-        "[M-Pesa Webhook] Amount mismatch! Expected:",
-        pendingPayment.amount,
-        "Received:",
-        details.amount,
-        "CheckoutRequestID:",
-        CheckoutRequestID,
+      throw new RetryableMpesaSettlementError(
+        `Captured payment ${pendingPayment.id} lacks exact CallbackMetadata`,
       );
-      const mismatch = await quarantineAuthenticatedAmountMismatch(supabase, {
-        table: "payments",
-        paymentId: pendingPayment.id,
-        tenantId: pendingPayment.tenant_id,
-        invoiceId: pendingPayment.invoice_id,
-        provider: "mpesa",
-        eventReference: CheckoutRequestID,
-        providerReference: details.mpesaReceiptNumber,
-        expectedAmount: pendingPayment.amount,
-        callbackAmount: details.amount,
-        existingMetadata: pendingPayment.metadata,
-      });
-      if (mismatch.state === "retryable-error") {
-        throw new RetryableMpesaSettlementError(
-          `Failed to mark amount-mismatched payment ${pendingPayment.id}: ${
-            mismatch.error instanceof Error
-              ? mismatch.error.message
-              : String(mismatch.error)
-          }`,
-        );
-      }
-
-      await logCallback(supabase, callback, sourceIP);
-      return;
     }
 
     // payment_reference stays the CheckoutRequestID for the row's lifetime:
@@ -865,7 +973,9 @@ export async function processCallback(
         status,
         details?.mpesaReceiptNumber,
         hasUsableMetadata,
+        details?.amount ?? null,
         settlementClient,
+        CheckoutRequestID,
       );
     } catch (creditErr) {
       // A failed compare-and-set never claimed the row, so there is
@@ -921,8 +1031,11 @@ export async function processCallback(
   // --- Owner-subscription flow ---------------------------------------------
   const { data: pendingSub, error: pendingSubError } = await supabase
     .from("subscription_payments")
-    .select("id, tenant_id, invoice_id, status, amount")
+    .select(
+      "id, tenant_id, invoice_id, status, amount, currency, payment_reference",
+    )
     .eq("payment_reference", CheckoutRequestID)
+    .eq("payment_method", "mpesa")
     .eq("status", "pending")
     .maybeSingle();
   if (pendingSubError) {
@@ -957,57 +1070,28 @@ export async function processCallback(
           `Unable to persist uncreditable success callback for subscription payment ${pendingSub.id}`,
         );
       }
-      return;
-    }
-
-    // --- Amount validation (defence-in-depth) ----------------------------
-    // Never trust the callback-reported amount to mark the subscription
-    // invoice paid. Verify it matches the stored pending amount (within
-    // 0.01) exactly like the student-fee branch above and the MTN/Airtel
-    // webhooks. On mismatch, queue a refund and credit nothing.
-    if (
-      status === "completed" &&
-      details &&
-      details.amount !== undefined && details.amount !== null &&
-      hasAuthenticatedAmountMismatch(pendingSub.amount, details.amount)
-    ) {
-      console.error(
-        "[M-Pesa Webhook] Subscription amount mismatch! Expected:",
-        pendingSub.amount,
-        "Received:",
-        details.amount,
-        "CheckoutRequestID:",
-        CheckoutRequestID,
+      throw new RetryableMpesaSettlementError(
+        `Captured subscription payment ${pendingSub.id} lacks exact CallbackMetadata`,
       );
-      const mismatch = await quarantineAuthenticatedAmountMismatch(supabase, {
-        table: "subscription_payments",
-        paymentId: pendingSub.id,
-        tenantId: pendingSub.tenant_id,
-        invoiceId: pendingSub.invoice_id,
-        provider: "mpesa",
-        eventReference: CheckoutRequestID,
-        providerReference: details.mpesaReceiptNumber,
-        expectedAmount: pendingSub.amount,
-        callbackAmount: details.amount,
-      });
-      if (mismatch.state === "retryable-error") {
-        throw new RetryableMpesaSettlementError(
-          `Failed to quarantine amount-mismatched subscription payment ${pendingSub.id}: ${
-            errorText(mismatch.error)
-          }`,
-        );
-      }
-
-      await logCallback(supabase, callback, sourceIP);
-      return;
     }
 
-    await settleSubscriptionPayment(
+    const subscriptionSettlement = await settleSubscriptionPayment(
       supabase,
       pendingSub,
       status,
+      details?.amount ?? null,
       settlementClient,
+      CheckoutRequestID,
     );
+    if (
+      status === "completed" &&
+      subscriptionSettlement !== "settled" &&
+      subscriptionSettlement !== "quarantined"
+    ) {
+      throw new RetryableMpesaSettlementError(
+        `subscription payment ${pendingSub.id} completion was not proven`,
+      );
+    }
 
     await logCallback(supabase, callback, sourceIP);
     return;
@@ -1017,6 +1101,11 @@ export async function processCallback(
     "[M-Pesa Webhook] No pending payment found for CheckoutRequestID:",
     CheckoutRequestID,
   );
+  if (status === "completed") {
+    throw new RetryableMpesaSettlementError(
+      `Captured M-Pesa payment ${CheckoutRequestID} has no owned local settlement target`,
+    );
+  }
   await logCallback(supabase, callback, sourceIP);
 }
 
@@ -1042,38 +1131,45 @@ function parsePaymentStatus(resultCode: number): string {
 function hasUsableSuccessMetadata(
   details: ReturnType<typeof extractMetadata>,
 ): boolean {
-  if (!details) return false;
-
-  const amount = details.amount;
-  const receipt = details.mpesaReceiptNumber;
-
-  // A present-but-empty metadata envelope is no safer than a missing one:
-  // without a finite provider amount and receipt, marking the fee completed
-  // would show money as settled even though no captured amount was verified.
-  return (
-    (typeof amount === "number" || typeof amount === "string") &&
-    String(amount).trim().length > 0 &&
-    Number.isFinite(Number(amount)) &&
-    Number(amount) > 0 &&
-    typeof receipt === "string" &&
-    receipt.trim().length > 0
-  );
+  return details !== null;
 }
 
-function extractMetadata(callback: MpesaCallback) {
+export function extractMetadata(callback: MpesaCallback) {
   const metadata = callback.Body.stkCallback.CallbackMetadata;
   if (!metadata || !Array.isArray(metadata.Item)) return null;
 
-  const getValue = (name: string) => {
-    const item = metadata.Item.find((i) => i.Name === name);
-    return item?.Value;
-  };
+  const required = new Set([
+    "Amount",
+    "MpesaReceiptNumber",
+    "TransactionDate",
+    "PhoneNumber",
+  ]);
+  if (metadata.Item.length !== required.size) return null;
+  const values = new Map<string, string | number>();
+  for (const item of metadata.Item) {
+    if (!required.has(item.Name) || values.has(item.Name)) return null;
+    values.set(item.Name, item.Value);
+  }
+  const amount = canonicalAuthenticatedProviderAmount(values.get("Amount"));
+  const receipt = values.get("MpesaReceiptNumber");
+  const transactionDate = values.get("TransactionDate");
+  const phoneNumber = values.get("PhoneNumber");
+  if (
+    !amount || typeof receipt !== "string" || !receipt.trim() ||
+    (typeof transactionDate !== "string" &&
+      typeof transactionDate !== "number") ||
+    !String(transactionDate).trim() ||
+    (typeof phoneNumber !== "string" && typeof phoneNumber !== "number") ||
+    !String(phoneNumber).trim()
+  ) {
+    return null;
+  }
 
   return {
-    amount: getValue("Amount") as number,
-    mpesaReceiptNumber: getValue("MpesaReceiptNumber") as string,
-    transactionDate: getValue("TransactionDate") as string,
-    phoneNumber: getValue("PhoneNumber") as string,
+    amount,
+    mpesaReceiptNumber: receipt.trim(),
+    transactionDate: String(transactionDate),
+    phoneNumber: String(phoneNumber),
   };
 }
 
@@ -1093,6 +1189,7 @@ export async function logCallback(
     .from("payments")
     .select("tenant_id")
     .eq("payment_reference", checkoutRequestId)
+    .eq("payment_method", "mpesa")
     .maybeSingle();
   if (paymentError) {
     throw new RetryableMpesaSettlementError(
@@ -1108,6 +1205,7 @@ export async function logCallback(
       .from("subscription_payments")
       .select("tenant_id")
       .eq("payment_reference", checkoutRequestId)
+      .eq("payment_method", "mpesa")
       .maybeSingle();
     if (subPaymentError) {
       throw new RetryableMpesaSettlementError(
@@ -1184,6 +1282,7 @@ export async function logError(
         .from("payments")
         .select("tenant_id")
         .eq("payment_reference", checkoutRequestId)
+        .eq("payment_method", "mpesa")
         .maybeSingle();
       tenantId = payment?.tenant_id ?? null;
       if (!tenantId) {
@@ -1191,6 +1290,7 @@ export async function logError(
           .from("subscription_payments")
           .select("tenant_id")
           .eq("payment_reference", checkoutRequestId)
+          .eq("payment_method", "mpesa")
           .maybeSingle();
         tenantId = subPayment?.tenant_id ?? null;
       }

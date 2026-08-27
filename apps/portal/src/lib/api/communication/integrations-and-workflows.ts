@@ -90,7 +90,10 @@ export async function fetchAutomationWorkflows(): Promise<AutomationWorkflow[]> 
 }
 
 export async function createAutomationWorkflow(
-  workflow: Omit<AutomationWorkflow, 'id' | 'tenant_id' | 'created_at' | 'updated_at'>
+  workflow: Omit<
+    AutomationWorkflow,
+    'id' | 'tenant_id' | 'execution_count' | 'last_executed_at' | 'created_at' | 'updated_at'
+  >
 ): Promise<AutomationWorkflow> {
   const { data } = await backendApi.post<AutomationWorkflow>('/communication/workflows', workflow);
   return data;

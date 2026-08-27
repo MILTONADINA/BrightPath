@@ -16,6 +16,7 @@ import { Box } from "@mui/material";
 import { prodConsole } from "@/lib/production-logger";
 import { deriveStoredFeeBalance } from '@/lib/fee-currency';
 import { compareExactMoney } from '@/lib/exact-money';
+import { InvoiceContinuationControls } from './InvoiceContinuationControls';
 
 interface InvoicesTableProps {
   searchQuery: string;
@@ -34,7 +35,18 @@ export default function InvoicesTable({ searchQuery, statusFilter }: InvoicesTab
   const navigate = useNavigate();
   const generateInvoicePDF = useGenerateInvoicePDF();
 
-  const { data: allInvoices = [], isLoading, isError, refetch } = useInvoices();
+  const {
+    data: allInvoices = [],
+    isLoading,
+    isError,
+    refetch,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+    loadMoreError,
+    restartFromFirstPage,
+    snapshotConflict,
+  } = useInvoices(statusFilter ? { status: statusFilter } : undefined);
   const { mutate: deleteInvoice } = useDeleteInvoice();
   
   // Payment dialog state
@@ -173,6 +185,7 @@ export default function InvoicesTable({ searchQuery, statusFilter }: InvoicesTab
             />
           )}
         </Box>
+        <InvoiceContinuationControls fetchNextPage={fetchNextPage} hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} loadMoreError={loadMoreError} restartFromFirstPage={restartFromFirstPage} snapshotConflict={snapshotConflict} />
         
         {/* Payment Dialogs */}
         {selectedInvoice && (
@@ -215,6 +228,7 @@ export default function InvoicesTable({ searchQuery, statusFilter }: InvoicesTab
         onMpesaPayment={handleMpesaPayment}
         onStripePayment={handleStripePayment}
       />
+      <InvoiceContinuationControls fetchNextPage={fetchNextPage} hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} loadMoreError={loadMoreError} restartFromFirstPage={restartFromFirstPage} snapshotConflict={snapshotConflict} />
       
       {/* Payment Dialogs */}
       {selectedInvoice && (

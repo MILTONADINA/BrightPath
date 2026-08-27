@@ -10,6 +10,12 @@ import { logPaymentProcessing, logAuditEvent } from '@/lib/audit/auditLogger';
 import { requirePermission } from '@/lib/authorization/checkPermissions';
 import { toast } from 'sonner';
 import type { CreateInvoiceInput, RecordPaymentInput } from './types';
+import {
+    classifyInfiniteFinanceFailure,
+    financeNextPageParam,
+    financeQueryAuthority,
+    useAuthoritativeFinanceContinuation,
+} from '@/hooks/finance-query-state';
 
 /**
  * Reconcile a payment with an invoice
@@ -84,26 +90,50 @@ export function useInvoice(id: string) {
 }
 
 export function useInvoices(filters?: { status?: string; student_id?: string }) {
-    const { profile } = useAuth();
+    const { profile, roles, user } = useAuth();
+    const queryClient = useQueryClient();
+    const authority = financeQueryAuthority({ profile, roles, user });
+    const queryKey = ['invoices', filters, authority] as const;
 
-    return useQuery({
-        queryKey: ['invoices', profile?.tenant_id, filters],
-        queryFn: async () => {
-            if (!profile?.tenant_id) return [];
-            // fetchInvoices takes ONE argument: the axios `params` object.
-            // Passing the tenant id as that argument made axios reject with
-            // "target must be an object" BEFORE issuing the request (every
-            // invoice list failed) and silently dropped `filters`. Tenant
-            // scoping is derived from the JWT server-side.
-            return (
-                financialApi.fetchInvoices({
-                    status: filters?.status,
-                    student_id: filters?.student_id,
-                }) || []
-            );
-        },
+    const query = useInfiniteQuery({
+        queryKey,
+        initialPageParam: undefined as string | undefined,
+        queryFn: ({ pageParam }) => financialApi.fetchInvoicePage({
+            status: filters?.status,
+            student_id: filters?.student_id,
+            limit: 100,
+            after: pageParam,
+        }),
+        getNextPageParam: financeNextPageParam,
         enabled: !!profile?.tenant_id,
     });
+    const pages = query.data?.pages;
+    const continuation = useAuthoritativeFinanceContinuation(
+        query,
+        queryClient,
+        queryKey,
+        { generationBound: true },
+    );
+    const failure = classifyInfiniteFinanceFailure({
+        error: query.error,
+        generationBound: true,
+        hasPages: Boolean(pages),
+        isFetchNextPageError: query.isFetchNextPageError,
+    });
+    const snapshotConflict = failure.snapshotConflict || continuation.snapshotConflict;
+    return {
+        ...query,
+        fetchNextPage: continuation.fetchNextPage,
+        refetch: continuation.refetch,
+        data: snapshotConflict ? [] : pages?.flatMap((page) => page.data) ?? [],
+        loadMoreError: failure.continuationError ?? continuation.contractError,
+        restartFromFirstPage: continuation.restartFromFirstPage,
+        snapshotConflict,
+        // A continuation failure must not replace successfully loaded invoice
+        // rows with the initial-load error state.
+        isError: failure.suppressQueryError ? false : query.isError,
+        error: failure.suppressQueryError ? null : query.error,
+    };
 }
 
 export function useDeleteInvoice() {
@@ -139,23 +169,45 @@ export function useDeleteInvoice() {
 }
 
 export function usePayments(filters?: { invoice_id?: string; payment_method?: string }) {
-    const { profile } = useAuth();
+    const { profile, roles, user } = useAuth();
+    const queryClient = useQueryClient();
+    const authority = financeQueryAuthority({ profile, roles, user });
+    const queryKey = ['payments', filters, authority] as const;
     const query = useInfiniteQuery({
-        queryKey: ['payments', profile?.tenant_id, filters],
+        queryKey,
         initialPageParam: undefined as string | undefined,
         queryFn: ({ pageParam }) => financialApi.fetchPaymentsPage({
           method: filters?.payment_method,
           limit: 100,
           after: pageParam,
         }),
-        getNextPageParam: (page) => page.meta.hasMore
-          ? page.meta.nextCursor ?? undefined
-          : undefined,
-        enabled: !!profile?.tenant_id,
+        getNextPageParam: financeNextPageParam,
+        enabled: Boolean(profile?.id && profile.tenant_id),
     });
+    const pages = query.data?.pages;
+    const continuation = useAuthoritativeFinanceContinuation(
+      query,
+      queryClient,
+      queryKey,
+      { generationBound: true },
+    );
+    const failure = classifyInfiniteFinanceFailure({
+      error: query.error,
+      generationBound: true,
+      hasPages: Boolean(pages),
+      isFetchNextPageError: query.isFetchNextPageError,
+    });
+    const snapshotConflict = failure.snapshotConflict || continuation.snapshotConflict;
     return {
       ...query,
-      data: query.data?.pages.flatMap((page) => page.data) ?? [],
+      fetchNextPage: continuation.fetchNextPage,
+      refetch: continuation.refetch,
+      data: snapshotConflict ? [] : pages?.flatMap((page) => page.data) ?? [],
+      loadMoreError: failure.continuationError ?? continuation.contractError,
+      restartFromFirstPage: continuation.restartFromFirstPage,
+      snapshotConflict,
+      isError: failure.suppressQueryError ? false : query.isError,
+      error: failure.suppressQueryError ? null : query.error,
     };
 }
 

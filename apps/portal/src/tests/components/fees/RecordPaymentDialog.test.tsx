@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -291,6 +291,30 @@ describe('RecordPaymentDialog', () => {
     expect(payload.payment_date).toBe('2026-08-10');
     expect(payload).not.toHaveProperty('method');
     expect(payload).not.toHaveProperty('paid_at');
+  });
+
+  it('reuses one UUID payment reference and payment day across an ambiguous retry', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-08-10T10:00:00+03:00'));
+    mockRecordPayment
+      .mockRejectedValueOnce(new Error('connection closed after dispatch'))
+      .mockResolvedValueOnce({ id: 'pay-replayed' });
+
+    wrap(<RecordPaymentDialog open={true} onOpenChange={vi.fn()} invoice={mockInvoice} balance="8000.00" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+    await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(1));
+
+    vi.setSystemTime(new Date('2026-08-11T10:00:00+03:00'));
+    fireEvent.click(screen.getByRole('button', { name: 'Record Payment' }));
+    await vi.waitFor(() => expect(mockRecordPayment).toHaveBeenCalledTimes(2));
+
+    const first = mockRecordPayment.mock.calls[0][0];
+    const retry = mockRecordPayment.mock.calls[1][0];
+    expect(first.payment_reference).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
+    expect(retry.payment_reference).toBe(first.payment_reference);
+    expect(retry.payment_date).toBe(first.payment_date);
   });
 
   it('does not allow submission before the tenant timezone is resolved', () => {

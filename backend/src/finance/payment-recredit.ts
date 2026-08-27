@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { creditRequired } from './required-invoice-credit.helper';
+import { creditLockedRequired } from './required-invoice-credit.helper';
 import { assertNoOverCollection } from './payments-invoice-guards';
 import { DEFAULT_CURRENCY } from './currency-default';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
@@ -17,17 +17,26 @@ import {
   readOverpaymentCorrectionAllocation,
   reverseOverpaymentForCorrection,
 } from './payment-overpayment-correction.helper';
+import { appendOverpaymentDebit } from './overpayment-credit-debit-ledger.helper';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   invoiceOrganizationWhere,
-  paymentOrganizationSql,
   paymentOrganizationWhere,
 } from './finance-organization-scope.helper';
+import {
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+  type LockedInvoiceRelations,
+} from './finance-exact-relation-guard.helper';
 
 type Tx = Prisma.TransactionClient;
 type InvoiceAllocation = {
   invoice_id: string;
-  amount: number; // justified: converted server-owned allocation value
+  amount: string;
 };
 
 /**
@@ -37,6 +46,31 @@ type InvoiceAllocation = {
  */
 function contributesToInvoice(status: string | null | undefined): boolean {
   return status === 'completed' || status === 'paid';
+}
+
+function negateExactMoney(value: unknown): string {
+  const cents = minorUnitsFromMoney(value);
+  if (cents === null || cents <= 0n) {
+    throw new BadRequestException('Payment allocation amount is not exact');
+  }
+  return fixedMoneyFromMinorUnits(-cents);
+}
+
+function hasIrreversibleOverpaymentCorrection(metadata: unknown): boolean {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
+    return false;
+  }
+  const debits = (metadata as Record<string, unknown>).overpayment_debits;
+  return (
+    Array.isArray(debits) &&
+    debits.some(
+      (entry) =>
+        !!entry &&
+        typeof entry === 'object' &&
+        !Array.isArray(entry) &&
+        (entry as Record<string, unknown>).kind === 'correction',
+    )
+  );
 }
 
 /**
@@ -52,9 +86,12 @@ export function readInvoiceAllocations(metadata: unknown): InvoiceAllocation[] {
   for (const a of raw) {
     if (a && typeof a === 'object') {
       const inv = (a as Record<string, unknown>).invoice_id;
-      const amt = Number((a as Record<string, unknown>).amount);
-      if (typeof inv === 'string' && inv && Number.isFinite(amt) && amt > 0) {
-        out.push({ invoice_id: inv, amount: amt });
+      const cents = minorUnitsFromMoney((a as Record<string, unknown>).amount);
+      if (typeof inv === 'string' && inv && cents !== null && cents > 0n) {
+        out.push({
+          invoice_id: inv,
+          amount: fixedMoneyFromMinorUnits(cents),
+        });
       }
     }
   }
@@ -91,18 +128,18 @@ export async function applyPaymentUpdate(
   // and then independently re-credit, leaving invoice.amount_paid greater than
   // the sole surviving payment amount. The caller always runs this helper in a
   // transaction, so the row lock is held until the ledger update commits.
-  await tx.$queryRaw(
-    Prisma.sql`SELECT p.id FROM payments p
-      WHERE p.id = ${id}::uuid AND p.tenant_id = ${tenantId}::uuid
-      ${paymentOrganizationSql(actorScope)}
-      FOR UPDATE`,
-  );
+  await lockAndAssertPaymentRelations(tx, {
+    tenantId,
+    paymentId: id,
+    context: 'Payment update',
+    actorScope,
+  });
   const existing = await tx.payments.findFirst({
     where: {
       id,
       tenant_id: tenantId,
       deleted_at: null,
-      ...paymentOrganizationWhere(actorScope),
+      ...paymentOrganizationWhere(actorScope, tenantId),
     },
     select: {
       amount: true,
@@ -122,15 +159,25 @@ export async function applyPaymentUpdate(
 
   // The id stays the same; resolve the OLD and NEW (invoice, amount, status).
   const oldInvoiceId = existing.invoice_id ?? null;
-  const oldAmount = Number(existing.amount) || 0;
+  const oldAmountCents = minorUnitsFromMoney(existing.amount);
+  if (oldAmountCents === null || oldAmountCents <= 0n) {
+    throw new BadRequestException('Payment amount is not exact and positive');
+  }
+  const oldAmount = fixedMoneyFromMinorUnits(oldAmountCents);
   const oldCredits = contributesToInvoice(existing.status);
 
   const newInvoiceId =
     data.invoice_id === undefined
       ? oldInvoiceId
       : ((data.invoice_id as string | null) ?? null);
-  const newAmount =
-    data.amount === undefined ? oldAmount : Number(data.amount) || 0;
+  const newAmountCents =
+    data.amount === undefined
+      ? oldAmountCents
+      : minorUnitsFromMoney(data.amount);
+  if (newAmountCents === null || newAmountCents <= 0n) {
+    throw new BadRequestException('Payment amount is not exact and positive');
+  }
+  const newAmount = fixedMoneyFromMinorUnits(newAmountCents);
   const newStatusRaw =
     data.status === undefined
       ? existing.status
@@ -138,7 +185,7 @@ export async function applyPaymentUpdate(
   const newCredits = contributesToInvoice(newStatusRaw);
   const ledgerShapeChanged =
     newInvoiceId !== oldInvoiceId ||
-    newAmount !== oldAmount ||
+    newAmountCents !== oldAmountCents ||
     newCredits !== oldCredits;
   const overpaymentAllocation = ledgerShapeChanged
     ? readOverpaymentCorrectionAllocation(
@@ -147,6 +194,25 @@ export async function applyPaymentUpdate(
         oldInvoiceId,
       )
     : null;
+  if (
+    overpaymentAllocation &&
+    (!oldCredits ||
+      newStatusRaw !== 'failed' ||
+      newInvoiceId !== oldInvoiceId ||
+      newAmountCents !== oldAmountCents)
+  ) {
+    throw new BadRequestException(
+      'An overpayment credit can only be corrected from received to failed without changing its amount or invoice',
+    );
+  }
+  if (
+    ledgerShapeChanged &&
+    hasIrreversibleOverpaymentCorrection(existing.metadata)
+  ) {
+    throw new BadRequestException(
+      'A corrected overpayment cannot be re-credited automatically',
+    );
+  }
   // Ledger mutations require the raw split to be canonical. The exported
   // tolerant reader remains for non-mutating consumers and legacy inspection.
   const allocations = ledgerShapeChanged
@@ -163,9 +229,43 @@ export async function applyPaymentUpdate(
     !overpaymentAllocation &&
     allocations.length > 0 &&
     newInvoiceId === oldInvoiceId &&
-    newAmount === oldAmount;
+    newAmountCents === oldAmountCents;
+  let correctionMetadata: unknown = existing.metadata;
+  if (ledgerShapeChanged && oldCredits && overpaymentAllocation) {
+    const invoiceCents = minorUnitsFromMoney(
+      overpaymentAllocation.invoiceAmount,
+    );
+    const creditCents = minorUnitsFromMoney(
+      overpaymentAllocation.creditNoteAmount,
+    );
+    if (invoiceCents === null || creditCents === null) {
+      throw new BadRequestException(
+        'Payment overpayment correction debit was not exact',
+      );
+    }
+    correctionMetadata = appendOverpaymentDebit(
+      existing.metadata,
+      {
+        invoiceId: overpaymentAllocation.invoiceId,
+        invoiceCents,
+        creditNoteId: overpaymentAllocation.creditNoteId,
+        creditCents,
+      },
+      {
+        kind: 'correction',
+        sourceId: id,
+        invoiceCents,
+        creditCents,
+      },
+    );
+    if (!correctionMetadata) {
+      throw new BadRequestException(
+        'Payment overpayment correction debit was not exact',
+      );
+    }
+  }
   const metadata = preparePaymentMetadataUpdate({
-    existingMetadata: existing.metadata,
+    existingMetadata: correctionMetadata,
     requestedMetadata: data.metadata,
     rewriteAllocations:
       !!overpaymentAllocation || (allocations.length > 0 && !useAllocations),
@@ -181,7 +281,7 @@ export async function applyPaymentUpdate(
           id: oldInvoiceId,
           tenant_id: tenantId,
           deleted_at: null,
-          ...invoiceOrganizationWhere(actorScope),
+          ...invoiceOrganizationWhere(actorScope, tenantId),
         },
         select: { id: true },
       });
@@ -209,6 +309,39 @@ export async function applyPaymentUpdate(
     delete data.metadata;
   }
 
+  // Retain exact same-transaction capabilities for every scalar or split
+  // invoice that this correction can debit or credit. Full relation predicates
+  // must not run between the staged payment/invoice/CN writes; these initial
+  // proofs authorize only the bounded low-level scalar writes below, followed
+  // by a final whole-graph proof before success.
+  const affectedInvoiceIds = new Set<string>();
+  if (oldInvoiceId) affectedInvoiceIds.add(oldInvoiceId);
+  if (newInvoiceId) affectedInvoiceIds.add(newInvoiceId);
+  for (const allocation of allocations) {
+    affectedInvoiceIds.add(allocation.invoice_id);
+  }
+  const invoiceLocks = new Map<string, LockedInvoiceRelations>();
+  for (const invoiceId of [...affectedInvoiceIds].sort()) {
+    invoiceLocks.set(
+      invoiceId,
+      await lockAndAssertInvoiceRelations(tx, {
+        tenantId,
+        invoiceId,
+        context: 'Payment update affected invoice',
+        actorScope,
+      }),
+    );
+  }
+  const requireInvoiceLock = (invoiceId: string): LockedInvoiceRelations => {
+    const locked = invoiceLocks.get(invoiceId);
+    if (!locked) {
+      throw new ConflictException(
+        'Payment update invoice lock was not retained',
+      );
+    }
+    return locked;
+  };
+
   // R75-02: validate a re-pointed invoice belongs to the caller tenant before
   // writing — UNCONDITIONAL on any invoice_id change. The old `&& newCredits`
   // gate only fired for completed/paid statuses, so a tenant-A FINANCE user
@@ -222,7 +355,7 @@ export async function applyPaymentUpdate(
         id: newInvoiceId,
         tenant_id: tenantId,
         deleted_at: null,
-        ...invoiceOrganizationWhere(actorScope),
+        ...invoiceOrganizationWhere(actorScope, tenantId),
       },
       select: { id: true, student_id: true, currency: true, status: true },
     });
@@ -258,13 +391,22 @@ export async function applyPaymentUpdate(
         tx,
         tenantId,
         overpaymentAllocation,
+        requireInvoiceLock(overpaymentAllocation.invoiceId),
       );
     } else if (allocations.length > 0) {
       for (const a of allocations) {
-        await creditRequired(tx, tenantId, a.invoice_id, -a.amount);
+        await creditLockedRequired(
+          tx,
+          requireInvoiceLock(a.invoice_id),
+          negateExactMoney(a.amount),
+        );
       }
     } else if (oldInvoiceId) {
-      await creditRequired(tx, tenantId, oldInvoiceId, -oldAmount);
+      await creditLockedRequired(
+        tx,
+        requireInvoiceLock(oldInvoiceId),
+        fixedMoneyFromMinorUnits(-oldAmountCents),
+      );
     }
   }
 
@@ -279,17 +421,20 @@ export async function applyPaymentUpdate(
       where: {
         id: newInvoiceId,
         tenant_id: tenantId,
-        ...invoiceOrganizationWhere(actorScope),
+        ...invoiceOrganizationWhere(actorScope, tenantId),
       },
       select: { amount_paid: true, total_amount: true },
     });
     if (target) {
-      const cents = (v: unknown) => Math.round((Number(v) || 0) * 100);
-      const projected = cents(target.amount_paid) + cents(newAmount);
-      const total = cents(target.total_amount);
-      if (total >= 0 && projected > total) {
+      const paidCents = minorUnitsFromMoney(target.amount_paid);
+      const totalCents = minorUnitsFromMoney(target.total_amount);
+      if (paidCents === null || totalCents === null || totalCents < 0n) {
+        throw new BadRequestException('Invoice money is not exact');
+      }
+      const projected = paidCents + newAmountCents;
+      if (projected > totalCents) {
         throw new BadRequestException(
-          `Payment would over-credit invoice: projected paid (${projected / 100}) exceeds total (${total / 100}).`,
+          `Payment would over-credit invoice: projected paid (${fixedMoneyFromMinorUnits(projected)}) exceeds total (${fixedMoneyFromMinorUnits(totalCents)}).`,
         );
       }
     }
@@ -307,10 +452,14 @@ export async function applyPaymentUpdate(
   // it cannot over-balance since it restores exactly what was just reversed.
   if (ledgerShapeChanged && newCredits && useAllocations) {
     for (const a of allocations) {
-      await creditRequired(tx, tenantId, a.invoice_id, a.amount);
+      await creditLockedRequired(
+        tx,
+        requireInvoiceLock(a.invoice_id),
+        a.amount,
+      );
     }
   } else if (ledgerShapeChanged && newCredits && newInvoiceId) {
-    await creditRequired(tx, tenantId, newInvoiceId, newAmount);
+    await creditLockedRequired(tx, requireInvoiceLock(newInvoiceId), newAmount);
     // The pre-check above (96-111) reads amount_paid BEFORE this increment, so
     // two concurrent PATCHes both see the stale total, both pass, and both
     // credit → over-credit past total (TOCTOU). The atomic {increment}
@@ -318,6 +467,21 @@ export async function applyPaymentUpdate(
     // sees the true post-serialization total; reject (rolling the tx back) if a
     // positive credit pushed paid past total. Mirrors the create path.
     await assertNoOverCollection(tx, tenantId, newInvoiceId);
+  }
+
+  await lockAndAssertPaymentRelations(tx, {
+    tenantId,
+    paymentId: id,
+    context: 'Payment update final graph',
+    actorScope,
+  });
+  for (const invoiceId of [...affectedInvoiceIds].sort()) {
+    await lockAndAssertInvoiceRelations(tx, {
+      tenantId,
+      invoiceId,
+      context: 'Payment update final invoice graph',
+      actorScope,
+    });
   }
 
   return updated;

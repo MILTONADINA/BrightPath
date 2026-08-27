@@ -5,6 +5,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const routesData: any[] = [];
+const statsState: any = {
+  data: { monthlyRevenue: '0.00', currency: 'NGN' },
+  isLoading: false,
+  error: null,
+};
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -16,7 +21,8 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
 vi.mock('@/hooks/useTransport', () => ({
-  useTransportRoutes: () => ({ data: routesData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() })
+  useTransportRoutes: () => ({ data: routesData, isLoading: false, error: null, mutate: vi.fn(), mutateAsync: vi.fn(), isPending: false, refetch: vi.fn() }),
+  useTransportStats: () => statsState,
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
@@ -62,6 +68,7 @@ const wrap = (ui: React.ReactElement) => render(
 describe('TransportDashboard', () => {
   it('renders without crashing', () => {
     routesData.length = 0;
+    statsState.data = { monthlyRevenue: '0.00', currency: 'NGN' };
     const { container } = wrap(<TransportDashboard />);
     expect(container).toBeTruthy();
   });
@@ -70,6 +77,7 @@ describe('TransportDashboard', () => {
     // Real backend shape from findAllRoutes: route_name / vehicle_registration,
     // route_stops[], _count.transport_assignments, and a nullable monthly_fee.
     routesData.length = 0;
+    statsState.data = { monthlyRevenue: '0.00', currency: 'NGN' };
     routesData.push({
       id: 'r1',
       route_name: 'North Line',
@@ -94,5 +102,41 @@ describe('TransportDashboard', () => {
     expect(text).toContain('2');
     // Null monthly_fee renders a dash instead of throwing TypeError.
     expect(text).toContain('-');
+  });
+
+  it('labels an exact route fee with the non-KES stats currency', () => {
+    routesData.length = 0;
+    routesData.push({
+      id: 'r-ngn',
+      route_name: 'Lagos Line',
+      capacity: 10,
+      monthly_fee: '7500.00',
+      is_active: true,
+    });
+    statsState.data = { monthlyRevenue: '7500.00', currency: 'NGN' };
+
+    const { container } = wrap(<TransportDashboard />);
+    const text = container.textContent ?? '';
+    expect(text).toMatch(/NGN|₦/);
+    expect(text).not.toContain('KSh');
+    expect(text).not.toContain('KES');
+  });
+
+  it('renders currency unavailable instead of inventing KES', () => {
+    routesData.length = 0;
+    routesData.push({
+      id: 'r-unknown-currency',
+      route_name: 'Unlabelled Line',
+      capacity: 10,
+      monthly_fee: '25.00',
+      is_active: true,
+    });
+    statsState.data = { monthlyRevenue: '25.00', currency: null };
+
+    const { container } = wrap(<TransportDashboard />);
+    const text = container.textContent ?? '';
+    expect(text).toContain('Currency unavailable');
+    expect(text).not.toContain('KSh');
+    expect(text).not.toContain('KES');
   });
 });

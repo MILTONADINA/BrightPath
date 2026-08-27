@@ -49,6 +49,14 @@ function canonicalAmountFromMinorUnits(units: bigint): string {
   return `${units / 100n}.${String(units % 100n).padStart(2, "0")}`;
 }
 
+/** Canonical fixed-decimal spelling of a strictly positive provider amount. */
+export function canonicalAuthenticatedProviderAmount(
+  value: unknown,
+): string | null {
+  const units = exactMinorUnits(value);
+  return units === null ? null : canonicalAmountFromMinorUnits(units);
+}
+
 /** Exact tri-state comparison of the ledger amount and provider capture. */
 export function authenticatedAmountVerdict(
   expectedAmount: unknown,
@@ -179,6 +187,8 @@ export async function transitionPaymentState(
     id: string;
     tenantId: string;
     fromStatus: string;
+    paymentReference?: string;
+    paymentMethod?: string;
     values: Record<string, unknown>;
   },
 ): Promise<PaymentStateTransition> {
@@ -187,6 +197,12 @@ export async function transitionPaymentState(
     .update(input.values)
     .eq("id", input.id);
   mutation = mutation.eq("tenant_id", input.tenantId);
+  if (input.paymentReference !== undefined) {
+    mutation = mutation.eq("payment_reference", input.paymentReference);
+  }
+  if (input.paymentMethod !== undefined) {
+    mutation = mutation.eq("payment_method", input.paymentMethod);
+  }
   const { data, error } = await mutation
     .eq("status", input.fromStatus)
     .select("id")

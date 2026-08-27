@@ -25,9 +25,9 @@ describe('BillingCurrencyRatesController', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('getRate delegates the query to the service', () => {
-    svc.getRate.mockReturnValue({ rate: 130 });
+    svc.getRate.mockReturnValue({ rate: '130' });
     const query: any = { from: 'USD', to: 'KES' };
-    expect(controller.getRate(query)).toEqual({ rate: 130 });
+    expect(controller.getRate(query)).toEqual({ rate: '130' });
     expect(svc.getRate).toHaveBeenCalledWith(query);
   });
 

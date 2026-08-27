@@ -7,6 +7,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { UpsertTenantSubscriptionDto } from './dto/upsert-tenant-subscription.dto';
 import { UpsertSubscriptionPlanDto } from './dto/update-tenant.dto';
+import * as PlatformDocs from './platform-exact-money-response-docs.decorator';
 
 /// Subscription-plan and tenant-subscription endpoints, split out of
 /// PlatformTenantsController when the R101 pagination work pushed that file to
@@ -22,6 +23,7 @@ export class PlatformSubscriptionsController {
 
   @Post('subscription-plans')
   @ApiOperation({ summary: 'Create or update a subscription plan' })
+  @PlatformDocs.ApiPlatformSubscriptionPlanMutationResponse()
   @Roles(UserRole.PLATFORM_ADMIN)
   upsertSubscriptionPlan(@Body() plan: UpsertSubscriptionPlanDto) {
     return this.platformService.upsertSubscriptionPlan(plan);

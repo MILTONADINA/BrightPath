@@ -4,6 +4,7 @@ import type { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { scopeCoversOrganization } from '../common/organization-scope.helper';
 import type { CreatedAtCursor } from '../common/keyset-pagination.helper';
+import { usageCounterNumber } from './usage-counter-value.helper';
 
 export interface HouseholdRow {
   id: string;
@@ -105,7 +106,7 @@ export async function listHouseholdsForScope(
         ${organizationPredicate}
     `),
   ]);
-  return { rows, total: Number(totals[0]?.total ?? 0) };
+  return { rows, total: usageCounterNumber(totals[0]?.total ?? 0n) };
 }
 
 /**

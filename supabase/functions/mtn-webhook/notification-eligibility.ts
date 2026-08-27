@@ -1,1 +1,1 @@
-export { isCreditedFeePayment } from "../_shared/mobile-money-notification-eligibility.ts";
+export { isCreditedFeeSettlement } from "../_shared/mobile-money-notification-eligibility.ts";

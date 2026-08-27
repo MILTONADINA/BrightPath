@@ -1,9 +1,8 @@
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { paymentOrganizationWhere } from '../finance/finance-organization-scope.helper';
-import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import type { PrismaService } from '../prisma/prisma.service';
 import { getReceiptScoped } from './financial-child-scope.helper';
 import { feeStatsForTenant } from './financial-fee-stats.helper';
+import { readLegacyPaymentPage } from './financial-ledger-read.helper';
 
 export function listLegacyPayments(
   prisma: PrismaService,
@@ -11,21 +10,7 @@ export function listLegacyPayments(
   query: Record<string, unknown>,
   scope?: ActorOrganizationScope,
 ) {
-  const where: Record<string, unknown> = {
-    tenant_id: tenantId,
-    deleted_at: null,
-    ...paymentOrganizationWhere(scope),
-  };
-  if (query.studentId) where.student_id = query.studentId;
-  return prisma.payments.findMany({
-    where: where as { tenant_id: string; student_id?: string },
-    take: 100,
-    orderBy: { payment_date: 'desc' },
-    include: {
-      students: { select: STUDENT_IDENTITY_SELECT },
-      invoices: true,
-    },
-  });
+  return readLegacyPaymentPage(prisma, tenantId, query, scope);
 }
 
 export function getLegacyReceipt(

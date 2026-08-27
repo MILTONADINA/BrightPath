@@ -6,6 +6,43 @@ import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 const U = 'user-1';
 const T = 'tenant-1';
 
+function queryRawWithCleanRelationPreflights(): jest.Mock {
+  const queuedRows: unknown[] = [];
+  const queryRaw = jest.fn(async (query: { strings?: readonly string[] }) => {
+    const sql = query.strings?.join('?') ?? '';
+    if (sql.includes('poisoned_invoice_relation')) {
+      return [
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ];
+    }
+    const expectedKey = sql.includes(' AS days')
+      ? 'days'
+      : sql.includes('GROUP BY p.payment_method')
+        ? 'method'
+        : undefined;
+    if (expectedKey) {
+      const matching = queuedRows.findIndex(
+        (rows) =>
+          Array.isArray(rows) &&
+          rows.length > 0 &&
+          typeof rows[0] === 'object' &&
+          rows[0] !== null &&
+          expectedKey in rows[0],
+      );
+      if (matching >= 0) return queuedRows.splice(matching, 1)[0];
+    }
+    return queuedRows.shift() ?? [];
+  });
+  queryRaw.mockResolvedValueOnce = ((rows: unknown) => {
+    queuedRows.push(rows);
+    return queryRaw;
+  }) as typeof queryRaw.mockResolvedValueOnce;
+  return queryRaw;
+}
+
 describe('FinanceAnalyticsService', () => {
   let service: FinanceAnalyticsService;
   let prisma: {
@@ -15,6 +52,12 @@ describe('FinanceAnalyticsService', () => {
     payments: { aggregate: jest.Mock; groupBy: jest.Mock };
     $queryRaw: jest.Mock;
   };
+
+  const dataRawCalls = () =>
+    prisma.$queryRaw.mock.calls.filter(([query]) => {
+      const sql = (query as { strings?: readonly string[] }).strings?.join('?');
+      return !sql?.includes('poisoned_invoice_relation');
+    });
 
   /** KES is the schema default, so legacy NULL rows belong to it. */
   const KES_WHERE = {
@@ -30,7 +73,7 @@ describe('FinanceAnalyticsService', () => {
       tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
       invoices: { aggregate: jest.fn() },
       payments: { aggregate: jest.fn(), groupBy: jest.fn() },
-      $queryRaw: jest.fn(),
+      $queryRaw: queryRawWithCleanRelationPreflights(),
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -52,23 +95,37 @@ describe('FinanceAnalyticsService', () => {
     expect(res[0]).toEqual({
       month: '2026-04',
       currency: 'KES',
-      revenue: 1109.41,
+      revenue: '1109.41',
       invoice_count: 2,
       paid_count: 3,
     });
     expect(res[1]).toEqual({
       month: '2026-05',
       currency: 'KES',
-      revenue: 2713.27,
+      revenue: '2713.27',
       invoice_count: 4,
       paid_count: 6,
     });
   });
 
+  it('preserves cents above the binary64 safe-integer boundary', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([
+      {
+        month: '2026-05',
+        revenue: '90071992547409.91',
+        invoice_count: 1,
+        paid_count: 1,
+      },
+    ]);
+    expect((await service.monthlyRevenue(U))[0].revenue).toBe(
+      '90071992547409.91',
+    );
+  });
+
   it('monthlyRevenue buckets cash by payment_date, never invoice issue_date', async () => {
     prisma.$queryRaw.mockResolvedValueOnce([]);
     await service.monthlyRevenue(U);
-    const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
+    const sql = dataRawCalls()[0][0].strings.join('?');
 
     expect(sql).toContain("date_trunc('month', p.payment_date)");
     expect(sql).not.toContain('issue_date');
@@ -77,11 +134,12 @@ describe('FinanceAnalyticsService', () => {
   it('monthlyRevenue preserves completed-only net collection accounting', async () => {
     prisma.$queryRaw.mockResolvedValueOnce([]);
     await service.monthlyRevenue(U);
-    const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
+    const sql = dataRawCalls()[0][0].strings.join('?');
 
     expect(sql).toContain("p.status = 'completed'");
     expect(sql).toContain("p.metadata->'refunded_amount'");
     expect(sql).toContain("p.metadata->'manual_refunded_amount'");
+    expect(sql).toContain("p.metadata->'stripe_disputed_amount'");
   });
 
   it('mrr computes growth from current vs previous month', async () => {
@@ -91,8 +149,8 @@ describe('FinanceAnalyticsService', () => {
     const res = await service.mrr(U);
     expect(res).toEqual({
       currency: 'KES',
-      current_mrr: 1500,
-      previous_mrr: 1000,
+      current_mrr: '1500.00',
+      previous_mrr: '1000.00',
       growth_percentage: 50,
     });
   });
@@ -108,7 +166,7 @@ describe('FinanceAnalyticsService', () => {
   describe('mrr month window (R120-27)', () => {
     /** Date-typed bind values of the Nth $queryRaw call, in ISO order. */
     const dateBinds = (call: number): string[] =>
-      (prisma.$queryRaw.mock.calls[call][0].values as unknown[])
+      (dataRawCalls()[call][0].values as unknown[])
         .filter((v): v is Date => v instanceof Date)
         .map((d) => d.toISOString());
 
@@ -138,7 +196,7 @@ describe('FinanceAnalyticsService', () => {
         '2026-09-01T00:00:00.000Z',
         '2026-10-01T00:00:00.000Z',
       ]);
-      expect(prisma.$queryRaw.mock.calls[0][0].strings.join('?')).toContain(
+      expect(dataRawCalls()[0][0].strings.join('?')).toContain(
         'p.payment_date <',
       );
     });
@@ -202,8 +260,8 @@ describe('FinanceAnalyticsService', () => {
     const res = await service.avgInvoice(U);
     expect(res).toEqual({
       currency: 'KES',
-      average_amount: 5000.56,
-      median_amount: 4000,
+      average_amount: '5000.56',
+      median_amount: '4000.00',
       total_invoices: 10,
     });
   });
@@ -214,10 +272,19 @@ describe('FinanceAnalyticsService', () => {
     ]);
     await expect(service.avgInvoice(U)).resolves.toEqual({
       currency: 'KES',
-      average_amount: 1.01,
-      median_amount: 2.68,
+      average_amount: '1.01',
+      median_amount: '2.68',
       total_invoices: 2,
     });
+  });
+
+  it('computes median with NUMERIC window arithmetic, never percentile_cont float', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([{}]);
+    await service.avgInvoice(U);
+    const sql = dataRawCalls()[0][0].strings.join('?');
+    expect(sql).toContain('ROW_NUMBER()');
+    expect(sql).toContain('AVG(total_amount) FILTER');
+    expect(sql).not.toContain('PERCENTILE_CONT');
   });
 
   it('collectionRate divides collected by invoiced', async () => {
@@ -227,8 +294,8 @@ describe('FinanceAnalyticsService', () => {
     expect(await service.collectionRate(U)).toEqual({
       currency: 'KES',
       collection_rate: 75,
-      total_invoiced: 10000,
-      total_collected: 7500,
+      total_invoiced: '10000.00',
+      total_collected: '7500.00',
     });
   });
 
@@ -242,12 +309,12 @@ describe('FinanceAnalyticsService', () => {
     const res = await service.collectionRate(U);
     expect(prisma.invoices.aggregate).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
+        where: expect.objectContaining({
           tenant_id: T,
           deleted_at: null,
           status: { in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'] },
           ...KES_WHERE,
-        },
+        }),
       }),
     );
     // 'cancelled' is not in the queried status set → excluded from invoiced.
@@ -268,7 +335,7 @@ describe('FinanceAnalyticsService', () => {
       method: 'cash',
       currency: 'KES',
       count: 3,
-      total_amount: 3000,
+      total_amount: '3000.00',
       percentage: 75,
     });
     expect(res[1].percentage).toBe(25);
@@ -277,7 +344,7 @@ describe('FinanceAnalyticsService', () => {
   it('paymentMethods rolls up only settled (status:completed) payments', async () => {
     prisma.$queryRaw.mockResolvedValueOnce([]);
     await service.paymentMethods(U);
-    const sql = prisma.$queryRaw.mock.calls[0][0].strings.join('?');
+    const sql = dataRawCalls()[0][0].strings.join('?');
     expect(sql).toContain("p.status = 'completed'");
   });
 
@@ -306,7 +373,7 @@ describe('FinanceAnalyticsService', () => {
       { method: 'cash', amount: '8000.00', count: 2 },
     ]);
     // The method breakdown is a collected-money rollup: only settled rows.
-    expect(prisma.$queryRaw.mock.calls[0][0].strings.join('?')).toContain(
+    expect(dataRawCalls()[0][0].strings.join('?')).toContain(
       "p.status = 'completed'",
     );
   });
@@ -318,7 +385,7 @@ describe('FinanceAnalyticsService', () => {
     // produced a scalar in no currency, which the portal then labelled with the
     // tenant's own symbol. These pin the predicate on every path.
     const rawSql = (call: number) => {
-      const q = prisma.$queryRaw.mock.calls[call][0];
+      const q = dataRawCalls()[call][0];
       return { text: q.strings.join('?'), values: q.values as unknown[] };
     };
 
@@ -421,7 +488,7 @@ describe('FinanceAnalyticsService', () => {
       organizationIds: ['00000000-0000-0000-0000-0000000000aa'],
     };
     const expectRawScoped = (call: number) => {
-      const query = prisma.$queryRaw.mock.calls[call][0];
+      const query = dataRawCalls()[call][0];
       expect(query.strings.join('?')).toContain(
         'scope_student.organization_id',
       );
@@ -431,7 +498,7 @@ describe('FinanceAnalyticsService', () => {
     it('scopes monthly revenue', async () => {
       prisma.$queryRaw.mockResolvedValueOnce([]);
       await service.monthlyRevenue(U, schoolScope);
-      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(dataRawCalls()).toHaveLength(1);
       expectRawScoped(0);
     });
 
@@ -440,7 +507,7 @@ describe('FinanceAnalyticsService', () => {
         .mockResolvedValueOnce([{ amount: 1 }])
         .mockResolvedValueOnce([{ amount: 1 }]);
       await service.mrr(U, schoolScope);
-      expect(prisma.$queryRaw).toHaveBeenCalledTimes(2);
+      expect(dataRawCalls()).toHaveLength(2);
       expectRawScoped(0);
       expectRawScoped(1);
     });
@@ -461,7 +528,7 @@ describe('FinanceAnalyticsService', () => {
     it('scopes the standalone payment-method rollup', async () => {
       prisma.$queryRaw.mockResolvedValueOnce([]);
       await service.paymentMethods(U, schoolScope);
-      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(dataRawCalls()).toHaveLength(1);
       expectRawScoped(0);
     });
 
@@ -495,7 +562,7 @@ describe('FinanceAnalyticsService', () => {
   it('every method degrades safely without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     expect(await service.monthlyRevenue(U)).toEqual([]);
-    expect((await service.mrr(U)).current_mrr).toBe(0);
+    expect((await service.mrr(U)).current_mrr).toBe('0.00');
     expect((await service.avgInvoice(U)).total_invoices).toBe(0);
     expect((await service.collectionRate(U)).collection_rate).toBe(0);
     expect(await service.paymentMethods(U)).toEqual([]);

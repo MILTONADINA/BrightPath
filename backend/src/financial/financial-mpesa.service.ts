@@ -61,9 +61,17 @@ export class FinancialMpesaService {
         `M-Pesa amount must be a whole number. Received: ${requestedAmount.toString()}`,
       );
     }
+    if (
+      !requestedAmount.greaterThan(0) ||
+      requestedAmount.greaterThan(10_000_000)
+    ) {
+      throw new BadRequestException(
+        'M-Pesa amount must be between 1 and 10000000 whole KES',
+      );
+    }
     // justified: Daraja's provider-native amount is a bounded whole-KES safe
     // integer only after the exact Decimal transport value passes this guard.
-    const darajaWholeKes = requestedAmount.toNumber();
+    const darajaWholeKes = requestedAmount.toNumber(); // justified: exact bounded whole-KES provider unit.
 
     // Anchor the charge to a tenant-scoped invoice BEFORE the STK push (require
     // invoice_id, cap at balance, enforce parent ownership, derive student_id).

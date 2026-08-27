@@ -25,7 +25,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import Box from "@mui/material/Box";
-import { formatCurrency } from "@/lib/formatters";
+import {
+  formatFeeAggregate,
+  resolveNamedFeeCurrency,
+} from "@/lib/fee-currency";
 import type { TransportRoute } from "./hooks/useTransportManagement";
 
 interface TransportRoutesListProps {
@@ -34,7 +37,7 @@ interface TransportRoutesListProps {
   // `currency` is the tenant's own ISO code (tenants.currency is VARCHAR(3)
   // DEFAULT 'KES' per ROW) returned by GET /transport/stats. It is optional only
   // so an in-flight/failed stats query can still render the table.
-  stats: { totalRoutes?: number; totalStops?: number; totalStudents?: number; monthlyRevenue?: number; currency?: string } | undefined;
+  stats: { totalRoutes?: number; totalStops?: number; totalStudents?: number; monthlyRevenue?: string; currency?: string | null } | undefined;
   onViewStops: (routeId: string) => void;
   onAssignStudents: (routeId: string) => void;
   onEditRoute: (route: TransportRoute) => void;
@@ -52,6 +55,8 @@ export function TransportRoutesList({
   onDeleteRoute,
   onToggleActive,
 }: TransportRoutesListProps) {
+  const moneyCurrency = resolveNamedFeeCurrency(stats?.currency);
+
   return (
     <>
       {/* Stats Cards */}
@@ -108,7 +113,7 @@ export function TransportRoutesList({
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {stats?.monthlyRevenue == null
                 ? '—'
-                : formatCurrency(stats.monthlyRevenue, stats.currency)}
+                : formatFeeAggregate(stats.monthlyRevenue, moneyCurrency)}
             </Box>
           </CardContent>
         </Card>
@@ -168,11 +173,11 @@ export function TransportRoutesList({
                     </TableCell>
                     <TableCell>
                       {/* Was a hardcoded "KES " prefix on every row. monthly_fee
-                          is @db.Decimal(10,2) — Number() it before formatting so
-                          a JSON string never renders as a raw quoted value. */}
+                          is @db.Decimal(10,2), so keep its exact wire string
+                          intact through the formatting boundary. */}
                       {route.monthly_fee == null
                         ? '—'
-                        : formatCurrency(Number(route.monthly_fee), stats?.currency)}
+                        : formatFeeAggregate(route.monthly_fee, moneyCurrency)}
                     </TableCell>
                     <TableCell>
                       <Switch

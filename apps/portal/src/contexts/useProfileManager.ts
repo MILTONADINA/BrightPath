@@ -19,6 +19,16 @@ interface ProfileManagerCallbacks {
   navigate: (path: string, options?: { replace?: boolean }) => void;
 }
 
+export interface UserDataLoadOptions {
+  bypassRolesCache?: boolean;
+  compareAuthority?: boolean;
+  beforeAuthorityCommit?: (authorityVersion: string | null) => void;
+}
+
+export interface UserDataLoadResult {
+  authorityVersion: string | null;
+}
+
 /**
  * Fetches a user profile from the backend API with retry logic for network errors.
  * Returns the profile data or null if not found / on error.
@@ -86,10 +96,20 @@ export function useProfileManager({
   }, []);
 
   const fetchUserData = useCallback(
-    async (userId: string, userEmail?: string, accessToken?: string) => {
+    async (
+      userId: string,
+      userEmail?: string,
+      accessToken?: string,
+      options: UserDataLoadOptions = {},
+    ): Promise<UserDataLoadResult | undefined> => {
       const requestGeneration = ++requestGenerationRef.current;
       const isCurrentRequest = () =>
         requestGenerationRef.current === requestGeneration;
+      let authorityCommitted = false;
+      const commitAuthority = (authorityVersion: string | null) => {
+        authorityCommitted = true;
+        options.beforeAuthorityCommit?.(authorityVersion);
+      };
       try {
         // Validate userId before making any API calls
         if (!userId || typeof userId !== 'string' || userId.trim() === '') {
@@ -104,6 +124,7 @@ export function useProfileManager({
         const { data: profileData, error: profileError } =
           await fetchProfileWithRetry(userId, accessToken);
         if (!isCurrentRequest()) return;
+        let nextProfile: Profile | null = null;
 
         if (profileError) {
           const isNotFound = (profileError as unknown as { response?: { status?: number } })?.response?.status === 404;
@@ -116,7 +137,7 @@ export function useProfileManager({
             prodConsole.warn('[AuthContext] No profile found in DB for user:', userId);
             const metaTenantId = activeUser.user_metadata?.tenant_id || null;
             const metaSchoolId = activeUser.user_metadata?.school_id || null;
-            setProfile({
+            nextProfile = {
               id: userId,
               tenant_id: metaTenantId,
               school_id: metaSchoolId,
@@ -129,9 +150,7 @@ export function useProfileManager({
               archived_at: null,
               created_at: new Date().toISOString(),
               onboarding_complete: false,
-            } as Profile);
-          } else {
-            setProfile(null);
+            } as Profile;
           }
         } else if (profileData) {
           // Check user status - prevent suspended/archived users from accessing
@@ -161,12 +180,26 @@ export function useProfileManager({
             return;
           }
 
-          setProfile(profileData);
+          nextProfile = profileData;
         }
 
         // --- Fetch roles ---
-        const { data: fetchedRoles, error: rolesError } = await fetchRolesWithRetry(userId, accessToken);
+        const {
+          data: fetchedRoles,
+          error: rolesError,
+          authorityVersion,
+        } = await fetchRolesWithRetry(userId, accessToken, {
+          bypassCache: options.bypassRolesCache,
+          requireAuthorityVersion: options.compareAuthority,
+        });
         if (!isCurrentRequest()) return;
+
+        // On a same-identity authority probe, profile scope and roles must not
+        // render until the caller has compared the atomic server version and
+        // evicted old-scope observers. Otherwise profile B can briefly render
+        // against cached organization-A data while /auth/roles is in flight.
+        commitAuthority(authorityVersion);
+        setProfile(nextProfile);
 
         // SECURITY (R10-20): the backend /auth/roles endpoint is the ONLY
         // canonical role source (CLAUDE.md Rule 10). We deliberately do NOT
@@ -191,8 +224,12 @@ export function useProfileManager({
         } else {
           setRoles(fetchedRoles);
         }
+        return { authorityVersion };
       } catch (error) {
         if (!isCurrentRequest()) return;
+        if (options.compareAuthority && !authorityCommitted) {
+          commitAuthority(null);
+        }
         prodConsole.error("Error fetching user data:", error);
         setProfile(null);
         setRoles([]);

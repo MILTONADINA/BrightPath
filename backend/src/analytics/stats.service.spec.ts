@@ -200,11 +200,11 @@ describe('StatsService', () => {
         collectionRate: 70,
         currency: 'KES',
         passRate: 75,
-        revenue: 35000,
+        revenue: '35000.00',
         pendingInvites: 5,
       });
       // Revenue surfaced to the dashboard equals collected (amount_paid).
-      expect(result.revenue).toBe(35000);
+      expect(result.revenue).toBe('35000.00');
       // Pass rate counts only graded rows, scoped to the tenant.
       expect(mockPrismaService.grades.count).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -247,7 +247,7 @@ describe('StatsService', () => {
       expect(result.attendanceRate).toBeNull();
       expect(result.collectionRate).toBe(0);
       expect(result.passRate).toBe(0);
-      expect(result.revenue).toBe(0);
+      expect(result.revenue).toBe('0.00');
     });
 
     it('should return 0 collection rate when no invoices exist', async () => {
@@ -413,15 +413,15 @@ describe('StatsService', () => {
       expect(result).toHaveLength(2);
       expect(result[0]).toMatchObject({
         month: '2026-01',
-        invoiced: 1500,
-        collected: 1300,
-        outstanding: 200,
+        invoiced: '1500.00',
+        collected: '1300.00',
+        outstanding: '200.00',
       });
       expect(result[1]).toMatchObject({
         month: '2026-02',
-        invoiced: 2000,
-        collected: 1000,
-        outstanding: 1000,
+        invoiced: '2000.00',
+        collected: '1000.00',
+        outstanding: '1000.00',
       });
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -469,9 +469,9 @@ describe('StatsService', () => {
         {
           month: '2026-01',
           currency: 'NGN',
-          invoiced: 1000,
-          collected: 250,
-          outstanding: 750,
+          invoiced: '1000.00',
+          collected: '250.00',
+          outstanding: '750.00',
         },
       ]);
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
@@ -511,9 +511,7 @@ describe('StatsService', () => {
       expect(result[1].month).toBe('2026-03');
     });
 
-    it('rounds float-accumulated monthly money buckets to 2dp', async () => {
-      // Decimal(15,2) → Number accumulation drifts: 16.66+16.66+16.66 =
-      // 49.980000000000004 in JS floats; the API must return exactly 49.98.
+    it('sums monthly money as exact minor units and returns fixed strings', async () => {
       mockPrismaService.invoices.findMany.mockResolvedValue([
         {
           created_at: new Date('2026-01-05'),
@@ -535,9 +533,41 @@ describe('StatsService', () => {
       const result = await service.getFinancialTrends('user-1');
 
       expect(result).toHaveLength(1);
-      expect(result[0].invoiced).toBe(49.98);
-      expect(result[0].collected).toBe(30.6);
-      expect(result[0].outstanding).toBe(19.38);
+      expect(result[0].invoiced).toBe('49.98');
+      expect(result[0].collected).toBe('30.60');
+      expect(result[0].outstanding).toBe('19.38');
+    });
+
+    it('preserves invoice cents beyond the IEEE safe-integer boundary', async () => {
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        {
+          created_at: new Date('2026-01-05'),
+          total_amount: '90071992547409.93',
+          amount_paid: '0.01',
+        },
+      ]);
+
+      await expect(service.getFinancialTrends('user-1')).resolves.toEqual([
+        expect.objectContaining({
+          invoiced: '90071992547409.93',
+          collected: '0.01',
+          outstanding: '90071992547409.92',
+        }),
+      ]);
+    });
+
+    it('rejects malformed invoice money instead of publishing zero', async () => {
+      mockPrismaService.invoices.findMany.mockResolvedValue([
+        {
+          created_at: new Date('2026-01-05'),
+          total_amount: { bad: true },
+          amount_paid: '0.00',
+        },
+      ]);
+
+      await expect(service.getFinancialTrends('user-1')).rejects.toThrow(
+        'malformed invoice money',
+      );
     });
 
     it('buckets invoices.created_at (@db.Timestamptz) by tenant-local month', async () => {
@@ -1104,7 +1134,7 @@ describe('StatsService', () => {
 
       const result = await service.getRevenueByPaymentMethod('tenant-1');
 
-      expect(result).toEqual({ stripe: 60, unknown: 10 });
+      expect(result).toEqual({ stripe: '60.00', unknown: '10.00' });
       const raw = mockPrismaService.$queryRaw.mock.calls.at(-1)![0];
       const sql = Array.isArray(raw)
         ? raw.join('')
@@ -1129,6 +1159,16 @@ describe('StatsService', () => {
       await expect(
         service.getRevenueByPaymentMethod('tenant-1'),
       ).resolves.toEqual({});
+    });
+
+    it('rejects malformed revenue money instead of returning zero', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([
+        { method: 'stripe', amount: { bad: true }, count: 1 },
+      ]);
+
+      await expect(
+        service.getRevenueByPaymentMethod('tenant-1'),
+      ).rejects.toThrow('malformed stored money');
     });
   });
 

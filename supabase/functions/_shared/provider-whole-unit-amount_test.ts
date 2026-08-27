@@ -61,12 +61,12 @@ Deno.test("INV-MONEY-004: no provider initiator rounds the ledger amount", async
   assert(sources.length >= 3, "expected the mpesa/airtel/mtn initiators");
   for (const [name, source] of sources) {
     assertEquals(
-      source.includes("Math.round(amount)"),
+      source.includes("Math.round(amount)"), // justified: quoted forbidden production spelling asserted absent; no money conversion occurs.
       false,
       `${name} rounds the outstanding balance before charging it`,
     );
     assertEquals(
-      source.includes("Math.round(Number(invoice.total_amount))"),
+      source.includes("Math.round(Number(invoice.total_amount))"), // justified: quoted forbidden production spelling asserted absent; no money conversion occurs.
       false,
       `${name} rounds the invoice face value`,
     );

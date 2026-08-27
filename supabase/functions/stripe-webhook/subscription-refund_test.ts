@@ -1,8 +1,30 @@
 import {
   assertEquals,
   assertRejects,
+  assertThrows,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { applySubscriptionRefund } from "./index.ts";
+import {
+  applySubscriptionRefund as productionSubscriptionRefund,
+  decodeStripeRefundedCharge,
+} from "./index.ts";
+
+function applySubscriptionRefund(
+  db: Parameters<typeof productionSubscriptionRefund>[0],
+  intentId: string,
+  eventId: string,
+  charge: Parameters<typeof productionSubscriptionRefund>[3],
+  effectClient?: Parameters<typeof productionSubscriptionRefund>[6],
+) {
+  return productionSubscriptionRefund(
+    db,
+    intentId,
+    eventId,
+    charge,
+    true,
+    "platform",
+    effectClient,
+  );
+}
 
 type Target = {
   id: string;
@@ -11,6 +33,48 @@ type Target = {
   currency: string;
   status: string;
 };
+
+Deno.test("signed refunded Charge fields are decoded before any ledger read", () => {
+  const valid = {
+    object: "charge",
+    id: "ch_refund_exact",
+    payment_intent: "pi_subscription_5000",
+    currency: "usd",
+    amount: 5_000,
+    amount_captured: 5_000,
+    amount_refunded: 1_370,
+    livemode: false,
+    provider_extra_not_consumed: true,
+  };
+  assertEquals(decodeStripeRefundedCharge(valid, false), {
+    id: "ch_refund_exact",
+    payment_intent: "pi_subscription_5000",
+    currency: "usd",
+    amount: 5_000,
+    amount_captured: 5_000,
+    amount_refunded: 1_370,
+    livemode: false,
+  });
+  for (
+    const mutation of [
+      { id: "" },
+      { payment_intent: null },
+      { currency: "USD" },
+      { amount: 1.5 },
+      { amount_captured: 5_001 },
+      { amount_refunded: 5_001 },
+      { amount_refunded: 0 },
+      { livemode: "false" },
+      { livemode: true },
+    ]
+  ) {
+    assertThrows(
+      () => decodeStripeRefundedCharge({ ...valid, ...mutation }, false),
+      Error,
+      "malformed",
+    );
+  }
+});
 
 function fakeDb(input: {
   target?: Target | null;
@@ -78,6 +142,7 @@ function fakeDb(input: {
             payment_status: "completed",
             invoice_status: "partial",
             original_amount: "50.00",
+            manual_refunded_amount: "0.00",
             refunded_amount: "13.70",
             disputed_amount: "0.00",
             effective_reversal: "13.70",
@@ -114,6 +179,9 @@ Deno.test("USD refund sends exact Decimal amounts to the atomic effect ledger", 
     original_amount: "50.00",
     refunded_amount: "13.70",
     dispute_amount: null,
+    provider_currency: "USD",
+    provider_livemode: true,
+    provider_source: "platform",
     provider_status: "succeeded",
     failure_reason: null,
   }]);
@@ -130,6 +198,61 @@ Deno.test("a full USD refund preserves the two-decimal conversion", async () => 
   );
   assertEquals(fake.effectCalls[0].original_amount, "50.00");
   assertEquals(fake.effectCalls[0].refunded_amount, "50.00");
+});
+
+Deno.test("zero-decimal XOF refunds cross the internal ledger boundary as two decimals", async () => {
+  const fake = fakeDb({
+    target: {
+      id: "subscription-payment-tagged-5000",
+      tenant_id: "tenant-tagged-301",
+      amount: "500.00",
+      currency: "XOF",
+      status: "completed",
+    },
+  });
+  await applySubscriptionRefund(
+    fake.db,
+    "pi_subscription_5000",
+    "evt_xof_refund",
+    { amount: 500, amount_refunded: 100, currency: "XOF" },
+    fake.effectClient,
+  );
+  assertEquals(fake.effectCalls[0].original_amount, "500.00");
+  assertEquals(fake.effectCalls[0].refunded_amount, "100.00");
+});
+
+Deno.test("representable TND refunds reduce exactly to two ledger decimals", async () => {
+  const fake = fakeDb({
+    target: {
+      id: "subscription-payment-tagged-5000",
+      tenant_id: "tenant-tagged-301",
+      amount: "12.34",
+      currency: "TND",
+      status: "completed",
+    },
+  });
+  await applySubscriptionRefund(
+    fake.db,
+    "pi_subscription_5000",
+    "evt_tnd_refund",
+    { amount: 12_340, amount_refunded: 1_230, currency: "TND" },
+    fake.effectClient,
+  );
+  assertEquals(fake.effectCalls[0].original_amount, "12.34");
+  assertEquals(fake.effectCalls[0].refunded_amount, "1.23");
+
+  await assertRejects(
+    () =>
+      applySubscriptionRefund(
+        fake.db,
+        "pi_subscription_5000",
+        "evt_tnd_unrepresentable",
+        { amount: 12_341, amount_refunded: 1_230, currency: "TND" },
+        fake.effectClient,
+      ),
+    Error,
+    "not exactly representable",
+  );
 });
 
 Deno.test("missing target is a no-op and does not fabricate a ledger effect", async () => {

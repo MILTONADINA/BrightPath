@@ -92,7 +92,30 @@ describe('finance defensive service branches D (r124 coverage)', () => {
         payment_id: overrides?.installmentPaymentId ?? null,
       };
       const tx = {
-        $queryRaw: jest.fn().mockResolvedValue([plan]),
+        $queryRaw: jest.fn().mockImplementation((query) => {
+          const sql = query?.strings?.join(' ') ?? '';
+          if (sql.includes('locked_plan AS MATERIALIZED')) {
+            return Promise.resolve([
+              { ...plan, plans: 1, students: 1, installments: 1 },
+            ]);
+          }
+          if (sql.includes('locked_invoice AS MATERIALIZED')) {
+            return Promise.resolve([{ invoices: 1 }]);
+          }
+          if (sql.includes('locked_payment AS MATERIALIZED')) {
+            return Promise.resolve([{ payments: 1 }]);
+          }
+          if (sql.includes('poisoned_invoice_relation')) {
+            return Promise.resolve([
+              {
+                poisoned_invoice_relation: false,
+                poisoned_payment_relation: false,
+                poisoned_schedule: false,
+              },
+            ]);
+          }
+          return Promise.resolve([plan]);
+        }),
         payment_installments: {
           findFirst: jest.fn().mockResolvedValue(installment),
           update: jest.fn().mockResolvedValue({
@@ -334,6 +357,12 @@ describe('finance defensive service branches D (r124 coverage)', () => {
           findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
         },
         invoices: { findFirst: jest.fn().mockResolvedValue(null) },
+        $queryRaw: jest.fn().mockResolvedValue([
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ]),
       };
       const service = new BankTransferService(prisma as never);
 

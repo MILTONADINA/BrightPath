@@ -14,7 +14,10 @@ vi.mock('@/lib/api/financial', () => ({
   getPaymentStats: vi.fn().mockResolvedValue({ total: 10000, collected: 8000 }),
   recordPayment: vi.fn().mockResolvedValue({ id: 'pay1', amount: '500.00' }),
   refundPayment: vi.fn().mockResolvedValue({ id: 'pay1', status: 'refunded' }),
-  fetchRefunds: vi.fn().mockResolvedValue([{ id: 'ref1' }]),
+  fetchRefunds: vi.fn().mockResolvedValue({
+    data: [{ id: 'ref1' }],
+    meta: { total: 1, limit: 25, hasMore: false, nextCursor: null, generation: 'g1' },
+  }),
   approveRefund: vi.fn().mockResolvedValue(undefined),
   rejectRefund: vi.fn().mockResolvedValue(undefined),
   processApprovedRefund: vi.fn().mockResolvedValue({ id: 'ref1', status: 'processed', amount: '731.25' }),
@@ -185,11 +188,34 @@ describe('usePayments hooks', () => {
       expect(result.current.data).toEqual([{ id: 'ref1' }]);
     });
 
-    it('forwards paging params to the refund API', async () => {
-      const params = { page: 2, limit: 25 };
+    it('forwards bounded filters to the refund API', async () => {
+      const params = { status: 'approved', limit: 25 };
       const { result } = renderHook(() => useRefunds(params), { wrapper });
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(financialApi.fetchRefunds).toHaveBeenCalledWith(params);
+    });
+
+    it('follows an authoritative refund cursor and appends the older page', async () => {
+      vi.mocked(financialApi.fetchRefunds)
+        .mockResolvedValueOnce({
+          data: [{ id: 'ref-new' }] as never[],
+          meta: { total: 2, limit: 25, hasMore: true, nextCursor: 'refund-next', generation: 'g1' },
+        })
+        .mockResolvedValueOnce({
+          data: [{ id: 'ref-old' }] as never[],
+          meta: { total: 2, limit: 25, hasMore: false, nextCursor: null, generation: 'g1' },
+        });
+      const { result } = renderHook(() => useRefunds({ limit: 25 }), { wrapper });
+      await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+      await result.current.fetchNextPage();
+      await waitFor(() => expect(result.current.data).toEqual([
+        { id: 'ref-new' },
+        { id: 'ref-old' },
+      ]));
+      expect(financialApi.fetchRefunds).toHaveBeenLastCalledWith({
+        limit: 25,
+        after: 'refund-next',
+      });
     });
   });
 

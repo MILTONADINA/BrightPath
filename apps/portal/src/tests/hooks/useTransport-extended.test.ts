@@ -308,7 +308,7 @@ describe('useTransport Extended Hooks', () => {
           vehicle_id: 'v1', route_id: 'r1', driver_id: 'd1',
           departure_time: '07:00', arrival_time: '08:00',
           status: 'scheduled' as const, purpose: 'morning_pickup',
-          date: '2026-04-10',
+          trip_date: '2026-04-10',
         });
       });
       await waitFor(() => expect(result.current.isSuccess).toBe(true));

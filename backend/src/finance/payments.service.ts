@@ -82,8 +82,11 @@ export class PaymentsService {
   findDetailedPaymentPlans(
     userId: string,
     actorScope?: ActorOrganizationScope,
+    request?: { limit?: number; after?: string },
   ) {
-    return this.installments.findDetailedPlans(userId, actorScope);
+    return request === undefined
+      ? this.installments.findDetailedPlans(userId, actorScope)
+      : this.installments.findDetailedPlans(userId, actorScope, request);
   }
   markInstallmentPaid(
     userId: string,

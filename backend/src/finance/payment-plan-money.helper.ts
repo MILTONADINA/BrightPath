@@ -55,6 +55,11 @@ export function splitPlanInstallments(
     );
   }
   const digits = currencyFractionDigits(currency);
+  if (digits === 3) {
+    throw new BadRequestException(
+      `${currency.toUpperCase()} payment plans are unavailable until installment storage supports 3 decimal places`,
+    );
+  }
   if (typeof totalAmount !== 'string') {
     throw new BadRequestException(
       'totalAmount must be an exact decimal string',

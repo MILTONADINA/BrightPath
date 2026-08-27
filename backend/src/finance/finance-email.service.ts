@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   Injectable,
   ForbiddenException,
   NotFoundException,
@@ -9,6 +10,12 @@ import { DEFAULT_CURRENCY } from './currency-default';
 import { renderSubscriptionInvoiceEmail } from './subscription-invoice-email.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
+import { Prisma } from '@prisma/client';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
 /**
  * Receipt email delivery via nodemailer. SMTP config comes from env
@@ -35,29 +42,44 @@ export class FinanceEmailService {
   ): Promise<{ sent: boolean; message?: string }> {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
-    const pay = await this.prisma.payments.findFirst({
-      where: {
-        id: paymentId,
-        tenant_id: t,
-        deleted_at: null,
-        ...paymentOrganizationWhere(actorScope),
+    const pay = await readFinanceCohortSnapshot(
+      this.prisma,
+      {
+        tenantId: t,
+        context: 'Receipt email payment',
+        actorScope,
+        paymentFilter: Prisma.sql`AND integrity_base_payment.id = ${paymentId}::uuid`,
       },
-      select: {
-        receipt_number: true,
-        amount: true,
-        // Without the unit the emailed receipt is a bare number: a KES 15,000
-        // payment and a USD 15,000 payment read identically to the parent.
-        currency: true,
-        payment_method: true,
-        status: true,
-      },
-    });
+      (tx) =>
+        tx.payments.findFirst({
+          where: {
+            id: paymentId,
+            tenant_id: t,
+            deleted_at: null,
+            ...paymentOrganizationWhere(actorScope, t),
+          },
+          select: {
+            receipt_number: true,
+            amount: true,
+            // Without the unit the emailed receipt is a bare number: a KES 15,000
+            // payment and a USD 15,000 payment read identically to the parent.
+            currency: true,
+            payment_method: true,
+            status: true,
+          },
+        }),
+    );
     if (!pay) throw new NotFoundException('Payment not found');
 
     const host = process.env.SMTP_HOST;
     if (!host) return { sent: false, message: 'Email provider not configured' };
 
-    const port = Number(process.env.SMTP_PORT ?? 587);
+    const port = Number(process.env.SMTP_PORT ?? 587); // justified: SMTP network port, never money.
+    const amountMinor = minorUnitsFromMoney(pay.amount);
+    if (amountMinor === null) {
+      throw new ConflictException('Payment contains malformed stored money');
+    }
+    const amount = fixedMoneyFromMinorUnits(amountMinor);
     const transporter = nodemailer.createTransport({
       host,
       port,
@@ -73,7 +95,7 @@ export class FinanceEmailService {
         'no-reply@brightpath.africa',
       to: recipientEmail,
       subject: `Payment Receipt ${pay.receipt_number}`,
-      text: `Receipt: ${pay.receipt_number}\nAmount: ${pay.currency ?? DEFAULT_CURRENCY} ${Number(pay.amount).toFixed(2)}\nMethod: ${pay.payment_method}\nStatus: ${pay.status}`,
+      text: `Receipt: ${pay.receipt_number}\nAmount: ${pay.currency ?? DEFAULT_CURRENCY} ${amount}\nMethod: ${pay.payment_method}\nStatus: ${pay.status}`,
     });
     return { sent: true };
   }
@@ -123,7 +145,7 @@ export class FinanceEmailService {
     const host = process.env.SMTP_HOST;
     if (!host) return { sent: false, message: 'Email provider not configured' };
 
-    const port = Number(process.env.SMTP_PORT ?? 587);
+    const port = Number(process.env.SMTP_PORT ?? 587); // justified: SMTP network port, never money.
     const transporter = nodemailer.createTransport({
       host,
       port,

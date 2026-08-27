@@ -71,6 +71,10 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import {
+  compareScalarDebt,
+  updateShrinkOnlyRatchet,
+} from './shrink-only-ratchet.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(HERE, '..');
@@ -1017,12 +1021,18 @@ function main() {
   }
 
   if (update) {
-    let comments = [];
-    try {
-      comments = readFileSync(BASELINE, 'utf8').split('\n').filter((line) => line.trim().startsWith('#'));
-    } catch { comments = []; }
-    writeFileSync(BASELINE, `${[`${defects.length}`, ...comments].join('\n')}\n`);
-    console.log(`baseline updated to ${defects.length}`);
+    const transition = updateShrinkOnlyRatchet({
+      baselinePath: BASELINE,
+      current: defects.length,
+      parseBaseline: parseScalarBaseline,
+      compare: compareScalarDebt,
+      serialize: (current, _baseline, original) => {
+        const comments = original.split('\n').filter((line) => line.trim().startsWith('#'));
+        return `${[`${current}`, ...comments].join('\n')}\n`;
+      },
+      label: 'query-contract drift baseline',
+    });
+    console.log(`baseline ${transition.changed ? 'tightened' : 'unchanged'} at ${defects.length}`);
     return;
   }
 

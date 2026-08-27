@@ -53,10 +53,10 @@ export class AssetsStoresService {
            WHERE tenant_id = ${tenantId}::uuid ${storeReadScopeSql(scope)} AND status = 'pending') AS pending_requests
     `);
     return {
-      totalItems: Number(stats?.total_items ?? 0),
-      lowStock: Number(stats?.low_stock ?? 0),
-      outOfStock: Number(stats?.out_of_stock ?? 0),
-      pendingRequests: Number(stats?.pending_requests ?? 0),
+      totalItems: Number(stats?.total_items ?? 0), // justified: dimensionless PostgreSQL row count, never asset value or money.
+      lowStock: Number(stats?.low_stock ?? 0), // justified: dimensionless PostgreSQL row count, never asset value or money.
+      outOfStock: Number(stats?.out_of_stock ?? 0), // justified: dimensionless PostgreSQL row count, never asset value or money.
+      pendingRequests: Number(stats?.pending_requests ?? 0), // justified: dimensionless PostgreSQL row count, never asset value or money.
     };
   }
 

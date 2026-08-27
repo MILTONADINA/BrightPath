@@ -132,10 +132,10 @@ describe('FinanceDashboard', () => {
       },
     ];
     const { getByText, queryByText } = wrap(<FinanceDashboard />);
-    expect(getByText('NGN 5,000')).toBeTruthy();
-    expect(getByText('NGN 2,000')).toBeTruthy();
-    expect(getByText('NGN 3,000')).toBeTruthy();
-    expect(queryByText('KES 5,000')).toBeNull();
+    expect(getByText('NGN 5000.00')).toBeTruthy();
+    expect(getByText('NGN 2000.00')).toBeTruthy();
+    expect(getByText('NGN 3000.00')).toBeTruthy();
+    expect(queryByText('KES 5000.00')).toBeNull();
   });
 
   it('fails closed rather than inventing a unit when the column is ABSENT', () => {
@@ -168,6 +168,6 @@ describe('FinanceDashboard', () => {
       },
     ];
     const { getAllByText } = wrap(<FinanceDashboard />);
-    expect(getAllByText('KES 100').length).toBeGreaterThan(0);
+    expect(getAllByText('KES 100.00').length).toBeGreaterThan(0);
   });
 });

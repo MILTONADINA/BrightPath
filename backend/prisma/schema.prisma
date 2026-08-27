@@ -2798,7 +2798,7 @@ model invoices {
   discount_amount        Decimal?                   @default(0) @db.Decimal(15, 2)
   total_amount           Decimal                    @default(0) @db.Decimal(15, 2)
   amount_paid            Decimal?                   @default(0) @db.Decimal(15, 2)
-  balance                Decimal?                   @default(dbgenerated("(total_amount - amount_paid)")) @db.Decimal(15, 2)
+  balance                Decimal?                   @db.Decimal(15, 2)
   status                 String                     @default("draft") @db.VarChar(50)
   notes                  String?
   created_by             String                     @db.Uuid

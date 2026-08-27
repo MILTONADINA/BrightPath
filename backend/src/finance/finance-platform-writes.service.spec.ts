@@ -31,9 +31,12 @@ describe('FinancePlatformWritesService', () => {
       },
       subscription_invoices: {
         create: jest.fn().mockResolvedValue({ id: 'si-1' }),
-        findFirst: jest
-          .fn()
-          .mockResolvedValue({ id: 'si-1', tenant_id: T, total_amount: 100 }),
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'si-1',
+          tenant_id: T,
+          total_amount: 100,
+          status: 'pending',
+        }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       subscription_payments: {
@@ -239,7 +242,7 @@ describe('FinancePlatformWritesService', () => {
     // invoice asserted in the caller's tenant
     expect(prisma.subscription_invoices.findFirst).toHaveBeenCalledWith({
       where: { id: 'si-1', tenant_id: T },
-      select: { id: true, total_amount: true, currency: true },
+      select: { id: true, total_amount: true, currency: true, status: true },
     });
     const pay = prisma.subscription_payments.create.mock.calls[0][0].data;
     expect(pay).toMatchObject({
@@ -264,6 +267,7 @@ describe('FinancePlatformWritesService', () => {
       tenant_id: T,
       total_amount: 1000,
       currency: 'KES',
+      status: 'pending',
     });
     prisma.subscription_payments.aggregate.mockResolvedValue({
       _sum: { amount: 1000 },
@@ -294,6 +298,7 @@ describe('FinancePlatformWritesService', () => {
       tenant_id: T,
       total_amount: 100,
       currency: 'USD',
+      status: 'pending',
     });
     prisma.subscription_payments.groupBy.mockResolvedValue([
       { currency: 'USD', _sum: { amount: 90 } },
@@ -316,6 +321,7 @@ describe('FinancePlatformWritesService', () => {
       tenant_id: T,
       total_amount: 1000,
       currency: 'KES',
+      status: 'pending',
     });
     prisma.subscription_payments.groupBy.mockResolvedValue([
       { currency: 'USD', _sum: { amount: 5 } },
@@ -343,6 +349,24 @@ describe('FinancePlatformWritesService', () => {
     const upd = prisma.subscription_invoices.updateMany.mock.calls[0][0];
     expect(upd.data.status).toBe('partial');
     expect(upd.data.paid_at).toBeNull();
+  });
+
+  it('forbids a new settlement against an unpayable cancelled invoice', async () => {
+    prisma.subscription_invoices.findFirst.mockResolvedValue({
+      id: 'si-1',
+      tenant_id: T,
+      total_amount: 100,
+      currency: 'USD',
+      status: 'cancelled',
+    });
+    await expect(
+      service.recordSubscriptionPayment(U, 'si-1', {
+        amount: 10,
+        method: 'cash',
+        transactionId: 'CANCELLED-INVOICE',
+      }),
+    ).rejects.toThrow(/cancelled subscription invoice/);
+    expect(prisma.subscription_payments.create).not.toHaveBeenCalled();
   });
 
   it('recordSubscriptionPayment 404s for an unknown invoice id', async () => {
@@ -540,6 +564,7 @@ describe('FinancePlatformWritesService', () => {
       tenant_id: T,
       total_amount: 1000,
       currency: 'KES',
+      status: 'pending',
     });
     await expect(
       service.recordSubscriptionPayment(U, 'si-kes', {
@@ -561,7 +586,12 @@ describe('FinancePlatformWritesService', () => {
     });
     prisma.subscription_invoices.findFirst = jest.fn(() => {
       order.push('read');
-      return Promise.resolve({ id: 'si-1', tenant_id: T, total_amount: 100 });
+      return Promise.resolve({
+        id: 'si-1',
+        tenant_id: T,
+        total_amount: 100,
+        status: 'pending',
+      });
     });
     prisma.subscription_payments.aggregate = jest.fn(() => {
       order.push('aggregate');

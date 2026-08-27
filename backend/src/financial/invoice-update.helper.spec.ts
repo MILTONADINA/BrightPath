@@ -3,7 +3,20 @@ import { buildInvoiceUpdateData } from './invoice-update.helper';
 
 describe('buildInvoiceUpdateData', () => {
   const findFirst = jest.fn();
-  const prisma = { invoices: { findFirst } } as never;
+  const prisma = {
+    $queryRaw: jest.fn().mockImplementation((query) =>
+      query.strings.join(' ').includes('locked_invoice AS MATERIALIZED')
+        ? [{ invoices: 1n }]
+        : [
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ],
+    ),
+    $transaction: jest.fn((callback) => callback(prisma)),
+    invoices: { findFirst },
+  } as never;
   const T = 'tenant-1';
   const ID = 'inv-1';
 

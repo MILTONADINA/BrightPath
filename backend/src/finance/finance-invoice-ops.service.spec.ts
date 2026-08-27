@@ -59,6 +59,53 @@ describe('FinanceInvoiceOpsService', () => {
       },
       fee_structures: { findMany: jest.fn().mockResolvedValue([]) },
     };
+    prisma.invoices.findFirst.mockImplementation(
+      async ({ where }: { where: { id?: string } }) => {
+        const latest =
+          (await prisma.invoices.findMany.mock.results.at(-1)?.value) ?? [];
+        return Array.isArray(latest)
+          ? (latest.find((row: { id: string }) => row.id === where.id) ?? null)
+          : null;
+      },
+    );
+    prisma.$queryRaw = jest.fn(async (query) => {
+      const sql = query.strings.join(' ');
+      if (sql.includes('locked_invoice AS MATERIALIZED')) {
+        return [{ invoices: 1 }];
+      }
+      if (sql.includes('poisoned_invoice_relation')) {
+        return [
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ];
+      }
+      if (sql.includes('FROM students')) {
+        const selected =
+          (await prisma.students.findMany.mock.results.at(-1)?.value) ?? [];
+        return selected
+          .filter((student: { id: string }) => student.id === query.values[0])
+          .map((student: Record<string, unknown>) => ({
+            ...student,
+            deleted_at: null,
+          }));
+      }
+      if (sql.includes('FROM fee_structures')) {
+        const selected =
+          (await prisma.fee_structures.findMany.mock.results.at(-1)?.value) ??
+          [];
+        return selected.map((structure: Record<string, unknown>) => ({
+          ...structure,
+          organization_id: structure.organization_id ?? null,
+          grade_level_id: structure.grade_level_id ?? null,
+          is_active: true,
+          deleted_at: null,
+        }));
+      }
+      if (sql.includes('FROM student_enrollments')) return [];
+      return [];
+    });
     prisma.$transaction = jest.fn((fn) => fn(prisma));
     invoices = { create: jest.fn().mockResolvedValue({ id: 'inv' }) };
     const module: TestingModule = await Test.createTestingModule({
@@ -79,24 +126,21 @@ describe('FinanceInvoiceOpsService', () => {
       tenantWide: false,
       organizationIds: ['school-a'],
     });
-    expect(prisma.invoices.findFirst.mock.calls.at(-1)[0].where).toMatchObject({
+    const where = prisma.invoices.findFirst.mock.calls.at(-1)[0].where;
+    expect(where).toMatchObject({
       id: 'inv-1',
       tenant_id: T,
       deleted_at: null,
-      AND: [
-        {
-          OR: [
-            { organization_id: { in: ['school-a'] } },
-            {
-              organization_id: null,
-              students: {
-                is: { organization_id: { in: ['school-a'] } },
-              },
-            },
-          ],
-        },
-      ],
     });
+    expect(where.AND).toEqual(
+      expect.arrayContaining([
+        {
+          students: {
+            is: { organization_id: { in: ['school-a'] } },
+          },
+        },
+      ]),
+    );
   });
 
   it('exportInvoices applies a date range + maps flat rows the report consumer reads', async () => {

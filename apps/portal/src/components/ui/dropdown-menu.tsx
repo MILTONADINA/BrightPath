@@ -3,14 +3,15 @@
  * Migrated from Chakra UI to MUI
  */
 
-import Menu from "@mui/material/Menu";
-import { onActivate } from "@/lib/a11y/activate";
-import MenuItem from "@mui/material/MenuItem";
-import Divider from "@mui/material/Divider";
-import ListSubheader from "@mui/material/ListSubheader";
-import Box from "@mui/material/Box";
-import CheckIcon from "@mui/icons-material/Check";
-import * as React from "react";
+import Menu from '@mui/material/Menu';
+import { onActivate } from '@/lib/a11y/activate';
+import MenuItem from '@mui/material/MenuItem';
+import Divider from '@mui/material/Divider';
+import ListSubheader from '@mui/material/ListSubheader';
+import Box from '@mui/material/Box';
+import type { SxProps, Theme } from '@mui/material/styles';
+import CheckIcon from '@mui/icons-material/Check';
+import * as React from 'react';
 
 interface DropdownMenuContextType {
   anchorEl: HTMLElement | null;
@@ -38,7 +39,14 @@ export const DropdownMenu = ({ children }: { children: React.ReactNode }) => {
   );
 };
 
-export const DropdownMenuTrigger = ({ children, asChild, ...props }: { children: React.ReactNode; asChild?: boolean }) => {
+export const DropdownMenuTrigger = ({
+  children,
+  asChild,
+  ...props
+}: {
+  children: React.ReactNode;
+  asChild?: boolean;
+}) => {
   const { setAnchorEl } = React.useContext(DropdownMenuContext);
 
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
@@ -52,14 +60,37 @@ export const DropdownMenuTrigger = ({ children, asChild, ...props }: { children:
   }
 
   return (
-    <Box component="span" onClick={handleClick} {...props} role="button" tabIndex={0} onKeyDown={onActivate(() => handleClick())}>
+    <Box
+      component="span"
+      onClick={handleClick}
+      {...props}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(event) =>
+        onActivate(() => setAnchorEl(event.currentTarget))(event)
+      }
+    >
       {children}
     </Box>
   );
 };
 
-export const DropdownMenuContent = ({ children, className, ...props }: { children: React.ReactNode; className?: string }) => {
+interface DropdownMenuContentProps {
+  children: React.ReactNode;
+  className?: string;
+  align?: 'start' | 'center' | 'end';
+  sx?: SxProps<Theme>;
+  'aria-label'?: string;
+}
+
+export const DropdownMenuContent = ({
+  children,
+  className,
+  align = 'start',
+  ...props
+}: DropdownMenuContentProps) => {
   const { anchorEl, isOpen, onClose } = React.useContext(DropdownMenuContext);
+  const horizontal = align === 'end' ? 'right' : align === 'start' ? 'left' : 'center';
 
   return (
     <Menu
@@ -67,6 +98,8 @@ export const DropdownMenuContent = ({ children, className, ...props }: { childre
       open={isOpen}
       onClose={onClose}
       className={className}
+      anchorOrigin={{ vertical: 'bottom', horizontal }}
+      transformOrigin={{ vertical: 'top', horizontal }}
       {...props}
     >
       {children}
@@ -74,14 +107,20 @@ export const DropdownMenuContent = ({ children, className, ...props }: { childre
   );
 };
 
-export const DropdownMenuItem = ({ children, onSelect, onClick, className, ...props }: { 
-  children: React.ReactNode; 
+export const DropdownMenuItem = ({
+  children,
+  onSelect,
+  onClick,
+  className,
+  ...props
+}: {
+  children: React.ReactNode;
   onSelect?: () => void;
   onClick?: () => void;
   className?: string;
 }) => {
   const { onClose } = React.useContext(DropdownMenuContext);
-  
+
   const handleClick = () => {
     onSelect?.();
     onClick?.();
@@ -97,9 +136,13 @@ export const DropdownMenuItem = ({ children, onSelect, onClick, className, ...pr
 
 export const DropdownMenuSeparator = () => <Divider />;
 
-export const DropdownMenuLabel = ({ children, className }: { children: React.ReactNode; className?: string }) => (
-  <ListSubheader className={className}>{children}</ListSubheader>
-);
+export const DropdownMenuLabel = ({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) => <ListSubheader className={className}>{children}</ListSubheader>;
 
 export const DropdownMenuGroup = ({ children }: { children: React.ReactNode }) => <>{children}</>;
 
@@ -130,7 +173,7 @@ export const DropdownMenuCheckboxItem = ({
       onSelect?.();
     }}
   >
-    <Box sx={{ width: 24, display: "inline-flex" }}>
+    <Box sx={{ width: 24, display: 'inline-flex' }}>
       {checked ? <CheckIcon fontSize="small" /> : null}
     </Box>
     {children}
@@ -180,7 +223,7 @@ export const DropdownMenuRadioItem = ({
         onClose();
       }}
     >
-      <Box sx={{ width: 24, display: "inline-flex" }}>
+      <Box sx={{ width: 24, display: 'inline-flex' }}>
         {checked ? <CheckIcon fontSize="small" /> : null}
       </Box>
       {children}
@@ -193,5 +236,7 @@ export const DropdownMenuSubTrigger = DropdownMenuItem;
 export const DropdownMenuSubContent = DropdownMenuContent;
 
 export const DropdownMenuShortcut = ({ children }: { children: React.ReactNode }) => (
-  <Box component="span" sx={{ ml: 'auto', opacity: 0.6, fontSize: '0.75rem' }}>{children}</Box>
+  <Box component="span" sx={{ ml: 'auto', opacity: 0.6, fontSize: '0.75rem' }}>
+    {children}
+  </Box>
 );

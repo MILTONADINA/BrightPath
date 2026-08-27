@@ -2,6 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { endOfDayExclusive } from '../common/date-query.helper';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 import { sameCurrencyWhere } from '../finance/reconciliation-currency';
+import {
+  analyticsMoneyDecimal,
+  exactCollectionRate,
+} from '../analytics/analytics-finance-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import { loadAllOwnerSchools } from './owner-complete-read.helper';
 import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
@@ -83,16 +87,17 @@ export class OwnerAnalyticsService {
       _sum: { total_amount: true, amount_paid: true },
     });
 
-    const totalRevenue = Number(invoiceTotals._sum.amount_paid ?? 0);
-    const totalInvoiced = Number(invoiceTotals._sum.total_amount ?? 0);
-    const collectionRate =
-      totalInvoiced > 0 ? (totalRevenue / totalInvoiced) * 100 : 0;
+    const totalRevenue = analyticsMoneyDecimal(invoiceTotals._sum.amount_paid);
+    const totalInvoiced = analyticsMoneyDecimal(
+      invoiceTotals._sum.total_amount,
+    );
+    const collectionRate = exactCollectionRate(totalRevenue, totalInvoiced);
 
     return {
       attendance_rate: Math.round(attendanceRate),
-      collection_rate: Math.round(collectionRate),
-      total_revenue: totalRevenue,
-      total_invoiced: totalInvoiced,
+      collection_rate: collectionRate,
+      total_revenue: totalRevenue.toFixed(2),
+      total_invoiced: totalInvoiced.toFixed(2),
       // The unit the two totals above are actually in.
       currency,
     };

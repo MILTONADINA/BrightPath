@@ -144,7 +144,10 @@ export function TaxConfigurationCard() {
                 type="number"
                 value={taxSettings.rate}
                 onChange={(e) =>
-                        setTaxSettings({ ...taxSettings, rate: Number(e.target.value) })
+                  setTaxSettings({
+                    ...taxSettings,
+                    rate: Number(e.target.value), // justified: dimensionless percentage bounded by this 0..100 input, never money.
+                  })
                 }
                 min="0"
                 max="100"

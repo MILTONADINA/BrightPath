@@ -101,9 +101,9 @@ export interface ClassComparison {
 }
 
 export interface FeeCollectionAnalytics {
-  totalInvoiced: number;
-  totalPaid: number;
-  totalOutstanding: number;
+  totalInvoiced: string;
+  totalPaid: string;
+  totalOutstanding: string;
   /**
    * The denomination the SERVER narrowed these aggregates to
    * (`/finance/analytics/collection-rate` returns it). `null` when scope
@@ -112,14 +112,14 @@ export interface FeeCollectionAnalytics {
   currency: string | null;
   collectionRate: number;
   statusBreakdown: {
-    paid: number;
-    pending: number;
+    paid: string;
+    pending: string;
     /**
      * `null` when no comparable overdue aggregate could be read. It used to be
      * the literal 0 while all unpaid money sat in `pending`, so a school whose
      * debt was entirely past due saw a zero Overdue bar.
      */
-    overdue: number | null;
+    overdue: string | null;
   };
   invoiceCount: number;
 }

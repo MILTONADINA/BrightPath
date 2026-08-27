@@ -33,6 +33,10 @@ import {
   resolve,
 } from "node:path";
 import ts from "typescript";
+import {
+  compareCounterDebt,
+  updateShrinkOnlyRatchet,
+} from "./shrink-only-ratchet.mjs";
 
 const FUNCTIONS_ROOT = normalize(resolve("supabase/functions"));
 const BASELINE_FILE = "scripts/.behavioural-proofs-baseline";
@@ -2292,34 +2296,31 @@ function main() {
   }
 
   if (process.argv.includes("--update")) {
-    if (existsSync(BASELINE_FILE) && baseline === null) {
-      console.error(
-        `FAIL: ${BASELINE_FILE} is malformed — an unreadable ratchet must not be silently replaced.`,
-      );
+    let transition;
+    try {
+      transition = updateShrinkOnlyRatchet({
+        baselinePath: BASELINE_FILE,
+        current,
+        parseBaseline: (text) => {
+          const value = readBaseline(text);
+          if (value === null) throw new Error("missing one or more debt counters");
+          return value;
+        },
+        compare: (next, prior) =>
+          compareCounterDebt(next, prior, DEBT_BUCKETS.map(([key]) => key)),
+        serialize: (next) => [
+          "# INV-VERIFY-024 detector debt. These independent counters may only decrease.",
+          ...DEBT_BUCKETS.map(([key]) => `${key}=${next[key]}`),
+          "",
+        ].join("\n"),
+        label: "behavioural-proof debt baseline",
+      });
+    } catch (error) {
+      console.error(`FAIL: ${error.message}`);
       process.exit(1);
     }
-    const regressions = baseline
-      ? ratchetRegressions(current, baseline)
-      : [];
-    if (regressions.length > 0) {
-      console.error(
-        "FAIL: refusing to re-baseline increased behavioural-proof debt:",
-      );
-      regressions.forEach(({ key, current: value, baseline: floor }) =>
-        console.error(`  ${key}: ${value} > ${floor}`),
-      );
-      process.exit(1);
-    }
-    writeFileSync(
-      BASELINE_FILE,
-      [
-        "# INV-VERIFY-024 detector debt. These independent counters may only decrease.",
-        ...DEBT_BUCKETS.map(([key]) => `${key}=${current[key]}`),
-        "",
-      ].join("\n"),
-    );
     console.log(
-      "baseline updated -> " +
+      `baseline ${transition.changed ? "tightened" : "unchanged"} -> ` +
         DEBT_BUCKETS.map(([key]) => `${key}=${current[key]}`).join(", "),
     );
     return;

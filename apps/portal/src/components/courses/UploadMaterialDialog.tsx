@@ -46,7 +46,7 @@ const formSchema = z.object({
   is_published: z.boolean(),
 });
 
-type FormData = z.infer<typeof formSchema>;
+export type UploadMaterialFormData = z.infer<typeof formSchema>;
 
 interface UploadMaterialDialogProps {
   open: boolean;
@@ -64,7 +64,7 @@ export function UploadMaterialDialog({
   const queryClient = useQueryClient();
   const { checkQuota } = useQuotaCheck();
 
-  const form = useForm<FormData>({
+  const form = useForm<UploadMaterialFormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       title: "",
@@ -83,7 +83,7 @@ export function UploadMaterialDialog({
   });
 
   const uploadMaterialMutation = useMutation({
-    mutationFn: async (values: FormData) => {
+    mutationFn: async (values: UploadMaterialFormData) => {
       if (!selectedFile || !user || !profile) {
         throw new Error("File and user data required");
       }
@@ -148,7 +148,7 @@ export function UploadMaterialDialog({
     },
   });
 
-  const onSubmit = (values: FormData) => {
+  const onSubmit = (values: UploadMaterialFormData) => {
     uploadMaterialMutation.mutate(values);
   };
 
@@ -209,11 +209,20 @@ export function UploadMaterialDialog({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {courses?.map((course) => (
-                          <SelectItem key={course.id} value={course.id}>
-                            {course.course_code} - {course.course_name}
-                          </SelectItem>
-                        ))}
+                        {courses?.flatMap((course) => {
+                          if (
+                            typeof course.id !== "string" ||
+                            typeof course.course_code !== "string" ||
+                            typeof course.course_name !== "string"
+                          ) {
+                            return [];
+                          }
+                          return [
+                            <SelectItem key={course.id} value={course.id}>
+                              {course.course_code} - {course.course_name}
+                            </SelectItem>,
+                          ];
+                        })}
                       </SelectContent>
                     </Select>
                     <FormMessage />

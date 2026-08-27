@@ -1,19 +1,13 @@
-/** A success receipt is valid only after cash was allocated to an invoice. */
-export function isCreditedFeePayment(
-  payment:
-    | {
-      status?: unknown;
-      invoice_id?: unknown;
-      metadata?: unknown;
-    }
-    | null
-    | undefined,
-): boolean {
-  if (!payment || payment.status !== "completed") return false;
-  if (typeof payment.invoice_id !== "string" || !payment.invoice_id) {
-    return false;
-  }
-  const metadata = payment.metadata;
-  return !(metadata && typeof metadata === "object" &&
-    (metadata as Record<string, unknown>).needs_review === true);
+/**
+ * A fee receipt is publishable only after the canonical settlement boundary
+ * proves that the invoice credit committed. Payment-row status is deliberately
+ * insufficient: a provider-confirmed quarantine is also terminal/completed.
+ */
+export function isCreditedFeeSettlement(
+  value: unknown,
+): value is { state: "settled"; error: null } {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const settlement = value as Record<string, unknown>;
+  return Object.keys(settlement).length === 2 &&
+    settlement.state === "settled" && settlement.error === null;
 }

@@ -73,7 +73,7 @@ export function useQuota(counterKey: string) {
   const hasCompleteData = statusQuery.data !== undefined && usageQuery.data !== undefined;
   const isError = statusQuery.isError || usageQuery.isError;
   const isLoading = hasTenant && (statusQuery.isPending || usageQuery.isPending);
-  const availability = !hasTenant
+  const availability: "idle" | "pending" | "ready" | "stale" | "error" = !hasTenant
     ? "idle"
     : isError
       ? (hasCompleteData ? "stale" : "error")

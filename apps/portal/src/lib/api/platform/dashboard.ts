@@ -4,6 +4,7 @@
 
 import { backendApi } from '../backend-api-client';
 import { fetchAllPlatformTenantRows } from './tenant-pages';
+import { normalizePaymentIssues, normalizePlatformMetrics } from './dashboard-money-response';
 
 // API KEYS
 // ============================================================================
@@ -121,15 +122,15 @@ export async function assignHodToDepartment(
 // ============================================================================
 
 export interface PlatformMetrics {
-  total_tenants: number;
-  active_tenants: number;
-  total_students: number;
-  total_staff: number;
-  total_revenue: number;
-  mrr: number;
-  arr: number;
-  churn_rate: number;
-  growth_rate: number;
+  total_tenants: number; active_tenants: number;
+  total_students: number; total_staff: number;
+  total_revenue: string;
+  total_revenue_currency: string;
+  total_revenue_by_currency: Array<{ currency: string; revenue: string }>;
+  total_revenue_unconverted_currencies: string[];
+  mrr: string; arr: string;
+  churn_rate: number | null;
+  growth_rate: number | null;
 }
 
 export interface TenantRow {
@@ -149,6 +150,7 @@ export interface PaymentIssuesData {
   tenant_name: string;
   issue_type: 'overdue' | 'failed' | 'cancelled';
   amount: string;
+  currency: string;
   due_date: string;
   days_overdue?: number;
 }
@@ -204,8 +206,8 @@ export interface UsageQuotasData {
 }
 
 export async function fetchPlatformMetrics(): Promise<PlatformMetrics> {
-  const { data } = await backendApi.get<PlatformMetrics>('/platform/metrics');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/metrics');
+  return normalizePlatformMetrics(data);
 }
 
 export async function fetchPlatformTenantsList(
@@ -215,8 +217,8 @@ export async function fetchPlatformTenantsList(
 }
 
 export async function fetchPaymentIssues(): Promise<PaymentIssuesData[]> {
-  const { data } = await backendApi.get<PaymentIssuesData[]>('/platform/payment-issues');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/payment-issues');
+  return normalizePaymentIssues(data);
 }
 
 export async function fetchQuotaBreaches(): Promise<QuotaBreach[]> {

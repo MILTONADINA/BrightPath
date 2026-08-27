@@ -43,6 +43,7 @@ import {
   resolve,
 } from "node:path";
 import ts from "typescript";
+import { updateShrinkOnlyRatchet } from "./shrink-only-ratchet.mjs";
 
 const ROOT = normalize(resolve("."));
 const BASELINE_FILE = "scripts/.cross-surface-source-proofs-baseline";
@@ -1291,26 +1292,47 @@ function main() {
   }
 
   if (process.argv.includes("--update")) {
-    if (existsSync(BASELINE_FILE) && baseline === null) {
-      console.error(
-        `FAIL: ${BASELINE_FILE} is malformed; refusing replacement.`,
-      );
+    let transition;
+    try {
+      transition = updateShrinkOnlyRatchet({
+        baselinePath: BASELINE_FILE,
+        current,
+        parseBaseline: (text) => {
+          const value = validateBaseline(JSON.parse(text));
+          if (value === null) throw new Error("unsupported source-proof baseline");
+          return value;
+        },
+        compare: (next, prior) => {
+          const comparison = compareToBaseline(next, prior);
+          const raisedFloors = SURFACE_NAMES.filter(
+            (name) => next[name].testFileCount > prior.surfaces[name].minimum_test_files,
+          );
+          return {
+            regressions: [
+              ...comparison.regressions.map(
+                (item) => `${item.surface}:${item.path} grew ${item.baseline} -> ${item.current}`,
+              ),
+              ...comparison.floors.map(
+                (item) => `${item.surface} corpus fell ${item.floor} -> ${item.current}`,
+              ),
+            ],
+            improvements: [
+              ...comparison.resolved.map(
+                (item) => `${item.surface}:${item.path} shrank ${item.baseline} -> ${item.current}`,
+              ),
+              ...raisedFloors.map((name) => `${name} corpus floor raised`),
+            ],
+          };
+        },
+        serialize: (next, prior) =>
+          `${JSON.stringify(updatedBaseline(next, prior), null, 2)}\n`,
+        label: "cross-surface source-proof baseline",
+      });
+    } catch (error) {
+      console.error(`FAIL: ${error.message}`);
       process.exit(1);
     }
-    if (baseline) {
-      const comparison = compareToBaseline(current, baseline);
-      if (comparison.regressions.length > 0 || comparison.floors.length > 0) {
-        console.error(
-          "FAIL: refusing to re-baseline increased or narrowed source-proof debt.",
-        );
-        process.exit(1);
-      }
-    }
-    writeFileSync(
-      BASELINE_FILE,
-      `${JSON.stringify(updatedBaseline(current, baseline), null, 2)}\n`,
-    );
-    console.log(`baseline updated -> ${BASELINE_FILE}`);
+    console.log(`baseline ${transition.changed ? "tightened" : "unchanged"} -> ${BASELINE_FILE}`);
     return;
   }
 

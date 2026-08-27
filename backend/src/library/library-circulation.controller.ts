@@ -30,7 +30,7 @@ import {
   LibraryBorrowerType,
   LibraryBorrowingStatus,
 } from './library-query.enums';
-/** Handles library borrowings and reservations. */
+import { LibraryReturnResponse } from './library-money.swagger';
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
 @Controller('library')
@@ -56,7 +56,7 @@ export class LibraryCirculationController {
   }
   @Post('return/:borrowingId')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN)
-  @ApiOperation({ summary: 'Return a borrowed book' })
+  @LibraryReturnResponse()
   @ApiParam({ name: 'borrowingId', format: 'uuid' })
   returnBook(
     @Param('borrowingId', ParseUUIDPipe) borrowingId: string,

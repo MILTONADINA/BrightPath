@@ -60,7 +60,7 @@ const wrap = (ui: React.ReactElement) => render(
 );
 
 const goodReport = {
-  total_schools: 3, total_students: 900, total_revenue: 4500000,
+  total_schools: 3, total_students: 900, total_revenue: '4500000.00',
   avg_collection_rate: 82, total_staff: 75, avg_attendance_rate: 91, avg_gpa: 3.4,
   enrollment_trend: [], revenue_trend: [],
 };

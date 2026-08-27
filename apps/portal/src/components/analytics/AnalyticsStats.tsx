@@ -5,37 +5,15 @@ import ErrorIcon from "@mui/icons-material/Error";
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import { backendApi } from "@/lib/backend-api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCurrency } from '@/lib/utils';
-
-interface DashboardStats {
-  totalStudents: number;
-  activeStudents?: number;
-  totalStaff?: number;
-  totalClasses?: number;
-  attendanceRate: number;
-  collectionRate?: number;
-  passRate: number;
-  revenue: number;
-  currency?: string;
-  pendingInvites?: number;
-}
+import { getDashboardStats } from '@/lib/api/analytics';
 
 export default function AnalyticsStats() {
   const { data: stats, error } = useQuery({
     queryKey: ["analytics-stats"],
     queryFn: async () => {
-      // Use backend API for analytics stats
-      const response = await backendApi.get<DashboardStats>(
-        "/analytics/dashboard/stats",
-      );
-      // An empty body is a failed measurement, not a school with zero students,
-      // zero revenue and a 0% attendance rate. Surface it as an error.
-      if (!response.data) {
-        throw new Error("Analytics statistics unavailable");
-      }
-      return response.data;
+      return getDashboardStats();
     },
   });
 
@@ -65,7 +43,10 @@ export default function AnalyticsStats() {
     },
     {
       title: "Revenue",
-      value: stats?.currency ? formatCurrency(stats.revenue ?? 0, stats.currency) : 'Revenue unavailable',
+      value:
+        stats?.currency && stats.revenue !== undefined
+          ? formatCurrency(stats.revenue, stats.currency)
+          : 'Revenue unavailable',
       icon: AttachMoneyIcon,
       color: "warning.main",
     },

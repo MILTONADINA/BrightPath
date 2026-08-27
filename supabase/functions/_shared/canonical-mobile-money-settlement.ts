@@ -28,15 +28,97 @@ export function canonicalMobileMoneySettlementUrl(backendUrl: string): string {
     : `${base}/api/v1${SETTLEMENT_PATH}`;
 }
 
-function responseState(body: unknown): "settled" | "unchanged" | null {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
-  const record = body as Record<string, unknown>;
-  const payload = record.data && typeof record.data === "object" &&
-      !Array.isArray(record.data)
-    ? record.data as Record<string, unknown>
-    : record;
-  return payload.state === "settled" || payload.state === "unchanged"
-    ? payload.state
+function isExactRecord(
+  value: unknown,
+  requiredKeys: readonly string[],
+  optionalKeys: readonly string[] = [],
+): value is Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const keys = Object.keys(value);
+  return requiredKeys.every((key) => keys.includes(key)) &&
+    keys.every((key) =>
+      requiredKeys.includes(key) || optionalKeys.includes(key)
+    );
+}
+
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MONEY = /^(?:0|[1-9]\d{0,7})\.\d{2}$/;
+const PROVIDER_REFERENCE = /^[A-Za-z0-9_-]{1,255}$/;
+const RFC3339 =
+  /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|[+-](?:0\d|1[0-3]):[0-5]\d|[+-]14:00)$/;
+
+function isCanonicalRequest(value: unknown): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const request = value as Record<string, unknown>;
+  const common = [
+    "kind",
+    "payment_id",
+    "tenant_id",
+    "provider",
+    "provider_amount",
+    "provider_currency",
+    "provider_reference",
+    "processed_at",
+  ];
+  const provider = request.provider;
+  const isMobile = provider === "mpesa" || provider === "airtel" ||
+    provider === "mtn";
+  const expected = request.kind === "subscription"
+    ? common
+    : provider === "stripe"
+    ? [...common, "metadata", "provider_livemode", "provider_source"]
+    : [...common, "metadata"];
+  if (!isExactRecord(request, expected)) return false;
+  if (request.kind !== "fee" && request.kind !== "subscription") return false;
+  if (request.kind === "subscription" && !isMobile) return false;
+  if (request.kind === "fee" && !isMobile && provider !== "stripe") {
+    return false;
+  }
+  if (
+    typeof request.payment_id !== "string" || !UUID.test(request.payment_id) ||
+    typeof request.tenant_id !== "string" || !UUID.test(request.tenant_id) ||
+    typeof request.provider_amount !== "string" ||
+    !MONEY.test(request.provider_amount) ||
+    request.provider_amount === "0.00" ||
+    typeof request.provider_currency !== "string" ||
+    !/^[A-Z]{3}$/.test(request.provider_currency) ||
+    typeof request.provider_reference !== "string" ||
+    !PROVIDER_REFERENCE.test(request.provider_reference) ||
+    typeof request.processed_at !== "string" ||
+    !RFC3339.test(request.processed_at) ||
+    !Number.isFinite(Date.parse(request.processed_at))
+  ) return false;
+  if (request.kind === "fee") {
+    if (
+      !request.metadata || typeof request.metadata !== "object" ||
+      Array.isArray(request.metadata)
+    ) return false;
+  }
+  return provider !== "stripe" ||
+    (request.kind === "fee" &&
+      typeof request.provider_livemode === "boolean" &&
+      request.provider_source === "tenant");
+}
+
+function responseState(
+  body: unknown,
+): "settled" | "quarantined" | "unchanged" | null {
+  if (!isExactRecord(body, ["success", "data"], ["meta"])) return null;
+  if (body.success !== true || !isExactRecord(body.data, ["state"])) {
+    return null;
+  }
+  if (
+    body.meta !== undefined &&
+    (!isExactRecord(body.meta, ["timestamp"]) ||
+      typeof body.meta.timestamp !== "string" ||
+      !Number.isFinite(Date.parse(body.meta.timestamp)))
+  ) {
+    return null;
+  }
+  return body.data.state === "settled" ||
+      body.data.state === "quarantined" || body.data.state === "unchanged"
+    ? body.data.state
     : null;
 }
 
@@ -54,6 +136,15 @@ export function createCanonicalMobileMoneySettlementClient(input: {
 }): MobileMoneySettlementClient {
   return {
     async settleMobileMoney(request: CanonicalMobileMoneySettlementRequest) {
+      if (!isCanonicalRequest(request)) {
+        return {
+          data: null,
+          error: new CanonicalMobileMoneySettlementError(
+            "Canonical mobile-money settlement request is invalid",
+            502,
+          ),
+        };
+      }
       let url: string;
       try {
         url = canonicalMobileMoneySettlementUrl(input.backendUrl);

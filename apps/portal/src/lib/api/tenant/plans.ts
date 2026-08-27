@@ -3,6 +3,7 @@
  */
 
 import { backendApi } from '../backendApi';
+import { requireExactWireMoney } from '../platform/exact-response';
 import {
   subscriptionToTenantPlan,
   planCatalogToDefinition,
@@ -234,8 +235,14 @@ export async function fetchPricingTiers(): Promise<PricingTier[]> {
     id: p.id,
     name: p.tier ?? p.name ?? '',
     display_name: p.name ?? p.tier ?? 'Plan',
-    price_monthly: p.pricing?.monthly ?? '0.00',
-    price_annual: p.pricing?.annual ?? null,
+    price_monthly: requireExactWireMoney(
+      p.pricing?.monthly,
+      `platform plans response[${i}].pricing.monthly`,
+    ),
+    price_annual: requireExactWireMoney(
+      p.pricing?.annual,
+      `platform plans response[${i}].pricing.annual`,
+    ),
     currency: 'USD',
     max_students:
       p.parameters?.max_students != null

@@ -4,17 +4,17 @@ import { PrismaService } from '../prisma/prisma.service';
 import { classifyMpesaResultCode } from './mpesa-result-code';
 import {
   paymentBelongsToParentChildren,
+  readLegacyMpesaStatusPayment,
+  readLegacyMpesaStatusPaymentById,
   shapeMpesaStatus,
 } from './financial-child-scope.helper';
 import {
   getMpesaAccessToken,
   generateMpesaPassword,
 } from './financial-mpesa-daraja.helper';
-import {
-  quarantineProviderConfirmedMpesa,
-  settleQueriedMpesaPayment,
-} from './financial-mpesa-quarantine.helper';
+import { settleQueriedMpesaPayment } from './financial-mpesa-quarantine.helper';
 import { mpesaStatusUnavailable } from './financial-mpesa-status-error.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 @Injectable()
 export class FinancialMpesaStatusService {
@@ -45,29 +45,14 @@ export class FinancialMpesaStatusService {
     tenantId: string,
     checkoutRequestId: string,
     parentScopeUserId?: string,
+    actorScope?: ActorOrganizationScope,
   ) {
-    const payment = await this.prisma.payments.findFirst({
-      where: {
-        tenant_id: tenantId,
-        deleted_at: null,
-        OR: [
-          { payment_reference: checkoutRequestId },
-          { receipt_number: checkoutRequestId },
-        ],
-      },
-      select: {
-        id: true,
-        status: true,
-        payment_reference: true,
-        amount: true,
-        currency: true,
-        receipt_number: true,
-        updated_at: true,
-        metadata: true,
-        invoice_id: true,
-        student_id: true,
-      },
-    });
+    const payment = await readLegacyMpesaStatusPayment(
+      this.prisma,
+      tenantId,
+      checkoutRequestId,
+      actorScope,
+    );
 
     if (!payment) return { status: 'NOT_FOUND', checkoutRequestId };
     if (
@@ -126,46 +111,38 @@ export class FinancialMpesaStatusService {
       };
       const newStatus = classifyMpesaResultCode(queryData.ResultCode);
 
+      // Daraja's STK query ResultCode says only that the request reached a
+      // terminal provider state. It does not authenticate the captured amount,
+      // currency, account or receipt. A status-only success therefore remains
+      // an observation: the signed callback/canonical capture path must settle
+      // the ledger with the exact money constituents.
+      if (newStatus === 'completed') {
+        return {
+          ...shapeMpesaStatus(payment, payment.status, payment.updated_at, {
+            daraja_result: queryData.ResultDesc,
+          }),
+          provider_observation: 'status_only',
+        };
+      }
+
       if (newStatus !== payment.status) {
-        let transitioned: boolean;
-        try {
-          transitioned = await settleQueriedMpesaPayment(
-            this.prisma,
-            tenantId,
-            payment,
-            newStatus,
-            queryData.ResultDesc,
-          );
-        } catch (settlementError) {
-          if (newStatus !== 'completed') throw settlementError;
-          const quarantinedAt = await quarantineProviderConfirmedMpesa(
-            this.prisma,
-            tenantId,
-            payment,
-            queryData.ResultDesc,
-            settlementError,
-          );
-          if (quarantinedAt) {
-            return {
-              ...shapeMpesaStatus(payment, 'completed', quarantinedAt, {
-                daraja_result: queryData.ResultDesc,
-              }),
-              provider_confirmed: true,
-              needs_review: true,
-            };
-          }
-          transitioned = false;
-        }
+        const transitioned = await settleQueriedMpesaPayment(
+          this.prisma,
+          tenantId,
+          payment,
+          newStatus,
+          queryData.ResultDesc,
+          actorScope,
+        );
 
         if (!transitioned) {
-          const current = await this.prisma.payments.findFirst({
-            where: {
-              id: payment.id,
-              tenant_id: tenantId,
-              deleted_at: null,
-            },
-            select: { status: true, updated_at: true },
-          });
+          const current = await readLegacyMpesaStatusPaymentById(
+            this.prisma,
+            tenantId,
+            payment.id,
+            payment.student_id,
+            actorScope,
+          );
           return shapeMpesaStatus(
             payment,
             current?.status ?? payment.status,

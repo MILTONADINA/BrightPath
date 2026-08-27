@@ -4,14 +4,44 @@ import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
-vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
+vi.mock('@/contexts/AuthContext', () => ({
+  useAuth: () => ({
+    profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' },
+    roles: [{ role: 'admin' }],
+    hasRole: () => true,
+    isLoading: false,
+    user: { id: 'u1' },
+    tenantId: 't1',
+    getCurrentTenantId: () => 't1',
+  }),
+}));
 
-vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
+vi.mock('@/lib/production-logger', () => ({
+  prodConsole: {
+    log: vi.fn(),
+    error: vi.fn(),
+    warn: vi.fn(),
+    debug: vi.fn(),
+    info: vi.fn(),
+  },
+}));
 
 const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
-  return { ...actual, useNavigate: () => mockNavigate, useParams: () => ({}), useSearchParams: () => [new URLSearchParams(), vi.fn()], useLocation: () => ({ pathname: '/', search: '', hash: '', state: null, key: 'default' }) };
+  return {
+    ...actual,
+    useNavigate: () => mockNavigate,
+    useParams: () => ({}),
+    useSearchParams: () => [new URLSearchParams(), vi.fn()],
+    useLocation: () => ({
+      pathname: '/',
+      search: '',
+      hash: '',
+      state: null,
+      key: 'default',
+    }),
+  };
 });
 
 const usePrincipalDashboardMock = vi.hoisted(() => vi.fn());
@@ -20,28 +50,47 @@ vi.mock('@/hooks/usePrincipalDashboard', () => ({
 }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: vi.fn()
+  formatCurrency: vi.fn(),
 }));
 
 vi.mock('@/components/ui/button', () => ({
-  Button: ({ children, ...props }: any) => <div data-testid="button" {...props}>{children}</div>
+  Button: ({ children, ...props }: any) => (
+    <div data-testid="button" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/ui/badge', () => ({
-  Badge: ({ children, ...props }: any) => <div data-testid="badge" {...props}>{children}</div>
+  Badge: ({ children, ...props }: any) => (
+    <div data-testid="badge" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/shared/PageHeader', () => ({
-  PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
+  PageHeader: ({ children, ...props }: any) => (
+    <div data-testid="pageheader" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/shared/LoadingSpinner', () => ({
-  LoadingSpinner: ({ children, ...props }: any) => <div data-testid="loadingspinner" {...props}>{children}</div>
+  LoadingSpinner: ({ children, ...props }: any) => (
+    <div data-testid="loadingspinner" {...props}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/components/shared/ErrorState', () => ({
   ErrorState: ({ title, message }: { title: string; message: string }) => (
-    <div data-testid="errorstate"><span>{title}</span><span>{message}</span></div>
+    <div data-testid="errorstate">
+      <span>{title}</span>
+      <span>{message}</span>
+    </div>
   ),
 }));
 
@@ -54,19 +103,34 @@ vi.mock('@/components/principal/PrincipalStatsGrid', () => ({
 import PrincipalDashboard from '@/pages/principal/PrincipalDashboard';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const wrap = (ui: React.ReactElement) => render(
-  <QueryClientProvider client={qc}><MemoryRouter>{ui}</MemoryRouter></QueryClientProvider>
-);
+const wrap = (ui: React.ReactElement) =>
+  render(
+    <QueryClientProvider client={qc}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>
+  );
 
 describe('PrincipalDashboard', () => {
   beforeEach(() => {
     mockNavigate.mockClear();
     usePrincipalDashboardMock.mockReturnValue({
-      isLoading: false, criticalError: null, totalStudents: 120, totalStaff: 37,
-      attendanceRate: 94, attendanceStats: { present: 112, absent: 8 }, feeCollectionRate: 80,
-      pendingCount: 6, assessments: [], recentCommunications: [], communicationsError: null,
-      upcomingEvents: [], eventsError: null, systemAlerts: [], alertsError: null,
-      overdueFees: { count: 0, total: 0 }, overdueFeesError: null,
+      isLoading: false,
+      criticalError: null,
+      totalStudents: 120,
+      totalStaff: 37,
+      attendanceRate: 94,
+      attendanceStats: { present: 112, absent: 8 },
+      feeCollectionRate: 80,
+      pendingCount: 6,
+      assessments: [],
+      recentCommunications: [],
+      communicationsError: null,
+      upcomingEvents: [],
+      eventsError: null,
+      systemAlerts: [],
+      alertsError: null,
+      overdueFees: { count: 0, total: '0.00', currency: null },
+      overdueFeesError: null,
     });
   });
 
@@ -105,8 +169,10 @@ describe('PrincipalDashboard', () => {
   it('renders communication and event outages instead of empty-state claims', () => {
     usePrincipalDashboardMock.mockReturnValue({
       ...usePrincipalDashboardMock(),
-      recentCommunications: undefined, communicationsError: new Error('communications unavailable'),
-      upcomingEvents: undefined, eventsError: new Error('events unavailable'),
+      recentCommunications: undefined,
+      communicationsError: new Error('communications unavailable'),
+      upcomingEvents: undefined,
+      eventsError: new Error('events unavailable'),
     });
 
     wrap(<PrincipalDashboard />);
@@ -120,14 +186,18 @@ describe('PrincipalDashboard', () => {
   it('renders alert verification failure instead of a green all-clear claim', () => {
     usePrincipalDashboardMock.mockReturnValue({
       ...usePrincipalDashboardMock(),
-      systemAlerts: undefined, alertsError: new Error('alerts unavailable'),
-      overdueFees: undefined, overdueFeesError: new Error('overdue fees unavailable'),
+      systemAlerts: undefined,
+      alertsError: new Error('alerts unavailable'),
+      overdueFees: undefined,
+      overdueFeesError: new Error('overdue fees unavailable'),
     });
 
     wrap(<PrincipalDashboard />);
 
     expect(screen.getByText('Alerts unavailable')).toBeInTheDocument();
-    expect(screen.getByText('Unable to verify system alerts and overdue fees.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Unable to verify system alerts and overdue fees.')
+    ).toBeInTheDocument();
     expect(screen.queryByText('No alerts at this time')).not.toBeInTheDocument();
   });
 });

@@ -2,7 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { StatsDashboardService } from './stats-dashboard.service';
 import { resolveTenantTimezone } from '../common/tenant-timezone.util';
-import { round2 } from '../finance/finance-analytics.util';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from '../finance/exact-decimal.helper';
 import { analyticsInvoiceCurrencyScope } from './analytics-finance-scope.helper';
 import {
   AnalyticsAccessContext,
@@ -119,26 +122,39 @@ export class StatsTrendsService {
     });
     const trends = new Map<
       string,
-      { invoiced: number; collected: number; outstanding: number }
+      { invoiced: bigint; collected: bigint; outstanding: bigint }
     >();
     invoices.forEach((inv) => {
+      const total = minorUnitsFromMoney(inv.total_amount);
+      const paid = minorUnitsFromMoney(inv.amount_paid);
+      if (
+        total === null ||
+        paid === null ||
+        total < 0n ||
+        paid < 0n ||
+        paid > total
+      ) {
+        throw new Error('Financial trend contains malformed invoice money');
+      }
       const monthStr = monthFmt.format(inv.created_at).slice(0, 7);
       if (!trends.has(monthStr))
-        trends.set(monthStr, { invoiced: 0, collected: 0, outstanding: 0 });
+        trends.set(monthStr, {
+          invoiced: 0n,
+          collected: 0n,
+          outstanding: 0n,
+        });
       const entry = trends.get(monthStr)!;
-      entry.invoiced += Number(inv.total_amount);
-      entry.collected += Number(inv.amount_paid);
-      entry.outstanding += Number(inv.total_amount) - Number(inv.amount_paid);
+      entry.invoiced += total;
+      entry.collected += paid;
+      entry.outstanding += total - paid;
     });
-    // Decimal(15,2) columns coerced to Number then float-accumulated — round
-    // the final money values so 16.66*3 returns 49.98, not 49.980000000000004.
     return Array.from(trends.entries())
       .map(([month, stats]) => ({
         month,
         currency,
-        invoiced: round2(stats.invoiced),
-        collected: round2(stats.collected),
-        outstanding: round2(stats.outstanding),
+        invoiced: fixedMoneyFromMinorUnits(stats.invoiced),
+        collected: fixedMoneyFromMinorUnits(stats.collected),
+        outstanding: fixedMoneyFromMinorUnits(stats.outstanding),
       }))
       .sort((a, b) => a.month.localeCompare(b.month));
   }

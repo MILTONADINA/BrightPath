@@ -4,21 +4,19 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import {
-  resolveChargeContext,
+  resolveLockedChargeContext,
   isValidChargeAmount,
-  assertCallerLinkedToInvoiceStudent,
+  lockAndAssertCallerLinkedToInvoiceStudent,
 } from './finance-gateway-invoice.helper';
 import {
   findRecentPendingPayment,
-  releaseInvoicePaymentAttempt,
   reserveInvoicePaymentAttempt,
   waitForWinningPendingPayment,
 } from './pending-payment-idempotency.helper';
-import { currentPaymentDateForWrite } from './payment-date-guard';
 import { BankInitiateDto } from './dto/payments-gateway.dto';
+import { createBankPendingPayment } from './bank-pending-payment.helper';
 
 /**
  * Bank-transfer payment initiation. A bank transfer has NO external gateway: it
@@ -49,28 +47,7 @@ export class FinanceBankService {
     const t = await this.tenant(userId);
     if (!t) throw new NotFoundException('No tenant for user');
 
-    // payment_reference is the tenant-scoped invoice id (the portal's cross-
-    // gateway `reference`). Anchor the amount to the invoice balance — never
-    // trust the client amount — and derive the student from the invoice.
     const invoiceId = dto.payment_reference;
-    const ctx = await resolveChargeContext(this.prisma, t, invoiceId);
-    if (!ctx) throw new NotFoundException('Invoice not found');
-
-    // A PARENT/STUDENT caller must be linked to the invoice's student (403 if
-    // not) so a family cannot record a transfer against another family's invoice.
-    await assertCallerLinkedToInvoiceStudent(
-      this.prisma,
-      userId,
-      t,
-      ctx,
-      authorizedRoles,
-    );
-    // Only an authorized family may learn whether a supplied amount is within
-    // this invoice's protected outstanding balance.
-    if (!isValidChargeAmount(dto.amount, ctx.balance)) {
-      throw new BadRequestException('Invalid amount for invoice balance');
-    }
-
     const attempt = {
       tenantId: t,
       invoiceId,
@@ -79,60 +56,40 @@ export class FinanceBankService {
       nowMs: Date.now(),
     };
 
-    // The invoice-wide database reservation must precede both the replay read
-    // and the write. Two callers can otherwise both observe no pending row and
-    // insert separate bank intents; the same key also serializes bank against
-    // an in-flight Stripe/M-Pesa/MoMo charge for this invoice.
-    const reservation = await reserveInvoicePaymentAttempt(
-      this.prisma,
-      attempt,
-    );
-    if (!reservation) {
+    const created = await this.prisma.$transaction(async (tx) => {
+      // Derive, authorize, reserve, and persist from one locked snapshot. A
+      // relation/FK change can no longer turn a valid family check into a bank
+      // intent for another student or stamp stale organization/currency data.
+      const ctx = await resolveLockedChargeContext(tx, t, invoiceId);
+      if (!ctx) throw new NotFoundException('Invoice not found');
+      await lockAndAssertCallerLinkedToInvoiceStudent(
+        tx,
+        userId,
+        t,
+        ctx,
+        authorizedRoles,
+      );
+      if (!isValidChargeAmount(dto.amount, ctx.balance)) {
+        throw new BadRequestException('Invalid amount for invoice balance');
+      }
+      const reservation = await reserveInvoicePaymentAttempt(tx, attempt);
+      if (!reservation) return null;
+      const dup = await findRecentPendingPayment(tx, attempt);
+      if (dup) return { id: dup.id };
+      return {
+        id: await createBankPendingPayment(tx, {
+          tenantId: t,
+          invoiceId,
+          amount: dto.amount,
+          description: dto.description,
+        }),
+      };
+    });
+    if (!created) {
       const winner = await waitForWinningPendingPayment(this.prisma, attempt);
       if (winner) return { id: winner.id };
       throw new ConflictException('A payment is already pending for invoice');
     }
-
-    try {
-      // A replay can predate this reservation guard. Retain the newly acquired
-      // marker when returning its existing row so another caller cannot race it.
-      const dup = await findRecentPendingPayment(this.prisma, attempt);
-      if (dup) return { id: dup.id };
-
-      // Unique per-tenant reference/receipt (payment_reference + receipt_number
-      // are both uniquely constrained per tenant); the invoice id would collide
-      // across partial payments, so mint a fresh one.
-      const ref = `BANK-${randomUUID()}`;
-      const created = await this.prisma.payments.create({
-        data: {
-          tenant_id: t,
-          invoice_id: invoiceId,
-          student_id: ctx.studentId,
-          organization_id: ctx.organizationId,
-          amount: dto.amount,
-          // Same omission as bank-transfer.service.ts: payments.currency
-          // defaults to KES, so a non-KES invoice was settled by a row claiming
-          // KES. Carried from the invoice via the charge context.
-          currency: ctx.currency.toUpperCase(),
-          payment_method: 'bank_transfer',
-          payment_reference: ref,
-          receipt_number: ref,
-          payment_date: await currentPaymentDateForWrite(this.prisma, t),
-          status: 'pending',
-          ...(dto.description ? { notes: dto.description } : {}),
-        },
-        select: { id: true },
-      });
-      // Success deliberately retains the reservation for the replay window.
-      return { id: created.id };
-    } catch (error) {
-      // No bank intent exists when the local write fails, so a retry is safe.
-      await releaseInvoicePaymentAttempt(
-        this.prisma,
-        reservation,
-        'bank_transfer',
-      );
-      throw error;
-    }
+    return created;
   }
 }

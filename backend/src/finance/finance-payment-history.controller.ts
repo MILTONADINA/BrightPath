@@ -26,6 +26,7 @@ import {
 } from './payment-history.util';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 import { PaymentHistoryQueryDto } from './dto/payment-history-query.dto';
+import { assertFinanceCohortRelationIntegrity } from './finance-relation-integrity-preflight.helper';
 
 /**
  * Parent/student-facing payment-history timeline.
@@ -75,18 +76,35 @@ export class FinancePaymentHistoryController {
       student_id: studentId,
       deleted_at: null,
       ...(query.invoiceId ? { invoice_id: query.invoiceId } : {}),
-      ...paymentOrganizationWhere(req.organizationScope),
+      ...paymentOrganizationWhere(req.organizationScope, tenantId),
     };
-    const [rows, total] = await this.prisma.$transaction([
-      this.prisma.payments.findMany({
-        where,
-        ...createdAtCursorArgs(cursor),
-        take: limit + 1,
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        include: { students: true, invoices: true },
-      }),
-      this.prisma.payments.count({ where }),
-    ]);
+    const [rows, total] = await this.prisma.$transaction(
+      async (tx) => {
+        await assertFinanceCohortRelationIntegrity(tx, {
+          tenantId,
+          context: 'Student payment history',
+          actorScope: req.organizationScope,
+          paymentFilter: Prisma.sql`
+            AND integrity_base_payment.student_id = ${studentId}::uuid
+            ${query.invoiceId ? Prisma.sql`AND integrity_base_payment.invoice_id = ${query.invoiceId}::uuid` : Prisma.empty}
+          `,
+        });
+        return Promise.all([
+          tx.payments.findMany({
+            where,
+            ...createdAtCursorArgs(cursor),
+            take: limit + 1,
+            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+            include: { students: true, invoices: true },
+          }),
+          tx.payments.count({ where }),
+        ]);
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        timeout: 10_000,
+      },
+    );
     const page = toCursorPage(rows, limit, total);
     return {
       success: true,

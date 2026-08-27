@@ -19,7 +19,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { PageHeader } from "@/components/shared/PageHeader";
 import { ErrorState } from "@/components/shared/ErrorState";
 // import { supabase } from "@/lib/auth/supabase-client"; // Removed
-import { formatFeeAggregate, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
+import { aggregateStoredFeeLedger, formatFeeAggregate, formatStoredFeeBalance, formatStoredFeeMoney, resolveFeeAggregateCurrency } from "@/lib/fee-currency";
+import { compareExactMoney } from "@/lib/exact-money";
 import { useStudentProfile, useStudentInvoices, useStudentPayments } from "@/hooks/useStudentPortal";
 import { StudentPaymentHistory } from "./StudentPaymentHistory";
 
@@ -135,9 +136,8 @@ const StudentFees = () => {
   const owing = (invoices ?? []).filter(
     (inv) => !NON_OWING_INVOICE_STATUSES.has(String(inv.status ?? "").toLowerCase()),
   );
-  const totalInvoiced = owing.reduce((sum, inv) => sum + Number(inv.total_amount || 0), 0);
-  const totalPaid = owing.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0);
-  const totalOutstanding = totalInvoiced - totalPaid;
+  const { totalInvoiced, totalPaid, totalOutstanding } = aggregateStoredFeeLedger(owing);
+  const hasOutstanding = compareExactMoney(totalOutstanding, "0.00") === 1;
   // These tiles sum across EVERY owing invoice, so no single row's unit
   // describes them. `owing[0].currency` stamped whichever invoice sorted first
   // onto a cross-currency total — the feed is not currency-filtered anywhere on
@@ -178,16 +178,22 @@ const StudentFees = () => {
           </CardContent>
         </Card>
 
-        <Card className={totalOutstanding > 0 ? "border-destructive" : ""}>
+        <Card sx={hasOutstanding ? { borderColor: 'error.main' } : undefined}>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Outstanding Balance</CardTitle>
             <CreditCardIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${totalOutstanding > 0 ? "text-destructive" : "text-green-600"}`}>
+            <Box
+              sx={{
+                color: hasOutstanding ? 'error.main' : 'success.main',
+                fontSize: '1.5rem',
+                fontWeight: 700,
+              }}
+            >
               {formatFeeAggregate(totalOutstanding, summaryCurrency)}
-            </div>
-            {totalOutstanding > 0 && (
+            </Box>
+            {hasOutstanding && (
               <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>Contact parent for payment</Box>
             )}
           </CardContent>
@@ -224,10 +230,6 @@ const StudentFees = () => {
               </TableHeader>
               <TableBody>
                 {invoices.map((invoice) => {
-                  const total = Number(invoice.total_amount || 0);
-                  const paid = Number(invoice.paid_amount || 0);
-                  const balance = total - paid;
-
                   return (
                     <TableRow key={invoice.id}>
                       <TableCell sx={{ fontWeight: 500 }}>{invoice.invoice_number}</TableCell>
@@ -246,13 +248,13 @@ const StudentFees = () => {
                         {invoice.due_date ? formatDbDate(invoice.due_date, "MMM d, yyyy") : "—"}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
-                        {formatStoredFeeMoney(total, invoice.currency)}
+                        {formatStoredFeeMoney(invoice.total_amount, invoice.currency)}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right' }}>
-                        {formatStoredFeeMoney(paid, invoice.currency)}
+                        {formatStoredFeeMoney(invoice.paid_amount, invoice.currency)}
                       </TableCell>
                       <TableCell sx={{ textAlign: 'right', fontWeight: 500 }}>
-                        {formatStoredFeeMoney(balance, invoice.currency)}
+                        {formatStoredFeeBalance(invoice.total_amount, invoice.paid_amount, invoice.currency)}
                       </TableCell>
                       <TableCell>
                         <Badge variant={getStatusBadgeVariant(invoice.status)} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: 'fit-content' }}>

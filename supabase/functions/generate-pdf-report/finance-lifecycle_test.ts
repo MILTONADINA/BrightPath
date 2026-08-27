@@ -93,8 +93,9 @@ Deno.test("finance report source has no 100-row truncation", async () => {
     "fee collection must not silently omit cash after row 100",
   );
   assert(source.includes("parseFinanceReportFilters(filters)"));
-  assert(source.includes('.eq("status", "completed")'));
-  assert(source.includes('.is("deleted_at", null)'));
-  assert(source.includes('.gte("payment_date", filters.startDate)'));
-  assert(source.includes('.gte("issue_date", filters.startDate)'));
+  assert(source.match(/financeReportPageLoader\(/g)?.length === 2);
+  assert(source.includes('reportType: "fee_collection"'));
+  assert(source.includes('reportType: "financial"'));
+  assert(source.includes("startDate: filters.startDate"));
+  assert(source.includes("endDate: filters.endDate"));
 });

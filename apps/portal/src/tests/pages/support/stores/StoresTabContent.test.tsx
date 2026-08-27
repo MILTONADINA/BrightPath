@@ -100,7 +100,8 @@ describe('StoresTabContent', () => {
     const onInventoryPageChange = vi.fn();
     const inventory = [{
       id: 'i1', tenant_id: 't1', name: 'Item 1', sku: 'SKU-1', category: 'General',
-      current_quantity: 1, is_active: true, created_at: '', updated_at: '',
+      current_quantity: '1.00', min_stock_level: null, max_stock_level: null,
+      unit_cost: null, is_active: true, created_at: '', updated_at: '',
     }];
     const { getByRole } = wrap(<StoresTabContent {...defaultProps} inventory={inventory} inventoryMeta={{ page: 1, limit: 50, total: 51, hasMore: true }} onInventoryPageChange={onInventoryPageChange} />);
     fireEvent.click(getByRole('button', { name: /go to page 2/i }));

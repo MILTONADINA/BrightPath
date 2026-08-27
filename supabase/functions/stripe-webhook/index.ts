@@ -5,6 +5,7 @@ import Stripe from "https://esm.sh/stripe@14.10.0?target=deno";
 import {
   type CanonicalStripeSettlementClient,
   createCanonicalStripeSettlementClient,
+  decodeStripeSubscriptionReconciliation,
 } from "../_shared/canonical-stripe-settlement.ts";
 import {
   type MobileMoneySettlementClient,
@@ -19,7 +20,6 @@ import {
   canonicalDecimalMoney,
   type DecimalMoneyString,
   providerInteger,
-  signedDecimalMoney,
 } from "../_shared/exact-money.ts";
 import {
   activeStripeChargeRefundSnapshot,
@@ -28,9 +28,13 @@ import {
   resolveStripeFinancialTarget,
   type StripeLifecycleGateway,
 } from "./stripe-financial-lifecycle.ts";
-import { resolveStripeWebhookLogTenant } from "./dedup-tenant.ts";
+import {
+  assertStripeWebhookTargetProvenance,
+  resolveStripeWebhookTarget,
+} from "./dedup-tenant.ts";
 import {
   resolveStripeLifecycleAccountSecret,
+  stripeModeFromPlatformSecret,
   StripeWebhookVerificationError,
   verifyStripeWebhookEvent,
 } from "./tenant-signing-secret.ts";
@@ -57,6 +61,7 @@ export type FeeRow = {
   id: string;
   tenant_id: string | null;
   amount: DecimalMoneyString | null;
+  currency: string | null;
   invoice_id: string | null;
 };
 
@@ -96,19 +101,33 @@ export async function reconcileStripeSubscriptionPayment(
   paymentRef: string,
   fromStatus: "pending" | "failed",
   status: "completed" | "failed" | "cancelled",
+  providerAmount: string,
+  providerCurrency: string,
+  providerLivemode: boolean,
+  providerSource: "platform" | "tenant",
 ): Promise<boolean> {
+  if (typeof providerLivemode !== "boolean" || providerSource !== "platform") {
+    throw new Error(
+      `subscription settlement lacks platform Stripe provenance for ${paymentRef}`,
+    );
+  }
   const data = await client.reconcileSubscription({
     tenant_id: tenantId,
     payment_reference: paymentRef,
     from_status: fromStatus,
     status,
+    provider_amount: providerAmount,
+    provider_currency: providerCurrency,
+    provider_livemode: providerLivemode,
+    provider_source: "platform",
   });
-  if (!data || typeof data !== "object" || Array.isArray(data)) {
+  try {
+    return decodeStripeSubscriptionReconciliation(data).applied;
+  } catch {
     throw new Error(
-      `atomic subscription settlement returned no state for ${paymentRef}`,
+      `atomic subscription settlement returned invalid state for ${paymentRef}`,
     );
   }
-  return (data as { applied?: unknown }).applied === true;
 }
 
 function checkedStripeInteger(
@@ -122,6 +141,89 @@ function checkedStripeInteger(
   return integer;
 }
 
+function decodeStripePaymentIntent(value: unknown): Stripe.PaymentIntent {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Stripe PaymentIntent object was malformed");
+  }
+  const row = value as Record<string, unknown>;
+  const amount = providerInteger(row.amount);
+  if (
+    row.object !== "payment_intent" || typeof row.id !== "string" ||
+    !row.id.trim() || typeof row.currency !== "string" ||
+    !/^[a-z]{3}$/.test(row.currency) || typeof row.livemode !== "boolean" ||
+    amount === null || amount <= 0 ||
+    !(row.amount_received === null || row.amount_received === undefined ||
+      providerInteger(row.amount_received) !== null) ||
+    !row.metadata || typeof row.metadata !== "object" ||
+    Array.isArray(row.metadata) ||
+    Object.values(row.metadata as Record<string, unknown>).some(
+      (entry) => typeof entry !== "string",
+    ) ||
+    !(row.cancellation_reason === null ||
+      row.cancellation_reason === undefined ||
+      typeof row.cancellation_reason === "string")
+  ) {
+    throw new Error("Stripe PaymentIntent object was malformed");
+  }
+  return value as Stripe.PaymentIntent;
+}
+
+function stripeIntentProviderMoney(
+  intent: Stripe.PaymentIntent,
+  source: "amount" | "amount_received",
+): { amount: string; currency: string } {
+  const minor = checkedStripeInteger(intent[source], `Stripe ${source}`);
+  if (minor <= 0) throw new Error(`Stripe ${source} must be positive`);
+  return {
+    amount: stripeAmountToDecimal(minor, intent.currency),
+    currency: intent.currency.toUpperCase(),
+  };
+}
+
+export type StripeRefundedCharge = {
+  id: string;
+  payment_intent: string;
+  currency: string;
+  amount: StripeMinorUnitAmount;
+  amount_captured: StripeMinorUnitAmount;
+  amount_refunded: StripeMinorUnitAmount;
+  livemode: boolean;
+};
+
+/** Decode the pinned charge fields used by the 2023-10-16 refund contract. */
+export function decodeStripeRefundedCharge(
+  value: unknown,
+  verifiedLivemode: boolean,
+): StripeRefundedCharge {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Stripe refunded Charge object was malformed");
+  }
+  const row = value as Record<string, unknown>;
+  const amount = providerInteger(row.amount);
+  const captured = providerInteger(row.amount_captured);
+  const refunded = providerInteger(row.amount_refunded);
+  if (
+    row.object !== "charge" || typeof row.id !== "string" ||
+    !row.id.trim() || typeof row.payment_intent !== "string" ||
+    !row.payment_intent.trim() || typeof row.currency !== "string" ||
+    !/^[a-z]{3}$/.test(row.currency) || typeof row.livemode !== "boolean" ||
+    row.livemode !== verifiedLivemode || amount === null || amount <= 0 ||
+    captured === null || refunded === null || captured > amount ||
+    refunded <= 0 || refunded > captured
+  ) {
+    throw new Error("Stripe refunded Charge object was malformed");
+  }
+  return {
+    id: row.id,
+    payment_intent: row.payment_intent,
+    currency: row.currency,
+    amount,
+    amount_captured: captured,
+    amount_refunded: refunded,
+    livemode: row.livemode,
+  };
+}
+
 /** Apply a cumulative subscription refund through the atomic effect subledger. */
 export async function applySubscriptionRefund(
   db: SubscriptionRefundDb,
@@ -133,6 +235,8 @@ export async function applySubscriptionRefund(
     amount?: unknown;
     currency?: string | null;
   },
+  providerLivemode: boolean,
+  providerSource: "platform" | "tenant",
   effectClient: Pick<CanonicalStripeSettlementClient, "applyFinancialEffect"> =
     db as unknown as Pick<
       CanonicalStripeSettlementClient,
@@ -167,77 +271,14 @@ export async function applySubscriptionRefund(
     originalAmount: stripeAmountToDecimal(originalMinor, currency),
     refundedAmount: stripeAmountToDecimal(refundedMinor, currency),
     disputeAmount: null,
+    providerCurrency: currency.toUpperCase(),
+    providerLivemode,
+    providerSource,
     providerStatus: "succeeded",
   });
 }
 
-// Minimal surface of the supabase client used by creditFeeInvoice — lets the
-// regression test drive it with a fake that records the rpc call.
-export interface InvoiceRpcClient {
-  rpc(
-    fn: string,
-    args: {
-      p_invoice_id: string;
-      p_tenant_id: string;
-      p_amount: DecimalMoneyString;
-    },
-  ): PromiseLike<unknown>;
-}
-
-// Atomically credit (or, with sign=-1 on refund, debit) the linked invoice's
-// amount_paid via the credit_invoice_amount_paid RPC — the SAME atomic path the
-// mtn/airtel webhooks use and consistent with creditInvoice() semantics. The
-// RPC increments amount_paid by the ACTUAL captured amount and recomputes
-// status (paid / partially_paid) + balance, so partial / payment-plan
-// installments do not wrongly close the invoice, and collected revenue (which
-// finance reporting sums from amount_paid) stays correct. Returns whether the
-// RPC was invoked, so callers/tests can assert the no-op guards.
-//
-// Idempotency is the CALLER's responsibility: this runs only when the fee row
-// actually transitioned (reconcileFeePayment matched > 0 rows guarded by the
-// source status), so a replayed event matched 0 rows and never re-credits.
-//
-// `overrideAmount` lets the caller credit/debit a portion of the captured
-// amount instead of the full `row.amount` — used by the partial-refund path,
-// which reverses only `charge.amount_refunded`'s new delta. When omitted the
-// full stored `row.amount` is used (the success path and full-refund default).
-export async function creditFeeInvoice(
-  client: InvoiceRpcClient,
-  row: FeeRow,
-  sign: 1 | -1 = 1,
-  overrideAmount?: DecimalMoneyString,
-): Promise<boolean> {
-  if (!row.invoice_id || !row.tenant_id) return false;
-  const amount = canonicalDecimalMoney(overrideAmount ?? row.amount);
-  if (!amount) return false;
-  const signedAmount = signedDecimalMoney(amount, sign);
-  if (!signedAmount) return false;
-  // supabase-js .rpc RESOLVES (does NOT throw) on a DB error — the returned
-  // { error } must be inspected. Leaving it unchecked let a transient credit
-  // failure pass for success: the payment stayed 'completed' while the invoice
-  // was never credited, the idempotency gate then suppressed the retry, and the
-  // stale-payment cron (scans status='pending') never reconciled it. Throw on a
-  // failed credit so the CALLER reverts the committed status flip and returns
-  // 5xx for the provider to retry cleanly.
-  const result = await client.rpc("credit_invoice_amount_paid", {
-    p_invoice_id: row.invoice_id,
-    p_tenant_id: row.tenant_id,
-    p_amount: signedAmount,
-  });
-  const rpcError = (result as { error?: unknown } | null | undefined)?.error;
-  if (rpcError) {
-    throw new Error(
-      `credit_invoice_amount_paid failed for invoice ${row.invoice_id}: ${
-        rpcError instanceof Error ? rpcError.message : String(rpcError)
-      }`,
-    );
-  }
-  return true;
-}
-
-export type StripeFeeSettlementDb =
-  & SubscriptionRefundDb
-  & InvoiceRpcClient;
+export type StripeFeeSettlementDb = SubscriptionRefundDb;
 
 /**
  * Compare-and-set a student-fee payment from the expected source status.
@@ -254,6 +295,7 @@ export async function reconcileFeePayment(
     .from("payments")
     .update(data)
     .eq("payment_reference", paymentRef)
+    .eq("payment_method", "stripe")
     .eq("status", fromStatus)
     .select("id, tenant_id, amount, invoice_id");
   if (error) {
@@ -284,8 +326,9 @@ async function readFeePayment(
 ): Promise<FeeSettlementRow | null> {
   const { data: row, error } = await db
     .from("payments")
-    .select("id, tenant_id, amount, invoice_id, status, metadata")
+    .select("id, tenant_id, amount, currency, invoice_id, status, metadata")
     .eq("payment_reference", paymentRef)
+    .eq("payment_method", "stripe")
     .maybeSingle();
   if (error) {
     throw new Error(
@@ -299,7 +342,6 @@ async function readFeePayment(
 
 export type StripeSucceededSettlement =
   | "fee-settled"
-  | "fee-already-settled"
   | "subscription-settled"
   | "payment-not-found";
 
@@ -325,16 +367,64 @@ export async function settleStripeSucceededPayment(
   db: StripeFeeSettlementDb,
   paymentRef: string,
   eventId: string,
+  providerAmount: string,
+  providerCurrency: string,
   settlementClient: MobileMoneySettlementClient =
     db as unknown as MobileMoneySettlementClient,
   stripeSettlementClient: SubscriptionSettlementClient =
     db as unknown as SubscriptionSettlementClient,
   subscriptionTenantId: string | null = null,
+  eventLivemode?: boolean,
+  verifiedSource: "platform" | "tenant" = "platform",
 ): Promise<StripeSucceededSettlement> {
+  if (
+    !providerAmount || !/^(?:0|[1-9]\d*)\.\d{2}$/.test(providerAmount) ||
+    BigInt(providerAmount.replace(".", "")) <= 0n ||
+    !providerCurrency || !/^[A-Z]{3}$/.test(providerCurrency)
+  ) {
+    throw new StripeFeeInvoiceCreditError(
+      paymentRef,
+      "signed Stripe capture money is malformed",
+    );
+  }
   const feeRow = await readFeePayment(db, paymentRef);
-  if (feeRow && (feeRow.status === "pending" || feeRow.status === "failed")) {
+  if (feeRow) {
     if (!feeRow.tenant_id) {
       throw new StripeFeeInvoiceCreditError(paymentRef, "tenant is missing");
+    }
+    if (
+      verifiedSource !== "tenant" ||
+      subscriptionTenantId !== feeRow.tenant_id
+    ) {
+      throw new StripeFeeInvoiceCreditError(
+        paymentRef,
+        "verified Stripe account does not own the fee payment",
+      );
+    }
+    if (typeof eventLivemode !== "boolean") {
+      throw new StripeFeeInvoiceCreditError(
+        paymentRef,
+        "Stripe event mode is missing or malformed",
+      );
+    }
+    const expectedLivemode = feeRow.metadata?.stripe_livemode;
+    if (typeof expectedLivemode !== "boolean") {
+      throw new StripeFeeInvoiceCreditError(
+        paymentRef,
+        "reserved Stripe payment mode is missing or malformed",
+      );
+    }
+    if (expectedLivemode !== eventLivemode) {
+      throw new StripeFeeInvoiceCreditError(
+        paymentRef,
+        "Stripe event mode does not match the reserved payment",
+      );
+    }
+    if (!eventLivemode) {
+      throw new StripeFeeInvoiceCreditError(
+        paymentRef,
+        "test-mode Stripe events cannot settle the production fee ledger",
+      );
     }
     if (feeRow.status === "failed") {
       const { error } = await db
@@ -342,6 +432,7 @@ export async function settleStripeSucceededPayment(
         .update({ status: "pending" })
         .eq("id", feeRow.id)
         .eq("tenant_id", feeRow.tenant_id)
+        .eq("payment_method", "stripe")
         .eq("status", "failed")
         .select("id");
       if (error) {
@@ -358,6 +449,12 @@ export async function settleStripeSucceededPayment(
     const settlement = await settleMobileMoneyFeePayment(settlementClient, {
       paymentId: feeRow.id,
       tenantId: feeRow.tenant_id,
+      providerAmount,
+      providerCurrency,
+      providerReference: paymentRef,
+      provider: "stripe",
+      providerLivemode: eventLivemode,
+      providerSource: "tenant",
       metadata: { ...priorMetadata, stripe_event_id: eventId },
       processedAt: new Date().toISOString(),
     });
@@ -370,31 +467,33 @@ export async function settleStripeSucceededPayment(
         : String(settlement.error);
       throw new StripeFeeInvoiceCreditError(paymentRef, detail);
     }
-    if (settlement.state === "settled") return "fee-settled";
-
-    // An unchanged result normally means a concurrent delivery won. Confirm
-    // that it reached a terminal state; otherwise return 5xx so Stripe retries
-    // instead of acknowledging a success that raced back to pending/failed.
-    const latestFeeRow = await readFeePayment(db, paymentRef);
-    if (!latestFeeRow) {
-      throw new StripeFeeInvoiceCreditError(
-        paymentRef,
-        "payment disappeared during settlement",
-      );
-    }
     if (
-      latestFeeRow.status === "pending" || latestFeeRow.status === "failed"
+      settlement.state === "settled" || settlement.state === "quarantined"
     ) {
-      throw new StripeFeeInvoiceCreditError(
-        paymentRef,
-        `settlement left payment ${latestFeeRow.status}`,
-      );
+      // Quarantine is terminal captured-cash truth: PostgreSQL completed and
+      // unlinked the unsafe payment without crediting an invoice. Acknowledge
+      // Stripe so retries cannot fabricate a different financial effect.
+      return "fee-settled";
     }
-    return "fee-already-settled";
+
+    // The canonical transaction classifies an exact completed replay as
+    // `settled` and unsafe captured cash as `quarantined`. `unchanged` therefore
+    // means zero base/no allowed claim, never permission to infer settlement
+    // from a superficial status read (cancelled and unallocated completed rows
+    // used to be falsely acknowledged here).
+    throw new StripeFeeInvoiceCreditError(
+      paymentRef,
+      "captured Stripe payment had no canonical settlement claim",
+    );
   }
 
-  if (feeRow) return "fee-already-settled";
   if (!subscriptionTenantId) return "payment-not-found";
+  if (typeof eventLivemode !== "boolean" || verifiedSource !== "platform") {
+    throw new StripeFeeInvoiceCreditError(
+      paymentRef,
+      "subscription capture lacks verified platform Stripe provenance",
+    );
+  }
 
   let settledSubscription = await reconcileStripeSubscriptionPayment(
     stripeSettlementClient,
@@ -402,6 +501,10 @@ export async function settleStripeSucceededPayment(
     paymentRef,
     "pending",
     "completed",
+    providerAmount,
+    providerCurrency,
+    eventLivemode,
+    verifiedSource,
   );
   if (!settledSubscription) {
     settledSubscription = await reconcileStripeSubscriptionPayment(
@@ -410,6 +513,10 @@ export async function settleStripeSucceededPayment(
       paymentRef,
       "failed",
       "completed",
+      providerAmount,
+      providerCurrency,
+      eventLivemode,
+      verifiedSource,
     );
   }
   return settledSubscription ? "subscription-settled" : "payment-not-found";
@@ -439,7 +546,7 @@ export async function retainRetryableStripeSubscriptionReservation(
   return data !== null;
 }
 
-export type FeeRefundDb = SubscriptionRefundDb & InvoiceRpcClient;
+export type FeeRefundDb = SubscriptionRefundDb;
 
 export type StripeRefundTarget =
   | "fee"
@@ -470,6 +577,7 @@ export async function resolveStripeRefundTarget(
     .from("payments")
     .select("status")
     .eq("payment_reference", intentId)
+    .eq("payment_method", "stripe")
     .maybeSingle();
   if (feeError) {
     throw new Error(
@@ -489,6 +597,7 @@ export async function resolveStripeRefundTarget(
     .from("subscription_payments")
     .select("status")
     .eq("payment_reference", intentId)
+    .eq("payment_method", "card")
     .maybeSingle();
   if (subscriptionError) {
     throw new Error(
@@ -521,9 +630,13 @@ export async function applyFeeRefund(
   eventId: string,
   charge: {
     amount_refunded?: unknown;
+    amount_captured?: unknown;
+    amount?: unknown;
     currency?: string | null;
     authoritative_refunded_amount?: string | null;
   },
+  providerLivemode: boolean,
+  providerSource: "platform" | "tenant",
   effectClient: Pick<CanonicalStripeSettlementClient, "applyFinancialEffect"> =
     db as unknown as Pick<
       CanonicalStripeSettlementClient,
@@ -543,15 +656,22 @@ export async function applyFeeRefund(
     charge.amount_refunded ?? 0,
     `Stripe fee refund ${intentId}`,
   );
+  const originalMinor = checkedStripeInteger(
+    charge.amount_captured ?? charge.amount,
+    `Stripe fee capture ${intentId}`,
+  );
   await applyStripeFinancialEffect(effectClient, {
     target,
     eventId,
     effectType: "refund",
     effectId: "charge_refunds",
-    originalAmount: String(target.amount),
+    originalAmount: stripeAmountToDecimal(originalMinor, currency),
     refundedAmount: charge.authoritative_refunded_amount ??
       stripeAmountToDecimal(amount, currency),
     disputeAmount: null,
+    providerCurrency: currency.toUpperCase(),
+    providerLivemode,
+    providerSource,
     providerStatus: "succeeded",
   });
   return true;
@@ -619,6 +739,7 @@ export const handleStripeWebhook = async (
           body,
           signature,
           platformSecret: webhookSecret,
+          platformLivemode: stripeModeFromPlatformSecret(stripeSecretKey),
           encryptionKey: Deno.env.get("ENCRYPTION_KEY"),
           verify: (payload, header, secret) =>
             verificationStripe.webhooks.constructEventAsync(
@@ -648,6 +769,48 @@ export const handleStripeWebhook = async (
       );
     }
 
+    const eventObject = event.data.object as Record<string, unknown>;
+    const settleRef = (typeof eventObject.payment_intent === "string"
+      ? eventObject.payment_intent
+      : undefined) ??
+      (typeof eventObject.id === "string" ? eventObject.id : undefined);
+    const logTarget = settleRef
+      ? await resolveStripeWebhookTarget(supabase, settleRef)
+      : null;
+    assertStripeWebhookTargetProvenance(
+      logTarget,
+      source,
+      verifiedTenantId,
+    );
+    const logTenantId = logTarget?.tenantId ?? null;
+
+    // A completed delivery may be replayed after its local row has already
+    // moved out of a claimable source state. Read the exact durable marker
+    // before running financial effects; only the same tenant/provider/event
+    // tuple can short-circuit. Unknown captured cash has no such marker and
+    // must remain retryable rather than being ACKed as a harmless no-op.
+    if (logTenantId) {
+      const { data: priorMarker, error: priorMarkerError } = await supabase
+        .from("webhook_logs")
+        .select("id")
+        .eq("tenant_id", logTenantId)
+        .eq("provider", "stripe")
+        .eq("event_id", event.id)
+        .maybeSingle();
+      if (priorMarkerError) {
+        throw new Error(`Stripe dedup marker lookup failed for ${event.id}`);
+      }
+      if (priorMarker) {
+        return new Response(
+          JSON.stringify({ received: true, duplicate: true }),
+          {
+            status: 200,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          },
+        );
+      }
+    }
+
     const lifecycleSecret = await resolveStripeLifecycleAccountSecret({
       db: supabase,
       provenance: source === "tenant"
@@ -655,6 +818,7 @@ export const handleStripeWebhook = async (
         : { source, tenantId: null },
       platformSecretKey: stripeSecretKey,
       encryptionKey: Deno.env.get("ENCRYPTION_KEY") ?? "",
+      expectedLivemode: event.livemode,
     });
     const stripe = dependencies.createStripeClient(lifecycleSecret);
     const lifecycleGateway: StripeLifecycleGateway = {
@@ -697,32 +861,11 @@ export const handleStripeWebhook = async (
     // refunded_amount delta tracking (a replay computes delta 0). Resolve the
     // tenant up-front from the linked payment row so the marker is tenant-scoped.
     // ------------------------------------------------------------------------
-    const eventObject = event.data.object as Record<string, unknown>;
     // The settlement key is the PaymentIntent id (it is what `payment_reference`
     // stores). For charge.* events the object id is the charge id, so prefer
     // its `payment_intent` field; for payment_intent.* events use the object id
     // directly. This MUST match the per-event reconcile key below so the dedup
     // row is resolved against the same payment row the settlement touches.
-    const settleRef = (typeof eventObject.payment_intent === "string"
-      ? eventObject.payment_intent
-      : undefined) ??
-      (typeof eventObject.id === "string" ? eventObject.id : undefined);
-
-    // This resolution is part of the durable dedup/audit write, not a
-    // best-effort decoration. A failed SELECT must abort before any financial
-    // effect; otherwise the effect can commit without its marker and the
-    // handler still acknowledges Stripe with 200.
-    const logTenantId = settleRef
-      ? await resolveStripeWebhookLogTenant(supabase, settleRef)
-      : null;
-
-    if (
-      source === "tenant" &&
-      (!verifiedTenantId || logTenantId !== verifiedTenantId)
-    ) {
-      throw new Error("Verified Stripe account does not own the local payment");
-    }
-
     if (!logTenantId) {
       console.warn(
         `[Stripe Webhook] Cannot resolve tenant for event ${event.id} (ref: ${
@@ -800,17 +943,31 @@ export const handleStripeWebhook = async (
     // canonical transaction, so a retry before the marker converges safely.
     switch (event.type) {
       case "payment_intent.succeeded": {
-        const paymentIntent = event.data.object as Stripe.PaymentIntent;
+        const paymentIntent = decodeStripePaymentIntent(event.data.object);
+        const providerMoney = stripeIntentProviderMoney(
+          paymentIntent,
+          "amount_received",
+        );
 
         try {
-          await settleStripeSucceededPayment(
+          const settlement = await settleStripeSucceededPayment(
             supabase,
             paymentIntent.id,
             event.id,
+            providerMoney.amount,
+            providerMoney.currency,
             mobileMoneySettlement,
             stripeSettlement,
             logTenantId,
+            paymentIntent.livemode,
+            source,
           );
+          if (settlement === "payment-not-found") {
+            throw new StripeFeeInvoiceCreditError(
+              paymentIntent.id,
+              "captured Stripe payment has no owned local settlement target",
+            );
+          }
         } catch (error) {
           if (error instanceof StripeFeeInvoiceCreditError) {
             return new Response(
@@ -827,7 +984,7 @@ export const handleStripeWebhook = async (
       }
 
       case "payment_intent.payment_failed": {
-        const paymentIntent = event.data.object as Stripe.PaymentIntent;
+        const paymentIntent = decodeStripePaymentIntent(event.data.object);
 
         const feeRows = await reconcileFeePayment(
           supabase,
@@ -837,6 +994,7 @@ export const handleStripeWebhook = async (
             status: "failed",
             metadata: {
               stripe_event_id: event.id,
+              stripe_livemode: paymentIntent.livemode,
               failure_message: paymentIntent.last_payment_error?.message,
             },
           },
@@ -855,7 +1013,11 @@ export const handleStripeWebhook = async (
       }
 
       case "payment_intent.canceled": {
-        const paymentIntent = event.data.object as Stripe.PaymentIntent;
+        const paymentIntent = decodeStripePaymentIntent(event.data.object);
+        const providerMoney = stripeIntentProviderMoney(
+          paymentIntent,
+          "amount",
+        );
         const cancellation = {
           status: "cancelled",
           metadata: {
@@ -888,6 +1050,10 @@ export const handleStripeWebhook = async (
             paymentIntent.id,
             "pending",
             "cancelled",
+            providerMoney.amount,
+            providerMoney.currency,
+            paymentIntent.livemode,
+            source,
           );
           if (!pendingCancelled) {
             await reconcileStripeSubscriptionPayment(
@@ -896,6 +1062,10 @@ export const handleStripeWebhook = async (
               paymentIntent.id,
               "failed",
               "cancelled",
+              providerMoney.amount,
+              providerMoney.currency,
+              paymentIntent.livemode,
+              source,
             );
           }
         }
@@ -903,10 +1073,11 @@ export const handleStripeWebhook = async (
       }
 
       case "charge.refunded": {
-        const charge = event.data.object as Stripe.Charge;
-        const intentId = typeof charge.payment_intent === "string"
-          ? charge.payment_intent
-          : "";
+        const charge = decodeStripeRefundedCharge(
+          event.data.object,
+          event.livemode,
+        );
+        const intentId = charge.payment_intent;
         const refundTarget = await resolveStripeRefundTarget(
           supabase,
           intentId,
@@ -940,9 +1111,13 @@ export const handleStripeWebhook = async (
             event.id,
             {
               amount_refunded: charge.amount_refunded,
+              amount_captured: charge.amount_captured,
+              amount: charge.amount,
               currency: charge.currency,
               authoritative_refunded_amount: activeRefund?.decimalAmount,
             },
+            event.livemode,
+            source,
             stripeSettlement,
           );
         } else if (refundTarget === "subscription") {
@@ -959,6 +1134,8 @@ export const handleStripeWebhook = async (
               amount: charge.amount,
               currency: charge.currency,
             },
+            event.livemode,
+            source,
             stripeSettlement,
           );
         }
@@ -971,6 +1148,7 @@ export const handleStripeWebhook = async (
           lifecycleGateway,
           event,
           stripeSettlement,
+          source,
         );
         if (lifecycleResult === "unrelated") {
           console.warn(`Unhandled event type: ${event.type}`);
@@ -1003,7 +1181,7 @@ export const handleStripeWebhook = async (
 };
 
 // Only bind the HTTP listener when run as the function entrypoint — importing
-// this module in tests (to unit-test creditFeeInvoice / handleStripeWebhook)
+// this module in tests (to unit-test handleStripeWebhook)
 // must NOT start a server.
 if (import.meta.main) {
   serve(handleStripeWebhook);

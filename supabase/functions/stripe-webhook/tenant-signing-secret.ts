@@ -11,6 +11,7 @@ export class StripeWebhookVerificationError extends Error {
 interface TenantSecretCandidate {
   tenantId: string;
   secret: string;
+  livemode: boolean;
 }
 
 export type StripeAccountProvenance =
@@ -145,29 +146,43 @@ async function tenantForPaymentReference(
   db: WebhookDb,
   reference: string,
 ): Promise<string | null> {
-  for (const table of ["payments", "subscription_payments"]) {
-    const { data, error } = await db
-      .from(table)
-      .select("tenant_id")
-      .eq("payment_reference", reference)
-      .limit(2);
-    if (error) {
-      throw new StripeWebhookVerificationError(
-        "Tenant Stripe verification lookup failed",
-        503,
-      );
-    }
-    const tenantIds = (data ?? [])
-      .map((row: { tenant_id?: unknown }) => row.tenant_id)
-      .filter((value: unknown): value is string => typeof value === "string");
-    if (tenantIds.length > 1) {
-      // Provider IDs are expected to identify one local payment. Ambiguity can
-      // occur across independent Stripe accounts, so never guess a tenant.
-      return null;
-    }
-    if (tenantIds.length === 1) return tenantIds[0];
+  // Tenant Stripe credentials create student-fee PaymentIntents only. Owner
+  // subscriptions are created by the platform Stripe account and must never
+  // let an unverified subscription reference select a tenant signing secret.
+  const { data, error } = await db
+    .from("payments")
+    .select("tenant_id")
+    .eq("payment_reference", reference)
+    .eq("payment_method", "stripe")
+    .limit(2);
+  if (error) {
+    throw new StripeWebhookVerificationError(
+      "Tenant Stripe verification lookup failed",
+      503,
+    );
   }
+  const rows = Array.isArray(data) ? data : [];
+  const tenantIds = rows
+    .map((row: { tenant_id?: unknown }) => row.tenant_id)
+    .filter((value: unknown): value is string => typeof value === "string");
+  return tenantIds.length === 1 && tenantIds.length === rows.length
+    ? tenantIds[0]
+    : null;
+}
+
+export function stripeModeFromPlatformSecret(
+  secret: string | null | undefined,
+): boolean | null {
+  if (typeof secret !== "string") return null;
+  if (secret.startsWith("sk_live_")) return true;
+  if (secret.startsWith("sk_test_")) return false;
   return null;
+}
+
+function exactEventLivemode(event: unknown): boolean | null {
+  if (!event || typeof event !== "object" || Array.isArray(event)) return null;
+  const livemode = (event as { livemode?: unknown }).livemode;
+  return typeof livemode === "boolean" ? livemode : null;
 }
 
 export async function resolveTenantStripeWebhookSecret(
@@ -182,7 +197,7 @@ export async function resolveTenantStripeWebhookSecret(
 
   const { data: row, error } = await db
     .from("payment_gateway_settings")
-    .select("settings, is_active")
+    .select("settings, is_active, test_mode")
     .eq("tenant_id", tenantId)
     .eq("gateway", "stripe")
     .maybeSingle();
@@ -193,6 +208,12 @@ export async function resolveTenantStripeWebhookSecret(
     );
   }
   if (!row || row.is_active !== true) return null;
+  if (typeof row.test_mode !== "boolean") {
+    throw new StripeWebhookVerificationError(
+      "Tenant Stripe settings mode is invalid",
+      503,
+    );
+  }
   const encrypted = row.settings && typeof row.settings === "object"
     ? (row.settings as { _enc?: unknown })._enc
     : null;
@@ -203,7 +224,7 @@ export async function resolveTenantStripeWebhookSecret(
   );
   const secret = settings.webhook_secret;
   return typeof secret === "string" && secret.length > 0
-    ? { tenantId, secret }
+    ? { tenantId, secret, livemode: !row.test_mode }
     : null;
 }
 
@@ -216,7 +237,14 @@ export async function resolveStripeLifecycleAccountSecret(options: {
   provenance: StripeAccountProvenance;
   platformSecretKey?: string | null;
   encryptionKey: string;
+  expectedLivemode: boolean;
 }): Promise<string> {
+  if (typeof options.expectedLivemode !== "boolean") {
+    throw new StripeWebhookVerificationError(
+      "Verified Stripe event mode is invalid",
+      503,
+    );
+  }
   if (options.provenance.source === "platform") {
     if (!options.platformSecretKey) {
       throw new StripeWebhookVerificationError(
@@ -224,17 +252,36 @@ export async function resolveStripeLifecycleAccountSecret(options: {
         503,
       );
     }
+    if (
+      stripeModeFromPlatformSecret(options.platformSecretKey) !==
+        options.expectedLivemode
+    ) {
+      throw new StripeWebhookVerificationError(
+        "Platform Stripe lifecycle credential mode is invalid",
+        503,
+      );
+    }
     return options.platformSecretKey;
   }
   const { data: row, error } = await options.db
     .from("payment_gateway_settings")
-    .select("settings, is_active")
+    .select("settings, is_active, test_mode")
     .eq("tenant_id", options.provenance.tenantId)
     .eq("gateway", "stripe")
     .maybeSingle();
   if (error) {
     throw new StripeWebhookVerificationError(
       "Tenant Stripe lifecycle settings lookup failed",
+      503,
+    );
+  }
+  if (
+    row?.is_active === true &&
+    (typeof row.test_mode !== "boolean" ||
+      !row.test_mode !== options.expectedLivemode)
+  ) {
+    throw new StripeWebhookVerificationError(
+      "Tenant Stripe lifecycle credential mode is invalid",
       503,
     );
   }
@@ -259,6 +306,12 @@ export async function resolveStripeLifecycleAccountSecret(options: {
       503,
     );
   }
+  if (stripeModeFromPlatformSecret(secret) !== options.expectedLivemode) {
+    throw new StripeWebhookVerificationError(
+      "Tenant Stripe lifecycle credential mode is invalid",
+      503,
+    );
+  }
   return secret;
 }
 
@@ -267,24 +320,31 @@ export async function verifyStripeWebhookEvent<T>(options: {
   body: string;
   signature: string;
   platformSecret?: string | null;
+  platformLivemode?: boolean | null;
   encryptionKey?: string | null;
   verify: (body: string, signature: string, secret: string) => Promise<T>;
 }): Promise<
   { event: T; source: "platform" | "tenant"; tenantId: string | null }
 > {
   if (options.platformSecret) {
+    let platformEvent: T | undefined;
     try {
-      return {
-        event: await options.verify(
-          options.body,
-          options.signature,
-          options.platformSecret,
-        ),
-        source: "platform",
-        tenantId: null,
-      };
+      platformEvent = await options.verify(
+        options.body,
+        options.signature,
+        options.platformSecret,
+      );
     } catch {
       // A tenant-owned event legitimately fails the platform endpoint secret.
+    }
+    if (platformEvent !== undefined) {
+      if (
+        typeof options.platformLivemode !== "boolean" ||
+        exactEventLivemode(platformEvent) !== options.platformLivemode
+      ) {
+        throw new StripeWebhookVerificationError("Invalid signature", 400);
+      }
+      return { event: platformEvent, source: "platform", tenantId: null };
     }
   }
 
@@ -295,12 +355,16 @@ export async function verifyStripeWebhookEvent<T>(options: {
   );
   if (candidate) {
     try {
+      const event = await options.verify(
+        options.body,
+        options.signature,
+        candidate.secret,
+      );
+      if (exactEventLivemode(event) !== candidate.livemode) {
+        throw new Error("Stripe event mode does not match tenant settings");
+      }
       return {
-        event: await options.verify(
-          options.body,
-          options.signature,
-          candidate.secret,
-        ),
+        event,
         source: "tenant",
         tenantId: candidate.tenantId,
       };

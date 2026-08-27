@@ -15,7 +15,7 @@ describe('InvoicesQueryDto', () => {
       end_date: '2026-03-31',
       status: 'pending',
       term_id: '11111111-2222-4333-8444-555555555555',
-      student_id: 'stu-1',
+      student_id: '22222222-2222-4222-8222-222222222222',
       limit: '25',
     });
 
@@ -27,6 +27,12 @@ describe('InvoicesQueryDto', () => {
     const dto = plainToInstance(InvoicesQueryDto, { term_id: 'not-a-uuid' });
     const errors = await validate(dto);
     expect(errors.some((e) => e.property === 'term_id')).toBe(true);
+  });
+
+  it('rejects a non-UUID student_id', async () => {
+    const dto = plainToInstance(InvoicesQueryDto, { student_id: 'stu-1' });
+    const errors = await validate(dto);
+    expect(errors.some((e) => e.property === 'student_id')).toBe(true);
   });
 
   it('rejects a non-ISO start_date', async () => {

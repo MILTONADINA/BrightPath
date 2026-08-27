@@ -28,6 +28,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateBookDto, UpdateBookDto } from './dto/library.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
+import { LibraryStatsResponse } from './library-money.swagger';
 
 @ApiTags('Library')
 @ApiBearerAuth('supabase-jwt')
@@ -129,7 +130,7 @@ export class LibraryController {
   // ========== STATS ==========
   @Get('stats')
   @Roles(UserRole.ADMIN, UserRole.LIBRARIAN, UserRole.PRINCIPAL)
-  @ApiOperation({ summary: 'Get library statistics' })
+  @LibraryStatsResponse()
   getStats(@Req() req: Request) {
     return this.libraryService.getLibraryStats(
       req.user?.tenant_id ?? '',

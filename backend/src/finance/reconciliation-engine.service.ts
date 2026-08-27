@@ -1,198 +1,196 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  ReconciliationMatchingService,
-  ReconciliationResult,
-} from './reconciliation-matching.service';
+import { ReconciliationMatchingService } from './reconciliation-matching.service';
+import type { ReconciliationResult } from './reconciliation-matching.types';
 import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { invoiceRemainingBalance } from './reconciliation-multi-apply';
-import { DEFAULT_CURRENCY } from './currency-default';
 import { completeOverpaymentReconciliation } from './reconciliation-overpayment-record.helper';
 import { createOverpaymentCreditNote } from './reconciliation-overpayment-credit.helper';
 import { Prisma } from '@prisma/client';
-import { alreadyReconciledResult } from './reconciliation-results.helper';
+import {
+  alreadyReconciledResult,
+  manualReviewResult,
+  noCandidateResult,
+  overpaymentResult,
+} from './reconciliation-results.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
-
+import { canonicalReconciliationCurrency } from './reconciliation-currency';
+import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 @Injectable()
 export class ReconciliationEngineService {
   private readonly logger = new Logger(ReconciliationEngineService.name);
-
   constructor(
     private prisma: PrismaService,
     private matching: ReconciliationMatchingService,
     private credit: ReconciliationCreditService,
   ) {}
-
   async reconcilePayment(
     paymentId: string,
     tenantId: string,
     actorScope?: ActorOrganizationScope,
   ): Promise<ReconciliationResult> {
-    return this.prisma.$transaction(async (tx) => {
-      const payment = await tx.payments.findFirst({
-        where: {
-          id: paymentId,
-          tenant_id: tenantId,
-          status: 'completed',
-          invoice_id: null,
-          deleted_at: null,
-          ...paymentOrganizationWhere(actorScope),
-        },
-      });
-
-      if (!payment) {
-        throw new Error(`Payment ${paymentId} not found`);
-      }
-
-      const candidates = await this.matching.findCandidateInvoicesTx(
-        tx,
-        payment,
-        actorScope,
-      );
-
-      if (candidates.length === 0) {
-        return {
-          payment_id: payment.id,
-          matched_invoices: [],
-          status: 'no_match' as const,
-          confidence: 0,
-          notes: 'No matching invoices found for this student',
-        };
-      }
-
-      const paymentAmount = new Prisma.Decimal(payment.amount).toDecimalPlaces(
-        2,
-      );
-      const paymentCurrency = payment.currency || DEFAULT_CURRENCY;
-
-      const exactMatch = candidates.find(
-        (inv) =>
-          invoiceRemainingBalance(inv).equals(paymentAmount) &&
-          (inv.currency || DEFAULT_CURRENCY) === paymentCurrency,
-      );
-
-      if (exactMatch) {
-        const applied = await this.matching.applyPaymentToInvoice(
-          payment.id,
-          exactMatch.id,
-          paymentAmount,
+    return this.prisma.$transaction(
+      async (tx) => {
+        await lockAndAssertPaymentRelations(tx, {
           tenantId,
-          tx,
-          { amount: payment.amount, currency: payment.currency },
+          paymentId,
+          context: 'Reconciliation payment',
           actorScope,
-        );
-        if (!applied) {
-          return alreadyReconciledResult(payment.id);
+        });
+        const payment = await tx.payments.findFirst({
+          where: {
+            id: paymentId,
+            tenant_id: tenantId,
+            status: 'completed',
+            invoice_id: null,
+            deleted_at: null,
+            ...paymentOrganizationWhere(actorScope, tenantId),
+          },
+        });
+        if (!payment) {
+          throw new Error(`Payment ${paymentId} not found`);
         }
-        return {
-          payment_id: payment.id,
-          matched_invoices: [exactMatch.id],
-          status: 'matched' as const,
-          confidence: 100,
-          notes: 'Exact amount match',
-        };
-      }
-
-      const multiMatch = await this.matching.tryMultipleInvoiceMatch(
-        tx,
-        payment,
-        candidates,
-        tenantId,
-      );
-      if (multiMatch) return multiMatch;
-
-      const applyFn = (
-        pid: string,
-        iid: string,
-        amt: Prisma.Decimal.Value,
-        tid: string,
-      ) =>
-        this.matching.applyPaymentToInvoice(
-          pid,
-          iid,
-          amt,
-          tid,
+        const candidates = await this.matching.findCandidateInvoicesTx(
           tx,
-          { amount: payment.amount, currency: payment.currency },
+          payment,
           actorScope,
         );
+        if (candidates.length === 0) {
+          return noCandidateResult(payment.id);
+        }
+        const paymentAmount = new Prisma.Decimal(
+          payment.amount,
+        ).toDecimalPlaces(2);
+        const paymentCurrency = canonicalReconciliationCurrency(
+          payment.currency,
+        );
+        const exactMatch = candidates.find(
+          (inv) =>
+            invoiceRemainingBalance(inv).equals(paymentAmount) &&
+            canonicalReconciliationCurrency(inv.currency) === paymentCurrency,
+        );
+        if (exactMatch) {
+          const applied = await this.matching.applyPaymentToInvoice(
+            payment.id,
+            exactMatch.id,
+            paymentAmount,
+            tenantId,
+            tx,
+            { amount: payment.amount, currency: payment.currency },
+            actorScope,
+          );
+          if (!applied) {
+            return alreadyReconciledResult(payment.id);
+          }
+          return {
+            payment_id: payment.id,
+            matched_invoices: [exactMatch.id],
+            status: 'matched' as const,
+            confidence: 100,
+            notes: 'Exact amount match',
+          };
+        }
 
-      const partialMatch = await this.matching.tryPartialMatch(
-        payment,
-        candidates,
-        tenantId,
-        applyFn,
-      );
-      if (partialMatch) return partialMatch;
-
-      const smallestInvoice = candidates.reduce((min, inv) =>
-        invoiceRemainingBalance(inv).lessThan(invoiceRemainingBalance(min))
-          ? inv
-          : min,
-      );
-      const balance = invoiceRemainingBalance(smallestInvoice);
-
-      if (paymentAmount.greaterThan(balance)) {
-        const appliedAmount = Prisma.Decimal.min(paymentAmount, balance);
-        const applied = await this.matching.applyPaymentToInvoice(
-          payment.id,
-          smallestInvoice.id,
-          appliedAmount,
+        const multiMatch = await this.matching.tryMultipleInvoiceMatch(
+          tx,
+          payment,
+          candidates,
           tenantId,
-          tx,
-          { amount: payment.amount, currency: payment.currency },
-          actorScope,
         );
-        if (!applied) {
-          return alreadyReconciledResult(payment.id);
-        }
-        const remainingAmount = paymentAmount.minus(appliedAmount);
+        if (multiMatch) return multiMatch;
 
-        const creditNoteId = await createOverpaymentCreditNote(
-          this.credit,
-          this.logger,
-          tx,
-          {
-            tenantId: payment.tenant_id,
-            studentId: payment.student_id,
-            creditAmount: remainingAmount,
-            currency: paymentCurrency,
+        const applyFn = (
+          pid: string,
+          iid: string,
+          amt: Prisma.Decimal.Value,
+          tid: string,
+        ) =>
+          this.matching.applyPaymentToInvoice(
+            pid,
+            iid,
+            amt,
+            tid,
+            tx,
+            { amount: payment.amount, currency: payment.currency },
+            actorScope,
+          );
+
+        const partialMatch = await this.matching.tryPartialMatch(
+          payment,
+          candidates,
+          tenantId,
+          applyFn,
+        );
+        if (partialMatch) return partialMatch;
+
+        const smallestInvoice = candidates.reduce((min, inv) =>
+          invoiceRemainingBalance(inv).lessThan(invoiceRemainingBalance(min))
+            ? inv
+            : min,
+        );
+        const balance = invoiceRemainingBalance(smallestInvoice);
+
+        if (paymentAmount.greaterThan(balance)) {
+          const appliedAmount = Prisma.Decimal.min(paymentAmount, balance);
+          const remainingAmount = paymentAmount.minus(appliedAmount);
+          let creditNoteId: string | null = null;
+          const applied = await this.matching.applyPaymentToInvoice(
+            payment.id,
+            smallestInvoice.id,
+            appliedAmount,
+            tenantId,
+            tx,
+            { amount: payment.amount, currency: payment.currency },
+            actorScope,
+            async () => {
+              creditNoteId = await createOverpaymentCreditNote(
+                this.credit,
+                this.logger,
+                tx,
+                {
+                  tenantId: payment.tenant_id,
+                  studentId: payment.student_id,
+                  creditAmount: remainingAmount,
+                  currency: paymentCurrency,
+                  paymentId: payment.id,
+                  invoiceId: smallestInvoice.id,
+                },
+              );
+
+              // Persist both destinations before applyPaymentToInvoiceRun performs
+              // its mandatory final payment/invoice graph proof. Proving between
+              // the scalar invoice credit and this split representation rejects a
+              // legitimate overpayment's intentional intermediate state.
+              await completeOverpaymentReconciliation(tx, {
+                payment,
+                tenantId,
+                invoiceId: smallestInvoice.id,
+                invoiceAmount: appliedAmount,
+                creditNote: { id: creditNoteId, amount: remainingAmount },
+              });
+            },
+          );
+          if (!applied) {
+            return alreadyReconciledResult(payment.id);
+          }
+
+          return overpaymentResult({
             paymentId: payment.id,
             invoiceId: smallestInvoice.id,
-          },
-        );
+            currency: paymentCurrency,
+            remainingAmount,
+            creditNoteId,
+          });
+        }
 
-        // Make the overpayment terminal so auto-match cannot repeat it.
-        await completeOverpaymentReconciliation(tx, {
-          payment,
-          tenantId,
-          invoiceId: smallestInvoice.id,
-          invoiceAmount: appliedAmount,
-          creditNote: { id: creditNoteId, amount: remainingAmount },
-        });
-
-        return {
-          payment_id: payment.id,
-          matched_invoices: [smallestInvoice.id],
-          status: 'overpayment' as const,
-          confidence: 80,
-          notes:
-            `Overpayment of ${paymentCurrency} ${remainingAmount.toFixed(2)}. ` +
-            (creditNoteId
-              ? `Credit note ${creditNoteId} created automatically.`
-              : `No student linked — manual credit note required.`),
-        };
-      }
-
-      // Step 5: Flag for manual review
-      return {
-        payment_id: payment.id,
-        matched_invoices: [],
-        status: 'flagged' as const,
-        confidence: 0,
-        notes: 'Requires manual review - ambiguous match',
-      };
-    });
+        // Step 5: Flag for manual review
+        return manualReviewResult(payment.id);
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        timeout: 10_000,
+      },
+    );
   }
 }

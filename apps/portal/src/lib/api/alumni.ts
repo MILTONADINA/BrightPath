@@ -153,7 +153,10 @@ export async function updateAlumniEmployment(
 // ============================================
 
 export async function recordAlumniDonation(
-  input: Omit<AlumniDonation, 'id' | 'created_at' | 'thank_you_sent'>
+  input: Omit<
+    AlumniDonation,
+    'id' | 'tenant_id' | 'created_at' | 'thank_you_sent'
+  >
 ): Promise<AlumniDonation> {
   // The backend has no POST /alumni/donations; the registered create route is
   // POST /alumni/:alumniId/contributions (alumni-contributions.controller.ts).

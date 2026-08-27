@@ -64,7 +64,9 @@ export async function findOrMigrateMpesaGatewayRow(
       tenant_id: tenantId,
       gateway: 'mpesa',
       settings: { _enc: encryption.encrypt(JSON.stringify(config)) },
-      is_active: true,
+      // An incomplete legacy row must never become charge-ready merely because
+      // migration materialised it in the canonical table.
+      is_active: isGatewayReady('mpesa', config),
       test_mode: legacy.environment !== 'production',
     },
   });

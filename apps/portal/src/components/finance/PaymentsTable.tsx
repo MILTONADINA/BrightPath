@@ -1,7 +1,7 @@
 import { useState } from "react";
 import DownloadIcon from "@mui/icons-material/Download";
 import VisibilityIcon from "@mui/icons-material/Visibility";
-import { usePayments } from "@/hooks/useFees";
+import { useGenerateReceiptPDF, usePayments, type Payment } from "@/hooks/useFees";
 import {
   Table,
   TableBody,
@@ -15,13 +15,13 @@ import { Button } from "@/components/ui/button";
 import { useIsMobile } from "@/hooks/useMobile";
 import { PaymentCard } from "./PaymentCard";
 import { PaymentDetailsDialog } from "./PaymentDetailsDialog";
-import { useGenerateReceiptPDF, type Payment } from "@/hooks/useFees";
 import { useToast } from "@/hooks/useToast";
 import { Box } from "@mui/material";
 import { PAYMENT_METHODS } from "@/lib/constants/finance";
 import { formatStoredFeeMoney } from "@/lib/fee-currency";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { PaymentContinuationControls } from "./PaymentContinuationControls";
 
 interface PaymentsTableProps {
   searchQuery: string;
@@ -43,6 +43,9 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
+    loadMoreError,
+    restartFromFirstPage,
+    snapshotConflict,
   } = usePayments();
 
   // Client-side filtering
@@ -83,15 +86,9 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
     return <ErrorState error={error} retry={() => { void refetch(); }} retryLabel="Retry payments" />;
   }
 
-  const loadOlder = hasNextPage ? (
-    <Button
-      variant="outline"
-      onClick={() => { void fetchNextPage(); }}
-      disabled={isFetchingNextPage}
-    >
-      {isFetchingNextPage ? "Loading older payments..." : "Load older payments"}
-    </Button>
-  ) : null;
+  const continuationControls = (
+    <PaymentContinuationControls fetchNextPage={fetchNextPage} hasNextPage={hasNextPage} isFetchingNextPage={isFetchingNextPage} loadMoreError={loadMoreError} restartFromFirstPage={restartFromFirstPage} snapshotConflict={snapshotConflict} />
+  );
 
   // Mobile card view
   if (isMobile) {
@@ -109,12 +106,12 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
               onDownload={(id) => handleDownloadReceipt(id)}
             />
           ))}
-          {(!payments || payments.length === 0) && (
+          {!snapshotConflict && (!payments || payments.length === 0) && (
             <Box sx={{ textAlign: 'center', py: 6, border: 1, borderColor: 'divider', borderRadius: 2 }}>
               <Box component="p" sx={{ color: 'text.secondary' }}>No payments found</Box>
             </Box>
           )}
-          {loadOlder}
+          {continuationControls}
         </Box>
         <PaymentDetailsDialog
           payment={selectedPayment}
@@ -184,7 +181,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
                   </TableCell>
                 </TableRow>
               ))}
-              {payments?.length === 0 && (
+              {!snapshotConflict && payments?.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={7} sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
                     No payments found
@@ -195,7 +192,7 @@ export default function PaymentsTable({ searchQuery }: PaymentsTableProps) {
           </Table>
         </Box>
       </Box>
-      {loadOlder && <Box sx={{ display: 'flex', justifyContent: 'center', mt: 2 }}>{loadOlder}</Box>}
+      {continuationControls}
       <PaymentDetailsDialog
         payment={selectedPayment}
         open={isViewDialogOpen}

@@ -6,6 +6,7 @@ import {
 } from '../common/iso-currency';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import { minorUnitsFromMoney } from './exact-decimal.helper';
 
 /**
  * The Invoices and Payments sheets of GET /finance/reports/export.
@@ -24,8 +25,22 @@ export const LEGACY_EXPORT_CURRENCY = 'KES';
 
 /** `Decimal` arrives as a string; keep the numeric cell numeric. */
 function amountCell(value: unknown): number {
-  const n = Number(value ?? 0);
-  return Number.isFinite(n) ? n : 0;
+  const minor = minorUnitsFromMoney(value);
+  if (
+    minor === null ||
+    minor > BigInt(Number.MAX_SAFE_INTEGER) ||
+    minor < BigInt(Number.MIN_SAFE_INTEGER)
+  ) {
+    throw new DomainException(
+      ErrorCode.VALIDATION_FIELD_INVALID,
+      'Finance export row has malformed or unsafe stored money',
+      { field: 'amount' },
+    );
+  }
+  // Excel numeric cells are IEEE-754. After proving the exact minor-unit value
+  // is inside the safe-integer range, this final conversion is presentation
+  // only and cannot merge two different stored cent values.
+  return Number(minor) / 100; // justified: exact safe-integer cents converted only for an Excel numeric cell.
 }
 
 export function exportRowCurrency(value: unknown): string {

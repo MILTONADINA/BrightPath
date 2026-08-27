@@ -6,10 +6,10 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { renderHook, act, waitFor } from '@testing-library/react';
+import { render, renderHook, act, fireEvent, screen, waitFor } from '@testing-library/react';
 import React from 'react';
 import { renderToString } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 
 // ---------- mocks (must be before imports) ----------
 
@@ -19,8 +19,10 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useNavigate: () => mockNavigate };
 });
 
+const onAuthStateChangeCb = vi.hoisted(
+  () => [] as Array<(event: string, session: unknown) => void>,
+);
 vi.mock('@/lib/auth/supabase-client', () => {
-  const onAuthStateChangeCb: Array<(event: string, session: unknown) => void> = [];
   return {
     supabase: {
       auth: {
@@ -98,8 +100,14 @@ vi.mock('@/lib/offline/offlineStorage', () => ({
 }));
 
 // Import after mocks
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  QueryClient,
+  QueryClientProvider,
+  useMutation,
+  useQuery,
+} from '@tanstack/react-query';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
+import { FINANCE_AUTHORITY_CHANGED_EVENT } from '@/lib/finance-authority-cache';
 import { supabase } from '@/lib/auth/supabase-client';
 import { backendApi } from '@/lib/api/backendApi';
 import { trackEvent } from '@/lib/posthog';
@@ -122,11 +130,49 @@ function wrapper({ children }: { children: React.ReactNode }) {
   );
 }
 
+const authorityProbeMounted = vi.fn();
+
+function AuthoritySnapshotProbe() {
+  const { getCurrentOrganizationId } = useAuth();
+  React.useEffect(() => {
+    authorityProbeMounted();
+  }, []);
+  const [draft, setDraft] = React.useState('');
+  const query = useQuery({
+    queryKey: ['authority-snapshot-probe'],
+    queryFn: async () => ({ secret: 'fresh-query' }),
+    enabled: false,
+  });
+  const mutation = useMutation({
+    mutationFn: async () => ({ secret: 'old-mutation' }),
+  });
+  return (
+    <>
+      <span data-testid="authority-organization">
+        {getCurrentOrganizationId() ?? 'organization-empty'}
+      </span>
+      <span data-testid="authority-query">{query.data?.secret ?? 'query-empty'}</span>
+      <span data-testid="authority-mutation">
+        {mutation.data?.secret ?? 'mutation-empty'}
+      </span>
+      <input
+        aria-label="Authority draft"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+      />
+      <button type="button" onClick={() => mutation.mutate()}>
+        Store mutation result
+      </button>
+    </>
+  );
+}
+
 // ---------- tests ----------
 
 describe('AuthContext', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    queryClient.clear();
     vi.mocked(supabase.auth.signOut).mockResolvedValue({ error: null } as never);
     // Reset getSession to return no session (unauthenticated default)
     vi.mocked(supabase.auth.getSession).mockResolvedValue({
@@ -160,6 +206,452 @@ describe('AuthContext', () => {
       expect(result.current.session).toBeNull();
       expect(result.current.profile).toBeNull();
       expect(result.current.roles).toEqual([]);
+    });
+  });
+
+  describe('authority transitions', () => {
+    it('remounts mounted query and mutation observers without old-authority data', async () => {
+      queryClient.setQueryData(['authority-snapshot-probe'], {
+        secret: 'old-query',
+      });
+      render(
+        <MemoryRouter>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <AuthoritySnapshotProbe />
+            </AuthProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByTestId('authority-query')).toHaveTextContent('old-query');
+      fireEvent.click(screen.getByRole('button', { name: 'Store mutation result' }));
+      await waitFor(() =>
+        expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+          'old-mutation',
+        ),
+      );
+
+      act(() => window.dispatchEvent(new Event(FINANCE_AUTHORITY_CHANGED_EVENT)));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('authority-query')).toHaveTextContent('query-empty');
+        expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+          'mutation-empty',
+        );
+      });
+      expect(queryClient.getQueryCache().getAll()).toHaveLength(1);
+      expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
+    });
+
+    it('preserves mounted observers and draft state on same-user TOKEN_REFRESHED', async () => {
+      const unchangedAuthorityVersion = `v1:${'a'.repeat(64)}`;
+      sessionStorage.removeItem('authContext_roles_u1');
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: {
+          session: {
+            user: { id: 'u1', email: 'person@example.test' },
+            access_token: 'token-1',
+          },
+        },
+        error: null,
+      } as never);
+      const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (input) => ({
+        ok: true,
+        json: async () =>
+          String(input).endsWith('/users/me/profile')
+            ? {
+                data: {
+                  id: 'u1',
+                  status: 'active',
+                  tenant_id: 'tenant-1',
+                  organization_id: 'organization-1',
+                },
+              }
+            : {
+                data: {
+                  roles: ['finance'],
+                  authorityVersion: unchangedAuthorityVersion,
+                },
+              },
+      } as Response));
+
+      render(
+        <MemoryRouter>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <AuthoritySnapshotProbe />
+            </AuthProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      );
+      await waitFor(() =>
+        expect(fetchSpy).toHaveBeenCalledWith(
+          '/api/v1/auth/roles',
+          expect.objectContaining({
+            headers: { Authorization: 'Bearer token-1' },
+          }),
+        ),
+      );
+
+      act(() => {
+        queryClient.setQueryData(['authority-snapshot-probe'], {
+          secret: 'still-authorized-query',
+        });
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Store mutation result' }));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Authority draft' }), {
+        target: { value: 'unsaved fee correction' },
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+          'old-mutation',
+        ),
+      );
+      const mountsBeforeRefresh = authorityProbeMounted.mock.calls.length;
+
+      act(() => {
+        onAuthStateChangeCb[onAuthStateChangeCb.length - 1]?.('TOKEN_REFRESHED', {
+          user: { id: 'u1', email: 'person@example.test' },
+          access_token: 'token-2',
+        });
+      });
+      await waitFor(() =>
+        expect(fetchSpy).toHaveBeenCalledWith(
+          '/api/v1/users/me/profile',
+          expect.objectContaining({
+            headers: { Authorization: 'Bearer token-2' },
+          }),
+        ),
+      );
+
+      expect(screen.getByTestId('authority-query')).toHaveTextContent(
+        'still-authorized-query',
+      );
+      expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+        'old-mutation',
+      );
+      expect(screen.getByRole('textbox', { name: 'Authority draft' })).toHaveValue(
+        'unsaved fee correction',
+      );
+      expect(authorityProbeMounted).toHaveBeenCalledTimes(mountsBeforeRefresh);
+      fetchSpy.mockRestore();
+    });
+
+    it('evicts old snapshots when the same role moves organizations remotely', async () => {
+      const organizationAVersion = `v1:${'a'.repeat(64)}`;
+      const organizationBVersion = `v1:${'b'.repeat(64)}`;
+      let currentAuthorityVersion = organizationAVersion;
+      sessionStorage.removeItem('authContext_roles_u1');
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: {
+          session: {
+            user: { id: 'u1', email: 'person@example.test' },
+            access_token: 'token-1',
+          },
+        },
+        error: null,
+      } as never);
+      const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(async (input) => ({
+        ok: true,
+        json: async () =>
+          String(input).endsWith('/users/me/profile')
+            ? {
+                data: {
+                  id: 'u1',
+                  status: 'active',
+                  tenant_id: 'tenant-1',
+                  organization_id: 'unchanged-profile-organization',
+                },
+              }
+            : {
+                data: {
+                  // The public role name is intentionally unchanged; only the
+                  // opaque server version exposes ADMIN@A -> ADMIN@B.
+                  roles: ['admin'],
+                  authorityVersion: currentAuthorityVersion,
+                },
+              },
+      } as Response));
+
+      render(
+        <MemoryRouter>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <AuthoritySnapshotProbe />
+            </AuthProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      );
+      await waitFor(() =>
+        expect(fetchSpy).toHaveBeenCalledWith(
+          '/api/v1/auth/roles',
+          expect.objectContaining({
+            headers: { Authorization: 'Bearer token-1' },
+          }),
+        ),
+      );
+
+      act(() => {
+        queryClient.setQueryData(['authority-snapshot-probe'], {
+          secret: 'organization-a-query',
+        });
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Store mutation result' }));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Authority draft' }), {
+        target: { value: 'organization A draft' },
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+          'old-mutation',
+        ),
+      );
+      const mountsBeforeMove = authorityProbeMounted.mock.calls.length;
+
+      currentAuthorityVersion = organizationBVersion;
+      act(() => {
+        onAuthStateChangeCb[onAuthStateChangeCb.length - 1]?.('TOKEN_REFRESHED', {
+          user: { id: 'u1', email: 'person@example.test' },
+          access_token: 'token-2',
+        });
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId('authority-query')).toHaveTextContent('query-empty');
+        expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+          'mutation-empty',
+        );
+        expect(screen.getByRole('textbox', { name: 'Authority draft' })).toHaveValue('');
+      });
+      expect(authorityProbeMounted).toHaveBeenCalledTimes(mountsBeforeMove + 1);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/v1/auth/roles',
+        expect.objectContaining({
+          headers: { Authorization: 'Bearer token-2' },
+        }),
+      );
+      fetchSpy.mockRestore();
+    });
+
+    it('remounts when profile organization changes with identical role names', async () => {
+      let profileOrganization = 'organization-a';
+      let authorityVersion = `v1:${'a'.repeat(64)}`;
+      sessionStorage.removeItem('authContext_roles_u1');
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: {
+          session: {
+            user: { id: 'u1', email: 'person@example.test' },
+            access_token: 'token-1',
+          },
+        },
+        error: null,
+      } as never);
+      const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(
+        async (input) => ({
+          ok: true,
+          json: async () =>
+            String(input).endsWith('/users/me/profile')
+              ? {
+                  data: {
+                    id: 'u1',
+                    status: 'active',
+                    tenant_id: 'tenant-1',
+                    organization_id: profileOrganization,
+                    school_id: profileOrganization,
+                  },
+                }
+              : {
+                  data: {
+                    roles: ['admin'],
+                    authorityVersion,
+                  },
+                },
+        } as Response),
+      );
+
+      render(
+        <MemoryRouter>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <AuthoritySnapshotProbe />
+            </AuthProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      );
+      await waitFor(() =>
+        expect(fetchSpy).toHaveBeenCalledWith(
+          '/api/v1/auth/roles',
+          expect.objectContaining({
+            headers: { Authorization: 'Bearer token-1' },
+          }),
+        ),
+      );
+
+      act(() => {
+        queryClient.setQueryData(['authority-snapshot-probe'], {
+          secret: 'organization-a-query',
+        });
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Store mutation result' }));
+      fireEvent.change(screen.getByRole('textbox', { name: 'Authority draft' }), {
+        target: { value: 'organization A draft' },
+      });
+      await waitFor(() =>
+        expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+          'old-mutation',
+        ),
+      );
+      const mountsBeforeMove = authorityProbeMounted.mock.calls.length;
+
+      // The role name remains ADMIN. The backend version changes solely
+      // because its atomic authority snapshot includes the moved profile row.
+      profileOrganization = 'organization-b';
+      authorityVersion = `v1:${'b'.repeat(64)}`;
+      act(() => {
+        onAuthStateChangeCb[onAuthStateChangeCb.length - 1]?.('TOKEN_REFRESHED', {
+          user: { id: 'u1', email: 'person@example.test' },
+          access_token: 'token-2',
+        });
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId('authority-query')).toHaveTextContent('query-empty');
+        expect(screen.getByTestId('authority-mutation')).toHaveTextContent(
+          'mutation-empty',
+        );
+        expect(screen.getByRole('textbox', { name: 'Authority draft' })).toHaveValue('');
+      });
+      expect(authorityProbeMounted).toHaveBeenCalledTimes(mountsBeforeMove + 1);
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/v1/users/me/profile',
+        expect.objectContaining({
+          headers: { Authorization: 'Bearer token-2' },
+        }),
+      );
+      expect(fetchSpy).toHaveBeenCalledWith(
+        '/api/v1/auth/roles',
+        expect.objectContaining({
+          headers: { Authorization: 'Bearer token-2' },
+        }),
+      );
+      fetchSpy.mockRestore();
+    });
+
+    it('does not publish a moved profile before old-scope caches are evicted', async () => {
+      let profileOrganization = 'organization-a';
+      let resolveRefreshRoles: ((response: Response) => void) | undefined;
+      const refreshRoles = new Promise<Response>((resolve) => {
+        resolveRefreshRoles = resolve;
+      });
+      sessionStorage.removeItem('authContext_roles_u1');
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: {
+          session: {
+            user: { id: 'u1', email: 'person@example.test' },
+            access_token: 'token-1',
+          },
+        },
+        error: null,
+      } as never);
+      const fetchSpy = vi.spyOn(global, 'fetch').mockImplementation(
+        async (input, init) => {
+          const authorization = (init?.headers as Record<string, string>)
+            ?.Authorization;
+          if (
+            String(input).endsWith('/auth/roles') &&
+            authorization === 'Bearer token-2'
+          ) {
+            return refreshRoles;
+          }
+          return {
+            ok: true,
+            json: async () =>
+              String(input).endsWith('/users/me/profile')
+                ? {
+                    data: {
+                      id: 'u1',
+                      status: 'active',
+                      tenant_id: 'tenant-1',
+                      organization_id: profileOrganization,
+                      school_id: profileOrganization,
+                    },
+                  }
+                : {
+                    data: {
+                      roles: ['admin'],
+                      authorityVersion: `v1:${'a'.repeat(64)}`,
+                    },
+                  },
+          } as Response;
+        },
+      );
+
+      render(
+        <MemoryRouter>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <AuthoritySnapshotProbe />
+            </AuthProvider>
+          </QueryClientProvider>
+        </MemoryRouter>,
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('authority-organization')).toHaveTextContent(
+          'organization-a',
+        ),
+      );
+      act(() => {
+        queryClient.setQueryData(['authority-snapshot-probe'], {
+          secret: 'organization-a-query',
+        });
+      });
+      const mountsBeforeMove = authorityProbeMounted.mock.calls.length;
+
+      profileOrganization = 'organization-b';
+      act(() => {
+        onAuthStateChangeCb[onAuthStateChangeCb.length - 1]?.('TOKEN_REFRESHED', {
+          user: { id: 'u1', email: 'person@example.test' },
+          access_token: 'token-2',
+        });
+      });
+      await waitFor(() =>
+        expect(fetchSpy).toHaveBeenCalledWith(
+          '/api/v1/auth/roles',
+          expect.objectContaining({
+            headers: { Authorization: 'Bearer token-2' },
+          }),
+        ),
+      );
+
+      // The fresh profile response has arrived, but the version comparison is
+      // intentionally held open. Never combine its B scope with A snapshots.
+      expect(screen.getByTestId('authority-organization')).toHaveTextContent(
+        'organization-a',
+      );
+      expect(screen.getByTestId('authority-query')).toHaveTextContent(
+        'organization-a-query',
+      );
+      expect(authorityProbeMounted).toHaveBeenCalledTimes(mountsBeforeMove);
+
+      await act(async () => {
+        resolveRefreshRoles?.({
+          ok: true,
+          json: async () => ({
+            data: {
+              roles: ['admin'],
+              authorityVersion: `v1:${'b'.repeat(64)}`,
+            },
+          }),
+        } as Response);
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId('authority-organization')).toHaveTextContent(
+          'organization-b',
+        );
+        expect(screen.getByTestId('authority-query')).toHaveTextContent('query-empty');
+      });
+      expect(authorityProbeMounted).toHaveBeenCalledTimes(mountsBeforeMove + 1);
+      fetchSpy.mockRestore();
     });
   });
 
@@ -427,6 +919,53 @@ describe('AuthContext', () => {
         }),
       );
       expect(result.current.roles).toEqual([{ role: 'admin' }]);
+      fetchSpy.mockRestore();
+    });
+
+    it('evicts finance data when the same role may have moved server organization scope', async () => {
+      const staleAuthority = {
+        organizationId: 'unchanged-profile-org',
+        roles: ['finance'],
+        tenantId: 'tenant-1',
+        userId: 'u1',
+      };
+      queryClient.setQueryData(
+        ['refunds', { limit: 25 }, staleAuthority],
+        [{ id: 'server-scope-org-a' }],
+      );
+      queryClient.setQueryData(['unrelated-preference'], { theme: 'dark' });
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: {
+          session: {
+            user: { id: 'u1', email: 'person@example.test' },
+            access_token: 'fresh-token',
+          },
+        },
+        error: null,
+      } as never);
+      vi.mocked(backendApi.get).mockResolvedValueOnce({
+        data: {
+          id: 'u1',
+          status: 'active',
+          tenant_id: 'tenant-1',
+          organization_id: 'unchanged-profile-org',
+        },
+      } as never);
+      const fetchSpy = vi.spyOn(global, 'fetch').mockResolvedValue({
+        ok: true,
+        // The public role response intentionally has no organization ids: a
+        // finance→finance move from org A to B is invisible to the key.
+        json: async () => ({ data: { roles: ['finance'] } }),
+      } as Response);
+      const { result } = renderHook(() => useAuth(), { wrapper });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      await act(async () => {
+        await result.current.refreshUserData();
+      });
+
+      expect(queryClient.getQueriesData({ queryKey: ['refunds'] })).toEqual([]);
+      expect(result.current.roles).toEqual([{ role: 'finance' }]);
       fetchSpy.mockRestore();
     });
 

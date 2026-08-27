@@ -15,11 +15,18 @@ import type { UpsertSubscriptionPlanInput } from '../financial/subscription-mana
 import { PlanTemplate } from "@/types/common";
 import { fetchBoundedRows } from '../bounded-rows';
 import { fetchAllPlatformTenantRows } from './tenant-pages';
+import {
+  normalizePlanTemplates,
+  normalizePlatformRevenue,
+  normalizePlatformStats,
+  normalizeSubscriptionPlans,
+  normalizeTenantAnalyticsComparison,
+} from './core-money-response';
 
 // Dashboard
 export async function fetchPlatformStats(): Promise<PlatformStats> {
-    const { data } = await backendApi.get<PlatformStats>('/platform/stats');
-    return data;
+    const { data } = await backendApi.get<unknown>('/platform/stats');
+    return normalizePlatformStats(data);
 }
 
 // Tenant Management
@@ -42,8 +49,8 @@ export async function fetchTenantAnalytics(tenantId: string) {
 }
 
 export async function fetchTenantAnalyticsComparison(): Promise<TenantAnalyticsComparisonRow[]> {
-    const { data } = await backendApi.get<TenantAnalyticsComparisonRow[]>('/platform/tenants/analytics-comparison');
-    return Array.isArray(data) ? data : [];
+    const { data } = await backendApi.get<unknown>('/platform/tenants/analytics-comparison');
+    return normalizeTenantAnalyticsComparison(data);
 }
 
 export async function fetchTenantCountsByLevel(): Promise<Record<string, number>> {
@@ -53,8 +60,8 @@ export async function fetchTenantCountsByLevel(): Promise<Record<string, number>
 
 // Subscription & Billing
 export async function fetchSubscriptionPlans(): Promise<SubscriptionPlan[]> {
-    const { data } = await backendApi.get<SubscriptionPlan[]>('/platform/subscription-plans');
-    return data;
+    const { data } = await backendApi.get<unknown>('/platform/subscription-plans');
+    return normalizeSubscriptionPlans(data);
 }
 
 // UpsertSubscriptionPlanDto — NOT the SubscriptionPlan read row. It whitelists
@@ -69,10 +76,10 @@ export async function upsertSubscriptionPlan(plan: UpsertSubscriptionPlanInput) 
 // Returns a currency-qualified total, not a bare number: the endpoint used to
 // sum payments.amount across tenants billing in different currencies.
 export async function fetchPlatformRevenue(startDate: string, endDate: string): Promise<PlatformRevenueTotal> {
-    const { data } = await backendApi.get<PlatformRevenueTotal>('/platform/revenue', {
+    const { data } = await backendApi.get<unknown>('/platform/revenue', {
         params: { startDate, endDate }
     });
-    return data;
+    return normalizePlatformRevenue(data);
 }
 
 // Support Tickets
@@ -215,8 +222,8 @@ export async function upsertTenantSubscription(
 
 // Plans
 export async function fetchAllPlans(): Promise<PlanTemplate[]> {
-  const { data } = await backendApi.get<PlanTemplate[]>('/platform/plans');
-  return data;
+  const { data } = await backendApi.get<unknown>('/platform/plans');
+  return normalizePlanTemplates(data);
 }
 
 // Rate Limits

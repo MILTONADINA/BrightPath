@@ -13,9 +13,9 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1'
 
 vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn(), info: vi.fn() } }));
 
-const mockGet = vi.fn();
-vi.mock('@/lib/backend-api', () => ({
-  backendApi: { get: (...args: unknown[]) => mockGet(...args) }
+const getDashboardStatsMock = vi.fn();
+vi.mock('@/lib/api/analytics', () => ({
+  getDashboardStats: () => getDashboardStatsMock(),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -36,21 +36,19 @@ const wrap = (ui: React.ReactElement) => {
 
 describe('AnalyticsStats', () => {
   it('renders without crashing', () => {
-    mockGet.mockResolvedValue({ data: {} });
+    getDashboardStatsMock.mockResolvedValue({});
     const { container } = wrap(<AnalyticsStats />);
     expect(container).toBeTruthy();
   });
 
   it('formats revenue from the backend payload without crashing', async () => {
-    mockGet.mockResolvedValue({
-      data: {
-        totalStudents: 100,
-        attendanceRate: 90,
-        collectionRate: 70,
-        passRate: 75,
-        revenue: 1234567,
-        currency: 'USD',
-      },
+    getDashboardStatsMock.mockResolvedValue({
+      totalStudents: 100,
+      attendanceRate: 90,
+      collectionRate: 70,
+      passRate: 75,
+      revenue: '1234567.00',
+      currency: 'USD',
     });
     const { findByText } = wrap(<AnalyticsStats />);
     expect(await findByText('$ 1,234,567')).toBeTruthy();
@@ -59,7 +57,7 @@ describe('AnalyticsStats', () => {
   });
 
   it('reports unavailable instead of zeroed stat tiles when the read fails', async () => {
-    mockGet.mockRejectedValueOnce(new Error('analytics stats 500'));
+    getDashboardStatsMock.mockRejectedValueOnce(new Error('analytics stats 500'));
 
     wrap(<AnalyticsStats />);
 
@@ -70,7 +68,9 @@ describe('AnalyticsStats', () => {
   });
 
   it('reports unavailable instead of zeroed stat tiles when the body is empty', async () => {
-    mockGet.mockResolvedValueOnce({ data: null });
+    getDashboardStatsMock.mockRejectedValueOnce(
+      new Error('Analytics statistics unavailable'),
+    );
 
     wrap(<AnalyticsStats />);
 
@@ -82,8 +82,10 @@ describe('AnalyticsStats', () => {
   it('does not crash when the backend omits revenue/passRate (regression)', async () => {
     // The legacy backend payload had no revenue/passRate keys; the unguarded
     // `stats.revenue.toLocaleString()` used to throw a TypeError here.
-    mockGet.mockResolvedValue({
-      data: { totalStudents: 5, attendanceRate: 88, collectionRate: 50 },
+    getDashboardStatsMock.mockResolvedValue({
+      totalStudents: 5,
+      attendanceRate: 88,
+      collectionRate: 50,
     });
     const { findByText } = wrap(<AnalyticsStats />);
     expect(await findByText('Revenue unavailable')).toBeTruthy();

@@ -38,7 +38,7 @@ export async function findExistingFinanceInvoice(
   if (args.clientRequestId) {
     return prisma.invoices.findFirst({
       where: { id: args.clientRequestId, tenant_id: tenantId },
-      include: { invoiceItems: true },
+      include: { invoiceItems: { where: { tenant_id: tenantId } } },
     });
   }
 
@@ -70,7 +70,7 @@ export async function findExistingFinanceInvoice(
       // silently dropped (under-billing).
       created_at: { gte: new Date(Date.now() - INVOICE_DEDUP_WINDOW_MS) },
     },
-    include: { invoiceItems: true },
+    include: { invoiceItems: { where: { tenant_id: tenantId } } },
     orderBy: { created_at: 'desc' },
   });
 }

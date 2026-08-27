@@ -77,8 +77,8 @@ describe('TenantAnalyticsComparison', () => {
     fx.rows = [
       {
         id: 'ng', name: 'Lagos College', level: 'k12', students: 10, staff: 2,
-        revenue: 320, revenueCurrency: 'USD',
-        revenueByCurrency: [{ currency: 'NGN', revenue: 500000 }],
+        revenue: '320.00', revenueCurrency: 'USD',
+        revenueByCurrency: [{ currency: 'NGN', revenue: '500000.00' }],
         revenueUnconvertedCurrencies: [], engagement: 50,
       },
     ];

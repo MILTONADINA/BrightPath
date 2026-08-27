@@ -7,7 +7,12 @@ import {
   Res,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiOkResponse,
+} from '@nestjs/swagger';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
@@ -20,6 +25,7 @@ import { tenantLocalDateInstantRange } from '../common/tenant-timezone.util';
 import { InvoicesService } from './invoices.service';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { FinanceTermReportQueryDto } from './dto/finance-student-pagination-query.dto';
+import { TermFinancialReportResponseDto } from './dto/finance-paged-response.dto';
 
 const REPORT_ROLES = [
   UserRole.ADMIN,
@@ -42,6 +48,7 @@ export class FinanceReportsController {
   @Get('reports/by-term')
   @Roles(...REPORT_ROLES)
   @ApiOperation({ summary: 'Paginated financial report for a term' })
+  @ApiOkResponse({ type: TermFinancialReportResponseDto })
   reportByTerm(
     @Request() req: RoleScopedRequest,
     @Query() query: FinanceTermReportQueryDto,

@@ -79,11 +79,15 @@ describe('usePrincipalDashboard', () => {
       isLoading: false,
       error: null,
     };
-    principalService.getPendingApprovals.mockReset().mockResolvedValue({ assessments: 1, expenses: 2, leaveRequests: 3 });
+    principalService.getPendingApprovals
+      .mockReset()
+      .mockResolvedValue({ assessments: 1, expenses: 2, leaveRequests: 3 });
     principalService.getRecentCommunications.mockReset().mockResolvedValue([]);
     principalService.getUpcomingEvents.mockReset().mockResolvedValue([]);
     principalService.getSystemAlerts.mockReset().mockResolvedValue([]);
-    principalService.getOverdueFees.mockReset().mockResolvedValue({ count: 5, total: 2500 });
+    principalService.getOverdueFees
+      .mockReset()
+      .mockResolvedValue({ count: 5, total: '2500.00', currency: 'KES' });
   });
 
   it('returns all expected fields', () => {

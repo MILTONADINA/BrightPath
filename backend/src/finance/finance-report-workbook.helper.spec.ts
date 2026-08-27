@@ -109,18 +109,15 @@ describe('buildFinanceReportWorkbook', () => {
     expect(String(pay.method).startsWith('@')).toBe(false);
   });
 
-  it('writes a numeric zero rather than NaN for an unusable amount', () => {
-    const wb = buildFinanceReportWorkbook(
-      [
-        {
-          invoice_number: 'INV-1',
-          total_amount: 'not-a-number',
-          currency: 'KES',
-        },
-      ],
-      [],
-    );
-    expect(cells('Invoices', wb)[0].amount).toBe(0);
+  it('fails closed rather than fabricating zero for unusable or unsafe money', () => {
+    for (const total_amount of ['not-a-number', '90071992547409.92', null]) {
+      expect(() =>
+        buildFinanceReportWorkbook(
+          [{ invoice_number: 'INV-1', total_amount, currency: 'KES' }],
+          [],
+        ),
+      ).toThrow(/malformed or unsafe stored money/i);
+    }
   });
 
   it('renders a student with no profile as N/A', () => {

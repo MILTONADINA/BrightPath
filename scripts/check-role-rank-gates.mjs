@@ -190,8 +190,8 @@ const ALLOWED = new Map([
     'defines the hierarchy and the assignment ceiling built on it',
   ],
   [
-    'apps/portal/src/lib/rbac/role-definitions-school-leadership.ts',
-    'copies canonical levels into presentation metadata; explicit permissions, not levels, grant capabilities',
+    'apps/portal/src/lib/rbac/role-definitions-platform.ts',
+    'copies the canonical platform-admin level into presentation metadata; explicit permissions, not levels, grant capabilities',
   ],
   [
     'apps/portal/src/lib/rbac/role-definitions-support-university.ts',

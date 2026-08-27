@@ -137,9 +137,18 @@ describe('R124 finance helper defensive branches A', () => {
       rows?: unknown[];
     }) {
       const tx = {
-        $queryRaw: jest
-          .fn()
-          .mockResolvedValue(overrides.locked ?? [{ id: PAYMENT }]),
+        $queryRaw: jest.fn().mockImplementation((query) => {
+          const text = query.strings.join(' ');
+          if (text.includes('locked_payment AS MATERIALIZED')) {
+            return overrides.locked?.length === 0 ? [] : [{ payments: 1n }];
+          }
+          return [
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ];
+        }),
         payments: {
           findFirst: jest.fn().mockResolvedValue(
             overrides.payment === undefined
@@ -205,7 +214,7 @@ describe('R124 finance helper defensive branches A', () => {
       ).rejects.toBeInstanceOf(ServiceUnavailableException);
     });
 
-    it('treats malformed webhook refund metadata as no trusted baseline', async () => {
+    it('fails closed on malformed webhook refund metadata', async () => {
       const { prisma, tx } = refundPrisma({
         payment: {
           amount: '100.00',
@@ -215,10 +224,8 @@ describe('R124 finance helper defensive branches A', () => {
       });
       await expect(
         reserveStripeRefundOperation(prisma as never, args),
-      ).resolves.toMatchObject({
-        record: { baseline_refunded_amount: '0.00', reserved_amount: '10.00' },
-      });
-      expect(tx.idempotency_keys.create).toHaveBeenCalled();
+      ).rejects.toThrow('Stripe financial history is not canonical');
+      expect(tx.idempotency_keys.create).not.toHaveBeenCalled();
     });
   });
 

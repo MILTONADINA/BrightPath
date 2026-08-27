@@ -1,18 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { backendApi } from '@/lib/backend-api';
 import { useAuth } from '@/contexts/AuthContext';
+import { decodeDashboardStats } from '@/lib/api/analytics';
+import type { DashboardStats } from '@/lib/api/analytics';
 
-export interface SchoolStats {
-  totalStudents: number;
-  activeStudents: number;
-  totalStaff: number;
-  totalClasses: number;
-  attendanceRate: number;
-  passRate: number;
-  collectionRate?: number;
-  revenue?: number;
-  pendingInvites: number;
-}
+export type SchoolStats = DashboardStats;
 
 export function useSchoolStats() {
   const { profile } = useAuth();
@@ -26,8 +18,8 @@ export function useSchoolStats() {
       // INV-TENANCY-003: the backend derives the organization from the
       // authenticated profile and applies that predicate to every aggregate.
       // Do not send a client-selected scope that the endpoint cannot honor.
-      const { data } = await backendApi.get<SchoolStats>('/analytics/dashboard/stats');
-      return data;
+      const { data } = await backendApi.get<unknown>('/analytics/dashboard/stats');
+      return decodeDashboardStats(data);
     },
     enabled: !!organizationId,
     staleTime: 5 * 60 * 1000, // 5 minutes

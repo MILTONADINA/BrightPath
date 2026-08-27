@@ -658,19 +658,52 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
   const TENANT = 'tenant-claim';
   const INVOICE = 'invoice-claim';
   const ORIGINAL_ENV = { ...process.env };
+  const defaultLockedInvoice = {
+    student_id: 'student-claim',
+    status: 'pending',
+    invoice_number: 'INV-9',
+    total_amount: '2000.00',
+    amount_paid: '500.00',
+    currency: 'KES',
+  };
+
+  function setLockedInvoice(
+    prisma: { $queryRaw: jest.Mock },
+    overrides: Record<string, unknown> = {},
+  ) {
+    prisma.$queryRaw.mockImplementation((query: { strings?: string[] }) => {
+      const text = query.strings?.join(' ') ?? '';
+      if (text.includes('locked_invoice AS MATERIALIZED')) {
+        return Promise.resolve([{ invoices: 1n }]);
+      }
+      if (text.includes('poisoned_invoice_relation')) {
+        return Promise.resolve([
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ]);
+      }
+      if (text.includes('WITH locked_tenant AS MATERIALIZED')) {
+        return Promise.resolve([{ tenants: 1n, poisoned_contacts: false }]);
+      }
+      if (text.includes('FROM public.invoices')) {
+        return Promise.resolve([{ ...defaultLockedInvoice, ...overrides }]);
+      }
+      return Promise.resolve([]);
+    });
+  }
 
   function claimPrisma() {
     const prisma = {
-      $queryRaw: jest.fn().mockResolvedValue([]),
+      $queryRaw: jest.fn(),
       invoices: {
         findFirst: jest.fn().mockResolvedValue({
           id: INVOICE,
           student_id: 'student-claim',
           invoice_number: 'INV-9',
-          // The reminder derives the debt from the ledger rather than reading
-          // the stored `balance` column, which the live database never
-          // computes (is_generated = NEVER, no default) even though
-          // schema.prisma declares it dbgenerated. Decimals serialise as
+          // The reminder derives the debt from the ledger rather than trusting
+          // the writer-maintained `balance` column. Decimals serialise as
           // STRINGS, which is why the helper does Decimal math, not float math.
           total_amount: '2000.00',
           amount_paid: '500.00',
@@ -696,12 +729,17 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
         create: jest.fn(),
         update: jest.fn().mockResolvedValue({}),
       },
+      idempotency_keys: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn().mockResolvedValue({}),
+      },
     };
     Object.assign(prisma, {
       $transaction: jest.fn((work: (tx: typeof prisma) => unknown) =>
         work(prisma),
       ),
     });
+    setLockedInvoice(prisma);
     return prisma;
   }
 
@@ -719,11 +757,9 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
   });
 
   it('REGRESSION: quotes the LEDGER debt, not the unmaintained balance column', async () => {
-    // schema.prisma declares invoices.balance
-    // @default(dbgenerated("(total_amount - amount_paid)")), so Prisma omits it
-    // from INSERTs — but the live column is is_generated = NEVER with no
-    // default, so nothing ever computes it. Reading it told a family their
-    // outstanding balance was "KES 0" and asked them to pay that.
+    // `balance` is writer-maintained, but reminders still derive from the
+    // canonical total/paid pair so one stale legacy scalar cannot misquote a
+    // family as owing zero.
     const invoke = jest.fn().mockResolvedValue({ data: { ok: true } });
     const prisma = claimPrisma();
     // create() is unmocked by default in claimPrisma; give it a claim row so
@@ -742,18 +778,71 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
       'idem-key-ledger-debt',
     );
 
-    // The read must ask for the ledger columns and NOT the stored balance.
-    const select = prisma.invoices.findFirst.mock.calls[0][0].select;
-    expect(select.total_amount).toBe(true);
-    expect(select.amount_paid).toBe(true);
-    expect(select.balance).toBeUndefined();
+    // The locked read must ask for ledger columns and NOT the stored balance.
+    const lockedRead = prisma.$queryRaw.mock.calls.find(([query]) =>
+      query.strings?.join(' ').includes('FROM public.invoices'),
+    )?.[0];
+    const lockedText = lockedRead?.strings?.join(' ') ?? '';
+    expect(lockedText).toContain('total_amount');
+    expect(lockedText).toContain('amount_paid');
+    expect(lockedText).not.toMatch(/\bbalance\b/);
+    // No detached weak invoice read may feed provider-visible content.
+    expect(prisma.invoices.findFirst).not.toHaveBeenCalled();
 
     // 2000.00 - 500.00, rendered with the currency.
     const body = JSON.stringify(invoke.mock.calls[0] ?? []);
     expect(body).toContain('KES 1500.00');
   });
 
-  it('replays an already-sent dispatch claim without re-delivering', async () => {
+  it('rejects a settled invoice under lock before claiming or calling a provider', async () => {
+    const invoke = jest.fn();
+    const prisma = claimPrisma();
+    setLockedInvoice(prisma, {
+      status: 'paid',
+      amount_paid: '2000.00',
+    });
+
+    await expect(
+      sendResolvedInvoiceReminder(
+        prisma as never,
+        { functions: { invoke } } as never,
+        TENANT,
+        INVOICE,
+        { channel: 'sms' },
+        'settled-request',
+      ),
+    ).rejects.toThrow(/payable invoice with a positive exact balance/);
+    expect(prisma.fee_reminder_logs.create).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('fails closed on a poisoned guardian/contact graph before claiming or delivering', async () => {
+    const invoke = jest.fn();
+    const prisma = claimPrisma();
+    const cleanQuery = prisma.$queryRaw.getMockImplementation()!;
+    prisma.$queryRaw.mockImplementation((query: { strings?: string[] }) =>
+      query.strings?.join(' ').includes('WITH locked_tenant AS MATERIALIZED')
+        ? Promise.resolve([{ tenants: 1n, poisoned_contacts: true }])
+        : cleanQuery(query),
+    );
+
+    await expect(
+      sendResolvedInvoiceReminder(
+        prisma as never,
+        { functions: { invoke } } as never,
+        TENANT,
+        INVOICE,
+        { channel: 'sms' },
+        'poisoned-contact-request',
+      ),
+    ).rejects.toThrow(/relation ownership could not be established/);
+
+    expect(prisma.students.findFirst).not.toHaveBeenCalled();
+    expect(prisma.fee_reminder_logs.create).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('fails closed on a pre-v2 dispatch row whose content was never bound', async () => {
     const invoke = jest.fn();
     const prisma = claimPrisma();
     prisma.fee_reminder_logs.findFirst.mockResolvedValue({
@@ -761,19 +850,19 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
       status: 'sent',
     });
 
-    const res = await sendResolvedInvoiceReminder(
-      prisma as never,
-      { functions: { invoke } } as never,
-      TENANT,
-      INVOICE,
-      { channel: 'sms' },
-      'idem-key-replay-sent',
-    );
-
-    expect(res).toEqual({
-      success: true,
-      log_id: 'log-sent',
-      status: 'sent',
+    await expect(
+      sendResolvedInvoiceReminder(
+        prisma as never,
+        { functions: { invoke } } as never,
+        TENANT,
+        INVOICE,
+        { channel: 'sms' },
+        'idem-key-replay-sent',
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'IDEMPOTENCY_LEGACY_RECORD_UNBOUND',
+      }),
     });
     expect(prisma.fee_reminder_logs.create).not.toHaveBeenCalled();
     expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
@@ -787,63 +876,195 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
     });
   });
 
-  it('does not turn a previously failed claim into a success on replay', async () => {
-    const invoke = jest.fn();
-    const prisma = claimPrisma();
-    prisma.fee_reminder_logs.findFirst.mockResolvedValue({
-      id: 'log-failed',
-      status: 'failed',
+  it('replays exact bound custom content and conflicts on changed subject or message', async () => {
+    const invoke = jest.fn().mockResolvedValue({
+      data: { success: true },
+      error: null,
     });
+    const prisma = claimPrisma();
+    prisma.fee_reminder_logs.create.mockImplementation(({ data }) =>
+      Promise.resolve({ ...data, status: 'queued' }),
+    );
 
-    const res = await sendResolvedInvoiceReminder(
+    await sendResolvedInvoiceReminder(
+      prisma as never,
+      { functions: { invoke } } as never,
+      TENANT,
+      INVOICE,
+      { channel: 'sms', subject: 'Fees due', message: 'Please pay today.' },
+      'bound-custom-key',
+    );
+    const binding = prisma.idempotency_keys.create.mock.calls[0][0].data
+      .response as { dispatchId: string };
+    prisma.idempotency_keys.findFirst.mockResolvedValue({ response: binding });
+    prisma.fee_reminder_logs.findFirst.mockResolvedValue({
+      id: binding.dispatchId,
+      status: 'sent',
+    });
+    invoke.mockClear();
+
+    const exact = await sendResolvedInvoiceReminder(
+      prisma as never,
+      { functions: { invoke } } as never,
+      TENANT,
+      INVOICE,
+      { channel: 'sms', subject: 'Fees due', message: 'Please pay today.' },
+      'bound-custom-key',
+    );
+    expect(exact).toEqual({
+      success: true,
+      log_id: binding.dispatchId,
+      status: 'sent',
+    });
+    expect(invoke).not.toHaveBeenCalled();
+
+    for (const changed of [
+      { channel: 'sms', subject: 'Fees overdue', message: 'Please pay today.' },
+      { channel: 'sms', subject: 'Fees due', message: 'Pay tomorrow.' },
+    ]) {
+      await expect(
+        sendResolvedInvoiceReminder(
+          prisma as never,
+          { functions: { invoke } } as never,
+          TENANT,
+          INVOICE,
+          changed,
+          'bound-custom-key',
+        ),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+        }),
+      });
+    }
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('binds default-rendered state but ignores irrelevant sources behind fully custom content', async () => {
+    const invoke = jest.fn().mockResolvedValue({
+      data: { success: true },
+      error: null,
+    });
+    const prisma = claimPrisma();
+    prisma.fee_reminder_logs.create.mockImplementation(({ data }) =>
+      Promise.resolve({ ...data, status: 'queued' }),
+    );
+    await sendResolvedInvoiceReminder(
+      prisma as never,
+      { functions: { invoke } } as never,
+      TENANT,
+      INVOICE,
+      { channel: 'sms', subject: 'Fixed', message: 'Fixed body' },
+      'custom-source-preservation',
+    );
+    const binding = prisma.idempotency_keys.create.mock.calls[0][0].data
+      .response as { dispatchId: string };
+    prisma.idempotency_keys.findFirst.mockResolvedValue({ response: binding });
+    prisma.fee_reminder_logs.findFirst.mockResolvedValue({
+      id: binding.dispatchId,
+      status: 'sent',
+    });
+    invoke.mockClear();
+    prisma.students.findFirst.mockResolvedValue({
+      first_name: 'Changed',
+      last_name: 'Name',
+      profile_id: null,
+      guardian_phone: '+254700000001',
+      guardian_email: 'guardian@example.test',
+    });
+    setLockedInvoice(prisma, {
+      status: 'partial',
+      invoice_number: 'INV-CHANGED',
+      total_amount: '2100.00',
+      amount_paid: '500.00',
+      currency: 'UGX',
+    });
+    expect(invoke).not.toHaveBeenCalled();
+    await expect(
+      sendResolvedInvoiceReminder(
+        prisma as never,
+        { functions: { invoke } } as never,
+        TENANT,
+        INVOICE,
+        { channel: 'sms', subject: 'Fixed', message: 'Fixed body' },
+        'custom-source-preservation',
+      ),
+    ).resolves.toMatchObject({ status: 'sent' });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('conflicts when recipients or default-rendered name/balance/currency/content change', async () => {
+    const invoke = jest.fn().mockResolvedValue({
+      data: { success: true },
+      error: null,
+    });
+    const prisma = claimPrisma();
+    prisma.fee_reminder_logs.create.mockImplementation(({ data }) =>
+      Promise.resolve({ ...data, status: 'queued' }),
+    );
+    await sendResolvedInvoiceReminder(
       prisma as never,
       { functions: { invoke } } as never,
       TENANT,
       INVOICE,
       { channel: 'sms' },
-      'idem-key-replay-failed',
+      'default-effect-key',
     );
-
-    expect(res).toEqual({
-      success: false,
-      log_id: 'log-failed',
-      status: 'failed',
+    const binding = prisma.idempotency_keys.create.mock.calls[0][0].data
+      .response as { dispatchId: string };
+    prisma.idempotency_keys.findFirst.mockResolvedValue({ response: binding });
+    prisma.fee_reminder_logs.findFirst.mockResolvedValue({
+      id: binding.dispatchId,
+      status: 'sent',
     });
-    expect(prisma.fee_reminder_logs.create).not.toHaveBeenCalled();
-    expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
-    expect(invoke).not.toHaveBeenCalled();
-  });
+    invoke.mockClear();
 
-  it('a losing concurrent retry reuses the winner dispatch row, not a fresh identity', async () => {
-    const invoke = jest.fn();
-    const prisma = claimPrisma();
-    prisma.fee_reminder_logs.findFirst
-      .mockResolvedValueOnce(null) // nothing claimed yet
-      .mockResolvedValueOnce(null) // no queued natural-key claim yet
-      .mockResolvedValueOnce({ id: 'winner-log', status: 'queued' });
-    prisma.fee_reminder_logs.create.mockRejectedValueOnce(
-      prismaError('P2002', 'Unique constraint failed on the fields: (`id`)'),
-    );
+    const originalStudent = {
+      first_name: 'Ada',
+      last_name: 'Lovelace',
+      profile_id: null,
+      guardian_phone: '+254700000001',
+      guardian_email: 'guardian@example.test',
+    };
+    const expectMismatch = (dto: { channel: string }) =>
+      expect(
+        sendResolvedInvoiceReminder(
+          prisma as never,
+          { functions: { invoke } } as never,
+          TENANT,
+          INVOICE,
+          dto,
+          'default-effect-key',
+        ),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+        }),
+      });
 
-    const res = await sendResolvedInvoiceReminder(
-      prisma as never,
-      { functions: { invoke } } as never,
-      TENANT,
-      INVOICE,
-      { channel: 'email' },
-      'idem-key-race',
-    );
-
-    expect(prisma.fee_reminder_logs.create).toHaveBeenCalledTimes(1);
-    expect(res).toEqual({
-      success: true,
-      log_id: 'winner-log',
-      status: 'queued',
+    prisma.students.findFirst.mockResolvedValue({
+      ...originalStudent,
+      first_name: 'Grace',
     });
-    // Only the INSERT winner owns provider I/O. The loser observes its durable
-    // state and must not repeat either delivery or the reporting transition.
+    await expectMismatch({ channel: 'sms' });
+
+    prisma.students.findFirst.mockResolvedValue(originalStudent);
+    setLockedInvoice(prisma, {
+      amount_paid: '600.00',
+      currency: 'UGX',
+    });
+    await expectMismatch({ channel: 'sms' });
+
+    setLockedInvoice(prisma);
+    prisma.students.findFirst.mockResolvedValue({
+      ...originalStudent,
+      guardian_phone: '+254700000099',
+    });
+    await expectMismatch({ channel: 'sms' });
+
+    prisma.students.findFirst.mockResolvedValue(originalStudent);
+    await expectMismatch({ channel: 'email' });
     expect(invoke).not.toHaveBeenCalled();
-    expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
   });
 
   it('propagates a non-unique-constraint claim failure without writing a reporting row', async () => {
@@ -865,11 +1086,11 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
 
     // A non-P2002 failure is NOT a race: no read-back, no reporting write, and
     // above all no success returned to the bursar.
-    expect(prisma.fee_reminder_logs.findFirst).toHaveBeenCalledTimes(2);
+    expect(prisma.fee_reminder_logs.findFirst).toHaveBeenCalledTimes(3);
     expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
   });
 
-  it('rethrows the unique-constraint error when no winning claim can be read back', async () => {
+  it('reports an unbound unique-constraint race as an in-progress conflict', async () => {
     const prisma = claimPrisma();
     prisma.fee_reminder_logs.create.mockRejectedValueOnce(
       prismaError('P2002', 'Unique constraint failed on the fields: (`id`)'),
@@ -884,13 +1105,42 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
         { channel: 'email' },
         'idem-key-race-lost-row',
       ),
-    ).rejects.toMatchObject({ code: 'P2002' });
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'REMINDER_DELIVERY_ALREADY_IN_PROGRESS',
+      }),
+    });
 
-    expect(prisma.fee_reminder_logs.findFirst).toHaveBeenCalledTimes(4);
+    expect(prisma.fee_reminder_logs.findFirst).toHaveBeenCalledTimes(3);
     expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
   });
 
-  it('an unkeyed natural-key race also leaves provider I/O to one writer', async () => {
+  it('does not acknowledge a pre-existing unbound queued claim as this effect', async () => {
+    const invoke = jest.fn();
+    const prisma = claimPrisma();
+    prisma.fee_reminder_logs.findFirst.mockResolvedValueOnce({
+      id: 'other-intent',
+      status: 'queued',
+    });
+
+    await expect(
+      sendResolvedInvoiceReminder(
+        prisma as never,
+        { functions: { invoke } } as never,
+        TENANT,
+        INVOICE,
+        { channel: 'sms', message: 'This exact content was never claimed.' },
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'REMINDER_DELIVERY_ALREADY_IN_PROGRESS',
+      }),
+    });
+    expect(invoke).not.toHaveBeenCalled();
+    expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();
+  });
+
+  it('does not acknowledge an unkeyed natural-key race as the requested effect', async () => {
     const invoke = jest.fn();
     const prisma = claimPrisma();
     prisma.fee_reminder_logs.findFirst
@@ -900,18 +1150,18 @@ describe('sendResolvedInvoiceReminder — dispatch claim reuse', () => {
       prismaError('P2002', 'queued reminder unique constraint'),
     );
 
-    const result = await sendResolvedInvoiceReminder(
-      prisma as never,
-      { functions: { invoke } } as never,
-      TENANT,
-      INVOICE,
-      { channel: 'sms' },
-    );
-
-    expect(result).toEqual({
-      success: true,
-      log_id: 'natural-winner',
-      status: 'queued',
+    await expect(
+      sendResolvedInvoiceReminder(
+        prisma as never,
+        { functions: { invoke } } as never,
+        TENANT,
+        INVOICE,
+        { channel: 'sms' },
+      ),
+    ).rejects.toMatchObject({
+      response: expect.objectContaining({
+        code: 'REMINDER_DELIVERY_ALREADY_IN_PROGRESS',
+      }),
     });
     expect(invoke).not.toHaveBeenCalled();
     expect(prisma.fee_reminder_logs.update).not.toHaveBeenCalled();

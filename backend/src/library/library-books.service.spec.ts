@@ -27,9 +27,9 @@ describe('LibraryBooksService — deleteBook cascade guard', () => {
   /** Queue per-model count results in the guard's Promise.all order. */
   const queueCounts = (c: {
     activeLoans: number;
-    pendingFines: number;
+    pendingFines: number; // justified: queued Prisma row count for the delete-guard test, never a fine amount.
     loanHistory: number;
-    fineHistory: number;
+    fineHistory: number; // justified: queued Prisma row count for historical fine records, never money.
   }) => {
     const borrowings = [c.activeLoans, c.loanHistory];
     const fines = [c.pendingFines, c.fineHistory];

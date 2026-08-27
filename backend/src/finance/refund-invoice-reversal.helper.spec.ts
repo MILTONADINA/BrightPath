@@ -1,16 +1,20 @@
-import { setInvoiceStatusFromCurrentPaid } from './credit-invoice';
+import { setLockedInvoiceStatusFromCurrentPaid } from './credit-invoice';
 import {
   applyRefundToLedger,
   reverseInvoiceCreditForRefund,
 } from './refund-invoice-reversal.helper';
 
 jest.mock('./credit-invoice', () => ({
-  setInvoiceStatusFromCurrentPaid: jest.fn(),
+  setLockedInvoiceStatusFromCurrentPaid: jest.fn(),
+}));
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
 }));
 
-const recomputeStatus = setInvoiceStatusFromCurrentPaid as jest.MockedFunction<
-  typeof setInvoiceStatusFromCurrentPaid
->;
+const recomputeStatus =
+  setLockedInvoiceStatusFromCurrentPaid as jest.MockedFunction<
+    typeof setLockedInvoiceStatusFromCurrentPaid
+  >;
 
 const makeTx = () => ({
   invoices: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
@@ -32,9 +36,9 @@ describe('refund-invoice-reversal.helper', () => {
   });
 
   describe('reverseInvoiceCreditForRefund', () => {
-    it('decrements the tenant-scoped invoice by the cent-rounded refund and recomputes status', async () => {
+    it('decrements the tenant-scoped invoice by an exact fixed-2 refund and recomputes status', async () => {
       await expect(
-        reverseInvoiceCreditForRefund(tx as never, 'tenant-1', 'inv-1', 8.006),
+        reverseInvoiceCreditForRefund(tx as never, 'tenant-1', 'inv-1', '8.01'),
       ).resolves.toBe(true);
 
       // tenant_id is the ONLY isolation on the backend Prisma path (service_role
@@ -44,9 +48,9 @@ describe('refund-invoice-reversal.helper', () => {
         where: {
           id: 'inv-1',
           tenant_id: 'tenant-1',
-          amount_paid: { gte: 8.01 },
+          amount_paid: { gte: '8.01' },
         },
-        data: { amount_paid: { decrement: 8.01 } },
+        data: { amount_paid: { decrement: '8.01' } },
       });
       expect(recomputeStatus).toHaveBeenCalledWith(tx, 'tenant-1', 'inv-1');
     });
@@ -62,13 +66,16 @@ describe('refund-invoice-reversal.helper', () => {
       expect(recomputeStatus).not.toHaveBeenCalled();
     });
 
-    const guardCases: Array<[string, string | null | undefined, number]> = [
+    const guardCases: Array<
+      [string, string | null | undefined, string | number]
+    > = [
       ['a null invoice id', null, 10],
       ['an undefined invoice id', undefined, 10],
       ['an empty invoice id', '', 10],
       ['a zero refund', 'inv-1', 0],
       ['a negative refund', 'inv-1', -5],
       ['a NaN refund', 'inv-1', Number.NaN],
+      ['a sub-cent refund', 'inv-1', '8.006'],
     ];
 
     it.each(guardCases)(
@@ -109,8 +116,12 @@ describe('refund-invoice-reversal.helper', () => {
       expect(flip.data.updated_at.getTime()).toBeGreaterThanOrEqual(before);
       // Same tx object → one atomic unit with the payment flip.
       expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-        where: { id: 'inv-1', tenant_id: 'tenant-1', amount_paid: { gte: 25 } },
-        data: { amount_paid: { decrement: 25 } },
+        where: {
+          id: 'inv-1',
+          tenant_id: 'tenant-1',
+          amount_paid: { gte: '25.00' },
+        },
+        data: { amount_paid: { decrement: '25.00' } },
       });
       expect(recomputeStatus).toHaveBeenCalledWith(tx, 'tenant-1', 'inv-1');
     });

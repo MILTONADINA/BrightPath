@@ -124,7 +124,7 @@ export async function logGradeVerification(
  */
 export async function logPaymentProcessing(
   paymentId: string,
-  invoiceId: string,
+  invoiceId: string | undefined,
   // Money that crossed an @IsExactMoney wire boundary arrives as an exact
   // decimal string; log it verbatim rather than re-parsing it to a float.
   amount: unknown,

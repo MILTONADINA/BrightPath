@@ -48,7 +48,7 @@ export default function AirtelPaymentsPage() {
     );
   }
 
-  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { completed: "success", paid: "success", pending: "warning", failed: "destructive" };
+  const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = { completed: "success", pending: "warning", failed: "destructive" };
 
   if (!paymentId) {
     return (
@@ -79,7 +79,7 @@ export default function AirtelPaymentsPage() {
         <Card>
           <CardHeader sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'space-between', gap: 0, pb: 1 }}>
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Status</CardTitle>
-            {payment?.status === "completed" || payment?.status === "paid" ? (
+            {payment?.status === "completed" ? (
               <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
             ) : (
               <PendingIcon sx={{ height: 16, width: 16, color: 'warning.main' }} />

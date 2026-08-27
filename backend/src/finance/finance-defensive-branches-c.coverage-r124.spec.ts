@@ -104,6 +104,12 @@ describe('finance defensive helper branches C (r124 coverage)', () => {
 
   it('hides an M-Pesa status when no route-authorized stored role survives', async () => {
     const prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
       payments: {
         findFirst: jest.fn().mockResolvedValue({
           id: 'payment-1',
@@ -170,6 +176,12 @@ describe('finance defensive helper branches C (r124 coverage)', () => {
     expect(usageCounterBigInt('42')).toBe(42n);
     expect(usageCounterNumber('42')).toBe(42);
     expect(() => usageCounterBigInt(-1)).toThrow(RangeError);
+    expect(() => usageCounterBigInt(Number.MAX_SAFE_INTEGER + 1)).toThrow(
+      'non-negative exact integer',
+    );
+    expect(() =>
+      usageCounterNumber((BigInt(Number.MAX_SAFE_INTEGER) + 1n).toString()),
+    ).toThrow('safe response range');
   });
 
   it('preserves Decimal instances and treats absent subscription sums as zero', async () => {
@@ -181,7 +193,10 @@ describe('finance defensive helper branches C (r124 coverage)', () => {
           _sum: { amount: new Prisma.Decimal('2.00') },
         },
       ])
-      .mockResolvedValueOnce([{ currency: 'USD', _sum: { amount: null } }]);
+      // No completed rows produces no currency groups. A returned group with
+      // a null sum would contradict subscription_payments.amount NOT NULL and
+      // must remain a fail-closed corruption signal, not be invented as zero.
+      .mockResolvedValueOnce([]);
     const tx = { subscription_payments: { groupBy } };
 
     await expect(
@@ -197,16 +212,62 @@ describe('finance defensive helper branches C (r124 coverage)', () => {
       assertSubscriptionPaymentWithinBalance(tx as never, {
         tenantId: 'tenant-1',
         invoiceId: 'invoice-1',
-        total: null,
-        amount: null,
+        total: new Prisma.Decimal('10.00'),
+        amount: new Prisma.Decimal('1.00'),
         currency: 'USD',
       }),
     ).resolves.toBe('USD');
   });
 
+  it.each([
+    [
+      'completed-payment group sum',
+      [{ currency: 'USD', _sum: { amount: null } }],
+      '10.00',
+      '1.00',
+    ],
+    ['invoice total', [], null, '1.00'],
+    ['requested amount', [], '10.00', null],
+  ])(
+    'rejects a null %s instead of inventing zero money',
+    async (_field, groups, total, amount) => {
+      const tx = {
+        subscription_payments: {
+          groupBy: jest.fn().mockResolvedValue(groups),
+        },
+      };
+      await expect(
+        assertSubscriptionPaymentWithinBalance(tx as never, {
+          tenantId: 'tenant-1',
+          invoiceId: 'invoice-1',
+          total,
+          amount,
+          currency: 'USD',
+        }),
+      ).rejects.toThrow('contains malformed money');
+    },
+  );
+
   it('replays a matching transfer whose optional bank metadata is absent', async () => {
     const tx = {
-      $queryRaw: jest.fn().mockResolvedValue([]),
+      $queryRaw: jest.fn().mockImplementation((query) => {
+        const sql = query?.strings?.join(' ') ?? '';
+        if (sql.includes('locked_invoice AS MATERIALIZED')) {
+          return Promise.resolve([{ invoices: 1 }]);
+        }
+        if (sql.includes('locked_payment AS MATERIALIZED')) {
+          return Promise.resolve([{ payments: 1 }]);
+        }
+        if (sql.includes('poisoned_invoice_relation')) {
+          return Promise.resolve([
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ]);
+        }
+        return Promise.resolve([]);
+      }),
       payments: {
         findMany: jest.fn().mockResolvedValue([
           {

@@ -17,6 +17,16 @@ export interface LatestCurrencyRate {
   effective_date: string;
 }
 
+function exactRate(value: string): Prisma.Decimal {
+  try {
+    const rate = new Prisma.Decimal(value);
+    if (!rate.isFinite()) throw new Error();
+    return rate;
+  } catch {
+    throw new BadRequestException('rate must be an exact decimal string');
+  }
+}
+
 /**
  * Platform-level currency reference data. Returns the most-recent rate whose
  * effective_date is on/before the requested date for the from/to pair. The
@@ -27,10 +37,10 @@ export interface LatestCurrencyRate {
 export class BillingCurrencyRatesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getRate(q: CurrencyRateQueryDto): Promise<{ rate: number | null }> {
+  async getRate(q: CurrencyRateQueryDto): Promise<{ rate: string | null }> {
     const from = q.from.toUpperCase();
     const to = q.to.toUpperCase();
-    if (from === to) return { rate: 1 };
+    if (from === to) return { rate: '1' };
 
     const where: Prisma.currency_ratesWhereInput = {
       from_currency: from,
@@ -44,7 +54,7 @@ export class BillingCurrencyRatesService {
       select: { rate: true },
     });
 
-    return { rate: row ? Number(row.rate) : null };
+    return { rate: row ? String(row.rate) : null };
   }
 
   /**
@@ -99,7 +109,8 @@ export class BillingCurrencyRatesService {
     if (from === to) {
       throw new BadRequestException('from and to must differ');
     }
-    if (Number(dto.rate) <= 0) {
+    const rate = exactRate(dto.rate);
+    if (rate.lte(0)) {
       throw new BadRequestException('rate must be greater than zero');
     }
     // R120-30: server-side backstop for the same bound the DTO regex now
@@ -107,7 +118,7 @@ export class BillingCurrencyRatesService {
     // internal call, a future controller). currency_rates.rate is
     // DECIMAL(10,6) — anything >= 10000 overflows the column and surfaces as a
     // 500, because the Prisma error mapper has no P2020/22003 case.
-    if (Number(dto.rate) >= 10_000) {
+    if (rate.gte(10_000)) {
       throw new BadRequestException(
         'rate must be less than 10000 (currency_rates.rate is DECIMAL(10,6))',
       );

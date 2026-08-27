@@ -125,7 +125,7 @@ export function useSubscriptionBilling() {
         await logPaymentProcessing(
           paymentData.paymentId,
           invoiceId,
-          Number(exactAmount),
+          exactAmount,
           method,
           transactionId
         );

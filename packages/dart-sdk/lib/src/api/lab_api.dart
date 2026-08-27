@@ -12,6 +12,9 @@ import 'package:brightpath_api/src/api_util.dart';
 import 'package:brightpath_api/src/model/create_chemical_dto.dart';
 import 'package:brightpath_api/src/model/create_equipment_dto.dart';
 import 'package:brightpath_api/src/model/create_maintenance_dto.dart';
+import 'package:brightpath_api/src/model/lab_inventory_controller_complete_maintenance201_response.dart';
+import 'package:brightpath_api/src/model/lab_inventory_controller_create_maintenance201_response.dart';
+import 'package:brightpath_api/src/model/lab_inventory_controller_find_all_maintenance200_response.dart';
 import 'package:brightpath_api/src/model/update_chemical_dto.dart';
 import 'package:brightpath_api/src/model/update_equipment_dto.dart';
 import 'package:brightpath_api/src/model/update_equipment_status_dto.dart';
@@ -431,9 +434,10 @@ class LabApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LabInventoryControllerCompleteMaintenance201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> labInventoryControllerCompleteMaintenance({
+  Future<Response<LabInventoryControllerCompleteMaintenance201Response>>
+  labInventoryControllerCompleteMaintenance({
     required String id,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -468,7 +472,39 @@ class LabApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LabInventoryControllerCompleteMaintenance201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LabInventoryControllerCompleteMaintenance201Response,
+                  ),
+                )
+                as LabInventoryControllerCompleteMaintenance201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LabInventoryControllerCompleteMaintenance201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Add a chemical to inventory
@@ -549,9 +585,10 @@ class LabApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LabInventoryControllerCreateMaintenance201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> labInventoryControllerCreateMaintenance({
+  Future<Response<LabInventoryControllerCreateMaintenance201Response>>
+  labInventoryControllerCreateMaintenance({
     required CreateMaintenanceDto createMaintenanceDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -600,7 +637,39 @@ class LabApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LabInventoryControllerCreateMaintenance201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LabInventoryControllerCreateMaintenance201Response,
+                  ),
+                )
+                as LabInventoryControllerCreateMaintenance201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LabInventoryControllerCreateMaintenance201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// List chemicals in inventory
@@ -691,9 +760,10 @@ class LabApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [LabInventoryControllerFindAllMaintenance200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> labInventoryControllerFindAllMaintenance({
+  Future<Response<LabInventoryControllerFindAllMaintenance200Response>>
+  labInventoryControllerFindAllMaintenance({
     required String equipmentId,
     required String status,
     required String limit,
@@ -746,7 +816,39 @@ class LabApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    LabInventoryControllerFindAllMaintenance200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    LabInventoryControllerFindAllMaintenance200Response,
+                  ),
+                )
+                as LabInventoryControllerFindAllMaintenance200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<LabInventoryControllerFindAllMaintenance200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get lab statistics

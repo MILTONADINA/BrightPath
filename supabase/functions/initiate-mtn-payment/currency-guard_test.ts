@@ -35,7 +35,7 @@ Deno.test("non-UGX invoices are rejected (the USD undercharge bug)", () => {
 });
 
 // REGRESSION (F1205): the guard used `(currency ?? MTN_SETTLEMENT_CURRENCY)`, so
-// a NULL currency column became "UGX" and index.ts sent `Math.round(amount)` as
+// a NULL currency column became "UGX" and index.ts sent `Math.round(amount)` as // justified: historical forbidden spelling in regression prose only.
 // whole UGX. NULL is a legal stored state (`currency TEXT DEFAULT 'USD'`,
 // nullable in the baseline migration and in schema.prisma) whose canonical
 // platform-billing meaning is USD (backend/src/finance/currency-default.ts

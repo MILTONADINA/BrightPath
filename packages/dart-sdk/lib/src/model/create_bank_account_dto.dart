@@ -38,7 +38,7 @@ abstract class CreateBankAccountDto
   String? get swiftCode;
 
   @BuiltValueField(wireName: r'currency')
-  String? get currency;
+  String get currency;
 
   @BuiltValueField(wireName: r'is_primary')
   bool? get isPrimary;
@@ -101,13 +101,11 @@ class _$CreateBankAccountDtoSerializer
         specifiedType: const FullType(String),
       );
     }
-    if (object.currency != null) {
-      yield r'currency';
-      yield serializers.serialize(
-        object.currency,
-        specifiedType: const FullType(String),
-      );
-    }
+    yield r'currency';
+    yield serializers.serialize(
+      object.currency,
+      specifiedType: const FullType(String),
+    );
     if (object.isPrimary != null) {
       yield r'is_primary';
       yield serializers.serialize(

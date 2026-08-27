@@ -1,4 +1,6 @@
 export type { MobileMoneyPaymentResult } from './mobile-money-types';
+import type { Payment } from './payment-contract-types';
+export type { Payment } from './payment-contract-types';
 /**
  * Financial API — Shared Types
  */
@@ -75,28 +77,6 @@ export interface InvoiceItem {
     created_at: string;
 }
 
-export interface Payment {
-    id: string;
-    tenant_id: string;
-    receipt_number: string;
-    student_id: string;
-    invoice_id?: string | null;
-    guardian_id?: string | null;
-    amount: string;
-    /** ISO-4217 unit of `amount` (`payments.currency`, default KES). */
-    currency?: string | null;
-    payment_method: 'mpesa' | 'bank_transfer' | 'cash' | 'cheque' | 'card' | 'airtel_money' | 'mtn_momo' | 'orange_money' | 'tigopesa';
-    payment_reference?: string | null;
-    phone_number?: string | null;
-    payment_date: string;
-    processed_by?: string | null;
-    status: 'pending' | 'completed' | 'failed' | 'reversed';
-    notes?: string | null;
-    metadata?: Record<string, unknown>;
-    created_at: string;
-    updated_at: string;
-}
-
 export interface CreateInvoiceInput {
     student_id: string;
     academic_year_id: string;
@@ -132,15 +112,16 @@ export interface InvoiceCreatePayload {
 }
 
 export interface RecordPaymentInput {
+    receipt_number: string;
     student_id: string;
     invoice_id?: string;
-    guardian_id?: string;
     /** CreatePaymentDto.amount is @IsExactMoney — an exact decimal STRING ("5000.00"), never a JSON number. */
     amount: string;
     payment_method: Payment['payment_method'];
     payment_reference?: string;
     phone_number?: string;
     payment_date: string;
+    status?: Payment['status'];
     notes?: string;
 }
 
@@ -239,7 +220,7 @@ export interface PaymentPlanWithDetails {
   id: string;
   total_amount: string;
   currency: string;
-  status: string;
+  status: 'active' | 'completed' | 'cancelled';
   student: {
     first_name: string;
     last_name: string;
@@ -249,7 +230,7 @@ export interface PaymentPlanWithDetails {
     id: string;
     amount: string;
     due_date: string;
-    status: string;
+    status: 'pending' | 'paid' | 'overdue';
     paid_date: string | null;
   }>;
 }
@@ -268,12 +249,12 @@ export type { FinancialReportByTerm } from './report-types';
 
 export interface FinanceSummaryStats {
   currency: string | null;
-  totalRevenue: number;
-  totalPending: number;
+  totalRevenue: string;
+  totalPending: string;
   paidCount: number;
   pendingCount: number;
   overdueCount: number;
-  totalOutstanding: number;
+  totalOutstanding: string;
 }
 
 export interface PaymentPlan {
@@ -283,12 +264,15 @@ export interface PaymentPlan {
   total_amount: string;
   currency: string;
   installments: number;
+  frequency: 'monthly' | 'weekly' | 'termly';
+  status: 'active' | 'completed' | 'cancelled';
   payment_schedule: Array<{
+    id: string;
+    installment_number: number;
     due_date: string;
     amount: string;
     status: 'pending' | 'paid' | 'overdue';
   }>;
-  status: 'active' | 'completed' | 'cancelled';
   created_at: string;
 }
 

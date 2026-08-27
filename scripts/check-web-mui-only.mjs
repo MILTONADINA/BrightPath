@@ -18,6 +18,10 @@ import {
 } from "node:fs";
 import { join, normalize } from "node:path";
 import { pathToFileURL } from "node:url";
+import {
+  compareIdentityDebt,
+  updateShrinkOnlyRatchet,
+} from "./shrink-only-ratchet.mjs";
 import ts from "typescript";
 
 const ROOTS = [
@@ -211,8 +215,8 @@ function headSnapshot() {
   return snapshot(occurrences);
 }
 
-function loadBaseline() {
-  const baseline = JSON.parse(readFileSync(BASELINE_FILE, "utf8"));
+function parseBaseline(text) {
+  const baseline = JSON.parse(text);
   if (
     baseline?.schema_version !== 1 ||
     baseline?.invariant !== "INV-STRUCT-008" ||
@@ -228,6 +232,10 @@ function loadBaseline() {
     throw new Error(`${BASELINE_FILE} contains a malformed or duplicate hash`);
   }
   return baseline;
+}
+
+function loadBaseline() {
+  return parseBaseline(readFileSync(BASELINE_FILE, "utf8"));
 }
 
 function violations(current, baseline) {
@@ -296,9 +304,20 @@ function main() {
   }
   if (option === "--update") {
     const current = snapshot(occurrences);
-    writeFileSync(BASELINE_FILE, `${JSON.stringify(current, null, 2)}\n`);
+    const transition = updateShrinkOnlyRatchet({
+      baselinePath: BASELINE_FILE,
+      current,
+      parseBaseline,
+      compare: (next, prior) =>
+        compareIdentityDebt(
+          next.allowed_occurrence_sha256,
+          prior.allowed_occurrence_sha256,
+        ),
+      serialize: (next) => `${JSON.stringify(next, null, 2)}\n`,
+      label: "web MUI-only baseline",
+    });
     console.log(
-      `baseline tightened to ${current.allowed_occurrence_sha256.length} utility initializers`,
+      `baseline ${transition.changed ? "tightened" : "unchanged"} at ${current.allowed_occurrence_sha256.length} utility initializers`,
     );
     return;
   }

@@ -31,7 +31,7 @@ interface TransportTabContentProps {
   fuelLogs: FuelLog[] | undefined;
   getStatusBadge: (status: string) => JSX.Element;
   formatCurrency: (amount: unknown) => string;
-  onUpdateTripStatus: (tripId: string, status: string) => void;
+  onUpdateTripStatus: (tripId: string, status: TransportTrip['status']) => void;
 }
 
 export function TransportTabContent({

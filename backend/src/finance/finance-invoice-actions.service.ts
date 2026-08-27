@@ -17,6 +17,7 @@ import { completeReceipt } from './receipt-completion.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 import { voidInvoiceWithAudit } from './invoice-void.helper';
+import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 
 /**
  * Per-invoice / per-receipt lifecycle actions that the portal hits as discrete
@@ -49,15 +50,17 @@ export class FinanceInvoiceActionsService {
     const t = await this.tenant(userId);
     if (!t) throw new ForbiddenException('No tenant context');
     // Guard: only a cancellable, unpaid invoice may be cancelled (409 else).
-    await applyInvoiceCancel(
-      this.prisma,
-      t,
-      invoiceId,
-      {
-        status: 'cancelled',
-        updated_at: new Date(),
-      },
-      actorScope,
+    await this.prisma.$transaction((tx) =>
+      applyInvoiceCancel(
+        tx,
+        t,
+        invoiceId,
+        {
+          status: 'cancelled',
+          updated_at: new Date(),
+        },
+        actorScope,
+      ),
     );
     return { success: true, id: invoiceId, status: 'cancelled' };
   }
@@ -146,6 +149,13 @@ export class FinanceInvoiceActionsService {
         return { success: true, id: receiptId, status: 'completed' };
       }
 
+      await lockAndAssertPaymentRelations(tx, {
+        tenantId: t,
+        paymentId: receiptId,
+        context: 'Receipt status update',
+        actorScope,
+      });
+
       // Prior state drives exactly-once crediting on a →'completed' transition,
       // re-credit avoidance on re-verify (R4-18), and the audit reversed flag.
       const receipt = await tx.payments.findFirst({
@@ -153,7 +163,7 @@ export class FinanceInvoiceActionsService {
           id: receiptId,
           tenant_id: t,
           deleted_at: null,
-          ...paymentOrganizationWhere(actorScope),
+          ...paymentOrganizationWhere(actorScope, t),
         },
         select: { invoice_id: true, status: true, amount: true },
       });

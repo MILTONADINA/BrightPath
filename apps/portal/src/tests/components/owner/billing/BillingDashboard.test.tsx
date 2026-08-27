@@ -103,9 +103,9 @@ describe('BillingDashboard', () => {
       stats: {
         amountsByCurrency: [{
           currency: 'USD',
-          totalRevenue: 125.5,
-          thisMonthRevenue: 125.5,
-          pendingAmount: 0,
+          totalRevenue: '125.50',
+          thisMonthRevenue: '125.50',
+          pendingAmount: '0.00',
         }],
         overdueInvoices: 0,
       },

@@ -13,11 +13,9 @@ import { ReconciliationCreditService } from './reconciliation-credit.service';
 import { ReconciliationEngineService } from './reconciliation-engine.service';
 import { appendReconciliationError } from './reconciliation-error-collector.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import {
-  paymentOrganizationSql,
-  paymentOrganizationWhere,
-} from './finance-organization-scope.helper';
+import { paymentOrganizationSql } from './finance-organization-scope.helper';
 import { loadUserScopedReconciliationPayment } from './reconciliation-user-payment.helper';
+import { loadAutoMatchPaymentIds } from './reconciliation-auto-match-cohort.helper';
 
 @Injectable()
 export class ReconciliationService {
@@ -53,7 +51,8 @@ export class ReconciliationService {
         Prisma.sql`SELECT p.amount, p.currency FROM payments p
           WHERE p.id = ${paymentId}::uuid
             AND p.tenant_id = ${tenantId}::uuid
-            ${paymentOrganizationSql(actorScope)}
+            AND p.deleted_at IS NULL
+            ${paymentOrganizationSql(actorScope, tenantId)}
           FOR UPDATE`,
       );
       if (!rows[0]) {
@@ -133,63 +132,43 @@ export class ReconciliationService {
   async autoMatchAll(tenantId: string, actorScope?: ActorOrganizationScope) {
     if (!tenantId) return { matched: 0, unmatched: 0, errors: [] };
 
-    const where: Prisma.paymentsWhereInput = {
-      tenant_id: tenantId,
-      status: 'completed',
-      invoice_id: null,
-      deleted_at: null,
-      NOT: { metadata: { path: ['needs_review'], equals: true } },
-      ...paymentOrganizationWhere(actorScope),
-    };
-
-    const trueTotal = await this.prisma.payments.count({ where });
+    const payments = await loadAutoMatchPaymentIds(
+      this.prisma,
+      tenantId,
+      actorScope,
+    );
 
     let matchedCount = 0;
     const errors: string[] = [];
 
-    let cursor: string | undefined;
-    for (;;) {
-      const page = await this.prisma.payments.findMany({
-        where,
-        select: { id: true },
-        orderBy: { id: 'asc' },
-        take: 500,
-        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
-      });
-      if (page.length === 0) break;
-
-      for (const p of page) {
-        try {
-          const result = await this.engine.reconcilePayment(
-            p.id,
-            tenantId,
-            actorScope,
-          );
-          if (['matched', 'partial', 'overpayment'].includes(result.status)) {
-            matchedCount++;
-          }
-        } catch (e: unknown) {
-          this.logger.error(
-            `Auto-match failed for payment ${p.id}: ${
-              e instanceof Error ? e.message : String(e)
-            }`,
-            e instanceof Error ? e.stack : undefined,
-          );
-          const mapped = mapPrismaError(e);
-          appendReconciliationError(
-            errors,
-            `Payment ${p.id}: ${mapped ? mapped.message : 'could not be reconciled'}`,
-          );
+    for (const payment of payments) {
+      try {
+        const result = await this.engine.reconcilePayment(
+          payment.id,
+          tenantId,
+          actorScope,
+        );
+        if (['matched', 'partial', 'overpayment'].includes(result.status)) {
+          matchedCount++;
         }
+      } catch (e: unknown) {
+        this.logger.error(
+          `Auto-match failed for payment ${payment.id}: ${
+            e instanceof Error ? e.message : String(e)
+          }`,
+          e instanceof Error ? e.stack : undefined,
+        );
+        const mapped = mapPrismaError(e);
+        appendReconciliationError(
+          errors,
+          `Payment ${payment.id}: ${mapped ? mapped.message : 'could not be reconciled'}`,
+        );
       }
-
-      cursor = page[page.length - 1].id;
-      if (page.length < 500) break;
     }
 
     return {
       matched: matchedCount,
-      unmatched: trueTotal - matchedCount,
+      unmatched: payments.length - matchedCount,
       errors,
     };
   }

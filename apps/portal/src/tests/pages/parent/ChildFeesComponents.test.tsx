@@ -120,12 +120,12 @@ describe('InvoicesTable', () => {
       <InvoicesTable isLoading={false} invoices={invoices} childName="John Doe" />,
     );
     // Amount, Paid and Balance cells render the real figures.
-    expect(getByText('KES 5000')).toBeTruthy(); // total
-    expect(getByText('KES 2000')).toBeTruthy(); // paid (would be "KES 0" if mis-read)
-    expect(getByText('KES 3000')).toBeTruthy(); // balance = total - paid
+    expect(getByText('KES 5000.00')).toBeTruthy(); // total
+    expect(getByText('KES 2000.00')).toBeTruthy(); // paid (would be "KES 0.00" if mis-read)
+    expect(getByText('KES 3000.00')).toBeTruthy(); // balance = total - paid
     // Regression guard: Paid must not collapse to 0 and Balance must not be the
     // full face value.
-    expect(queryByText('KES 0')).toBeNull();
+    expect(queryByText('KES 0.00')).toBeNull();
   });
 
   /**
@@ -147,10 +147,10 @@ describe('InvoicesTable', () => {
     const { getByText, queryByText } = wrap(
       <InvoicesTable isLoading={false} invoices={invoices} childName="Ada" />,
     );
-    expect(getByText('NGN 5000')).toBeTruthy();
-    expect(getByText('NGN 2000')).toBeTruthy();
-    expect(getByText('NGN 3000')).toBeTruthy();
-    expect(queryByText('KES 5000')).toBeNull();
+    expect(getByText('NGN 5000.00')).toBeTruthy();
+    expect(getByText('NGN 2000.00')).toBeTruthy();
+    expect(getByText('NGN 3000.00')).toBeTruthy();
+    expect(queryByText('KES 5000.00')).toBeNull();
   });
 
   it('treats a stored NULL currency as the legacy KES default', () => {
@@ -166,8 +166,8 @@ describe('InvoicesTable', () => {
       <InvoicesTable isLoading={false} invoices={invoices} childName="Ada" />,
     );
     // total and balance are both 100 (nothing paid).
-    expect(getAllByText('KES 100')).toHaveLength(2);
-    expect(getByText('KES 0')).toBeTruthy();
+    expect(getAllByText('KES 100.00')).toHaveLength(2);
+    expect(getByText('KES 0.00')).toBeTruthy();
   });
 
   it('fails closed rather than inventing a unit when the field is absent', () => {
@@ -182,7 +182,7 @@ describe('InvoicesTable', () => {
       <InvoicesTable isLoading={false} invoices={invoices} childName="Ada" />,
     );
     expect(getAllByText('Currency unavailable').length).toBeGreaterThan(0);
-    expect(queryByText('KES 100')).toBeNull();
+    expect(queryByText('KES 100.00')).toBeNull();
   });
 });
 

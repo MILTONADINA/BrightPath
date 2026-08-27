@@ -14,9 +14,10 @@ Deno.test("reservation relay returns the exact tagged Decimal and local identity
       return Promise.resolve(
         {
           outcome: "reserved",
-          payment_id: "payment-tagged-725",
-          payment_reference: "stripe-reservation:key-tagged-725",
-          reservation_key: "key-tagged-725",
+          payment_id: "11111111-1111-4111-8111-111111111111",
+          payment_reference:
+            "stripe-reservation:22222222-2222-4222-8222-222222222222",
+          reservation_key: "22222222-2222-4222-8222-222222222222",
           amount: "725.00",
           currency: "USD",
         },
@@ -32,9 +33,10 @@ Deno.test("reservation relay returns the exact tagged Decimal and local identity
     ),
     {
       outcome: "reserved",
-      paymentId: "payment-tagged-725",
-      paymentReference: "stripe-reservation:key-tagged-725",
-      reservationKey: "key-tagged-725",
+      paymentId: "11111111-1111-4111-8111-111111111111",
+      paymentReference:
+        "stripe-reservation:22222222-2222-4222-8222-222222222222",
+      reservationKey: "22222222-2222-4222-8222-222222222222",
       amount: "725.00",
       currency: "USD",
     },
@@ -43,6 +45,42 @@ Deno.test("reservation relay returns the exact tagged Decimal and local identity
     invoice_id: "invoice-tagged-1000",
     tenant_id: "tenant-tagged-301",
   }]);
+});
+
+Deno.test("reservation relay rejects extra fields and empty identities", async () => {
+  for (
+    const data of [
+      { outcome: "not_found", unexpected: true },
+      {
+        outcome: "recover",
+        payment_id: "",
+        payment_reference: "pi_one",
+        amount: "10.00",
+        currency: "USD",
+      },
+      {
+        outcome: "reserved",
+        payment_id: "11111111-1111-4111-8111-111111111111",
+        payment_reference:
+          "stripe-reservation:22222222-2222-4222-8222-222222222222",
+        reservation_key: "22222222-2222-4222-8222-222222222222",
+        amount: "10.00",
+        currency: "USD",
+        unexpected: true,
+      },
+    ]
+  ) {
+    await assertRejects(
+      () =>
+        reserveStripeSubscriptionCollection(
+          { reserveSubscription: () => Promise.resolve(data) },
+          "invoice",
+          "tenant",
+        ),
+      Error,
+      "invalid",
+    );
+  }
 });
 
 Deno.test("reservation relay fail-closes transport errors and malformed money", async () => {

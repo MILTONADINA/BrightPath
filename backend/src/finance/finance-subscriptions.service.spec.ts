@@ -52,7 +52,11 @@ describe('FinanceSubscriptionsService', () => {
       },
     ]);
     const res = await service.listInvoices(U);
-    expect(res[0]).toMatchObject({ id: 'i1', amount: 100, status: 'paid' });
+    expect(res[0]).toMatchObject({
+      id: 'i1',
+      amount: '100.00',
+      status: 'paid',
+    });
     expect(res[0].paid_date).toBeInstanceOf(Date);
     expect(prisma.subscription_invoices.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ omit: { plan_instance_id: true } }),
@@ -117,7 +121,7 @@ describe('FinanceSubscriptionsService', () => {
     prisma.subscription_invoices.findMany.mockResolvedValueOnce([row]);
     const upcoming = await service.upcomingInvoices(U, 7);
     expect(upcoming[0].invoice_number).toBe('SUB-INV-0042');
-    expect(upcoming[0].amount).toBe(120);
+    expect(upcoming[0].amount).toBe('120.00');
   });
 
   it('invoiceDto preserves the denomination and defaults a null platform currency to USD', async () => {
@@ -242,7 +246,11 @@ describe('FinanceSubscriptionsService', () => {
     const result = await service.upcomingInvoices(U, 30);
 
     expect(result).toEqual([
-      expect.objectContaining({ id: 'partial', amount: 100, currency: 'USD' }),
+      expect.objectContaining({
+        id: 'partial',
+        amount: '100.00',
+        currency: 'USD',
+      }),
     ]);
     expect(
       prisma.subscription_invoices.findMany.mock.calls.at(-1)[0].where.status,
@@ -302,7 +310,7 @@ describe('FinanceSubscriptionsService', () => {
     expect(res[0]).toMatchObject({
       method: 'card',
       transaction_id: 'tx_1',
-      amount: 50,
+      amount: '50.00',
       currency: 'GHS',
       processed_at: processedAt,
       created_at: createdAt,
@@ -365,14 +373,14 @@ describe('FinanceSubscriptionsService', () => {
     // newest first: payment then invoice
     expect(res[0]).toMatchObject({
       type: 'payment',
-      amount: 40,
-      balance_after: 60,
+      amount: '40.00',
+      balance_after: '60.00',
       currency: 'USD',
     });
     expect(res[1]).toMatchObject({
       type: 'invoice',
-      amount: 100,
-      balance_after: 100,
+      amount: '100.00',
+      balance_after: '100.00',
       currency: 'USD',
     });
   });
@@ -443,7 +451,7 @@ describe('FinanceSubscriptionsService', () => {
     ]);
     expect(result[0]).toMatchObject({
       type: 'payment',
-      balance_after: 60,
+      balance_after: '60.00',
     });
     expect(
       prisma.subscription_payments.findMany.mock.calls[0][0].where,
@@ -486,7 +494,7 @@ describe('FinanceSubscriptionsService', () => {
 
     expect(result[0]).toMatchObject({
       id: 'recent-payment',
-      balance_after: 600,
+      balance_after: '600.00',
     });
     expect(
       prisma.subscription_invoices.findMany.mock.calls.at(-1)[0],
@@ -578,8 +586,8 @@ describe('FinanceSubscriptionsService', () => {
         balance_after,
       })),
     ).toEqual([
-      { currency: 'KES', balance_after: 600 },
-      { currency: 'USD', balance_after: 7 },
+      { currency: 'KES', balance_after: '600.00' },
+      { currency: 'USD', balance_after: '7.00' },
     ]);
   });
 
@@ -606,7 +614,7 @@ describe('FinanceSubscriptionsService', () => {
       },
     ]);
     const res = await service.listInvoices(U);
-    expect(res[0]).toMatchObject({ amount: 75, status: 'pending' });
+    expect(res[0]).toMatchObject({ amount: '75.00', status: 'pending' });
     expect(res[0].paid_date).toBeUndefined();
   });
 
@@ -639,7 +647,7 @@ describe('FinanceSubscriptionsService', () => {
     // INV-MONEY-001: legacy NULL is the platform-billing schema default (USD),
     // never an omitted unit that leaves the portal to guess.
     expect(res[0]).toMatchObject({
-      amount: 0,
+      amount: '0.00',
       currency: 'USD',
       status: 'pending',
     });
@@ -649,6 +657,24 @@ describe('FinanceSubscriptionsService', () => {
       prisma.subscription_payments.findMany.mock.calls.at(-1)[0].where,
     ).toEqual({ tenant_id: T });
   });
+
+  it.each(['not-money', {}, []])(
+    'fails closed for malformed stored subscription money %p',
+    async (amount) => {
+      prisma.subscription_payments.findMany.mockResolvedValueOnce([
+        {
+          id: 'poisoned-payment',
+          invoice_id: 'invoice',
+          tenant_id: T,
+          amount,
+          currency: 'USD',
+          payment_method: 'card',
+          status: 'completed',
+        },
+      ]);
+      await expect(service.listPayments(U)).rejects.toThrow(/malformed money/i);
+    },
+  );
 
   it('listPlanInstances blanks plan_name when the definition is missing', async () => {
     prisma.plan_instances.findMany.mockResolvedValueOnce([

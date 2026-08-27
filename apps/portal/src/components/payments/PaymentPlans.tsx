@@ -16,7 +16,11 @@ import { createPaymentPlan } from '@/lib/api/financial';
 import { useToast } from '@/hooks/useToast';
 import { Box } from "@mui/material";
 import { prodConsole } from "@/lib/production-logger";
-import { isExactMoneyAtLeast, toExactMoneyString } from '@/lib/exact-money';
+import {
+    divideExactMoneyByInteger,
+    isExactMoneyAtLeast,
+    toExactMoneyString,
+} from '@/lib/exact-money';
 
 const paymentPlanSchema = z.object({
     student_id: z.string().uuid(),
@@ -58,9 +62,10 @@ export function PaymentPlans({ studentId }: PaymentPlansProps) {
     const totalAmount = watch('total_amount');
     const installmentsCount = watch('installments_count');
 
-    // Display-only preview; the wire value is the typed text, never this.
+    // Display-only preview, divided and rounded in exact minor units. The wire
+    // value remains the typed text and never crosses an IEEE-754 boundary.
     const installmentAmount = totalAmount && installmentsCount
-        ? (Number(totalAmount) / installmentsCount).toFixed(2)
+        ? divideExactMoneyByInteger(totalAmount, installmentsCount) ?? 'Amount unavailable'
         : '0.00';
 
     const onSubmit = async (data: PaymentPlanForm) => {

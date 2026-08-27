@@ -29,7 +29,9 @@ const RATE_PATTERN = /^\d{1,4}(\.\d{1,6})?$/;
 
 export function isValidRate(value: string): boolean {
   const trimmed = value.trim();
-  return RATE_PATTERN.test(trimmed) && Number(trimmed) > 0;
+  // This exact decimal string later scales ledger money. Positivity therefore
+  // stays lexical too: after the shape check, any non-zero digit means > 0.
+  return RATE_PATTERN.test(trimmed) && /[1-9]/.test(trimmed);
 }
 
 export interface RateEditPlan {

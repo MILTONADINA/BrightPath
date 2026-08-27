@@ -1,5 +1,5 @@
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { withNaturalKeyLock } from '../common/natural-key-lock.helper';
+import { ConflictException } from '@nestjs/common';
 import { assertFeeStructureFksInTenant } from '../finance/fee-structure-fk-guard';
 import {
   feeStructureReadScopeWhere,
@@ -10,8 +10,11 @@ import type { PrismaService } from '../prisma/prisma.service';
 import {
   buildFeeStructureCreateData,
   findExistingFeeStructure,
+  legacyFeeStructureEffectMatches,
 } from './fee-structure-dedup.helper';
 import { buildFeeStructureUpdateData } from './fee-structure-update.helper';
+import { withFeeCatalogLock } from '../finance/fee-catalog-lock.helper';
+import { assertFeeStructureGradePairs } from '../finance/fee-structure-grade-pair.helper';
 
 export function createLegacyFeeStructure(
   prisma: PrismaService,
@@ -19,52 +22,46 @@ export function createLegacyFeeStructure(
   data: Record<string, unknown>,
   scope?: ActorOrganizationScope,
 ) {
-  return withNaturalKeyLock(
-    prisma,
-    'fee-structure',
-    [
+  return withFeeCatalogLock(prisma, tenantId, async (tx) => {
+    const organizationId = await resolveFeeStructureCreateOrganization(
+      tx,
       tenantId,
-      data.academic_year_id,
-      data.grade_level_id ?? null,
-      data.name,
-      data.category,
-    ],
-    async (tx) => {
-      const organizationId = await resolveFeeStructureCreateOrganization(
-        tx,
-        tenantId,
-        scope,
-        undefined,
+      scope,
+      undefined,
+    );
+    await assertFeeStructureFksInTenant(
+      tx,
+      tenantId,
+      {
+        academic_year_id: data.academic_year_id as string | undefined,
+        grade_level_id: data.grade_level_id as string | undefined,
+      },
+      organizationId,
+    );
+    const existing = await findExistingFeeStructure(
+      tx,
+      tenantId,
+      data,
+      organizationId,
+    );
+    if (existing) {
+      if (legacyFeeStructureEffectMatches(existing, data)) return existing;
+      throw new ConflictException(
+        'That fee identity already exists with different billing terms',
       );
-      await assertFeeStructureFksInTenant(
-        tx,
-        tenantId,
-        {
-          academic_year_id: data.academic_year_id as string | undefined,
-          grade_level_id: data.grade_level_id as string | undefined,
-        },
-        organizationId,
-      );
-      const existing = await findExistingFeeStructure(
-        tx,
-        tenantId,
-        data,
-        organizationId,
-      );
-      if (existing) return existing;
-      return tx.fee_structures.create({
-        data: buildFeeStructureCreateData(tenantId, data, organizationId),
-      });
-    },
-  );
+    }
+    return tx.fee_structures.create({
+      data: buildFeeStructureCreateData(tenantId, data, organizationId),
+    });
+  });
 }
 
-export function listLegacyFeeStructures(
+export async function listLegacyFeeStructures(
   prisma: PrismaService,
   tenantId: string,
   scope?: ActorOrganizationScope,
 ) {
-  return prisma.fee_structures.findMany({
+  const rows = await prisma.fee_structures.findMany({
     where: {
       tenant_id: tenantId,
       is_active: true,
@@ -75,6 +72,8 @@ export function listLegacyFeeStructures(
     orderBy: { created_at: 'desc' },
     include: { grade_levels: true, academic_years: true },
   });
+  assertFeeStructureGradePairs(rows);
+  return rows;
 }
 
 export async function updateLegacyFeeStructure(
@@ -84,32 +83,34 @@ export async function updateLegacyFeeStructure(
   data: Record<string, unknown>,
   scope?: ActorOrganizationScope,
 ) {
-  const current = await prisma.fee_structures.findFirst({
-    where: {
-      id,
-      tenant_id: tenantId,
-      deleted_at: null,
-      ...feeStructureWriteScopeWhere(scope),
-    },
-    select: { id: true, organization_id: true },
-  });
-  if (!current) return { count: 0 };
-  await assertFeeStructureFksInTenant(
-    prisma,
-    tenantId,
-    {
-      academic_year_id: data.academic_year_id as string | undefined,
-      grade_level_id: data.grade_level_id as string | undefined,
-    },
-    current.organization_id,
-  );
-  return prisma.fee_structures.updateMany({
-    where: {
-      id,
-      tenant_id: tenantId,
-      ...feeStructureWriteScopeWhere(scope),
-    },
-    data: buildFeeStructureUpdateData(data),
+  return withFeeCatalogLock(prisma, tenantId, async (tx) => {
+    const current = await tx.fee_structures.findFirst({
+      where: {
+        id,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...feeStructureWriteScopeWhere(scope),
+      },
+      select: { id: true, organization_id: true },
+    });
+    if (!current) return { count: 0 };
+    await assertFeeStructureFksInTenant(
+      tx,
+      tenantId,
+      {
+        academic_year_id: data.academic_year_id as string | undefined,
+        grade_level_id: data.grade_level_id as string | undefined,
+      },
+      current.organization_id,
+    );
+    return tx.fee_structures.updateMany({
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...feeStructureWriteScopeWhere(scope),
+      },
+      data: buildFeeStructureUpdateData(data),
+    });
   });
 }
 

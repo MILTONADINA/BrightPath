@@ -1,15 +1,18 @@
-import { backendApi } from './backendApi';
-import { fetchAllRows, unwrapPage } from './pagination';
 import type { Invoice, InvoiceStatus, Payment, StudentInfo } from './bursar';
 import { toExactMoneyString } from '@/lib/exact-money';
+import { fetchInvoiceRows } from './financial/invoice-list-pages';
+import {
+  fetchAllPaymentRows,
+  fetchPaymentsPage,
+} from './financial/payment-pages';
 
 export interface RawBursarInvoiceRow {
   id: string;
   tenant_id: string;
   student_id: string;
   currency?: string | null;
-  total_amount?: string | null;
-  amount_paid?: string | null;
+  total_amount: string;
+  amount_paid: string | null;
   status: InvoiceStatus;
   due_date?: string | null;
   created_at: string;
@@ -20,18 +23,16 @@ export interface RawBursarInvoiceRow {
 export function mapBursarInvoiceRow(row: RawBursarInvoiceRow): Invoice {
   return {
     ...row,
-    total_amount: toExactMoneyString(row.total_amount ?? '0', 'invoice total'),
-    paid_amount: toExactMoneyString(row.amount_paid ?? '0', 'invoice paid amount'),
+    total_amount: toExactMoneyString(row.total_amount, 'invoice total'),
+    // amount_paid is the one contract-authorized nullable money field: the DB
+    // default gives NULL legacy rows the exact semantic value zero. Absence is
+    // rejected by the strict invoice decoder before this mapper runs.
+    paid_amount: toExactMoneyString(row.amount_paid === null ? '0' : row.amount_paid, 'invoice paid amount'),
   };
 }
 
 export async function fetchRecentBursarPayments(limit: number): Promise<Payment[]> {
-  const page = unwrapPage(
-    await backendApi.get<Payment[]>('/finance/payments', {
-      params: { limit },
-    })
-  );
-  return page.data;
+  return (await fetchPaymentsPage({ limit })).data;
 }
 
 export function fetchAllBursarPayments(params: {
@@ -39,19 +40,11 @@ export function fetchAllBursarPayments(params: {
   status?: string;
   method?: string;
 }): Promise<Payment[]> {
-  return fetchAllRows<Payment>(
-    (after) =>
-      backendApi.get<Payment[]>('/finance/payments', {
-        params: {
-          ...(params.studentId ? { student_id: params.studentId } : {}),
-          ...(params.status ? { status: params.status } : {}),
-          ...(params.method ? { method: params.method } : {}),
-          limit: 100,
-          ...(after ? { after } : {}),
-        },
-      }),
-    { resource: 'Bursar payments' }
-  );
+  return fetchAllPaymentRows({
+    ...(params.studentId ? { student_id: params.studentId } : {}),
+    ...(params.status ? { status: params.status } : {}),
+    ...(params.method ? { method: params.method } : {}),
+  });
 }
 
 const STATUS_PRIORITY: Record<InvoiceStatus, number> = {
@@ -71,16 +64,9 @@ function compareOutstandingRows(a: RawBursarInvoiceRow, b: RawBursarInvoiceRow) 
 }
 
 export async function fetchOutstandingBursarAccounts(displayLimit: number): Promise<Invoice[]> {
-  const rows = await fetchAllRows<RawBursarInvoiceRow>(
-    (after) =>
-      backendApi.get<RawBursarInvoiceRow[]>('/finance/invoices', {
-        params: {
-          status: 'pending,partial,overdue',
-          limit: 100,
-          ...(after ? { after } : {}),
-        },
-      }),
-    { resource: 'Outstanding accounts' }
-  );
-  return rows.sort(compareOutstandingRows).slice(0, displayLimit).map(mapBursarInvoiceRow);
+  const rows = await fetchInvoiceRows({ status: 'pending,partial,overdue' });
+  return (rows as RawBursarInvoiceRow[])
+    .sort(compareOutstandingRows)
+    .slice(0, displayLimit)
+    .map(mapBursarInvoiceRow);
 }

@@ -14,15 +14,13 @@ const source = await Deno.readTextFile(
 
 Deno.test("payment query selects canonical identity without requiring an invoice", () => {
   const query = source.slice(
-    source.indexOf('.from("payments")'),
-    source.indexOf(".maybeSingle()") + 14,
+    source.indexOf("fetchFinanceReceiptPayment("),
+    source.indexOf("if (!payment)"),
   );
   assert(
-    query.includes("student_id") && query.includes("receipt_number") &&
-      query.includes("payment_date") &&
-      /student:students(?:!inner)?\([^)]*profile_id[^)]*\)/s.test(query) &&
-      query.includes('.eq("student.tenant_id", tenantId)'),
-    "receipt query must select direct payment identity and student ownership",
+    query.includes("payment_id") && query.includes("tenantId") &&
+      query.includes("FinanceMaterializationClient"),
+    "receipt lookup must use the tenant-bound authoritative materialization",
   );
   assertFalse(
     query.includes("invoice:invoices("),

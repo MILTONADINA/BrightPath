@@ -3,7 +3,6 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { useAuth } from "@/contexts/AuthContext";
 import {
   useAcademicYears,
   useCreateAcademicYear,
@@ -24,7 +23,6 @@ import type { TermFormEntry } from "./school-settings-terms";
 export function useSchoolSettings() {
   const profileHook = useSchoolSettingsProfile();
   const configHook = useSchoolSettingsConfig();
-  const { profile } = useAuth();
 
   // Academic Calendar
   const { data: academicYears, isLoading: yearsLoading } = useAcademicYears();
@@ -79,7 +77,13 @@ export function useSchoolSettings() {
       // it with a 400.
       let yearId = selectedYear?.id;
       if (!yearId && academicYearName) {
-        const created = await createAcademicYear({ name: academicYearName, start_date: terms[0]?.startDate || new Date().toISOString(), end_date: terms[terms.length - 1]?.endDate || new Date().toISOString(), is_current: true, status: "active", tenant_id: profile?.tenant_id || "" });
+        const created = await createAcademicYear({
+          name: academicYearName,
+          start_date: terms[0]?.startDate || new Date().toISOString(),
+          end_date:
+            terms[terms.length - 1]?.endDate || new Date().toISOString(),
+          is_current: true,
+        });
         yearId = (created as { id?: string })?.id;
       }
       if (!yearId) {

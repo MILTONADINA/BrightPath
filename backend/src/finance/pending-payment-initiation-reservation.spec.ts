@@ -6,6 +6,12 @@ import {
   waitForWinningPendingPayment,
 } from './pending-payment-idempotency.helper';
 
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
+  lockFinanceTenantWriter: jest.fn().mockResolvedValue(undefined),
+}));
+
 describe('invoice payment-attempt reservation', () => {
   const args = {
     tenantId: 'tenant-1',
@@ -147,10 +153,11 @@ describe('invoice payment-attempt reservation', () => {
   it('treats a failed Stripe intent as live arbitration until provider cancellation', async () => {
     const prisma = wireReservationDb({
       payments: {
-        findFirst: jest.fn().mockResolvedValue({
-          id: 'payment-failed',
-          payment_reference: 'pi-retryable',
-        }),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([
+            { id: 'payment-failed', payment_reference: 'pi-retryable' },
+          ]),
       },
     } as any);
     await expect(
@@ -164,9 +171,29 @@ describe('invoice payment-attempt reservation', () => {
       reference: 'pi-retryable',
       paymentId: 'payment-failed',
     });
-    expect(prisma.payments.findFirst.mock.calls[0][0].where.status).toEqual({
+    expect(prisma.payments.findMany.mock.calls[0][0].where.status).toEqual({
       in: ['pending', 'failed'],
     });
+  });
+
+  it('fails closed when two live Stripe attempts share one obligation', async () => {
+    const prisma = wireReservationDb({
+      payments: {
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'payment-a', payment_reference: 'pi-a' },
+          { id: 'payment-b', payment_reference: 'pi-b' },
+        ]),
+      },
+    } as any);
+
+    await expect(
+      stripeDuplicatePendingPaymentRef(prisma, {
+        tenantId: args.tenantId,
+        invoiceId: args.invoiceId,
+        amount: args.amount,
+        nowMs: args.nowMs,
+      }),
+    ).rejects.toThrow('Multiple live Stripe attempts');
   });
 
   it('atomically closes the row and reservation after provider-confirmed cancellation', async () => {
@@ -231,6 +258,7 @@ describe('invoice payment-attempt reservation', () => {
             __feePaymentAttempt: true,
             token: reservation!.token,
             paymentMethod: 'mpesa',
+            requestState: 'reserved',
           },
         },
       },

@@ -37,6 +37,7 @@ import {
   storeIntegrationCredentials,
   testMPesaCredentials,
   testEmailCredentials,
+  type StoreIntegrationCredentialsData,
 } from '@/lib/services/edgeFunctionService';
 
 describe('edgeFunctionService', () => {
@@ -309,7 +310,7 @@ describe('edgeFunctionService', () => {
     it('storeIntegrationCredentials calls correct function', async () => {
       mockInvoke.mockResolvedValue({ data: { success: true }, error: null });
 
-      const data = {
+      const data: StoreIntegrationCredentialsData = {
         integration_type: 'sms',
         credentials: { api_key: 'key' },
         enabled: true,

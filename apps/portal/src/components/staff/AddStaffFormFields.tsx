@@ -46,7 +46,7 @@ export function AddStaffFormFields({
                 sx={{ height: 32, fontSize: '0.875rem' }}
               />
             </FormControl>
-            <FormMessage sx={{ fontSize: '0.75rem' }} />
+            <FormMessage />
           </FormItem>
         )}
       />
@@ -66,7 +66,7 @@ export function AddStaffFormFields({
                 sx={{ height: 32, fontSize: '0.875rem' }}
               />
             </FormControl>
-            <FormMessage sx={{ fontSize: '0.75rem' }} />
+            <FormMessage />
           </FormItem>
         )}
       />
@@ -84,7 +84,7 @@ export function AddStaffFormFields({
                 sx={{ height: 32, fontSize: '0.875rem' }}
               />
             </FormControl>
-            <FormMessage sx={{ fontSize: '0.75rem' }} />
+            <FormMessage />
           </FormItem>
         )}
       />
@@ -100,7 +100,7 @@ export function AddStaffFormFields({
               defaultValue={field.value}
             >
               <FormControl>
-                <SelectTrigger sx={{ height: 32, fontSize: '0.875rem' }}>
+                <SelectTrigger>
                   <SelectValue placeholder="Select role" />
                 </SelectTrigger>
               </FormControl>
@@ -109,14 +109,13 @@ export function AddStaffFormFields({
                   <SelectItem
                     key={role.value}
                     value={role.value}
-                    sx={{ fontSize: '0.875rem' }}
                   >
                     {role.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
-            <FormMessage sx={{ fontSize: '0.75rem' }} />
+            <FormMessage />
           </FormItem>
         )}
       />
@@ -132,12 +131,10 @@ export function AddStaffFormFields({
             <Select
               onValueChange={field.onChange}
               value={field.value ?? undefined}
+              disabled={isDepartmentsLoading}
             >
               <FormControl>
-                <SelectTrigger
-                  sx={{ height: 32, fontSize: '0.875rem' }}
-                  disabled={isDepartmentsLoading}
-                >
+                <SelectTrigger>
                   <SelectValue
                     placeholder={
                       isDepartmentsLoading
@@ -154,7 +151,6 @@ export function AddStaffFormFields({
                   <SelectItem
                     value="no-dept"
                     disabled
-                    sx={{ fontSize: '0.875rem', color: 'text.secondary' }}
                   >
                     No departments available
                   </SelectItem>
@@ -170,7 +166,6 @@ export function AddStaffFormFields({
                       <SelectItem
                         key={key}
                         value={value}
-                        sx={{ fontSize: '0.875rem' }}
                       >
                         {deptName} ({deptCode})
                       </SelectItem>
@@ -179,7 +174,7 @@ export function AddStaffFormFields({
                 )}
               </SelectContent>
             </Select>
-            <FormMessage sx={{ fontSize: '0.75rem' }} />
+            <FormMessage />
           </FormItem>
         )}
       />
@@ -193,7 +188,7 @@ export function AddStaffFormFields({
             <FormControl>
               <Input type="date" {...field} sx={{ height: 32, fontSize: '0.875rem' }} />
             </FormControl>
-            <FormMessage sx={{ fontSize: '0.75rem' }} />
+            <FormMessage />
           </FormItem>
         )}
       />

@@ -22,6 +22,7 @@ describe('FinanceStudentsService', () => {
       groupBy: jest.Mock;
     };
     payments: { findMany: jest.Mock; count: jest.Mock; aggregate: jest.Mock };
+    $queryRaw: jest.Mock;
     $transaction: jest.Mock;
   };
 
@@ -61,6 +62,12 @@ describe('FinanceStudentsService', () => {
         count: jest.fn().mockResolvedValue(0),
         aggregate: jest.fn().mockResolvedValue({ _sum: { amount: 0 } }),
       },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
       $transaction: jest.fn(),
     };
     prisma.$transaction.mockImplementation(
@@ -89,6 +96,15 @@ describe('FinanceStudentsService', () => {
       email: 'a@x.com',
       school_id: 'sc-1',
     },
+    ...over,
+  });
+
+  const statementPayment = (over = {}) => ({
+    id: 'pay-1',
+    tenant_id: T,
+    student_id: 's-1',
+    invoice_id: null,
+    invoices: null,
     ...over,
   });
 
@@ -237,8 +253,8 @@ describe('FinanceStudentsService', () => {
       _sum: { total_amount: 15000, amount_paid: 4000 },
     });
     prisma.payments.findMany.mockResolvedValueOnce([
-      { amount: 4000, status: 'completed' },
-      { amount: 9999, status: 'pending' },
+      statementPayment({ amount: 4000, status: 'completed' }),
+      statementPayment({ id: 'pay-2', amount: 9999, status: 'pending' }),
     ]);
     const res = await service.getStatement(U, 's-1');
     expect(res.data.summary).toEqual({
@@ -255,7 +271,7 @@ describe('FinanceStudentsService', () => {
       tenantWide: false,
       organizationIds: ['school-a'],
     };
-    await service.getStatement(U, 's-1', 100, actorScope);
+    await service.getStatement(U, 's-1', actorScope);
 
     for (const call of [
       prisma.invoices.findMany.mock.calls.at(-1),
@@ -353,18 +369,22 @@ describe('FinanceStudentsService', () => {
     // one can't inflate the student's outstanding balance.
     expect(prisma.invoices.aggregate).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
+        where: expect.objectContaining({
           tenant_id: T,
           student_id: 's-1',
           deleted_at: null,
           status: { notIn: ['cancelled', 'refunded', 'draft'] },
-        },
+        }),
         _sum: { total_amount: true, amount_paid: true },
       }),
     );
     expect(prisma.payments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: T, student_id: 's-1', deleted_at: null },
+        where: expect.objectContaining({
+          tenant_id: T,
+          student_id: 's-1',
+          deleted_at: null,
+        }),
       }),
     );
     expect(res.data.summary).toEqual({
@@ -386,7 +406,7 @@ describe('FinanceStudentsService', () => {
       _sum: { total_amount: 10000, amount_paid: 6000 },
     });
     prisma.payments.findMany.mockResolvedValueOnce([
-      { amount: 10000, status: 'completed' }, // still 'completed' post-refund
+      statementPayment({ amount: 10000, status: 'completed' }), // still 'completed' post-refund
     ]);
     const res = await service.getStatement(U, 's-1');
     // totalPaid must NOT sum the payment rows (that would show 0 owed).
@@ -451,7 +471,111 @@ describe('FinanceStudentsService', () => {
     });
   });
 
-  it('getStatement uses server-sized batches when client limit=1 and keeps one repeatable-read snapshot', async () => {
+  it('serializes every projected statement row money field as fixed-2', async () => {
+    prisma.invoices.findMany.mockResolvedValueOnce([
+      {
+        id: 'inv-1',
+        total_amount: new Prisma.Decimal('10'),
+        amount_paid: new Prisma.Decimal('0.3'),
+      },
+    ]);
+    prisma.payments.findMany.mockResolvedValueOnce([
+      statementPayment({ amount: new Prisma.Decimal('0.2') }),
+    ]);
+    prisma.invoices.aggregate.mockResolvedValueOnce({
+      _sum: { total_amount: '10', amount_paid: '0.3' },
+    });
+
+    const res = await service.getStatement(U, 's-1');
+
+    expect(res.data.invoices[0]).toMatchObject({
+      total_amount: '10.00',
+      amount_paid: '0.30',
+    });
+    expect(res.data.payments[0]).toMatchObject({ amount: '0.20' });
+    expect(prisma.invoices.findMany.mock.calls[0][0].select).toMatchObject({
+      invoice_number: true,
+      total_amount: true,
+      amount_paid: true,
+      terms: { select: { id: true, name: true } },
+    });
+    expect(prisma.payments.findMany.mock.calls[0][0].select).toMatchObject({
+      payment_reference: true,
+      payment_method: true,
+      invoices: {
+        select: { id: true, invoice_number: true, student_id: true },
+      },
+    });
+  });
+
+  it('fails closed on a same-tenant payment linked to another student invoice', async () => {
+    prisma.payments.findMany.mockResolvedValueOnce([
+      statementPayment({
+        invoice_id: 'invoice-student-b',
+        invoices: {
+          id: 'invoice-student-b',
+          invoice_number: 'INV-B',
+          student_id: 'student-b',
+        },
+      }),
+    ]);
+
+    await expect(service.getStatement(U, 's-1')).rejects.toThrow(
+      'Payment invoice relation ownership could not be established',
+    );
+  });
+
+  it.each([
+    ['missing invoice/student relation', 'poisoned_invoice_relation'],
+    ['cross-tenant payment relation', 'poisoned_payment_relation'],
+  ] as const)(
+    'fails the complete statement before materialization for a %s',
+    async (_label, poisonedKey) => {
+      prisma.$queryRaw.mockResolvedValueOnce([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+          [poisonedKey]: true,
+        },
+      ]);
+
+      await expect(service.getStatement(U, 's-1')).rejects.toThrow(
+        'Student statement relation ownership could not be established',
+      );
+      expect(prisma.invoices.findMany).not.toHaveBeenCalled();
+      expect(prisma.payments.findMany).not.toHaveBeenCalled();
+      expect(prisma.invoices.aggregate).not.toHaveBeenCalled();
+      expect(prisma.invoices.groupBy).not.toHaveBeenCalled();
+    },
+  );
+
+  it('fails closed when the authoritative aggregate is overpaid', async () => {
+    prisma.invoices.aggregate.mockResolvedValueOnce({
+      _sum: { total_amount: '100.00', amount_paid: '100.01' },
+    });
+
+    await expect(service.getStatement(U, 's-1')).rejects.toThrow(
+      'Statement aggregate paid amount exceeds invoiced amount',
+    );
+  });
+
+  it('fails closed when a currency aggregate is overpaid', async () => {
+    prisma.invoices.aggregate.mockResolvedValueOnce({
+      _sum: { total_amount: '100.00', amount_paid: '90.00' },
+    });
+    prisma.invoices.groupBy.mockResolvedValueOnce([
+      {
+        currency: 'KES',
+        _sum: { total_amount: '10.00', amount_paid: '10.01' },
+      },
+    ]);
+
+    await expect(service.getStatement(U, 's-1')).rejects.toThrow(
+      'Statement KES aggregate paid amount exceeds invoiced amount',
+    );
+  });
+
+  it('getStatement returns a truthful complete report from server-sized batches in one repeatable-read snapshot', async () => {
     const invoiceRows = Array.from({ length: 501 }, (_, index) => ({
       id: `invoice-${String(index + 1).padStart(3, '0')}`,
       tag: `tagged-invoice-${index + 1}`,
@@ -459,8 +583,8 @@ describe('FinanceStudentsService', () => {
       amount_paid: index === 500 ? 350 : 0,
     }));
     const paymentRows = [
-      { id: 'payment-001', tag: 'tagged-payment-a' },
-      { id: 'payment-002', tag: 'tagged-payment-b' },
+      statementPayment({ id: 'payment-001', tag: 'tagged-payment-a' }),
+      statementPayment({ id: 'payment-002', tag: 'tagged-payment-b' }),
     ];
     const pageFrom = <T extends { id: string }>(rows: T[], args: any) => {
       const start = args.cursor
@@ -478,7 +602,7 @@ describe('FinanceStudentsService', () => {
       _sum: { total_amount: 1500, amount_paid: 350 },
     });
 
-    const res = await service.getStatement(U, 's-1', 1);
+    const res = await service.getStatement(U, 's-1');
 
     expect(res.data.invoices).toHaveLength(501);
     expect(res.data.invoices.map((row) => row.tag)).toEqual(
@@ -501,10 +625,9 @@ describe('FinanceStudentsService', () => {
       res.data.invoices.reduce((sum, row) => sum + Number(row.total_amount), 0),
     ).toBe(Number(res.data.summary.totalInvoiced));
     expect(res.meta).toEqual({
-      total: 501,
-      limit: 1,
-      hasMore: false,
-      nextCursor: null,
+      invoiceCount: 501,
+      paymentCount: 2,
+      complete: true,
     });
     expect(prisma.invoices.findMany).toHaveBeenCalledTimes(2);
     expect(prisma.payments.findMany).toHaveBeenCalledTimes(1);
@@ -526,15 +649,14 @@ describe('FinanceStudentsService', () => {
     });
   });
 
-  it('getStatement preserves an empty snapshot and the explicit client limit', async () => {
-    const res = await service.getStatement(U, 's-1', 25);
+  it('getStatement preserves a truthful empty complete-report envelope', async () => {
+    const res = await service.getStatement(U, 's-1');
     expect(res.data.invoices).toEqual([]);
     expect(res.data.payments).toEqual([]);
     expect(res.meta).toEqual({
-      total: 0,
-      limit: 25,
-      hasMore: false,
-      nextCursor: null,
+      invoiceCount: 0,
+      paymentCount: 0,
+      complete: true,
     });
     expect(prisma.invoices.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ take: 500 }),

@@ -152,7 +152,7 @@ export async function getScopedDashboardStats(
     ...(canSeeFinance
       ? {
           collectionRate: exactCollectionRate(totalCollected, totalInvoiced),
-          revenue: totalCollected.toNumber(),
+          revenue: totalCollected.toFixed(2),
           currency,
         }
       : {}),

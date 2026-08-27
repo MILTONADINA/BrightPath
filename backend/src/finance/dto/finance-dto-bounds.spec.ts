@@ -336,7 +336,6 @@ describe('finance DTO money bounds (F-018)', () => {
     }
 
     const cases: Array<[string, number]> = [
-      ['payment_method', 50],
       ['payment_reference', 255],
       ['receipt_number', 100],
     ];
@@ -350,6 +349,18 @@ describe('finance DTO money bounds (F-018)', () => {
         expect(await fieldErrors(field, 'x'.repeat(max))).toBe(false);
       });
     }
+
+    it('accepts a canonical payment_method', async () => {
+      expect(await fieldErrors('payment_method', 'mpesa')).toBe(false);
+    });
+
+    it('rejects a non-canonical payment_method even within the varchar cap', async () => {
+      expect(await fieldErrors('payment_method', 'x'.repeat(50))).toBe(true);
+    });
+
+    it('rejects payment_method longer than the varchar cap', async () => {
+      expect(await fieldErrors('payment_method', 'x'.repeat(51))).toBe(true);
+    });
   });
 
   // Money columns store 2dp — sub-cent precision on a payment/refund amount

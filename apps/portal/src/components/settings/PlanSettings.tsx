@@ -169,7 +169,7 @@ export function PlanSettings() {
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
             <Box sx={{ fontSize: '0.875rem', color: 'text.secondary' }}>Current Price</Box>
             <Box sx={{ fontSize: '1.875rem', fontWeight: 700 }}>
-              {formatCurrency(Number(planInstance?.monthly_price || 0), planCurrency)}
+              {formatCurrency(planInstance?.monthly_price, planCurrency)}
               <Box
                 component="span"
                 sx={{ fontSize: '1rem', fontWeight: 400, color: 'text.secondary' }}
@@ -179,7 +179,7 @@ export function PlanSettings() {
             </Box>
             {planInstance?.cadence === 'annual' && planInstance?.annual_price && (
               <Box sx={{ fontSize: '0.875rem', color: 'success.main' }}>
-                or {formatCurrency(Number(planInstance.annual_price), planCurrency)}/year
+                or {formatCurrency(planInstance.annual_price, planCurrency)}/year
                 {annualSavingPercent !== null && ` (save ${annualSavingPercent}%)`}
               </Box>
             )}

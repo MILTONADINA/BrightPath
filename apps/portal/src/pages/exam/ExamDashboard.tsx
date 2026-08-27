@@ -48,7 +48,7 @@ export default function ExamDashboard() {
     return {
       totalAssessments: assessments.length,
       pendingVerification: assessments.filter(a => 
-        a.status === 'pending' || a.status === 'submitted' || a.status === 'draft'
+        a.status === 'submitted' || a.status === 'draft'
       ).length,
       verified: assessments.filter(a => 
         a.status === 'verified' || a.status === 'published'
@@ -167,7 +167,7 @@ export default function ExamDashboard() {
                       variant={
                         assessment.status === 'verified' || assessment.status === 'published' 
                           ? 'default' 
-                          : assessment.status === 'pending' || assessment.status === 'submitted'
+                          : assessment.status === 'submitted'
                           ? 'secondary'
                           : 'outline'
                       }

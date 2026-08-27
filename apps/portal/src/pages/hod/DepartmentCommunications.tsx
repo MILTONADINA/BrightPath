@@ -137,11 +137,11 @@ const DepartmentCommunications = () => {
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
-          <TabsTrigger value="compose" sx={{ gap: 1 }}>
+          <TabsTrigger value="compose">
             <SendIcon sx={{ height: 16, width: 16 }} />
             Quick Compose
           </TabsTrigger>
-          <TabsTrigger value="history" sx={{ gap: 1 }}>
+          <TabsTrigger value="history">
             <AccessTimeIcon sx={{ height: 16, width: 16 }} />
             History
           </TabsTrigger>
@@ -182,9 +182,11 @@ const DepartmentCommunications = () => {
                 <Label htmlFor="quick-target">Send To</Label>
                 <Select
                   value={formData.target}
-                  onValueChange={(value: "staff" | "all") =>
-                    setFormData({ ...formData, target: value })
-                  }
+                  onValueChange={(value) => {
+                    if (value === "staff" || value === "all") {
+                      setFormData({ ...formData, target: value });
+                    }
+                  }}
                 >
                   <SelectTrigger>
                     <SelectValue />

@@ -127,7 +127,7 @@ describe('PlatformController', () => {
 
   describe('getPlatformRevenue', () => {
     it('should pass startDate and endDate to service', async () => {
-      const revenue = { total: 50000 };
+      const revenue = { revenue: '50000.00', currency: 'KES' };
       mockPlatformService.getPlatformRevenue.mockResolvedValue(revenue);
       const result = await controller.getPlatformRevenue(
         '2026-01-01',
@@ -143,9 +143,11 @@ describe('PlatformController', () => {
 
   describe('getPlatformMetrics', () => {
     it('should return platform metrics', async () => {
-      mockPlatformService.getPlatformMetrics.mockResolvedValue({ mrr: 10000 });
+      mockPlatformService.getPlatformMetrics.mockResolvedValue({
+        mrr: '10000.00',
+      });
       const result = await controller.getPlatformMetrics();
-      expect(result).toEqual({ mrr: 10000 });
+      expect(result).toEqual({ mrr: '10000.00' });
     });
   });
 

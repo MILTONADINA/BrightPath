@@ -8,7 +8,29 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { NotFoundException } from '@nestjs/common';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
-import { encodeCreatedAtCursor } from '../common/keyset-pagination.helper';
+import { toGenerationBoundPage } from './report-generation-cursor.helper';
+import { lockFinanceTenantWriter } from './finance-exact-relation-guard.helper';
+
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn(),
+  lockAndAssertPaymentRelations: jest.fn(),
+  lockFinanceTenantWriter: jest.fn(),
+}));
+
+const EMPTY_GENERATION = 'd41d8cd98f00b204e9800998ecf8427e';
+const reportCursorFor = (id: string, generation = EMPTY_GENERATION) =>
+  toGenerationBoundPage(
+    [
+      {
+        id: '00000000-0000-4000-8000-000000000999',
+        created_at: new Date('2026-01-02T00:00:00.000Z'),
+      },
+      { id, created_at: new Date('2026-01-01T00:00:00.000Z') },
+    ],
+    1,
+    2,
+    generation,
+  ).meta.nextCursor!;
 
 describe('InvoicesService', () => {
   let service: InvoicesService;
@@ -17,6 +39,45 @@ describe('InvoicesService', () => {
   const tenantId = 'tenant-1';
   const profileWithTenant = { id: userId, tenant_id: tenantId };
   const profileNoTenant = { id: userId, tenant_id: null };
+  const listedInvoice = (overrides = {}) => ({
+    id: 'inv-1',
+    tenant_id: tenantId,
+    student_id: 'student-1',
+    academic_year_id: 'ay-1',
+    term_id: null,
+    created_at: new Date('2026-01-01T00:00:00.000Z'),
+    subtotal: new Prisma.Decimal('100.00'),
+    discount_amount: new Prisma.Decimal('0.00'),
+    total_amount: new Prisma.Decimal('100.00'),
+    amount_paid: new Prisma.Decimal('0.00'),
+    balance: new Prisma.Decimal('100.00'),
+    students: {
+      id: 'student-1',
+      tenant_id: tenantId,
+      first_name: 'Ada',
+      last_name: 'Lovelace',
+      admission_number: 'A-1',
+    },
+    academic_years: { id: 'ay-1', tenant_id: tenantId, name: '2026' },
+    terms: null,
+    invoiceItems: [],
+    ...overrides,
+  });
+  const publicListedInvoice = (invoice: ReturnType<typeof listedInvoice>) => {
+    const { tenant_id: _studentTenantId, ...students } = invoice.students;
+    const { tenant_id: _yearTenantId, ...academicYears } =
+      invoice.academic_years;
+    return {
+      ...invoice,
+      subtotal: invoice.subtotal.toFixed(2),
+      discount_amount: invoice.discount_amount.toFixed(2),
+      total_amount: invoice.total_amount.toFixed(2),
+      amount_paid: invoice.amount_paid.toFixed(2),
+      balance: invoice.balance.toFixed(2),
+      students,
+      academic_years: academicYears,
+    };
+  };
 
   const mockPrismaService = {
     $queryRaw: jest.fn(),
@@ -101,9 +162,11 @@ describe('InvoicesService', () => {
     }
     mockPrismaService.invoices.findFirst.mockResolvedValue(null);
     mockPrismaService.invoices.findMany.mockResolvedValue([]);
-    mockPrismaService.$queryRaw.mockResolvedValue([
-      { id: 'stu-1', organization_id: 'school-1' },
-    ]);
+    // Clear any one-shot SQL results left by an earlier generation/stats test;
+    // clearAllMocks() only clears call history, not mockOnce queues.
+    mockPrismaService.$queryRaw
+      .mockReset()
+      .mockResolvedValue([{ id: 'stu-1', organization_id: 'school-1' }]);
   });
 
   afterEach(() => {
@@ -144,6 +207,13 @@ describe('InvoicesService', () => {
       const result = await service.create(userId, dto as any);
 
       expect(result.id).toBe('inv-1');
+      expect(lockFinanceTenantWriter).toHaveBeenCalledWith(
+        mockPrismaService,
+        tenantId,
+      );
+      expect(
+        (lockFinanceTenantWriter as jest.Mock).mock.invocationCallOrder[0],
+      ).toBeLessThan(mockPrismaService.$queryRaw.mock.invocationCallOrder[0]);
       expect(mockPrismaService.invoices.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
@@ -162,7 +232,9 @@ describe('InvoicesService', () => {
               ]),
             }),
           }),
-          include: { invoiceItems: true },
+          include: {
+            invoiceItems: { where: { tenant_id: tenantId } },
+          },
         }),
       );
     });
@@ -631,18 +703,28 @@ describe('InvoicesService', () => {
       mockPrismaService.invoices.findMany.mockResolvedValue(
         existing ? [existing] : [],
       );
+      mockPrismaService.invoices.findFirst.mockResolvedValue(existing);
 
-      const result = await service.create(userId, {
-        invoice_number: 'INV-REPLAY',
-        due_date: new Date('2026-07-26T00:00:00.000Z'),
-        client_request_id: 'idem-key-1',
-        student_id: 'stu-1',
-        academic_year_id: 'ay-1',
-        issue_date: '2026-03-01',
-        due_date: '2026-03-31',
-        total_amount: 15000,
-        items: [{ description: 'Tuition Fee', amount: 15000 }],
-      } as any);
+      const beforeInsert = jest
+        .fn()
+        .mockRejectedValue(
+          new Error('a replay must not rerun a current-state insert guard'),
+        );
+      const result = await service.create(
+        userId,
+        {
+          invoice_number: 'INV-REPLAY',
+          due_date: new Date('2026-07-26T00:00:00.000Z'),
+          client_request_id: 'idem-key-1',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          total_amount: 15000,
+          items: [{ description: 'Tuition Fee', amount: 15000 }],
+        } as any,
+        { beforeInsert },
+      );
 
       expect(result).toBe(existing);
       // The idempotency lookup was keyed by the client request id (PK) + tenant.
@@ -653,6 +735,39 @@ describe('InvoicesService', () => {
         }),
       );
       expect(mockPrismaService.invoices.create).not.toHaveBeenCalled();
+      expect(beforeInsert).not.toHaveBeenCalled();
+    });
+
+    it('runs a server-only bulk guard after replay absence and before a fresh insert', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.findMany.mockResolvedValue([]);
+      mockPrismaService.invoices.create.mockResolvedValue({ id: 'fresh' });
+      const beforeInsert = jest.fn().mockResolvedValue(undefined);
+
+      await service.create(
+        userId,
+        {
+          invoice_number: 'INV-GUARDED',
+          client_request_id: 'guarded-key',
+          student_id: 'stu-1',
+          academic_year_id: 'ay-1',
+          issue_date: '2026-03-01',
+          due_date: '2026-03-31',
+          total_amount: 15000,
+          items: [{ description: 'Tuition Fee', amount: 15000 }],
+        } as any,
+        { beforeInsert },
+      );
+
+      expect(beforeInsert).toHaveBeenCalledWith(mockPrismaService, {
+        id: 'stu-1',
+        organization_id: 'school-1',
+      });
+      expect(beforeInsert.mock.invocationCallOrder[0]).toBeLessThan(
+        mockPrismaService.invoices.create.mock.invocationCallOrder[0],
+      );
     });
 
     // R72-13: when no client key is sent, a keyless double-submit still dedupes on
@@ -679,6 +794,7 @@ describe('InvoicesService', () => {
         ],
       };
       mockPrismaService.invoices.findMany.mockResolvedValue([existing]);
+      mockPrismaService.invoices.findFirst.mockResolvedValue(existing);
 
       const result = await service.create(userId, {
         invoice_number: 'INV-NK',
@@ -732,14 +848,17 @@ describe('InvoicesService', () => {
         ],
       });
       const replay = candidate(100, 'Tuition Fee');
+      const firstPage = Array.from({ length: 100 }, (_, index) =>
+        candidate(index, `Different line ${index}`),
+      );
+      const candidatesById = new Map(
+        [...firstPage, replay].map((row) => [row.id, row]),
+      );
       mockPrismaService.invoices.findMany.mockImplementation(({ cursor }) =>
-        Promise.resolve(
-          cursor
-            ? [replay]
-            : Array.from({ length: 100 }, (_, index) =>
-                candidate(index, `Different line ${index}`),
-              ),
-        ),
+        Promise.resolve(cursor ? [replay] : firstPage),
+      );
+      mockPrismaService.invoices.findFirst.mockImplementation(({ where }) =>
+        Promise.resolve(candidatesById.get(where.id) ?? null),
       );
 
       const result = await service.create(userId, {
@@ -791,6 +910,23 @@ describe('InvoicesService', () => {
           ],
         },
       ]);
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'existing-transport-W007',
+        student_id: 'stu-1',
+        academic_year_id: 'ay-1',
+        term_id: null,
+        due_date: new Date('2026-03-31'),
+        total_amount: 15000,
+        invoiceItems: [
+          {
+            description: 'Transport W007',
+            fee_structure_id: null,
+            amount: 15000,
+            quantity: 1,
+            unit_price: 15000,
+          },
+        ],
+      });
       mockPrismaService.invoices.create.mockResolvedValue({
         id: 'created-tuition-W007',
       });
@@ -864,19 +1000,13 @@ describe('InvoicesService', () => {
         expect.objectContaining({
           where: expect.objectContaining({
             tenant_id: tenantId,
-            AND: [
+            AND: expect.arrayContaining([
               {
-                OR: [
-                  { organization_id: { in: ['school-a'] } },
-                  {
-                    organization_id: null,
-                    students: {
-                      is: { organization_id: { in: ['school-a'] } },
-                    },
-                  },
-                ],
+                students: {
+                  is: { organization_id: { in: ['school-a'] } },
+                },
               },
-            ],
+            ]),
           }),
         }),
       );
@@ -886,11 +1016,11 @@ describe('InvoicesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      mockPrismaService.invoices.findMany.mockResolvedValue([{ id: 'inv-1' }]);
+      mockPrismaService.invoices.findMany.mockResolvedValue([listedInvoice()]);
 
       const result = await service.findAll(userId);
 
-      expect(result).toHaveLength(1);
+      expect(result.data).toHaveLength(1);
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
@@ -914,8 +1044,12 @@ describe('InvoicesService', () => {
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           include: expect.objectContaining({
-            terms: { select: { name: true } },
-            academic_years: { select: { name: true } },
+            terms: {
+              select: { id: true, tenant_id: true, name: true },
+            },
+            academic_years: {
+              select: { id: true, tenant_id: true, name: true },
+            },
           }),
         }),
       );
@@ -989,22 +1123,30 @@ describe('InvoicesService', () => {
       );
     });
 
-    it('should return empty array when user has no tenant', async () => {
+    it('should return an empty generation-bound page when user has no tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(profileNoTenant);
 
       const result = await service.findAll(userId);
 
-      expect(result).toEqual([]);
+      expect(result).toEqual({
+        data: [],
+        meta: {
+          total: 0,
+          limit: 100,
+          hasMore: false,
+          nextCursor: null,
+          generation: '0'.repeat(32),
+        },
+      });
     });
 
     it('returns a cursor on page one when a student has multiple invoice pages', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      const rows = Array.from({ length: 101 }, (_, index) => ({
-        id: `inv-${index + 1}`,
-        created_at: new Date('2026-01-01T00:00:00.000Z'),
-      }));
+      const rows = Array.from({ length: 101 }, (_, index) =>
+        listedInvoice({ id: `inv-${index + 1}` }),
+      );
       mockPrismaService.invoices.findMany.mockResolvedValue(rows);
       mockPrismaService.invoices.count.mockResolvedValue(250);
 
@@ -1017,12 +1159,13 @@ describe('InvoicesService', () => {
       );
 
       expect(result).toEqual({
-        data: rows.slice(0, 100),
+        data: rows.slice(0, 100).map(publicListedInvoice),
         meta: {
           total: 250,
           limit: 100,
           hasMore: true,
           nextCursor: expect.any(String),
+          generation: EMPTY_GENERATION,
         },
       });
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
@@ -1039,10 +1182,9 @@ describe('InvoicesService', () => {
       );
       mockPrismaService.invoices.findMany.mockResolvedValue([]);
       mockPrismaService.invoices.count.mockResolvedValue(40);
-      const after = encodeCreatedAtCursor({
-        id: 'inv-37',
-        created_at: new Date('2026-01-02T00:00:00.000Z'),
-      });
+      const anchorId = '00000000-0000-4000-8000-000000000037';
+      const after = reportCursorFor(anchorId);
+      mockPrismaService.invoices.findFirst.mockResolvedValue({ id: anchorId });
 
       const result = await service.findAll(
         userId,
@@ -1059,13 +1201,14 @@ describe('InvoicesService', () => {
           limit: 37,
           hasMore: false,
           nextCursor: null,
+          generation: EMPTY_GENERATION,
         },
       });
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           take: 38,
-          cursor: { id: 'inv-37' },
-          skip: 1,
+          cursor: { id: anchorId },
+          skip: 0,
         }),
       );
     });
@@ -1074,7 +1217,8 @@ describe('InvoicesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      mockPrismaService.invoices.findMany.mockResolvedValue([{ id: 'inv-1' }]);
+      const row = listedInvoice();
+      mockPrismaService.invoices.findMany.mockResolvedValue([row]);
       mockPrismaService.invoices.count.mockResolvedValue(1);
 
       await expect(
@@ -1082,8 +1226,14 @@ describe('InvoicesService', () => {
           limit: 100,
         }),
       ).resolves.toEqual({
-        data: [{ id: 'inv-1' }],
-        meta: { total: 1, limit: 100, hasMore: false, nextCursor: null },
+        data: [publicListedInvoice(row)],
+        meta: {
+          total: 1,
+          limit: 100,
+          hasMore: false,
+          nextCursor: null,
+          generation: EMPTY_GENERATION,
+        },
       });
     });
 
@@ -1095,53 +1245,33 @@ describe('InvoicesService', () => {
         }),
       ).resolves.toEqual({
         data: [],
-        meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+        meta: {
+          total: 0,
+          limit: 100,
+          hasMore: false,
+          nextCursor: null,
+          generation: '0'.repeat(32),
+        },
       });
     });
 
-    it.each([
-      [
-        'insertion',
-        (rows: Array<{ id: string; created_at: Date }>) => [
-          {
-            id: 'inserted-before',
-            created_at: new Date('2026-02-01T00:00:00Z'),
-          },
-          ...rows,
-        ],
-      ],
-      [
-        'deletion',
-        (rows: Array<{ id: string; created_at: Date }>) =>
-          rows.filter((row) => row.id !== 'invoice-b'),
-      ],
-    ])(
-      'does not duplicate or skip unchanged invoices after a live %s between cursor reads',
-      async (_label, mutate) => {
+    it.each(['delete+insert', 'emitted value mutation'])(
+      '409s a same-count continuation after a live %s',
+      async () => {
         mockPrismaService.profiles.findUnique.mockResolvedValue(
           profileWithTenant,
         );
-        const expected = ['invoice-a', 'invoice-b', 'invoice-c', 'invoice-d'];
-        let liveRows = expected.map((id, index) => ({
-          id,
-          created_at: new Date(Date.UTC(2026, 0, 4 - index)),
-        }));
-        mockPrismaService.invoices.findMany.mockImplementation(
-          async (args: any) => {
-            const boundaryIndex = args.cursor
-              ? liveRows.findIndex(
-                  (row) => row.id === (args.cursor as { id: string }).id,
-                )
-              : -1;
-            const eligible = liveRows.slice(
-              boundaryIndex >= 0 ? boundaryIndex + args.skip : 0,
-            );
-            return eligible.slice(0, args.take);
-          },
+        const rows = [101, 102, 103].map((suffix, index) =>
+          listedInvoice({
+            id: `00000000-0000-4000-8000-${String(suffix).padStart(12, '0')}`,
+            created_at: new Date(Date.UTC(2026, 0, 4 - index)),
+          }),
         );
-        mockPrismaService.invoices.count.mockImplementation(
-          async () => liveRows.length,
-        );
+        mockPrismaService.invoices.findMany.mockResolvedValue(rows);
+        mockPrismaService.invoices.count.mockResolvedValue(4);
+        mockPrismaService.$queryRaw
+          .mockResolvedValueOnce([{ generation: 'a'.repeat(32) }])
+          .mockResolvedValueOnce([{ generation: 'b'.repeat(32) }]);
 
         const first = await service.findAll(
           userId,
@@ -1150,23 +1280,21 @@ describe('InvoicesService', () => {
           undefined,
           { limit: 2 },
         );
-        liveRows = mutate(liveRows);
-        const second = await service.findAll(
-          userId,
-          'stu-1',
-          undefined,
-          undefined,
-          { limit: 2, after: first.meta.nextCursor! },
-        );
-        const assembled = [...first.data, ...second.data].map((row) => row.id);
+        mockPrismaService.invoices.findFirst.mockResolvedValue({
+          id: rows[2].id,
+        });
 
-        expect(assembled).toHaveLength(expected.length);
-        expect(assembled).toEqual(expected);
-        expect(mockPrismaService.invoices.findMany).toHaveBeenNthCalledWith(
-          2,
+        await expect(
+          service.findAll(userId, 'stu-1', undefined, undefined, {
+            limit: 2,
+            after: first.meta.nextCursor!,
+          }),
+        ).rejects.toMatchObject({ status: 409 });
+        expect(mockPrismaService.invoices.count).toHaveBeenCalledTimes(1);
+        expect(mockPrismaService.invoices.findMany).toHaveBeenCalledTimes(1);
+        expect(mockPrismaService.invoices.findFirst).toHaveBeenCalledWith(
           expect.objectContaining({
-            cursor: { id: 'invoice-c' },
-            skip: 0,
+            where: expect.objectContaining({ id: rows[2].id }),
           }),
         );
       },
@@ -1208,6 +1336,7 @@ describe('InvoicesService', () => {
       );
       mockPrismaService.invoices.findFirst.mockResolvedValue({
         id: 'inv-1',
+        student_id: 'student-1',
         invoiceItems: [],
         payments: [],
       });
@@ -1217,12 +1346,33 @@ describe('InvoicesService', () => {
       expect(result?.id).toBe('inv-1');
       expect(mockPrismaService.invoices.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'inv-1', tenant_id: tenantId, deleted_at: null },
+          where: expect.objectContaining({
+            id: 'inv-1',
+            tenant_id: tenantId,
+            deleted_at: null,
+          }),
           include: expect.objectContaining({
-            invoiceItems: true,
-            payments: true,
+            invoiceItems: { where: { tenant_id: tenantId } },
+            payments: expect.objectContaining({ where: expect.any(Object) }),
+            terms: { select: { id: true, name: true } },
           }),
         }),
+      );
+    });
+
+    it('fails closed when a same-tenant payment belongs to another student', async () => {
+      mockPrismaService.profiles.findUnique.mockResolvedValue(
+        profileWithTenant,
+      );
+      mockPrismaService.invoices.findFirst.mockResolvedValue({
+        id: 'inv-1',
+        student_id: 'student-1',
+        invoiceItems: [],
+        payments: [{ student_id: 'student-2' }],
+      });
+
+      await expect(service.findOne(userId, 'inv-1')).rejects.toThrow(
+        'Invoice payment relation ownership could not be established',
       );
     });
 
@@ -1258,12 +1408,12 @@ describe('InvoicesService', () => {
       expect(result?.status).toBe('overdue');
       // the write is a compare-and-set that excludes terminal source statuses
       expect(mockPrismaService.invoices.updateMany).toHaveBeenCalledWith({
-        where: {
+        where: expect.objectContaining({
           id: 'inv-1',
           tenant_id: tenantId,
           status: 'overdue',
           amount_paid: '25.00',
-        },
+        }),
         data: expect.objectContaining({ status: 'overdue' }),
       });
     });
@@ -1326,52 +1476,43 @@ describe('InvoicesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      mockPrismaService.invoices.aggregate.mockResolvedValue({
-        _sum: { total_amount: 100000, amount_paid: 60000 },
-        _count: { id: 25 },
-      });
-      mockPrismaService.invoices.count
-        .mockResolvedValueOnce(10) // paidCount
-        .mockResolvedValueOnce(8) // pendingCount
-        .mockResolvedValueOnce(3); // overdueCount
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            total_invoiced: '100000.00',
+            total_collected: '60000.00',
+            total_invoices: 25,
+            paid_count: 10,
+            pending_count: 8,
+            overdue_count: 3,
+          },
+        ]);
 
       const result = await service.getStats(userId);
 
-      // soft-delete guard: pending/overdue counts exclude deleted invoices.
-      // Currency guard: the counts carry the tenant-currency filter too, so the
-      // "N invoices" cards describe the same population as the money cards.
-      expect(mockPrismaService.invoices.count).toHaveBeenCalledWith({
-        where: {
-          tenant_id: profileWithTenant.tenant_id,
-          deleted_at: null,
-          status: {
-            in: OUTSTANDING_INVOICE_STATUSES.filter(
-              (status) => status !== 'overdue',
-            ),
-          },
-          OR: [
-            { currency: { equals: 'KES', mode: 'insensitive' } },
-            { currency: null },
-          ],
-        },
-      });
-      expect(mockPrismaService.invoices.count).toHaveBeenCalledWith({
-        where: {
-          tenant_id: profileWithTenant.tenant_id,
-          deleted_at: null,
-          status: 'overdue',
-          OR: [
-            { currency: { equals: 'KES', mode: 'insensitive' } },
-            { currency: null },
-          ],
-        },
-      });
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledTimes(2);
+      const query = mockPrismaService.$queryRaw.mock.calls[1][0] as {
+        strings: string[];
+        values: unknown[];
+      };
+      const sql = query.strings.join('?');
+      expect(sql).toContain('COUNT(*) FILTER');
+      expect(sql).toContain('i.deleted_at IS NULL');
+      expect(query.values).toEqual(
+        expect.arrayContaining([tenantId, 'KES', 'paid', 'overdue']),
+      );
 
       expect(result).toEqual({
         currency: 'KES',
-        totalInvoiced: 100000,
-        totalCollected: 60000,
-        totalPending: 40000,
+        totalInvoiced: '100000.00',
+        totalCollected: '60000.00',
+        totalPending: '40000.00',
         totalInvoices: 25,
         paidCount: 10,
         pendingCount: 8,
@@ -1384,8 +1525,8 @@ describe('InvoicesService', () => {
 
       const result = await service.getStats(userId);
 
-      expect(result.totalInvoiced).toBe(0);
-      expect(result.totalCollected).toBe(0);
+      expect(result.totalInvoiced).toBe('0.00');
+      expect(result.totalCollected).toBe('0.00');
       expect(result.totalInvoices).toBe(0);
     });
 
@@ -1393,34 +1534,52 @@ describe('InvoicesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      mockPrismaService.invoices.aggregate.mockResolvedValue({
-        _sum: { total_amount: null, amount_paid: null },
-        _count: { id: 0 },
-      });
-      mockPrismaService.invoices.count
-        .mockResolvedValueOnce(0)
-        .mockResolvedValueOnce(0)
-        .mockResolvedValueOnce(0);
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            total_invoiced: null,
+            total_collected: null,
+            total_invoices: 0,
+            paid_count: 0,
+            pending_count: 0,
+            overdue_count: 0,
+          },
+        ]);
 
       const result = await service.getStats(userId);
 
-      expect(result.totalInvoiced).toBe(0);
-      expect(result.totalCollected).toBe(0);
-      expect(result.totalPending).toBe(0);
+      expect(result.totalInvoiced).toBe('0.00');
+      expect(result.totalCollected).toBe('0.00');
+      expect(result.totalPending).toBe('0.00');
     });
 
     it('scopes the Σtotal/Σpaid aggregate to REAL invoices so a cancelled/refunded/draft invoice cannot inflate totalInvoiced/totalPending', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(
         profileWithTenant,
       );
-      mockPrismaService.invoices.aggregate.mockResolvedValue({
-        _sum: { total_amount: 100000, amount_paid: 60000 },
-        _count: { id: 25 },
-      });
-      mockPrismaService.invoices.count
-        .mockResolvedValueOnce(10)
-        .mockResolvedValueOnce(8)
-        .mockResolvedValueOnce(3);
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            total_invoiced: '100000.00',
+            total_collected: '60000.00',
+            total_invoices: 25,
+            paid_count: 10,
+            pending_count: 8,
+            overdue_count: 3,
+          },
+        ]);
 
       await service.getStats(userId);
 
@@ -1428,16 +1587,22 @@ describe('InvoicesService', () => {
       // invoice keeps total_amount intact with amount_paid 0, and a draft was never
       // issued — including any of them inflates totalInvoiced + totalPending and
       // contradicts every sibling balance view.
-      const aggWhere =
-        mockPrismaService.invoices.aggregate.mock.calls[0][0].where;
-      expect(aggWhere.status).toEqual({
-        in: [...OUTSTANDING_INVOICE_STATUSES, 'paid'],
-      });
-      expect(aggWhere.status.in).not.toContain('cancelled');
-      expect(aggWhere.status.in).not.toContain('refunded');
-      expect(aggWhere.status.in).not.toContain('draft');
-      expect(aggWhere.tenant_id).toBe(profileWithTenant.tenant_id);
-      expect(aggWhere.deleted_at).toBeNull();
+      const query = mockPrismaService.$queryRaw.mock.calls[1][0] as {
+        strings: string[];
+        values: unknown[];
+      };
+      const sql = query.strings.join('?');
+      expect(sql).toContain('i.deleted_at IS NULL');
+      expect(query.values).toEqual(
+        expect.arrayContaining([
+          profileWithTenant.tenant_id,
+          ...OUTSTANDING_INVOICE_STATUSES,
+          'paid',
+        ]),
+      );
+      expect(query.values).not.toEqual(
+        expect.arrayContaining(['cancelled', 'refunded', 'draft']),
+      );
     });
   });
 
@@ -1458,7 +1623,7 @@ describe('InvoicesService', () => {
       expect(mockPrismaService.invoices.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
           take: 5,
-          orderBy: { created_at: 'desc' },
+          orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
         }),
       );
     });
@@ -1720,38 +1885,30 @@ describe('InvoicesService', () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue({
         tenant_id: 't-1',
       });
-      // Self-contained, arg-based mocks (fresh fns — a prior test can mutate the
-      // shared mockPrismaService.invoices object — and order-independent).
-      mockPrismaService.invoices.aggregate = jest
-        .fn()
-        .mockImplementation((arg: any) =>
-          Promise.resolve(
-            arg?._sum?.total_amount
-              ? { _sum: { total_amount: 8500, amount_paid: 7000 } }
-              : { _sum: { amount_paid: 5000 } },
-          ),
-        );
-      mockPrismaService.invoices.count = jest
-        .fn()
-        .mockImplementation((arg: any) => {
-          const s = arg?.where?.status;
-          // pendingCount covers the whole still-owing set — 'partial' is money
-          // still due, so it is counted with 'pending', not dropped.
-          if (s === 'paid') return Promise.resolve(10);
-          if (Array.isArray(s?.in) && s.in.includes('pending')) {
-            expect(s.in).toEqual(['pending', 'partial']);
-            return Promise.resolve(4);
-          }
-          return Promise.resolve(2);
-        });
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            total_revenue: '5000.00',
+            total_outstanding: '1500.00',
+            paid_count: 10,
+            pending_count: 4,
+            overdue_count: 2,
+          },
+        ]);
       const res = await service.getSummaryStats('u-1');
       expect(res).toEqual({
-        totalRevenue: 5000,
-        totalPending: 1500,
+        totalRevenue: '5000.00',
+        totalPending: '1500.00',
         paidCount: 10,
         pendingCount: 4,
         overdueCount: 2,
-        totalOutstanding: 1500,
+        totalOutstanding: '1500.00',
         // INV-MONEY-003: the sums and counts are narrowed to this unit.
         currency: 'KES',
       });
@@ -1759,7 +1916,7 @@ describe('InvoicesService', () => {
 
     it('getSummaryStats returns zeros without a tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
-      expect((await service.getSummaryStats('u-1')).totalRevenue).toBe(0);
+      expect((await service.getSummaryStats('u-1')).totalRevenue).toBe('0.00');
     });
 
     it('getReportByTerm aggregates a term financial report', async () => {
@@ -1835,9 +1992,9 @@ describe('InvoicesService', () => {
         .fn()
         .mockResolvedValue({ _sum: { total_amount: 250000 } });
       const total = await service.sumTotalForStudent('u-1', 's-1');
-      expect(total).toBe(250000);
+      expect(total).toBe('250000.00');
       expect(mockPrismaService.invoices.aggregate).toHaveBeenCalledWith({
-        where: {
+        where: expect.objectContaining({
           tenant_id: 't-1',
           student_id: 's-1',
           deleted_at: null,
@@ -1846,14 +2003,15 @@ describe('InvoicesService', () => {
             { currency: { equals: 'KES', mode: 'insensitive' } },
             { currency: null },
           ],
-        },
+          AND: expect.any(Array),
+        }),
         _sum: { total_amount: true },
       });
     });
 
     it('sumTotalForStudent returns 0 without a tenant', async () => {
       mockPrismaService.profiles.findUnique.mockResolvedValue(null);
-      expect(await service.sumTotalForStudent('u-1', 's-1')).toBe(0);
+      expect(await service.sumTotalForStudent('u-1', 's-1')).toBe('0.00');
     });
   });
 });

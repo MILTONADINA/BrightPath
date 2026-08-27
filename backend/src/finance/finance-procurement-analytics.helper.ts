@@ -6,6 +6,7 @@ import { organizationIdScopeSql } from './finance-organization-scope.helper';
 import type { PrismaService } from '../prisma/prisma.service';
 import { procurementOrganizationWhere } from './procurement-organization-scope.helper';
 import { PROCUREMENT_UNIT_KEY } from './procurement-applied-schema.helper';
+import { usageCounterNumber } from './usage-counter-value.helper';
 
 export interface ProcurementMoneyBucket {
   currency: string;
@@ -103,7 +104,7 @@ export async function procurementAnalytics(
       prisma.$queryRaw<SpendRow[]>(Prisma.sql`
         SELECT to_jsonb(po)->>${PROCUREMENT_UNIT_KEY} AS unit_code,
                SUM(po.total_amount)::text AS amount,
-               COUNT(*)::int AS row_count
+               COUNT(*)::bigint AS row_count
         FROM purchase_orders po
         WHERE po.tenant_id = ${tenantId}::uuid
           AND po.status <> 'cancelled'
@@ -147,17 +148,17 @@ export async function procurementAnalytics(
           2,
         ),
       })),
-    unmeasuredMonthlyOrders: Number(legacy?.row_count ?? 0),
+    unmeasuredMonthlyOrders: usageCounterNumber(legacy?.row_count ?? 0n),
     avgApprovalDays:
       rawDays === null || rawDays === undefined
         ? null
-        : Math.round(Number(rawDays) * 10) / 10,
+        : Math.round(Number(rawDays) * 10) / 10, // justified: dimensionless elapsed-day average, never money.
     topCategory:
       ranked && total > 0
         ? {
             category: ranked.category,
             count: ranked._count._all,
-            percentage: Math.round((ranked._count._all / total) * 1000) / 10,
+            percentage: Math.round((ranked._count._all / total) * 1000) / 10, // justified: dimensionless category share over exact row counts.
           }
         : null,
     totalRequisitions: total,

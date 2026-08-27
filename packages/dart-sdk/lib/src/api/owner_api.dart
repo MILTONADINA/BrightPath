@@ -15,7 +15,10 @@ import 'package:brightpath_api/src/model/create_school_dto.dart';
 import 'package:brightpath_api/src/model/generate_invoice_dto.dart';
 import 'package:brightpath_api/src/model/invite_principal_dto.dart';
 import 'package:brightpath_api/src/model/overage_invoice_dto.dart';
+import 'package:brightpath_api/src/model/owner_analytics_controller_get_aggregated_report200_response.dart';
 import 'package:brightpath_api/src/model/owner_billing_controller_list_plan_instances200_response.dart';
+import 'package:brightpath_api/src/model/owner_controller_get_aggregated_metrics200_response.dart';
+import 'package:brightpath_api/src/model/owner_controller_get_network_stats200_response.dart';
 import 'package:brightpath_api/src/model/principal_transfer_request_dto.dart';
 import 'package:brightpath_api/src/model/update_organization_dto.dart';
 import 'package:brightpath_api/src/model/update_school_dto.dart';
@@ -40,9 +43,10 @@ class OwnerApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [OwnerAnalyticsControllerGetAggregatedReport200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> ownerAnalyticsControllerGetAggregatedReport({
+  Future<Response<OwnerAnalyticsControllerGetAggregatedReport200Response>>
+  ownerAnalyticsControllerGetAggregatedReport({
     required String start,
     required String end,
     CancelToken? cancelToken,
@@ -83,7 +87,39 @@ class OwnerApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    OwnerAnalyticsControllerGetAggregatedReport200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OwnerAnalyticsControllerGetAggregatedReport200Response,
+                  ),
+                )
+                as OwnerAnalyticsControllerGetAggregatedReport200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<OwnerAnalyticsControllerGetAggregatedReport200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get school comparison analytics
@@ -863,9 +899,10 @@ class OwnerApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [OwnerControllerGetAggregatedMetrics200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> ownerControllerGetAggregatedMetrics({
+  Future<Response<OwnerControllerGetAggregatedMetrics200Response>>
+  ownerControllerGetAggregatedMetrics({
     required String start,
     required String end,
     CancelToken? cancelToken,
@@ -906,7 +943,39 @@ class OwnerApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    OwnerControllerGetAggregatedMetrics200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OwnerControllerGetAggregatedMetrics200Response,
+                  ),
+                )
+                as OwnerControllerGetAggregatedMetrics200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<OwnerControllerGetAggregatedMetrics200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get available principals for an organization
@@ -977,9 +1046,10 @@ class OwnerApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [OwnerControllerGetNetworkStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> ownerControllerGetNetworkStats({
+  Future<Response<OwnerControllerGetNetworkStats200Response>>
+  ownerControllerGetNetworkStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1008,7 +1078,39 @@ class OwnerApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    OwnerControllerGetNetworkStats200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    OwnerControllerGetNetworkStats200Response,
+                  ),
+                )
+                as OwnerControllerGetNetworkStats200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<OwnerControllerGetNetworkStats200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get network subscription details

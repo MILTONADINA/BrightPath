@@ -27,11 +27,19 @@ type ProviderCall = {
   init?: RequestInit;
 };
 
-function query(result: QueryResult) {
+function query(
+  result: QueryResult,
+  onInsert?: (row: Record<string, unknown>) => void,
+) {
   const chain: Record<string, unknown> = {};
   for (const method of ["select", "eq", "is", "maybeSingle"]) {
     chain[method] = () => chain;
   }
+  chain.update = () => chain;
+  chain.insert = (row: Record<string, unknown>) => {
+    onInsert?.(structuredClone(row));
+    return chain;
+  };
   chain.then = (
     resolve: (value: QueryResult) => unknown,
     reject: (reason: unknown) => unknown,
@@ -39,7 +47,11 @@ function query(result: QueryResult) {
   return chain;
 }
 
-function fakeSupabase(totalAmount: string) {
+function fakeSupabase(
+  totalAmount: string,
+  correlationInserts: Record<string, unknown>[],
+  correlationError: unknown = null,
+) {
   const results: Record<string, QueryResult[]> = {
     profiles: [{ data: { tenant_id: TENANT_ID }, error: null }],
     user_roles: [{ data: [{ role: "finance" }], error: null }],
@@ -55,8 +67,14 @@ function fakeSupabase(totalAmount: string) {
     ],
     subscription_payments: [
       { data: [], error: null },
-      { data: [], error: null },
+      correlationError
+        ? {
+          data: [{ id: "airtel-reservation-tagged" }],
+          error: null,
+        }
+        : { data: [], error: null },
     ],
+    idempotency_keys: [{ data: null, error: correlationError }],
   };
   return {
     auth: {
@@ -69,7 +87,12 @@ function fakeSupabase(totalAmount: string) {
     from: (table: string) => {
       const result = results[table]?.shift();
       if (!result) throw new Error(`Unexpected Supabase access: ${table}`);
-      return query(result);
+      return query(
+        result,
+        table === "idempotency_keys"
+          ? (row) => correlationInserts.push(row)
+          : undefined,
+      );
     },
   };
 }
@@ -91,10 +114,15 @@ function request() {
   });
 }
 
-function harness(totalAmount: string) {
+function harness(totalAmount: string, correlationError: unknown = null) {
   const reserveAmounts: unknown[] = [];
   const providerCalls: ProviderCall[] = [];
-  const client = fakeSupabase(totalAmount);
+  const correlationInserts: Record<string, unknown>[] = [];
+  const client = fakeSupabase(
+    totalAmount,
+    correlationInserts,
+    correlationError,
+  );
   const env: Record<string, string> = {
     SUPABASE_URL: "https://airtel.test.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "airtel-service-role-tagged",
@@ -140,7 +168,7 @@ function harness(totalAmount: string) {
     }) as typeof fetch,
   } satisfies Partial<AirtelPaymentHandlerDependencies>;
 
-  return { dependencies, providerCalls, reserveAmounts };
+  return { correlationInserts, dependencies, providerCalls, reserveAmounts };
 }
 
 Deno.test("INV-VERIFY-001: Airtel rejects a fractional ledger balance before reservation or HTTP", async () => {
@@ -167,7 +195,12 @@ Deno.test("INV-VERIFY-001: Airtel rejects a fractional ledger balance before res
 });
 
 Deno.test("INV-SEC-003: Airtel sends a whole-unit balance exactly as stored", async () => {
-  const { dependencies, providerCalls, reserveAmounts } = harness("100.00");
+  const {
+    correlationInserts,
+    dependencies,
+    providerCalls,
+    reserveAmounts,
+  } = harness("100.00");
 
   const response = await handleInitiateAirtelPayment(request(), dependencies);
   const body = await response.json();
@@ -182,4 +215,43 @@ Deno.test("INV-SEC-003: Airtel sends a whole-unit balance exactly as stored", as
   assertExists(collectionCall);
   const providerBody = JSON.parse(String(collectionCall.init?.body));
   assertEquals(providerBody.transaction.amount, 100);
+  assertEquals(correlationInserts.length, 1);
+  const correlation = correlationInserts[0];
+  assertEquals(correlation.method, "CALLBACK");
+  assertEquals(correlation.path, "/payment-provider/airtel/callback");
+  assertEquals(correlation.tenant_id, TENANT_ID);
+  assertEquals(correlation.response, {
+    __providerCorrelation: true,
+    provider: "airtel",
+    tenantId: TENANT_ID,
+    paymentTable: "subscription_payments",
+    paymentId: "airtel-reservation-tagged",
+  });
+  assertEquals(
+    correlation.key,
+    `provider-correlation:airtel:${providerBody.transaction.id}`,
+  );
+});
+
+Deno.test("INV-TENANCY-007: Airtel dispatch is blocked when global callback correlation cannot persist", async () => {
+  const {
+    correlationInserts,
+    dependencies,
+    providerCalls,
+    reserveAmounts,
+  } = harness("100.00", {
+    code: "23505",
+    message: "tagged global provider reference collision",
+  });
+
+  const response = await handleInitiateAirtelPayment(request(), dependencies);
+
+  assertEquals(response.status, 503);
+  assertEquals(await response.json(), {
+    error: "Could not reserve callback correlation; no payment was sent",
+    code: "PAYMENT_PRECHECK_FAILED",
+  });
+  assertEquals(reserveAmounts, ["100.00"]);
+  assertEquals(correlationInserts.length, 1);
+  assertEquals(providerCalls.length, 0);
 });

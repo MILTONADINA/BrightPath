@@ -14,19 +14,22 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import TrendingFlatIcon from "@mui/icons-material/TrendingFlat";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { LoadingSpinner } from "@/components/shared/LoadingSpinner";
-import { formatCurrency } from "@/lib/utils";
+import { formatMoneyWithCurrencySymbol } from "@/lib/currency-code-display";
 import { PLAN_CATALOG_CURRENCY } from "@/lib/platform-billing";
 import { useVendorMetrics } from "@/hooks/useVendor";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
+import {
+  divideExactMoneyByInteger,
+  normalizeExactMoney,
+} from "@/lib/exact-money";
 
 /**
  * Every money figure on this page is derived from `plan_catalog.monthly_price_cents`
  * (backend platform-stats.service.ts `getActiveSubscriptionMrr`). That price book
  * has NO currency column and the platform publishes it in USD
- * (`PLAN_CATALOG_CURRENCY`), so the figures must be labelled with that constant —
- * `formatCurrency`'s `currency = "KES"` default would stamp a unit worth ~1/130th
- * on the platform's own revenue (INV-MONEY-001).
+ * (`PLAN_CATALOG_CURRENCY`), so the figures must be labelled with that constant.
+ * Text stays exact through the bigint-backed currency formatter.
  */
 const PLATFORM_MONEY_CURRENCY = PLAN_CATALOG_CURRENCY;
 
@@ -40,6 +43,10 @@ const NO_MEASUREMENT = "—";
  */
 function measured(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function measuredMoney(value: unknown): string | null {
+  return typeof value === 'string' ? normalizeExactMoney(value) : null;
 }
 
 /**
@@ -85,7 +92,7 @@ export default function VendorDashboard() {
     );
   }
 
-  const mrr = measured(metrics?.monthlyRecurringRevenue);
+  const mrr = measuredMoney(metrics?.monthlyRecurringRevenue);
   const growthRate = measured(metrics?.growthRate);
   const activeTenants = measured(metrics?.activeTenants);
   const totalTenants = measured(metrics?.totalTenants);
@@ -95,7 +102,7 @@ export default function VendorDashboard() {
   // not a zero.
   const revenuePerTenant =
     mrr !== null && activeTenants !== null && activeTenants > 0
-      ? mrr / activeTenants
+      ? divideExactMoneyByInteger(mrr, activeTenants)
       : null;
   const delta = growthRate !== null ? growthDelta(growthRate) : null;
 
@@ -115,7 +122,9 @@ export default function VendorDashboard() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {mrr !== null ? formatCurrency(mrr, PLATFORM_MONEY_CURRENCY) : NO_MEASUREMENT}
+              {mrr !== null
+                ? formatMoneyWithCurrencySymbol(mrr, PLATFORM_MONEY_CURRENCY)
+                : NO_MEASUREMENT}
             </Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5, display: 'flex', alignItems: 'center' }}>
               {delta ? (
@@ -171,7 +180,10 @@ export default function VendorDashboard() {
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
               {revenuePerTenant !== null
-                ? formatCurrency(revenuePerTenant, PLATFORM_MONEY_CURRENCY)
+                ? formatMoneyWithCurrencySymbol(
+                    revenuePerTenant,
+                    PLATFORM_MONEY_CURRENCY,
+                  )
                 : NO_MEASUREMENT}
             </Box>
             <Box component="p" sx={{ fontSize: '0.75rem', color: 'text.secondary', mt: 0.5 }}>per month</Box>

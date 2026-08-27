@@ -30,18 +30,34 @@ export function mapStripeRefundResult(value: unknown): RefundResult {
   const refundId = text(wire.id);
   const providerStatus = text(wire.status).toLowerCase();
   const failureReason = text(wire.failure_reason) || undefined;
-  if (!refundId) return FAILED_REFUND_RESULT;
+  if (!refundId) {
+    return {
+      success: false,
+      refund_id: '',
+      status: 'pending',
+      failure_reason: 'Provider returned an indeterminate refund response',
+    };
+  }
   if (providerStatus === 'succeeded') {
     return { success: true, refund_id: refundId, status: 'completed' };
   }
   if (providerStatus === 'pending' || providerStatus === 'requires_action') {
     return { success: true, refund_id: refundId, status: 'pending' };
   }
+  if (providerStatus === 'failed' || providerStatus === 'canceled') {
+    return {
+      success: false,
+      refund_id: refundId,
+      status: 'failed',
+      ...(failureReason ? { failure_reason: failureReason } : {}),
+    };
+  }
   return {
     success: false,
     refund_id: refundId,
-    status: 'failed',
-    ...(failureReason ? { failure_reason: failureReason } : {}),
+    status: 'pending',
+    failure_reason:
+      failureReason ?? 'Provider returned an indeterminate refund status',
   };
 }
 

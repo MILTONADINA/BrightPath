@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
@@ -71,7 +72,9 @@ export async function readLibraryStats(
     totalBorrowed,
     overdueBorrowings,
     pendingFinesCount: pendingFines._count,
-    pendingFinesAmount: Number(pendingFines._sum.amount ?? 0),
+    pendingFinesAmount: new Prisma.Decimal(
+      pendingFines._sum.amount ?? 0,
+    ).toFixed(2),
     availableBooks,
     issuedBooks,
     activeIssues: totalBorrowed,

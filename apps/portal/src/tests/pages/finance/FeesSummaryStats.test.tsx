@@ -32,11 +32,14 @@ describe('FeesSummaryStats', () => {
     expect(screen.queryByText('+0%')).toBeNull();
   });
 
-  it('preserves the sign of measured collection impact', () => {
-    const { rerender } = wrap(<FeesSummaryStats stats={{ collectionImpact: -7 }} />);
-    expect(screen.getByText('-7%')).toBeTruthy();
-    expect(screen.queryByText('+-7%')).toBeNull();
-    rerender(<QueryClientProvider client={qc}><MemoryRouter><FeesSummaryStats stats={{ collectionImpact: 4 }} /></MemoryRouter></QueryClientProvider>);
-    expect(screen.getByText('+4%')).toBeTruthy();
+  it('renders the measured delivery and failure fields from the API contract', () => {
+    wrap(
+      <FeesSummaryStats
+        stats={{ total_sent: 12, total_delivered: 9, total_failed: 3, delivery_rate: 75 }}
+      />,
+    );
+    expect(screen.getByText('12')).toBeTruthy();
+    expect(screen.getByText('75%')).toBeTruthy();
+    expect(screen.getByText('3')).toBeTruthy();
   });
 });

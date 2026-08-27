@@ -55,7 +55,7 @@ describe('FinanceSubscriptionCatalogService', () => {
       id: 'pl1',
       code: 'PRO',
       tier: 'pro',
-      price_monthly: 50,
+      price_monthly: '50.00',
       max_students: 1000,
     });
     expect(prisma.subscription_plans.findMany.mock.calls[0][0].where).toEqual({
@@ -75,7 +75,7 @@ describe('FinanceSubscriptionCatalogService', () => {
       name: 'Extra SMS',
       description: 'bundle',
       addon_type: 'per_msg',
-      price: 5,
+      price: '5.00',
     });
     // NOT-NULL code derived from name; portal-facing fields (price/addon_type).
     expect(prisma.subscription_addons.create).toHaveBeenCalledWith({
@@ -84,7 +84,7 @@ describe('FinanceSubscriptionCatalogService', () => {
         code: 'EXTRA_SMS',
         description: 'bundle',
         unit_type: 'per_msg',
-        price_monthly: 5,
+        price_monthly: '5.00',
       },
     });
     expect(res).toEqual({
@@ -92,7 +92,7 @@ describe('FinanceSubscriptionCatalogService', () => {
       name: 'Extra SMS',
       description: 'bundle',
       addon_type: 'per_msg',
-      price: 5,
+      price: '5.00',
       billing_cycle: 'monthly',
     });
   });
@@ -113,7 +113,7 @@ describe('FinanceSubscriptionCatalogService', () => {
       name: 'SMS',
       description: 'bundle',
       addon_type: 'per_msg',
-      price: 5,
+      price: '5.00',
       billing_cycle: 'monthly',
     });
   });
@@ -162,8 +162,8 @@ describe('FinanceSubscriptionCatalogService', () => {
     const res = await service.listPlans();
     expect(res[0]).toMatchObject({
       description: 'starter',
-      price_monthly: 0,
-      price_annually: 0,
+      price_monthly: '0.00',
+      price_annually: '0.00',
     });
     expect(res[0].max_students).toBeUndefined();
     expect(res[0].max_staff).toBeUndefined();
@@ -180,10 +180,27 @@ describe('FinanceSubscriptionCatalogService', () => {
       },
     ]);
     const res = await service.listAddons();
-    expect(res[0]).toMatchObject({ name: 'Storage', price: 0 });
+    expect(res[0]).toMatchObject({ name: 'Storage', price: '0.00' });
     expect(res[0].description).toBeUndefined();
     expect(res[0].addon_type).toBeUndefined();
   });
+
+  it.each(['not-money', {}, []])(
+    'fails closed for malformed stored catalog money %p',
+    async (price) => {
+      prisma.subscription_plans.findMany.mockResolvedValueOnce([
+        {
+          id: 'poisoned-plan',
+          name: 'Poisoned',
+          code: 'POISONED',
+          tier: 'test',
+          price_monthly: price,
+          price_annually: '0.00',
+        },
+      ]);
+      await expect(service.listPlans()).rejects.toThrow(/malformed money/i);
+    },
+  );
 
   it('listTenants leaves plan undefined when tier is null', async () => {
     prisma.tenants.findMany.mockResolvedValueOnce([

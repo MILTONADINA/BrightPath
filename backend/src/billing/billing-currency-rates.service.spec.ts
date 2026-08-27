@@ -31,7 +31,7 @@ describe('BillingCurrencyRatesService', () => {
 
   it('returns 1 for identical currencies without a DB hit', async () => {
     const res = await service.getRate({ from: 'usd', to: 'USD' });
-    expect(res).toEqual({ rate: 1 });
+    expect(res).toEqual({ rate: '1' });
     expect(prisma.currency_rates.findFirst).not.toHaveBeenCalled();
   });
 
@@ -46,7 +46,7 @@ describe('BillingCurrencyRatesService', () => {
     expect(arg.where.to_currency).toBe('KES');
     expect(arg.where.effective_date).toEqual({ lte: new Date('2026-06-01') });
     expect(arg.orderBy).toEqual({ effective_date: 'desc' });
-    expect(res).toEqual({ rate: 129.5 });
+    expect(res).toEqual({ rate: '129.5' });
   });
 
   it('returns rate null when the pair is unknown (portal falls back)', async () => {
@@ -153,6 +153,13 @@ describe('BillingCurrencyRatesService', () => {
       await expect(
         service.upsert({ from: 'KES', to: 'USD', rate: '0' }),
       ).rejects.toBeInstanceOf(BadRequestException);
+      expect(prisma.currency_rates.upsert).not.toHaveBeenCalled();
+    });
+
+    it('rejects malformed exact rate strings before writing', async () => {
+      await expect(
+        service.upsert({ from: 'KES', to: 'USD', rate: 'not-a-rate' }),
+      ).rejects.toThrow(/exact decimal string/);
       expect(prisma.currency_rates.upsert).not.toHaveBeenCalled();
     });
   });

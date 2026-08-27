@@ -18,7 +18,7 @@ export class CreatePendingPaymentDto {
     type: String,
   })
   @IsNotEmpty()
-  @IsExactMoney({ min: '1', max: '10000000' })
+  @IsExactMoney({ min: '0.01', max: '10000000' })
   amount!: string;
 
   @ApiProperty({ description: 'Gateway payment-intent id (idempotency key)' })

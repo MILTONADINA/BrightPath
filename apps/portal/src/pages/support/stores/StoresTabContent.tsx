@@ -23,6 +23,7 @@ import {
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 import Pagination from "@mui/material/Pagination";
+import { compareStoreQuantities } from '@/lib/store-quantity';
 
 interface StoresTabContentProps {
   inventory: StoreItem[] | undefined;
@@ -31,15 +32,27 @@ interface StoresTabContentProps {
   requisitions: StoreRequisition[] | undefined;
   searchTerm: string;
   setSearchTerm: (term: string) => void;
-  onProcessRequisition: (requisitionId: string, status: string) => void;
+  onProcessRequisition: (
+    requisitionId: string,
+    status: 'approved' | 'rejected',
+  ) => void;
   inventoryMeta: { page: number; limit: number; total: number; hasMore: boolean } | undefined;
   onInventoryPageChange: (page: number) => void;
 }
 
-function getStockStatus(quantity: number, minLevel: number) {
-  if (quantity === 0) return { label: "Out of Stock", variant: "destructive" as const };
-  if (quantity < minLevel) return { label: "Low Stock", variant: "warning" as const };
-  return { label: "In Stock", variant: "default" as const };
+function getStockStatus(quantity: string, minLevel: string) {
+  const comparedWithZero = compareStoreQuantities(quantity, '0.00');
+  const comparedWithMinimum = compareStoreQuantities(quantity, minLevel);
+  if (comparedWithZero === null || comparedWithMinimum === null) {
+    return { label: "Stock unavailable", variant: "outline" as const, isOut: false, isLow: false };
+  }
+  if (comparedWithZero <= 0) {
+    return { label: "Out of Stock", variant: "destructive" as const, isOut: true, isLow: false };
+  }
+  if (comparedWithMinimum < 0) {
+    return { label: "Low Stock", variant: "warning" as const, isOut: false, isLow: true };
+  }
+  return { label: "In Stock", variant: "default" as const, isOut: false, isLow: false };
 }
 
 export function StoresTabContent({
@@ -84,7 +97,10 @@ export function StoresTabContent({
             ) : inventory && inventory.length > 0 ? (
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                 {inventory.map((item: StoreItem) => {
-                  const status = getStockStatus(item.current_quantity, item.min_stock_level || 10);
+                  const status = getStockStatus(
+                    item.current_quantity,
+                    item.min_stock_level ?? '10.00',
+                  );
                   return (
                     <Box
                       key={item.id}
@@ -95,8 +111,8 @@ export function StoresTabContent({
                         p: 2,
                         border: 1,
                         borderRadius: '8px',
-                        borderColor: item.current_quantity === 0 ? 'error.light' : item.current_quantity < (item.min_stock_level || 10) ? 'warning.light' : 'divider',
-                        bgcolor: item.current_quantity === 0 ? (t) => alpha(t.palette.error.main, 0.08) : item.current_quantity < (item.min_stock_level || 10) ? (t) => alpha(t.palette.warning.main, 0.08) : 'transparent',
+                        borderColor: status.isOut ? 'error.light' : status.isLow ? 'warning.light' : 'divider',
+                        bgcolor: status.isOut ? (t) => alpha(t.palette.error.main, 0.08) : status.isLow ? (t) => alpha(t.palette.warning.main, 0.08) : 'transparent',
                       }}
                     >
                       <div>
@@ -119,7 +135,7 @@ export function StoresTabContent({
                           sx={{
                             fontSize: '1.5rem',
                             fontWeight: 700,
-                            color: item.current_quantity === 0 ? 'error.main' : item.current_quantity < (item.min_stock_level || 10) ? 'warning.main' : 'inherit',
+                            color: status.isOut ? 'error.main' : status.isLow ? 'warning.main' : 'inherit',
                           }}
                         >
                           {item.current_quantity}

@@ -10,6 +10,7 @@
  */
 
 import { backendApi } from '../backend-api-client';
+import { requireArray, requireExactWireRate, requireRecord } from './exact-response';
 
 export interface PlatformCurrencyRate {
   from: string;
@@ -27,11 +28,18 @@ export interface PlatformCurrencyRate {
 export async function fetchLatestCurrencyRates(
   to: string,
 ): Promise<PlatformCurrencyRate[]> {
-  const { data } = await backendApi.get<PlatformCurrencyRate[]>(
+  const { data } = await backendApi.get<unknown>(
     '/currency-rates/latest',
     { params: { to } },
   );
-  return data ?? [];
+  return requireArray(data, 'currency rates response').map((item, index) => {
+    const field = `currency rates response[${index}]`;
+    const row = requireRecord(item, field);
+    return {
+      ...row,
+      rate: requireExactWireRate(row.rate, `${field}.rate`),
+    } as unknown as PlatformCurrencyRate;
+  });
 }
 
 /**
@@ -63,9 +71,13 @@ export async function saveCurrencyRate(input: {
   rate: string;
   effective_date?: string;
 }): Promise<PlatformCurrencyRate> {
-  const { data } = await backendApi.put<PlatformCurrencyRate>(
+  const { data } = await backendApi.put<unknown>(
     '/currency-rates',
     input,
   );
-  return data;
+  const row = requireRecord(data, 'saved currency rate response');
+  return {
+    ...row,
+    rate: requireExactWireRate(row.rate, 'saved currency rate response.rate'),
+  } as unknown as PlatformCurrencyRate;
 }

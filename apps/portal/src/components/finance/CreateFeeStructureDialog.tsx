@@ -37,7 +37,7 @@ const feeStructureSchema = z.object({
   name: z.string().min(2, "Name is required"),
   // INV-MONEY-002: the typed text IS the wire value. FinanceCreateFeeStructureDto
   // .amount is @IsExactMoney, so validate the string here instead of coercing it
-  // through a float — Number("0.005") would post a silently-rounded amount.
+  // through an IEEE float, which could post a silently rounded amount.
   amount: z
     .string()
     .min(1, "Amount is required")

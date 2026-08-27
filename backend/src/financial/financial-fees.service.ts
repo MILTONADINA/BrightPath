@@ -2,14 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { updateInvoiceWithPaidCas } from './invoice-update.helper';
 import { createFinancialInvoiceSerialized } from './invoice-create.helper';
-import { childStudentIds } from './financial-child-scope.helper';
-import {
-  withRecomputedBalance,
-  withRecomputedBalances,
-} from './invoice-balance.helper';
-import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
-import { Prisma } from '@prisma/client';
-import { invoiceStatusFilter } from '../finance/invoice-status-filter.util';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   createLegacyFeeStructure,
@@ -17,7 +9,10 @@ import {
   listLegacyFeeStructures,
   updateLegacyFeeStructure,
 } from './financial-fee-structure-ops.helper';
-import { invoiceOrganizationWhere } from '../finance/finance-organization-scope.helper';
+import {
+  readLegacyInvoiceById,
+  readLegacyInvoicePage,
+} from './financial-ledger-read.helper';
 
 @Injectable()
 export class FinancialFeesService {
@@ -82,38 +77,13 @@ export class FinancialFeesService {
     parentScopeUserId?: string,
     scope?: ActorOrganizationScope,
   ) {
-    const where: Prisma.invoicesWhereInput = {
-      tenant_id: tenantId,
-      deleted_at: null,
-      ...invoiceOrganizationWhere(scope),
-    };
-    if (query.studentId) where.student_id = query.studentId;
-    if (typeof query.status === 'string' && query.status) {
-      where.status = invoiceStatusFilter(query.status);
-    }
-    if (parentScopeUserId) {
-      const childIds = await childStudentIds(
-        this.prisma,
-        tenantId,
-        parentScopeUserId,
-      );
-      // Intersect with any requested studentId; fail closed if none linked.
-      if (query.studentId) {
-        if (!childIds.includes(query.studentId as string)) return [];
-      } else {
-        where.student_id = { in: childIds };
-      }
-    }
-    const rows = await this.prisma.invoices.findMany({
-      where,
-      take: 100,
-      orderBy: { created_at: 'desc' },
-      include: {
-        students: { select: STUDENT_IDENTITY_SELECT },
-        invoiceItems: true,
-      },
-    });
-    return withRecomputedBalances(rows); // R77: stale `balance` DEFAULT → outstanding
+    return readLegacyInvoicePage(
+      this.prisma,
+      tenantId,
+      query,
+      parentScopeUserId,
+      scope,
+    );
   }
 
   async findOneInvoice(
@@ -122,32 +92,13 @@ export class FinancialFeesService {
     parentScopeUserId?: string,
     scope?: ActorOrganizationScope,
   ) {
-    const invoice = await this.prisma.invoices.findFirst({
-      where: {
-        id,
-        tenant_id: tenantId,
-        deleted_at: null,
-        ...invoiceOrganizationWhere(scope),
-      },
-      include: {
-        students: { select: STUDENT_IDENTITY_SELECT },
-        invoiceItems: true,
-      },
-    });
-    // R49-01: a parent/student caller may only read an invoice for their OWN child;
-    // else return null (same as not-found, so no existence oracle / cross-family leak).
-    if (parentScopeUserId) {
-      if (!invoice) return null;
-      const childIds = await childStudentIds(
-        this.prisma,
-        tenantId,
-        parentScopeUserId,
-      );
-      if (!invoice.student_id || !childIds.includes(invoice.student_id)) {
-        return null;
-      }
-    }
-    return invoice ? withRecomputedBalance(invoice) : null;
+    return readLegacyInvoiceById(
+      this.prisma,
+      tenantId,
+      id,
+      parentScopeUserId,
+      scope,
+    );
   }
 
   async updateInvoice(

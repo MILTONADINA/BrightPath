@@ -47,6 +47,10 @@ vi.mock('@/components/ui/progress', () => ({
 }));
 
 import SubscriptionAnalyticsDashboard from '@/pages/finance/SubscriptionAnalyticsDashboard';
+import {
+  maxExactRevenue,
+  revenueProgressPercent,
+} from '@/pages/finance/subscription-revenue-progress';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -66,5 +70,16 @@ describe('SubscriptionAnalyticsDashboard', () => {
     expect(screen.getByText('Total Collected')).toBeTruthy();
     expect(screen.queryByText('MRR')).toBeNull();
     expect(screen.queryByText('ARR')).toBeNull();
+  });
+
+  it('derives progress ratios from exact money above MAX_SAFE_INTEGER', () => {
+    const rows = [
+      { revenue: '9007199254740993.01' },
+      { revenue: '4503599627370496.51' },
+    ];
+    const maximum = maxExactRevenue(rows);
+
+    expect(maximum).toBe('9007199254740993.01');
+    expect(revenueProgressPercent(rows[1].revenue, maximum)).toBe(50);
   });
 });

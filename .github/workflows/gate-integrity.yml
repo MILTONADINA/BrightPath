@@ -65,7 +65,13 @@ jobs:
           }
           run_proof scripts/scan-edge-unchecked-writes.test.mjs 14
           run_proof scripts/flutter-size-gate-floor.test.mjs 6
-          run_proof scripts/portal-typecheck-baseline.test.mjs 6
+          run_proof scripts/portal-typecheck-diagnostics.test.mjs 7
+          run_proof scripts/portal-typecheck-baseline.test.mjs 18
+          run_proof scripts/portal-production-build.test.mjs 8
+          run_proof scripts/portal-stripe-typecheck.test.mjs 2
+          run_proof scripts/check-openapi-response-schemas.test.mjs 5
+          run_proof scripts/shrink-only-ratchet.test.mjs 13
+          run_proof scripts/ratchet-bootstrap-proposals.test.mjs 5
           exit "$status"
 
       - name: Detector self-tests (target derivation, Flutter money, spec traceability)
@@ -75,6 +81,8 @@ jobs:
           python3 scripts/semgrep-target-roots.py --selftest || status=1
           python3 scripts/check-flutter-money-scale.py --selftest || status=1
           node scripts/check-spec-traceability.mjs --selftest || status=1
+          node scripts/check-ratchet-maintenance-policy.mjs --selftest || status=1
+          node scripts/check-ratchet-maintenance-policy.mjs || status=1
           exit "$status"
 
       - name: INV-MONEY-002 on the Flutter surface (Dart is unparsable by Semgrep)

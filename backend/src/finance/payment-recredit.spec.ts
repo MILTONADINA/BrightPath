@@ -35,6 +35,7 @@ const makeTx = (overrides: {
   $queryRaw: jest.Mock;
   payments: { findFirst: jest.Mock; update: jest.Mock };
   refunds: { findFirst: jest.Mock };
+  credit_notes: { updateMany: jest.Mock };
   invoices: { findFirst: jest.Mock; update: jest.Mock; updateMany: jest.Mock };
 } => {
   const present = overrides.invoices ?? {};
@@ -49,13 +50,30 @@ const makeTx = (overrides: {
     ]),
   );
   return {
-    $queryRaw: jest.fn().mockResolvedValue([]),
+    $queryRaw: jest.fn().mockImplementation((query) => {
+      const sql = query.strings.join(' ');
+      if (sql.includes('locked_payment AS MATERIALIZED')) {
+        return [{ payments: 1n }];
+      }
+      if (sql.includes('locked_invoice AS MATERIALIZED')) {
+        return [{ invoices: 1n }];
+      }
+      return [
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ];
+    }),
     payments: {
       findFirst: jest.fn().mockResolvedValue(overrides.existing),
       update: jest.fn().mockResolvedValue({ id: 'p-1', updated: true }),
     },
     refunds: {
       findFirst: jest.fn().mockResolvedValue(overrides.processedRefund ?? null),
+    },
+    credit_notes: {
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     invoices: {
       // Used for the re-pointed-target tenant validation AND for
@@ -128,22 +146,39 @@ describe('applyPaymentUpdate (R6-20)', () => {
 
     function concurrentTx() {
       let release: (() => void) | undefined;
+      let ownsPaymentLock = false;
       return {
-        $queryRaw: jest.fn(
-          () =>
-            new Promise<void>((resolve) => {
-              const acquire = () => {
-                lockHeld = true;
-                release = () => {
-                  lockHeld = false;
-                  waiters.shift()?.();
-                };
-                resolve();
+        $queryRaw: jest.fn((query: { strings: readonly string[] }) => {
+          const sql = query.strings.join(' ');
+          if (!sql.includes('locked_payment AS MATERIALIZED')) {
+            if (sql.includes('locked_invoice AS MATERIALIZED')) {
+              return Promise.resolve([{ invoices: 1n }]);
+            }
+            return Promise.resolve([
+              {
+                poisoned_invoice_relation: false,
+                poisoned_payment_relation: false,
+              },
+            ]);
+          }
+          if (ownsPaymentLock) {
+            return Promise.resolve([{ payments: 1n }]);
+          }
+          return new Promise<unknown>((resolve) => {
+            const acquire = () => {
+              lockHeld = true;
+              ownsPaymentLock = true;
+              release = () => {
+                ownsPaymentLock = false;
+                lockHeld = false;
+                waiters.shift()?.();
               };
-              if (lockHeld) waiters.push(acquire);
-              else acquire();
-            }),
-        ),
+              resolve([{ payments: 1n }]);
+            };
+            if (lockHeld) waiters.push(acquire);
+            else acquire();
+          });
+        }),
         payments: {
           findFirst: jest.fn(async () => ({ ...shared.payment })),
           update: jest.fn(
@@ -208,11 +243,14 @@ describe('applyPaymentUpdate (R6-20)', () => {
     await Promise.all([run(first, 80), run(second, 70)]);
 
     expect(shared.invoicePaid.toNumber()).toBe(shared.payment.amount);
-    expect(first.$queryRaw).toHaveBeenCalledTimes(1);
-    expect(second.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(first.$queryRaw.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(second.$queryRaw.mock.calls.length).toBeGreaterThanOrEqual(2);
     const lockSql = first.$queryRaw.mock.calls[0][0];
     expect(lockSql.strings.join(' ')).toMatch(/tenant_id[\s\S]*FOR UPDATE/i);
-    expect(lockSql.values).toEqual(['p-1', T]);
+    expect(lockSql.values.slice(0, 2)).toEqual([T, 'p-1']);
+    expect(lockSql.values.slice(2)).toEqual(
+      Array(lockSql.values.length - 2).fill(T),
+    );
     expect([70, 80]).toContain(shared.payment.amount);
   });
 
@@ -295,7 +333,11 @@ describe('applyPaymentUpdate (R6-20)', () => {
       }),
     ).rejects.toThrow(/terminal|payable|available/i);
     expect(tx.invoices.findFirst).toHaveBeenCalledWith({
-      where: { id: 'inv-cancelled', tenant_id: T, deleted_at: null },
+      where: expect.objectContaining({
+        id: 'inv-cancelled',
+        tenant_id: T,
+        deleted_at: null,
+      }),
       select: { id: true, student_id: true, currency: true, status: true },
     });
     expect(tx.payments.update).not.toHaveBeenCalled();
@@ -351,15 +393,14 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(tx.invoices.findFirst).not.toHaveBeenCalled();
   });
 
-  it('treats a null/zero old amount and a non-crediting old status as no reversal', async () => {
-    // existing.amount null => Number(null)||0 === 0; status 'pending' =>
-    // oldCredits false, so the reverse block is skipped.
+  it('fails closed on a null/zero legacy payment amount', async () => {
     const tx = makeTx({
       existing: { amount: null, status: 'pending', invoice_id: 'inv-1' },
       invoices: { 'inv-1': { amount_paid: 0, total_amount: 100 } },
     });
-    await applyPaymentUpdate(tx as never, T, 'p-1', { amount: 200 });
-    // status still 'pending' (omitted) => newCredits false => no re-apply.
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { amount: 200 }),
+    ).rejects.toThrow(/amount is not exact and positive/);
     expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(0);
   });
 
@@ -393,24 +434,19 @@ describe('applyPaymentUpdate (R6-20)', () => {
     });
   });
 
-  it('coerces a null new invoice_id and a non-numeric new amount to defaults', async () => {
-    // data.invoice_id explicitly null => `?? null`; data.amount NaN-ish => `|| 0`.
+  it('rejects a non-numeric replacement amount before reversing the old credit', async () => {
     const tx = makeTx({
       existing: { amount: 300, status: 'completed', invoice_id: 'inv-1' },
       invoices: { 'inv-1': { amount_paid: 300, total_amount: 300 } },
     });
-    await applyPaymentUpdate(tx as never, T, 'p-1', {
-      invoice_id: null,
-      amount: 'not-a-number' as unknown as number,
-      status: 'paid',
-    });
-    // old credited inv-1 (-300 reverse). new invoice_id null => no re-apply.
-    const incs = incrementCalls(tx.invoices.updateMany);
-    expect(incs).toHaveLength(1);
-    expect(incs[0]).toMatchObject({
-      where: { id: 'inv-1', tenant_id: T },
-      data: { amount_paid: { increment: new Prisma.Decimal(-300) } },
-    });
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', {
+        invoice_id: null,
+        amount: 'not-a-number' as unknown as number,
+        status: 'paid',
+      }),
+    ).rejects.toThrow(/amount is not exact and positive/);
+    expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(0);
   });
 
   it('404s when a re-pointed crediting invoice is not in the caller tenant', async () => {
@@ -504,7 +540,21 @@ describe('applyPaymentUpdate (R6-20)', () => {
     let paid = new Prisma.Decimal(0);
     let concurrentApplied = false;
     const tx = {
-      $queryRaw: jest.fn().mockResolvedValue([]),
+      $queryRaw: jest.fn().mockImplementation((query) => {
+        const sql = query.strings.join(' ');
+        if (sql.includes('locked_payment AS MATERIALIZED')) {
+          return [{ payments: 1n }];
+        }
+        if (sql.includes('locked_invoice AS MATERIALIZED')) {
+          return [{ invoices: 1n }];
+        }
+        return [
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ];
+      }),
       payments: {
         findFirst: jest.fn().mockResolvedValue({
           amount: 800,
@@ -640,7 +690,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
     const patched = tx.payments.update.mock.calls[0][0].data;
     expect(patched.metadata).toEqual({
       receipt_no: 'R-1',
-      invoice_allocations: [{ invoice_id: 'A', amount: 3000 }],
+      invoice_allocations: [{ invoice_id: 'A', amount: '3000.00' }],
     });
   });
 
@@ -974,7 +1024,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
 
     expect(tx.payments.update.mock.calls[0][0].data.metadata).toEqual({
       receipt_no: 'R-1',
-      invoice_allocations: [{ invoice_id: 'A', amount: 3000 }],
+      invoice_allocations: [{ invoice_id: 'A', amount: '3000.00' }],
     });
   });
 
@@ -998,5 +1048,92 @@ describe('applyPaymentUpdate (R6-20)', () => {
       id: 'inv-1',
       inc: new Prisma.Decimal(-1000),
     });
+  });
+
+  it.each(['pending', 'cancelled', 'verified'])(
+    'rejects an irreversible overpayment correction to %s before ledger writes',
+    async (status) => {
+      const tx = makeTx({
+        existing: {
+          amount: '150.00',
+          status: 'completed',
+          invoice_id: 'inv-1',
+          student_id: 'stu-1',
+          currency: 'KES',
+          metadata: {
+            invoice_allocations: [{ invoice_id: 'inv-1', amount: '100.00' }],
+            overpayment_allocation: {
+              invoice_id: 'inv-1',
+              invoice_amount: '100.00',
+              credit_note_id: 'cn-1',
+              credit_note_amount: '50.00',
+            },
+          },
+        },
+        invoices: { 'inv-1': { amount_paid: 100, total_amount: 100 } },
+      });
+
+      await expect(
+        applyPaymentUpdate(tx as never, T, 'p-1', { status }),
+      ).rejects.toThrow(/only be corrected.*failed/i);
+      expect(tx.payments.update).not.toHaveBeenCalled();
+      expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+      expect(tx.credit_notes.updateMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('commits the exact completed-overpayment to failed correction', async () => {
+    const correctionPaymentId = '11111111-1111-4111-8111-111111111111';
+    const tx = makeTx({
+      existing: {
+        amount: '150.00',
+        status: 'completed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: {
+          invoice_allocations: [{ invoice_id: 'inv-1', amount: '100.00' }],
+          overpayment_allocation: {
+            invoice_id: 'inv-1',
+            invoice_amount: '100.00',
+            credit_note_id: 'cn-1',
+            credit_note_amount: '50.00',
+          },
+        },
+      },
+      invoices: { 'inv-1': { amount_paid: 100, total_amount: 100 } },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, correctionPaymentId, {
+        status: 'failed',
+      }),
+    ).resolves.toEqual({ id: 'p-1', updated: true });
+    expect(tx.credit_notes.updateMany).toHaveBeenCalledTimes(1);
+    expect(incrementCalls(tx.invoices.updateMany)).toHaveLength(1);
+    expect(tx.payments.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects re-crediting an irreversibly corrected overpayment before writes', async () => {
+    const tx = makeTx({
+      existing: {
+        amount: '150.00',
+        status: 'failed',
+        invoice_id: 'inv-1',
+        student_id: 'stu-1',
+        currency: 'KES',
+        metadata: {
+          invoice_allocations: [],
+          overpayment_debits: [{ kind: 'correction', source_id: 'p-1' }],
+        },
+      },
+      invoices: { 'inv-1': { amount_paid: 0, total_amount: 100 } },
+    });
+
+    await expect(
+      applyPaymentUpdate(tx as never, T, 'p-1', { status: 'completed' }),
+    ).rejects.toThrow(/cannot be re-credited/);
+    expect(tx.payments.update).not.toHaveBeenCalled();
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
   });
 });

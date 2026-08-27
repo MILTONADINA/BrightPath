@@ -123,7 +123,9 @@ describe('PlatformService', () => {
 
   describe('getPlatformRevenue', () => {
     it('should return the completed payment total WITH its currency', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ currency: 'KES', revenue: 50000 }]);
+      prisma.$queryRaw.mockResolvedValue([
+        { currency: 'KES', revenue: '50000.00' },
+      ]);
 
       const result = await service.getPlatformRevenue(
         '2026-01-01',
@@ -133,9 +135,9 @@ describe('PlatformService', () => {
       // No longer a bare number: a cross-tenant money figure must say what
       // currency it is in (payments.currency is per-row, default KES).
       expect(result).toEqual({
-        revenue: 50000,
+        revenue: '50000.00',
         currency: 'KES',
-        byCurrency: [{ currency: 'KES', revenue: 50000 }],
+        byCurrency: [{ currency: 'KES', revenue: '50000.00' }],
         mixedCurrency: false,
         unconvertedCurrencies: [],
       });
@@ -153,7 +155,7 @@ describe('PlatformService', () => {
         '2026-12-31',
       );
 
-      expect(result.revenue).toBe(0);
+      expect(result.revenue).toBe('0.00');
       expect(result.currency).toBe('KES');
     });
 
@@ -165,11 +167,13 @@ describe('PlatformService', () => {
     });
 
     it('defaults to a year-to-date range when dates are absent', async () => {
-      prisma.$queryRaw.mockResolvedValue([{ currency: 'KES', revenue: 42 }]);
+      prisma.$queryRaw.mockResolvedValue([
+        { currency: 'KES', revenue: '42.00' },
+      ]);
 
       const result = await service.getPlatformRevenue();
 
-      expect(result.revenue).toBe(42);
+      expect(result.revenue).toBe('42.00');
       const query = prisma.$queryRaw.mock.calls[0][0];
       const [gte, lte] = query.values.filter(
         (value: unknown): value is Date => value instanceof Date,
@@ -326,8 +330,8 @@ describe('PlatformService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].name).toBe('Basic');
       expect(result[0].tier).toBe('basic');
-      expect(result[0].pricing.monthly).toBe(10);
-      expect(result[0].pricing.annual).toBe(100);
+      expect(result[0].pricing.monthly).toBe('10.00');
+      expect(result[0].pricing.annual).toBe('100.00');
       expect(result[0].features).toEqual({
         max_students: true,
         messaging: true,
@@ -558,7 +562,7 @@ describe('PlatformService', () => {
       // fixture must preserve that interleaving.
       prisma.$queryRaw
         .mockResolvedValueOnce([{ estimate: 500 }])
-        .mockResolvedValueOnce([{ currency: 'KES', revenue: 120000 }])
+        .mockResolvedValueOnce([{ currency: 'KES', revenue: '120000.00' }])
         .mockResolvedValueOnce([{ estimate: 300 }])
         .mockResolvedValueOnce([{ estimate: 50 }]);
 
@@ -568,11 +572,11 @@ describe('PlatformService', () => {
       expect(result.active_tenants).toBe(8);
       expect(result.total_students).toBe(300);
       expect(result.total_staff).toBe(50);
-      expect(result.total_revenue).toBe(120000);
+      expect(result.total_revenue).toBe('120000.00');
       expect(result.total_revenue_currency).toBe('KES');
       // MRR = ($5,000 + $3,000) = $8,000 from active subscriptions; ARR = MRR*12.
-      expect(result.mrr).toBe(8000);
-      expect(result.arr).toBe(96000);
+      expect(result.mrr).toBe('8000.00');
+      expect(result.arr).toBe('96000.00');
     });
 
     it('should derive MRR from active subscriptions, NOT year-to-date revenue/12', async () => {
@@ -584,16 +588,16 @@ describe('PlatformService', () => {
       ]);
       prisma.$queryRaw
         .mockResolvedValueOnce([{ estimate: 0 }])
-        .mockResolvedValueOnce([{ currency: 'KES', revenue: 1200000 }])
+        .mockResolvedValueOnce([{ currency: 'KES', revenue: '1200000.00' }])
         .mockResolvedValue([{ estimate: 0 }]);
 
       const result = await service.getPlatformMetrics();
 
       // Locking assertion: mrr must be the active-subscription MRR ($1,000),
       // never revenue/12 ($100,000).
-      expect(result.mrr).toBe(1000);
-      expect(result.mrr).not.toBe(result.total_revenue / 12);
-      expect(result.arr).toBe(12000);
+      expect(result.mrr).toBe('1000.00');
+      expect(result.mrr).not.toBe('100000.00');
+      expect(result.arr).toBe('12000.00');
       expect(result.arr).not.toBe(result.total_revenue);
     });
 
@@ -610,8 +614,8 @@ describe('PlatformService', () => {
 
       const result = await service.getPlatformMetrics();
 
-      expect(result.total_revenue).toBe(0);
-      expect(result.mrr).toBe(0);
+      expect(result.total_revenue).toBe('0.00');
+      expect(result.mrr).toBe('0.00');
     });
   });
 
@@ -1390,7 +1394,7 @@ describe('PlatformService', () => {
       prisma.payments.findMany = jest.fn().mockResolvedValue([
         {
           id: 'p1',
-          amount: 5000,
+          amount: '5000.00',
           created_at: new Date(),
           tenant_id: 't1',
           tenants: { name: 'School A' },
@@ -1401,7 +1405,7 @@ describe('PlatformService', () => {
 
       expect(result).toHaveLength(1);
       expect(result[0].issue_type).toBe('failed');
-      expect(result[0].amount).toBe(5000);
+      expect(result[0].amount).toBe('5000.00');
       expect(result[0].tenant_name).toBe('School A');
       // A NULL currency column is the KES default (schema.prisma model payments).
       expect(result[0].currency).toBe('KES');
@@ -1418,7 +1422,7 @@ describe('PlatformService', () => {
       prisma.payments.findMany = jest.fn().mockResolvedValue([
         {
           id: 'p1',
-          amount: 500000,
+          amount: '500000.00',
           currency: 'NGN',
           created_at: new Date(),
           tenant_id: 't1',
@@ -1659,7 +1663,7 @@ describe('PlatformService', () => {
       prisma.payments.findMany = jest.fn().mockResolvedValue([
         {
           id: 'p1',
-          amount: 100,
+          amount: '100.00',
           created_at: new Date(),
           tenant_id: 't1',
           tenants: null,

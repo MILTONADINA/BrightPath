@@ -186,12 +186,14 @@ export class CreateMaintenanceDto {
   @MaxLength(200)
   performed_by?: string;
 
-  @ApiPropertyOptional({ description: 'Cost estimate', example: 5000 })
+  @ApiPropertyOptional({
+    description: 'Exact decimal maintenance cost estimate',
+    type: String,
+    example: '5000.00',
+  })
   @IsOptional()
-  @IsNumber({ maxDecimalPlaces: 2 })
-  @Min(0)
-  @Max(10_000_000)
-  cost?: number;
+  @IsExactMoney({ min: '0', max: '99999999.99' })
+  cost?: string;
 
   @ApiPropertyOptional({ description: 'Notes' })
   @IsOptional()

@@ -20,8 +20,23 @@ class _RecordingAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
+    final responseBody = options.uri.path == '/api/v1/financial/stats'
+        ? jsonEncode({
+            'success': true,
+            'data': {
+              'currency': 'KES',
+              'totalInvoiced': '1250.50',
+              'totalCollected': '1000.25',
+              'totalPending': '250.25',
+              'totalInvoices': 3,
+              'paidCount': 2,
+              'pendingCount': 1,
+              'overdueCount': 0,
+            },
+          })
+        : '{}';
     return ResponseBody.fromBytes(
-      utf8.encode('{}'),
+      utf8.encode(responseBody),
       201,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -71,7 +86,7 @@ void main() {
   });
 
   test('other Financial methods retain their own canonical routes', () async {
-    await sdk.getFinancialApi().financialControllerGetFeeStats();
+    final stats = await sdk.getFinancialApi().financialControllerGetFeeStats();
     await sdk.getFinancialApi().financialControllerGetReceipt(
           id: '33333333-3333-4333-8333-333333333333',
         );
@@ -97,6 +112,9 @@ void main() {
       'GET',
       'GET',
     ]);
+    expect(stats.data!.data.totalInvoiced, '1250.50');
+    expect(stats.data!.data.totalCollected, '1000.25');
+    expect(stats.data!.data.totalPending, '250.25');
   });
 
   test('sync push serializes its required per-table record on the wire',
@@ -110,11 +128,10 @@ void main() {
     );
     final payload = SyncRecordControllerSyncRecordCreateRequest(
       (builder) => builder.oneOf = OneOf.fromValue4<
-        SyncPushAttendanceDto,
-        SyncPushGradeDto,
-        SyncPushClinicVisitDto,
-        SyncPushSecurityRoundDto
-      >(value: attendance),
+          SyncPushAttendanceDto,
+          SyncPushGradeDto,
+          SyncPushClinicVisitDto,
+          SyncPushSecurityRoundDto>(value: attendance),
     );
 
     await sdk.getSyncApi().syncControllerSyncTable(

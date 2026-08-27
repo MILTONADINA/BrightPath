@@ -1,7 +1,7 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 // Mutable summary the useStudentFinancialSummary mock returns, so individual
@@ -36,6 +36,12 @@ vi.mock('@/hooks/queries/useFinancial', () => ({
 
 vi.mock('@/components/shared/PageHeader', () => ({
   PageHeader: ({ children, ...props }: any) => <div data-testid="pageheader" {...props}>{children}</div>
+}));
+
+vi.mock('@/components/finance/CreditNotesCard', () => ({
+  CreditNotesCard: ({ studentId }: { studentId: string }) => (
+    <div data-testid="credit-notes-card">Credits for {studentId}</div>
+  ),
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -119,6 +125,7 @@ describe('StudentFinancialSummary', () => {
     expect(getByText('Total Invoiced')).toBeTruthy();
     expect(getAllByText('No invoices')).toHaveLength(1);
     expect(getAllByText('No payments')).toHaveLength(1);
+    expect(getByText('Credits for stu-empty')).toBeTruthy();
   });
 
   it('renders real card values from a camelCase API response (R75 field-drift guard)', () => {
@@ -240,7 +247,7 @@ describe('StudentFinancialSummary', () => {
     expect(container.textContent).toContain('—');
   });
 
-  it('does not label an aggregate when the 100-row display cap may hide currencies', () => {
+  it('REGRESSION: accepts an exactly 100-row exhaustive ledger when it reconciles', () => {
     summaryState.data = {
       totalInvoiced: 100000, totalPaid: 0, totalBalance: 100000,
       invoiceCount: 100, paymentCount: 0,
@@ -253,8 +260,9 @@ describe('StudentFinancialSummary', () => {
     const { getByTestId, container } = wrap(<StudentFinancialSummary />);
     fireEvent.change(getByTestId('input'), { target: { value: 'stu-capped' } });
 
-    expect(container.textContent?.match(/Currency unavailable/g)).toHaveLength(3);
+    expect(container.textContent?.match(/₦ 100,000/g)).toHaveLength(2);
+    expect(container.textContent).toContain('₦ 0');
     expect(container.textContent).toContain('₦ 1,000');
-    expect(container.textContent).toContain('—');
+    expect(container.textContent).toContain('0%');
   });
 });

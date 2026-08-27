@@ -6,7 +6,6 @@
  */
 
 import { backendApi } from './backendApi';
-import { unwrapPage } from './pagination';
 import {
   fetchAllBursarPayments,
   fetchOutstandingBursarAccounts,
@@ -14,7 +13,12 @@ import {
   mapBursarInvoiceRow,
   type RawBursarInvoiceRow,
 } from './bursar-pages';
-import { exactMoneyRatioPercent, normalizeExactMoney } from '@/lib/exact-money';
+import { mapFeeStatsResponse } from './financial/fee-stats-response-validation';
+import { fetchInvoiceRows } from './financial/invoice-list-pages';
+import {
+  fetchStudentFinancialSummarySnapshot,
+  type StudentFinancialSummarySnapshot,
+} from './financial/student-summary';
 
 // ============================================================================
 // TYPES
@@ -43,7 +47,7 @@ export interface Invoice {
   due_date?: string | null;
   created_at: string;
   updated_at: string;
-  students?: StudentInfo;
+  students?: StudentInfo | null;
 }
 
 /**
@@ -64,7 +68,7 @@ export interface Payment {
   reference_number?: string | null;
   status?: string;
   created_at: string;
-  students?: StudentInfo;
+  students?: StudentInfo | null;
 }
 
 export interface BursarStats {
@@ -101,24 +105,16 @@ export async function fetchBursarStats(_tenantId?: string): Promise<BursarStats>
   // Returning it unmapped left every KPI (totalExpected/outstanding/
   // collectionRate/paidInvoices/…) undefined → the dashboard showed $0 / 0%
   // regardless of real fees. Map the fields (mirrors the getFeeStats sibling).
-  const { data } = await backendApi.get<{
-    currency?: string | null;
-    totalInvoiced?: string;
-    totalCollected?: string;
-    totalPending?: string;
-    paidCount?: number;
-    pendingCount?: number;
-  }>('/financial/stats');
-  const totalExpected = normalizeExactMoney(data.totalInvoiced) ?? '0.00';
-  const totalCollected = normalizeExactMoney(data.totalCollected) ?? '0.00';
+  const { data } = await backendApi.get<unknown>('/financial/stats');
+  const stats = mapFeeStatsResponse(data);
   return {
-    currency: data.currency ?? null,
-    totalExpected,
-    totalCollected,
-    outstanding: normalizeExactMoney(data.totalPending) ?? '0.00',
-    collectionRate: exactMoneyRatioPercent(totalCollected, totalExpected) ?? 0,
-    paidInvoices: data.paidCount ?? 0,
-    pendingInvoices: data.pendingCount ?? 0,
+    currency: stats.currency,
+    totalExpected: stats.totalInvoiced,
+    totalCollected: stats.totalCollected,
+    outstanding: stats.totalOutstanding,
+    collectionRate: stats.collectionRate,
+    paidInvoices: stats.paidInvoices,
+    pendingInvoices: stats.pendingInvoices,
     todayCollections: null,
   };
 }
@@ -192,12 +188,11 @@ export async function fetchOutstandingAccounts(_tenantId?: string, limit = 20): 
  * Fetch all invoices with optional filters.
  */
 export async function fetchInvoices(studentId?: string, status?: string): Promise<Invoice[]> {
-  const page = unwrapPage(
-    await backendApi.get<RawBursarInvoiceRow[]>('/finance/invoices', {
-      params: { student_id: studentId, status },
-    })
-  );
-  return page.data.map(mapBursarInvoiceRow);
+  const rows = await fetchInvoiceRows({
+    ...(studentId ? { student_id: studentId } : {}),
+    ...(status ? { status } : {}),
+  });
+  return (rows as RawBursarInvoiceRow[]).map(mapBursarInvoiceRow);
 }
 
 /**
@@ -233,13 +228,7 @@ export async function updateInvoice(id: string, input: Partial<Invoice>): Promis
 // STUDENT FINANCIAL SUMMARY
 // ============================================================================
 
-export interface StudentFinancialSummary {
-  totalDue: number;
-  totalPaid: number;
-  balance: string;
-  invoices: Invoice[];
-  payments: Payment[];
-}
+export type StudentFinancialSummary = StudentFinancialSummarySnapshot;
 
 /**
  * Get student financial summary.
@@ -247,8 +236,5 @@ export interface StudentFinancialSummary {
 export async function getStudentFinancialSummary(
   studentId: string
 ): Promise<StudentFinancialSummary> {
-  const { data } = await backendApi.get<StudentFinancialSummary>(
-    `/finance/students/${studentId}/summary`
-  );
-  return data;
+  return fetchStudentFinancialSummarySnapshot(studentId);
 }

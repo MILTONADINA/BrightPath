@@ -1,5 +1,8 @@
 import { Prisma } from '@prisma/client';
 
+const text = (value: unknown): string =>
+  typeof value === 'string' ? value.trim() : '';
+
 /**
  * R86-01: idempotency lookup for POST /financial/fee-structures. createFeeStructure
  * mints no natural-unique key (there is no @@unique on fee_structures), so a
@@ -19,20 +22,48 @@ export async function findExistingFeeStructure(
   tenantId: string,
   data: Record<string, unknown>,
   organizationId?: string | null,
-): Promise<{ id: string } | null> {
+): Promise<{
+  id: string;
+  amount: Prisma.Decimal;
+  billing_frequency: string;
+  fee_type: string | null;
+  is_mandatory: boolean;
+  is_active: boolean;
+} | null> {
   const where: Prisma.fee_structuresWhereInput = {
     tenant_id: tenantId,
     ...(organizationId !== undefined
       ? { organization_id: organizationId }
       : {}),
     academic_year_id: data.academic_year_id as string,
-    name: data.name as string,
-    category: data.category as string,
+    name: { equals: String(data.name).trim(), mode: 'insensitive' },
+    category: { equals: String(data.category).trim(), mode: 'insensitive' },
     grade_level_id: (data.grade_level_id as string) ?? null,
     is_active: true,
     deleted_at: null,
   };
   return prisma.fee_structures.findFirst({ where });
+}
+
+export function legacyFeeStructureEffectMatches(
+  existing: {
+    amount: unknown;
+    billing_frequency: string;
+    fee_type: string | null;
+    is_mandatory: boolean;
+    is_active: boolean;
+  },
+  data: Record<string, unknown>,
+): boolean {
+  return (
+    new Prisma.Decimal(existing.amount as Prisma.Decimal.Value).equals(
+      data.amount as Prisma.Decimal.Value,
+    ) &&
+    existing.billing_frequency.trim() === text(data.billing_frequency) &&
+    (existing.fee_type ?? '').trim() === text(data.fee_type) &&
+    existing.is_mandatory === ((data.is_mandatory as boolean) ?? true) &&
+    existing.is_active === ((data.is_active as boolean) ?? true)
+  );
 }
 
 /**
@@ -51,8 +82,8 @@ export function buildFeeStructureCreateData(
       ? { organization_id: organizationId }
       : {}),
     academic_year_id: data.academic_year_id as string,
-    name: data.name as string,
-    category: data.category as string,
+    name: String(data.name).trim(),
+    category: String(data.category).trim(),
     amount: data.amount as number,
     billing_frequency: (data.billing_frequency as string) || '',
     grade_level_id: (data.grade_level_id as string) || undefined,

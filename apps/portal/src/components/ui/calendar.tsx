@@ -2,18 +2,21 @@ import * as React from "react";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { DayPicker } from "react-day-picker";
-import { Box } from "@mui/material";
+import { Box, type SxProps, type Theme } from "@mui/material";
 
-export type CalendarProps = React.ComponentProps<typeof DayPicker>;
+export type CalendarProps = React.ComponentProps<typeof DayPicker> & {
+  sx?: SxProps<Theme>;
+};
 
-function Calendar({ className, classNames, showOutsideDays = true, ...props }: CalendarProps) {
+function Calendar({ className, classNames, showOutsideDays = true, sx, ...props }: CalendarProps) {
   return (
     <Box
       className={className}
-      sx={{
-        p: { xs: 1.5, sm: 1.5 },
-        pointerEvents: "auto",
-        "& .rdp": {
+      sx={[
+        {
+          p: { xs: 1.5, sm: 1.5 },
+          pointerEvents: "auto",
+          "& .rdp": {
           // Months container
           "& .rdp-months": {
             display: "flex",
@@ -153,8 +156,10 @@ function Calendar({ className, classNames, showOutsideDays = true, ...props }: C
               bgcolor: "action.selected",
             },
           },
+          },
         },
-      }}
+        ...(Array.isArray(sx) ? sx : sx ? [sx] : []),
+      ]}
     >
       <DayPicker
         showOutsideDays={showOutsideDays}

@@ -6,6 +6,7 @@ import {
   ReserveStripeSubscriptionDto,
   StripeFinancialEffectType,
   StripeFinancialPaymentDomain,
+  StripeProviderSource,
   StripeSubscriptionSourceStatus,
   StripeSubscriptionTargetStatus,
 } from './dto/stripe-settlement.dto';
@@ -14,19 +15,81 @@ import {
   reconcileStripeSubscriptionInTransaction,
   reserveStripeSubscriptionInTransaction,
 } from './stripe-settlement.queries';
+import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
+import { FinanceRelationIntegrityException } from './finance-relation-integrity-preflight.helper';
+
+// PENDING-MIGRATION-COVERAGE: stripe_financial_effects @ 20260814120000_atomic_stripe_financial_lifecycle.sql
+
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
+}));
+
+const relationGuard = jest.mocked(lockAndAssertPaymentRelations);
 
 const TENANT = '22222222-2222-4222-8222-222222222222';
 const INVOICE = '11111111-1111-4111-8111-111111111111';
 const PAYMENT = '33333333-3333-4333-8333-333333333333';
+const ORIGINAL_STRIPE_SECRET = process.env.STRIPE_SECRET_KEY;
+
+beforeAll(() => {
+  process.env.STRIPE_SECRET_KEY = 'sk_test_backend_settlement_fixture';
+});
+
+afterAll(() => {
+  if (ORIGINAL_STRIPE_SECRET === undefined)
+    delete process.env.STRIPE_SECRET_KEY;
+  else process.env.STRIPE_SECRET_KEY = ORIGINAL_STRIPE_SECRET;
+});
 const ROW = '44444444-4444-4444-8444-444444444444';
 
-function queuedTx(results: unknown[]) {
+function queuedTx(
+  results: unknown[],
+  legacyEffects: unknown[] = [],
+  allocationAmount = '500.00',
+) {
   let cursor = 0;
-  const raw = jest.fn().mockImplementation(() => {
+  const raw = jest.fn().mockImplementation((query: Prisma.Sql) => {
+    const sql = query.strings.join(' ');
+    if (sql.includes('stripe_financial_effects')) {
+      return Promise.resolve(legacyEffects);
+    }
+    if (sql.includes('locked_metadata_split_payments AS MATERIALIZED')) {
+      return Promise.resolve([{ exact: true }]);
+    }
+    if (
+      sql.includes('FROM public.payment_allocations AS allocation') &&
+      sql.includes('WHERE allocation.payment_id =') &&
+      sql.includes('ORDER BY allocation.id')
+    ) {
+      return Promise.resolve([
+        {
+          id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+          tenant_id: TENANT,
+          invoice_id: INVOICE,
+          amount: allocationAmount,
+        },
+      ]);
+    }
+    if (
+      sql.includes("payment.payment_method = 'stripe'") &&
+      sql.includes('payment.amount =') &&
+      sql.includes('RETURNING payment.id')
+    ) {
+      return Promise.resolve([{ id: PAYMENT }]);
+    }
     if (cursor >= results.length) {
       throw new Error(`Unexpected query ${cursor + 1}`);
     }
-    return Promise.resolve(results[cursor++]);
+    const result = results[cursor++];
+    if (
+      sql.includes('COALESCE(invoice.amount_paid, 0)') &&
+      Array.isArray(result)
+    ) {
+      return Promise.resolve(
+        result.map((row) => ({ currency: 'USD', status: 'paid', ...row })),
+      );
+    }
+    return Promise.resolve(result);
   });
   return {
     tx: { $queryRaw: raw } as unknown as Prisma.TransactionClient,
@@ -47,14 +110,20 @@ function reconcileDto(
     payment_reference: 'pi_r124',
     from_status: StripeSubscriptionSourceStatus.PENDING,
     status,
+    provider_amount: '500.00',
+    provider_currency: 'USD',
+    provider_livemode: false,
+    provider_source: 'platform',
   };
 }
 
 function effectDto(
   overrides: Partial<ApplyStripeFinancialEffectDto> = {},
 ): ApplyStripeFinancialEffectDto {
+  const paymentDomain =
+    overrides.payment_domain ?? StripeFinancialPaymentDomain.FEE;
   return {
-    payment_domain: StripeFinancialPaymentDomain.FEE,
+    payment_domain: paymentDomain,
     payment_id: PAYMENT,
     tenant_id: TENANT,
     event_id: 'evt_r124',
@@ -65,6 +134,12 @@ function effectDto(
     dispute_amount: null,
     provider_status: 'succeeded',
     failure_reason: null,
+    provider_currency: 'USD',
+    provider_livemode: false,
+    provider_source:
+      paymentDomain === StripeFinancialPaymentDomain.SUBSCRIPTION
+        ? StripeProviderSource.PLATFORM
+        : StripeProviderSource.TENANT,
     ...overrides,
   };
 }
@@ -81,6 +156,9 @@ function storedEffect(
     tenant_id: TENANT,
     payment_domain: 'fee',
     payment_id: PAYMENT,
+    provider_currency: 'USD',
+    provider_livemode: false,
+    provider_source: 'tenant',
     effect_type: kind,
     effect_id: effectId,
     active_amount: '0.00',
@@ -93,17 +171,24 @@ function storedEffect(
   };
   return {
     id: ROW,
+    tenant_id: TENANT,
     event_id: `v1:${TENANT}:fee:${PAYMENT}:${kind}:${effectId}`,
+    provider: 'brightpath-stripe-finance-v1',
+    event_type: `stripe_financial:${kind}`,
+    status: 'processed',
+    error_message: null,
     payload,
   };
 }
 
 const feeContext = (overrides: Record<string, unknown> = {}) => [
   {
-    invoice_id: null,
+    invoice_id: INVOICE,
     status: 'completed',
     amount: '500.00',
-    metadata: {},
+    currency: 'USD',
+    payment_method: 'stripe',
+    metadata: { stripe_livemode: false },
     ...overrides,
   },
 ];
@@ -114,11 +199,16 @@ const subscriptionContext = (overrides: Record<string, unknown> = {}) => [
     status: 'completed',
     amount: '500.00',
     currency: 'USD',
+    payment_method: 'card',
     ...overrides,
   },
 ];
 
-describe('stripe settlement defensive transaction contracts (R124 coverage)', () => {
+describe('stripe settlement defensive transaction contracts (R124 coverage) [PENDING MIGRATION — NOT DEPLOYED: stripe_financial_effects]', () => {
+  beforeEach(() => {
+    relationGuard.mockReset().mockResolvedValue();
+  });
+
   describe('subscription reservation', () => {
     it('refuses terminal invoices before reading payment coverage', async () => {
       for (const status of ['cancelled', 'void', 'refunded']) {
@@ -134,7 +224,7 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
 
     it('rejects invalid exact money, currency drift, and mixed currency coverage', async () => {
       const invalidMoney = queuedTx([
-        [{ total_amount: '500', currency: 'USD', status: 'open' }],
+        [{ total_amount: '500', currency: 'USD', status: 'pending' }],
         [{ present: false }],
         [{ amount: '0.00' }],
       ]);
@@ -146,7 +236,7 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
       ).rejects.toThrow('subscription invoice total was not exact');
 
       const invalidCurrency = queuedTx([
-        [{ total_amount: '500.00', currency: 'US', status: 'open' }],
+        [{ total_amount: '500.00', currency: 'US', status: 'pending' }],
       ]);
       await expect(
         reserveStripeSubscriptionInTransaction(
@@ -156,7 +246,7 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
       ).rejects.toThrow('invalid ledger currency');
 
       const mixedCurrency = queuedTx([
-        [{ total_amount: '500.00', currency: 'USD', status: 'open' }],
+        [{ total_amount: '500.00', currency: 'USD', status: 'pending' }],
         [{ present: true }],
       ]);
       await expect(
@@ -169,7 +259,7 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
 
     it('requires every derived invoice and reservation write to be singular', async () => {
       const paidWriteLost = queuedTx([
-        [{ total_amount: '500.00', currency: 'USD', status: 'open' }],
+        [{ total_amount: '500.00', currency: 'USD', status: 'pending' }],
         [{ present: false }],
         [{ amount: '500.00' }],
         [],
@@ -182,7 +272,7 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
       ).rejects.toThrow('subscription invoice paid state was not durable');
 
       const competing = queuedTx([
-        [{ total_amount: '500.00', currency: 'USD', status: 'open' }],
+        [{ total_amount: '500.00', currency: 'USD', status: 'pending' }],
         [{ present: false }],
         [{ amount: '0.00' }],
         [{ id: 'a' }, { id: 'b' }],
@@ -192,7 +282,7 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
       ).rejects.toThrow('competing reservations');
 
       const missingReference = queuedTx([
-        [{ total_amount: '500.00', currency: 'USD', status: 'open' }],
+        [{ total_amount: '500.00', currency: 'USD', status: 'pending' }],
         [{ present: false }],
         [{ amount: '0.00' }],
         [],
@@ -228,42 +318,45 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
       ).rejects.toThrow('reference is not unique');
     });
 
-    it('updates an unlinked payment without fabricating invoice state', async () => {
+    it('quarantines a captured unlinked payment without fabricating invoice state', async () => {
       const fake = queuedTx([
-        [{ id: PAYMENT, invoice_id: null }],
+        [{ id: PAYMENT, invoice_id: null, status: 'pending' }],
+        [{ currency: 'USD', amount: '500.00' }],
         [{ id: PAYMENT }],
       ]);
       await expect(
         reconcileStripeSubscriptionInTransaction(fake.tx, reconcileDto()),
       ).resolves.toEqual({
         applied: true,
-        payment_status: 'completed',
+        payment_status: 'refund_required',
         invoice_status: null,
+        completed_coverage: '0.00',
+        plan_activated: false,
       });
     });
 
-    it('fails closed for a missing linked invoice, a lost payment lock, or currency drift', async () => {
+    it('quarantines a missing invoice or provider mismatch and fails a lost payment lock', async () => {
       const missingInvoice = queuedTx([
-        [{ id: PAYMENT, invoice_id: INVOICE }],
+        [{ id: PAYMENT, invoice_id: INVOICE, status: 'pending' }],
+        [{ currency: 'USD', amount: '500.00' }],
         [],
+        [{ id: PAYMENT }],
       ]);
       await expect(
         reconcileStripeSubscriptionInTransaction(
           missingInvoice.tx,
           reconcileDto(),
         ),
-      ).rejects.toThrow('linked Stripe subscription invoice was not found');
+      ).resolves.toEqual({
+        applied: true,
+        payment_status: 'refund_required',
+        invoice_status: null,
+        completed_coverage: '0.00',
+        plan_activated: false,
+      });
 
       const lostLock = queuedTx([
-        [{ id: PAYMENT, invoice_id: INVOICE }],
-        [
-          {
-            total_amount: '500.00',
-            currency: 'USD',
-            status: 'partial',
-            line_items: [],
-          },
-        ],
+        [{ id: PAYMENT, invoice_id: INVOICE, status: 'pending' }],
         [],
       ]);
       await expect(
@@ -271,7 +364,8 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
       ).resolves.toEqual({ applied: false });
 
       const currencyDrift = queuedTx([
-        [{ id: PAYMENT, invoice_id: INVOICE }],
+        [{ id: PAYMENT, invoice_id: INVOICE, status: 'pending' }],
+        [{ currency: 'KES', amount: '500.00' }],
         [
           {
             total_amount: '500.00',
@@ -280,19 +374,26 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
             line_items: [],
           },
         ],
-        [{ currency: 'KES' }],
+        [{ id: PAYMENT }],
       ]);
       await expect(
         reconcileStripeSubscriptionInTransaction(
           currencyDrift.tx,
           reconcileDto(),
         ),
-      ).rejects.toThrow('Stripe subscription currency mismatch');
+      ).resolves.toEqual({
+        applied: true,
+        payment_status: 'refund_required',
+        invoice_status: 'partial',
+        completed_coverage: '0.00',
+        plan_activated: false,
+      });
     });
 
     it('applies a non-completion status without touching invoice coverage', async () => {
       const fake = queuedTx([
-        [{ id: PAYMENT, invoice_id: INVOICE }],
+        [{ id: PAYMENT, invoice_id: INVOICE, status: 'pending' }],
+        [{ currency: 'USD', amount: '500.00' }],
         [
           {
             total_amount: '500.00',
@@ -301,7 +402,6 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
             line_items: [],
           },
         ],
-        [{ currency: 'USD' }],
         [{ id: PAYMENT }],
       ]);
       await expect(
@@ -319,7 +419,8 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
 
     it('does not derive coverage when completion CAS loses or currencies mix', async () => {
       const lostCompletion = queuedTx([
-        [{ id: PAYMENT, invoice_id: INVOICE }],
+        [{ id: PAYMENT, invoice_id: INVOICE, status: 'pending' }],
+        [{ currency: 'USD', amount: '500.00' }],
         [
           {
             total_amount: '500.00',
@@ -328,7 +429,6 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
             line_items: [],
           },
         ],
-        [{ currency: 'USD' }],
         [{ amount: '0.00' }],
         [],
       ]);
@@ -340,7 +440,8 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
       ).resolves.toEqual({ applied: false });
 
       const mixedCurrency = queuedTx([
-        [{ id: PAYMENT, invoice_id: INVOICE }],
+        [{ id: PAYMENT, invoice_id: INVOICE, status: 'pending' }],
+        [{ currency: 'USD', amount: '500.00' }],
         [
           {
             total_amount: '500.00',
@@ -349,7 +450,6 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
             line_items: [],
           },
         ],
-        [{ currency: 'USD' }],
         [{ amount: '0.00' }],
         [{ id: PAYMENT }],
         [{ present: true }],
@@ -506,6 +606,47 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
           }),
         ),
       ).rejects.toThrow('dispute exceeds the payment');
+
+      const manualState = {
+        stripe_livemode: false,
+        stripe_financial_version: 'v1',
+        stripe_original_amount: '500.00',
+        refunded_amount: '0.00',
+        stripe_disputed_amount: '0.00',
+        stripe_financial_state: 'partially_refunded',
+        manual_refund_version: 'v1',
+        manual_refund_representation: 'direct_v1',
+        manual_refunded_amount: '400.00',
+        manual_refund_allocations: [{ invoice_id: INVOICE, amount: '400.00' }],
+      };
+      const manualThenProvider = queuedTx(
+        [feeContext({ metadata: manualState }), [aggregate]],
+        [],
+        '100.00',
+      );
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          manualThenProvider.tx,
+          effectDto({ refunded_amount: '200.00' }),
+        ),
+      ).rejects.toThrow('refund and reversal cohort exceeds the payment');
+
+      const activeDispute = storedEffect('dispute', 'dp_active', {
+        active_amount: '300.00',
+        state: 'withdrawn',
+        provider_status: 'under_review',
+      });
+      const disputeThenRefund = queuedTx(
+        [feeContext(), [aggregate, activeDispute]],
+        [],
+        '200.00',
+      );
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          disputeThenRefund.tx,
+          effectDto({ refunded_amount: '300.00' }),
+        ),
+      ).rejects.toThrow('refund and reversal cohort exceeds the payment');
     });
 
     it('persists new and repeated refund failures without changing money', async () => {
@@ -522,6 +663,7 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
         [aggregate],
         [{ id: ROW }],
         [{ id: 'failure-row' }],
+        [{ amount_paid: '500.00', total_amount: '500.00' }],
         [{ id: PAYMENT }],
       ]);
       await expect(
@@ -539,6 +681,7 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
         [aggregate, existingFailure],
         [{ id: ROW }],
         [{ id: existingFailure.id }],
+        [{ amount_paid: '500.00', total_amount: '500.00' }],
         [{ id: PAYMENT }],
       ]);
       await expect(
@@ -557,6 +700,10 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
         feeContext(),
         [aggregate, dispute],
         [{ id: dispute.id }],
+        [{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }],
+        [{ amount_paid: '475.00', total_amount: '500.00' }],
+        [{ id: INVOICE }],
+        [{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }],
         [{ id: PAYMENT }],
       ]);
       await expect(
@@ -575,6 +722,69 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
         disputed_amount: '50.00',
         payment_status: 'completed',
       });
+    });
+
+    it('durably records captured Stripe effects but quarantines relation poison', async () => {
+      relationGuard.mockRejectedValueOnce(
+        new FinanceRelationIntegrityException('Stripe fee financial effect'),
+      );
+      const aggregate = storedEffect('refund_aggregate', 'charge_refunds');
+      const fake = queuedTx([
+        feeContext({ invoice_id: INVOICE }),
+        [aggregate],
+        [{ id: aggregate.id }],
+        [
+          {
+            allocations: 1n,
+            valid_allocations: 1n,
+            allocation_invoices: 1n,
+            owned_invoices: 1n,
+            reversed_invoices: 1n,
+            deleted_allocations: 1n,
+            direct_targets: 0n,
+            exact_direct_targets: 0n,
+            metadata_targets: 0n,
+            exact_metadata_targets: 0n,
+            neutralized_metadata_targets: 0n,
+            overpayment_targets: 0n,
+            identity_duplicates: 0n,
+          },
+        ],
+        [{ id: PAYMENT }],
+      ]);
+
+      await expect(
+        applyStripeFinancialEffectInTransaction(fake.tx, effectDto()),
+      ).resolves.toMatchObject({
+        outcome: 'quarantined',
+        payment_status: 'completed',
+        invoice_status: null,
+        refunded_amount: '100.00',
+      });
+
+      expect(fake.consumed()).toBe(5);
+      const statements = fake.raw.mock.calls.map(
+        ([query]) => query as Prisma.Sql,
+      );
+      const reversal = statements.at(-2)!;
+      expect(reversal.strings.join('?')).toContain('UPDATE public.invoices');
+      expect(reversal.strings.join('?')).toContain(
+        'DELETE FROM public.payment_allocations',
+      );
+      const quarantine = statements.at(-1)!;
+      expect(quarantine.strings.join('?')).toContain('invoice_id = NULL');
+      expect(
+        quarantine.values.some(
+          (value) =>
+            typeof value === 'string' &&
+            value.includes('"needs_review":true') &&
+            value.includes('"quarantine_kind":"captured_cash"') &&
+            value.includes('"original_invoice_id"'),
+        ),
+      ).toBe(true);
+      expect(quarantine.strings.join('?')).toContain(
+        "metadata->'quarantined_at'",
+      );
     });
 
     it('fails closed when linked fee invoice state cannot carry the reversal', async () => {
@@ -600,7 +810,7 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
           insufficientPaid.tx,
           effectDto(),
         ),
-      ).rejects.toThrow('Stripe effect exceeds invoice paid amount');
+      ).rejects.toThrow('Stripe effect exceeded exact fee invoice headroom');
     });
 
     it('fails closed when linked subscription invoice state is missing or currency-incoherent', async () => {
@@ -609,6 +819,7 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
       });
       const aggregate = storedEffect('refund_aggregate', 'charge_refunds', {
         payment_domain: 'subscription',
+        provider_source: 'platform',
       });
       aggregate.event_id = `v1:${TENANT}:subscription:${PAYMENT}:refund_aggregate:charge_refunds`;
 
@@ -632,7 +843,9 @@ describe('stripe settlement defensive transaction contracts (R124 coverage)', ()
       ]);
       await expect(
         applyStripeFinancialEffectInTransaction(currencyDrift.tx, dto),
-      ).rejects.toThrow('Stripe subscription currency mismatch');
+      ).rejects.toThrow(
+        'Stripe provider currency does not match the subscription payment',
+      );
 
       const mixedCoverage = queuedTx([
         subscriptionContext(),

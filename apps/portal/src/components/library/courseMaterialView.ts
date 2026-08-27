@@ -20,6 +20,10 @@ export const MATERIAL_TYPE_KEYS = COURSE_MATERIAL_TYPES;
 
 export type MaterialTypeKey = CourseMaterialType;
 
+export function isMaterialTypeKey(value: string): value is MaterialTypeKey {
+  return (MATERIAL_TYPE_KEYS as readonly string[]).includes(value);
+}
+
 export const MATERIAL_TYPE_LABELS: Record<MaterialTypeKey, string> = {
   document: "Document",
   video: "Video",

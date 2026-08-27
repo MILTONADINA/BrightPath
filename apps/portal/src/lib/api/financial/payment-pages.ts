@@ -1,6 +1,11 @@
 import { backendApi } from '../backend-api-client';
-import { fetchAllRows, unwrapPage, type PageMeta } from '../pagination';
+import {
+  assertWithinMaterializationLimit,
+  unwrapPage,
+  type PageMeta,
+} from '../pagination';
 import type { Payment } from './types';
+import { assertPaymentPage } from './payment-page-validation';
 
 export interface PaymentListParams {
   status?: string;
@@ -15,7 +20,9 @@ export interface PaymentListParams {
 
 export interface PaymentPage {
   data: Payment[];
-  meta: Required<Pick<PageMeta, 'hasMore' | 'nextCursor' | 'total' | 'limit'>>;
+  meta: Required<Pick<PageMeta, 'hasMore' | 'nextCursor' | 'total' | 'limit'>> & {
+    generation: string;
+  };
 }
 
 function toWireParams(params: PaymentListParams = {}) {
@@ -36,17 +43,11 @@ export async function fetchPaymentsPage(
   params: PaymentListParams = {},
 ): Promise<PaymentPage> {
   const page = unwrapPage(
-    await backendApi.get<Payment[]>('/finance/payments', {
+    await backendApi.get<unknown>('/finance/payments', {
       params: toWireParams(params),
     }),
   );
-  if (
-    typeof page.meta?.hasMore !== 'boolean' ||
-    typeof page.meta.total !== 'number' ||
-    typeof page.meta.limit !== 'number'
-  ) {
-    throw new Error('Payment list omitted authoritative pagination metadata');
-  }
+  assertPaymentPage(page, { firstPage: !params.after });
   return {
     data: page.data,
     meta: {
@@ -54,13 +55,51 @@ export async function fetchPaymentsPage(
       nextCursor: page.meta.nextCursor ?? null,
       total: page.meta.total,
       limit: page.meta.limit,
+      generation: page.meta.generation,
     },
   };
 }
 
-export function fetchAllPaymentRows(params: PaymentListParams = {}) {
-  return fetchAllRows<Payment>(
-    (after) => fetchPaymentsPage({ ...params, limit: 100, after }),
-    { resource: 'Payments', maxRows: 10_000 },
-  );
+export async function fetchAllPaymentRows(
+  params: PaymentListParams = {},
+): Promise<Payment[]> {
+  if (params.after) {
+    throw new Error('A complete payment read cannot start from a continuation cursor');
+  }
+  const rows: Payment[] = [];
+  const seen = new Set<string>();
+  let after: string | undefined;
+  let expectedTotal: number | undefined;
+  let expectedGeneration: string | undefined;
+  while (true) {
+    const page = await fetchPaymentsPage({ ...params, limit: 100, after });
+    expectedTotal ??= page.meta.total;
+    expectedGeneration ??= page.meta.generation;
+    if (
+      page.meta.total !== expectedTotal ||
+      page.meta.generation !== expectedGeneration
+    ) {
+      throw new Error('Payment pagination snapshot changed between pages');
+    }
+    assertWithinMaterializationLimit(rows.length + page.data.length, {
+      resource: 'Payments',
+      maxRows: 10_000,
+    });
+    rows.push(...page.data);
+    if (new Set(rows.map((row) => row.id)).size !== rows.length) {
+      throw new Error('Payment pagination repeated a row identity');
+    }
+    if (!page.meta.hasMore) {
+      if (rows.length !== expectedTotal) {
+        throw new Error('Payment pagination ended before the authoritative total');
+      }
+      return rows;
+    }
+    const next = page.meta.nextCursor;
+    if (!next || next === after || seen.has(next)) {
+      throw new Error('Payment pagination did not advance its cursor');
+    }
+    seen.add(next);
+    after = next;
+  }
 }

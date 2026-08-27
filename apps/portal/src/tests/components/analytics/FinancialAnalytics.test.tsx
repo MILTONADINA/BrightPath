@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -61,7 +61,7 @@ vi.mock('@/lib/utils', () => ({
   // Honour the code argument. The previous stub ignored it and printed "KES"
   // for everything, which meant the suite could not have seen the panel
   // discarding the wire currency in the first place.
-  formatCurrency: (n: number, code = 'KES') => `${code} ${n}`,
+  formatCurrency: (n: unknown, code = 'KES') => `${code} ${n}`,
 }));
 
 vi.mock('@/components/ui/card', () => ({
@@ -172,14 +172,14 @@ const ok = () => {
       {
         month: '2026-03',
         currency: 'KES',
-        revenue: 100000,
+        revenue: '100000.00',
         invoice_count: 10,
         paid_count: 8,
       },
       {
         month: '2026-04',
         currency: 'KES',
-        revenue: 150000,
+        revenue: '150000.00',
         invoice_count: 12,
         paid_count: 9,
       },
@@ -191,9 +191,9 @@ const ok = () => {
   paymentSummary.mockReturnValue({
     data: {
       currency: 'KES',
-      total_collected: 500000,
-      total_pending: 30000,
-      total_overdue: 20000,
+      total_collected: '500000.00',
+      total_pending: '30000.00',
+      total_overdue: '20000.00',
       collection_rate: 64.5,
       avg_payment_time_days: 3,
       payment_method_breakdown: [],
@@ -202,8 +202,8 @@ const ok = () => {
   monthlyCollected.mockReturnValue({
     data: {
       currency: 'KES',
-      current_mrr: 275000,
-      previous_mrr: 250000,
+      current_mrr: '275000.00',
+      previous_mrr: '250000.00',
       growth_percentage: 10.5,
     },
     isLoading: false,
@@ -213,14 +213,9 @@ const ok = () => {
 };
 
 describe('FinancialAnalytics', () => {
-  it('shows a loading spinner while the overview query is pending', () => {
-    advancedAnalytics.mockReturnValue({
-      data: null,
-      isLoading: true,
-      error: null,
-    });
-    monthlyTrend.mockReturnValue({ data: [] });
-    paymentSummary.mockReturnValue({ data: null });
+  it('shows a loading spinner while a finance query is pending', () => {
+    monthlyTrend.mockReturnValue({ data: undefined, isLoading: true });
+    paymentSummary.mockReturnValue({ data: null, isLoading: false });
     monthlyCollected.mockReturnValue({
       data: null,
       isLoading: false,
@@ -243,7 +238,7 @@ describe('FinancialAnalytics', () => {
       .closest('[data-testid="card"]');
     expect(collectedCard).not.toBeNull();
     expect(
-      within(collectedCard as HTMLElement).getByText('KES 275000'),
+      within(collectedCard as HTMLElement).getByText('KES 275000.00'),
     ).toBeTruthy();
     expect(
       within(collectedCard as HTMLElement).getByText('+10.5% from last month'),
@@ -266,8 +261,8 @@ describe('FinancialAnalytics', () => {
       .getByText('Outstanding')
       .closest('[data-testid="card"]');
     expect(card).not.toBeNull();
-    expect(within(card as HTMLElement).getByText('KES 30000')).toBeTruthy();
-    expect(within(card as HTMLElement).queryByText('KES 50000')).toBeNull();
+    expect(within(card as HTMLElement).getByText('KES 30000.00')).toBeTruthy();
+    expect(within(card as HTMLElement).queryByText('KES 50000.00')).toBeNull();
   });
 
   // The unit these figures are in comes from the server, which narrowed the
@@ -278,9 +273,9 @@ describe('FinancialAnalytics', () => {
     paymentSummary.mockReturnValue({
       data: {
         currency: 'NGN',
-        total_collected: 500000,
-        total_pending: 30000,
-        total_overdue: 0,
+        total_collected: '500000.00',
+        total_pending: '30000.00',
+        total_overdue: '0.00',
         collection_rate: 50,
         avg_payment_time_days: 1,
         payment_method_breakdown: [],
@@ -289,8 +284,8 @@ describe('FinancialAnalytics', () => {
     monthlyCollected.mockReturnValue({
       data: {
         currency: 'NGN',
-        current_mrr: 275000,
-        previous_mrr: 0,
+        current_mrr: '275000.00',
+        previous_mrr: '0.00',
         growth_percentage: 0,
       },
       isLoading: false,
@@ -322,14 +317,14 @@ describe('FinancialAnalytics', () => {
         {
           month: '2026-03',
           currency: 'KES',
-          revenue: 100,
+          revenue: '100.00',
           invoice_count: 1,
           paid_count: 1,
         },
         {
           month: '2026-04',
           currency: 'NGN',
-          revenue: 200,
+          revenue: '200.00',
           invoice_count: 1,
           paid_count: 1,
         },
@@ -360,15 +355,15 @@ describe('FinancialAnalytics', () => {
       refetch: retryMonthly,
     });
     paymentSummary.mockReturnValue({
-      data: { total_collected: 500000 },
+      data: { total_collected: '500000.00' },
       isLoading: false,
       error: null,
       refetch: vi.fn(),
     });
     monthlyCollected.mockReturnValue({
       data: {
-        current_mrr: 275000,
-        previous_mrr: 250000,
+        current_mrr: '275000.00',
+        previous_mrr: '250000.00',
         growth_percentage: 10.5,
       },
       isLoading: false,
@@ -382,7 +377,7 @@ describe('FinancialAnalytics', () => {
     expect(screen.queryByText('Total Revenue')).toBeNull();
   });
 
-  it('falls back to zeroes when finance data is absent', () => {
+  it('renders an error instead of zeroes when finance data is absent', () => {
     advancedAnalytics.mockReturnValue({
       data: null,
       isLoading: false,
@@ -391,15 +386,10 @@ describe('FinancialAnalytics', () => {
     monthlyTrend.mockReturnValue({ data: [] });
     paymentSummary.mockReturnValue({ data: null });
     monthlyCollected.mockReturnValue({
-      data: { current_mrr: 0, previous_mrr: 0, growth_percentage: 0 },
+      data: { currency: null, current_mrr: '0.00', previous_mrr: '0.00', growth_percentage: 0 },
     });
     wrap(<FinancialAnalytics />);
-    const text = document.body.textContent || '';
-    // With no wire currency the panel uses the TENANT's configured formatter
-    // No currency authority was returned, so use the explicit unknown-currency
-    // symbol rather than inventing KES/KSh.
-    expect(text).toContain('¤ 0.00');
-    expect(text).toContain('0.0%');
-    expect(text).toContain('Collected to date');
+    expect(screen.getByTestId('financial-error')).toBeTruthy();
+    expect(screen.queryByText('Total Revenue')).toBeNull();
   });
 });

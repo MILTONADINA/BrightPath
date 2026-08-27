@@ -15,6 +15,8 @@ type Row = {
   id: string;
   tenant_id: string;
   invoice_id: string;
+  payment_reference: string;
+  payment_method: "mpesa";
   status: string;
   processed_at: string | null;
 };
@@ -33,6 +35,8 @@ function fakeClient(
     id: "sub-pay-1",
     tenant_id: "11111111-1111-1111-1111-111111111111",
     invoice_id: "22222222-2222-2222-2222-222222222222",
+    payment_reference: "ws_CO_123",
+    payment_method: "mpesa",
     status: "pending",
     processed_at: null,
   };
@@ -68,6 +72,7 @@ function fakeClient(
       payment.processed_at = String(args.processed_at);
       if (["paid", "cancelled", "void", "refunded"].includes(invoice.status)) {
         payment.status = "refund_required";
+        return Promise.resolve({ data: "quarantined", error: null });
       } else {
         invoice.status = "paid";
       }
@@ -127,13 +132,15 @@ const PENDING = {
   id: "sub-pay-1",
   tenant_id: "11111111-1111-1111-1111-111111111111",
   invoice_id: "22222222-2222-2222-2222-222222222222",
+  payment_reference: "ws_CO_123",
+  payment_method: "mpesa" as const,
 };
 
 Deno.test("completed subscription payment and invoice settle together", async () => {
   const fake = fakeClient();
   assertEquals(
-    await settleSubscriptionPayment(fake.client, PENDING, "completed"),
-    true,
+    await settleSubscriptionPayment(fake.client, PENDING, "completed", "10.00"),
+    "settled",
   );
   assertEquals(fake.payment.status, "completed");
   assertEquals(fake.invoice.status, "paid");
@@ -147,8 +154,8 @@ Deno.test("late completed subscription payment preserves a terminal invoice", as
   const fake = fakeClient({ invoiceStatus: "refunded" });
 
   assertEquals(
-    await settleSubscriptionPayment(fake.client, PENDING, "completed"),
-    true,
+    await settleSubscriptionPayment(fake.client, PENDING, "completed", "10.00"),
+    "quarantined",
   );
   assertEquals(fake.payment.status, "refund_required");
   assertEquals(fake.invoice.status, "refunded");
@@ -157,7 +164,7 @@ Deno.test("late completed subscription payment preserves a terminal invoice", as
 Deno.test("resolved completed-flip { error } throws before invoice settlement", async () => {
   const fake = fakeClient({ claimError: { message: "connection reset" } });
   await assertRejects(
-    () => settleSubscriptionPayment(fake.client, PENDING, "completed"),
+    () => settleSubscriptionPayment(fake.client, PENDING, "completed", "10.00"),
     RetryableMpesaSettlementError,
     "subscription payment settlement failed for sub-pay-1: connection reset",
   );
@@ -168,9 +175,10 @@ Deno.test("resolved completed-flip { error } throws before invoice settlement", 
 
 Deno.test("zero-row completed claim is an idempotent no-op", async () => {
   const fake = fakeClient({ claimMatches: false });
-  assertEquals(
-    await settleSubscriptionPayment(fake.client, PENDING, "completed"),
-    false,
+  await assertRejects(
+    () => settleSubscriptionPayment(fake.client, PENDING, "completed", "10.00"),
+    RetryableMpesaSettlementError,
+    "had no canonical settlement claim",
   );
   assertEquals(fake.invoice.status, "open");
   assertEquals(fake.calls.length, 0);
@@ -179,7 +187,7 @@ Deno.test("zero-row completed claim is an idempotent no-op", async () => {
 Deno.test("transactional settlement failure leaves pending before surfacing the error", async () => {
   const fake = fakeClient({ invoiceError: { message: "invoice unavailable" } });
   await assertRejects(
-    () => settleSubscriptionPayment(fake.client, PENDING, "completed"),
+    () => settleSubscriptionPayment(fake.client, PENDING, "completed", "10.00"),
     RetryableMpesaSettlementError,
     "subscription payment settlement failed for sub-pay-1: invoice unavailable",
   );
@@ -193,7 +201,7 @@ Deno.test("invalid transactional settlement outcome is retryable", async () => {
     invalidRpcOutcome: true,
   });
   await assertRejects(
-    () => settleSubscriptionPayment(fake.client, PENDING, "completed"),
+    () => settleSubscriptionPayment(fake.client, PENDING, "completed", "10.00"),
     RetryableMpesaSettlementError,
     "invalid outcome",
   );
@@ -211,21 +219,17 @@ Deno.test("handler requests provider retry before its generic accepted ACK", asy
   assertEquals(retryBranch >= 0 && retryBranch < acceptedAck, true);
   assertEquals(
     src.match(/await settleSubscriptionPayment\(/g)?.length,
-    1,
+    2,
     "ordinary subscription callbacks must use the checked settlement write",
   );
-  assertEquals(
-    src.match(/await quarantineAuthenticatedAmountMismatch\(/g)?.length,
-    2,
-    "captured fee and subscription mismatches must use durable quarantine",
-  );
+  assertEquals(src.includes("providerAmount: details?.amount"), false);
 });
 
 Deno.test("non-completed callbacks never mutate a subscription invoice", async () => {
   const fake = fakeClient();
   assertEquals(
-    await settleSubscriptionPayment(fake.client, PENDING, "failed"),
-    true,
+    await settleSubscriptionPayment(fake.client, PENDING, "failed", null),
+    "updated",
   );
   assertEquals(fake.payment.status, "failed");
   assertEquals(fake.invoice.status, "open");

@@ -47,31 +47,9 @@ import Box from "@mui/material/Box";
 import Alert from "@mui/material/Alert";
 import AlertTitle from "@mui/material/AlertTitle";
 
-interface _CourseOffering {
-  id: string;
-  course_code: string;
-  course_name: string;
-  credit_hours: number;
-  instructor?: string;
-  schedule?: string;
-  capacity: number;
-  enrolled: number;
-  semester: string;
-}
-
-interface _Registration {
-  id: string;
-  course_id: string;
-  course_code: string;
-  course_name: string;
-  credit_hours: number;
-  status: "registered" | "dropped" | "completed" | "failed";
-  grade?: string;
-}
-
 const statusColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
-  registered: "secondary",
-  dropped: "outline",
+  enrolled: "secondary",
+  withdrawn: "outline",
   completed: "success",
   failed: "destructive",
 };
@@ -100,7 +78,7 @@ export default function CourseRegistration() {
   );
 
   const totalCredits = registrations?.reduce((sum, r) => {
-    if (r.status === "registered" || r.status === "completed") {
+    if (r.status === "enrolled" || r.status === "completed") {
       return sum + (r.credit_hours || 0);
     }
     return sum;
@@ -140,7 +118,7 @@ export default function CourseRegistration() {
           </CardHeader>
           <CardContent>
             <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>
-              {registrations?.filter((r) => r.status === "registered").length || 0}
+              {registrations?.filter((r) => r.status === "enrolled").length || 0}
             </Box>
           </CardContent>
         </Card>

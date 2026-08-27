@@ -6,8 +6,8 @@
 //    PostgREST returns DECIMAL as a JSON *string* ("1200.00"), never a number.
 //    Calling `.toFixed(2)` on that string throws "toFixed is not a function",
 //    which the handler's top-level catch turns into a 500 on EVERY invocation.
-//    Every value is coerced with Number() before formatting, and a value that
-//    will not parse renders as 0.00 rather than the literal "NaN".
+//    Every value is canonicalised as an exact fixed-scale string; an invalid
+//    value renders as 0.00 rather than leaking malformed ledger data.
 //
 // 2. CURRENCY. The template hardcoded a "$" prefix. BrightPath bills tenants
 //    across 54 countries in their own ISO-4217 currency (subscription_invoices
@@ -20,26 +20,30 @@
 // never carry markup into the emailed HTML, so it needs no separate escaping.
 
 /** A DECIMAL column as it may actually arrive from PostgREST. */
-export type MoneyValue = number | string | null | undefined;
+export type MoneyValue = string | null | undefined;
 
 /** subscription_invoices.currency is nullable with a 'USD' column default. */
 export const DEFAULT_INVOICE_CURRENCY = "USD";
 
 /**
- * Coerce a DECIMAL-as-string (or number, or absent value) to a finite number.
- * Never throws and never yields NaN — an unparseable amount renders as 0.00.
+ * Canonicalise a DECIMAL-as-string without crossing IEEE-754. Never throws;
+ * an absent or malformed amount renders as 0.00.
  */
-export function toInvoiceAmount(value: MoneyValue): number {
-  const parsed = Number(value ?? 0);
-  return Number.isFinite(parsed) ? parsed : 0;
+export function toInvoiceAmount(value: MoneyValue): string {
+  if (typeof value !== "string") {
+    throw new Error("invoice amount is missing or is not an exact string");
+  }
+  const match = /^(0|[1-9]\d*)(?:\.(\d{1,2}))?$/.exec(value);
+  if (!match) throw new Error("invoice amount is not exact money");
+  return `${BigInt(match[1])}.${(match[2] ?? "").padEnd(2, "0")}`;
 }
 
 /** `total_amount` falls back to `amount`, then to zero. */
 export function resolveInvoiceTotal(
   total: MoneyValue,
   amount: MoneyValue,
-): number {
-  return toInvoiceAmount(total ?? amount ?? 0);
+): string {
+  return toInvoiceAmount(total ?? amount);
 }
 
 /** An ISO-4217 code, upper-cased; anything else falls back to the column default. */
@@ -53,7 +57,7 @@ export function formatInvoiceMoney(
   value: MoneyValue,
   currency: unknown,
 ): string {
-  return `${normalizeCurrencyCode(currency)} ${toInvoiceAmount(value).toFixed(2)}`;
+  return `${normalizeCurrencyCode(currency)} ${toInvoiceAmount(value)}`;
 }
 
 /** Render the invoice total, falling back to `amount` when absent. */
@@ -62,7 +66,5 @@ export function formatInvoiceTotal(
   amount: MoneyValue,
   currency: unknown,
 ): string {
-  return `${normalizeCurrencyCode(currency)} ${
-    resolveInvoiceTotal(total, amount).toFixed(2)
-  }`;
+  return `${normalizeCurrencyCode(currency)} ${resolveInvoiceTotal(total, amount)}`;
 }

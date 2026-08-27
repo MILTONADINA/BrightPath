@@ -40,7 +40,7 @@ let mockPlatformData: Record<string, unknown> = {
     totalActiveUsers: 52,
     totalStudentsManaged: 630,
     activeSubscriptions: 17,
-    revenueThisMonth: 74000,
+    revenueThisMonth: '74000.00',
     revenueCurrency: 'KES',
     revenueUnconvertedCurrencies: [],
   },
@@ -189,7 +189,7 @@ describe('PlatformDashboard', () => {
         totalActiveUsers: 52,
         totalStudentsManaged: 630,
         activeSubscriptions: 17,
-        revenueThisMonth: 74000,
+        revenueThisMonth: '74000.00',
         revenueCurrency: 'KES',
         revenueUnconvertedCurrencies: [],
       },
@@ -405,10 +405,7 @@ describe('PlatformDashboard', () => {
     expect(mockNavigate).toHaveBeenCalledWith('/platform-admin/tenants/tenant-3?action=suspend');
   });
 
-  it('formats the revenue tile in the currency the backend reports', async () => {
-    // The tile used to call formatCurrency() with no currency, which defaults to
-    // KES — so a converted/mixed-currency platform total was always labelled KES.
-    const { formatCurrency } = await import('@/lib/utils');
+  it('formats the exact revenue tile in the currency the backend reports', () => {
     mockPlatformData = {
       ...mockPlatformData,
       platformMetrics: {
@@ -416,14 +413,14 @@ describe('PlatformDashboard', () => {
         totalActiveUsers: 0,
         totalStudentsManaged: 0,
         activeSubscriptions: 1,
-        revenueThisMonth: 541800,
+        revenueThisMonth: '541800.00',
         revenueCurrency: 'KES',
         revenueMixedCurrency: true,
         revenueUnconvertedCurrencies: [],
       },
     };
     wrap(<PlatformDashboard />);
-    expect(formatCurrency).toHaveBeenCalledWith(541800, 'KES');
+    expect(screen.getAllByText('KSh 541,800').length).toBeGreaterThan(0);
   });
 
   it('warns which currencies were excluded for want of an exchange rate', () => {
@@ -434,7 +431,7 @@ describe('PlatformDashboard', () => {
         totalActiveUsers: 0,
         totalStudentsManaged: 0,
         activeSubscriptions: 1,
-        revenueThisMonth: 500000,
+        revenueThisMonth: '500000.00',
         revenueCurrency: 'KES',
         revenueMixedCurrency: true,
         revenueUnconvertedCurrencies: ['GHS', 'NGN'],
@@ -446,5 +443,23 @@ describe('PlatformDashboard', () => {
     expect(
       screen.getAllByText(/Excludes GHS, NGN — no exchange rate on file/).length
     ).toBeGreaterThan(0);
+  });
+
+  it('renders revenue beyond IEEE safe integer range without rounding it', () => {
+    mockPlatformData = {
+      ...mockPlatformData,
+      platformMetrics: {
+        totalTenants: 1,
+        totalActiveUsers: 1,
+        totalStudentsManaged: 1,
+        activeSubscriptions: 1,
+        revenueThisMonth: '90071992547409.91',
+        revenueCurrency: 'KES',
+        revenueUnconvertedCurrencies: [],
+      },
+    };
+    wrap(<PlatformDashboard />);
+    expect(screen.getAllByText('KSh 90,071,992,547,409.91').length)
+      .toBeGreaterThan(0);
   });
 });

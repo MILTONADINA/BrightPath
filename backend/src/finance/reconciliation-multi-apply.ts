@@ -1,11 +1,16 @@
 import { Prisma } from '@prisma/client';
 import { ConflictException } from '@nestjs/common';
-import { creditInvoice } from './credit-invoice';
+import { creditLockedRequired } from './required-invoice-credit.helper';
 import {
   claimInvoiceCreditArbiter,
   releaseInvoiceCreditArbiter,
   type InvoiceCreditArbiter,
 } from './pending-payment-idempotency.helper';
+import {
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+  type LockedInvoiceRelations,
+} from './finance-exact-relation-guard.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -96,6 +101,26 @@ export async function applyPaymentAcrossInvoices(
     );
   }
 
+  // This helper is an exported money boundary, not merely an engine detail.
+  // Prove the claimed payment and every target invoice before the first CAS so
+  // a direct caller cannot settle a same-tenant but incoherent relation.
+  await lockAndAssertPaymentRelations(tx, {
+    tenantId,
+    paymentId,
+    context: 'Multi-invoice reconciliation payment',
+  });
+  const invoiceLocks = new Map<string, LockedInvoiceRelations>();
+  for (const invoiceId of [...seenInvoices].sort()) {
+    invoiceLocks.set(
+      invoiceId,
+      await lockAndAssertInvoiceRelations(tx, {
+        tenantId,
+        invoiceId,
+        context: 'Multi-invoice reconciliation invoice',
+      }),
+    );
+  }
+
   const creditSource = `reconciliation:${paymentId}`;
   const arbiters: InvoiceCreditArbiter[] = [];
   for (const invoiceId of [...seenInvoices].sort()) {
@@ -150,12 +175,11 @@ export async function applyPaymentAcrossInvoices(
       );
     }
 
-    const status = await creditInvoice(tx, tenantId, invoiceId, requested);
-    if (status === null) {
-      throw new ConflictException(
-        `Invoice ${invoiceId} was cancelled or removed while the payment split was being reconciled; no part of the payment was applied`,
-      );
+    const locked = invoiceLocks.get(invoiceId);
+    if (!locked) {
+      throw new ConflictException('Invoice relation lock was not retained');
     }
+    await creditLockedRequired(tx, locked, requested);
     credited.push(invoiceId);
     allocations.push({ invoice_id: invoiceId, amount: requested });
   }
@@ -187,6 +211,23 @@ export async function applyPaymentAcrossInvoices(
     throw new ConflictException(
       `Payment ${paymentId} changed while its invoice split was being recorded; no part of the payment was applied`,
     );
+  }
+
+  // Only the complete split representation is authoritative. The payment link,
+  // every invoice scalar, and allocation metadata were deliberately staged
+  // between the initial proof and this point, so prove the final graph now—not
+  // at an inconsistent midpoint—and let any failure roll the transaction back.
+  await lockAndAssertPaymentRelations(tx, {
+    tenantId,
+    paymentId,
+    context: 'Multi-invoice reconciliation final payment',
+  });
+  for (const invoiceId of [...seenInvoices].sort()) {
+    await lockAndAssertInvoiceRelations(tx, {
+      tenantId,
+      invoiceId,
+      context: 'Multi-invoice reconciliation final invoice',
+    });
   }
   for (const arbiter of arbiters) {
     await releaseInvoiceCreditArbiter(tx, arbiter, creditSource);

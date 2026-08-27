@@ -184,9 +184,11 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
             <Label>Billing Cadence</Label>
             <Select
               value={config.cadence}
-              onValueChange={(value: "monthly" | "annual") =>
-                setConfig({ ...config, cadence: value })
-              }
+              onValueChange={(value) => {
+                if (value === "monthly" || value === "annual") {
+                  setConfig({ ...config, cadence: value });
+                }
+              }}
             >
               <SelectTrigger>
                 <SelectValue />
@@ -204,9 +206,14 @@ export function OwnerPlanConfigPanel({ config, setConfig, features, parameters, 
             <Label>Institution Level</Label>
             <Select
               value={config.institutionLevel}
-              onValueChange={(
-                value: "primary" | "secondary" | "tvet" | "university"
-              ) => setConfig({ ...config, institutionLevel: value })}
+              onValueChange={(value) => {
+                if (
+                  value === "primary" || value === "secondary" ||
+                  value === "tvet" || value === "university"
+                ) {
+                  setConfig({ ...config, institutionLevel: value });
+                }
+              }}
             >
               <SelectTrigger>
                 <SelectValue />

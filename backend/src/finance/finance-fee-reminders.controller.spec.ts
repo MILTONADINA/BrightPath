@@ -40,8 +40,8 @@ describe('FinanceFeeRemindersController', () => {
   afterEach(() => jest.clearAllMocks());
 
   it('delegates rule CRUD + toggle', async () => {
-    await controller.listRules(req);
-    expect(svc.listRules).toHaveBeenCalledWith('u-1');
+    await controller.listRules(req, {});
+    expect(svc.listRules).toHaveBeenCalledWith('u-1', {});
     await controller.createRule(req, {
       name: 'R',
       trigger_type: 'on_due',

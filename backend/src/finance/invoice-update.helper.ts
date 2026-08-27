@@ -6,6 +6,7 @@ import { ErrorCode } from '../common/errors/error-codes';
 import { assertGenericInvoiceTransition } from './invoice-status';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
 
 /** Extract the target status from a Prisma status update input (string or {set}). */
 function targetStatusOf(
@@ -40,59 +41,76 @@ export async function updateInvoice(
       'User does not have a tenant assigned',
     );
   }
+  const tenantId = user.tenant_id;
 
-  // Compare-and-set: refuse to mutate a WRITTEN-OFF invoice via this generic
-  // PATCH. The DTO already blocks SETTING a terminal target status
-  // (PATCHABLE_INVOICE_STATUSES); this blocks updating FROM a terminal source —
-  // otherwise a {status:'paid'} PATCH on a cancelled/void/refunded invoice
-  // resurrects it (reverses the write-off). Terminal transitions must use the
-  // dedicated cancel/void/refund endpoints. The status filter in the WHERE
-  // makes it race-safe.
-  // Pre-read the current status + collected total to guard against a settled
-  // (paid/partial) invoice being silently downgraded to draft/pending/overdue
-  // via this generic PATCH (revenue-hiding / re-dunning) — see
-  // assertGenericInvoiceTransition. Also serves the not-found check.
-  const current = await prisma.invoices.findFirst({
-    where: {
-      id,
-      tenant_id: user.tenant_id,
-      ...invoiceOrganizationWhere(actorScope),
+  return prisma.$transaction(
+    async (tx) => {
+      await lockAndAssertInvoiceRelations(tx, {
+        tenantId,
+        invoiceId: id,
+        context: 'Invoice update',
+        actorScope,
+      });
+      // Compare-and-set: refuse to mutate a WRITTEN-OFF invoice via this generic
+      // PATCH. The DTO already blocks SETTING a terminal target status
+      // (PATCHABLE_INVOICE_STATUSES); this blocks updating FROM a terminal source —
+      // otherwise a {status:'paid'} PATCH on a cancelled/void/refunded invoice
+      // resurrects it (reverses the write-off). Terminal transitions must use the
+      // dedicated cancel/void/refund endpoints. The status filter in the WHERE
+      // makes it race-safe.
+      // Pre-read the current status + collected total to guard against a settled
+      // (paid/partial) invoice being silently downgraded to draft/pending/overdue
+      // via this generic PATCH (revenue-hiding / re-dunning) — see
+      // assertGenericInvoiceTransition. Also serves the not-found check.
+      const current = await tx.invoices.findFirst({
+        where: {
+          id,
+          tenant_id: tenantId,
+          ...invoiceOrganizationWhere(actorScope, tenantId),
+        },
+        select: { status: true, amount_paid: true },
+      });
+      if (!current) {
+        throw new DomainException(
+          ErrorCode.RESOURCE_NOT_FOUND,
+          'Invoice not found',
+        );
+      }
+      assertGenericInvoiceTransition(
+        current.status,
+        targetStatusOf(data.status),
+        current.amount_paid,
+      );
+
+      const updated = await tx.invoices.updateMany({
+        where: {
+          id,
+          tenant_id: tenantId,
+          status: current.status,
+          amount_paid: current.amount_paid,
+          ...invoiceOrganizationWhere(actorScope, tenantId),
+        },
+        data,
+      });
+      if (updated.count === 0) {
+        throw new ConflictException(
+          'Invoice status or collected amount changed concurrently; reload before editing',
+        );
+      }
+      return tx.invoices.findFirst({
+        where: {
+          id,
+          tenant_id: tenantId,
+          ...invoiceOrganizationWhere(actorScope, tenantId),
+        },
+        include: {
+          invoiceItems: { where: { tenant_id: tenantId } },
+        },
+      });
     },
-    select: { status: true, amount_paid: true },
-  });
-  if (!current) {
-    throw new DomainException(
-      ErrorCode.RESOURCE_NOT_FOUND,
-      'Invoice not found',
-    );
-  }
-  assertGenericInvoiceTransition(
-    current.status,
-    targetStatusOf(data.status),
-    current.amount_paid,
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      timeout: 10_000,
+    },
   );
-
-  const updated = await prisma.invoices.updateMany({
-    where: {
-      id,
-      tenant_id: user.tenant_id,
-      status: current.status,
-      amount_paid: current.amount_paid,
-      ...invoiceOrganizationWhere(actorScope),
-    },
-    data,
-  });
-  if (updated.count === 0) {
-    throw new ConflictException(
-      'Invoice status or collected amount changed concurrently; reload before editing',
-    );
-  }
-  return prisma.invoices.findFirst({
-    where: {
-      id,
-      tenant_id: user.tenant_id,
-      ...invoiceOrganizationWhere(actorScope),
-    },
-    include: { invoiceItems: true },
-  });
 }

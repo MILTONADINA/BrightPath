@@ -8,7 +8,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 describe('FinancePaymentsController role scope', () => {
-  const paymentService = { findByInvoiceIds: jest.fn() };
+  const paymentService = { findAll: jest.fn(), findByInvoiceIds: jest.fn() };
   const controller = new FinancePaymentsController(
     paymentService as unknown as PaymentsService,
   );
@@ -54,6 +54,27 @@ describe('FinancePaymentsController role scope', () => {
       'finance-1',
       [invoiceId],
       ['parent', 'finance'],
+      organizationScope,
+    );
+  });
+
+  it('always requests the canonical generation-bound payment page', () => {
+    controller.findAllPayments(
+      {
+        user: { sub: 'finance-1' },
+        organizationScope,
+      },
+      {},
+    );
+
+    expect(paymentService.findAll).toHaveBeenCalledWith(
+      'finance-1',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      { limit: 100, after: undefined },
       organizationScope,
     );
   });

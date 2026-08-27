@@ -36,6 +36,34 @@ export function normalizeMoneyInput(value: string) {
   const numericValue = parseFloat(value) || 0;
   return { amount: numericValue };
 }
+export function installmentPreview(totalAmount: string, installmentsCount: number) {
+  return (Number(totalAmount) / installmentsCount).toFixed(2);
+}
+export function attendanceTotal(total: string) {
+  return Number(total);
+}
+export function unsafeForecast(value: string) {
+  const forecastRevenue = exactMoneyDisplayNumber(value) ?? 0;
+  return Math.round(forecastRevenue * 1.1);
+}
+export function safeChart(value: string) {
+  return { value: exactMoneyDisplayNumber(value) };
+}
+export function dimensionlessRate(collectionRate: number) {
+  return Math.round(collectionRate * 10) / 10;
+}
+export function optionalYear(value: string | null) {
+  return value === null ? undefined : Number(value);
+}
+export function invoiceCount(row: { total_invoices: unknown }) {
+  return Number(row.total_invoices) || 0;
+}
+"""
+
+GENERATED_DATABASE_FIXTURE = """\
+export type GeneratedRow = {
+  amount: number | null;
+};
 """
 
 BACKEND_FIXTURE = """\
@@ -73,6 +101,45 @@ export function settle(row: any) {
 }
 """
 
+MONEY_CONTEXT_FIXTURE = """\
+export function decodeExactBoundary(value: string) {
+  const parsed = Number(value);
+  const exponent = Number(value); // justified: dimensionless fixture control
+  return { parsed, exponent };
+}
+"""
+
+ANALYTICS_MONEY_ROOT_FIXTURE = """\
+export function publishMoney(totalInvoiced: any, value: any) {
+  const revenue = value.toNumber();
+  return {
+    totalInvoiced: totalInvoiced.toNumber(),
+    revenue,
+  };
+}
+"""
+
+COST_CONTEXT_FIXTURE = """\
+export function projectCost(value: string) {
+  const projected = Number(value);
+  return projected;
+}
+"""
+
+REVENUE_CONTEXT_FIXTURE = """\
+export function projectRevenue(value: string) {
+  const projected = Math.round(Number(value));
+  return projected;
+}
+"""
+
+FINANCE_CONTEXT_FIXTURE = """\
+export function decodeFinanceValue(value: string) {
+  const decoded = Number(value);
+  return decoded;
+}
+"""
+
 
 def run_fixture(config: str) -> list[dict]:
     with tempfile.TemporaryDirectory(prefix="brightpath-semgrep-rules-") as directory:
@@ -86,6 +153,16 @@ def run_fixture(config: str) -> list[dict]:
             "apps/portal/src/components/forms/MoneyAlias.tsx": PORTAL_MONEY_ALIAS_FIXTURE,
             "backend/src/probe.service.ts": BACKEND_FIXTURE,
             "supabase/functions/probe/index.ts": EDGE_FIXTURE,
+            "backend/src/probe-invoice.helper.ts": MONEY_CONTEXT_FIXTURE,
+            "backend/src/analytics/probe-data.helper.ts": ANALYTICS_MONEY_ROOT_FIXTURE,
+            "backend/src/admin/admin-cost-metrics.service.ts": COST_CONTEXT_FIXTURE,
+            "backend/src/finance/summary-projection.helper.ts": FINANCE_CONTEXT_FIXTURE,
+            "apps/portal/src/lib/probe-invoice.ts": MONEY_CONTEXT_FIXTURE,
+            "apps/portal/src/pages/platform/RevenueProjection.tsx": REVENUE_CONTEXT_FIXTURE,
+            "apps/portal/src/lib/LabProjection.ts": FINANCE_CONTEXT_FIXTURE,
+            "apps/portal/src/types/database.types.ts": GENERATED_DATABASE_FIXTURE,
+            "supabase/functions/probe/invoice-amounts.ts": MONEY_CONTEXT_FIXTURE,
+            "supabase/functions/tax-report/index.ts": FINANCE_CONTEXT_FIXTURE,
         }
         for relative, source in fixtures.items():
             path = root / relative
@@ -149,8 +226,32 @@ def behavior_failures(config: str) -> list[str]:
             ("apps/portal/src/pages/primary/HomeworkTracker.tsx", 4),
             ("supabase/functions/probe/index.ts", 2),
         },
+        "brightpath-no-float-money": {
+            ("apps/portal/src/pages/primary/HomeworkTracker.tsx", 4),
+        },
         "brightpath-no-parsefloat-in-money-context": {
             ("apps/portal/src/components/forms/MoneyAlias.tsx", 2),
+        },
+        "brightpath-no-ieee-money-conversion": {
+            ("apps/portal/src/components/forms/MoneyAlias.tsx", 6),
+            ("backend/src/analytics/probe-data.helper.ts", 2),
+            ("backend/src/analytics/probe-data.helper.ts", 4),
+        },
+        "brightpath-no-ieee-conversion-in-money-context": {
+            ("backend/src/probe-invoice.helper.ts", 2),
+            ("backend/src/admin/admin-cost-metrics.service.ts", 2),
+            ("backend/src/finance/summary-projection.helper.ts", 2),
+            ("apps/portal/src/lib/probe-invoice.ts", 2),
+            ("apps/portal/src/pages/platform/RevenueProjection.tsx", 2),
+            ("apps/portal/src/lib/LabProjection.ts", 2),
+            ("supabase/functions/probe/invoice-amounts.ts", 2),
+            ("supabase/functions/tax-report/index.ts", 2),
+        },
+        "brightpath-no-money-arithmetic-after-display-conversion": {
+            ("apps/portal/src/components/forms/MoneyAlias.tsx", 13),
+        },
+        "brightpath-no-money-storage-after-display-conversion": {
+            ("apps/portal/src/components/forms/MoneyAlias.tsx", 12),
         },
         "brightpath-no-instant-conversion-of-db-calendar-day": {
             ("apps/portal/src/pages/primary/HomeworkTracker.tsx", 5),
@@ -180,6 +281,23 @@ def behavior_failures(config: str) -> list[str]:
         "brightpath-tenant-scope-on-service-id-lookups": {
             ("backend/src/probe.service.ts", 16),
             ("backend/src/probe.service.ts", 24),
+        },
+        "brightpath-no-ieee-money-conversion": {
+            ("apps/portal/src/components/forms/MoneyAlias.tsx", 9),
+            ("apps/portal/src/components/forms/MoneyAlias.tsx", 19),
+            ("apps/portal/src/components/forms/MoneyAlias.tsx", 22),
+            ("apps/portal/src/components/forms/MoneyAlias.tsx", 25),
+        },
+        "brightpath-no-float-money": {
+            ("apps/portal/src/types/database.types.ts", 2),
+        },
+        "brightpath-no-ieee-conversion-in-money-context": {
+            ("backend/src/probe-invoice.helper.ts", 3),
+            ("apps/portal/src/lib/probe-invoice.ts", 3),
+            ("supabase/functions/probe/invoice-amounts.ts", 3),
+        },
+        "brightpath-no-money-arithmetic-after-display-conversion": {
+            ("apps/portal/src/components/forms/MoneyAlias.tsx", 16),
         },
     }
     for rule, rejected in forbidden.items():
@@ -234,6 +352,50 @@ def main() -> int:
             "  - id: brightpath-disabled-parsefloat-in-money-context",
             1,
         ),
+        "IEEE money detector removed": config.replace(
+            "  - id: brightpath-no-ieee-money-conversion",
+            "  - id: brightpath-disabled-ieee-money-conversion",
+            1,
+        ),
+        "money-context IEEE detector removed": config.replace(
+            "  - id: brightpath-no-ieee-conversion-in-money-context",
+            "  - id: brightpath-disabled-ieee-conversion-in-money-context",
+            1,
+        ),
+        "cost-context path removed": config.replace(
+            '        - "backend/src/**/*cost*.ts"',
+            '        - "backend/src/**/*disabled-cost*.ts"',
+            2,
+        ),
+        "finance-context path removed": config.replace(
+            '        - "backend/src/**/*finance*.ts"',
+            '        - "backend/src/**/*disabled-finance*.ts"',
+            2,
+        ).replace(
+            '        - "backend/src/**/*finance*/**/*.ts"',
+            '        - "backend/src/**/*disabled-finance*/**/*.ts"',
+            2,
+        ),
+        "revenue projection root removed": config.replace("|[Rr]evenue", ""),
+        "display-money taint detector removed": config.replace(
+            "  - id: brightpath-no-money-arithmetic-after-display-conversion",
+            "  - id: brightpath-disabled-money-arithmetic-after-display-conversion",
+            1,
+        ),
+        "display-money storage detector removed": config.replace(
+            "  - id: brightpath-no-money-storage-after-display-conversion",
+            "  - id: brightpath-disabled-money-storage-after-display-conversion",
+            1,
+        ),
+        "counter token suppresses money conversion": config.replace(
+            "      - pattern-not-regex: 'justified:'\n\n"
+            "  - id: brightpath-no-parsefloat-in-money-context",
+            "      - pattern-not-regex: "
+            "'\\b\\w*(Count|Records|Students|Items|Days|Months)\\b'\n"
+            "      - pattern-not-regex: 'justified:'\n\n"
+            "  - id: brightpath-no-parsefloat-in-money-context",
+            1,
+        ),
     }
     for name, mutated in mutations.items():
         if mutated == config:
@@ -248,7 +410,7 @@ def main() -> int:
             print(f"  {failure}")
         return 1
     print(
-        "PASS: Semgrep rule behavior + 7 live mutation proofs "
+        "PASS: Semgrep rule behavior + 15 live mutation proofs "
         "(receiver alias, cross-surface parseFloat, calendar-day exclusion, "
         "service-layer IDOR)"
     )

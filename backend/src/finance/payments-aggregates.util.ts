@@ -13,7 +13,7 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 /** Read-only rollup for the payments dashboard; not a persisted shape. */
 export interface PaymentMethodRollup {
   method: string | null;
-  amount: number; // justified: display-only, never persisted
+  amount: string;
 }
 
 export async function paymentsByMethod(

@@ -1,5 +1,9 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -8,20 +12,40 @@ export interface RefundPaymentState {
   amount: unknown;
   status: string;
   invoice_id: string | null;
+  payment_method: string;
   metadata: unknown;
 }
 
-const cents = (value: unknown): number =>
-  Math.round((Number(value) || 0) * 100);
-
-export function readStripeRefundedAmount(metadata: unknown): number {
-  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
-    return 0;
+export function readStripeRefundedAmount(metadata: unknown): string {
+  if (metadata == null) return '0.00';
+  if (typeof metadata !== 'object' || Array.isArray(metadata)) {
+    throw new BadRequestException('Stripe refund history is not canonical');
   }
-  const amount = Number((metadata as Record<string, unknown>).refunded_amount);
-  return Number.isFinite(amount) && amount > 0
-    ? Math.round(amount * 100) / 100
-    : 0;
+  const record = metadata as Record<string, unknown>;
+  if (!Object.prototype.hasOwnProperty.call(record, 'refunded_amount')) {
+    return '0.00';
+  }
+  const amount = minorUnitsFromMoney(record.refunded_amount);
+  if (amount === null || amount < 0n) {
+    throw new BadRequestException('Stripe refund history is not canonical');
+  }
+  return fixedMoneyFromMinorUnits(amount);
+}
+
+export function readStripeDisputedAmount(metadata: unknown): string {
+  if (metadata == null) return '0.00';
+  if (typeof metadata !== 'object' || Array.isArray(metadata)) {
+    throw new BadRequestException('Stripe dispute history is not canonical');
+  }
+  const record = metadata as Record<string, unknown>;
+  if (!Object.prototype.hasOwnProperty.call(record, 'stripe_disputed_amount')) {
+    return '0.00';
+  }
+  const amount = minorUnitsFromMoney(record.stripe_disputed_amount);
+  if (amount === null || amount < 0n) {
+    throw new BadRequestException('Stripe dispute history is not canonical');
+  }
+  return fixedMoneyFromMinorUnits(amount);
 }
 
 /**
@@ -49,6 +73,7 @@ export async function lockRefundPayment(
       amount: true,
       status: true,
       invoice_id: true,
+      payment_method: true,
       metadata: true,
     },
   });
@@ -67,12 +92,8 @@ export async function lockRefundPayment(
  * possible; only a cumulative refund equal to the captured amount is terminal.
  * The unbounded DB aggregate avoids a take:N undercount.
  */
-/**
- * This module computes in integer cents (see `cents()`); `cumulativeAmount` is
- * that cents value converted back for the caller, never a float accumulation.
- */
 export interface ManualRefundOutcome {
-  cumulativeAmount: number; // justified: integer-cents value converted for the caller
+  cumulativeAmount: string;
   fullyRefunded: boolean;
 }
 
@@ -81,7 +102,6 @@ export async function recordManualRefundOnPayment(
   tenantId: string,
   payment: RefundPaymentState,
 ): Promise<ManualRefundOutcome> {
-  // justified: integer-cents result
   const aggregate = await tx.refunds.aggregate({
     _sum: { amount: true },
     where: {
@@ -91,7 +111,7 @@ export async function recordManualRefundOnPayment(
       deleted_at: null,
     },
   });
-  const manualCents = cents(aggregate._sum.amount);
+  const manualCents = minorUnitsFromMoney(aggregate._sum.amount ?? '0.00');
   const base =
     payment.metadata &&
     typeof payment.metadata === 'object' &&
@@ -100,13 +120,33 @@ export async function recordManualRefundOnPayment(
       : {};
   // Stripe's signed webhook owns `refunded_amount`; manual processing owns the
   // sibling field below. Add both only for terminal-state/headroom decisions.
-  const cumulativeCents =
-    manualCents + cents(readStripeRefundedAmount(payment.metadata));
-  const capturedCents = cents(payment.amount);
+  const stripeCents = minorUnitsFromMoney(
+    payment.payment_method === 'stripe'
+      ? readStripeRefundedAmount(payment.metadata)
+      : '0.00',
+  );
+  const disputedCents = minorUnitsFromMoney(
+    payment.payment_method === 'stripe'
+      ? readStripeDisputedAmount(payment.metadata)
+      : '0.00',
+  );
+  const capturedCents = minorUnitsFromMoney(payment.amount);
   if (
-    capturedCents <= 0 ||
-    cumulativeCents <= 0 ||
-    cumulativeCents > capturedCents
+    manualCents === null ||
+    stripeCents === null ||
+    disputedCents === null ||
+    capturedCents === null ||
+    capturedCents <= 0n
+  ) {
+    throw new BadRequestException(
+      'Processed refund total is inconsistent with the captured payment amount',
+    );
+  }
+  const cumulativeCents = manualCents + stripeCents;
+  if (
+    cumulativeCents <= 0n ||
+    cumulativeCents > capturedCents ||
+    cumulativeCents + disputedCents > capturedCents
   ) {
     throw new BadRequestException(
       'Processed refund total is inconsistent with the captured payment amount',
@@ -114,6 +154,14 @@ export async function recordManualRefundOnPayment(
   }
 
   const fullyRefunded = cumulativeCents === capturedCents;
+  const effectiveReversal = cumulativeCents + disputedCents;
+  const fullyDisputed =
+    disputedCents > 0n && effectiveReversal >= capturedCents;
+  const nextStatus = fullyRefunded
+    ? 'refunded'
+    : fullyDisputed
+      ? 'disputed'
+      : payment.status;
   const updated = await tx.payments.updateMany({
     where: {
       id: payment.id,
@@ -121,12 +169,12 @@ export async function recordManualRefundOnPayment(
       status: payment.status,
     },
     data: {
-      status: fullyRefunded ? 'refunded' : payment.status,
+      status: nextStatus,
       metadata: {
         ...base,
         // Keep this separate from Stripe's `refunded_amount`: the webhook uses
         // that field to calculate Stripe's cumulative delta specifically.
-        manual_refunded_amount: manualCents / 100,
+        manual_refunded_amount: fixedMoneyFromMinorUnits(manualCents),
       },
       updated_at: new Date(),
     },
@@ -137,7 +185,7 @@ export async function recordManualRefundOnPayment(
     );
   }
   return {
-    cumulativeAmount: cumulativeCents / 100,
+    cumulativeAmount: fixedMoneyFromMinorUnits(cumulativeCents),
     fullyRefunded,
   };
 }
@@ -157,22 +205,22 @@ export async function mintCreditNote(
     currency: string;
     reason: string | null;
   },
-  // justified: already rounded to 2dp by the caller
-  // (refunds-workflow.service.ts: Math.round(Number(refund.amount) * 100) / 100)
-  // and credit_notes.amount is @db.Decimal(10, 2), so the value is exactly
-  // representable at the column scale. This signature is the pre-existing
-  // behaviour lifted into a helper, not a new float-money path.
-  amount: number, // justified: pre-rounded to 2dp; column is Decimal(10,2)
+  amount: Prisma.Decimal.Value,
   createdBy: string,
 ): Promise<void> {
   if (refund.refund_method !== 'credit_note') return;
+  const amountMinorUnits = minorUnitsFromMoney(amount);
+  if (amountMinorUnits === null || amountMinorUnits <= 0n) {
+    throw new BadRequestException('Refund amount must be exact and positive');
+  }
+  const exactAmount = fixedMoneyFromMinorUnits(amountMinorUnits);
   await tx.credit_notes.create({
     data: {
       tenant_id: tenantId,
       student_id: refund.student_id,
       refund_id: refund.id,
-      amount,
-      remaining_balance: amount,
+      amount: exactAmount,
+      remaining_balance: exactAmount,
       currency: refund.currency,
       reason: refund.reason,
       status: 'active',

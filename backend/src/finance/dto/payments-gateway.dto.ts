@@ -39,7 +39,7 @@ export class AirtelInitiateDto {
   phoneNumber!: string;
 
   @ApiProperty({ example: '5000.00', type: String })
-  @IsExactMoney({ min: '1', max: '100000000' })
+  @IsExactMoney({ min: '0.01', max: '100000000' })
   amount!: string;
 
   @ApiPropertyOptional({ description: 'Ignored — invoice currency wins' })

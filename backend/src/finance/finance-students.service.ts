@@ -11,6 +11,8 @@ import {
   listBasicStudents,
   type BasicStudentPageRequest,
 } from './finance-basic-students.helper';
+import { Prisma } from '@prisma/client';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 
 /**
  * Finance-facing student lookups + per-student statement, in the shapes the
@@ -66,7 +68,7 @@ export class FinanceStudentsService {
       where: {
         tenant_id: t,
         deleted_at: null,
-        ...studentOrganizationWhere(actorScope),
+        ...studentOrganizationWhere(actorScope, t),
         OR: [{ first_name: ci }, { last_name: ci }, { admission_number: ci }],
       },
       select: {
@@ -96,15 +98,25 @@ export class FinanceStudentsService {
   ) {
     const t = await this.tenant(userId);
     if (!t) return { tenant_id: null };
-    const inv = await this.prisma.invoices.findFirst({
-      where: {
-        id: invoiceId,
-        tenant_id: t,
-        deleted_at: null,
-        ...invoiceOrganizationWhere(actorScope),
+    const inv = await readFinanceCohortSnapshot(
+      this.prisma,
+      {
+        tenantId: t,
+        context: 'Invoice tenant lookup',
+        actorScope,
+        invoiceFilter: Prisma.sql`AND integrity_base_invoice.id = ${invoiceId}::uuid`,
       },
-      select: { tenant_id: true },
-    });
+      (tx) =>
+        tx.invoices.findFirst({
+          where: {
+            id: invoiceId,
+            tenant_id: t,
+            deleted_at: null,
+            ...invoiceOrganizationWhere(actorScope, t),
+          },
+          select: { tenant_id: true },
+        }),
+    );
     return { tenant_id: inv?.tenant_id ?? null };
   }
 
@@ -116,39 +128,47 @@ export class FinanceStudentsService {
   ) {
     const t = await this.tenant(userId);
     if (!t) return null;
-    return this.prisma.invoices.findFirst({
-      where: {
-        id: invoiceId,
-        tenant_id: t,
-        deleted_at: null,
-        ...invoiceOrganizationWhere(actorScope),
+    return readFinanceCohortSnapshot(
+      this.prisma,
+      {
+        tenantId: t,
+        context: 'Invoice student profile',
+        actorScope,
+        invoiceFilter: Prisma.sql`AND integrity_base_invoice.id = ${invoiceId}::uuid`,
       },
-      include: {
-        students: {
-          select: {
-            id: true,
-            first_name: true,
-            last_name: true,
-            admission_number: true,
-            profiles: { select: { full_name: true, email: true } },
+      (tx) =>
+        tx.invoices.findFirst({
+          where: {
+            id: invoiceId,
+            tenant_id: t,
+            deleted_at: null,
+            ...invoiceOrganizationWhere(actorScope, t),
           },
-        },
-      },
-    });
+          include: {
+            students: {
+              select: {
+                id: true,
+                first_name: true,
+                last_name: true,
+                admission_number: true,
+                profiles: { select: { full_name: true, email: true } },
+              },
+            },
+          },
+        }),
+    );
   }
 
   /** Per-student statement: invoices + payments + collected/outstanding summary. */
   async getStatement(
     userId: string,
     studentId: string,
-    limit = 100,
     actorScope?: ActorOrganizationScope,
   ) {
     return getStudentStatementSnapshot(
       this.prisma,
       await this.tenant(userId),
       studentId,
-      limit,
       actorScope,
     );
   }

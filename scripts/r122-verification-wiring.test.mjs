@@ -10,6 +10,31 @@ const migrationRunner = readFileSync(
   new URL('./run-migration-regression-gate.sh', import.meta.url),
   'utf8',
 );
+const financePostgresRunner = readFileSync(
+  new URL('./run-r124-finance-postgres-regression.sh', import.meta.url),
+  'utf8',
+);
+const financeWriterBootstrap = readFileSync(
+  new URL(
+    '../supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql',
+    import.meta.url,
+  ),
+  'utf8',
+);
+const capturedCashPostgresProof = readFileSync(
+  new URL(
+    '../backend/src/finance/captured-cash-quarantine.postgres.integration.spec.ts',
+    import.meta.url,
+  ),
+  'utf8',
+);
+const financeWriterPostgresProof = readFileSync(
+  new URL(
+    '../backend/src/finance/finance-writer-callgraph.postgres.integration.spec.ts',
+    import.meta.url,
+  ),
+  'utf8',
+);
 const gitignore = readFileSync(
   new URL('../.gitignore', import.meta.url),
   'utf8',
@@ -101,7 +126,7 @@ test('the local edge suite fails closed when Deno is unavailable', () => {
 test('R122 and operational Supabase wiring proofs are non-vacuous required gates', () => {
   assert.match(
     gates,
-    /node_test_floor 'R122 verification wiring' scripts\/r122-verification-wiring\.test\.mjs 25/,
+    /node_test_floor 'R122 verification wiring' scripts\/r122-verification-wiring\.test\.mjs 28/,
   );
   assert.match(
     gates,
@@ -134,15 +159,120 @@ test('every current migration semantic suite is pinned at the current file and t
   const files = readdirSync(
     new URL('../supabase/migrations/tests/', import.meta.url),
   ).filter((name) => name.endsWith('.test.mjs'));
-  assert.equal(files.length, 31);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=31/);
-  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=90/);
+  assert.equal(files.length, 33);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_FILES=33/);
+  assert.match(migrationRunner, /MINIMUM_PORTABLE_MIGRATION_TESTS=90/);
+  assert.match(migrationRunner, /MINIMUM_R124_FINANCE_PGLITE_TESTS=46/);
+  assert.match(migrationRunner, /MINIMUM_MIGRATION_TESTS=136/);
   for (const file of files) {
     assert.ok(
       migrationRunner.includes(`supabase/migrations/tests/${file}`),
       `${file} is not pinned by the migration runner`,
     );
   }
+});
+
+test('the R124 finance PGlite and PostgreSQL proofs have independent non-vacuous floors', () => {
+  assert.match(
+    migrationRunner,
+    /R124_FINANCE_PGLITE_FILE="supabase\/migrations\/tests\/r124_finance_relation_coherence\.test\.mjs"/,
+  );
+  assert.match(
+    migrationRunner,
+    /run-r124-finance-postgres-regression\.sh --selftest/,
+  );
+  assert.match(
+    migrationRunner,
+    /postgres_output=\$\(bash scripts\/run-r124-finance-postgres-regression\.sh 2>&1\)/,
+  );
+  assert.match(migrationRunner, /r124_pglite_skipped/);
+  assert.match(migrationRunner, /r124_pglite_todo/);
+});
+
+test('the real PostgreSQL proof self-provisions version 17 and destroys its exact container', () => {
+  assert.match(financePostgresRunner, /POSTGRES_IMAGE="postgres:17-alpine"/);
+  assert.match(financePostgresRunner, /docker info/);
+  assert.match(financePostgresRunner, /docker run --detach --rm/);
+  assert.match(financePostgresRunner, /--publish 127\.0\.0\.1::5432/);
+  assert.match(financePostgresRunner, /R124_POSTGRES_URL="\$POSTGRES_URL"/);
+  assert.match(financePostgresRunner, /POSTGRES_TEST_FLOOR=1/);
+  assert.match(
+    financePostgresRunner,
+    /JEST_TEST_FILE="src\/finance\/captured-cash-quarantine\.postgres\.integration\.spec\.ts"/,
+  );
+  assert.match(financePostgresRunner, /JEST_TEST_FLOOR=11/);
+  assert.match(financePostgresRunner, /--runTestsByPath "\$JEST_TEST_FILE"/);
+  assert.match(financePostgresRunner, /require_jest_floor/);
+  assert.match(
+    capturedCashPostgresProof,
+    /import \{ reverseCapturedFeeAllocations \} from '\.\/captured-cash-quarantine\.helper'/,
+  );
+  assert.match(
+    capturedCashPostgresProof,
+    /reverseCapturedFeeAllocations\(tx, \{/,
+  );
+  assert.doesNotMatch(capturedCashPostgresProof, /jest\.mock\(/);
+  assert.match(financePostgresRunner, /trap 'cleanup "\$\?"' EXIT/);
+  assert.match(financePostgresRunner, /docker rm --force "\$CONTAINER_NAME"/);
+  assert.doesNotMatch(financePostgresRunner, /SKIP:/);
+});
+
+test('the full-schema PostgreSQL proof executes every high-risk production finance writer with an exact floor', () => {
+  assert.match(
+    financePostgresRunner,
+    /WRITER_POSTGRES_DATABASE="brightpath_r124_lock_writer_proof"/,
+  );
+  assert.match(financePostgresRunner, /WRITER_JEST_TEST_FLOOR=21/);
+  assert.match(
+    financePostgresRunner,
+    /WRITER_JEST_TEST_FILE="src\/finance\/finance-writer-callgraph\.postgres\.integration\.spec\.ts"/,
+  );
+  for (const input of [
+    'supabase/migrations/tests/fixtures/r124_finance_postgres_writer_bootstrap.sql',
+    'backend/prisma/migrations/0_baseline/migration.sql',
+    'backend/prisma/applied-ddl.sql',
+    '20260814120000_atomic_stripe_financial_lifecycle.sql',
+    '20260825100000_allow_receipt_verification_payment_statuses.sql',
+    '20260826090000_finance_relation_coherence_materializations.sql',
+  ]) {
+    assert.ok(financePostgresRunner.includes(input), `${input} is not replayed`);
+  }
+  assert.match(
+    financePostgresRunner,
+    /< "\$WRITER_SUPABASE_IDENTITIES_FIXTURE"/,
+  );
+  assert.match(financeWriterBootstrap, /ALTER ROLE service_role BYPASSRLS/);
+  assert.match(financeWriterBootstrap, /CREATE SCHEMA auth/);
+  assert.match(financePostgresRunner, /WRITER_BALANCE_CONTRACT=/);
+  assert.match(financePostgresRunner, /require_plain_balance_contract/);
+  assert.match(financePostgresRunner, /--runTestsByPath "\$WRITER_JEST_TEST_FILE"/);
+  for (const productionCall of [
+    'createManualPayment(',
+    'completeReceipt(',
+    'writeNonMoneyReceiptStatus(',
+    'settlePaymentInstallment(',
+    'applyPaymentToInvoiceRun(',
+    'applyPaymentAcrossInvoices(',
+    'settleFeePaymentInTransaction(',
+    'settleSubscriptionPaymentInTransaction(',
+    'settleQueriedMpesaPayment(',
+    'quarantineProviderConfirmedMpesa(',
+    'engine.reconcilePayment(',
+    'reverseOverpaymentRefund(',
+    'recordManualRefundOnPayment(',
+    'applyPaymentUpdate(',
+    'reverseRefundAcrossAllocations(',
+    'reserveStripeRefundOperation(',
+    'persistStripeRefundOperationResult(',
+  ]) {
+    assert.ok(
+      financeWriterPostgresProof.includes(productionCall),
+      `${productionCall} is absent from the real PostgreSQL call-graph proof`,
+    );
+  }
+  assert.match(financeWriterPostgresProof, /new PrismaClient\(\{/);
+  assert.match(financeWriterPostgresProof, /new PrismaPg\(pool/);
+  assert.doesNotMatch(financeWriterPostgresProof, /jest\.mock\(/);
 });
 
 test('the loop-graph proof floor is ratcheted to its complete suite', () => {

@@ -37,7 +37,7 @@ export class StripeIntentDto {
   invoiceId!: string;
 
   @ApiProperty({ example: '5000.00', type: String })
-  @IsExactMoney({ min: '1', max: '100000000' })
+  @IsExactMoney({ min: '0.01', max: '100000000' })
   amount!: string;
 }
 
@@ -54,7 +54,7 @@ export class MobileMoneyInitiateDto {
   phone!: string;
 
   @ApiProperty({ example: '5000.00', type: String })
-  @IsExactMoney({ min: '1', max: '100000000' })
+  @IsExactMoney({ min: '0.01', max: '100000000' })
   amount!: string;
 
   @ApiPropertyOptional({
@@ -89,7 +89,7 @@ export class BankTransferDto {
   invoice_id!: string;
 
   @ApiProperty({ example: '5000.00', type: String })
-  @IsExactMoney({ min: '1', max: '100000000' })
+  @IsExactMoney({ min: '0.01', max: '100000000' })
   amount!: string;
 
   @ApiProperty({

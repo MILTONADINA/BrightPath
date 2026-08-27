@@ -22,6 +22,7 @@ Deno.test("MTN callback authenticity comes from an authoritative status query", 
             JSON.stringify({
               status: "SUCCESSFUL",
               amount: "100.00",
+              currency: "UGX",
               financialTransactionId: "receipt-tag",
             }),
             { status: 200 },
@@ -32,9 +33,51 @@ Deno.test("MTN callback authenticity comes from an authoritative status query", 
 
   assertEquals(result.status, "SUCCESSFUL");
   assertEquals(result.amount, "100.00");
+  assertEquals(result.currency, "UGX");
   assertEquals(
     calls[1].url,
     "https://sandbox.momodeveloper.mtn.com/collection/v1_0/requesttopay/mtn-reference%2Fwith-slash",
   );
   assertEquals(calls[1].init?.method, "GET");
+});
+
+Deno.test("MTN authoritative status rejects unknown, extra, and malformed money", async () => {
+  for (
+    const statusPayload of [
+      { status: "MAYBE", amount: "100.00", currency: "UGX" },
+      { status: "SUCCESSFUL", amount: "100", currency: "UGX" },
+      { status: "SUCCESSFUL", amount: "100.00", currency: "ugx" },
+      {
+        status: "SUCCESSFUL",
+        amount: "100.00",
+        currency: "UGX",
+        unexpected: true,
+      },
+    ]
+  ) {
+    let calls = 0;
+    let rejected = false;
+    try {
+      await queryAuthoritativeMtnStatus(
+        "mtn-reference",
+        {
+          MTN_SUBSCRIPTION_KEY: "subscription-tag",
+          MTN_API_USER: "user-tag",
+          MTN_API_KEY: "key-tag",
+          MTN_ENVIRONMENT: "sandbox",
+        },
+        (() => {
+          calls += 1;
+          return Promise.resolve(
+            new Response(JSON.stringify(
+              calls === 1 ? { access_token: "access-tag" } : statusPayload,
+            )),
+          );
+        }) as typeof fetch,
+      );
+    } catch {
+      rejected = true;
+    }
+    assertEquals(rejected, true);
+  }
 });

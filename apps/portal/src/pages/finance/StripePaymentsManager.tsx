@@ -166,7 +166,7 @@ export default function StripePaymentsManager() {
               publishableKey={intent.publishableKey}
             >
               <StripeCardForm
-                amount={Number(amount) || 0}
+                amount={amount}
                 currency={intent.currency}
                 onSuccess={handleConfirmed}
                 onError={() => undefined}

@@ -1,8 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+const dialogHarness = vi.hoisted(() => ({
+  availability: 'ready' as 'ready' | 'pending' | 'error',
+  createBankAccountManual: vi.fn(),
+  refetchTenantConfig: vi.fn(),
+  selectTab: undefined as ((value: string) => void) | undefined,
+}));
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -11,6 +18,15 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1' }, roles: [], hasRole: () => true }),
+}));
+
+vi.mock('@/hooks/useTenantConfig', () => ({
+  useTenantConfig: () => ({
+    currency: { code: 'NGN' },
+    availability: dialogHarness.availability,
+    error: dialogHarness.availability === 'error' ? new Error('config unavailable') : null,
+    refetch: dialogHarness.refetchTenantConfig,
+  }),
 }));
 
 vi.mock('@/lib/production-logger', () => ({
@@ -22,7 +38,7 @@ vi.mock('sonner', () => ({
 }));
 
 vi.mock('@/lib/api/financial', () => ({
-  createBankAccountManual: vi.fn().mockResolvedValue({ id: 'acc-new' }),
+  createBankAccountManual: dialogHarness.createBankAccountManual,
 }));
 
 vi.mock('@/lib/services/edgeFunctionService', () => ({
@@ -46,26 +62,44 @@ vi.mock('@/components/ui/button', () => ({
 
 vi.mock('@/components/ui/tabs', () => ({
   Tabs: ({ children, value, onValueChange }: any) => (
-    <div data-testid="tabs" data-value={value}>
-      {children}
-    </div>
+    dialogHarness.selectTab = onValueChange,
+    <div data-testid="tabs" data-value={value}>{children}</div>
   ),
   TabsList: ({ children }: any) => <div data-testid="tabs-list">{children}</div>,
   TabsTrigger: ({ children, value }: any) => (
-    <button data-testid={`tab-${value}`}>{children}</button>
+    <button data-testid={`tab-${value}`} onClick={() => dialogHarness.selectTab?.(value)}>{children}</button>
   ),
 }));
 
 vi.mock('@/components/finance/OAuthTabContent', () => ({
-  OAuthTabContent: ({ oauthProvider, setOauthProvider }: any) => (
+  OAuthTabContent: ({ oauthProvider }: any) => (
     <div data-testid="oauth-tab">OAuth Tab: {oauthProvider}</div>
   ),
 }));
 
 vi.mock('@/components/finance/ManualEntryTabContent', () => ({
   ManualEntryTabContent: ({ formData, setFormData }: any) => (
-    <div data-testid="manual-tab">Manual Tab</div>
+    <div data-testid="manual-tab">
+      Manual Tab: {formData.currency}
+      <button
+        onClick={() => setFormData({
+          ...formData,
+          name: 'Operating Account',
+          bank_name: 'Example Bank',
+          account_number: '123456',
+          currency: 'GHS',
+        })}
+      >
+        Enter explicit account currency
+      </button>
+    </div>
   ),
+}));
+
+vi.mock('@/components/ui/alert', () => ({
+  Alert: ({ children }: any) => <div role="alert">{children}</div>,
+  AlertTitle: ({ children }: any) => <strong>{children}</strong>,
+  AlertDescription: ({ children }: any) => <div>{children}</div>,
 }));
 
 vi.mock('@mui/material', () => ({
@@ -94,6 +128,9 @@ const wrap = (ui: React.ReactElement) =>
 describe('ConnectBankAccountDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    dialogHarness.availability = 'ready';
+    dialogHarness.createBankAccountManual.mockResolvedValue({ id: 'acc-new' });
+    dialogHarness.selectTab = undefined;
   });
 
   it('renders without crashing when open', () => {
@@ -140,7 +177,7 @@ describe('ConnectBankAccountDialog', () => {
 
   it('shows ManualEntryTabContent', () => {
     wrap(<ConnectBankAccountDialog open={true} onOpenChange={vi.fn()} />);
-    expect(screen.getByTestId('manual-tab')).toBeInTheDocument();
+    expect(screen.getByTestId('manual-tab')).toHaveTextContent('Manual Tab: NGN');
   });
 
   it('shows Cancel button', () => {
@@ -163,5 +200,28 @@ describe('ConnectBankAccountDialog', () => {
   it('renders tab list', () => {
     wrap(<ConnectBankAccountDialog open={true} onOpenChange={vi.fn()} />);
     expect(screen.getByTestId('tabs-list')).toBeInTheDocument();
+  });
+
+  it('explains a tenant-config failure and accepts an explicitly selected currency', async () => {
+    dialogHarness.availability = 'error';
+    wrap(<ConnectBankAccountDialog open={true} onOpenChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByTestId('tab-manual'));
+    expect(screen.getByRole('alert')).toHaveTextContent('Tenant currency unavailable');
+    expect(screen.getByRole('button', { name: 'Add Account' })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry tenant currency' }));
+    expect(dialogHarness.refetchTenantConfig).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Enter explicit account currency' }));
+    expect(screen.getByRole('button', { name: 'Add Account' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Add Account' }));
+
+    await waitFor(() => expect(dialogHarness.createBankAccountManual).toHaveBeenCalledWith({
+      account_name: 'Operating Account',
+      bank_name: 'Example Bank',
+      account_number: '123456',
+      currency: 'GHS',
+    }));
   });
 });

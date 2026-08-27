@@ -1,10 +1,23 @@
 import { Prisma } from '@prisma/client';
+import { ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
 import { SUBSCRIPTION_INVOICES_UNAPPLIED_OMIT } from '../common/pending-schema.helper';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
 const PAGE_SIZE = 250;
-const cents = (value: unknown): number => Math.round(Number(value ?? 0) * 100);
+const cents = (value: unknown): bigint => {
+  const exact = minorUnitsFromMoney(value ?? 0);
+  if (exact === null) {
+    throw new ConflictException(
+      'Subscription billing history contains malformed money',
+    );
+  }
+  return exact;
+};
 
 type TotalGroup = {
   currency: string | null;
@@ -53,19 +66,19 @@ export async function loadSubscriptionBillingHistory(
           }),
         ]);
 
-      const balances = new Map<string, number>();
+      const balances = new Map<string, bigint>();
       for (const group of invoiceTotals as TotalGroup[]) {
         const currency = group.currency ?? PLATFORM_DEFAULT_CURRENCY;
         balances.set(
           currency,
-          (balances.get(currency) ?? 0) + cents(group._sum.total_amount),
+          (balances.get(currency) ?? 0n) + cents(group._sum.total_amount),
         );
       }
       for (const group of paymentTotals as TotalGroup[]) {
         const currency = group.currency ?? PLATFORM_DEFAULT_CURRENCY;
         balances.set(
           currency,
-          (balances.get(currency) ?? 0) - cents(group._sum.amount),
+          (balances.get(currency) ?? 0n) - cents(group._sum.amount),
         );
       }
 
@@ -97,14 +110,16 @@ export async function loadSubscriptionBillingHistory(
         .slice(0, PAGE_SIZE);
 
       return items.map(({ signedCents, ...item }) => {
-        const balanceAfter = balances.get(item.currency) ?? 0;
+        const balanceAfter = balances.get(item.currency) ?? 0n;
         // Walk newest → oldest and undo this event. Integer cents avoid a visible
         // 59.999999999 balance after long sequences of fractional charges.
         balances.set(item.currency, balanceAfter - signedCents);
         return {
           ...item,
-          amount: Math.abs(signedCents) / 100,
-          balance_after: balanceAfter / 100,
+          amount: fixedMoneyFromMinorUnits(
+            signedCents < 0n ? -signedCents : signedCents,
+          ),
+          balance_after: fixedMoneyFromMinorUnits(balanceAfter),
         };
       });
     },

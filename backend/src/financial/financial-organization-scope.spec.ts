@@ -10,26 +10,47 @@ const SCHOOL_A = {
 } as const;
 
 const invoiceScopePredicate = {
-  AND: [
+  AND: expect.arrayContaining([
     {
-      OR: [
-        { organization_id: { in: ['school-a'] } },
-        {
-          organization_id: null,
-          students: {
-            is: { organization_id: { in: ['school-a'] } },
-          },
-        },
-      ],
+      students: {
+        is: { organization_id: { in: ['school-a'] } },
+      },
     },
-  ],
+  ]),
+};
+
+const coherentQueryResult = (query: { strings?: string[] }) => {
+  const sql = query.strings?.join('') ?? '';
+  if (sql.includes('md5(COALESCE(string_agg')) {
+    return [
+      {
+        generation: '0'.repeat(32),
+        poisoned_relation: false,
+        poisoned_invoice_relation: false,
+      },
+    ];
+  }
+  return [
+    {
+      poisoned_invoice_relation: false,
+      poisoned_payment_relation: false,
+    },
+  ];
 };
 
 describe('legacy /financial organization scope', () => {
   it('filters invoice, payment, and fee-structure lists to the caller school', async () => {
     const prisma: any = {
-      invoices: { findMany: jest.fn().mockResolvedValue([]) },
-      payments: { findMany: jest.fn().mockResolvedValue([]) },
+      $transaction: jest.fn((run) => run(prisma)),
+      $queryRaw: jest.fn(coherentQueryResult),
+      invoices: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
+      payments: {
+        findMany: jest.fn().mockResolvedValue([]),
+        count: jest.fn().mockResolvedValue(0),
+      },
       fee_structures: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const fees = new FinancialFeesService(prisma);
@@ -115,6 +136,12 @@ describe('legacy /financial organization scope', () => {
 
   it('rejects a foreign-school payment target before creating a payment row', async () => {
     const tx = {
+      $queryRaw: jest.fn((query: { strings?: string[] }) => {
+        const sql = query.strings?.join('') ?? '';
+        return sql.includes('locked_invoice AS MATERIALIZED')
+          ? Promise.resolve([{ invoices: 0n }])
+          : Promise.resolve(coherentQueryResult(query));
+      }),
       invoices: { findFirst: jest.fn().mockResolvedValue(null) },
       payments: { create: jest.fn(), findFirst: jest.fn() },
     };
@@ -143,14 +170,15 @@ describe('legacy /financial organization scope', () => {
         SCHOOL_A,
       ),
     ).rejects.toThrow('Invoice not found');
-    expect(tx.invoices.findFirst.mock.calls[0][0].where).toMatchObject(
-      invoiceScopePredicate,
-    );
+    expect(tx.$queryRaw.mock.calls[0][0].values).toContain('school-a');
+    expect(tx.invoices.findFirst).not.toHaveBeenCalled();
     expect(tx.payments.create).not.toHaveBeenCalled();
   });
 
   it('scopes tenant financial aggregates to the caller school', async () => {
     const prisma: any = {
+      $transaction: jest.fn((run) => run(prisma)),
+      $queryRaw: jest.fn(coherentQueryResult),
       tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
       invoices: {
         aggregate: jest.fn().mockResolvedValue({
@@ -160,11 +188,11 @@ describe('legacy /financial organization scope', () => {
       },
     };
     await feeStatsForTenant(prisma, 'tenant-1', SCHOOL_A);
-    for (const call of prisma.invoices.aggregate.mock.calls) {
-      expect(call[0].where).toMatchObject(invoiceScopePredicate);
-    }
-    expect(prisma.invoices.groupBy.mock.calls[0][0].where).toMatchObject(
-      invoiceScopePredicate,
+    const aggregateCall = prisma.$queryRaw.mock.calls.find(
+      ([query]: [{ strings?: string[] }]) =>
+        query.strings?.join('').includes('SUM(i.total_amount)'),
     );
+    expect(aggregateCall).toBeDefined();
+    expect(aggregateCall[0].values).toContain('school-a');
   });
 });

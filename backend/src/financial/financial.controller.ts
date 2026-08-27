@@ -7,9 +7,15 @@ import {
   ParseUUIDPipe,
   UseGuards,
   Request,
+  Query,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { FinancialService } from './financial.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -19,6 +25,9 @@ import { resolveParentScope } from './financial-child-scope.helper';
 import { RequireMobileMoney } from '../finance/mobile-money-entitlement.guard';
 import { RecordPaymentDto } from './record-payment.dto';
 import { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
+import { FinanceStatsResponseDto } from '../finance/dto/finance-stats-response.dto';
+import { FinancialPaymentListQueryDto } from './financial-list-query.dto';
+import { FinancialPaymentPageResponseDto } from './financial-ledger-response.dto';
 
 export { RecordPaymentDto } from './record-payment.dto';
 export { InitiateMpesaPaymentDto } from './initiate-mpesa-payment.dto';
@@ -33,6 +42,7 @@ export class FinancialController {
   // ---- Stats ----
   @Get('stats')
   @ApiOperation({ summary: 'Get fee statistics' })
+  @ApiOkResponse({ type: FinanceStatsResponseDto })
   @Roles('admin', 'bursar', 'principal')
   getFeeStats(@Request() req: RoleScopedRequest) {
     // tenant from the JWT (never the user id); null -> '' fails closed so a
@@ -64,12 +74,16 @@ export class FinancialController {
   }
 
   @Get('payments')
-  @ApiOperation({ summary: 'List all payments' })
+  @ApiOperation({ summary: 'List payments' })
+  @ApiOkResponse({ type: FinancialPaymentPageResponseDto })
   @Roles('admin', 'bursar', 'principal')
-  findAllPayments(@Request() req: RoleScopedRequest) {
+  findAllPayments(
+    @Request() req: RoleScopedRequest,
+    @Query() query: FinancialPaymentListQueryDto,
+  ) {
     return this.financialService.findAllPayments(
       req.user.tenant_id ?? '',
-      {},
+      { ...query },
       req.organizationScope,
     );
   }
@@ -123,6 +137,7 @@ export class FinancialController {
       req.user.tenant_id ?? '',
       checkoutRequestId,
       resolveParentScope(req),
+      req.organizationScope,
     );
   }
 }

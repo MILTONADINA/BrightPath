@@ -122,7 +122,7 @@ export class FinanceBankAccountsService {
           bank_name: dto.bank_name,
           branch_code: dto.bank_code ?? null,
           swift_code: dto.swift_code ?? null,
-          currency: dto.currency ?? 'KES',
+          currency: dto.currency,
           is_primary: dto.is_primary ?? false,
         },
       });

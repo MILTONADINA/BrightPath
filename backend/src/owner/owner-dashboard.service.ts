@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { uniqueByOrganization } from './owner-dashboard.helper';
+import {
+  ownerCollectionRates,
+  uniqueByOrganization,
+} from './owner-dashboard.helper';
 import { buildOwnerInvoiceWhere } from './owner-invoice-scope.helper';
 import {
   loadAllOwnerSchools,
@@ -119,33 +122,7 @@ export class OwnerDashboardService {
       _sum: { total_amount: true, amount_paid: true },
     });
 
-    const invoicesByOrg = new Map<
-      string,
-      { totalInvoiced: number; totalPaid: number }
-    >();
-    for (const row of invoiceSums) {
-      const orgId = row.organization_id ?? '';
-      invoicesByOrg.set(orgId, {
-        totalInvoiced: Number(row._sum.total_amount || 0),
-        totalPaid: Number(row._sum.amount_paid || 0),
-      });
-    }
-
-    // Invoice collection rates are organization-wide as well.
-    const collectionRates = uniqueByOrganization(schools).map((school) => {
-      const orgData = invoicesByOrg.get(school.organization_id ?? '') ?? {
-        totalInvoiced: 0,
-        totalPaid: 0,
-      };
-      return {
-        schoolId: school.id,
-        schoolName: school.name,
-        rate:
-          orgData.totalInvoiced > 0
-            ? Math.round((orgData.totalPaid / orgData.totalInvoiced) * 100)
-            : 0,
-      };
-    });
+    const collectionRates = ownerCollectionRates(schools, invoiceSums);
 
     return { recentEnrollments, collectionRates };
   }

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { monthStart, round2, toIso } from './revenue-math.util';
+import { exactDecimal, monthStart, toIso } from './revenue-math.util';
 import { PlatformRevenueFxService } from './platform-revenue-fx.service';
 import { CurrencyBucket } from './platform-revenue-currency.helper';
 import {
@@ -22,10 +22,10 @@ export interface TopTenantData {
   name: string;
   country: string;
   level: string;
-  monthlyRevenue: number;
+  monthlyRevenue: string;
   tenant_id: string;
   tenant_name: string;
-  revenue: number;
+  revenue: string;
   plan: string;
   joined_date: string;
   /** Currency `monthlyRevenue`/`revenue` are denominated in (the reporting one). */
@@ -66,7 +66,11 @@ export class PlatformRevenueBillingService {
     });
     const grouped = [...byTenant.entries()]
       .map(([tenant_id, converted]) => ({ tenant_id, converted }))
-      .sort((a, b) => b.converted.revenue - a.converted.revenue)
+      .sort((a, b) =>
+        exactDecimal(b.converted.revenue).comparedTo(
+          exactDecimal(a.converted.revenue),
+        ),
+      )
       .slice(0, TOP_TENANT_LIMIT);
     if (grouped.length === 0) return [];
 
@@ -95,7 +99,7 @@ export class PlatformRevenueBillingService {
 
     return grouped.map((g) => {
       const t = byId.get(g.tenant_id);
-      const revenue = round2(g.converted.revenue);
+      const revenue = g.converted.revenue;
       const code = t?.country_code ?? '';
       const country = code ? (countryByCode.get(code) ?? code) : '';
       return {

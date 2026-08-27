@@ -102,6 +102,14 @@ export function useFeeRemindersData() {
 
   return {
     rules,
+    rulesTotal: rulesQuery.total,
+    rulesActiveTotal: rulesQuery.activeTotal,
+    rulesHasMore: rulesQuery.hasNextPage,
+    rulesFetchingMore: rulesQuery.isFetchingNextPage,
+    rulesLoadMoreError: rulesQuery.loadMoreError,
+    rulesSnapshotConflict: rulesQuery.snapshotConflict,
+    restartRulesFromFirstPage: rulesQuery.restartFromFirstPage,
+    fetchMoreRules: rulesQuery.fetchNextPage,
     rulesLoading,
     isLoading:
       rulesQuery.isLoading ||

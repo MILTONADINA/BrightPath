@@ -24,6 +24,7 @@ import { feeLedgerMatchesSummary, formatFeeAggregate, formatStoredFeeMoney, reso
 import Box from "@mui/material/Box";
 import { formatDbDate } from "@/lib/db-calendar-date";
 import { compareExactMoney, exactMoneyRatioPercent } from '@/lib/exact-money';
+import { CreditNotesCard } from "@/components/finance/CreditNotesCard";
 
 interface FinancialSummary { totalInvoiced: string; totalPaid: string; totalBalance: string; invoiceCount: number; paymentCount: number; }
 interface Payment { id: string; amount: string; currency?: string | null; payment_date: string; payment_method: string; reference?: string; }
@@ -49,9 +50,9 @@ export default function StudentFinancialSummary() {
   const typedInvoices: MappedInvoiceWireRow[] = invoices || [];
   const typedPayments = (payments || []) as unknown as Payment[];
   const owingInvoices = typedInvoices.filter((invoice) => !NON_OWING_STATUSES.has(invoice.status));
-  // Both backend list paths cap at 100. At the cap, hidden rows may use another
-  // denomination, so the unbounded summary cannot safely inherit a row currency.
-  const hasCompleteLedger = typedInvoices.length < 100 && feeLedgerMatchesSummary(owingInvoices, {
+  // The invoice adapter exhausts the server's keyset pages. Reconcile that
+  // complete ledger to the independently loaded summary before naming a unit.
+  const hasCompleteLedger = feeLedgerMatchesSummary(owingInvoices, {
     totalInvoiced: typedSummary.totalInvoiced,
     totalPaid: typedSummary.totalPaid,
     totalOutstanding: typedSummary.totalBalance,
@@ -110,7 +111,7 @@ export default function StudentFinancialSummary() {
                 <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Payment Rate</CardTitle>
                 <TrendingUpIcon sx={{ height: 16, width: 16, color: 'secondary.main' }} />
               </CardHeader>
-              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{canCalculateRate ? `${Math.round(exactMoneyRatioPercent(typedSummary.totalPaid, typedSummary.totalInvoiced) ?? 0)}%` : "—"}</Box></CardContent>
+              <CardContent><Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: 'purple.600' }}>{canCalculateRate ? `${Math.round(exactMoneyRatioPercent(typedSummary.totalPaid, typedSummary.totalInvoiced) ?? 0)}%` : "—" /* justified: rounds a dimensionless display percentage, not money */}</Box></CardContent>
             </Card>
           </Box>
 
@@ -156,6 +157,7 @@ export default function StudentFinancialSummary() {
               </CardContent>
             </Card>
           </Box>
+          <CreditNotesCard studentId={studentId} invoices={typedInvoices} />
         </>
       )}
 

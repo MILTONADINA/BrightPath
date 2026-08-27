@@ -8,6 +8,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 
 jest.mock('axios');
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
+  lockAndAssertPaymentRelations: jest.fn().mockResolvedValue(undefined),
+}));
 const mockedAxios = axios as jest.Mocked<typeof axios>;
 
 const U = 'user-1';
@@ -240,6 +244,9 @@ describe('FinanceMomoService', () => {
   it.each([
     ['airtel', 'KES'],
     ['mtn', 'UGX'],
+    ['mtn', 'XOF'],
+    ['mtn', 'XAF'],
+    ['mtn', 'RWF'],
   ] as const)(
     'rejects fractional %s %s before reservation or provider contact',
     async (gateway, currency) => {
@@ -290,6 +297,31 @@ describe('FinanceMomoService', () => {
     expect(mockedAxios.post.mock.calls[0][1]).toEqual(
       expect.objectContaining({ amount: '100.50', currency: 'USD' }),
     );
+  });
+
+  it('preserves an exact positive sub-unit amount on compatible MTN currency', async () => {
+    gateways.getForCharge.mockResolvedValueOnce(
+      enabledCfg({ currency: 'GHS' }),
+    );
+    prisma.invoices.findFirst.mockResolvedValueOnce({
+      student_id: 'student-9',
+      total_amount: '0.50',
+      amount_paid: '0.00',
+      currency: 'GHS',
+      status: 'pending',
+      organization_id: 'school-1',
+    });
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { transactionId: 'ghs-subunit' },
+    });
+
+    await expect(
+      service.initiate(U, 'mtn', { ...dto, amount: '0.50' }),
+    ).resolves.toMatchObject({ success: true, status: 'pending' });
+    expect(mockedAxios.post.mock.calls[0][1]).toEqual(
+      expect.objectContaining({ amount: '0.50', currency: 'GHS' }),
+    );
+    expect(prisma.payments.create.mock.calls[0][0].data.amount).toBe('0.50');
   });
 
   it('does not request-to-pay when another gateway holds the invoice reservation', async () => {
@@ -468,6 +500,10 @@ describe('FinanceMomoService', () => {
       .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => undefined);
     gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
+    prisma.payments.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'pay-1', metadata: {} });
     mockedAxios.post.mockRejectedValueOnce(new Error('timeout'));
     const res = await service.initiate(U, 'airtel', dto);
     expect(res).toEqual({
@@ -542,6 +578,10 @@ describe('FinanceMomoService', () => {
 
   it('uses a default error message when the thrown error has none', async () => {
     gateways.getForCharge.mockResolvedValueOnce(enabledCfg());
+    prisma.payments.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'pay-1', metadata: {} });
     mockedAxios.post.mockRejectedValueOnce('plain string');
     const res = await service.initiate(U, 'mtn', dto);
     expect(res.error_message).toBe('Initiation failed');

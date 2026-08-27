@@ -3,9 +3,15 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
-  paymentOrganizationSql,
+  organizationScopeSql,
   refundOrganizationWhere,
 } from './finance-organization-scope.helper';
+import {
+  lockAndAssertPaymentRelations,
+  lockFinanceTenantWriter,
+} from './finance-exact-relation-guard.helper';
+import { assertRefundCohortRelationIntegrity } from './refund-relation-identity.helper';
+import { financeRelationIntegrityFailure } from './finance-relation-integrity-preflight.helper';
 
 type Tx = Prisma.TransactionClient;
 
@@ -20,14 +26,40 @@ export async function lockRefundRow(
   tenantId: string,
   actorScope?: ActorOrganizationScope,
 ): Promise<void> {
-  const locked = await tx.$queryRaw<{ id: string }[]>`
-    SELECT r.id FROM refunds r
-    JOIN payments p ON p.id = r.payment_id AND p.tenant_id = r.tenant_id
+  await lockFinanceTenantWriter(tx, tenantId);
+  const locked = await tx.$queryRaw<Array<{ id: string; payment_id: string }>>(
+    Prisma.sql`
+    SELECT r.id, r.payment_id FROM refunds r
     WHERE r.id = ${id}::uuid
       AND r.tenant_id = ${tenantId}::uuid
-      ${paymentOrganizationSql(actorScope)}
-    FOR UPDATE OF r`;
-  if (!locked.length) throw new NotFoundException('Refund not found');
+      AND r.deleted_at IS NULL
+      ${organizationScopeSql(Prisma.sql`r.student_id`, actorScope)}
+    FOR UPDATE OF r`,
+  );
+  if (locked.length !== 1) throw new NotFoundException('Refund not found');
+
+  try {
+    // Actor scope was already established from the refund's own student above.
+    // Prove the tenant payment without actor filtering so a mismatched payment
+    // student is classified as relation poison rather than erased as NotFound.
+    await lockAndAssertPaymentRelations(tx, {
+      tenantId,
+      paymentId: locked[0].payment_id,
+      context: 'Refund payment',
+    });
+  } catch (error) {
+    if (error instanceof NotFoundException) {
+      financeRelationIntegrityFailure('Refund');
+    }
+    throw error;
+  }
+  await assertRefundCohortRelationIntegrity(
+    tx,
+    tenantId,
+    undefined,
+    actorScope,
+    id,
+  );
 }
 
 /** Guard and tombstone under the same row lock used by refund processing. */
@@ -44,7 +76,7 @@ export async function softDeleteRefund(
         id,
         tenant_id: tenantId,
         deleted_at: null,
-        ...refundOrganizationWhere(actorScope),
+        ...refundOrganizationWhere(actorScope, tenantId),
       },
     });
     if (!refund) throw new NotFoundException('Refund not found');
@@ -58,7 +90,7 @@ export async function softDeleteRefund(
         id,
         tenant_id: tenantId,
         deleted_at: null,
-        ...refundOrganizationWhere(actorScope),
+        ...refundOrganizationWhere(actorScope, tenantId),
       },
       data: { deleted_at: new Date(), updated_at: new Date() },
     });
@@ -66,7 +98,7 @@ export async function softDeleteRefund(
       where: {
         id,
         tenant_id: tenantId,
-        ...refundOrganizationWhere(actorScope),
+        ...refundOrganizationWhere(actorScope, tenantId),
       },
     });
   });

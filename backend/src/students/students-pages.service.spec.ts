@@ -146,6 +146,24 @@ describe('StudentsPagesService', () => {
     expect(grade?.score).toBe('0/50');
   });
 
+  it('renders payment decimals without passing through IEEE-754', async () => {
+    prisma.payments.findMany.mockResolvedValueOnce([
+      {
+        id: 'p-exact',
+        amount: '9007199254740992.01',
+        currency: 'USD',
+        payment_method: 'card',
+        payment_date: new Date('2026-01-05T00:00:00Z'),
+        created_at: new Date('2026-01-05T00:00:00Z'),
+      },
+    ]);
+
+    const payment = (await service.activities(U, S)).find(
+      (row) => row.id === 'payment-p-exact',
+    );
+    expect(payment?.amount).toBe('USD 9007199254740992.01');
+  });
+
   it('INV-TRUTH-004 exhausts source pages before selecting the merged top 100', async () => {
     const pageDate = (index: number, month: number) =>
       index === 50

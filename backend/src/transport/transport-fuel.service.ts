@@ -18,7 +18,7 @@ export interface FuelLogView {
   vehicle_id: string;
   date: Date;
   liters: number;
-  cost: number;
+  cost: string;
   odometer_reading: number | null;
   fuel_type: string | null;
   station: string | null;
@@ -31,8 +31,8 @@ export interface FuelLogView {
 /**
  * Fuel logs (portal FuelLog). Tenant is resolved from the caller's profile —
  * never trusted from the client — and every query is tenant-scoped. liters/cost
- * are Prisma Decimals and are coerced to plain numbers to match the portal
- * contract (FuelLog.liters / FuelLog.cost are `number`).
+ * are Prisma Decimals. Volume is dimensionless and may cross as a number;
+ * money remains a fixed-scale string on the wire.
  */
 @Injectable()
 export class TransportFuelService {
@@ -52,7 +52,7 @@ export class TransportFuelService {
     return {
       ...row,
       liters: Number(row.liters),
-      cost: Number(row.cost),
+      cost: row.cost.toFixed(2),
     };
   }
 

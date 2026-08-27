@@ -176,6 +176,33 @@ describe('StripePaymentDialog', () => {
     });
   });
 
+  it('offers an exact positive sub-unit card amount', async () => {
+    mockMutateAsync.mockResolvedValue({
+      clientSecret: 'secret_subunit',
+      paymentIntentId: 'pi_subunit',
+      publishableKey: 'pk_test_tenant',
+    });
+    renderDialog({ balance: '0.50' });
+    const payButton = screen.getByText('Pay with Card');
+    expect(payButton).not.toBeDisabled();
+    fireEvent.click(payButton);
+    await waitFor(() => {
+      expect(mockMutateAsync).toHaveBeenCalledWith({
+        invoiceId: 'inv-123',
+        amount: '0.50',
+      });
+    });
+  });
+
+  it('does not offer a fractional card amount in a whole-unit provider currency', () => {
+    renderDialog({
+      balance: '0.50',
+      invoice: { ...mockInvoice, currency: 'UGX' },
+    });
+    expect(screen.getByText(/accepts only whole UGX units/)).toBeTruthy();
+    expect(screen.getByText('Pay with Card')).toBeDisabled();
+  });
+
   it('presents the tenant-matched Stripe form and completes its confirmation path', async () => {
     mockMutateAsync.mockResolvedValue({
       success: true,

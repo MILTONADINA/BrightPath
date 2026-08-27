@@ -10,6 +10,8 @@ import {
   OUTSTANDING_INVOICE_STATUSES,
 } from './invoice-status';
 import { Prisma } from '@prisma/client';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
 
 export interface ChargeContext {
   studentId: string;
@@ -39,17 +41,26 @@ export async function resolveChargeContext(
   tenantId: string,
   invoiceId: string,
 ): Promise<ChargeContext | null> {
-  const inv = await prisma.invoices.findFirst({
-    where: { id: invoiceId, tenant_id: tenantId, deleted_at: null },
-    select: {
-      student_id: true,
-      total_amount: true,
-      amount_paid: true,
-      currency: true,
-      status: true,
-      organization_id: true,
+  const inv = await readFinanceCohortSnapshot(
+    prisma,
+    {
+      tenantId,
+      context: 'Gateway invoice charge lookup',
+      invoiceFilter: Prisma.sql`AND integrity_base_invoice.id = ${invoiceId}::uuid`,
     },
-  });
+    (tx) =>
+      tx.invoices.findFirst({
+        where: { id: invoiceId, tenant_id: tenantId, deleted_at: null },
+        select: {
+          student_id: true,
+          total_amount: true,
+          amount_paid: true,
+          currency: true,
+          status: true,
+          organization_id: true,
+        },
+      }),
+  );
   if (!inv) return null;
   // Non-payable invoices are unresolvable to callers, including draft/unknown.
   if (!PAYABLE_INVOICE_STATUSES.has(normalizeInvoiceStatus(inv.status))) {
@@ -65,6 +76,109 @@ export async function resolveChargeContext(
     balance,
     currency: (inv.currency || 'KES').toLowerCase(),
   };
+}
+
+/**
+ * Re-derive a payable invoice while holding its complete relation graph lock.
+ * Provider initiation uses this variant inside the transaction that reserves
+ * the invoice and persists its local attempt, so detached lookup values can
+ * never become the student, organization, currency, or balance of a new row.
+ */
+export async function resolveLockedChargeContext(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  invoiceId: string,
+): Promise<ChargeContext | null> {
+  await lockAndAssertInvoiceRelations(tx, {
+    tenantId,
+    invoiceId,
+    context: 'Locked gateway invoice charge',
+  });
+  const inv = await tx.invoices.findFirst({
+    where: { id: invoiceId, tenant_id: tenantId, deleted_at: null },
+    select: {
+      student_id: true,
+      total_amount: true,
+      amount_paid: true,
+      currency: true,
+      status: true,
+      organization_id: true,
+    },
+  });
+  if (
+    !inv ||
+    !PAYABLE_INVOICE_STATUSES.has(normalizeInvoiceStatus(inv.status))
+  ) {
+    return null;
+  }
+  return {
+    studentId: inv.student_id,
+    organizationId: inv.organization_id ?? null,
+    balance: Prisma.Decimal.max(
+      new Prisma.Decimal(inv.total_amount ?? 0).minus(inv.amount_paid ?? 0),
+      0,
+    ),
+    currency: (inv.currency || 'KES').toLowerCase(),
+  };
+}
+
+/**
+ * Hold the exact authorization rows while checking family ownership. Invoice
+ * locks alone keep the target student stable, but without these locks a live
+ * guardian link or route-authorizing role could be revoked between the check
+ * and the local payment write.
+ */
+export async function lockAndAssertCallerLinkedToInvoiceStudent(
+  tx: Prisma.TransactionClient,
+  userId: string,
+  tenantId: string,
+  ctx: ChargeContext,
+  authorizedRoles?: string[],
+): Promise<void> {
+  await tx.$queryRaw(Prisma.sql`
+    WITH locked_roles AS MATERIALIZED (
+      SELECT role.id
+      FROM user_roles role
+      WHERE role.user_id = ${userId}::uuid
+        AND role.tenant_id = ${tenantId}::uuid
+      FOR SHARE OF role
+    ),
+    locked_self AS MATERIALIZED (
+      SELECT student.id
+      FROM students student
+      WHERE student.id = ${ctx.studentId}::uuid
+        AND student.profile_id = ${userId}::uuid
+        AND student.tenant_id = ${tenantId}::uuid
+      FOR SHARE OF student
+    ),
+    locked_guardians AS MATERIALIZED (
+      SELECT guardian.id
+      FROM guardians guardian
+      WHERE guardian.user_id = ${userId}::uuid
+        AND guardian.tenant_id = ${tenantId}::uuid
+      FOR SHARE OF guardian
+    ),
+    locked_links AS MATERIALIZED (
+      SELECT link.id
+      FROM student_guardians link
+      JOIN locked_guardians guardian ON guardian.id = link.guardian_id
+      WHERE link.student_id = ${ctx.studentId}::uuid
+        AND link.tenant_id = ${tenantId}::uuid
+      FOR SHARE OF link
+    )
+    SELECT
+      (SELECT count(*) FROM locked_roles) AS roles,
+      (SELECT count(*) FROM locked_self) AS self_students,
+      (SELECT count(*) FROM locked_guardians) AS guardians,
+      (SELECT count(*) FROM locked_links) AS links
+  `);
+  await assertCallerLinkedToInvoiceStudent(
+    tx as unknown as PrismaService,
+    userId,
+    tenantId,
+    ctx,
+    authorizedRoles,
+  );
 }
 
 /**
@@ -155,25 +269,40 @@ export async function resolveMpesaPaymentStatus(
     new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'Payment not found', {
       checkoutRequestId,
     });
-  const payment = await prisma.payments.findFirst({
-    where: {
-      tenant_id: tenantId,
-      OR: [
-        { payment_reference: checkoutRequestId },
-        { receipt_number: checkoutRequestId },
-      ],
+  const payment = await readFinanceCohortSnapshot(
+    prisma,
+    {
+      tenantId,
+      context: 'M-Pesa payment status',
+      paymentFilter: Prisma.sql`
+        AND (
+          integrity_base_payment.payment_reference = ${checkoutRequestId}
+          OR integrity_base_payment.receipt_number = ${checkoutRequestId}
+        )
+      `,
     },
-    select: {
-      id: true,
-      status: true,
-      receipt_number: true,
-      metadata: true,
-      student_id: true,
-      organization_id: true,
-      invoices: { select: { organization_id: true } },
-    },
-    orderBy: { payment_date: 'desc' },
-  });
+    (tx) =>
+      tx.payments.findFirst({
+        where: {
+          tenant_id: tenantId,
+          deleted_at: null,
+          OR: [
+            { payment_reference: checkoutRequestId },
+            { receipt_number: checkoutRequestId },
+          ],
+        },
+        select: {
+          id: true,
+          status: true,
+          receipt_number: true,
+          metadata: true,
+          student_id: true,
+          organization_id: true,
+          invoices: { select: { organization_id: true } },
+        },
+        orderBy: { payment_date: 'desc' },
+      }),
+  );
   if (!payment) throw notFound();
   const organizationId =
     payment.organization_id ?? payment.invoices?.organization_id ?? null;

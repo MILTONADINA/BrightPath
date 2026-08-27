@@ -54,11 +54,13 @@ Deno.test("MTN: a failed completed-flip write returns false (handler 5xx -> retr
     SUB,
     "SUCCESSFUL",
     5000,
+    "UGX",
     undefined,
+    "mtn-ref-1",
   );
   assertEquals(
     ok,
-    false,
+    "retryable",
     "a resolved { error } on the completed-flip must NOT be reported as reconciled",
   );
   assertEquals(rpcCalls, ["subscription"]);

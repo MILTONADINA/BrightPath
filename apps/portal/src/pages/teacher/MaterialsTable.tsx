@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/table";
 import { format } from "date-fns";
 import Box from "@mui/material/Box";
+import type { CourseMaterialWithDetails } from "@/lib/api/lms";
 
 const categoryColors: Record<string, "default" | "secondary" | "destructive" | "outline" | "success" | "warning"> = {
   notes: "secondary",
@@ -40,22 +41,11 @@ function formatFileSize(bytes: number) {
   return `${(bytes / 1048576).toFixed(1)} MB`;
 }
 
-interface CourseMaterial {
-  id: string;
-  title: string;
-  description?: string | null;
-  category: string;
-  file_url?: string | null;
-  file_size_bytes?: number | null;
-  visibility: string;
-  created_at: string;
-}
-
 interface MaterialsTableProps {
-  materials: CourseMaterial[] | undefined;
+  materials: CourseMaterialWithDetails[] | undefined;
   onPublish: (id: string, currentState: boolean) => void;
-  onDownload: (material: CourseMaterial) => void;
-  onDelete: (material: CourseMaterial) => void;
+  onDownload: (material: CourseMaterialWithDetails) => void;
+  onDelete: (material: CourseMaterialWithDetails) => void;
   onUploadClick: () => void;
 }
 
@@ -87,16 +77,17 @@ export function MaterialsTable({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {materials.map((material) => (
-                <TableRow key={material.id}>
+              {materials.map((material) => {
+                const category = material.category ?? material.material_type;
+                return <TableRow key={material.id}>
                   <TableCell>
                     <div>
                       <Box component="p" sx={{ fontWeight: 500 }}>{material.title}</Box>
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant={categoryColors[material.category]}>
-                      {categoryLabels[material.category]}
+                    <Badge variant={categoryColors[category] ?? "outline"}>
+                      {categoryLabels[category] ?? "Other"}
                     </Badge>
                   </TableCell>
                   <TableCell sx={{ textAlign: 'center' }}>
@@ -145,8 +136,8 @@ export function MaterialsTable({
                       </IconButton>
                     </Tooltip>
                   </TableCell>
-                </TableRow>
-              ))}
+                </TableRow>;
+              })}
             </TableBody>
           </Table>
         ) : (
@@ -162,5 +153,3 @@ export function MaterialsTable({
     </Card>
   );
 }
-
-export type { CourseMaterial };

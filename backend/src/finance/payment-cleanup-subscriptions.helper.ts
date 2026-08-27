@@ -1,11 +1,24 @@
 import { Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
 import { PaymentProviderQueryService } from './payment-provider-query.service';
 import {
-  applySubscriptionCoverage,
-  lockSubscriptionInvoice,
-} from './subscription-invoice-lock.helper';
+  CompletedProviderObservation,
+  FailedProviderObservation,
+  ProviderObservation,
+} from './payment-provider-query-http.helper';
+import {
+  MobileMoneySettlementDto,
+  MobileMoneySettlementKind,
+  MobileMoneySettlementProvider,
+} from './dto/mobile-money-settlement.dto';
+import { settleSubscriptionPaymentInTransaction } from './mobile-money-settlement.queries';
+import {
+  ReconcileStripeSubscriptionDto,
+  StripeSubscriptionSourceStatus,
+  StripeSubscriptionTargetStatus,
+} from './dto/stripe-settlement.dto';
+import { reconcileStripeSubscriptionInTransaction } from './stripe-settlement.queries';
+import type { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
 
 type StaleSubscriptionPayment = {
   id: string;
@@ -19,13 +32,15 @@ type StaleSubscriptionPayment = {
 
 const SUBSCRIPTION_BATCH_SIZE = 1000;
 const MAX_SUBSCRIPTION_PAYMENTS_PER_RUN = 10_000;
-const TERMINAL_SUBSCRIPTION_INVOICE_STATUSES = new Set([
-  'paid',
-  'cancelled',
-  'void',
-  'refunded',
-]);
-
+const SUBSCRIPTION_PROVIDER_METHODS: Record<
+  FailedProviderObservation['provider'],
+  ReadonlySet<string>
+> = {
+  mpesa: new Set(['mpesa']),
+  mtn: new Set(['mtn', 'mtn_mobile_money']),
+  airtel: new Set(['airtel', 'airtel_money']),
+  stripe: new Set(['card']),
+};
 /**
  * Reconcile owner-subscription payments created by the platform edge flows.
  * Those initiators use the platform merchant environment credentials, unlike
@@ -37,6 +52,7 @@ export async function reconcileStaleSubscriptionPayments(
   providerQuery: PaymentProviderQueryService,
   logger: Logger,
   olderThan: Date,
+  subscriptionCache?: Pick<SubscriptionCacheService, 'invalidateTenantCache'>,
 ): Promise<void> {
   const seenIds: string[] = [];
   while (seenIds.length < MAX_SUBSCRIPTION_PAYMENTS_PER_RUN) {
@@ -69,15 +85,23 @@ export async function reconcileStaleSubscriptionPayments(
 
     for (const payment of rows) {
       try {
-        const status = await providerQuery.queryProviderStatus(
+        const observation = await providerQuery.queryProviderStatus(
           payment.payment_method,
           payment.payment_reference,
         );
-        if (status !== 'completed' && status !== 'failed') {
+        if (
+          observation.status !== 'completed' &&
+          observation.status !== 'failed'
+        ) {
           await deferSubscriptionPayment(prisma, payment);
           continue;
         }
-        await resolveSubscriptionPayment(prisma, payment, status);
+        await resolveSubscriptionPayment(
+          prisma,
+          payment,
+          observation,
+          subscriptionCache,
+        );
       } catch (error) {
         // One provider/accounting failure must not stop unrelated tenants from
         // being recovered in the same cron invocation.
@@ -100,12 +124,17 @@ export async function reconcileStaleSubscriptionPayments(
 
 function deferSubscriptionPayment(
   prisma: PrismaService,
-  payment: Pick<StaleSubscriptionPayment, 'id' | 'tenant_id'>,
+  payment: Pick<
+    StaleSubscriptionPayment,
+    'id' | 'tenant_id' | 'payment_method' | 'payment_reference'
+  >,
 ) {
   return prisma.subscription_payments.updateMany({
     where: {
       id: payment.id,
       tenant_id: payment.tenant_id,
+      payment_method: payment.payment_method,
+      payment_reference: payment.payment_reference,
       status: 'pending',
     },
     data: { updated_at: new Date() },
@@ -115,59 +144,95 @@ function deferSubscriptionPayment(
 async function resolveSubscriptionPayment(
   prisma: PrismaService,
   payment: StaleSubscriptionPayment,
-  status: 'completed' | 'failed',
+  observation: Extract<ProviderObservation, { status: 'completed' | 'failed' }>,
+  subscriptionCache?: Pick<SubscriptionCacheService, 'invalidateTenantCache'>,
 ): Promise<void> {
+  if (observation.status === 'completed') {
+    await settleObservedSubscriptionPayment(
+      prisma,
+      payment,
+      observation,
+      subscriptionCache,
+    );
+    return;
+  }
+  if (
+    !SUBSCRIPTION_PROVIDER_METHODS[observation.provider].has(
+      payment.payment_method,
+    )
+  ) {
+    throw new Error(
+      'Provider failure did not own the subscription payment method',
+    );
+  }
   await prisma.$transaction(async (tx) => {
-    if (status === 'completed' && payment.invoice_id) {
-      await lockSubscriptionInvoice(tx, payment.invoice_id, payment.tenant_id);
-    }
-
     const now = new Date();
-    const claim = await tx.subscription_payments.updateMany({
+    await tx.subscription_payments.updateMany({
       where: {
         id: payment.id,
         tenant_id: payment.tenant_id,
+        payment_method: payment.payment_method,
+        payment_reference: observation.provider_reference,
         status: 'pending',
       },
-      data: { status, processed_at: now, updated_at: now },
-    });
-    if (claim.count === 0 || status === 'failed' || !payment.invoice_id) return;
-
-    const invoice = await tx.subscription_invoices.findFirst({
-      where: { id: payment.invoice_id, tenant_id: payment.tenant_id },
-      select: { id: true, total_amount: true, currency: true, status: true },
-    });
-    if (!invoice) {
-      throw new Error(
-        `Subscription invoice ${payment.invoice_id} no longer exists`,
-      );
-    }
-    if (
-      TERMINAL_SUBSCRIPTION_INVOICE_STATUSES.has(
-        String(invoice.status ?? '').toLowerCase(),
-      )
-    ) {
-      const refundRequired = await tx.subscription_payments.updateMany({
-        where: {
-          id: payment.id,
-          tenant_id: payment.tenant_id,
-          status: 'completed',
-        },
-        data: { status: 'refund_required', updated_at: now },
-      });
-      if (refundRequired.count !== 1) {
-        throw new Error(
-          `Subscription payment ${payment.id} changed before late cash could be marked for refund`,
-        );
-      }
-      return;
-    }
-    await applySubscriptionCoverage(tx, {
-      tenantId: payment.tenant_id,
-      invoiceId: payment.invoice_id,
-      total: invoice.total_amount,
-      currency: invoice.currency ?? PLATFORM_DEFAULT_CURRENCY,
-      now,
+      data: { status: 'failed', processed_at: now, updated_at: now },
     });
   });
+}
+
+async function settleObservedSubscriptionPayment(
+  prisma: PrismaService,
+  payment: StaleSubscriptionPayment,
+  observation: CompletedProviderObservation,
+  subscriptionCache?: Pick<SubscriptionCacheService, 'invalidateTenantCache'>,
+): Promise<void> {
+  if (observation.provider === 'stripe') {
+    if (
+      payment.payment_method !== 'card' ||
+      observation.provider_source !== 'platform' ||
+      typeof observation.provider_livemode !== 'boolean' ||
+      !payment.payment_reference
+    ) {
+      throw new Error(
+        'Stripe subscription observation lacked platform provenance',
+      );
+    }
+    const dto: ReconcileStripeSubscriptionDto = {
+      tenant_id: payment.tenant_id,
+      from_status: StripeSubscriptionSourceStatus.PENDING,
+      status: StripeSubscriptionTargetStatus.COMPLETED,
+      provider_amount: observation.provider_amount,
+      provider_currency: observation.provider_currency,
+      payment_reference: observation.provider_reference,
+      provider_livemode: observation.provider_livemode,
+      provider_source: 'platform',
+    };
+    const result = await prisma.$transaction((tx) =>
+      reconcileStripeSubscriptionInTransaction(tx, dto),
+    );
+    if ('plan_activated' in result && result.plan_activated === true) {
+      await subscriptionCache?.invalidateTenantCache(payment.tenant_id);
+    }
+    return;
+  }
+  const provider =
+    observation.provider === 'mtn'
+      ? MobileMoneySettlementProvider.MTN
+      : MobileMoneySettlementProvider.AIRTEL;
+  const dto: MobileMoneySettlementDto = {
+    kind: MobileMoneySettlementKind.SUBSCRIPTION,
+    provider,
+    payment_id: payment.id,
+    tenant_id: payment.tenant_id,
+    processed_at: observation.observed_at,
+    provider_amount: observation.provider_amount,
+    provider_currency: observation.provider_currency,
+    provider_reference: observation.provider_reference,
+  };
+  const state = await prisma.$transaction((tx) =>
+    settleSubscriptionPaymentInTransaction(tx, dto),
+  );
+  if (state === 'settled') {
+    await subscriptionCache?.invalidateTenantCache(payment.tenant_id);
+  }
 }

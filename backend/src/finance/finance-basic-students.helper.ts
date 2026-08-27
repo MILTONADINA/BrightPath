@@ -38,7 +38,7 @@ export async function listBasicStudents(
   });
   const paginated = request !== undefined;
   const limit = paginated
-    ? Math.min(Math.max(1, Number(request.limit) || 100), 100)
+    ? Math.min(Math.max(1, Number(request.limit) || 100), 100) // justified: bounded pagination count, never money.
     : 2000;
   if (!profile?.tenant_id) {
     return paginated
@@ -51,7 +51,7 @@ export async function listBasicStudents(
   const where = {
     tenant_id: profile.tenant_id,
     deleted_at: null,
-    ...studentOrganizationWhere(actorScope),
+    ...studentOrganizationWhere(actorScope, profile.tenant_id),
   };
   const rows = await prisma.students.findMany({
     where,

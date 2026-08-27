@@ -1286,9 +1286,31 @@ describe('TransportService', () => {
         studentsUsingTransport: 50,
         totalStops: 12,
         totalStudents: 50,
-        monthlyRevenue: 10000,
+        monthlyRevenue: '10000.00',
         currency: 'UGX',
       });
+    });
+
+    it('aggregates fractional Decimal route fees exactly and never invents a currency', async () => {
+      mockPrismaService.transport_vehicles.count.mockResolvedValue(0);
+      mockPrismaService.transport_drivers.count.mockResolvedValue(0);
+      mockPrismaService.transport_routes.count.mockResolvedValue(0);
+      mockPrismaService.transport_assignments.count.mockResolvedValue(3);
+      mockPrismaService.route_stops.count.mockResolvedValue(0);
+      mockPrismaService.transport_routes.findMany.mockResolvedValue([
+        { id: 'route-decimal', monthly_fee: '0.10' },
+      ]);
+      mockPrismaService.transport_assignments.groupBy.mockResolvedValue([
+        { route_id: 'route-decimal', _count: { _all: 3 } },
+      ]);
+      mockPrismaService.tenants.findUnique.mockResolvedValue({
+        currency: 'not-a-code',
+      });
+
+      const result = await service.getTransportStats('tenant-1', 'actor-1');
+
+      expect(result.monthlyRevenue).toBe('0.30');
+      expect(result.currency).toBeNull();
     });
   });
 

@@ -1,5 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  ADMIN_COST_PRICING,
+  databaseMegabytes,
+  exactCostBreakdown,
+  exactMonthlyCost,
+  storageMegabytes,
+  usageDisplayNumber,
+} from './admin-cost-metrics.helper';
 
 /** One usage line: measured current, month-end projection, and plan limit. */
 export interface UsageMetric {
@@ -14,32 +23,14 @@ export interface CostMetricsResult {
   databaseSize: UsageMetric;
   storage: UsageMetric;
   realtimeConnections: UsageMetric;
-  estimatedMonthlyCost: number;
+  estimatedMonthlyCost: string;
   costBreakdown: {
-    database: number;
-    storage: number;
-    api: number;
-    realtime: number;
+    database: string;
+    storage: string;
+    api: string;
+    realtime: string;
   };
 }
-
-/**
- * Supabase Pro-plan pricing mirror. Kept in lockstep with the portal's
- * PRICING.pro constant in CostMonitoringDashboard.tsx so the "coming soon"
- * flip surfaces identical numbers. Sizes are in MB; API is per-request.
- */
-const PRICING = {
-  base: 25,
-  database: { included: 8 * 1024, overage: 0.125 },
-  storage: { included: 100 * 1024, overage: 0.021 },
-  api: { included: 500_000, overage: 0.0001 },
-  realtime: { included: 200, overage: 0.1 },
-};
-
-const AVG_ROW_BYTES = 1024;
-const BYTES_PER_MB = 1024 * 1024;
-
-const round2 = (n: number): number => Math.round(n * 100) / 100;
 
 /**
  * Per-tenant Supabase usage + estimated monthly cost.
@@ -62,8 +53,13 @@ export class AdminCostMetricsService {
       databaseSize: { current: 0, estimated: 0, limit: null },
       storage: { current: 0, estimated: 0, limit: null },
       realtimeConnections: { current: 0, estimated: 0, limit: null },
-      estimatedMonthlyCost: 0,
-      costBreakdown: { database: 0, storage: 0, api: 0, realtime: 0 },
+      estimatedMonthlyCost: '0.00',
+      costBreakdown: {
+        database: '0.00',
+        storage: '0.00',
+        api: '0.00',
+        realtime: '0.00',
+      },
     };
   }
 
@@ -80,7 +76,9 @@ export class AdminCostMetricsService {
       Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0),
     ).getUTCDate();
     const extrapolate = (v: number): number =>
-      dayOfMonth > 0 ? Math.round((v / dayOfMonth) * daysInMonth) : v;
+      dayOfMonth > 0
+        ? Math.round((v / dayOfMonth) * daysInMonth) // justified: dimensionless request-count projection, never money.
+        : v;
 
     const [apiCount, storageAgg, grades, attendance, invoices, docs] =
       await Promise.all([
@@ -103,59 +101,40 @@ export class AdminCostMetricsService {
         }),
       ]);
 
-    const storageBytes = Number(storageAgg._sum.file_size ?? 0);
-    const storageMb = round2(storageBytes / BYTES_PER_MB);
+    const storageBytes = BigInt(storageAgg._sum.file_size ?? 0);
+    const storageMb = storageMegabytes(storageBytes);
 
     const rowCount = grades + attendance + invoices + docs + apiCount;
-    const dbMb = round2((rowCount * AVG_ROW_BYTES) / BYTES_PER_MB);
+    const dbMb = databaseMegabytes(rowCount);
 
     const apiRequests: UsageMetric = {
       current: apiCount,
       estimated: extrapolate(apiCount),
-      limit: PRICING.api.included,
+      limit: ADMIN_COST_PRICING.api.included,
     };
     const databaseSize: UsageMetric = {
-      current: dbMb,
-      estimated: dbMb,
-      limit: PRICING.database.included,
+      current: usageDisplayNumber(dbMb),
+      estimated: usageDisplayNumber(dbMb),
+      limit: ADMIN_COST_PRICING.database.included,
     };
     const storage: UsageMetric = {
-      current: storageMb,
-      estimated: storageMb,
-      limit: PRICING.storage.included,
+      current: usageDisplayNumber(storageMb),
+      estimated: usageDisplayNumber(storageMb),
+      limit: ADMIN_COST_PRICING.storage.included,
     };
     const realtimeConnections: UsageMetric = {
       current: 0,
       estimated: 0,
-      limit: PRICING.realtime.included,
+      limit: ADMIN_COST_PRICING.realtime.included,
     };
 
-    const costBreakdown = {
-      database: round2(
-        Math.max(0, databaseSize.estimated - PRICING.database.included) *
-          PRICING.database.overage,
-      ),
-      storage: round2(
-        Math.max(0, storage.estimated - PRICING.storage.included) *
-          PRICING.storage.overage,
-      ),
-      api: round2(
-        Math.max(0, apiRequests.estimated - PRICING.api.included) *
-          PRICING.api.overage,
-      ),
-      realtime: round2(
-        Math.max(0, realtimeConnections.estimated - PRICING.realtime.included) *
-          PRICING.realtime.overage,
-      ),
-    };
-
-    const estimatedMonthlyCost = round2(
-      PRICING.base +
-        costBreakdown.database +
-        costBreakdown.storage +
-        costBreakdown.api +
-        costBreakdown.realtime,
-    );
+    const costBreakdown = exactCostBreakdown({
+      database: dbMb,
+      storage: storageMb,
+      api: new Prisma.Decimal(apiRequests.estimated),
+      realtime: new Prisma.Decimal(realtimeConnections.estimated),
+    });
+    const estimatedMonthlyCost = exactMonthlyCost(costBreakdown);
 
     return {
       apiRequests,

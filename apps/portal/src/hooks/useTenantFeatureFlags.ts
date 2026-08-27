@@ -34,7 +34,7 @@ export const useTenantFeatureFlags = (tenantId?: string) => {
       if (!profile?.id || !profile?.tenant_id) throw new Error("Not authenticated");
       await requirePermission(profile.id, "create", "feature_flags");
       const result = await tenantApi.createFeatureFlag(flag);
-      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "feature_flag.created", entityType: "feature_flag", entityId: result?.id, details: { flag_key: flag.flag_key } });
+      await logAuditEvent({ userId: profile.id, tenantId: profile.tenant_id, action: "feature_flag.created", entityType: "feature_flag", entityId: result?.id, details: { feature_key: flag.feature_key } });
       return result;
     },
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["tenant-feature-flags"] }); toast({ title: "Success", description: "Feature flag created" }); },

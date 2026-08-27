@@ -6,6 +6,7 @@
 
 import Box from "@mui/material/Box";
 import MuiTooltip from "@mui/material/Tooltip";
+import type { SxProps, Theme } from "@mui/material/styles";
 import * as React from "react";
 
 export interface TooltipProps {
@@ -26,6 +27,7 @@ export function TooltipProvider({
 interface TooltipContextType {
   labelRef: React.MutableRefObject<React.ReactNode>;
   placementRef: React.MutableRefObject<"top" | "right" | "bottom" | "left">;
+  sxRef: React.MutableRefObject<SxProps<Theme> | undefined>;
   forceUpdate: () => void;
 }
 
@@ -34,6 +36,7 @@ const TooltipContext = React.createContext<TooltipContextType | null>(null);
 export function Tooltip({ children }: { children: React.ReactNode }) {
   const labelRef = React.useRef<React.ReactNode>(null);
   const placementRef = React.useRef<"top" | "right" | "bottom" | "left">("top");
+  const sxRef = React.useRef<SxProps<Theme>>();
   const [, setTick] = React.useState(0);
   
   const forceUpdate = React.useCallback(() => {
@@ -42,7 +45,7 @@ export function Tooltip({ children }: { children: React.ReactNode }) {
 
   // Memoize context value to prevent unnecessary re-renders
   const contextValue = React.useMemo(
-    () => ({ labelRef, placementRef, forceUpdate }),
+    () => ({ labelRef, placementRef, sxRef, forceUpdate }),
     [forceUpdate]
   );
 
@@ -78,6 +81,7 @@ export function TooltipTrigger({
       enterDelay={100}
       enterNextDelay={50}
       disableInteractive
+      slotProps={{ tooltip: { sx: context.sxRef.current } }}
     >
       <Box sx={{ display: 'contents' }}>{children}</Box>
     </MuiTooltip>
@@ -88,11 +92,13 @@ export function TooltipTrigger({
 export function TooltipContent({
   children,
   side = "top",
+  sx,
 }: {
   children: React.ReactNode;
   side?: "top" | "right" | "bottom" | "left";
   className?: string;
   sideOffset?: number;
+  sx?: SxProps<Theme>;
 }) {
   const context = React.useContext(TooltipContext);
 
@@ -100,6 +106,7 @@ export function TooltipContent({
   if (context) {
     context.labelRef.current = children;
     context.placementRef.current = side;
+    context.sxRef.current = sx;
   }
 
   // Don't render anything - MUI handles the tooltip content

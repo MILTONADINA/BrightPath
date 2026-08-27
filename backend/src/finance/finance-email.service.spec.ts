@@ -41,6 +41,12 @@ describe('FinanceEmailService', () => {
 
   beforeEach(async () => {
     prisma = {
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       payments: { findFirst: jest.fn().mockResolvedValue(pay) },
       subscription_invoices: {
@@ -120,6 +126,19 @@ describe('FinanceEmailService', () => {
     expect(sendMail).toHaveBeenCalledWith(
       expect.objectContaining({ text: expect.stringContaining('KES 3000.00') }),
     );
+  });
+
+  it('rejects malformed stored receipt money instead of emailing zero', async () => {
+    process.env.SMTP_HOST = 'smtp.example.com';
+    prisma.payments.findFirst.mockResolvedValue({
+      ...pay,
+      amount: { corrupted: true },
+    });
+
+    await expect(
+      service.sendReceiptEmail(U, 'pay-1', 'a@x.com'),
+    ).rejects.toThrow('Payment contains malformed stored money');
+    expect(sendMail).not.toHaveBeenCalled();
   });
 
   it('throws Forbidden without a tenant, NotFound for a missing payment', async () => {

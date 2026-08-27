@@ -4,7 +4,7 @@
  */
 
 import type { PlanCatalogItem, PlanFeatureItem } from './revenue';
-import { toExactMoneyString } from '@/lib/exact-money';
+import { requireExactWireMoney } from './exact-response';
 
 /**
  * Shape returned by the backend `GET /platform/plans` endpoint. The backend
@@ -36,8 +36,8 @@ export function mapPlanCatalog(plans: BackendPlan[]): PlanCatalogItem[] {
     tier_name: p.tier ?? '',
     display_name: p.name ?? p.tier ?? 'Plan',
     description: p.description ?? null,
-    monthly_price: toExactMoneyString(p.pricing?.monthly ?? '0', 'monthly price'),
-    annual_price: toExactMoneyString(p.pricing?.annual ?? '0', 'annual price'),
+    monthly_price: requireExactWireMoney(p.pricing?.monthly, 'monthly price'),
+    annual_price: requireExactWireMoney(p.pricing?.annual, 'annual price'),
     trial_days: 0,
     is_active: (p.status ?? 'active') === 'active',
     sort_order: i,
@@ -56,7 +56,7 @@ export function mapPlanFeatures(plans: BackendPlan[]): PlanFeatureItem[] {
         plan_id: p.id,
         feature_key: key,
         is_enabled: Boolean(p.features?.[key]),
-        limit_value: p.parameters?.[key] != null ? Number(p.parameters[key]) : null,
+        limit_value: p.parameters?.[key] ?? null,
         metadata: null,
         created_at: p.created_at ?? '',
         updated_at: p.updated_at ?? '',

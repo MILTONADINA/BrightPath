@@ -289,8 +289,8 @@ describe('OwnerService', () => {
 
       expect(result.attendance_rate).toBe(75); // 3/4
       expect(result.collection_rate).toBe(77); // 2300/3000
-      expect(result.total_revenue).toBe(2300);
-      expect(result.total_invoiced).toBe(3000);
+      expect(result.total_revenue).toBe('2300.00');
+      expect(result.total_invoiced).toBe('3000.00');
       expect(mockPrisma.invoices.aggregate).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({
@@ -311,7 +311,7 @@ describe('OwnerService', () => {
 
       expect(result.attendance_rate).toBe(0);
       expect(result.collection_rate).toBe(0);
-      expect(result.total_revenue).toBe(0);
+      expect(result.total_revenue).toBe('0.00');
     });
 
     it('should use custom date range when provided', async () => {
@@ -1227,8 +1227,8 @@ describe('OwnerService', () => {
         total_students: 100,
         total_staff: 20,
         total_schools: 3,
-        total_revenue: 3000,
-        avg_collection_rate: (3000 / 5000) * 100,
+        total_revenue: '3000.00',
+        avg_collection_rate: 60,
       });
       expect(result.enrollment_trend).toHaveLength(6);
       expect(result.revenue_trend).toHaveLength(6);
@@ -1238,7 +1238,7 @@ describe('OwnerService', () => {
       ).toBe(4);
       expect(
         result.revenue_trend.find((t) => t.month === thisMonth)?.amount,
-      ).toBe(3000);
+      ).toBe('3000.00');
     });
 
     // R9-12-sib regression: totals MUST come from an unbounded, soft-delete-aware
@@ -1265,8 +1265,8 @@ describe('OwnerService', () => {
           _sum: { amount_paid: true, total_amount: true },
         }),
       );
-      expect(result.total_revenue).toBe(999999);
-      expect(result.avg_collection_rate).toBe((999999 / 1500000) * 100);
+      expect(result.total_revenue).toBe('999999.00');
+      expect(result.avg_collection_rate).toBe(67);
     });
 
     it('should use custom date range', async () => {
@@ -1282,7 +1282,7 @@ describe('OwnerService', () => {
         end: '2026-06-30',
       });
 
-      expect(result.total_revenue).toBe(0);
+      expect(result.total_revenue).toBe('0.00');
     });
 
     it('should handle empty trend buckets', async () => {
@@ -1296,9 +1296,9 @@ describe('OwnerService', () => {
 
       const result = await service.getAggregatedReport(mockTenantId);
 
-      // Should not crash; every trend bucket defaults to 0.
+      // Should not crash; count buckets stay numeric while money remains exact.
       expect(result.enrollment_trend.every((t) => t.count === 0)).toBe(true);
-      expect(result.revenue_trend.every((t) => t.amount === 0)).toBe(true);
+      expect(result.revenue_trend.every((t) => t.amount === '0.00')).toBe(true);
     });
   });
 
@@ -1642,7 +1642,7 @@ describe('OwnerService', () => {
         { amount_paid: null, total_amount: null },
       ]);
       const result = await service.getAggregatedMetrics('tn1');
-      expect(result.total_revenue).toBe(0);
+      expect(result.total_revenue).toBe('0.00');
     });
 
     it('getDashboardSchools with null principalMap entry (L431 ?? arm)', async () => {

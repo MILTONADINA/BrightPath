@@ -2,6 +2,8 @@ import { Prisma } from '@prisma/client';
 import { createHash } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { TERMINAL_CREDIT_STATUSES } from './invoice-status';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
 
 // RFC 4122's standard URL namespace; avoids a project-specific magic UUID.
 const URL_NAMESPACE = Buffer.from('6ba7b8119dad11d180b400c04fd430c8', 'hex');
@@ -66,6 +68,7 @@ export async function isBulkInvoiceReplay(
   tenantId: string,
   requestId: string,
   error: unknown,
+  actorScope?: ActorOrganizationScope,
 ): Promise<boolean> {
   if (
     !(error instanceof Prisma.PrismaClientKnownRequestError) ||
@@ -73,14 +76,28 @@ export async function isBulkInvoiceReplay(
   ) {
     return false;
   }
-  const existing = await prisma.invoices.findFirst({
-    where: {
-      id: requestId,
-      tenant_id: tenantId,
-      deleted_at: null,
-      status: { notIn: TERMINAL_CREDIT_STATUSES },
-    },
-    select: { id: true },
+  return prisma.$transaction(async (tx) => {
+    try {
+      await lockAndAssertInvoiceRelations(tx, {
+        tenantId,
+        invoiceId: requestId,
+        context: 'Bulk invoice insert replay',
+        actorScope,
+      });
+    } catch {
+      // A missing, outside-scope, deleted, or relationally poisoned winner is
+      // never an acknowledged replay. The original create remains a failure.
+      return false;
+    }
+    const existing = await tx.invoices.findFirst({
+      where: {
+        id: requestId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        status: { notIn: TERMINAL_CREDIT_STATUSES },
+      },
+      select: { id: true },
+    });
+    return existing !== null;
   });
-  return existing !== null;
 }

@@ -84,9 +84,9 @@ describe('usePlanSelection hooks', () => {
   describe('usePlanDefinitions', () => {
     it('fetches plan definitions from the API', async () => {
       const definitions = [
-        { id: 'def-1', name: 'Starter', tier: 'starter', monthly_price: 99 },
-        { id: 'def-2', name: 'Pro', tier: 'pro', monthly_price: 299 },
-        { id: 'def-3', name: 'Enterprise', tier: 'enterprise', monthly_price: 999 },
+        { id: 'def-1', name: 'Starter', tier: 'starter', monthly_price: '99.00' },
+        { id: 'def-2', name: 'Pro', tier: 'pro', monthly_price: '299.00' },
+        { id: 'def-3', name: 'Enterprise', tier: 'enterprise', monthly_price: '999.00' },
       ];
       mockFetchPlanDefinitions.mockResolvedValue(definitions);
 

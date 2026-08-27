@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  aggregateStoredFeeLedger,
   deriveStoredFeeBalance,
   formatFeeAggregate,
   feeCurrencyUnitLabel,
@@ -50,10 +51,29 @@ describe("fee currency helpers", () => {
     expect(deriveStoredFeeBalance("not-a-number", 0)).toBeNull();
   });
 
+  it("aggregates Decimal wire amounts exactly and fails closed on an incomplete row", () => {
+    expect(aggregateStoredFeeLedger([
+      { total_amount: "100.30", paid_amount: "100.20" },
+      { total_amount: "0.20", paid_amount: "0.10" },
+    ])).toEqual({
+      totalInvoiced: "100.50",
+      totalPaid: "100.30",
+      totalOutstanding: "0.20",
+    });
+    expect(aggregateStoredFeeLedger([
+      { total_amount: "100.30", paid_amount: undefined },
+    ])).toEqual({
+      totalInvoiced: null,
+      totalPaid: null,
+      totalOutstanding: null,
+    });
+  });
+
   it("converts valid Decimal wire strings for number-only payment controls", () => {
     expect(parseStoredFeeNumber("30000.00")).toBe(30000);
     expect(parseStoredFeeNumber("1e3")).toBeNull();
     expect(parseStoredFeeNumber(750.25)).toBe(750.25);
+    expect(parseStoredFeeNumber("90071992547409.92")).toBeNull();
   });
 
   it("formats only single-currency aggregates", () => {

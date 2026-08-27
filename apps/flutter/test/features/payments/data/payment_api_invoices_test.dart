@@ -59,6 +59,118 @@ void main() {
       expect(invoices[0].id, 'inv-wrapped');
     });
 
+    test('parses the stable backend page contract', () async {
+      final fakeApi = _invoiceApi(
+        pending: {
+          'data': [invoiceJson(id: 'inv-page')],
+          'meta': {
+            'total': 1,
+            'limit': 100,
+            'generation': 'd41d8cd98f00b204e9800998ecf8427e',
+            'hasMore': false,
+            'nextCursor': null,
+          },
+        },
+      );
+
+      final invoices = await PaymentApi(fakeApi).getStudentInvoices('stu-1');
+
+      expect(invoices.map((invoice) => invoice.id), ['inv-page']);
+      expect(fakeApi.getCalls.single.queryParameters?['limit'], 100);
+    });
+
+    test('accepts exactly 100 invoices when metadata proves completeness',
+        () async {
+      final rows = List<dynamic>.generate(
+        100,
+        (index) => invoiceJson(id: 'complete-$index'),
+      );
+      final fakeApi = _invoiceApi(
+        pending: {
+          'data': rows,
+          'meta': {
+            'total': 100,
+            'limit': 100,
+            'generation': 'd41d8cd98f00b204e9800998ecf8427e',
+            'hasMore': false,
+            'nextCursor': null,
+          },
+        },
+      );
+
+      final invoices = await PaymentApi(fakeApi).getStudentInvoices('stu-1');
+
+      expect(invoices, hasLength(100));
+    });
+
+    test('rejects a paged response that has an unseen continuation', () async {
+      final fakeApi = _invoiceApi(
+        pending: {
+          'data': [invoiceJson(id: 'inv-page')],
+          'meta': {
+            'total': 2,
+            'limit': 1,
+            'generation': 'd41d8cd98f00b204e9800998ecf8427e',
+            'hasMore': true,
+            'nextCursor': 'opaque-next',
+          },
+        },
+      );
+
+      await expectLater(
+        PaymentApi(fakeApi).getStudentInvoices('stu-1'),
+        throwsA(isA<StateError>()),
+      );
+    });
+
+    test('rejects page metadata whose total exceeds the returned rows',
+        () async {
+      final fakeApi = _invoiceApi(
+        pending: {
+          'data': [invoiceJson(id: 'inv-page')],
+          'meta': {
+            'total': 2,
+            'limit': 100,
+            'generation': 'd41d8cd98f00b204e9800998ecf8427e',
+            'hasMore': false,
+            'nextCursor': null,
+          },
+        },
+      );
+
+      await expectLater(
+        PaymentApi(fakeApi).getStudentInvoices('stu-1'),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('response is incomplete'),
+          ),
+        ),
+      );
+    });
+
+    test('rejects page metadata without a valid snapshot generation',
+        () async {
+      final fakeApi = _invoiceApi(
+        pending: {
+          'data': [invoiceJson(id: 'inv-page')],
+          'meta': {
+            'total': 1,
+            'limit': 100,
+            'generation': 'not-a-generation',
+            'hasMore': false,
+            'nextCursor': null,
+          },
+        },
+      );
+
+      await expectLater(
+        PaymentApi(fakeApi).getStudentInvoices('stu-1'),
+        throwsFormatException,
+      );
+    });
+
     test('returns empty list when response is empty list', () async {
       final fakeApi = _invoiceApi();
       final api = PaymentApi(fakeApi);

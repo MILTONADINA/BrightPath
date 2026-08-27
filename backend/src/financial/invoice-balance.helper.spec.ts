@@ -1,4 +1,6 @@
 import { Prisma } from '@prisma/client';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   deriveInvoiceBalance,
   withRecomputedBalance,
@@ -10,6 +12,19 @@ import {
 // reading it overstates what is owed. These helpers overwrite `balance` with
 // the maintained outstanding (total_amount - amount_paid, Decimal, clamp >= 0).
 describe('invoice-balance.helper', () => {
+  it('declares invoices.balance as writer-maintained, never GENERATED', () => {
+    const schema = readFileSync(
+      join(__dirname, '..', '..', 'prisma', 'schema.prisma'),
+      'utf8',
+    );
+    const invoices = schema.match(/model invoices \{[\s\S]*?\n\}/)?.[0] ?? '';
+    const balance = invoices
+      .split('\n')
+      .find((line) => /^\s*balance\s/.test(line));
+    expect(balance).toContain('@db.Decimal(15, 2)');
+    expect(balance).not.toContain('dbgenerated');
+  });
+
   describe('deriveInvoiceBalance', () => {
     it('subtracts Decimal strings exactly for application writes', () => {
       expect(deriveInvoiceBalance('1000.30', '250.10').toString()).toBe(

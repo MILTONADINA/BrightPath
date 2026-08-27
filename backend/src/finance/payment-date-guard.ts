@@ -109,7 +109,7 @@ function assertValidCalendarPrefix(value: string): void {
   }
   const [, year, month, day] = match;
   const roundTrip = new Date(
-    Date.UTC(Number(year), Number(month) - 1, Number(day)),
+    Date.UTC(Number(year), Number(month) - 1, Number(day)), // justified: ISO calendar components after a strict digit grammar, not money.
   )
     .toISOString()
     .slice(0, 10);

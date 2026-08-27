@@ -44,6 +44,28 @@ describe('buildCreatedAtRange', () => {
     expect(range.gte).toBeUndefined();
     expect(prisma.tenants.findUnique).not.toHaveBeenCalled();
   });
+
+  it('rejects reversed date-only bounds instead of reporting a genuine empty cohort', async () => {
+    await expect(
+      buildCreatedAtRange(
+        prisma as never,
+        'tenant-a',
+        '2026-03-31',
+        '2026-03-01',
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+  });
+
+  it('compares qualified instants, not their misleading lexical order', async () => {
+    await expect(
+      buildCreatedAtRange(
+        prisma as never,
+        'tenant-a',
+        '2026-03-01T23:30:00-02:00',
+        '2026-03-02T01:00:00Z',
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+  });
 });
 
 describe('csv', () => {

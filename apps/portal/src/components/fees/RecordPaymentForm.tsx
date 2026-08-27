@@ -165,7 +165,7 @@ export function RecordPaymentForm({
         )}
       </Box>
 
-      {/* Phone Number (for SMS receipt) */}
+      {/* Receipt phone contact for SMS delivery */}
       {(formData.method === "mpesa" ||
         formData.method === "airtel_money" ||
         formData.method === "mtn_momo") && (

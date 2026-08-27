@@ -88,6 +88,107 @@ describe('useFeeCollectionAnalytics', () => {
     expect(result.current).toBeDefined();
     expect(result.current).toHaveProperty('data');
   });
+
+  it('keeps unsafe-cent totals exact while deriving collection buckets', async () => {
+    vi.mocked(backendApi.get)
+      .mockResolvedValueOnce({
+        data: {
+          currency: 'KES',
+          collection_rate: 100,
+          total_invoiced: '90071992547409.91',
+          total_collected: '90071992547409.81',
+        },
+      });
+
+    const { result } = renderHook(() => useFeeCollectionAnalytics(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toMatchObject({
+      totalInvoiced: '90071992547409.91',
+      statusBreakdown: {
+        paid: '90071992547409.81',
+        pending: '0.10',
+        overdue: null,
+      },
+    });
+  });
+
+  it('rejects malformed authoritative collection totals and rates instead of inventing zeros', async () => {
+    vi.mocked(backendApi.get)
+      .mockResolvedValueOnce({
+        data: {
+          currency: 'KES',
+          collection_rate: 'bad',
+          total_invoiced: 'bad',
+          total_collected: '10.00',
+        },
+      });
+
+    const { result } = renderHook(() => useFeeCollectionAnalytics(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.error).toMatchObject({
+      message: 'Fee collection response is incomplete or invalid',
+    });
+  });
+
+  it.each([
+    {
+      label: 'collected exceeds invoiced',
+      payload: {
+        currency: 'KES',
+        collection_rate: 100,
+        total_invoiced: '100.00',
+        total_collected: '150.00',
+      },
+    },
+    {
+      label: 'rate contradicts the exact totals',
+      payload: {
+        currency: 'KES',
+        collection_rate: 90,
+        total_invoiced: '100.00',
+        total_collected: '80.00',
+      },
+    },
+  ])('rejects an impossible authoritative snapshot: $label', async ({ payload }) => {
+    vi.mocked(backendApi.get).mockResolvedValueOnce({ data: payload });
+
+    const { result } = renderHook(() => useFeeCollectionAnalytics(), { wrapper });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.error).toMatchObject({
+      message: 'Fee collection response is incomplete or invalid',
+    });
+  });
+
+  it('does not combine a separately timed overdue cohort into the collection snapshot', async () => {
+    vi.mocked(backendApi.get)
+      .mockResolvedValueOnce({
+        data: {
+          currency: 'KES',
+          collection_rate: 100,
+          total_invoiced: '100.00',
+          total_collected: '100.00',
+        },
+      })
+      // This stale but individually valid response must remain unused until
+      // the backend publishes a shared generation/cutoff contract.
+      .mockResolvedValueOnce({ data: { currency: 'KES', total: '100.00' } });
+
+    const callsBefore = vi.mocked(backendApi.get).mock.calls.length;
+    const { result } = renderHook(() => useFeeCollectionAnalytics(), { wrapper });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.statusBreakdown).toEqual({
+      paid: '100.00',
+      pending: '0.00',
+      overdue: null,
+    });
+    expect(vi.mocked(backendApi.get).mock.calls.length - callsBefore).toBe(1);
+  });
 });
 
 describe('useFeeCollection (alias)', () => {

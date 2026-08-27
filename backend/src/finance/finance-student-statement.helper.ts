@@ -7,6 +7,10 @@ import {
   invoiceOrganizationWhere,
   paymentOrganizationWhere,
 } from './finance-organization-scope.helper';
+import { assertPaymentInvoiceRelationIdentity } from './payment-invoice-relation-identity.helper';
+import { DomainException } from '../common/errors/domain.exception';
+import { ErrorCode } from '../common/errors/error-codes';
+import { assertFinanceCohortRelationIntegrity } from './finance-relation-integrity-preflight.helper';
 
 // Voided and not-yet-obligation invoices do not contribute to the balance.
 const NON_OWING_STATUSES = ['cancelled', 'refunded', 'draft'];
@@ -17,10 +21,8 @@ export async function getStudentStatementSnapshot(
   prisma: PrismaService,
   tenantId: string | null,
   studentId: string,
-  limit: number,
   actorScope?: ActorOrganizationScope,
 ) {
-  const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 100);
   const empty = {
     invoices: [] as unknown[],
     payments: [] as unknown[],
@@ -36,10 +38,9 @@ export async function getStudentStatementSnapshot(
     return {
       data: empty,
       meta: {
-        total: 0,
-        limit: safeLimit,
-        hasMore: false,
-        nextCursor: null,
+        invoiceCount: 0,
+        paymentCount: 0,
+        complete: true as const,
       },
     };
   }
@@ -48,13 +49,13 @@ export async function getStudentStatementSnapshot(
     tenant_id: tenantId,
     student_id: studentId,
     deleted_at: null,
-    ...invoiceOrganizationWhere(actorScope),
+    ...invoiceOrganizationWhere(actorScope, tenantId),
   };
   const paymentWhere: Prisma.paymentsWhereInput = {
     tenant_id: tenantId,
     student_id: studentId,
     deleted_at: null,
-    ...paymentOrganizationWhere(actorScope),
+    ...paymentOrganizationWhere(actorScope, tenantId),
   };
   const owingWhere = {
     ...invoiceWhere,
@@ -62,6 +63,13 @@ export async function getStudentStatementSnapshot(
   };
   return prisma.$transaction(
     async (tx) => {
+      await assertFinanceCohortRelationIntegrity(tx, {
+        tenantId,
+        context: 'Student statement',
+        actorScope,
+        invoiceFilter: Prisma.sql`AND integrity_base_invoice.student_id = ${studentId}::uuid`,
+        paymentFilter: Prisma.sql`AND integrity_base_payment.student_id = ${studentId}::uuid`,
+      });
       const [invoices, payments, ledgerAgg, currencyGroups] = await Promise.all(
         [
           loadAllRows(STATEMENT_INTERNAL_BATCH_SIZE, (after) =>
@@ -70,6 +78,19 @@ export async function getStudentStatementSnapshot(
               take: STATEMENT_INTERNAL_BATCH_SIZE,
               orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
               ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+              select: {
+                id: true,
+                tenant_id: true,
+                student_id: true,
+                invoice_number: true,
+                term_id: true,
+                total_amount: true,
+                amount_paid: true,
+                currency: true,
+                status: true,
+                due_date: true,
+                terms: { select: { id: true, name: true } },
+              },
             }),
           ),
           loadAllRows(STATEMENT_INTERNAL_BATCH_SIZE, (after) =>
@@ -78,6 +99,25 @@ export async function getStudentStatementSnapshot(
               take: STATEMENT_INTERNAL_BATCH_SIZE,
               orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
               ...(after ? { cursor: { id: after }, skip: 1 } : {}),
+              select: {
+                id: true,
+                tenant_id: true,
+                student_id: true,
+                invoice_id: true,
+                amount: true,
+                currency: true,
+                payment_method: true,
+                payment_reference: true,
+                payment_date: true,
+                status: true,
+                invoices: {
+                  select: {
+                    id: true,
+                    invoice_number: true,
+                    student_id: true,
+                  },
+                },
+              },
             }),
           ),
           tx.invoices.aggregate({
@@ -100,24 +140,47 @@ export async function getStudentStatementSnapshot(
       );
       const totalInvoiced = exactDecimal(ledgerAgg._sum.total_amount);
       const totalPaid = exactDecimal(ledgerAgg._sum.amount_paid);
+      const totalOutstanding = exactOutstanding(
+        totalInvoiced,
+        totalPaid,
+        'Statement aggregate',
+      );
       const byCurrency = summariseByCurrency(currencyGroups);
+      const invoiceRows = invoices.map((invoice) => ({
+        ...invoice,
+        total_amount: definedExactMoney(invoice.total_amount),
+        amount_paid: definedExactMoney(invoice.amount_paid),
+      }));
+      const paymentRows = payments.map((payment) => {
+        assertPaymentInvoiceRelationIdentity(payment);
+        const { invoices: linkedInvoice, ...paymentFields } = payment;
+        return {
+          ...paymentFields,
+          amount: definedExactMoney(payment.amount),
+          invoices: linkedInvoice
+            ? {
+                id: linkedInvoice.id,
+                invoice_number: linkedInvoice.invoice_number,
+              }
+            : null,
+        };
+      });
       return {
         data: {
-          invoices,
-          payments,
+          invoices: invoiceRows,
+          payments: paymentRows,
           summary: {
             totalInvoiced: totalInvoiced.toFixed(2),
             totalPaid: totalPaid.toFixed(2),
-            totalOutstanding: totalInvoiced.minus(totalPaid).toFixed(2),
+            totalOutstanding: totalOutstanding.toFixed(2),
             currencies: byCurrency.map((c) => c.currency),
             byCurrency,
           },
         },
         meta: {
-          total: Math.max(invoices.length, payments.length),
-          limit: safeLimit,
-          hasMore: false,
-          nextCursor: null,
+          invoiceCount: invoices.length,
+          paymentCount: payments.length,
+          complete: true as const,
         },
       };
     },
@@ -168,16 +231,42 @@ function summariseByCurrency(
   }
   return [...totals]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([currency, v]) => ({
-      currency,
-      totalInvoiced: v.invoiced.toFixed(2),
-      totalPaid: v.paid.toFixed(2),
-      totalOutstanding: v.invoiced.minus(v.paid).toFixed(2),
-    }));
+    .map(([currency, v]) => {
+      const outstanding = exactOutstanding(
+        v.invoiced,
+        v.paid,
+        `Statement ${currency} aggregate`,
+      );
+      return {
+        currency,
+        totalInvoiced: v.invoiced.toFixed(2),
+        totalPaid: v.paid.toFixed(2),
+        totalOutstanding: outstanding.toFixed(2),
+      };
+    });
+}
+
+function exactOutstanding(
+  invoiced: Prisma.Decimal,
+  paid: Prisma.Decimal,
+  context: string,
+): Prisma.Decimal {
+  if (paid.greaterThan(invoiced)) {
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      `${context} paid amount exceeds invoiced amount`,
+    );
+  }
+  return invoiced.minus(paid);
 }
 
 function exactDecimal(value: unknown): Prisma.Decimal {
   return decimalFromUnknown(value);
+}
+
+function definedExactMoney(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  return value === null ? null : exactDecimal(value).toFixed(2);
 }
 
 async function loadAllRows<T extends { id: string }>(

@@ -12,9 +12,14 @@ describe('SettingsSystemService', () => {
     // Atomic jsonb top-level merge (mergeTenantSettings); the settings blob is
     // no longer read-modify-written through tenants.update.
     $executeRaw: jest.fn().mockResolvedValue(1),
+    $queryRaw: jest.fn().mockResolvedValue([]),
+    $transaction: jest.fn(),
   };
 
   beforeEach(async () => {
+    mockPrisma.$transaction.mockImplementation(
+      async (work: (tx: typeof mockPrisma) => unknown) => work(mockPrisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SettingsSystemService,
@@ -114,6 +119,25 @@ describe('SettingsSystemService', () => {
       expect(mockPrisma.tenants.update.mock.calls[0][0].data.currency).toBe(
         'NGN',
       );
+    });
+
+    it('serializes the currency check and update under the shared fee-catalog DB lock', async () => {
+      mockPrisma.tenants.findUnique.mockResolvedValue({
+        id: 't-1',
+        currency: 'KES',
+      });
+      mockPrisma.tenants.update.mockResolvedValue({ id: 't-1' });
+      await service.updateLocalization('t-1', { currency: 'NGN' });
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+      const lock = mockPrisma.$queryRaw.mock.calls[0][0] as {
+        strings: string[];
+        values: unknown[];
+      };
+      expect(lock.strings.join(' ')).toContain('pg_advisory_xact_lock');
+      expect(lock.values.join(' ')).toContain('fee-structure-catalog');
+      expect(
+        mockPrisma.fee_structures.count.mock.invocationCallOrder[0],
+      ).toBeLessThan(mockPrisma.tenants.update.mock.invocationCallOrder[0]);
     });
 
     it('rejects an unknown currency before any write', async () => {

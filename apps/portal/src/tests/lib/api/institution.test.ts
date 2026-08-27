@@ -165,9 +165,9 @@ describe('Institution API', () => {
 
     it('recordToiletTrainingLog posts toilet training data', async () => {
       const input = {
-        student_id: 's1', log_date: '2026-01-01', log_time: '10:00',
+        student_id: 's1', log_date: '2026-01-01', log_time: '2026-01-01T10:00:00.000Z',
+        type: 'success',
         event_type: 'success' as const, initiated_by: 'child' as const,
-        recorded_by: 'teacher1',
       };
       mockPost.mockResolvedValue({ data: { id: '1', ...input } });
 

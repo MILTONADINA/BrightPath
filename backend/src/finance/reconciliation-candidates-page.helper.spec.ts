@@ -14,11 +14,22 @@ describe('reconciliation candidate pagination', () => {
     profiles: { findUnique: jest.fn() },
     payments: { findMany: jest.fn(), count: jest.fn() },
     invoices: { findMany: jest.fn(), count: jest.fn() },
+    $queryRaw: jest.fn(),
+    $transaction: jest.fn(),
   } as unknown as jest.Mocked<PrismaService>;
 
   beforeEach(() => {
     jest.clearAllMocks();
     prisma.profiles.findUnique.mockResolvedValue({ tenant_id: 'tenant-1' });
+    prisma.$queryRaw.mockResolvedValue([
+      {
+        poisoned_invoice_relation: false,
+        poisoned_payment_relation: false,
+      },
+    ]);
+    prisma.$transaction.mockImplementation(
+      (operation: (tx: unknown) => unknown) => operation(prisma),
+    );
   });
 
   it('returns an advancing unmatched-payment page and authoritative total', async () => {
@@ -36,12 +47,12 @@ describe('reconciliation candidate pagination', () => {
     expect(result.meta.nextCursor).toEqual(expect.any(String));
     expect(prisma.payments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
+        where: expect.objectContaining({
           tenant_id: 'tenant-1',
           status: 'completed',
           invoice_id: null,
           deleted_at: null,
-        },
+        }),
         take: 3,
         orderBy: [{ payment_date: 'desc' }, { id: 'desc' }],
       }),
@@ -63,19 +74,13 @@ describe('reconciliation candidate pagination', () => {
     expect(where).toMatchObject({
       tenant_id: 'tenant-1',
       deleted_at: null,
-      AND: [
+      AND: expect.arrayContaining([
         {
-          OR: [
-            { organization_id: { in: ['school-a'] } },
-            {
-              organization_id: null,
-              students: {
-                is: { organization_id: { in: ['school-a'] } },
-              },
-            },
-          ],
+          students: {
+            is: { organization_id: { in: ['school-a'] } },
+          },
         },
-      ],
+      ]),
     });
     expect(prisma.invoices.count).toHaveBeenCalledWith({ where });
   });

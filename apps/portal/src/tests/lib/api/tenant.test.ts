@@ -304,10 +304,21 @@ describe('tenant API', () => {
   // ============================
 
   describe('fetchPricingTiers', () => {
-    it('should GET /organization/pricing-tiers', async () => {
-      mockGet.mockResolvedValue({ data: [{ name: 'free', price_monthly: 0 }] });
+    it('keeps platform plan prices as exact strings', async () => {
+      mockGet.mockResolvedValue({ data: [{
+        id: 'free', name: 'Free', tier: 'free',
+        pricing: { monthly: '0.00', annual: '0.00' },
+      }] });
       const result = await fetchPricingTiers();
       expect(result[0].price_monthly).toBe('0.00');
+    });
+
+    it('rejects numeric platform plan prices', async () => {
+      mockGet.mockResolvedValue({ data: [{
+        id: 'bad', name: 'Bad', tier: 'bad',
+        pricing: { monthly: 10, annual: '100.00' },
+      }] });
+      await expect(fetchPricingTiers()).rejects.toThrow('pricing.monthly');
     });
   });
 

@@ -8,7 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSMS } from "@/hooks/useSMS";
 import { useWhatsApp } from "@/hooks/useWhatsApp";
 import { useQuota } from "@/hooks/useQuota";
-import { useTeacherCourses } from "@/hooks/useTeacherCourses";
+import { useTeacherClassesWithDetails } from "@/hooks/useTeacher";
 import { useAIMessageDraft } from "@/hooks/useAI";
 import { useMessages, useFeatureConfigurationPrompt } from "@/hooks/useMessages";
 import { fetchClassParents } from "@/lib/api/students";
@@ -26,6 +26,17 @@ export interface MessageTemplate {
   subject: string;
   body: string;
   channel: MessageChannel;
+}
+
+export interface SentMessage {
+  id: string;
+  subject?: string;
+  body?: string;
+  channel?: string;
+  status?: string;
+  created_at: string;
+  sent_at?: string;
+  metadata?: Record<string, unknown>;
 }
 
 export const MESSAGE_TEMPLATES: MessageTemplate[] = [
@@ -89,7 +100,8 @@ export function useTeacherMessagesLogic() {
   const [isSending, setIsSending] = useState(false);
   const [showSentMessages, setShowSentMessages] = useState(false);
 
-  const { data: teacherCourses, isLoading: coursesLoading } = useTeacherCourses(user?.id || "");
+  const { data: teacherCourses, isLoading: coursesLoading } =
+    useTeacherClassesWithDetails(user?.id, profile?.tenant_id ?? undefined);
 
   const { data: classParents, isLoading: parentsLoading } = useQuery({
     queryKey: ["class-parents", selectedClassId],
@@ -118,14 +130,16 @@ export function useTeacherMessagesLogic() {
 
   const recipientCount =
     recipientType === "all_parents"
-      ? (allParents as unknown[])?.length || 0
+      ? allParents?.length || 0
       : recipientType === "class"
-        ? (classParents as unknown[])?.length || 0
+        ? classParents?.length || 0
         : selectedRecipients.length;
 
   const quotaStatus =
     channel === "email" ? emailQuota.status : channel === "sms" ? smsQuota.status : whatsappQuota.status;
-  const quotaBlocked = quotaStatus && !quotaStatus.unlimited && !quotaStatus.allowed;
+  const quotaBlocked = Boolean(
+    quotaStatus && !quotaStatus.unlimited && !quotaStatus.allowed,
+  );
 
   const handleAISuggest = async () => {
     if (!subject.trim()) { toast.error("Please enter a subject first"); return; }
@@ -206,8 +220,7 @@ export function useTeacherMessagesLogic() {
         if (!isConfigured && !whatsappConfigured) return;
         const phoneNumbers = recipients.map((r) => r.phone).filter((p): p is string => !!p);
         if (phoneNumbers.length === 0) { toast.error("No phone numbers found"); return; }
-        const result = await sendWhatsAppAsync({ tenant_id: profile?.tenant_id || "", to: phoneNumbers, message: body });
-        if (result?.success) toast.success("WhatsApp sent");
+        await sendWhatsAppAsync({ tenant_id: profile?.tenant_id || "", to: phoneNumbers, message: body });
       } else {
         // POST /communication/messages writes inbox rows keyed on profiles.id
         // and validates EVERY supplied id against profiles in the sender's
@@ -241,12 +254,30 @@ export function useTeacherMessagesLogic() {
     }
   };
 
-  const allSentMessages = [
-    ...(sentMessagesList || []).map((msg: Record<string, unknown>) => ({
-      id: msg.id, subject: msg.subject, body: msg.body, channel: "email", status: msg.status || "sent", created_at: msg.created_at, sent_at: msg.sent_at, metadata: null,
-    })),
-    ...((notificationHistory as unknown[]) || []),
-  ].sort((a: Record<string, unknown>, b: Record<string, unknown>) => new Date(b.created_at as string).getTime() - new Date(a.created_at as string).getTime());
+  const messageHistory: SentMessage[] = (sentMessagesList || []).map((msg) => ({
+    id: msg.id,
+    subject: msg.subject,
+    body: msg.body,
+    channel: "email",
+    status: msg.status,
+    created_at: msg.created_at,
+    sent_at: msg.sent_at,
+  }));
+  const notifications: SentMessage[] = (notificationHistory || []).map(
+    (notification) => ({
+      id: notification.id,
+      subject: notification.subject,
+      body: notification.body,
+      channel: notification.channel,
+      status: notification.status,
+      created_at: notification.created_at,
+      metadata: notification.metadata,
+    }),
+  );
+  const allSentMessages = [...messageHistory, ...notifications].sort(
+    (a, b) =>
+      new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+  );
 
   return {
     profile, user, channel, setChannel, recipientType, setRecipientType,

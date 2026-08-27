@@ -62,7 +62,7 @@ describe('OwnerAggregatedReportService — one denomination (INV-MONEY-003)', ()
     );
     // Without this key the number is unrenderable — the defect the clause names.
     expect(report.currency).toBe('NGN');
-    expect(report.total_revenue).toBe(300000);
+    expect(report.total_revenue).toBe('300000.00');
   });
 
   it('narrows the monthly trend with the same normalized denomination predicate', async () => {

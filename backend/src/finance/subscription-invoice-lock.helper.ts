@@ -1,13 +1,25 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
-const decimal = (value: unknown): Prisma.Decimal => {
-  if (value instanceof Prisma.Decimal) return value;
-  if (typeof value === 'string' || typeof value === 'number') {
-    return new Prisma.Decimal(value);
+const decimal = (
+  value: unknown,
+  label: string,
+  nullAsZero = false,
+): Prisma.Decimal => {
+  const minor = minorUnitsFromMoney(
+    nullAsZero && (value === null || value === undefined) ? 0 : value,
+  );
+  if (minor === null) {
+    throw new ConflictException(
+      `Subscription invoice ${label} contains malformed money`,
+    );
   }
-  return new Prisma.Decimal(0);
+  return new Prisma.Decimal(fixedMoneyFromMinorUnits(minor));
 };
 
 /**
@@ -64,6 +76,39 @@ export async function lockSubscriptionInvoice(
  */
 export type CoverageTx = Prisma.TransactionClient;
 
+const PAYABLE_SUBSCRIPTION_STATUSES = new Set([
+  'pending',
+  'overdue',
+  'partial',
+]);
+
+export function assertPayableSubscriptionInvoiceStatus(
+  status: string | null | undefined,
+): void {
+  const normalized = (status ?? 'draft').toLowerCase();
+  if (!PAYABLE_SUBSCRIPTION_STATUSES.has(normalized)) {
+    throw new ConflictException(
+      `A ${normalized} subscription invoice cannot receive a payment`,
+    );
+  }
+}
+
+export async function assertSubscriptionCancellationHasNoPayments(
+  tx: CoverageTx,
+  tenantId: string,
+  invoiceId: string,
+): Promise<void> {
+  const paid = await tx.subscription_payments.aggregate({
+    where: { tenant_id: tenantId, invoice_id: invoiceId, status: 'completed' },
+    _sum: { amount: true },
+  });
+  if (decimal(paid._sum.amount, 'payment aggregate', true).greaterThan(0)) {
+    throw new ConflictException(
+      'A subscription invoice with completed payments cannot be cancelled; reverse the payments first',
+    );
+  }
+}
+
 function paymentCurrencyWhere(currency: string) {
   return currency === PLATFORM_DEFAULT_CURRENCY
     ? {
@@ -107,10 +152,10 @@ export async function assertSubscriptionPaymentWithinBalance(
         `Existing ${groupCurrency} payment cannot settle a ${currency} subscription invoice`,
       );
     }
-    paid = paid.add(decimal(group._sum.amount));
+    paid = paid.add(decimal(group._sum.amount, 'payment aggregate'));
   }
-  const total = decimal(args.total);
-  const amount = decimal(args.amount);
+  const total = decimal(args.total, 'total');
+  const amount = decimal(args.amount, 'payment amount');
   const remaining = total.sub(paid);
   if (amount.greaterThan(remaining)) {
     throw new BadRequestException(
@@ -128,12 +173,9 @@ export async function assertSubscriptionPaymentWithinBalance(
  * when they cover it. MUST be called only after lockSubscriptionInvoice has
  * serialized the transaction — see that function for what goes wrong otherwise.
  *
- * justified: `paid`/`total` are compared as numbers, not Decimal. The 1e-9
- * epsilon is what makes that safe: it absorbs the float representation error of
- * a Decimal sum so a payment set that exactly covers the invoice is never
- * judged a cent short and left 'partial'. Money is still Decimal in the
- * database and in the amounts written; this is a comparison, not a stored
- * value, and the behaviour is unchanged from the code it replaces.
+ * Keep both sides as Decimal. An epsilon-based Number comparison can mark a
+ * still-owing sub-cent legacy value paid and loses exactness for large numeric
+ * rows before the authoritative status decision.
  */
 export async function applySubscriptionCoverage(
   tx: CoverageTx,
@@ -155,8 +197,8 @@ export async function applySubscriptionCoverage(
     },
     _sum: { amount: true },
   });
-  const paid = Number(agg._sum.amount ?? 0);
-  const settled = paid + 1e-9 >= Number(total ?? 0);
+  const paid = decimal(agg._sum.amount, 'payment aggregate', true);
+  const settled = paid.greaterThanOrEqualTo(decimal(total, 'total'));
   await tx.subscription_invoices.updateMany({
     where: { id: invoiceId, tenant_id: tenantId },
     data: {

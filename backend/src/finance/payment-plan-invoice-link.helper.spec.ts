@@ -29,7 +29,18 @@ describe('resolvePlanInvoiceId', () => {
         }
       : null;
     return {
-      $queryRaw: jest.fn().mockResolvedValue(row ? [{ id: row.id }] : []),
+      $queryRaw: jest.fn().mockImplementation((query) => {
+        const sql = query.strings.join(' ');
+        if (sql.includes('locked_invoice AS MATERIALIZED')) {
+          return row ? [{ invoices: 1n }] : [{ invoices: 0n }];
+        }
+        return [
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ];
+      }),
       invoices: { findFirst: jest.fn().mockResolvedValue(row) },
     } as unknown as Prisma.TransactionClient;
   };
@@ -72,12 +83,12 @@ describe('resolvePlanInvoiceId', () => {
     );
 
     expect(tx.invoices.findFirst).toHaveBeenCalledWith({
-      where: {
+      where: expect.objectContaining({
         id: INVOICE,
         tenant_id: TENANT,
         student_id: STUDENT,
         deleted_at: null,
-      },
+      }),
       select: {
         id: true,
         currency: true,
@@ -100,6 +111,23 @@ describe('resolvePlanInvoiceId', () => {
         PLAN_TOTAL,
       ),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('fails closed on a deep same-tenant relation mismatch before deriving balance', async () => {
+    const tx = txWith({ id: INVOICE, currency: CURRENCY });
+    (tx.$queryRaw as jest.Mock)
+      .mockResolvedValueOnce([{ invoices: 1n }])
+      .mockResolvedValueOnce([
+        {
+          poisoned_invoice_relation: true,
+          poisoned_payment_relation: false,
+        },
+      ]);
+
+    await expect(
+      resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, CURRENCY, PLAN_TOTAL),
+    ).rejects.toThrow(/relation ownership could not be established/);
+    expect(tx.invoices.findFirst).not.toHaveBeenCalled();
   });
 
   it('REGRESSION: refuses an invoice whose currency differs from the plan', async () => {

@@ -11,6 +11,15 @@ describe('FinanceFeeReminderTriggerService', () => {
 
   beforeEach(async () => {
     prisma = {
+      $transaction: jest.fn(async (run: (tx: unknown) => unknown) =>
+        run(prisma),
+      ),
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
       profiles: { findUnique: jest.fn().mockResolvedValue({ tenant_id: T }) },
       fee_reminder_rules: {
         findMany: jest
@@ -71,9 +80,32 @@ describe('FinanceFeeReminderTriggerService', () => {
     await service.trigger(U, 'r-1');
     expect(prisma.fee_reminder_rules.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { tenant_id: T, is_active: true, id: 'r-1' },
+        where: {
+          tenant_id: T,
+          OR: [{ is_active: true }, { is_active: null }],
+          id: 'r-1',
+        },
       }),
     );
+  });
+
+  it('selects a legacy NULL-active rule as enabled and queues its reminder', async () => {
+    prisma.fee_reminder_rules.findMany.mockResolvedValueOnce([
+      { id: 'legacy-null', reminder_type: 'email' },
+    ]);
+
+    await expect(service.trigger(U)).resolves.toMatchObject({ triggered: 1 });
+    expect(prisma.fee_reminder_rules.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          tenant_id: T,
+          OR: [{ is_active: true }, { is_active: null }],
+        },
+      }),
+    );
+    expect(prisma.fee_reminder_logs.createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ rule_id: 'legacy-null' })],
+    });
   });
 
   it('writes a tenant-scoped log per rule x invoice and reports counts', async () => {
@@ -113,6 +145,30 @@ describe('FinanceFeeReminderTriggerService', () => {
       'email',
     );
     expect(res).toEqual({ triggered: 4, errors: 0, processed: 4 });
+    expect(prisma.$transaction).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({ isolationLevel: 'RepeatableRead' }),
+    );
+  });
+
+  it('fails closed before publishing when an open tenant invoice has poisoned relations', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([
+      {
+        poisoned_invoice_relation: true,
+        poisoned_payment_relation: false,
+      },
+    ]);
+
+    await expect(service.trigger(U)).rejects.toThrow(
+      'Fee-reminder trigger invoice cohort relation ownership could not be established',
+    );
+
+    const preflight = prisma.$queryRaw.mock.calls[0][0];
+    expect(preflight.values).toEqual(
+      expect.arrayContaining([T, 'pending', 'partial', 'overdue']),
+    );
+    expect(prisma.invoices.findMany).not.toHaveBeenCalled();
+    expect(prisma.fee_reminder_logs.createMany).not.toHaveBeenCalled();
   });
 
   it('INV-TRUTH-004 exhausts active-rule pages before reminder fan-out', async () => {

@@ -183,10 +183,10 @@ describe('Reconciliation', () => {
 
     wrap(<Reconciliation />);
 
-    expect(await screen.findByText('UGX 4100')).toBeInTheDocument();
-    expect(screen.getByText(/Balance: KES 4100/)).toBeInTheDocument();
+    expect(await screen.findByText('UGX 4100.00')).toBeInTheDocument();
+    expect(screen.getByText(/Balance: KES 4100\.00/)).toBeInTheDocument();
     // The payment must NOT be dressed as the invoice's unit.
-    expect(screen.queryByText('KES 4100')).not.toBeInTheDocument();
+    expect(screen.queryByText('KES 4100.00')).not.toBeInTheDocument();
   });
 
   /**
@@ -204,8 +204,8 @@ describe('Reconciliation', () => {
 
     wrap(<Reconciliation />);
 
-    expect(await screen.findByText(/Balance: KES 4100/)).toBeInTheDocument();
-    expect(screen.queryByText(/Balance: KES 0/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/Balance: KES 4100\.00/)).toBeInTheDocument();
+    expect(screen.queryByText(/Balance: KES 0\.00/)).not.toBeInTheDocument();
   });
 
   it('treats a stored NULL currency as the legacy KES row it is', async () => {
@@ -215,7 +215,7 @@ describe('Reconciliation', () => {
     vi.mocked(fetchUnpaidInvoices).mockResolvedValue([] as never);
 
     wrap(<Reconciliation />);
-    expect(await screen.findByText('KES 4100')).toBeInTheDocument();
+    expect(await screen.findByText('KES 4100.00')).toBeInTheDocument();
   });
 
   /**

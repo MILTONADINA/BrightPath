@@ -66,6 +66,9 @@ importers:
       knip:
         specifier: ^5.88.1
         version: 5.88.1(@emnapi/core@1.10.0)(@emnapi/runtime@1.11.3)(@types/node@25.9.5)(typescript@5.9.3)
+      pg:
+        specifier: 8.22.0
+        version: 8.22.0
       supabase:
         specifier: ^2.111.0
         version: 2.111.0

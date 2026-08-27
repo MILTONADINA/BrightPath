@@ -34,6 +34,9 @@ import { isUndefinedTableError, pgSqlState } from './pg-error.util';
 /** Postgres SQLSTATE 42703 — undefined_column ("column ... does not exist"). */
 export const PG_UNDEFINED_COLUMN = '42703';
 
+/** Postgres SQLSTATE 42883 — undefined_function ("function ... does not exist"). */
+export const PG_UNDEFINED_FUNCTION = '42883';
+
 /** Pending migrations this module fails closed against, by file name. */
 export const PENDING_MIGRATION = {
   ACTIVITY_SESSION_ATTENDANCE:
@@ -102,9 +105,9 @@ interface DbErrorShape {
 }
 
 /**
- * True when the database rejected the statement because the RELATION or the
- * COLUMN it named does not exist — i.e. the code is compiled against a schema
- * this deployment does not have.
+ * True when the database rejected the statement because the RELATION, COLUMN,
+ * or FUNCTION it named does not exist — i.e. the code is compiled against a
+ * schema this deployment does not have.
  *
  * Deliberately narrow: a constraint violation, a serialization failure or a
  * connection fault must NOT be laundered into "pending migration", or a real
@@ -112,14 +115,17 @@ interface DbErrorShape {
  */
 export function isMissingSchemaError(error: unknown): boolean {
   if (isUndefinedTableError(error)) return true;
-  if (pgSqlState(error) === PG_UNDEFINED_COLUMN) return true;
+  const sqlState = pgSqlState(error);
+  if (sqlState === PG_UNDEFINED_COLUMN || sqlState === PG_UNDEFINED_FUNCTION) {
+    return true;
+  }
   if (!error || typeof error !== 'object') return false;
   const err = error as DbErrorShape;
   // Prisma P2022 — "The column `x` does not exist in the current database."
   if (err.code === 'P2022') return true;
   return (
     typeof err.message === 'string' &&
-    /column .*does not exist/i.test(err.message)
+    /(?:column|function) .*does not exist/i.test(err.message)
   );
 }
 

@@ -3,6 +3,10 @@ import { randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
+import {
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+} from './finance-exact-relation-guard.helper';
 
 type BankTransferIdentity = {
   tenantId: string;
@@ -79,6 +83,11 @@ export async function createOrReplayBankTransfer(
     await tx.$queryRaw(
       Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${operationKey}, 0))`,
     );
+    await lockAndAssertInvoiceRelations(tx, {
+      tenantId: args.tenantId,
+      invoiceId: args.invoiceId,
+      context: 'Bank transfer invoice',
+    });
 
     const existing = await tx.payments.findMany({
       where: {
@@ -101,6 +110,11 @@ export async function createOrReplayBankTransfer(
       },
     });
     if (existing.length === 1 && sameTransfer(existing[0], args)) {
+      await lockAndAssertPaymentRelations(tx, {
+        tenantId: args.tenantId,
+        paymentId: existing[0].id,
+        context: 'Bank transfer replay',
+      });
       return { id: existing[0].id, status: existing[0].status };
     }
     if (existing.length > 0) {
@@ -130,6 +144,11 @@ export async function createOrReplayBankTransfer(
           : undefined,
       },
       select: { id: true, status: true },
+    });
+    await lockAndAssertPaymentRelations(tx, {
+      tenantId: args.tenantId,
+      paymentId: created.id,
+      context: 'Created bank transfer',
     });
     return { id: created.id, status: created.status };
   });

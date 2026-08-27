@@ -127,8 +127,8 @@ describe('Financial API — Subscription Billing', () => {
 
   it('updateSubscriptionInvoice calls PATCH', async () => {
     mockPatch.mockResolvedValue({});
-    await updateSubscriptionInvoice('inv1', { amount: 200 });
-    expect(mockPatch).toHaveBeenCalledWith('/finance/invoices/inv1', { amount: 200 });
+    await updateSubscriptionInvoice('inv1', { status: 'paid' });
+    expect(mockPatch).toHaveBeenCalledWith('/finance/invoices/inv1', { status: 'paid' });
   });
 
   it('fetchOrganizationBillingContact returns data', async () => {
@@ -246,14 +246,18 @@ describe('Financial API — Payment Analytics & Dashboard', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('fetchPaymentAnalytics calls GET', async () => {
-    const analytics = { total_collected: 5000, collection_rate: 85 };
+    const analytics = {
+      currency: 'KES', total_collected: '5000.00', total_pending: '0.00',
+      total_overdue: '0.00', collection_rate: 100, avg_payment_time_days: 1,
+      payment_method_breakdown: [{ method: 'cash', amount: '5000.00', count: 1 }],
+    };
     mockGet.mockResolvedValue({ data: analytics });
     const result = await fetchPaymentAnalytics();
     // No window asked for -> no params; the reporting window is opt-in.
     expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments', {
       params: {},
     });
-    expect(result.total_collected).toBe(5000);
+    expect(result.total_collected).toBe('5000.00');
   });
 
   it('fetchAllSubscriptionInvoices calls GET', async () => {

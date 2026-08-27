@@ -34,7 +34,7 @@ export interface UploadCourseMaterialMetadata {
   description: string | null;
   category: CourseMaterialType;
   course_id: string | null;
-  class_id: string;
+  class_id: string | null;
   is_published: boolean;
 }
 
@@ -169,8 +169,8 @@ export function useDeleteCourseMaterial() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ id, filePath }: { id: string; filePath: string }) => {
-      return lmsApi.deleteCourseMaterialWithStorage(id, filePath);
+    mutationFn: async ({ id }: { id: string; filePath: string }) => {
+      return lmsApi.deleteCourseMaterialWithStorage(id);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["course_materials"] });

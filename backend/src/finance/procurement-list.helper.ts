@@ -9,7 +9,7 @@ import {
   PURCHASE_REQUISITIONS_UNAPPLIED_OMIT,
 } from './procurement-applied-schema.helper';
 
-const numeric = (value: unknown) => Number(value ?? 0);
+const numericRating = (value: unknown) => Number(value ?? 0); // justified: dimensionless supplier rating projected for display, never money.
 
 export async function listCompleteRequisitions(
   prisma: PrismaService,
@@ -86,7 +86,7 @@ export async function listCompleteSuppliers(
     category: supplier.category ?? null,
     contact_email: supplier.contact_email ?? null,
     contact_phone: supplier.contact_phone ?? null,
-    rating: supplier.rating != null ? numeric(supplier.rating) : null,
+    rating: supplier.rating != null ? numericRating(supplier.rating) : null,
     is_active: supplier.is_active ?? true,
   }));
 }

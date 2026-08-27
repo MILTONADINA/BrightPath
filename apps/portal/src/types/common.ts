@@ -240,10 +240,10 @@ export interface PlanTemplate {
   status: "active" | "draft" | "archived";
   version: number;
   pricing: {
-    monthly?: number;
-    annual?: number;
-    base_monthly?: number;
-    base_annual?: number;
+    monthly?: string;
+    annual?: string;
+    base_monthly?: string;
+    base_annual?: string;
   };
   features: Record<string, unknown>;
   parameters: Record<string, unknown>;

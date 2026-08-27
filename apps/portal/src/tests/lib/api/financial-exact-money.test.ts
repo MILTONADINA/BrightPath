@@ -32,7 +32,11 @@ import {
   updateFeeStructure,
   createInvoiceFromHook,
 } from '@/lib/api/financial';
-import { sumExactMoney, toExactMoneyString } from '@/lib/exact-money';
+import {
+  divideExactMoneyByInteger,
+  sumExactMoney,
+  toExactMoneyString,
+} from '@/lib/exact-money';
 
 /** The exact shape @IsExactMoney accepts. */
 const EXACT_MONEY = /^(?:0|[1-9]\d*)(?:\.\d{1,2})?$/;
@@ -160,5 +164,13 @@ describe('exact-money conversion refuses what a float cannot carry', () => {
     // "0.30" exactly, which is only reachable through integer minor units.
     expect(sumExactMoney(['0.10', '0.20'])).toBe('0.30');
     expect(sumExactMoney(['15000.05', '15000.05'])).toBe('30000.10');
+  });
+
+  it('derives installment previews in minor units without Number conversion', () => {
+    expect(divideExactMoneyByInteger('0.30', 3)).toBe('0.10');
+    expect(divideExactMoneyByInteger('9007199254740993.00', 3)).toBe(
+      '3002399751580331.00',
+    );
+    expect(divideExactMoneyByInteger('10.00', 0)).toBeNull();
   });
 });

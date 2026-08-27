@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const auth = vi.hoisted(() => ({ roles: [] as string[] }));
@@ -309,31 +309,26 @@ describe('RefundsManager', () => {
 
   it('loads the next server page so refunds beyond the first 25 remain actionable', () => {
     auth.roles = ['admin'];
+    const fetchNextPage = vi.fn();
     const firstPage = Array.from({ length: 25 }, (_, index) => ({
       ...mockRefunds[0],
       id: `recent-${index}`,
       student: { full_name: `Recent Student ${index}` },
     }));
-    const olderPendingRefund = {
-      ...mockRefunds[0],
-      id: 'older-pending',
-      student: { full_name: 'Older Pending Student' },
-    };
-
-    (useRefunds as any).mockImplementation(
-      (params?: { page: number; limit: number }) => ({
-        data: params?.page === 2 ? [olderPendingRefund] : firstPage,
-        isLoading: false,
-      }),
-    );
+    vi.mocked(useRefunds).mockReturnValueOnce({
+      data: firstPage,
+      isLoading: false,
+      hasNextPage: true,
+      fetchNextPage,
+      isFetchingNextPage: false,
+    } as any);
 
     wrap(<RefundsManager />);
 
-    expect(useRefunds).toHaveBeenLastCalledWith({ page: 1, limit: 25 });
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(useRefunds).toHaveBeenLastCalledWith({ page: 2, limit: 25 });
-    expect(screen.getByText('Older Pending Student')).toBeTruthy();
-    expect(screen.getByText('Approve')).toBeTruthy();
+    expect(useRefunds).toHaveBeenLastCalledWith({ limit: 25 });
+    fireEvent.click(screen.getByRole('button', { name: 'Load older refunds' }));
+    expect(fetchNextPage).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByText('Approve')).toHaveLength(25);
   });
 
   it('does not offer finance users an approval transition the backend rejects', () => {

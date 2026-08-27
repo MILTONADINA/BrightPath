@@ -152,8 +152,8 @@ describe('CourseRegistration', () => {
   // and filtered nothing.
   it('filters the registered-courses table by the typed query', () => {
     courseState.registrations = [
-      { id: 'r1', course_code: 'CSC101', course_name: 'Intro to Computing', credit_hours: 3, status: 'registered' },
-      { id: 'r2', course_code: 'MTH204', course_name: 'Linear Algebra', credit_hours: 4, status: 'registered' },
+      { id: 'r1', course_code: 'CSC101', course_name: 'Intro to Computing', credit_hours: 3, status: 'enrolled' },
+      { id: 'r2', course_code: 'MTH204', course_name: 'Linear Algebra', credit_hours: 4, status: 'enrolled' },
     ];
     const { getByPlaceholderText, getByText, queryByText } = wrap(<CourseRegistration />);
     expect(getByText('Intro to Computing')).toBeTruthy();
@@ -168,7 +168,7 @@ describe('CourseRegistration', () => {
 
   it('distinguishes a search miss from having no registrations at all', () => {
     courseState.registrations = [
-      { id: 'r1', course_code: 'CSC101', course_name: 'Intro to Computing', credit_hours: 3, status: 'registered' },
+      { id: 'r1', course_code: 'CSC101', course_name: 'Intro to Computing', credit_hours: 3, status: 'enrolled' },
     ];
     const { getByPlaceholderText, getByText, queryByText } = wrap(<CourseRegistration />);
     fireEvent.change(getByPlaceholderText('Search courses...'), { target: { value: 'zzz' } });
@@ -183,8 +183,8 @@ describe('CourseRegistration', () => {
 
   it('keeps the summary totals on the full list while the table is filtered', () => {
     courseState.registrations = [
-      { id: 'r1', course_code: 'CSC101', course_name: 'Intro to Computing', credit_hours: 3, status: 'registered' },
-      { id: 'r2', course_code: 'MTH204', course_name: 'Linear Algebra', credit_hours: 4, status: 'registered' },
+      { id: 'r1', course_code: 'CSC101', course_name: 'Intro to Computing', credit_hours: 3, status: 'enrolled' },
+      { id: 'r2', course_code: 'MTH204', course_name: 'Linear Algebra', credit_hours: 4, status: 'enrolled' },
     ];
     const { getByPlaceholderText, getAllByTestId } = wrap(<CourseRegistration />);
     fireEvent.change(getByPlaceholderText('Search courses...'), { target: { value: 'mth' } });

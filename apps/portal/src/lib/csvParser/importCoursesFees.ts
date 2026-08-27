@@ -124,7 +124,7 @@ export async function bulkImportCourses(
     }
 
     if (onProgress) {
-      const progress = Math.round(((i + 1) / data.length) * 100);
+      const progress = Math.round(((i + 1) / data.length) * 100); // justified: row-count progress percentage; unrelated to course or fee money
       onProgress(progress, i + 1, data.length);
     }
   }
@@ -202,7 +202,7 @@ export async function bulkImportFeeStructures(
     }
 
     if (onProgress) {
-      const progress = Math.round(((i + 1) / data.length) * 100);
+      const progress = Math.round(((i + 1) / data.length) * 100); // justified: row-count progress percentage; no monetary arithmetic follows
       onProgress(progress, i + 1, data.length);
     }
   }

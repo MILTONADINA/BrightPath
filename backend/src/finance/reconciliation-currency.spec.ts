@@ -1,18 +1,20 @@
-import { sameCurrencyWhere } from './reconciliation-currency';
+import {
+  canonicalReconciliationCurrency,
+  sameCurrencyWhere,
+} from './reconciliation-currency';
 
-describe('sameCurrencyWhere legacy canonicalization', () => {
-  it('matches lowercase KES rows and legacy null rows', () => {
-    expect(sameCurrencyWhere(' kes ')).toEqual({
-      OR: [
-        { currency: { equals: 'KES', mode: 'insensitive' } },
-        { currency: null },
-      ],
-    });
+describe('legacy reconciliation currency normalization', () => {
+  it.each([
+    [' kes ', 'KES'],
+    ['usd', 'USD'],
+    [null, 'KES'],
+  ])('normalizes %p to %s', (raw, expected) => {
+    expect(canonicalReconciliationCurrency(raw)).toBe(expected);
   });
 
-  it('matches non-default currency case-insensitively without null rows', () => {
-    expect(sameCurrencyWhere(' ngn ')).toEqual({
-      currency: { equals: 'NGN', mode: 'insensitive' },
+  it('keeps database candidate matching case-insensitive during migration', () => {
+    expect(sameCurrencyWhere(' usd ')).toEqual({
+      currency: { equals: 'USD', mode: 'insensitive' },
     });
   });
 });

@@ -3,12 +3,13 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 
 // Mock dependencies
 const mockProfile = {
+  id: 'user-1',
   tenant_id: 'tenant-1',
   school_id: 'school-1',
 };
@@ -17,6 +18,7 @@ vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
     profile: mockProfile,
     roles: [{ role: 'admin' }],
+    user: { id: 'user-1' },
     isLoading: false,
   }),
 }));
@@ -262,6 +264,56 @@ describe('useFinance hooks', () => {
 
       await waitFor(() => expect(result.current.isSuccess).toBe(true));
       expect(mockFetchPaymentsPage).toHaveBeenCalledWith({
+        status: undefined,
+        method: undefined,
+        limit: 100,
+        after: undefined,
+      });
+    });
+
+    it('quarantines a 409 continuation and restarts the general payment list', async () => {
+      const conflict = Object.assign(new Error('payment generation changed'), {
+        response: { status: 409 },
+      });
+      mockFetchPaymentsPage
+        .mockResolvedValueOnce({
+          data: [{ id: 'pay-generation-a' }],
+          meta: {
+            total: 2,
+            limit: 100,
+            generation: 'a'.repeat(32),
+            hasMore: true,
+            nextCursor: 'stale-payment-cursor',
+          },
+        })
+        .mockRejectedValueOnce(conflict)
+        .mockResolvedValueOnce({
+          data: [{ id: 'pay-generation-b' }],
+          meta: {
+            total: 1,
+            limit: 100,
+            generation: 'b'.repeat(32),
+            hasMore: false,
+            nextCursor: null,
+          },
+        });
+
+      const { result } = renderHook(() => usePayments(), {
+        wrapper: createWrapper(),
+      });
+      await waitFor(() => expect(result.current.data).toEqual([{ id: 'pay-generation-a' }]));
+
+      await act(async () => {
+        await result.current.fetchNextPage();
+      });
+      await waitFor(() => expect(result.current.snapshotConflict).toBe(true));
+      expect(result.current.data).toEqual([]);
+
+      await act(async () => {
+        await result.current.restartFromFirstPage();
+      });
+      await waitFor(() => expect(result.current.data).toEqual([{ id: 'pay-generation-b' }]));
+      expect(mockFetchPaymentsPage).toHaveBeenNthCalledWith(3, {
         status: undefined,
         method: undefined,
         limit: 100,

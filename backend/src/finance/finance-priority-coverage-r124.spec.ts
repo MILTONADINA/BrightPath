@@ -366,6 +366,7 @@ describe('R124 finance priority uncovered contracts', () => {
   describe('pending payment arbitration defensive paths', () => {
     it('maps only a competing arbiter create to ConflictException', async () => {
       const duplicate = {
+        $queryRaw: jest.fn().mockResolvedValue([{ locked: null }]),
         idempotency_keys: {
           create: jest.fn().mockRejectedValue({ code: 'P2002' }),
         },
@@ -381,6 +382,7 @@ describe('R124 finance priority uncovered contracts', () => {
 
       const storageError = new Error('idempotency storage offline');
       const broken = {
+        $queryRaw: jest.fn().mockResolvedValue([{ locked: null }]),
         idempotency_keys: { create: jest.fn().mockRejectedValue(storageError) },
       };
       await expect(
@@ -390,6 +392,7 @@ describe('R124 finance priority uncovered contracts', () => {
 
     it('requires exact arbiter ownership on release', async () => {
       const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([{ locked: null }]),
         idempotency_keys: {
           deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
         },
@@ -406,6 +409,7 @@ describe('R124 finance priority uncovered contracts', () => {
     it('does not mask a non-unique failure while reserving provider contact', async () => {
       const storageError = new Error('reservation storage offline');
       const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([{ locked: null }]),
         idempotency_keys: {
           create: jest.fn().mockRejectedValue(storageError),
         },
@@ -466,7 +470,7 @@ describe('R124 finance priority uncovered contracts', () => {
     });
 
     it('rejects invalid Stripe replay amounts without reading payments', async () => {
-      const prisma = { payments: { findFirst: jest.fn() } };
+      const prisma = { payments: { findMany: jest.fn() } };
       const base = {
         tenantId: TENANT,
         invoiceId: INVOICE,
@@ -484,11 +488,12 @@ describe('R124 finance priority uncovered contracts', () => {
           amount: 'not-money',
         }),
       ).resolves.toBeNull();
-      expect(prisma.payments.findFirst).not.toHaveBeenCalled();
+      expect(prisma.payments.findMany).not.toHaveBeenCalled();
     });
 
     it('does not release arbitration when the Stripe close CAS loses', async () => {
       const tx = {
+        $queryRaw: jest.fn().mockResolvedValue([{ payments: 1 }]),
         payments: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
         idempotency_keys: { deleteMany: jest.fn() },
       };

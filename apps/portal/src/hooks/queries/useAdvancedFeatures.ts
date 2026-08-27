@@ -15,7 +15,7 @@ import { logAuditEvent } from '@/lib/audit/auditLogger';
 import { toast } from 'sonner';
 
 type BehaviorIncidentParams = Record<string, string | boolean | undefined>;
-type IncidentStatus = 'pending' | 'investigating' | 'resolved' | 'dismissed';
+type IncidentStatus = _BehaviorTypes.BehaviorIncident['status'];
 type ExamSessionInput = Omit<ExamTypes.ExamSession, 'id' | 'tenant_id' | 'created_at' | 'updated_at' | 'created_by'>;
 type ClinicVisitParams = Record<string, string | boolean | undefined>;
 

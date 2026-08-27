@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   createdAtCursorArgs,
@@ -13,6 +14,7 @@ import {
   invoiceOrganizationWhere,
   paymentOrganizationWhere,
 } from './finance-organization-scope.helper';
+import { assertFinanceCohortRelationIntegrity } from './finance-relation-integrity-preflight.helper';
 
 const REPORT_PAGE_SIZE = 10_000;
 
@@ -30,18 +32,52 @@ export async function loadCompleteFinanceReportData(
   dateFilter?: { gte?: Date; lt?: Date },
   actorScope?: ActorOrganizationScope,
 ): Promise<{ invoices: InvoiceRow[]; payments: PaymentRow[] }> {
+  return prisma.$transaction(
+    (tx) =>
+      loadCompleteFinanceReportDataInSnapshot(
+        tx,
+        tenantId,
+        dateFilter,
+        actorScope,
+      ),
+    {
+      isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+      timeout: 30_000,
+    },
+  );
+}
+
+async function loadCompleteFinanceReportDataInSnapshot(
+  tx: Prisma.TransactionClient,
+  tenantId: string,
+  dateFilter?: { gte?: Date; lt?: Date },
+  actorScope?: ActorOrganizationScope,
+): Promise<{ invoices: InvoiceRow[]; payments: PaymentRow[] }> {
+  await assertFinanceCohortRelationIntegrity(tx, {
+    tenantId,
+    context: 'Finance workbook',
+    actorScope,
+    invoiceFilter: Prisma.sql`
+      ${dateFilter?.gte ? Prisma.sql`AND integrity_base_invoice.created_at >= ${dateFilter.gte}` : Prisma.empty}
+      ${dateFilter?.lt ? Prisma.sql`AND integrity_base_invoice.created_at < ${dateFilter.lt}` : Prisma.empty}
+    `,
+    paymentFilter: Prisma.sql`
+      ${dateFilter?.gte ? Prisma.sql`AND integrity_base_payment.created_at >= ${dateFilter.gte}` : Prisma.empty}
+      ${dateFilter?.lt ? Prisma.sql`AND integrity_base_payment.created_at < ${dateFilter.lt}` : Prisma.empty}
+    `,
+  });
   let materializedRows = 0;
   const invoices: InvoiceRow[] = [];
   let invoiceCursor: CreatedAtCursor | null = null;
   for (;;) {
-    const page: InvoiceRow[] = await prisma.invoices.findMany({
+    const page: InvoiceRow[] = await tx.invoices.findMany({
       // INV-TRUTH-004: a workbook is a complete export, so a full database
       // page is not a complete report; exhaust stable pages before rendering.
       where: {
         tenant_id: tenantId,
         deleted_at: null,
         created_at: dateFilter,
-        ...invoiceOrganizationWhere(actorScope),
+        ...invoiceOrganizationWhere(actorScope, tenantId),
       },
       include: {
         students: { include: { profiles: { select: PROFILE_APPLIED_SELECT } } },
@@ -65,14 +101,14 @@ export async function loadCompleteFinanceReportData(
   const payments: PaymentRow[] = [];
   let paymentCursor: CreatedAtCursor | null = null;
   for (;;) {
-    const page: PaymentRow[] = await prisma.payments.findMany({
+    const page: PaymentRow[] = await tx.payments.findMany({
       // INV-TRUTH-004: payment rows past a full page belong to the same export;
       // follow the ID cursor instead of silently shortening the workbook.
       where: {
         tenant_id: tenantId,
         deleted_at: null,
         created_at: dateFilter,
-        ...paymentOrganizationWhere(actorScope),
+        ...paymentOrganizationWhere(actorScope, tenantId),
       },
       include: {
         students: { include: { profiles: { select: PROFILE_APPLIED_SELECT } } },

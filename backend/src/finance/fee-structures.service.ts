@@ -15,28 +15,35 @@ import {
   FeeStructurePageRequest,
   listFeeStructurePage,
 } from './fee-structure-list.helper';
+import { assertFeeStructureGradePair } from './fee-structure-grade-pair.helper';
 
 @Injectable()
 export class FeeStructuresService {
   constructor(private prisma: PrismaService) {}
 
+  private async tenant(userId: string, authorizedTenantId?: string) {
+    if (authorizedTenantId) return authorizedTenantId;
+    const profile = await this.prisma.profiles.findUnique({
+      where: { id: userId },
+      select: { tenant_id: true },
+    });
+    return profile?.tenant_id ?? null;
+  }
+
   async create(
     userId: string,
     dto: FinanceCreateFeeStructureDto,
     scope?: ActorOrganizationScope,
+    authorizedTenantId?: string,
   ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user?.tenant_id) {
+    const tenantId = await this.tenant(userId, authorizedTenantId);
+    if (!tenantId) {
       throw new ForbiddenException('User does not have a tenant assigned');
     }
 
     return createFinanceFeeStructureSerialized(
       this.prisma,
-      user.tenant_id,
+      tenantId,
       dto,
       scope,
     );
@@ -48,20 +55,17 @@ export class FeeStructuresService {
     gradeLevelId?: string,
     page: FeeStructurePageRequest = {},
     scope?: ActorOrganizationScope,
+    authorizedTenantId?: string,
   ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user?.tenant_id) {
+    const tenantId = await this.tenant(userId, authorizedTenantId);
+    if (!tenantId) {
       return emptyFeeStructurePage(page);
     }
 
     // R105: keep all three fee_structures readers identical (financial-fees +
     // finance-invoice-ops both filter deleted_at) — defense-in-depth parity.
     const where: Prisma.fee_structuresWhereInput = {
-      tenant_id: user.tenant_id,
+      tenant_id: tenantId,
       deleted_at: null,
       ...feeStructureReadScopeWhere(scope),
     };
@@ -80,20 +84,21 @@ export class FeeStructuresService {
     return listFeeStructurePage(this.prisma, where, page);
   }
 
-  async findOne(userId: string, id: string, scope?: ActorOrganizationScope) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user?.tenant_id) {
+  async findOne(
+    userId: string,
+    id: string,
+    scope?: ActorOrganizationScope,
+    authorizedTenantId?: string,
+  ) {
+    const tenantId = await this.tenant(userId, authorizedTenantId);
+    if (!tenantId) {
       return null;
     }
 
-    return this.prisma.fee_structures.findFirst({
+    const row = await this.prisma.fee_structures.findFirst({
       where: {
         id,
-        tenant_id: user.tenant_id,
+        tenant_id: tenantId,
         deleted_at: null,
         ...feeStructureReadScopeWhere(scope),
       },
@@ -101,6 +106,8 @@ export class FeeStructuresService {
         grade_levels: true,
       },
     });
+    if (row) assertFeeStructureGradePair(row);
+    return row;
   }
 
   async update(
@@ -108,39 +115,37 @@ export class FeeStructuresService {
     id: string,
     dto: FinanceUpdateFeeStructureDto,
     scope?: ActorOrganizationScope,
+    authorizedTenantId?: string,
   ) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user?.tenant_id) {
+    const tenantId = await this.tenant(userId, authorizedTenantId);
+    if (!tenantId) {
       throw new ForbiddenException('User does not have a tenant assigned');
     }
 
     return updateFinanceFeeStructureSerialized(
       this.prisma,
-      user.tenant_id,
+      tenantId,
       id,
       dto,
       scope,
     );
   }
 
-  async remove(userId: string, id: string, scope?: ActorOrganizationScope) {
-    const user = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-
-    if (!user?.tenant_id) {
+  async remove(
+    userId: string,
+    id: string,
+    scope?: ActorOrganizationScope,
+    authorizedTenantId?: string,
+  ) {
+    const tenantId = await this.tenant(userId, authorizedTenantId);
+    if (!tenantId) {
       throw new ForbiddenException('User does not have a tenant assigned');
     }
 
     return this.prisma.fee_structures.update({
       where: {
         id,
-        tenant_id: user.tenant_id,
+        tenant_id: tenantId,
         AND: [feeStructureWriteScopeWhere(scope)],
       },
       data: { is_active: false },

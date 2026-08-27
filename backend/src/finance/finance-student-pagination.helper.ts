@@ -12,7 +12,7 @@ export async function listStatementStudentsPage(
   limit: number,
   after?: string,
 ) {
-  const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 100);
+  const safeLimit = Math.min(Math.max(1, Number(limit) || 100), 100); // justified: bounded pagination count, never money.
   const baseWhere: Prisma.studentsWhereInput = {
     tenant_id: tenantId,
     deleted_at: null,

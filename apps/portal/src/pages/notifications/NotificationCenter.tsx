@@ -60,7 +60,7 @@ export default function NotificationCenter() {
 
   const filteredNotifications = notifications?.filter((notification) => {
     if (activeTab === "unread") return notification.status === "pending";
-    if (activeTab === "read") return notification.status === "sent" || notification.status === "read";
+    if (activeTab === "read") return notification.status === "read";
     return true;
   });
   // INV-TRUTH-004: the list is capped; only unreadCount is a complete aggregate.

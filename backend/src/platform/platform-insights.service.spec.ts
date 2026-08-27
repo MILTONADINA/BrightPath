@@ -53,7 +53,9 @@ describe('PlatformInsightsService', () => {
     it('aggregates tenant/student/staff counts and MTD revenue', async () => {
       prisma.tenants.count.mockResolvedValue(12);
       prisma.tenant_subscription.count.mockResolvedValue(9);
-      prisma.$queryRaw.mockResolvedValue([{ currency: 'KES', revenue: 5000 }]);
+      prisma.$queryRaw.mockResolvedValue([
+        { currency: 'KES', revenue: '5000.00' },
+      ]);
       stats.getPlatformMetrics.mockResolvedValue({
         total_staff: 40,
         total_students: 300,
@@ -66,9 +68,9 @@ describe('PlatformInsightsService', () => {
         activeSubscriptions: 9,
         totalActiveUsers: 40,
         totalStudentsManaged: 300,
-        revenueThisMonth: 5000,
+        revenueThisMonth: '5000.00',
         revenueCurrency: 'KES',
-        revenueByCurrency: [{ currency: 'KES', revenue: 5000 }],
+        revenueByCurrency: [{ currency: 'KES', revenue: '5000.00' }],
         revenueMixedCurrency: false,
         revenueUnconvertedCurrencies: [],
       });
@@ -90,7 +92,7 @@ describe('PlatformInsightsService', () => {
         activeSubscriptions: 0,
         totalActiveUsers: 0,
         totalStudentsManaged: 0,
-        revenueThisMonth: 0,
+        revenueThisMonth: '0.00',
         revenueCurrency: 'KES',
         revenueByCurrency: [],
         revenueMixedCurrency: false,
@@ -106,23 +108,23 @@ describe('PlatformInsightsService', () => {
       prisma.tenants.count.mockResolvedValue(2);
       stats.getPlatformMetrics.mockResolvedValue({});
       prisma.$queryRaw.mockResolvedValue([
-        { currency: 'KES', revenue: 500000 },
-        { currency: 'NGN', revenue: 500000 },
+        { currency: 'KES', revenue: '500000.00' },
+        { currency: 'NGN', revenue: '500000.00' },
       ]);
       rates.getRate.mockImplementation(({ from }: { from: string }) =>
-        Promise.resolve({ rate: from === 'NGN' ? 0.0836 : null }),
+        Promise.resolve({ rate: from === 'NGN' ? '0.0836' : null }),
       );
 
       const result = await service.getDashboardMetrics();
 
       // 500,000 KES + (500,000 NGN * 0.0836) = 541,800 KES.
-      expect(result.revenueThisMonth).toBe(541800);
-      expect(result.revenueThisMonth).not.toBe(1000000);
+      expect(result.revenueThisMonth).toBe('541800.00');
+      expect(result.revenueThisMonth).not.toBe('1000000.00');
       expect(result.revenueCurrency).toBe('KES');
       expect(result.revenueMixedCurrency).toBe(true);
       expect(result.revenueByCurrency).toEqual([
-        { currency: 'KES', revenue: 500000 },
-        { currency: 'NGN', revenue: 500000 },
+        { currency: 'KES', revenue: '500000.00' },
+        { currency: 'NGN', revenue: '500000.00' },
       ]);
       expect(result.revenueUnconvertedCurrencies).toEqual([]);
     });
@@ -131,15 +133,15 @@ describe('PlatformInsightsService', () => {
       prisma.tenants.count.mockResolvedValue(2);
       stats.getPlatformMetrics.mockResolvedValue({});
       prisma.$queryRaw.mockResolvedValue([
-        { currency: 'KES', revenue: 500000 },
-        { currency: 'NGN', revenue: 500000 },
+        { currency: 'KES', revenue: '500000.00' },
+        { currency: 'NGN', revenue: '500000.00' },
       ]);
       rates.getRate.mockResolvedValue({ rate: null });
 
       const result = await service.getDashboardMetrics();
 
       // 1 NGN is never 1 KES: the NGN money is reported, not converted.
-      expect(result.revenueThisMonth).toBe(500000);
+      expect(result.revenueThisMonth).toBe('500000.00');
       expect(result.revenueUnconvertedCurrencies).toEqual(['NGN']);
       expect(result.revenueMixedCurrency).toBe(true);
     });
@@ -311,16 +313,16 @@ describe('PlatformInsightsService', () => {
             { currency: 'KES', mrr: '999.00' },
           ]);
         if (sql.includes('FROM payments p'))
-          return Promise.resolve([{ currency: 'KES', revenue: 100 }]);
+          return Promise.resolve([{ currency: 'KES', revenue: '100.00' }]);
         return Promise.reject(new Error(`Unexpected query: ${sql}`));
       });
 
       const result = await service.getMrr();
 
-      expect(result.current_mrr).toBe(150);
-      expect(result.previous_mrr).toBe(150);
+      expect(result.current_mrr).toBe('150.00');
+      expect(result.previous_mrr).toBe('150.00');
       expect(result.growth_rate).toBe(0);
-      expect(result.projected_arr).toBe(1800);
+      expect(result.projected_arr).toBe('1800.00');
       expect(result.previous_mrr_currency).toBe('USD');
       expect(result.previous_mrr_unconverted_currencies).toEqual(['KES']);
       const sql = prisma.$queryRaw.mock.calls[0][0] as { strings: string[] };
@@ -336,10 +338,10 @@ describe('PlatformInsightsService', () => {
 
       const result = await service.getMrr();
 
-      expect(result.current_mrr).toBe(0);
-      expect(result.previous_mrr).toBe(0);
+      expect(result.current_mrr).toBe('0.00');
+      expect(result.previous_mrr).toBe('0.00');
       expect(result.growth_rate).toBe(0);
-      expect(result.projected_arr).toBe(0);
+      expect(result.projected_arr).toBe('0.00');
     });
   });
 

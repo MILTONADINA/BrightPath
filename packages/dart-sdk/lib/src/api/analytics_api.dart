@@ -9,6 +9,11 @@ import 'package:built_value/serializer.dart';
 import 'package:dio/dio.dart';
 
 import 'package:brightpath_api/src/api_util.dart';
+import 'package:brightpath_api/src/model/analytics_controller_get_dashboard_stats200_response.dart';
+import 'package:brightpath_api/src/model/analytics_controller_get_financial_trends200_response.dart';
+import 'package:brightpath_api/src/model/analytics_controller_get_insights200_response.dart';
+import 'package:brightpath_api/src/model/analytics_controller_refresh_insights201_response.dart';
+import 'package:brightpath_api/src/model/analytics_engagement_controller_get_revenue_by_payment_method200_response.dart';
 import 'package:brightpath_api/src/model/create_onboarding_state_dto.dart';
 import 'package:brightpath_api/src/model/track_onboarding_event_dto.dart';
 import 'package:brightpath_api/src/model/update_validation_rules_dto.dart';
@@ -516,9 +521,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsControllerGetDashboardStats200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsControllerGetDashboardStats({
+  Future<Response<AnalyticsControllerGetDashboardStats200Response>>
+  analyticsControllerGetDashboardStats({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -547,7 +553,39 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsControllerGetDashboardStats200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AnalyticsControllerGetDashboardStats200Response,
+                  ),
+                )
+                as AnalyticsControllerGetDashboardStats200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AnalyticsControllerGetDashboardStats200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get financial trends
@@ -562,9 +600,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsControllerGetFinancialTrends200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsControllerGetFinancialTrends({
+  Future<Response<AnalyticsControllerGetFinancialTrends200Response>>
+  analyticsControllerGetFinancialTrends({
     required num months,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -603,7 +642,39 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsControllerGetFinancialTrends200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AnalyticsControllerGetFinancialTrends200Response,
+                  ),
+                )
+                as AnalyticsControllerGetFinancialTrends200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AnalyticsControllerGetFinancialTrends200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get AI-powered school insights (cached 1hr, rate-limited 10/hr per tenant)
@@ -617,9 +688,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsControllerGetInsights200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsControllerGetInsights({
+  Future<Response<AnalyticsControllerGetInsights200Response>>
+  analyticsControllerGetInsights({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -648,7 +720,39 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsControllerGetInsights200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AnalyticsControllerGetInsights200Response,
+                  ),
+                )
+                as AnalyticsControllerGetInsights200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AnalyticsControllerGetInsights200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Clear insights cache and regenerate
@@ -662,9 +766,10 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsControllerRefreshInsights201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> analyticsControllerRefreshInsights({
+  Future<Response<AnalyticsControllerRefreshInsights201Response>>
+  analyticsControllerRefreshInsights({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -693,7 +798,39 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsControllerRefreshInsights201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AnalyticsControllerRefreshInsights201Response,
+                  ),
+                )
+                as AnalyticsControllerRefreshInsights201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<AnalyticsControllerRefreshInsights201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Fetch engagement metrics
@@ -887,9 +1024,11 @@ class AnalyticsApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>>
+  Future<
+    Response<AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response>
+  >
   analyticsEngagementControllerGetRevenueByPaymentMethod({
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -919,7 +1058,42 @@ class AnalyticsApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response?
+    _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response,
+                  ),
+                )
+                as AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<
+      AnalyticsEngagementControllerGetRevenueByPaymentMethod200Response
+    >(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Get top-performing students

@@ -13,6 +13,7 @@ import {
   reserveStripeRefundOperation,
 } from './stripe-refund-reservation.helper';
 import { buildStripeRefundRequest } from './stripe-refund.util';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 export async function executeStripeRefund(args: {
   prisma: PrismaService;
@@ -23,6 +24,7 @@ export async function executeStripeRefund(args: {
   amount?: string;
   operationId: string;
   secretKey: string;
+  actorScope?: ActorOrganizationScope;
   reportError: (message: string) => void;
 }): Promise<RefundResult> {
   const request = buildStripeRefundRequest(
@@ -48,6 +50,7 @@ export async function executeStripeRefund(args: {
     operationId: args.operationId,
     requestedAmount,
     currency: (args.currency ?? DEFAULT_CURRENCY).toUpperCase(),
+    actorScope: args.actorScope,
   });
   if (reservation.replayResult) return reservation.replayResult;
 

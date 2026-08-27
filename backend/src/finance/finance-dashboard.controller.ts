@@ -13,6 +13,7 @@ import {
   ApiTags,
   ApiOperation,
   ApiBearerAuth,
+  ApiOkResponse,
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
@@ -24,6 +25,9 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
+import { PaymentPlanPageQueryDto } from './dto/payment-plan-page-query.dto';
+import { PaymentPlanDetailedPageResponseDto } from './dto/payment-plan-detailed-response.dto';
+import { PaymentPlanSummaryResponseDto } from './dto/payment-plan-summary-response.dto';
 
 const READ_ROLES = [
   UserRole.ADMIN,
@@ -64,6 +68,7 @@ export class FinanceDashboardController {
   @Get('payment-plans')
   @Roles(...READ_ROLES)
   @ApiOperation({ summary: 'Payment plans (optionally for a student)' })
+  @ApiOkResponse({ type: PaymentPlanSummaryResponseDto, isArray: true })
   @ApiQuery({ name: 'studentId', required: false })
   paymentPlans(
     @Req() req: RoleScopedRequest,
@@ -81,10 +86,15 @@ export class FinanceDashboardController {
   @ApiOperation({
     summary: 'Payment plans with student + installment schedule',
   })
-  paymentPlansDetailed(@Req() req: RoleScopedRequest) {
+  @ApiOkResponse({ type: PaymentPlanDetailedPageResponseDto })
+  paymentPlansDetailed(
+    @Req() req: RoleScopedRequest,
+    @Query() query: PaymentPlanPageQueryDto,
+  ) {
     return this.payments.findDetailedPaymentPlans(
       req.user?.sub ?? '',
       req.organizationScope,
+      query,
     );
   }
 

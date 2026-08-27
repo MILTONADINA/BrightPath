@@ -106,6 +106,8 @@ import { StripeSettlementController } from './stripe-settlement.controller';
 import { StripeSettlementService } from './stripe-settlement.service';
 import { ServiceRoleBearerGuard } from '../common/guards/service-role-bearer.guard';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import { FinanceStudentRecordGuard } from './finance-student-record.guard';
+import { FinanceQuarantineService } from './finance-quarantine.service';
 
 @Module({
   imports: [PrismaModule, CommonModule, EntitlementsModule],
@@ -220,6 +222,8 @@ import { SubscriptionCacheService } from '../subscriptions/subscription-cache.se
     StripeSettlementService,
     ServiceRoleBearerGuard,
     SubscriptionCacheService,
+    FinanceStudentRecordGuard,
+    FinanceQuarantineService,
   ],
   exports: [
     FeeStructuresService,

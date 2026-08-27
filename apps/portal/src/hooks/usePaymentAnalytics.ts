@@ -10,7 +10,8 @@ export type { PaymentAnalytics as PaymentMetrics } from '@/lib/api/financial';
 
 export interface CountryMetrics {
   country: string;
-  revenue: number;
+  /** Exact decimal money; never a JSON number. */
+  revenue: string;
   transaction_count: number;
 }
 

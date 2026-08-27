@@ -15,7 +15,16 @@ describe('FinancePdfService', () => {
       invoices: { findFirst: jest.fn() },
       payments: { findFirst: jest.fn() },
       subscription_invoices: { findFirst: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
     };
+    prisma.$transaction = jest.fn((operation: (tx: unknown) => unknown) =>
+      operation(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FinancePdfService,
@@ -115,17 +124,11 @@ describe('FinancePdfService', () => {
       id: 'pay-parent',
       tenant_id: T,
       student_id: 'student-guarded',
-      AND: [
+      AND: expect.arrayContaining([
         {
-          OR: [
-            { organization_id: { in: ['org-1'] } },
-            {
-              organization_id: null,
-              students: { is: { organization_id: { in: ['org-1'] } } },
-            },
-          ],
+          students: { is: { organization_id: { in: ['org-1'] } } },
         },
-      ],
+      ]),
       invoices: {
         is: {
           tenant_id: T,

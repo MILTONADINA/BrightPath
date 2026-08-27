@@ -77,6 +77,10 @@
 import ts from 'typescript';
 import path from 'node:path';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import {
+  compareScalarDebt,
+  updateShrinkOnlyRatchet,
+} from './shrink-only-ratchet.mjs';
 
 const BASELINE = 'scripts/.endpoint-dto-binding-baseline';
 const SPEC = 'backend/openapi.json';
@@ -1046,12 +1050,18 @@ function main() {
   }
 
   if (process.argv.includes('--update')) {
-    let comments = [];
-    try {
-      comments = readFileSync(BASELINE, 'utf8').split('\n').filter((line) => line.trim().startsWith('#'));
-    } catch { comments = []; }
-    writeFileSync(BASELINE, [`${findings.length}`, ...comments].join('\n') + '\n');
-    console.log(`baseline updated to ${findings.length}`);
+    const transition = updateShrinkOnlyRatchet({
+      baselinePath: BASELINE,
+      current: findings.length,
+      parseBaseline: parseScalarBaseline,
+      compare: compareScalarDebt,
+      serialize: (current, _baseline, original) => {
+        const comments = original.split('\n').filter((line) => line.trim().startsWith('#'));
+        return [`${current}`, ...comments].join('\n') + '\n';
+      },
+      label: 'endpoint DTO binding baseline',
+    });
+    console.log(`baseline ${transition.changed ? 'tightened' : 'unchanged'} at ${findings.length}`);
     return;
   }
 

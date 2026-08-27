@@ -5,6 +5,7 @@ import {
 import {
   decryptGatewaySettingsForWebhook,
   resolveStripeLifecycleAccountSecret,
+  stripeModeFromPlatformSecret,
   StripeWebhookVerificationError,
   unverifiedStripePaymentReference,
   verifyStripeWebhookEvent,
@@ -59,6 +60,7 @@ type SettingsRow = {
   tenant_id: string;
   gateway: string;
   is_active: boolean;
+  test_mode?: unknown;
   settings: { _enc: string };
 };
 
@@ -160,18 +162,23 @@ Deno.test("platform webhook verification remains the first path and reads no ten
     body: eventBody("pi_platform"),
     signature: "sig_platform",
     platformSecret: "whsec_platform",
+    platformLivemode: false,
     encryptionKey: ENCRYPTION_KEY,
     verify: (_body, signature, secret) => {
       secrets.push(secret);
       if (signature !== "sig_platform" || secret !== "whsec_platform") {
         return Promise.reject(new Error("bad signature"));
       }
-      return Promise.resolve({ id: "evt_platform", type: "invoice.paid" });
+      return Promise.resolve({
+        id: "evt_platform",
+        type: "invoice.paid",
+        livemode: false,
+      });
     },
   });
 
   assertEquals(result, {
-    event: { id: "evt_platform", type: "invoice.paid" },
+    event: { id: "evt_platform", type: "invoice.paid", livemode: false },
     source: "platform",
     tenantId: null,
   });
@@ -181,7 +188,7 @@ Deno.test("platform webhook verification remains the first path and reads no ten
 
 Deno.test("tenant-owned payment verifies with its stored endpoint secret", async () => {
   const encrypted = await encryptGatewaySettings({
-    secret_key: "sk_tenant_a",
+    secret_key: "sk_test_tenant_a",
     webhook_secret: "whsec_tenant_a",
   });
   const fake = fakeDb({
@@ -190,6 +197,7 @@ Deno.test("tenant-owned payment verifies with its stored endpoint secret", async
       tenant_id: TENANT_A,
       gateway: "stripe",
       is_active: true,
+      test_mode: true,
       settings: { _enc: encrypted },
     }],
   });
@@ -204,14 +212,18 @@ Deno.test("tenant-owned payment verifies with its stored endpoint secret", async
     verify: (_body, signature, secret) => {
       secrets.push(secret);
       if (signature === "sig_tenant_a" && secret === "whsec_tenant_a") {
-        return Promise.resolve({ id: "evt_tenant_a", accepted: true });
+        return Promise.resolve({
+          id: "evt_tenant_a",
+          accepted: true,
+          livemode: false,
+        });
       }
       return Promise.reject(new Error("bad signature"));
     },
   });
 
   assertEquals(result, {
-    event: { id: "evt_tenant_a", accepted: true },
+    event: { id: "evt_tenant_a", accepted: true, livemode: false },
     source: "tenant",
     tenantId: TENANT_A,
   });
@@ -219,7 +231,10 @@ Deno.test("tenant-owned payment verifies with its stored endpoint secret", async
   assertEquals(fake.calls, [
     {
       table: "payments",
-      filters: { payment_reference: "pi_tenant_a" },
+      filters: {
+        payment_reference: "pi_tenant_a",
+        payment_method: "stripe",
+      },
       limit: 2,
     },
     {
@@ -229,7 +244,97 @@ Deno.test("tenant-owned payment verifies with its stored endpoint secret", async
   ]);
 });
 
-Deno.test("tenant verification works when no platform endpoint is configured", async () => {
+Deno.test("tenant webhook verification rejects the opposite Stripe mode", async () => {
+  const encrypted = await encryptGatewaySettings({
+    webhook_secret: "whsec_tenant_a",
+  });
+  const fake = fakeDb({
+    feeTenants: [TENANT_A],
+    settings: [{
+      tenant_id: TENANT_A,
+      gateway: "stripe",
+      is_active: true,
+      test_mode: true,
+      settings: { _enc: encrypted },
+    }],
+  });
+
+  await assertRejects(
+    () =>
+      verifyStripeWebhookEvent({
+        db: fake.db,
+        body: eventBody(),
+        signature: "sig_tenant_a",
+        platformSecret: null,
+        encryptionKey: ENCRYPTION_KEY,
+        verify: () =>
+          Promise.resolve({ id: "evt_live_wrong_account", livemode: true }),
+      }),
+    StripeWebhookVerificationError,
+    "Invalid signature",
+  );
+});
+
+Deno.test("tenant webhook verification admits its persisted live mode", async () => {
+  const encrypted = await encryptGatewaySettings({
+    webhook_secret: "whsec_tenant_a",
+  });
+  const fake = fakeDb({
+    feeTenants: [TENANT_A],
+    settings: [{
+      tenant_id: TENANT_A,
+      gateway: "stripe",
+      is_active: true,
+      test_mode: false,
+      settings: { _enc: encrypted },
+    }],
+  });
+
+  const result = await verifyStripeWebhookEvent({
+    db: fake.db,
+    body: eventBody(),
+    signature: "sig_tenant_a",
+    platformSecret: null,
+    encryptionKey: ENCRYPTION_KEY,
+    verify: () => Promise.resolve({ id: "evt_live", livemode: true }),
+  });
+  assertEquals(result.source, "tenant");
+  assertEquals(result.event, { id: "evt_live", livemode: true });
+});
+
+Deno.test("tenant verification rejects missing, null, or nonboolean persisted mode", async () => {
+  const encrypted = await encryptGatewaySettings({
+    webhook_secret: "whsec_tenant_a",
+  });
+  for (const test_mode of [undefined, null, "true", 1]) {
+    const fake = fakeDb({
+      feeTenants: [TENANT_A],
+      settings: [{
+        tenant_id: TENANT_A,
+        gateway: "stripe",
+        is_active: true,
+        test_mode,
+        settings: { _enc: encrypted },
+      }],
+    });
+    const error = await assertRejects(
+      () =>
+        verifyStripeWebhookEvent({
+          db: fake.db,
+          body: eventBody(),
+          signature: "sig_tenant",
+          platformSecret: null,
+          encryptionKey: ENCRYPTION_KEY,
+          verify: () => Promise.resolve({ id: "evt", livemode: false }),
+        }),
+      StripeWebhookVerificationError,
+      "settings mode is invalid",
+    );
+    assertEquals(error.status, 503);
+  }
+});
+
+Deno.test("a platform-owned subscription reference never selects a tenant secret", async () => {
   const encrypted = await encryptGatewaySettings({
     webhook_secret: "whsec_tenant_a",
   });
@@ -244,34 +349,101 @@ Deno.test("tenant verification works when no platform endpoint is configured", a
   });
   const secrets: string[] = [];
 
+  await assertRejects(
+    () =>
+      verifyStripeWebhookEvent({
+        db: fake.db,
+        body: eventBody(),
+        signature: "sig_tenant_a",
+        platformSecret: null,
+        encryptionKey: ENCRYPTION_KEY,
+        verify: (_body, _signature, secret) => {
+          secrets.push(secret);
+          return Promise.resolve({ id: "evt_subscription", livemode: false });
+        },
+      }),
+    StripeWebhookVerificationError,
+    "Invalid signature",
+  );
+  assertEquals(secrets, []);
+  assertEquals(fake.calls.map((call) => call.table), [
+    "payments",
+  ]);
+});
+
+Deno.test("the platform endpoint authenticates its own subscription reference", async () => {
+  const fake = fakeDb({ subscriptionTenants: [TENANT_A] });
   const result = await verifyStripeWebhookEvent({
     db: fake.db,
     body: eventBody(),
-    signature: "sig_tenant_a",
-    platformSecret: null,
+    signature: "sig_platform",
+    platformSecret: "whsec_platform",
+    platformLivemode: false,
     encryptionKey: ENCRYPTION_KEY,
-    verify: (_body, _signature, secret) => {
-      secrets.push(secret);
-      return secret === "whsec_tenant_a"
-        ? Promise.resolve({ id: "evt_subscription" })
-        : Promise.reject(new Error("bad signature"));
-    },
+    verify: () => Promise.resolve({ id: "evt_subscription", livemode: false }),
   });
+  assertEquals(result.source, "platform");
+  assertEquals(result.tenantId, null);
+  assertEquals(fake.calls, []);
+});
 
-  assertEquals(result.source, "tenant");
-  assertEquals(result.tenantId, TENANT_A);
-  assertEquals(result.event, { id: "evt_subscription" });
-  assertEquals(secrets, ["whsec_tenant_a"]);
-  assertEquals(fake.calls.map((call) => call.table), [
-    "payments",
-    "subscription_payments",
-    "payment_gateway_settings",
-  ]);
+Deno.test("platform and tenant verification reject missing or nonboolean livemode", async () => {
+  const encrypted = await encryptGatewaySettings({
+    webhook_secret: "whsec_tenant_a",
+  });
+  for (const livemode of [undefined, "false", null]) {
+    const platform = fakeDb({});
+    await assertRejects(
+      () =>
+        verifyStripeWebhookEvent({
+          db: platform.db,
+          body: eventBody(),
+          signature: "sig_platform",
+          platformSecret: "whsec_platform",
+          platformLivemode: false,
+          verify: () => Promise.resolve({ id: "evt_platform", livemode }),
+        }),
+      StripeWebhookVerificationError,
+      "Invalid signature",
+    );
+
+    const tenant = fakeDb({
+      feeTenants: [TENANT_A],
+      settings: [{
+        tenant_id: TENANT_A,
+        gateway: "stripe",
+        is_active: true,
+        test_mode: true,
+        settings: { _enc: encrypted },
+      }],
+    });
+    await assertRejects(
+      () =>
+        verifyStripeWebhookEvent({
+          db: tenant.db,
+          body: eventBody(),
+          signature: "sig_tenant",
+          platformSecret: null,
+          encryptionKey: ENCRYPTION_KEY,
+          verify: () => Promise.resolve({ id: "evt_tenant", livemode }),
+        }),
+      StripeWebhookVerificationError,
+      "Invalid signature",
+    );
+  }
+});
+
+Deno.test("platform Stripe key mode derivation is fail closed", () => {
+  assertEquals(stripeModeFromPlatformSecret("sk_live_platform"), true);
+  assertEquals(stripeModeFromPlatformSecret("sk_test_platform"), false);
+  assertEquals(stripeModeFromPlatformSecret("rk_live_unknown"), null);
+  assertEquals(stripeModeFromPlatformSecret(""), null);
+  assertEquals(stripeModeFromPlatformSecret(null), null);
 });
 
 Deno.test("tenant lifecycle calls use the same verified tenant account, never the platform key", async () => {
   const encrypted = await encryptGatewaySettings({
-    secret_key: "sk_tenant_a",
+    secret_key: "sk_test_tenant_a",
     webhook_secret: "whsec_tenant_a",
   });
   const fake = fakeDb({
@@ -279,6 +451,7 @@ Deno.test("tenant lifecycle calls use the same verified tenant account, never th
       tenant_id: TENANT_A,
       gateway: "stripe",
       is_active: true,
+      test_mode: true,
       settings: { _enc: encrypted },
     }],
   });
@@ -286,11 +459,12 @@ Deno.test("tenant lifecycle calls use the same verified tenant account, never th
   const secret = await resolveStripeLifecycleAccountSecret({
     db: fake.db,
     provenance: { source: "tenant", tenantId: TENANT_A },
-    platformSecretKey: "sk_platform_wrong_account",
+    platformSecretKey: "sk_live_platform_wrong_account",
     encryptionKey: ENCRYPTION_KEY,
+    expectedLivemode: false,
   });
 
-  assertEquals(secret, "sk_tenant_a");
+  assertEquals(secret, "sk_test_tenant_a");
   assertEquals(fake.calls, [{
     table: "payment_gateway_settings",
     filters: { tenant_id: TENANT_A, gateway: "stripe" },
@@ -302,11 +476,54 @@ Deno.test("platform lifecycle calls remain on the verified platform account", as
   const secret = await resolveStripeLifecycleAccountSecret({
     db: fake.db,
     provenance: { source: "platform", tenantId: null },
-    platformSecretKey: "sk_platform",
+    platformSecretKey: "sk_test_platform",
     encryptionKey: ENCRYPTION_KEY,
+    expectedLivemode: false,
   });
-  assertEquals(secret, "sk_platform");
+  assertEquals(secret, "sk_test_platform");
   assertEquals(fake.calls, []);
+});
+
+Deno.test("lifecycle credentials must match the already-verified Stripe mode", async () => {
+  for (const platformSecretKey of ["sk_live_wrong_mode", "rk_test_unknown"]) {
+    await assertRejects(
+      () =>
+        resolveStripeLifecycleAccountSecret({
+          db: fakeDb({}).db,
+          provenance: { source: "platform", tenantId: null },
+          platformSecretKey,
+          encryptionKey: ENCRYPTION_KEY,
+          expectedLivemode: false,
+        }),
+      StripeWebhookVerificationError,
+      "credential mode is invalid",
+    );
+  }
+
+  const encrypted = await encryptGatewaySettings({
+    secret_key: "sk_live_wrong_mode",
+  });
+  const tenant = fakeDb({
+    settings: [{
+      tenant_id: TENANT_A,
+      gateway: "stripe",
+      is_active: true,
+      test_mode: true,
+      settings: { _enc: encrypted },
+    }],
+  });
+  await assertRejects(
+    () =>
+      resolveStripeLifecycleAccountSecret({
+        db: tenant.db,
+        provenance: { source: "tenant", tenantId: TENANT_A },
+        platformSecretKey: "sk_test_platform",
+        encryptionKey: ENCRYPTION_KEY,
+        expectedLivemode: false,
+      }),
+    StripeWebhookVerificationError,
+    "credential mode is invalid",
+  );
 });
 
 Deno.test("a tenant lifecycle account never falls back when its secret is unavailable", async () => {
@@ -318,6 +535,7 @@ Deno.test("a tenant lifecycle account never falls back when its secret is unavai
       tenant_id: TENANT_A,
       gateway: "stripe",
       is_active: true,
+      test_mode: true,
       settings: { _enc: encrypted },
     }],
   });
@@ -326,8 +544,9 @@ Deno.test("a tenant lifecycle account never falls back when its secret is unavai
       resolveStripeLifecycleAccountSecret({
         db: fake.db,
         provenance: { source: "tenant", tenantId: TENANT_A },
-        platformSecretKey: "sk_platform_must_not_be_used",
+        platformSecretKey: "sk_test_platform_must_not_be_used",
         encryptionKey: ENCRYPTION_KEY,
+        expectedLivemode: false,
       }),
     StripeWebhookVerificationError,
     "Tenant Stripe lifecycle account is unavailable",
@@ -344,6 +563,7 @@ Deno.test("a different tenant secret cannot authenticate another tenant payment"
       tenant_id: TENANT_A,
       gateway: "stripe",
       is_active: true,
+      test_mode: true,
       settings: { _enc: encrypted },
     }],
   });
@@ -441,6 +661,38 @@ Deno.test("ambiguous provider references never guess between tenant accounts", a
   assertEquals(fake.calls[0].limit, 2);
 });
 
+Deno.test("tenant secret resolution never reads the subscription domain", async () => {
+  for (const subscriptionTenant of [TENANT_A, TENANT_B]) {
+    const fake = fakeDb({
+      feeTenants: [TENANT_A],
+      subscriptionTenants: [subscriptionTenant],
+    });
+    const secrets: string[] = [];
+
+    await assertRejects(
+      () =>
+        verifyStripeWebhookEvent({
+          db: fake.db,
+          body: eventBody("pi_cross_domain_poison"),
+          signature: "sig_tenant_a",
+          platformSecret: "whsec_platform",
+          encryptionKey: ENCRYPTION_KEY,
+          verify: (_body, _signature, secret) => {
+            secrets.push(secret);
+            return Promise.reject(new Error("bad signature"));
+          },
+        }),
+      StripeWebhookVerificationError,
+      "Invalid signature",
+    );
+    assertEquals(secrets, ["whsec_platform"]);
+    assertEquals(fake.calls.map((call) => call.table), [
+      "payments",
+      "payment_gateway_settings",
+    ]);
+  }
+});
+
 Deno.test("tenant lookup errors fail closed as retryable verification outages", async () => {
   const fake = fakeDb({ errorTable: "payments" });
   const error = await assertRejects(
@@ -506,5 +758,6 @@ Deno.test("handler carries verified account provenance into lifecycle calls and 
   );
   assertEquals(source.includes('source === "tenant"'), true);
   assertEquals(source.includes("verifiedTenantId"), true);
-  assertEquals(source.includes("logTenantId !== verifiedTenantId"), true);
+  assertEquals(source.includes("assertStripeWebhookTargetProvenance("), true);
+  assertEquals(source.includes("expectedLivemode: event.livemode"), true);
 });

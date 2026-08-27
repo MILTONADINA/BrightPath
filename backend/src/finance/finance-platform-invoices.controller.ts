@@ -22,6 +22,7 @@ import type { Request } from 'express';
 import { FinancePlatformInvoiceActionsService } from './finance-platform-invoice-actions.service';
 import { PlatformSubscriptionInvoiceUpdateDto } from './dto/platform-subscription-invoice-update.dto';
 import { requireSubscriptionInvoiceResendKey } from './subscription-invoice-resend.helper';
+import { FinancePlatformInvoiceListResponse } from './finance-platform-invoices.swagger';
 
 /**
  * The PLATFORM billing console's invoice read. Separate controller (and
@@ -45,10 +46,7 @@ export class FinancePlatformInvoicesController {
 
   @Get('subscription-invoices')
   @Roles(UserRole.PLATFORM_ADMIN)
-  @ApiOperation({
-    summary:
-      'Subscription invoices across ALL tenants, with row count and cross-tenant totals (platform admin)',
-  })
+  @FinancePlatformInvoiceListResponse()
   listAll(@Query() query: PlatformInvoicesQueryDto) {
     return this.invoices.listAllTenantInvoices(
       query.page ?? 1,

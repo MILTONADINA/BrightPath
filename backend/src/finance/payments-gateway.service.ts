@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { ConflictException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
 import { FinanceMomoService } from './finance-momo.service';
@@ -13,11 +13,17 @@ import {
 } from './stripe-refund-provider.helper';
 import { executeStripeRefund } from './stripe-refund-orchestration.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { Prisma } from '@prisma/client';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
 type PaymentByReference = {
   id: string;
   status: string;
-  amount: number; // justified: serialized response value; no money arithmetic
+  amount: string;
   payment_reference: string | null;
   updated_at: string;
 } | null;
@@ -59,24 +65,33 @@ export class PaymentsGatewayService {
   ): Promise<PaymentByReference> {
     const t = await this.tenant(userId);
     if (!t) return null;
-    const pay = await this.prisma.payments.findFirst({
-      where: {
-        tenant_id: t,
-        deleted_at: null,
-        payment_reference: reference,
+    const pay = await readFinanceCohortSnapshot(
+      this.prisma,
+      {
+        tenantId: t,
+        context: 'Gateway payment-reference lookup',
+        paymentFilter: Prisma.sql`AND integrity_base_payment.payment_reference = ${reference}`,
       },
-      select: {
-        id: true,
-        status: true,
-        amount: true,
-        payment_reference: true,
-        updated_at: true,
-        student_id: true,
-        organization_id: true,
-        invoices: { select: { organization_id: true } },
-      },
-      orderBy: { created_at: 'desc' },
-    });
+      (tx) =>
+        tx.payments.findFirst({
+          where: {
+            tenant_id: t,
+            deleted_at: null,
+            payment_reference: reference,
+          },
+          select: {
+            id: true,
+            status: true,
+            amount: true,
+            payment_reference: true,
+            updated_at: true,
+            student_id: true,
+            organization_id: true,
+            invoices: { select: { organization_id: true } },
+          },
+          orderBy: { created_at: 'desc' },
+        }),
+    );
     if (!pay) return null;
     const organizationId =
       pay.organization_id ?? pay.invoices?.organization_id ?? null;
@@ -96,10 +111,14 @@ export class PaymentsGatewayService {
     );
     if (studentIds !== null && !studentIds.includes(pay.student_id))
       return null;
+    const amountMinor = minorUnitsFromMoney(pay.amount);
+    if (amountMinor === null) {
+      throw new ConflictException('Payment contains malformed stored money');
+    }
     return {
       id: pay.id,
       status: pay.status,
-      amount: Number(pay.amount),
+      amount: fixedMoneyFromMinorUnits(amountMinor),
       payment_reference: pay.payment_reference,
       updated_at: pay.updated_at.toISOString(),
     };
@@ -173,6 +192,7 @@ export class PaymentsGatewayService {
       amount: dto.amount,
       operationId,
       secretKey: cfg.secret_key as string,
+      actorScope,
       reportError: (message) => this.logger.error(message),
     });
   }

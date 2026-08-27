@@ -1,6 +1,9 @@
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { assertPlatformAdminCaller } from './credit-note-apply.helper';
+import {
+  assertPlatformAdminCaller,
+  creditLockedInvoiceOrFail,
+} from './credit-note-apply.helper';
 
 describe('assertPlatformAdminCaller', () => {
   const prisma = {
@@ -41,5 +44,30 @@ describe('assertPlatformAdminCaller', () => {
         'ordinary-user',
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+});
+
+describe('creditLockedInvoiceOrFail capability', () => {
+  it('rejects a capability issued to another transaction before any write', async () => {
+    const lockedTx = { invoices: { updateMany: jest.fn() } };
+    const actionTx = { invoices: { updateMany: jest.fn() } };
+    const capability = {
+      tenantId: 'tenant-1',
+      invoiceId: 'invoice-1',
+      tx: lockedTx,
+      actorScope: {
+        tenantWide: false,
+        organizationIds: ['school-a'],
+      },
+    };
+
+    await expect(
+      creditLockedInvoiceOrFail(
+        actionTx as never,
+        capability as never,
+        '10.00',
+      ),
+    ).rejects.toThrow('does not belong to this transaction');
+    expect(actionTx.invoices.updateMany).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ profile: { id: 'u1', tenant_id: 't1', full_name: 'Test User' }, roles: [{ role: 'admin' }], hasRole: () => true, isLoading: false, user: { id: 'u1' }, tenantId: 't1', getCurrentTenantId: () => 't1' }) }));
@@ -35,6 +35,12 @@ vi.mock('@/lib/production-logger', () => ({ prodConsole: { log: vi.fn(), error: 
 let mockInvoicesData: any[] = [];
 let desktopTableProps: any = null;
 let stripeDialogProps: any = null;
+let mockHasNextPage = false;
+let mockIsMobile = false;
+let mockLoadMoreError: Error | null = null;
+const mockFetchNextPage = vi.fn();
+const mockRestartFromFirstPage = vi.fn();
+let mockSnapshotConflict = false;
 vi.mock('@/hooks/useFees', async (importOriginal) => {
   const mod = await importOriginal() as Record<string, unknown>;
   const mocked: Record<string, unknown> = {};
@@ -46,7 +52,18 @@ vi.mock('@/hooks/useFees', async (importOriginal) => {
     }
   }
   // useInvoices is the data source InvoicesTable filters; make it controllable.
-  mocked.useInvoices = () => ({ data: mockInvoicesData, isLoading: false, isError: false, refetch: vi.fn() });
+  mocked.useInvoices = () => ({
+    data: mockInvoicesData,
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+    hasNextPage: mockHasNextPage,
+    fetchNextPage: mockFetchNextPage,
+    isFetchingNextPage: false,
+    loadMoreError: mockLoadMoreError,
+    restartFromFirstPage: mockRestartFromFirstPage,
+    snapshotConflict: mockSnapshotConflict,
+  });
   return mocked;
 });
 
@@ -61,7 +78,7 @@ vi.mock('@/hooks/useMobile', async (importOriginal) => {
     }
   }
   // Force desktop table path so the status-filter test inspects InvoicesDesktopTable.
-  mocked.useIsMobile = () => false;
+  mocked.useIsMobile = () => mockIsMobile;
   return mocked;
 });
 
@@ -130,6 +147,12 @@ describe('InvoicesTable', () => {
     mockInvoicesData = [];
     desktopTableProps = null;
     stripeDialogProps = null;
+    mockHasNextPage = false;
+    mockIsMobile = false;
+    mockLoadMoreError = null;
+    mockFetchNextPage.mockReset();
+    mockRestartFromFirstPage.mockReset();
+    mockSnapshotConflict = false;
   });
 
   it('renders without crashing', () => {
@@ -174,6 +197,49 @@ describe('InvoicesTable', () => {
     expect(getByTestId('InvoicesDesktopTable').getAttribute('data-count')).toBe('1');
     expect(getByTestId('row-older-101')).toHaveTextContent('INV-OLDER-TAGGED');
     expect(queryByTestId('row-newer-1')).toBeNull();
+  });
+
+  it('offers a continuation control when the server says older invoices exist', () => {
+    mockInvoicesData = [makeInvoice()];
+    mockHasNextPage = true;
+    const { getByRole } = wrap(<InvoicesTable searchQuery="" />);
+
+    fireEvent.click(getByRole('button', { name: 'Load older invoices' }));
+    expect(mockFetchNextPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers the same continuation control in the mounted mobile layout', () => {
+    mockInvoicesData = [makeInvoice()];
+    mockHasNextPage = true;
+    mockIsMobile = true;
+    const { getByRole } = wrap(<InvoicesTable searchQuery="" />);
+
+    fireEvent.click(getByRole('button', { name: 'Load older invoices' }));
+    expect(mockFetchNextPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('retains invoice rows and retries a failed continuation in place', () => {
+    mockInvoicesData = [makeInvoice({ id: 'retained', invoice_number: 'INV-RETAINED' })];
+    mockHasNextPage = true;
+    mockLoadMoreError = new Error('older page unavailable');
+    const { getByRole, getByTestId, queryByTestId } = wrap(<InvoicesTable searchQuery="" />);
+
+    expect(getByTestId('row-retained')).toHaveTextContent('INV-RETAINED');
+    expect(queryByTestId('emptystate')).toBeNull();
+    expect(getByRole('alert')).toHaveTextContent('invoices already loaded are still available');
+    fireEvent.click(getByRole('button', { name: 'Retry loading older invoices' }));
+    expect(mockFetchNextPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a restart action instead of an empty-state claim after snapshot conflict', () => {
+    mockInvoicesData = [];
+    mockSnapshotConflict = true;
+    const { getByRole, queryByTestId } = wrap(<InvoicesTable searchQuery="" />);
+
+    expect(queryByTestId('emptystate')).toBeNull();
+    expect(getByRole('alert')).toHaveTextContent('avoid showing a mixed snapshot');
+    fireEvent.click(getByRole('button', { name: 'Restart from first page' }));
+    expect(mockRestartFromFirstPage).toHaveBeenCalledTimes(1);
   });
 
   it('derives an exact two-decimal Stripe balance from Decimal strings', () => {

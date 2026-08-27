@@ -71,12 +71,12 @@ const mockRoutes = [
     driver_phone: '+254700000000',
     capacity: 40,
     current_passengers: 20,
-    monthly_fee: 5000,
+    monthly_fee: '5000.00',
     is_active: true,
   },
 ] as any[];
 
-const mockStats = { totalRoutes: 1, totalStops: 5, totalStudents: 20, monthlyRevenue: 100000, currency: 'KES' };
+const mockStats = { totalRoutes: 1, totalStops: 5, totalStudents: 20, monthlyRevenue: '100000.00', currency: 'KES' };
 
 const defaultProps = {
   routes: mockRoutes,
@@ -136,8 +136,8 @@ describe('TransportRoutesList', () => {
     const { container } = wrap(
       <TransportRoutesList
         {...defaultProps}
-        stats={{ ...mockStats, monthlyRevenue: 250000, currency: 'NGN' }}
-        routes={[{ ...mockRoutes[0], monthly_fee: 7500 }] as any[]}
+        stats={{ ...mockStats, monthlyRevenue: '250000.00', currency: 'NGN' }}
+        routes={[{ ...mockRoutes[0], monthly_fee: '7500.00' }] as any[]}
       />,
     );
     const text = container.textContent ?? '';
@@ -158,5 +158,19 @@ describe('TransportRoutesList', () => {
     const text = container.textContent ?? '';
     expect(text).toContain('—');
     expect(text).not.toContain('KES 0K');
+  });
+
+  it('never invents KES when measured transport money has no currency', () => {
+    const { container } = wrap(
+      <TransportRoutesList
+        {...defaultProps}
+        stats={{ ...mockStats, monthlyRevenue: '100.00', currency: null }}
+        routes={[{ ...mockRoutes[0], monthly_fee: '25.00' }] as any[]}
+      />,
+    );
+    const text = container.textContent ?? '';
+    expect(text).toContain('Currency unavailable');
+    expect(text).not.toContain('KSh');
+    expect(text).not.toContain('KES');
   });
 });

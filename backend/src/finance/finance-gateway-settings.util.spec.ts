@@ -1,8 +1,10 @@
 import {
   hasGatewaySecrets,
+  isGatewayDispatchReady,
   isGatewayReady,
   mergeGatewaySecrets,
   safeGatewayView,
+  stripeKeysMatchMode,
 } from './finance-gateway-settings.util';
 
 describe('finance-gateway-settings.util', () => {
@@ -38,6 +40,7 @@ describe('finance-gateway-settings.util', () => {
         isGatewayReady('stripe', {
           publishable_key: 'public',
           secret_key: 'secret',
+          webhook_secret: 'webhook',
         }),
       ).toBe(true);
     });
@@ -56,6 +59,78 @@ describe('finance-gateway-settings.util', () => {
           { secret_key: '', other: undefined, more: null },
         ),
       ).toEqual({ secret_key: 'keep' });
+    });
+  });
+
+  describe('stripeKeysMatchMode', () => {
+    const testConfig = {
+      publishable_key: 'pk_test_public',
+      secret_key: 'sk_test_secret',
+      webhook_secret: 'whsec_signing',
+    };
+    const liveConfig = {
+      publishable_key: 'pk_live_public',
+      secret_key: 'sk_live_secret',
+      webhook_secret: 'whsec_signing',
+    };
+
+    it('accepts only complete, role-correct Stripe credentials in the selected mode', () => {
+      expect(stripeKeysMatchMode(testConfig, true)).toBe(true);
+      expect(stripeKeysMatchMode(liveConfig, false)).toBe(true);
+      expect(isGatewayDispatchReady('stripe', testConfig)).toBe(true);
+      expect(
+        isGatewayDispatchReady('stripe', {
+          ...liveConfig,
+          is_test_mode: false,
+        }),
+      ).toBe(true);
+    });
+
+    it('rejects keys whose provider modes disagree with the toggle or one another', () => {
+      expect(stripeKeysMatchMode(testConfig, false)).toBe(false);
+      expect(
+        stripeKeysMatchMode(
+          { ...testConfig, secret_key: 'sk_live_secret' },
+          true,
+        ),
+      ).toBe(false);
+    });
+
+    it.each([
+      [
+        'swapped key roles',
+        { ...testConfig, publishable_key: 'sk_test_secret' },
+      ],
+      ['swapped secret role', { ...testConfig, secret_key: 'pk_test_public' }],
+      [
+        'unknown publishable prefix',
+        { ...testConfig, publishable_key: 'rk_test_key' },
+      ],
+      [
+        'unknown secret prefix',
+        { ...testConfig, secret_key: 'secret_test_key' },
+      ],
+      [
+        'missing publishable key',
+        { ...testConfig, publishable_key: undefined },
+      ],
+      ['missing secret key', { ...testConfig, secret_key: undefined }],
+      [
+        'invalid webhook prefix',
+        { ...testConfig, webhook_secret: 'hook_signing' },
+      ],
+      ['empty webhook suffix', { ...testConfig, webhook_secret: 'whsec_' }],
+      [
+        'trailing key whitespace',
+        { ...testConfig, secret_key: 'sk_test_secret\n' },
+      ],
+      [
+        'trailing webhook whitespace',
+        { ...testConfig, webhook_secret: 'whsec_signing\n' },
+      ],
+    ])('fails dispatch closed for %s', (_label, config) => {
+      expect(stripeKeysMatchMode(config, true)).toBe(false);
+      expect(isGatewayDispatchReady('stripe', config)).toBe(false);
     });
   });
 
@@ -86,20 +161,49 @@ describe('finance-gateway-settings.util', () => {
     it('stripe: exposes publishable_key only, never the secret_key', () => {
       const view = safeGatewayView(
         'stripe',
-        { publishable_key: 'pk_1', secret_key: 'sk_secret' },
+        {
+          publishable_key: 'pk_test_public',
+          secret_key: 'sk_test_secret',
+          webhook_secret: 'whsec_secret',
+        },
         { is_active: true, test_mode: null },
       );
       expect(view).toEqual({
         is_enabled: true,
         is_configured: true,
-        publishable_key: 'pk_1',
+        is_test_mode: true,
+        publishable_key: 'pk_test_public',
       });
-      expect(JSON.stringify(view)).not.toContain('sk_secret');
+      expect(JSON.stringify(view)).not.toContain('sk_test_secret');
+      expect(JSON.stringify(view)).not.toContain('whsec_secret');
+    });
+    it('stripe: fails closed and never exposes a secret swapped into the public field', () => {
+      const swappedSecret = 'sk_test_do-not-leak';
+      const view = safeGatewayView(
+        'stripe',
+        {
+          publishable_key: swappedSecret,
+          secret_key: 'pk_test_public',
+          webhook_secret: 'whsec_secret',
+        },
+        { is_active: true, test_mode: true },
+      );
+
+      expect(view).toEqual({
+        is_enabled: false,
+        is_configured: false,
+        is_test_mode: true,
+      });
+      expect(JSON.stringify(view)).not.toContain(swappedSecret);
     });
     it('stripe: omits publishable_key when absent', () => {
       expect(
         safeGatewayView('stripe', {}, { is_active: false, test_mode: null }),
-      ).toEqual({ is_enabled: false, is_configured: false });
+      ).toEqual({
+        is_enabled: false,
+        is_configured: false,
+        is_test_mode: true,
+      });
     });
   });
 });

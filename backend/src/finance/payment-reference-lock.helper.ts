@@ -12,7 +12,10 @@ export async function lockPaymentReference(
   paymentReference: string,
 ): Promise<void> {
   const key = `finance:payment-reference:${tenantId}:${paymentReference}`;
-  await tx.$queryRaw(
-    Prisma.sql`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`,
-  );
+  await tx.$queryRaw(Prisma.sql`
+    WITH acquired AS MATERIALIZED (
+      SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))
+    )
+    SELECT TRUE AS locked FROM acquired
+  `);
 }

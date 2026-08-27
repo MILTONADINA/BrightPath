@@ -24,7 +24,7 @@ export interface LeaveRequest {
   approved_at?: string;
   rejection_reason?: string;
   created_at: string;
-  staff?: Staff;
+  staff?: Pick<Staff, 'id' | 'staff_number' | 'profiles'>;
 }
 
 export async function createLeaveRequest(input: {

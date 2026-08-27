@@ -7,6 +7,7 @@ import {
   IsDateString,
   Min,
   Max,
+  Matches,
 } from 'class-validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
 import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
@@ -36,9 +37,9 @@ export class CreatePaymentPlanDto {
   @IsUUID('4')
   invoiceId?: string;
 
-  // F-074: cap and constrain decimal places. totalAmount feeds
-  // Math.round(totalAmount * 100) installment cents-math; an unbounded or
-  // non-finite value (Infinity/NaN) would otherwise be persisted across rows.
+  // F-074: cap and constrain decimal places. totalAmount feeds exact bigint
+  // installment cents-math; an unbounded value would otherwise be persisted
+  // across rows.
   @ApiProperty({
     description: 'Exact decimal total amount for the plan',
     type: String,
@@ -76,7 +77,10 @@ export class CreatePaymentPlanDto {
   frequency!: (typeof PAYMENT_PLAN_FREQUENCIES)[number];
 
   @ApiProperty({ description: 'Start date of the plan' })
-  @IsDateString()
+  @IsDateString({ strict: true, strictSeparator: true })
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'startDate must be a YYYY-MM-DD calendar date',
+  })
   startDate!: string;
 
   // payment_plans.currency is an unbounded TEXT column, but the payments row

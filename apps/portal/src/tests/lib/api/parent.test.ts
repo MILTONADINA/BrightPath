@@ -17,6 +17,11 @@ vi.mock('@/lib/api/backendApi', () => ({
 
 import { backendApi } from '@/lib/api/backendApi';
 import {
+  summaryPayment,
+  summaryStudentId,
+  validStudentFinancialSummary,
+} from '@/tests/fixtures/student-financial-summary';
+import {
   fetchParentChildren,
   fetchChildGrades,
   fetchChildFees,
@@ -397,7 +402,16 @@ describe('Parent API', () => {
       // Backend returns raw invoices rows: total_amount / amount_paid (Decimal
       // -> JSON string); there is NO paid_amount column.
       mockGet.mockResolvedValue({
-        data: [{ id: 'inv-1', invoice_number: 'INV-001', total_amount: '10000.00', amount_paid: '4000.00' }],
+        data: [{
+          id: 'inv-1',
+          invoice_number: 'INV-001',
+          total_amount: '10000.00',
+          amount_paid: '4000.00',
+          balance: null,
+          currency: 'GHS',
+          status: 'partial',
+          due_date: '2026-08-31T00:00:00.000Z',
+        }],
       } as any);
 
       const result = await fetchChildInvoices('stu-1');
@@ -408,7 +422,7 @@ describe('Parent API', () => {
       expect(result[0].total_amount).toBe('10000.00');
       expect(result[0].paid_amount).toBe('4000.00');
       // The raw wire column name does not leak onward.
-      expect((result[0] as Record<string, unknown>).amount_paid).toBeUndefined();
+      expect((result[0] as unknown as Record<string, unknown>).amount_paid).toBeUndefined();
     });
   });
 
@@ -569,7 +583,16 @@ describe('Parent API', () => {
   describe('fetchStudentInvoices', () => {
     it('maps the real wire columns (amount_paid -> paid_amount, derives balance) (R25-02)', async () => {
       mockGet.mockResolvedValue({
-        data: [{ id: 'inv-1', invoice_number: 'INV-001', total_amount: '10000.00', amount_paid: '4000.00' }],
+        data: [{
+          id: 'inv-1',
+          invoice_number: 'INV-001',
+          total_amount: '10000.00',
+          amount_paid: '4000.00',
+          balance: null,
+          currency: 'GHS',
+          status: 'partial',
+          due_date: '2026-08-31T00:00:00.000Z',
+        }],
       } as any);
 
       const result = await fetchStudentInvoices('stu-1');
@@ -580,7 +603,7 @@ describe('Parent API', () => {
       expect(result[0].total_amount).toBe('10000.00');
       expect(result[0].paid_amount).toBe('4000.00');
       expect(result[0].balance).toBe('6000.00');
-      expect((result[0] as Record<string, unknown>).amount_paid).toBeUndefined();
+      expect((result[0] as unknown as Record<string, unknown>).amount_paid).toBeUndefined();
     });
   });
 
@@ -589,40 +612,40 @@ describe('Parent API', () => {
       // R63: GET /finance/students/:id/payments does not exist (404). The list is
       // derived from GET /finance/students/:id/summary which returns { payments }.
       mockGet.mockResolvedValue({
-        data: {
-          payments: [
-            {
-              id: 'pay-1',
-              amount: '5000',
-              payment_method: 'mpesa',
-              payment_reference: 'MPX123',
-              payment_date: '2026-06-01',
-              status: 'completed',
-            },
-          ],
-        },
+        data: validStudentFinancialSummary(summaryStudentId, {
+          payments: [summaryPayment(summaryStudentId, {
+            amount: '5000.00',
+            payment_reference: 'MPX123',
+          })],
+        }),
       } as any);
 
-      const result = await fetchStudentPayments('stu-1');
+      const result = await fetchStudentPayments(summaryStudentId);
 
-      expect(mockGet).toHaveBeenCalledWith('/finance/students/stu-1/summary');
+      expect(mockGet).toHaveBeenCalledWith(
+        `/finance/students/${summaryStudentId}/summary`,
+      );
       expect(result).toEqual([
         {
-          id: 'pay-1',
+          id: '80000000-0000-4000-8000-000000000001',
           amount: '5000.00',
+          currency: 'KES',
           payment_method: 'mpesa',
           // payment_reference is coalesced into the field the UI reads
           transaction_reference: 'MPX123',
-          payment_date: '2026-06-01',
+          payment_date: '2026-08-25T00:00:00.000Z',
           status: 'completed',
         },
       ]);
     });
 
-    it('returns an empty list when the summary has no payments', async () => {
-      mockGet.mockResolvedValue({ data: { invoices: [] } } as any);
-      const result = await fetchStudentPayments('stu-1');
-      expect(result).toEqual([]);
+    it('rejects a missing payment list instead of reporting no payments', async () => {
+      const malformed = validStudentFinancialSummary(summaryStudentId);
+      delete (malformed as { payments?: unknown[] }).payments;
+      mockGet.mockResolvedValue({ data: malformed } as any);
+      await expect(fetchStudentPayments(summaryStudentId)).rejects.toThrow(
+        'Student financial summary is incomplete or inconsistent',
+      );
     });
   });
 

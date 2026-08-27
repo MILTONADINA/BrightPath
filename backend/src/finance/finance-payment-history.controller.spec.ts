@@ -34,10 +34,16 @@ describe('FinancePaymentHistoryController', () => {
         findMany: jest.fn().mockResolvedValue([row('pay-1'), row('pay-2')]),
         count: jest.fn().mockResolvedValue(2),
       },
-      $transaction: jest.fn((promises: Promise<unknown>[]) =>
-        Promise.all(promises),
-      ),
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]),
     };
+    prisma.$transaction = jest.fn(
+      (operation: (tx: unknown) => Promise<unknown>) => operation(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       controllers: [FinancePaymentHistoryController],
       providers: [{ provide: PrismaService, useValue: prisma }],
@@ -92,12 +98,12 @@ describe('FinancePaymentHistoryController', () => {
     ]);
     expect(prisma.payments.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
+        where: expect.objectContaining({
           tenant_id: 't1',
           student_id: 'stu-1',
           invoice_id: 'invoice-target-W007',
           deleted_at: null,
-        },
+        }),
         take: 21,
         orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
       }),

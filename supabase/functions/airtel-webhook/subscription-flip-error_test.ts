@@ -49,10 +49,17 @@ function makeSupabase() {
 
 Deno.test("Airtel: a failed completed-flip write returns false (handler 5xx -> retry), never success over an unpersisted settlement", async () => {
   const { client, rpcCalls, directWrites } = makeSupabase();
-  const ok = await reconcileSubscription(client, SUB, "TS", 5000, undefined);
+  const ok = await reconcileSubscription(
+    client,
+    SUB,
+    "TS",
+    5000,
+    undefined,
+    "airtel-ref-1",
+  );
   assertEquals(
     ok,
-    false,
+    "retryable",
     "a resolved { error } on the completed-flip must NOT be reported as reconciled",
   );
   assertEquals(rpcCalls, ["subscription"]);

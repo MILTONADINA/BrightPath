@@ -82,10 +82,11 @@ describe('FinanceDashboardController', () => {
       'u-1',
       'target-1',
     );
-    await controller.paymentPlansDetailed(req);
+    await controller.paymentPlansDetailed(req, { limit: 20, after: 'older' });
     expect(payments.findDetailedPaymentPlans).toHaveBeenCalledWith(
       'u-1',
       organizationScope,
+      { limit: 20, after: 'older' },
     );
     await controller.recordInstallmentPayment(req, 'plan-1', 'inst-1', {
       status: 'paid',

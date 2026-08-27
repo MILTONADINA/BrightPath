@@ -15,6 +15,21 @@ import {
 describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
   function makeTx(payment: unknown, invoice: unknown) {
     return {
+      $queryRaw: jest.fn().mockImplementation((query) => {
+        const sql = query.strings.join(' ');
+        if (sql.includes('locked_invoice AS MATERIALIZED')) {
+          return [{ invoices: 1n }];
+        }
+        if (sql.includes('locked_payment AS MATERIALIZED')) {
+          return [{ payments: 1n }];
+        }
+        return [
+          {
+            poisoned_invoice_relation: false,
+            poisoned_payment_relation: false,
+          },
+        ];
+      }),
       payments: {
         findFirst: jest.fn().mockResolvedValue(payment),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
@@ -82,12 +97,12 @@ describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
         applyPaymentToInvoiceRun(tx as never, base),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(tx.payments.findFirst).toHaveBeenCalledWith({
-        where: {
+        where: expect.objectContaining({
           id: 'p1',
           tenant_id: 't1',
           status: 'completed',
           deleted_at: null,
-        },
+        }),
       });
       expect(tx.payments.updateMany).not.toHaveBeenCalled();
       expect(tx.invoices.updateMany).not.toHaveBeenCalled();
@@ -209,14 +224,17 @@ describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
       invoices: { updateMany: jest.Mock };
     };
 
+    const completeStagedGraph = jest.fn().mockResolvedValue(undefined);
     await expect(
       applyPaymentToInvoiceRun(tx as never, {
         ...base,
         amount: 100,
         expectedPaymentAmount: 200,
         expectedPaymentCurrency: 'KES',
+        completeStagedGraph,
       }),
     ).resolves.toBe(true);
+    expect(completeStagedGraph).toHaveBeenCalledTimes(1);
     expect(tx.payments.updateMany).toHaveBeenCalledWith({
       where: expect.objectContaining({ amount: 200, currency: 'KES' }),
       data: { invoice_id: 'inv1' },
@@ -254,11 +272,27 @@ describe('applyPaymentToInvoiceRun — cross-entity guards (R44)', () => {
 });
 
 describe('completeClaimedPayment — tenant-scoped terminal CAS', () => {
+  const cleanGuardQuery = jest.fn().mockImplementation((query) => {
+    const sql = query.strings.join(' ');
+    if (sql.includes('locked_invoice AS MATERIALIZED')) {
+      return [{ invoices: 1n }];
+    }
+    if (sql.includes('locked_payment AS MATERIALIZED')) {
+      return [{ payments: 1n }];
+    }
+    return [
+      {
+        poisoned_invoice_relation: false,
+        poisoned_payment_relation: false,
+      },
+    ];
+  });
+
   it('completes only the payment claimed for this tenant and invoice', async () => {
     const updateMany = jest.fn().mockResolvedValue({ count: 1 });
 
     await completeClaimedPayment(
-      { payments: { updateMany } } as never,
+      { payments: { updateMany }, $queryRaw: cleanGuardQuery } as never,
       'p1',
       't1',
       'inv1',
@@ -279,7 +313,7 @@ describe('completeClaimedPayment — tenant-scoped terminal CAS', () => {
 
     await expect(
       completeClaimedPayment(
-        { payments: { updateMany } } as never,
+        { payments: { updateMany }, $queryRaw: cleanGuardQuery } as never,
         'p1',
         't1',
         'inv1',

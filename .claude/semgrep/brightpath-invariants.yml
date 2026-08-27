@@ -11,7 +11,11 @@ rules:
       data flows through the NestJS API. Use the API client instead.
     paths:
       include: ["apps/portal/src", "apps/marketing/src"]
-      exclude: ["*.test.*", "**/tests/**"]
+      exclude:
+        - "*.test.*"
+        - "**/tests/**"
+        - "apps/portal/src/integrations/supabase/types.ts"
+        - "apps/portal/src/types/database.types.ts"
     patterns:
       # INV-VERIFY-011: the receiver's local NAME is not part of the
       # architecture boundary. This catches imported, injected, cast and
@@ -28,12 +32,22 @@ rules:
       fees/invoices/payments. Use Prisma Decimal / string-decimal DTOs.
     paths:
       include: ["backend/src", "backend/prisma", "apps/portal/src", "supabase/functions"]
+      # Generated Supabase schema maps mirror PostgreSQL's broad `number`
+      # vocabulary and are verified from canonical migrations instead. Keep
+      # the executable/client contract surface strict without pretending a
+      # generated snapshot is hand-authored money transport code.
+      exclude:
+        - "apps/portal/src/integrations/supabase/types.ts"
+        - "apps/portal/src/types/database.types.ts"
     patterns:
-      # F-068: require an unambiguous money root (amount|price|fee|balance).
-      # `total`/`salary` were dropped from the trigger because they matched
-      # count fields (totalRecords/totalStudents) far more than money. A bare
-      # money root immediately followed by Count/Records/Students/Count-like
-      # identifiers is a counter, not currency — excluded via pattern-not-regex.
+      # F-068: require an unambiguous money root. Do not restrict that identity
+      # to ledger-column nouns: API projections also spell money as revenue,
+      # invoiced, collected, outstanding, MRR/ARR, cost, tax, fine, and payout.
+      # Bare `total` remains omitted because it matches count fields such as
+      # totalRecords/totalStudents far more often than money. Salary is an
+      # unambiguous money root and is included. Any included root followed by a
+      # Count/Records/Students-like token is still a counter, not currency, and
+      # is excluded via pattern-not-regex.
       # The trailing `[^\n]*` lets an inline `// justified:` comment fall inside
       # the matched region so the justified opt-out below actually fires.
       # The money root may be a SUFFIX. `\b(amount|...)` anchored the root to the
@@ -47,8 +61,9 @@ rules:
       # `amount!: number` and `amount?: number` — 51 live backend fields, and
       # the dominant spelling in DTOs — never matched a rule whose entire job is
       # to find money typed as a float.
-      - pattern-regex: '\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance)\w*\s*[!?]?\s*:\s*(number|Float)\b[^\n]*'
-      - pattern-not-regex: '\b\w*(Count|Records|Students|Items|Days|Months)\s*:'
+      - pattern-regex: '\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Cc]ost|[Ss]alary|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))\w*\s*[!?]?\s*:\s*(number|Float)\b[^\n]*'
+      - pattern-not-regex: '\b(?:\w*(?:Count|Records|Students|Items|Days|Months|Rate|Percent|Percentage|Writes|Reads|Calls|Attempts|Events)\w*|\w*_(?:count|records|students|items|days|months|rate|percent|percentage|writes|reads|calls|attempts|events)\w*|(?:count|records|students|items|days|months|rate|percent|percentage|writes|reads|calls|attempts|events)\w*)\s*[!?]?\s*:'
+      - pattern-not-regex: '\b(?:(?:total|paid|pending|overdue|invalid|failed|open|draft|cancelled)(?:Invoices|Transactions|Payments|Refunds|Charges)\w*|\w*(?:[Ii]nvoices|[Tt]ransactions|[Pp]ayments|[Rr]efunds|[Cc]harges)|\w*_(?:invoices|transactions|payments|refunds|charges))\s*[!?]?\s*:'
       - pattern-not-regex: 'justified:'
 
   - id: brightpath-no-parsefloat-on-money
@@ -66,8 +81,42 @@ rules:
       # — never matched and the rule reported clean over it. Mirror the
       # character class the sibling no-float-money rule uses, and suppress the
       # same counter/size words so `parseFloat(bytesTotal)` stays out.
-      - pattern-regex: '(?:\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Tt]otal|[Cc]ost|[Rr]ate)\w*\s*[:=]\s*parseFloat\(|parseFloat\(\s*(?:String\(\s*)?[\w$.\[\]\x27\x22]*\b(amount|price|fee|balance|total|cost|rate))'
+      - pattern-regex: '(?:\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Tt]otal|[Cc]ost|[Rr]ate|[Ss]alary|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))\w*\s*[:=]\s*parseFloat\(|parseFloat\(\s*(?:String\(\s*)?[\w$.\[\]\x27\x22]*\b(amount|price|fee|balance|total|cost|rate|salary|revenue|invoice|invoiced|collected|outstanding|tax|fine|charge|refund|payout|tuition|wage|payroll|mrr|arr))'
       - pattern-not-regex: '\b\w*(Count|Records|Students|Items|Days|Months|Bytes|Size|Percent|Rate)\b'
+      - pattern-not-regex: 'justified:'
+
+  - id: brightpath-no-ieee-money-conversion
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-MONEY-002 / INV-VERIFY-013: converting a monetary value through
+      Number(), Math.round(), or Decimal.toNumber() loses exact decimal
+      semantics. Keep it as Decimal or a fixed-scale string/minor-unit integer;
+      a reviewed non-arithmetic boundary conversion must carry an inline
+      `justified:` explanation.
+    paths:
+      include: ["backend/src", "apps/portal/src", "supabase/functions"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    patterns:
+      # Match both sides of the conversion boundary: a money-named assignment
+      # whose source is the actual Number()/Math.round() call (not a helper
+      # whose name merely ends in `DisplayNumber`), a conversion whose argument
+      # is money-named, and a Decimal.toNumber() chain rooted in a money value.
+      # Bare `total` and `payment` are intentionally not money roots: across the
+      # portal they overwhelmingly name attendance/event/record counts and
+      # dimensionless percentages. Compound names such as total_amount,
+      # totalFees, payment.amount, and sumNetCompletedPaymentsExact still carry
+      # an unambiguous amount/fee/toNumber money root and remain covered.
+      # `[^;{}]{0,320}` deliberately crosses formatter-style line breaks but
+      # cannot wander into a later statement or block. The trailing line tail
+      # makes an inline `justified:` opt-out part of the candidate match.
+      - pattern-regex: '(?:\b(?!undefined\b)\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Cc]ost|[Ss]alary|[Mm]oney|[Mm]inor|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))\w*\s*[:=]\s*\b(?:Number|Math\.round)\s*\([^\n;]*|\b(?:Number|Math\.round)\s*\([^\n;]*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Cc]ost|[Ss]alary|[Mm]oney|[Mm]inor|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))[^\n;]*\)|\b(?!undefined\b)\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Cc]ost|[Ss]alary|[Mm]oney|[Mm]inor|[Pp]ayment|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))\w*[^;{}]{0,320}\.toNumber\s*\(\))[^\n]*'
+      # Suppress only a conversion-call match whose own operand is an
+      # unambiguous dimensionless metric/count. Do not suppress a money-named
+      # assignment merely because some counter also appears later on its line
+      # (`Number(totalAmount) / installmentsCount` must remain a finding).
+      - pattern-not-regex: '(?:Number|Math\.round)\s*\([^\)\n;]*\b\w*(?:Count|Records|Students|Items|Days|Months|Rate|Percent|Percentage|Writes|Reads|Calls|Attempts|Events)\w*\b[^\)\n;]*\)'
+      - pattern-not-regex: '(?:Number|Math\.round)\s*\([^\)\n;]*\b(?:\w*(?:[Ii]nvoices|[Tt]ransactions|[Pp]ayments|[Rr]efunds|[Cc]harges)|\w*_(?:invoices|transactions|payments|refunds|charges))\b[^\)\n;]*\)'
       - pattern-not-regex: 'justified:'
 
   - id: brightpath-no-parsefloat-in-money-context
@@ -87,6 +136,22 @@ rules:
         - "backend/src/**/*invoice*.ts"
         - "backend/src/**/*fee*.ts"
         - "backend/src/**/*billing*.ts"
+        - "backend/src/**/*cost*.ts"
+        - "backend/src/**/*revenue*.ts"
+        - "backend/src/**/*refund*.ts"
+        - "backend/src/**/*payout*.ts"
+        - "backend/src/**/*finance*.ts"
+        - "backend/src/**/*tax*.ts"
+        - "backend/src/**/*salary*.ts"
+        - "backend/src/**/*payroll*.ts"
+        - "backend/src/**/*lab*.ts"
+        - "backend/src/**/*asset*.ts"
+        - "backend/src/**/*finance*/**/*.ts"
+        - "backend/src/**/*tax*/**/*.ts"
+        - "backend/src/**/*salary*/**/*.ts"
+        - "backend/src/**/*payroll*/**/*.ts"
+        - "backend/src/**/*lab*/**/*.ts"
+        - "backend/src/**/*asset*/**/*.ts"
         - "apps/portal/src/**/*Money*.ts*"
         - "apps/portal/src/**/*money*.ts*"
         - "apps/portal/src/**/*Currency*.ts*"
@@ -99,14 +164,198 @@ rules:
         - "apps/portal/src/**/*fee*.ts*"
         - "apps/portal/src/**/*Billing*.ts*"
         - "apps/portal/src/**/*billing*.ts*"
+        - "apps/portal/src/**/*Cost*.ts*"
+        - "apps/portal/src/**/*cost*.ts*"
+        - "apps/portal/src/**/*Revenue*.ts*"
+        - "apps/portal/src/**/*revenue*.ts*"
+        - "apps/portal/src/**/*Refund*.ts*"
+        - "apps/portal/src/**/*refund*.ts*"
+        - "apps/portal/src/**/*Payout*.ts*"
+        - "apps/portal/src/**/*payout*.ts*"
+        - "apps/portal/src/**/*Finance*.ts*"
+        - "apps/portal/src/**/*finance*.ts*"
+        - "apps/portal/src/**/*Tax*.ts*"
+        - "apps/portal/src/**/*tax*.ts*"
+        - "apps/portal/src/**/*Salary*.ts*"
+        - "apps/portal/src/**/*salary*.ts*"
+        - "apps/portal/src/**/*Payroll*.ts*"
+        - "apps/portal/src/**/*payroll*.ts*"
+        - "apps/portal/src/**/*Lab*.ts*"
+        - "apps/portal/src/**/*lab*.ts*"
+        - "apps/portal/src/**/*Asset*.ts*"
+        - "apps/portal/src/**/*asset*.ts*"
+        - "apps/portal/src/**/*finance*/**/*.ts*"
+        - "apps/portal/src/**/*tax*/**/*.ts*"
+        - "apps/portal/src/**/*salary*/**/*.ts*"
+        - "apps/portal/src/**/*payroll*/**/*.ts*"
+        - "apps/portal/src/**/*lab*/**/*.ts*"
+        - "apps/portal/src/**/*asset*/**/*.ts*"
         - "supabase/functions/**/*money*.ts"
         - "supabase/functions/**/*payment*.ts"
         - "supabase/functions/**/*invoice*.ts"
         - "supabase/functions/**/*fee*.ts"
         - "supabase/functions/**/*billing*.ts"
+        - "supabase/functions/**/*cost*.ts"
+        - "supabase/functions/**/*revenue*.ts"
+        - "supabase/functions/**/*refund*.ts"
+        - "supabase/functions/**/*payout*.ts"
+        - "supabase/functions/**/*finance*.ts"
+        - "supabase/functions/**/*tax*.ts"
+        - "supabase/functions/**/*salary*.ts"
+        - "supabase/functions/**/*payroll*.ts"
+        - "supabase/functions/**/*lab*.ts"
+        - "supabase/functions/**/*asset*.ts"
+        - "supabase/functions/**/*finance*/**/*.ts"
+        - "supabase/functions/**/*tax*/**/*.ts"
+        - "supabase/functions/**/*salary*/**/*.ts"
+        - "supabase/functions/**/*payroll*/**/*.ts"
+        - "supabase/functions/**/*lab*/**/*.ts"
+        - "supabase/functions/**/*asset*/**/*.ts"
       exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
     patterns:
       - pattern-regex: 'parseFloat\([^\n]*\)[^\n]*'
+      - pattern-not-regex: 'justified:'
+
+  - id: brightpath-no-ieee-conversion-in-money-context
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-MONEY-002 / INV-VERIFY-013: a money-focused module must not hide an
+      IEEE conversion behind a generic local alias such as value, parsed, or
+      input. Keep the value exact; a genuinely dimensionless or pre-bounded SDK
+      boundary must carry an inline `justified:` explanation.
+    # The expression-level sibling needs a money-named identifier. File/module
+    # identity closes the generic-alias gap found in the subscription-invoice
+    # PDF formatter without flagging every Number() call in the application.
+    paths:
+      include:
+        - "backend/src/**/*money*.ts"
+        - "backend/src/**/*payment*.ts"
+        - "backend/src/**/*invoice*.ts"
+        - "backend/src/**/*fee*.ts"
+        - "backend/src/**/*billing*.ts"
+        - "backend/src/**/*cost*.ts"
+        - "backend/src/**/*revenue*.ts"
+        - "backend/src/**/*refund*.ts"
+        - "backend/src/**/*payout*.ts"
+        - "backend/src/**/*finance*.ts"
+        - "backend/src/**/*tax*.ts"
+        - "backend/src/**/*salary*.ts"
+        - "backend/src/**/*payroll*.ts"
+        - "backend/src/**/*lab*.ts"
+        - "backend/src/**/*asset*.ts"
+        - "backend/src/**/*finance*/**/*.ts"
+        - "backend/src/**/*tax*/**/*.ts"
+        - "backend/src/**/*salary*/**/*.ts"
+        - "backend/src/**/*payroll*/**/*.ts"
+        - "backend/src/**/*lab*/**/*.ts"
+        - "backend/src/**/*asset*/**/*.ts"
+        - "apps/portal/src/**/*Money*.ts*"
+        - "apps/portal/src/**/*money*.ts*"
+        - "apps/portal/src/**/*Currency*.ts*"
+        - "apps/portal/src/**/*currency*.ts*"
+        - "apps/portal/src/**/*Payment*.ts*"
+        - "apps/portal/src/**/*payment*.ts*"
+        - "apps/portal/src/**/*Invoice*.ts*"
+        - "apps/portal/src/**/*invoice*.ts*"
+        - "apps/portal/src/**/*Fee*.ts*"
+        - "apps/portal/src/**/*fee*.ts*"
+        - "apps/portal/src/**/*Billing*.ts*"
+        - "apps/portal/src/**/*billing*.ts*"
+        - "apps/portal/src/**/*Cost*.ts*"
+        - "apps/portal/src/**/*cost*.ts*"
+        - "apps/portal/src/**/*Revenue*.ts*"
+        - "apps/portal/src/**/*revenue*.ts*"
+        - "apps/portal/src/**/*Refund*.ts*"
+        - "apps/portal/src/**/*refund*.ts*"
+        - "apps/portal/src/**/*Payout*.ts*"
+        - "apps/portal/src/**/*payout*.ts*"
+        - "apps/portal/src/**/*Finance*.ts*"
+        - "apps/portal/src/**/*finance*.ts*"
+        - "apps/portal/src/**/*Tax*.ts*"
+        - "apps/portal/src/**/*tax*.ts*"
+        - "apps/portal/src/**/*Salary*.ts*"
+        - "apps/portal/src/**/*salary*.ts*"
+        - "apps/portal/src/**/*Payroll*.ts*"
+        - "apps/portal/src/**/*payroll*.ts*"
+        - "apps/portal/src/**/*Lab*.ts*"
+        - "apps/portal/src/**/*lab*.ts*"
+        - "apps/portal/src/**/*Asset*.ts*"
+        - "apps/portal/src/**/*asset*.ts*"
+        - "apps/portal/src/**/*finance*/**/*.ts*"
+        - "apps/portal/src/**/*tax*/**/*.ts*"
+        - "apps/portal/src/**/*salary*/**/*.ts*"
+        - "apps/portal/src/**/*payroll*/**/*.ts*"
+        - "apps/portal/src/**/*lab*/**/*.ts*"
+        - "apps/portal/src/**/*asset*/**/*.ts*"
+        - "supabase/functions/**/*money*.ts"
+        - "supabase/functions/**/*payment*.ts"
+        - "supabase/functions/**/*invoice*.ts"
+        - "supabase/functions/**/*fee*.ts"
+        - "supabase/functions/**/*billing*.ts"
+        - "supabase/functions/**/*cost*.ts"
+        - "supabase/functions/**/*revenue*.ts"
+        - "supabase/functions/**/*refund*.ts"
+        - "supabase/functions/**/*payout*.ts"
+        - "supabase/functions/**/*finance*.ts"
+        - "supabase/functions/**/*tax*.ts"
+        - "supabase/functions/**/*salary*.ts"
+        - "supabase/functions/**/*payroll*.ts"
+        - "supabase/functions/**/*lab*.ts"
+        - "supabase/functions/**/*asset*.ts"
+        - "supabase/functions/**/*finance*/**/*.ts"
+        - "supabase/functions/**/*tax*/**/*.ts"
+        - "supabase/functions/**/*salary*/**/*.ts"
+        - "supabase/functions/**/*payroll*/**/*.ts"
+        - "supabase/functions/**/*lab*/**/*.ts"
+        - "supabase/functions/**/*asset*/**/*.ts"
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/*_test.ts", "**/tests/**"]
+    patterns:
+      - pattern-regex: '(?:\b(?:Number|Math\.round)\s*\([^\n;]*\)|\.toNumber\s*\(\))[^\n]*'
+      - pattern-not-regex: 'justified:'
+
+  - id: brightpath-no-money-arithmetic-after-display-conversion
+    languages: [ts]
+    severity: ERROR
+    mode: taint
+    message: >
+      INV-MONEY-002 / INV-VERIFY-013: exactMoneyDisplayNumber() is a final
+      presentation boundary, not an arithmetic representation. Keep forecasts,
+      deltas, sums, and ratios in exact minor units; convert only the final
+      chart/formatter value.
+    paths:
+      include: ["apps/portal/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    pattern-sources:
+      - pattern-either:
+          - pattern: exactMoneyDisplayNumber(...)
+          - pattern: $HELPER.exactMoneyDisplayNumber(...)
+    pattern-sinks:
+      - pattern-either:
+          - pattern: $LEFT + $RIGHT
+          - pattern: $LEFT - $RIGHT
+          - pattern: $LEFT * $RIGHT
+          - pattern: $LEFT / $RIGHT
+          - pattern: $LEFT ** $RIGHT
+          - pattern: Math.round(...)
+          - pattern: Math.floor(...)
+          - pattern: Math.ceil(...)
+          - pattern: Math.abs(...)
+
+  - id: brightpath-no-money-storage-after-display-conversion
+    languages: [ts]
+    severity: ERROR
+    message: >
+      INV-MONEY-002 / INV-VERIFY-013: do not replace an authoritative money
+      value with exactMoneyDisplayNumber(). Retain the exact string/minor units
+      and derive a separately named chart/display-only number at the final UI
+      boundary.
+    paths:
+      include: ["apps/portal/src"]
+      exclude: ["**/*.test.*", "**/*.spec.*", "**/tests/**"]
+    patterns:
+      - pattern-regex: '\b\w*(?:[Aa]mount|[Pp]rice|[Ff]ee|[Bb]alance|[Cc]ost|[Ss]alary|[Rr]evenue|[Ii]nvoic|[Cc]ollect|[Oo]utstanding|[Tt]ax|[Ff]ine|[Cc]harge|[Rr]efund|[Pp]ayout|[Tt]uition|[Ww]age|[Pp]ayroll|MRR(?![A-Za-z])|ARR(?![A-Za-z])|Mrr(?![A-Za-z])|Arr(?![A-Za-z])|mrr(?![A-Za-z])|arr(?![A-Za-z]))\w*\s*[:=]\s*exactMoneyDisplayNumber\([^\n;]*'
+      - pattern-not-regex: '\b\w*(?:[Cc]hart|[Dd]isplay|[Tt]ooltip|[Pp]resentation)\w*\s*[:=]'
       - pattern-not-regex: 'justified:'
 
   - id: brightpath-tenant-scope-on-skiproles-lookups

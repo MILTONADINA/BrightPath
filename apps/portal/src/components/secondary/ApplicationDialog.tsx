@@ -84,13 +84,13 @@ const ApplicationDialog: React.FC<ApplicationDialogProps> = ({
                 ) : (
                   students.map((student) => (
                     <SelectItem key={student.id} value={student.id}>
-                      {student.first_name} {student.last_name}
+                      {student.firstName} {student.lastName}
                     </SelectItem>
                   ))
                 )}
               </SelectContent>
             </Select>
-            {studentsError && (
+            {Boolean(studentsError) && (
               <Box
                 sx={{
                   display: 'flex',

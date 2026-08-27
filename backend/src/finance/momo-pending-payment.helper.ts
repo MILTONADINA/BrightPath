@@ -1,6 +1,10 @@
 import { PrismaService } from '../prisma/prisma.service';
 import { currentPaymentDateForWrite } from './payment-date-guard';
 import { createProviderCorrelation } from './provider-correlation.helper';
+import {
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+} from './finance-exact-relation-guard.helper';
 
 /** Persist the webhook-reconcilable row after a MoMo request-to-pay succeeds. */
 export async function createMomoPendingPayment(
@@ -21,6 +25,11 @@ export async function createMomoPendingPayment(
 ): Promise<string> {
   const paymentDate = await currentPaymentDateForWrite(prisma, args.tenantId);
   return prisma.$transaction(async (tx) => {
+    await lockAndAssertInvoiceRelations(tx, {
+      tenantId: args.tenantId,
+      invoiceId: args.invoiceId,
+      context: 'MoMo pending payment invoice',
+    });
     const created = await tx.payments.create({
       data: {
         tenant_id: args.tenantId,
@@ -49,6 +58,11 @@ export async function createMomoPendingPayment(
       tenantId: args.tenantId,
       paymentTable: 'payments',
       paymentId: created.id,
+    });
+    await lockAndAssertPaymentRelations(tx, {
+      tenantId: args.tenantId,
+      paymentId: created.id,
+      context: 'Created MoMo pending payment',
     });
     return created.id;
   });

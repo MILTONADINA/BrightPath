@@ -25,6 +25,7 @@ type PaymentRow = {
   invoice_id: string;
   amount: DecimalMoneyString;
   payment_reference: string;
+  payment_method: string;
   receipt_number?: string;
   metadata?: Record<string, unknown> | null;
 };
@@ -47,6 +48,7 @@ type MetadataMode =
   | "empty"
   | "amount_without_receipt"
   | "mismatched_amount"
+  | "duplicate_conflicting"
   | "zero_amount"
   | "negative_amount";
 
@@ -71,6 +73,18 @@ function callback(metadataMode: MetadataMode) {
       Item: [
         { Name: "Amount", Value: 999 },
         { Name: "MpesaReceiptNumber", Value: "TGP7ABC123" },
+        { Name: "TransactionDate", Value: 20260726120000 },
+        { Name: "PhoneNumber", Value: 254700000001 },
+      ],
+    }
+    : metadataMode === "duplicate_conflicting"
+    ? {
+      Item: [
+        { Name: "Amount", Value: 150.5 },
+        { Name: "Amount", Value: 999 },
+        { Name: "MpesaReceiptNumber", Value: "TGP7ABC123" },
+        { Name: "TransactionDate", Value: 20260726120000 },
+        { Name: "PhoneNumber", Value: 254700000001 },
       ],
     }
     : metadataMode === "zero_amount" || metadataMode === "negative_amount"
@@ -82,6 +96,8 @@ function callback(metadataMode: MetadataMode) {
           Value: metadataMode === "zero_amount" ? 0 : -150.5,
         },
         { Name: "MpesaReceiptNumber", Value: "TGP7ABC123" },
+        { Name: "TransactionDate", Value: 20260726120000 },
+        { Name: "PhoneNumber", Value: 254700000001 },
       ],
     }
     : metadataMode === "empty"
@@ -103,6 +119,19 @@ function callback(metadataMode: MetadataMode) {
   } as Parameters<typeof processCallback>[1];
 }
 
+function failedCallback(resultCode: number) {
+  return {
+    Body: {
+      stkCallback: {
+        MerchantRequestID: "merchant-1",
+        CheckoutRequestID: CHECKOUT,
+        ResultCode: resultCode,
+        ResultDesc: "The request did not complete.",
+      },
+    },
+  } as Parameters<typeof processCallback>[1];
+}
+
 /**
  * Stateful fake for processCallback. Selects return snapshots, while the
  * update applies its filters against current state when maybeSingle executes.
@@ -116,6 +145,7 @@ function fakeSupabase(
     subscriptionLookupError?: unknown;
     includePayment?: boolean;
     includeSubscription?: boolean;
+    paymentMethod?: string;
   } = {},
 ) {
   const payment: PaymentRow = {
@@ -125,6 +155,7 @@ function fakeSupabase(
     invoice_id: INVOICE,
     amount: "150.50",
     payment_reference: CHECKOUT,
+    payment_method: options.paymentMethod ?? "mpesa",
   };
   const subscriptionPayment: SubscriptionPaymentRow = {
     id: "subscription-payment-1",
@@ -133,6 +164,7 @@ function fakeSupabase(
     invoice_id: INVOICE,
     amount: "150.50",
     payment_reference: CHECKOUT,
+    payment_method: "mpesa",
   };
   const updates: UpdateAttempt[] = [];
   const settlementCalls: Record<string, unknown>[] = [];
@@ -277,17 +309,37 @@ function fakeSupabase(
       settlementCalls.push(args);
       if (args.kind === "fee") {
         if (
-          payment.status !== "pending" ||
           args.payment_id !== payment.id ||
           args.tenant_id !== payment.tenant_id
         ) {
           return { data: "unchanged", error: null };
+        }
+        if (payment.status === "completed") {
+          return { data: "settled", error: null };
+        }
+        if (payment.status !== "pending") {
+          return { data: "unchanged", error: null };
+        }
+        if (args.provider_amount !== payment.amount) {
+          payment.status = "completed";
+          payment.invoice_id = null as unknown as string;
+          payment.amount = String(args.provider_amount);
+          payment.metadata = {
+            needs_review: true,
+            review_reason: "provider_payment_amount_mismatch",
+          };
+          return { data: "quarantined", error: null };
         }
         feeSettlementClaims += 1;
         payment.status = "completed";
         return { data: "settled", error: null };
       }
       if (args.kind === "subscription") {
+        if (args.provider_amount !== subscriptionPayment.amount) {
+          subscriptionPayment.status = "refund_required";
+          subscriptionPayment.amount = String(args.provider_amount);
+          return { data: "quarantined", error: null };
+        }
         subscriptionPayment.status = "completed";
         return { data: "settled", error: null };
       }
@@ -322,6 +374,8 @@ Deno.test("ResultCode 0 with CallbackMetadata claims and credits exactly once", 
   assertEquals(fake.updates[0].filters, [
     ["id", "payment-1"],
     ["tenant_id", TENANT],
+    ["payment_reference", CHECKOUT],
+    ["payment_method", "mpesa"],
     ["status", "pending"],
   ]);
   assertEquals(fake.updates[0].values.receipt_number, "TGP7ABC123");
@@ -342,6 +396,7 @@ for (
     "amount_without_receipt",
     "zero_amount",
     "negative_amount",
+    "duplicate_conflicting",
   ] as const
 ) {
   Deno.test(`ResultCode 0 with ${metadataMode} CallbackMetadata stays pending, does not credit, and records the anomaly`, async () => {
@@ -353,10 +408,15 @@ for (
     };
 
     try {
-      await processCallback(
-        fake.client,
-        callback(metadataMode),
-        "196.201.214.200",
+      await assertRejects(
+        () =>
+          processCallback(
+            fake.client,
+            callback(metadataMode),
+            "196.201.214.200",
+          ),
+        RetryableMpesaSettlementError,
+        "lacks exact CallbackMetadata",
       );
     } finally {
       console.error = originalError;
@@ -422,13 +482,10 @@ Deno.test("subscription ResultCode 0 quarantines captured cash when the provider
   assertEquals(fake.subscriptionPayment.status, "refund_required");
   assertEquals(
     fake.settlementCalls.some((call) => call.kind === "subscription"),
-    false,
+    true,
   );
-  assertEquals(fake.webhookLogs[0].event_type, "authenticated_amount_mismatch");
-  assertEquals(
-    (fake.webhookLogs[0].payload as Record<string, unknown>).provider_reference,
-    "TGP7ABC123",
-  );
+  assertEquals(fake.settlementCalls[0].provider_amount, "999.00");
+  assertEquals(fake.settlementCalls[0].provider_currency, "KES");
 });
 
 Deno.test("fee ResultCode 0 quarantines mismatched captured cash without crediting an invoice", async () => {
@@ -445,12 +502,11 @@ Deno.test("fee ResultCode 0 quarantines mismatched captured cash without crediti
   assertEquals(fake.payment.metadata?.needs_review, true);
   assertEquals(
     fake.payment.metadata?.review_reason,
-    "authenticated_amount_mismatch",
+    "provider_payment_amount_mismatch",
   );
-  assertEquals(fake.payment.metadata?.callback_amount, 999);
-  assertEquals(fake.payment.metadata?.provider_reference, "TGP7ABC123");
-  assertEquals(fake.settlementCalls.length, 0);
-  assertEquals(fake.webhookLogs[0].event_type, "authenticated_amount_mismatch");
+  assertEquals(fake.settlementCalls.length, 1);
+  assertEquals(fake.settlementCalls[0].provider_amount, "999.00");
+  assertEquals(fake.settlementCalls[0].provider_currency, "KES");
 });
 
 for (
@@ -461,6 +517,7 @@ for (
     "amount_without_receipt",
     "zero_amount",
     "negative_amount",
+    "duplicate_conflicting",
   ] as const
 ) {
   Deno.test(`subscription ResultCode 0 with ${metadataMode} metadata stays pending and unsettled`, async () => {
@@ -469,10 +526,15 @@ for (
       includeSubscription: true,
     });
 
-    await processCallback(
-      fake.client,
-      callback(metadataMode),
-      "196.201.214.200",
+    await assertRejects(
+      () =>
+        processCallback(
+          fake.client,
+          callback(metadataMode),
+          "196.201.214.200",
+        ),
+      RetryableMpesaSettlementError,
+      "lacks exact CallbackMetadata",
     );
 
     assertEquals(fake.subscriptionPayment.status, "pending");
@@ -497,6 +559,52 @@ Deno.test("an unpersisted subscription success anomaly is retryable, never ackno
     "Unable to persist uncreditable success callback",
   );
   assertEquals(fake.subscriptionPayment.status, "pending");
+});
+
+Deno.test("captured success with no owned M-Pesa target is retryable on every delivery", async () => {
+  const fake = fakeSupabase({
+    includePayment: false,
+    includeSubscription: false,
+  });
+  for (let delivery = 0; delivery < 2; delivery += 1) {
+    await assertRejects(
+      () => processCallback(fake.client, callback("valid"), "196.201.214.200"),
+      RetryableMpesaSettlementError,
+      "has no owned local settlement target",
+    );
+  }
+  assertEquals(fake.settlementCalls.length, 0);
+  assertEquals(fake.webhookLogs.length, 0);
+});
+
+Deno.test("captured success cannot claim a same-reference foreign-provider row", async () => {
+  const fake = fakeSupabase({ paymentMethod: "airtel" });
+  for (let delivery = 0; delivery < 2; delivery++) {
+    await assertRejects(
+      () => processCallback(fake.client, callback("valid"), "196.201.214.200"),
+      RetryableMpesaSettlementError,
+      "has no owned local settlement target",
+    );
+  }
+  assertEquals(fake.payment.status, "pending");
+  assertEquals(fake.updates.length, 0);
+  assertEquals(fake.settlementCalls.length, 0);
+});
+
+Deno.test("failed callback cannot transition or attribute a foreign-provider collision", async () => {
+  const fake = fakeSupabase({ paymentMethod: "airtel" });
+  for (const resultCode of [1032, 1]) {
+    await processCallback(
+      fake.client,
+      failedCallback(resultCode),
+      "196.201.214.200",
+    );
+  }
+  assertEquals(fake.payment.status, "pending");
+  assertEquals(fake.updates.length, 0);
+  assertEquals(fake.settlementCalls.length, 0);
+  assertEquals(fake.webhookLogs.length, 2);
+  assertEquals(fake.webhookLogs.every((row) => row.tenant_id === null), true);
 });
 
 Deno.test("concurrent ResultCode 0 replays still produce exactly one invoice credit", async () => {

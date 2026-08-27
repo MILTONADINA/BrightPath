@@ -104,7 +104,7 @@ export function FacultyFormDialog({
                 role="alert"
                 action={
                   <Button
-                    size="small"
+                    size="sm"
                     onClick={onRetryPotentialDeans}
                     disabled={isFetchingPotentialDeans}
                   >

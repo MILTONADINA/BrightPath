@@ -51,7 +51,7 @@ export class MPesaProvider implements PaymentProvider {
       const { data } = await backendApi.post('/finance/mpesa/initiate', {
         invoice_id: request.reference,
         phone_number: request.phoneNumber || "",
-        amount: Number(wholeShillings),
+        amount: Number(wholeShillings), // justified: positive integer was bounded to MAX_SAFE_INTEGER above
       }, {
         headers: { "idempotency-key": idempotencyKey },
       });

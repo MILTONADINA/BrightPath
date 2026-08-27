@@ -14,7 +14,7 @@ export interface PlatformInvoiceRow {
   tenant_id: string;
   tenant_name: string;
   invoice_number: string;
-  amount: number; // justified: carried straight from @db.Decimal, no arithmetic
+  amount: string;
   currency: string;
   status: string;
   due_date: Date;

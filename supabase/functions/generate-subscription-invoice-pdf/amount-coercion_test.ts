@@ -21,6 +21,7 @@
 import {
   assert,
   assertEquals,
+  assertThrows,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
 
 import {
@@ -41,37 +42,47 @@ Deno.test("amount-coercion: DECIMAL string values render without throwing", () =
   assertEquals(formatInvoiceMoney("1200.00", "USD"), "USD 1200.00");
   assertEquals(formatInvoiceMoney("0.50", "USD"), "USD 0.50");
   assertEquals(formatInvoiceTotal("1356.00", "1200.00", "USD"), "USD 1356.00");
-  // The raw coercion is what stops .toFixed() throwing at all.
-  assertEquals(toInvoiceAmount("1200.00"), 1200);
-  assertEquals(typeof toInvoiceAmount("1200.00"), "number");
+  assertEquals(toInvoiceAmount("1200.00"), "1200.00");
+  assertEquals(typeof toInvoiceAmount("1200.00"), "string");
 });
 
-Deno.test("amount-coercion: numeric values still render correctly", () => {
-  assertEquals(formatInvoiceMoney(1200, "USD"), "USD 1200.00");
-  assertEquals(formatInvoiceTotal(1356, 1200, "USD"), "USD 1356.00");
+Deno.test("amount-coercion: exact values beyond IEEE safe precision survive", () => {
+  assertEquals(
+    formatInvoiceMoney("99999999.99", "USD"),
+    "USD 99999999.99",
+  );
 });
 
-Deno.test("amount-coercion: missing amount falls back to 0.00", () => {
-  assertEquals(formatInvoiceMoney(undefined, "USD"), "USD 0.00");
-  assertEquals(formatInvoiceMoney(null, "USD"), "USD 0.00");
-  assertEquals(formatInvoiceMoney("", "USD"), "USD 0.00");
+Deno.test("amount-coercion: missing or numeric money fails closed", () => {
+  assertThrows(() => formatInvoiceMoney(undefined, "USD"), Error);
+  assertThrows(() => formatInvoiceMoney(null, "USD"), Error);
+  assertThrows(() => formatInvoiceMoney("", "USD"), Error);
+  assertThrows(
+    () => formatInvoiceMoney(1200 as unknown as string, "USD"),
+    Error,
+  );
 });
 
 Deno.test("amount-coercion: total falls back to amount then to 0", () => {
   // total_amount missing -> use amount (string)
   assertEquals(formatInvoiceTotal(undefined, "1200.00", "USD"), "USD 1200.00");
   assertEquals(formatInvoiceTotal(null, "1200.00", "USD"), "USD 1200.00");
-  assertEquals(resolveInvoiceTotal(null, "1200.00"), 1200);
-  // both missing -> 0.00
-  assertEquals(formatInvoiceTotal(undefined, undefined, "USD"), "USD 0.00");
+  assertEquals(resolveInvoiceTotal(null, "1200.00"), "1200.00");
+  // both missing is corrupt financial state, never a fabricated zero.
+  assertThrows(
+    () => formatInvoiceTotal(undefined, undefined, "USD"),
+    Error,
+  );
   // an explicit zero total is NOT "missing" — it must not fall back to amount.
   assertEquals(formatInvoiceTotal("0.00", "1200.00", "USD"), "USD 0.00");
 });
 
-Deno.test("amount-coercion: an unparseable amount renders 0.00, never 'NaN'", () => {
-  assertEquals(formatInvoiceMoney("not-a-number", "USD"), "USD 0.00");
-  assertEquals(formatInvoiceTotal("oops", "also-oops", "USD"), "USD 0.00");
-  assert(!formatInvoiceMoney("not-a-number", "USD").includes("NaN"));
+Deno.test("amount-coercion: malformed money fails closed", () => {
+  assertThrows(() => formatInvoiceMoney("not-a-number", "USD"), Error);
+  assertThrows(
+    () => formatInvoiceTotal("oops", "also-oops", "USD"),
+    Error,
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -133,9 +144,9 @@ Deno.test("wiring: invoice HTML renders all money through invoice-amounts.ts", (
     "the total must be formatted with the invoice currency",
   );
   assert(
-    renderingSource.includes(
-      "formatInvoiceMoney(invoice.tax_amount, breakdown.currency)",
-    ),
+    renderingSource.includes("formatInvoiceMoney(") &&
+      renderingSource.includes('invoice.tax_amount ?? "0.00"') &&
+      renderingSource.includes("breakdown.currency"),
     "tax must be formatted with the invoice currency",
   );
 });

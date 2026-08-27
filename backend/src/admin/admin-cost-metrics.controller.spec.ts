@@ -9,7 +9,9 @@ describe('AdminCostMetricsController', () => {
   let controller: AdminCostMetricsController;
 
   const mockService = {
-    costMetrics: jest.fn().mockResolvedValue({ estimatedMonthlyCost: 25 }),
+    costMetrics: jest.fn().mockResolvedValue({
+      estimatedMonthlyCost: '25.00',
+    }),
   };
 
   beforeEach(async () => {
@@ -46,7 +48,7 @@ describe('AdminCostMetricsController', () => {
     expect(mockService.costMetrics).toHaveBeenCalledWith(
       'tenant-authenticated',
     );
-    expect(result).toEqual({ estimatedMonthlyCost: 25 });
+    expect(result).toEqual({ estimatedMonthlyCost: '25.00' });
   });
 
   it('rejects a school-scoped administrator before any aggregate runs', async () => {

@@ -14,6 +14,7 @@ import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import SchoolIcon from "@mui/icons-material/School";
 import UploadIcon from "@mui/icons-material/Upload";
+import type { SvgIconComponent } from '@mui/icons-material';
 import { useAuth } from "@/contexts/AuthContext";
 import { useCapabilities } from "@/hooks/useCapabilities";
 import {
@@ -32,7 +33,7 @@ import Box from "@mui/material/Box";
 const getMenuItems = (): Array<{
   title: string;
   url: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: SvgIconComponent;
   isLogout?: boolean;
 }> => {
   return [

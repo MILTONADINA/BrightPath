@@ -60,9 +60,11 @@ export function RequestTranscriptDialog({
               <Label>Transcript Type</Label>
               <Select
                 value={formData.transcript_type}
-                onValueChange={(value: "official" | "unofficial" | "sealed") =>
-                  setFormData({ ...formData, transcript_type: value })
-                }
+                onValueChange={(value) => {
+                  if (value === "official" || value === "unofficial" || value === "sealed") {
+                    setFormData({ ...formData, transcript_type: value });
+                  }
+                }}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -99,9 +101,11 @@ export function RequestTranscriptDialog({
             <Label>Delivery Method</Label>
             <Select
               value={formData.delivery_method}
-              onValueChange={(value: "email" | "mail" | "pickup") =>
-                setFormData({ ...formData, delivery_method: value })
-              }
+              onValueChange={(value) => {
+                if (value === "email" || value === "mail" || value === "pickup") {
+                  setFormData({ ...formData, delivery_method: value });
+                }
+              }}
             >
               <SelectTrigger>
                 <SelectValue />

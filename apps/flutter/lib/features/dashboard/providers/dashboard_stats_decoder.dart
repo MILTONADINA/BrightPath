@@ -9,10 +9,10 @@ const _requiredNumericFields = <String>[
 
 const _optionalNumericFields = <String>[
   'collectionRate',
-  'revenue',
 ];
 
 const _nullableNumericFields = <String>['attendanceRate'];
+final _canonicalMoney = RegExp(r'^(?:0|[1-9]\d*)\.\d{2}$');
 
 /// Decodes the management dashboard response without inventing measurements.
 ///
@@ -41,6 +41,14 @@ Map<String, dynamic> decodeDashboardStats(dynamic body) {
   }
   for (final field in _optionalNumericFields) {
     _requireFiniteNumber(stats, field, required: false);
+  }
+  if (stats.containsKey('revenue')) {
+    final revenue = stats['revenue'];
+    if (revenue is! String || !_canonicalMoney.hasMatch(revenue)) {
+      throw const FormatException(
+        'Dashboard stat revenue must be an exact decimal string',
+      );
+    }
   }
   for (final field in _nullableNumericFields) {
     if (!stats.containsKey(field)) {

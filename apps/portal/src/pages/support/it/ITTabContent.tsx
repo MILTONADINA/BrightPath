@@ -15,7 +15,7 @@ import { getStatusBadge, getPriorityBadge, getCategoryIcon } from "./ITTabConten
 interface TicketsTabProps {
   tickets: ITTicket[] | undefined;
   ticketsLoading: boolean;
-  onUpdateStatus: (params: { ticketId: string; status: string }) => void;
+  onUpdateStatus: (params: { ticketId: string; status: ITTicket['status'] }) => void;
 }
 
 export function TicketsTab({ tickets, ticketsLoading, onUpdateStatus }: TicketsTabProps) {

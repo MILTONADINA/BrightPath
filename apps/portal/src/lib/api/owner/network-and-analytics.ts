@@ -1,4 +1,6 @@
 import { backendApi } from '../backendApi';
+import { normalizeExactMoney } from '@/lib/exact-money';
+import { asRecord, finiteOrNull, readCurrency } from '../measured-metric';
 import { fetchOrganizationSchools } from './context-and-org';
 import type {
   NetworkStats,
@@ -43,11 +45,36 @@ export async function fetchNetworkMetrics(dateRange?: {
   start: string;
   end: string;
 }): Promise<NetworkMetrics> {
-  const { data } = await backendApi.get<NetworkMetrics>(
+  const { data } = await backendApi.get<unknown>(
     '/owner/network/metrics',
     { params: dateRange }
   );
-  return data;
+  const row = asRecord(data);
+  const attendanceRate = finiteOrNull(row.attendance_rate);
+  const collectionRate = finiteOrNull(row.collection_rate);
+  const totalRevenue =
+    typeof row.total_revenue === 'string'
+      ? normalizeExactMoney(row.total_revenue)
+      : null;
+  const totalInvoiced =
+    typeof row.total_invoiced === 'string'
+      ? normalizeExactMoney(row.total_invoiced)
+      : null;
+  if (
+    attendanceRate === null ||
+    collectionRate === null ||
+    totalRevenue === null ||
+    totalInvoiced === null
+  ) {
+    throw new Error('Owner network metrics response is malformed');
+  }
+  return {
+    attendance_rate: attendanceRate,
+    collection_rate: collectionRate,
+    total_revenue: totalRevenue,
+    total_invoiced: totalInvoiced,
+    currency: readCurrency(row),
+  };
 }
 
 // ============================================================================

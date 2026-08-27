@@ -1,7 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
 type MetadataRecord = Record<string, unknown>;
-export type StrictInvoiceAllocation = { invoice_id: string; amount: number }; // justified: exact cents from server-owned metadata
+export type StrictInvoiceAllocation = { invoice_id: string; amount: string };
 
 const isRecord = (value: unknown): value is MetadataRecord =>
   !!value && typeof value === 'object' && !Array.isArray(value);
@@ -15,8 +19,7 @@ function isExplicitZero(value: unknown): boolean {
   ) {
     return false;
   }
-  const amount = Number(value);
-  return Number.isFinite(amount) && amount === 0;
+  return minorUnitsFromMoney(value) === 0n;
 }
 
 function unsafeRefundState(metadata: MetadataRecord): boolean {
@@ -28,22 +31,9 @@ function unsafeRefundState(metadata: MetadataRecord): boolean {
   return !Array.isArray(exact) || exact.length > 0;
 }
 
-function positiveSafeCents(value: unknown): number | null {
-  if (
-    typeof value !== 'number' &&
-    (typeof value !== 'string' || value.trim() === '')
-  ) {
-    return null;
-  }
-  const amount = Number(value);
-  const scaled = amount * 100;
-  const cents = Math.round(scaled);
-  return Number.isFinite(amount) &&
-    amount > 0 &&
-    Number.isSafeInteger(cents) &&
-    amount === cents / 100
-    ? cents
-    : null;
+function positiveExactCents(value: unknown): bigint | null {
+  const cents = minorUnitsFromMoney(value);
+  return cents !== null && cents > 0n ? cents : null;
 }
 
 const invalidAllocations = (): never => {
@@ -56,7 +46,7 @@ export function readStrictInvoiceAllocations(
   metadata: unknown,
   // justified: the caller has already converted the payment's Decimal at the
   // service boundary; this helper only reconciles a metadata allocation map.
-  paymentAmount: number, // justified: already converted at the service boundary
+  paymentAmount: unknown,
   scalarInvoiceId: string | null,
 ): StrictInvoiceAllocation[] {
   const record = isRecord(metadata) ? metadata : {};
@@ -67,11 +57,11 @@ export function readStrictInvoiceAllocations(
 
   const seen = new Set<string>();
   const parsed: StrictInvoiceAllocation[] = [];
-  let totalCents = 0;
+  let totalCents = 0n;
   for (const value of raw) {
     if (!isRecord(value)) return invalidAllocations();
     const invoiceId = value.invoice_id;
-    const cents = positiveSafeCents(value.amount);
+    const cents = positiveExactCents(value.amount);
     if (
       typeof invoiceId !== 'string' ||
       invoiceId.trim() === '' ||
@@ -82,11 +72,13 @@ export function readStrictInvoiceAllocations(
     }
     seen.add(invoiceId);
     totalCents += cents;
-    if (!Number.isSafeInteger(totalCents)) return invalidAllocations();
-    parsed.push({ invoice_id: invoiceId, amount: cents / 100 });
+    parsed.push({
+      invoice_id: invoiceId,
+      amount: fixedMoneyFromMinorUnits(cents),
+    });
   }
 
-  const paymentCents = positiveSafeCents(paymentAmount);
+  const paymentCents = positiveExactCents(paymentAmount);
   if (
     paymentCents === null ||
     totalCents !== paymentCents ||
@@ -113,7 +105,7 @@ export function preparePaymentMetadataUpdate(args: {
   removeOverpaymentAllocation: boolean;
   newCredits: boolean;
   newInvoiceId: string | null;
-  newAmount: number; // justified: already-converted allocation delta
+  newAmount: string;
 }): MetadataRecord | undefined {
   const existing = isRecord(args.existingMetadata) ? args.existingMetadata : {};
   if (args.requestedMetadata !== undefined) {

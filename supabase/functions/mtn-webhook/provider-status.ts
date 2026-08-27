@@ -6,7 +6,71 @@ export interface MtnAuthoritativeStatus {
   status: string;
   reason?: string;
   financialTransactionId?: string;
-  amount?: unknown;
+  amount?: string;
+  currency?: string;
+}
+
+const MTN_STATUSES = new Set([
+  "PENDING",
+  "SUCCESSFUL",
+  "FAILED",
+  "REJECTED",
+  "TIMEOUT",
+]);
+
+function exactKeys(
+  value: Record<string, unknown>,
+  required: readonly string[],
+  optional: readonly string[] = [],
+): boolean {
+  const keys = Object.keys(value);
+  return required.every((key) => keys.includes(key)) &&
+    keys.every((key) => required.includes(key) || optional.includes(key));
+}
+
+function exactPositiveAmount(value: unknown): value is string {
+  return typeof value === "string" && /^(?:0|[1-9]\d*)\.\d{2}$/.test(value) &&
+    BigInt(value.replace(".", "")) > 0n;
+}
+
+export function decodeMtnAuthoritativeStatus(
+  value: unknown,
+  expectedReferenceId: string,
+): MtnAuthoritativeStatus | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  if (
+    !exactKeys(row, ["referenceId", "status"], [
+      "externalId",
+      "reason",
+      "financialTransactionId",
+      "amount",
+      "currency",
+    ]) || row.referenceId !== expectedReferenceId ||
+    typeof row.status !== "string" || !MTN_STATUSES.has(row.status) ||
+    (row.externalId !== undefined &&
+      (typeof row.externalId !== "string" || !row.externalId)) ||
+    (row.reason !== undefined && typeof row.reason !== "string") ||
+    (row.financialTransactionId !== undefined &&
+      (typeof row.financialTransactionId !== "string" ||
+        !row.financialTransactionId))
+  ) return null;
+  if (
+    row.status === "SUCCESSFUL" &&
+    (!exactPositiveAmount(row.amount) ||
+      typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency))
+  ) {
+    return null;
+  }
+  if (
+    row.status !== "SUCCESSFUL" &&
+    ((row.amount !== undefined && !exactPositiveAmount(row.amount)) ||
+      (row.currency !== undefined &&
+        (typeof row.currency !== "string" || !/^[A-Z]{3}$/.test(row.currency))))
+  ) {
+    return null;
+  }
+  return value as MtnAuthoritativeStatus;
 }
 
 interface MtnStatusEnvironment {
@@ -63,7 +127,17 @@ export async function queryAuthoritativeMtnStatus(
   }
   let accessToken = "";
   try {
-    const payload = await tokenResponse.json() as { access_token?: unknown };
+    const payload = await tokenResponse.json() as Record<string, unknown>;
+    if (
+      !exactKeys(payload, ["access_token"], ["token_type", "expires_in"]) ||
+      (payload.token_type !== undefined &&
+        typeof payload.token_type !== "string") ||
+      (payload.expires_in !== undefined &&
+        (!Number.isSafeInteger(payload.expires_in) ||
+          Number(payload.expires_in) <= 0))
+    ) {
+      throw new Error("invalid token envelope");
+    }
     if (typeof payload.access_token === "string") {
       accessToken = payload.access_token.trim();
     }
@@ -101,8 +175,64 @@ export async function queryAuthoritativeMtnStatus(
   } catch {
     throw new MtnStatusVerificationError("MTN status response was invalid");
   }
-  if (typeof payload.status !== "string" || !payload.status.trim()) {
+  if (
+    !exactKeys(payload, ["status"], [
+      "externalId",
+      "amount",
+      "currency",
+      "payer",
+      "payerMessage",
+      "payeeNote",
+      "reason",
+      "financialTransactionId",
+    ]) || typeof payload.status !== "string" ||
+    !MTN_STATUSES.has(payload.status) ||
+    (payload.externalId !== undefined &&
+      (typeof payload.externalId !== "string" || !payload.externalId)) ||
+    (payload.reason !== undefined && typeof payload.reason !== "string") ||
+    (payload.financialTransactionId !== undefined &&
+      (typeof payload.financialTransactionId !== "string" ||
+        !payload.financialTransactionId)) ||
+    (payload.payerMessage !== undefined &&
+      typeof payload.payerMessage !== "string") ||
+    (payload.payeeNote !== undefined && typeof payload.payeeNote !== "string")
+  ) {
     throw new MtnStatusVerificationError("MTN status response had no status");
+  }
+  if (payload.payer !== undefined) {
+    if (
+      !payload.payer || typeof payload.payer !== "object" ||
+      Array.isArray(payload.payer)
+    ) {
+      throw new MtnStatusVerificationError("MTN status response was invalid");
+    }
+    const payer = payload.payer as Record<string, unknown>;
+    if (
+      !exactKeys(payer, ["partyIdType", "partyId"]) ||
+      typeof payer.partyIdType !== "string" || !payer.partyIdType ||
+      typeof payer.partyId !== "string" || !payer.partyId
+    ) {
+      throw new MtnStatusVerificationError("MTN status response was invalid");
+    }
+  }
+  if (
+    payload.status === "SUCCESSFUL" &&
+    (!exactPositiveAmount(payload.amount) ||
+      typeof payload.currency !== "string" ||
+      !/^[A-Z]{3}$/.test(payload.currency))
+  ) {
+    throw new MtnStatusVerificationError(
+      "MTN successful status had invalid money",
+    );
+  }
+  if (
+    payload.status !== "SUCCESSFUL" &&
+    ((payload.amount !== undefined && !exactPositiveAmount(payload.amount)) ||
+      (payload.currency !== undefined &&
+        (typeof payload.currency !== "string" ||
+          !/^[A-Z]{3}$/.test(payload.currency))))
+  ) {
+    throw new MtnStatusVerificationError("MTN status response was invalid");
   }
   return {
     referenceId,
@@ -114,9 +244,9 @@ export async function queryAuthoritativeMtnStatus(
     financialTransactionId: typeof payload.financialTransactionId === "string"
       ? payload.financialTransactionId
       : undefined,
-    amount:
-      typeof payload.amount === "string" || typeof payload.amount === "number"
-        ? payload.amount
-        : undefined,
+    amount: typeof payload.amount === "string" ? payload.amount : undefined,
+    currency: typeof payload.currency === "string"
+      ? payload.currency
+      : undefined,
   };
 }

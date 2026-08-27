@@ -10,7 +10,23 @@ import { PrismaService } from '../prisma/prisma.service';
  * was consumed and the invoice never credited: the money evaporated.
  */
 describe('ReconciliationCreditService — applyCreditNote invoice-landing guard', () => {
+  const actorScope = {
+    tenantWide: false,
+    organizationIds: ['school-a'],
+  };
   const makeTx = (creditedCount: number) => ({
+    $queryRaw: jest.fn((query: { strings?: string[] }) => {
+      const sql = query.strings?.join('') ?? '';
+      if (sql.includes('locked_invoice AS MATERIALIZED')) {
+        return Promise.resolve([{ invoices: 1n }]);
+      }
+      return Promise.resolve([
+        {
+          poisoned_invoice_relation: false,
+          poisoned_payment_relation: false,
+        },
+      ]);
+    }),
     invoices: {
       findFirst: jest
         .fn()
@@ -48,6 +64,7 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
 
   const makeService = (tx: ReturnType<typeof makeTx>) => {
     const prisma = {
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
       $transaction: jest.fn(async (cb: (t: unknown) => unknown) => cb(tx)),
     } as unknown as PrismaService;
     return new ReconciliationCreditService(prisma);
@@ -81,21 +98,38 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
       'inv-1',
       50,
       'tenant-1',
+      { actorScope },
     );
 
     expect(result).toEqual({
       success: true,
+      applicationId: 'application-1',
       newBalance: '50.00',
       creditNoteStatus: 'active',
+      replayed: false,
     });
-    // increment carried the race-safe terminal filter
+    // increment carried the race-safe payable-state filter
     expect(tx.invoices.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
+        where: expect.objectContaining({
           id: 'inv-1',
           tenant_id: 'tenant-1',
-          status: { notIn: ['cancelled', 'void', 'refunded'] },
-        },
+          status: { in: ['pending', 'partial', 'overdue'] },
+          AND: expect.arrayContaining([
+            {
+              students: {
+                is: {
+                  AND: expect.arrayContaining([{ tenant_id: 'tenant-1' }]),
+                },
+              },
+            },
+            {
+              students: {
+                is: { organization_id: { in: ['school-a'] } },
+              },
+            },
+          ]),
+        }),
         data: expect.objectContaining({
           amount_paid: { increment: expect.anything() },
         }),
@@ -103,11 +137,74 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
     );
     // post-increment status recompute persisted (50/200 → partial)
     expect(tx.invoices.updateMany).toHaveBeenCalledWith({
-      where: { id: 'inv-1', tenant_id: 'tenant-1' },
+      where: expect.objectContaining({
+        id: 'inv-1',
+        tenant_id: 'tenant-1',
+        deleted_at: null,
+        AND: expect.arrayContaining([
+          {
+            students: {
+              is: {
+                AND: expect.arrayContaining([{ tenant_id: 'tenant-1' }]),
+              },
+            },
+          },
+        ]),
+      }),
       data: expect.objectContaining({ status: 'partial' }),
     });
     expect(tx.credit_note_applications.create).toHaveBeenCalledWith(
       expect.objectContaining({ select: { id: true } }),
     );
+    expect(tx.credit_notes.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: 'cn-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          students: {
+            is: {
+              AND: expect.arrayContaining([
+                { tenant_id: 'tenant-1' },
+                { organization_id: { in: ['school-a'] } },
+              ]),
+            },
+          },
+        }),
+      }),
+    );
+  });
+
+  it('rolls back when school authority changes before the note decrement', async () => {
+    const tx = makeTx(1);
+    tx.credit_notes.updateMany.mockResolvedValueOnce({ count: 0 });
+    tx.credit_notes.findFirst
+      .mockReset()
+      .mockResolvedValueOnce({ student_id: 'stu-1', currency: 'USD' })
+      .mockResolvedValueOnce(null);
+
+    await expect(
+      makeService(tx).applyCreditNote('cn-1', 'inv-1', 50, 'tenant-1', {
+        actorScope,
+      }),
+    ).rejects.toThrow(ConflictException);
+
+    expect(tx.credit_notes.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          deleted_at: null,
+          students: {
+            is: {
+              AND: expect.arrayContaining([
+                { tenant_id: 'tenant-1' },
+                { organization_id: { in: ['school-a'] } },
+              ]),
+            },
+          },
+        }),
+      }),
+    );
+    expect(tx.credit_note_applications.create).not.toHaveBeenCalled();
+    expect(tx.invoices.updateMany).not.toHaveBeenCalled();
   });
 });

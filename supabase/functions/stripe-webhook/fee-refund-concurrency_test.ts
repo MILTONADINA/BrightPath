@@ -6,7 +6,25 @@ import {
   assertEquals,
   assertRejects,
 } from "https://deno.land/std@0.220.0/assert/mod.ts";
-import { applyFeeRefund } from "./index.ts";
+import { applyFeeRefund as productionFeeRefund } from "./index.ts";
+
+function applyFeeRefund(
+  db: Parameters<typeof productionFeeRefund>[0],
+  intentId: string,
+  eventId: string,
+  charge: Parameters<typeof productionFeeRefund>[3],
+  effectClient?: Parameters<typeof productionFeeRefund>[6],
+) {
+  return productionFeeRefund(
+    db,
+    intentId,
+    eventId,
+    charge,
+    true,
+    "tenant",
+    effectClient,
+  );
+}
 
 function fakeAtomicRefundDb(options: {
   readError?: { message: string };
@@ -37,7 +55,7 @@ function fakeAtomicRefundDb(options: {
 
   const db = {
     from(table: string) {
-      assertEquals(table, "payments");
+      assert(["payments", "subscription_payments"].includes(table));
       return {
         select(_columns: string) {
           const query = {
@@ -46,8 +64,10 @@ function fakeAtomicRefundDb(options: {
             },
             maybeSingle() {
               return Promise.resolve({
-                data: options.readError ? null : structuredClone(state.payment),
-                error: options.readError ?? null,
+                data: table === "payments" && !options.readError
+                  ? structuredClone(state.payment)
+                  : null,
+                error: table === "payments" ? options.readError ?? null : null,
               });
             },
           };
@@ -67,9 +87,14 @@ function fakeAtomicRefundDb(options: {
       if (options.missingRpcData) {
         return Promise.resolve(null);
       }
+      if (args.original_amount !== state.payment.amount) {
+        return Promise.reject(
+          new Error("provider original amount did not match locked payment"),
+        );
+      }
 
-      const target = Number(args.refunded_amount);
-      const prior = Number(state.payment.metadata.refunded_amount ?? 0);
+      const target = Number(args.refunded_amount); // justified: bounded whole-major-unit concurrency test double; production stays exact strings.
+      const prior = Number(state.payment.metadata.refunded_amount ?? 0); // justified: bounded whole-major-unit concurrency test double; production stays exact strings.
       const delta = Math.max(target - prior, 0);
       if (delta > 0) {
         state.invoice.amountPaid -= delta;
@@ -81,11 +106,11 @@ function fakeAtomicRefundDb(options: {
           stripe_event_id: args.event_id,
           refunded_amount: target,
           stripe_disputed_amount: 0,
-          stripe_financial_state: target >= Number(state.payment.amount)
+          stripe_financial_state: target >= Number(state.payment.amount) // justified: bounded whole-major-unit concurrency test double; production stays exact strings.
             ? "refunded"
             : "partially_refunded",
         };
-        state.payment.status = target >= Number(state.payment.amount)
+        state.payment.status = target >= Number(state.payment.amount) // justified: bounded whole-major-unit concurrency test double; production stays exact strings.
           ? "refunded"
           : "completed";
         state.effectRows = 1;
@@ -98,10 +123,11 @@ function fakeAtomicRefundDb(options: {
         payment_status: state.payment.status,
         invoice_status: state.invoice.status,
         original_amount: state.payment.amount,
+        manual_refunded_amount: "0.00",
         refunded_amount: target.toFixed(2),
         disputed_amount: "0.00",
         effective_reversal: target.toFixed(2),
-        payment_amount: (Number(state.payment.amount) - target).toFixed(2),
+        payment_amount: (Number(state.payment.amount) - target).toFixed(2), // justified: bounded whole-major-unit concurrency test double; production stays exact strings.
         invoice_amount_paid: state.invoice.amountPaid.toFixed(2),
       });
     },
@@ -114,6 +140,7 @@ Deno.test("concurrent duplicate partial refunds move both ledgers exactly once",
   const run = () =>
     applyFeeRefund(fake.db, "pi_atomic_500", "evt_refund_tag_101", {
       amount_refunded: 10_000,
+      amount_captured: 50_000,
       currency: "usd",
     });
 
@@ -140,6 +167,7 @@ Deno.test("a rejected relay commits neither tagged ledger", async () => {
     () =>
       applyFeeRefund(fake.db, "pi_atomic_500", "evt_abort_tag_103", {
         amount_refunded: 10_000,
+        amount_captured: 50_000,
         currency: "usd",
       }),
     Error,
@@ -159,6 +187,7 @@ Deno.test("a relay without returned state is never acknowledged", async () => {
     () =>
       applyFeeRefund(fake.db, "pi_atomic_500", "evt_empty_tag_107", {
         amount_refunded: 10_000,
+        amount_captured: 50_000,
         currency: "usd",
       }),
     Error,
@@ -176,6 +205,7 @@ Deno.test("a refund read { error } fails closed before the relay", async () => {
     () =>
       applyFeeRefund(fake.db, "pi_atomic_500", "evt_read_tag_109", {
         amount_refunded: 10_000,
+        amount_captured: 50_000,
         currency: "usd",
       }),
     Error,
@@ -183,6 +213,25 @@ Deno.test("a refund read { error } fails closed before the relay", async () => {
   );
   assertEquals(fake.rpcCalls.length, 0);
   assertEquals(fake.state.invoice.amountPaid, 913);
+});
+
+Deno.test("provider capture drift cannot reverse a fee ledger", async () => {
+  const fake = fakeAtomicRefundDb();
+  await assertRejects(
+    () =>
+      applyFeeRefund(fake.db, "pi_atomic_500", "evt_original_drift_113", {
+        amount_refunded: 10_000,
+        amount_captured: 49_900,
+        currency: "usd",
+      }),
+    Error,
+    "provider original amount did not match locked payment",
+  );
+  assertEquals(fake.state.payment.metadata, { tag: "payment-500" });
+  assertEquals(fake.state.payment.status, "completed");
+  assertEquals(fake.state.invoice.amountPaid, 913);
+  assertEquals(fake.state.paymentAmountWrites, 0);
+  assertEquals(fake.state.invoiceAmountWrites, 0);
 });
 
 Deno.test("charge.refunded is wired through the atomic helper", async () => {

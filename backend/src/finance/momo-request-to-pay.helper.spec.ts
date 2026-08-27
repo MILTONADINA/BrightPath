@@ -45,6 +45,23 @@ describe('raiseMomoRequestToPay provider outcome boundary', () => {
     await expect(raiseMomoRequestToPay(args)).rejects.toBe(rejected);
   });
 
+  it.each([500, 502, 503])(
+    'preserves a response-bearing %s after provider commit as unknown',
+    async (status) => {
+      const ambiguous = Object.assign(new Error('provider unavailable'), {
+        isAxiosError: true,
+        response: { status },
+      });
+      mockedAxios.post.mockRejectedValueOnce(ambiguous);
+      mockedAxios.isAxiosError.mockReturnValueOnce(true);
+
+      await expect(raiseMomoRequestToPay(args)).resolves.toEqual({
+        reference: 'stable-provider-reference-W007',
+        providerOutcome: 'unknown',
+      });
+    },
+  );
+
   it('returns the provider transaction on a confirmed acceptance', async () => {
     mockedAxios.post.mockResolvedValueOnce({
       data: { transactionId: 'provider-transaction-W007' },

@@ -53,7 +53,9 @@ describe('finance invoice idempotency helper (R72-13)', () => {
       // and the caller would treat a foreign row as its own replay.
       expect(invoiceFindFirst).toHaveBeenCalledWith({
         where: { id: 'req-key-1', tenant_id: 'tenant-1' },
-        include: { invoiceItems: true },
+        include: {
+          invoiceItems: { where: { tenant_id: 'tenant-1' } },
+        },
       });
     });
 
@@ -104,7 +106,9 @@ describe('finance invoice idempotency helper (R72-13)', () => {
           // NOT be swallowed as a double-submit (that is under-billing).
           created_at: { gte: new Date('2026-08-15T09:20:00.000Z') },
         },
-        include: { invoiceItems: true },
+        include: {
+          invoiceItems: { where: { tenant_id: 'tenant-1' } },
+        },
         orderBy: { created_at: 'desc' },
       });
     });

@@ -21,6 +21,10 @@ Deno.test("fee settlement uses the canonical transaction with authoritative iden
   const result = await settleMobileMoneyFeePayment(client, {
     paymentId: "payment-1",
     tenantId: "tenant-1",
+    providerAmount: "10.00",
+    providerCurrency: "UGX",
+    providerReference: "mtn-reference-1",
+    provider: "mtn",
     metadata: { provider: "mtn" },
     processedAt: "2026-07-31T09:00:00.000Z",
   });
@@ -30,6 +34,10 @@ Deno.test("fee settlement uses the canonical transaction with authoritative iden
     kind: "fee",
     payment_id: "payment-1",
     tenant_id: "tenant-1",
+    provider_amount: "10.00",
+    provider_currency: "UGX",
+    provider_reference: "mtn-reference-1",
+    provider: "mtn",
     metadata: { provider: "mtn" },
     processed_at: "2026-07-31T09:00:00.000Z",
   }]);
@@ -42,6 +50,10 @@ Deno.test("subscription settlement uses the same provider-neutral primitive for 
     (await settleMobileMoneySubscriptionPayment(client, {
       paymentId: "subscription-payment-1",
       tenantId: "tenant-1",
+      providerAmount: "10.00",
+      providerCurrency: "KES",
+      providerReference: "airtel-reference-1",
+      provider: "airtel",
       processedAt: "2026-07-31T09:00:00.000Z",
     })).state,
     "settled",
@@ -50,6 +62,10 @@ Deno.test("subscription settlement uses the same provider-neutral primitive for 
     kind: "subscription",
     payment_id: "subscription-payment-1",
     tenant_id: "tenant-1",
+    provider_amount: "10.00",
+    provider_currency: "KES",
+    provider_reference: "airtel-reference-1",
+    provider: "airtel",
     processed_at: "2026-07-31T09:00:00.000Z",
   });
 });
@@ -65,6 +81,10 @@ Deno.test("transport errors and malformed settlement outcomes are retryable, nev
     (await settleMobileMoneyFeePayment(databaseFailure.client, {
       paymentId: "payment-1",
       tenantId: "tenant-1",
+      providerAmount: "10.00",
+      providerCurrency: "KES",
+      providerReference: "mtn-reference-1",
+      provider: "mtn",
       metadata: {},
       processedAt: "2026-07-31T09:00:00.000Z",
     })).state,
@@ -74,21 +94,46 @@ Deno.test("transport errors and malformed settlement outcomes are retryable, nev
     (await settleMobileMoneySubscriptionPayment(invalidOutcome.client, {
       paymentId: "subscription-payment-1",
       tenantId: "tenant-1",
+      providerAmount: "10.00",
+      providerCurrency: "KES",
+      providerReference: "airtel-reference-1",
+      provider: "airtel",
       processedAt: "2026-07-31T09:00:00.000Z",
     })).state,
     "retryable-error",
   );
 });
 
-Deno.test("a clean lost race is the only unchanged settlement outcome", async () => {
+Deno.test("zero base or a lost nonterminal claim remains unchanged", async () => {
   const { client } = fakeClient({ data: "unchanged", error: null });
   assertEquals(
     (await settleMobileMoneyFeePayment(client, {
       paymentId: "payment-1",
       tenantId: "tenant-1",
+      providerAmount: "10.00",
+      providerCurrency: "KES",
+      providerReference: "mtn-reference-1",
+      provider: "mtn",
       metadata: {},
       processedAt: "2026-07-31T09:00:00.000Z",
     })).state,
     "unchanged",
+  );
+});
+
+Deno.test("provider-confirmed relation poison is a distinct terminal quarantine", async () => {
+  const { client } = fakeClient({ data: "quarantined", error: null });
+  assertEquals(
+    (await settleMobileMoneyFeePayment(client, {
+      paymentId: "payment-1",
+      tenantId: "tenant-1",
+      providerAmount: "10.00",
+      providerCurrency: "UGX",
+      providerReference: "mtn-reference-1",
+      provider: "mtn",
+      metadata: { provider: "mtn" },
+      processedAt: "2026-07-31T09:00:00.000Z",
+    })).state,
+    "quarantined",
   );
 });

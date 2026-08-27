@@ -41,7 +41,12 @@ export class FinanceFeeStructuresController {
     @Request() req: RoleScopedRequest,
     @Body() data: FinanceCreateFeeStructureDto,
   ) {
-    return this.feeService.create(req.user.sub, data, req.organizationScope);
+    return this.feeService.create(
+      req.user.sub,
+      data,
+      req.organizationScope,
+      req.user.tenant_id ?? '',
+    );
   }
 
   @Get('fee-structures')
@@ -57,6 +62,7 @@ export class FinanceFeeStructuresController {
       query.grade_level_id,
       { limit: query.limit ?? 25, after: query.after },
       req.organizationScope,
+      req.user.tenant_id ?? '',
     );
   }
 
@@ -67,7 +73,12 @@ export class FinanceFeeStructuresController {
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.feeService.findOne(req.user.sub, id, req.organizationScope);
+    return this.feeService.findOne(
+      req.user.sub,
+      id,
+      req.organizationScope,
+      req.user.tenant_id ?? '',
+    );
   }
 
   @Patch('fee-structures/:id')
@@ -83,6 +94,7 @@ export class FinanceFeeStructuresController {
       id,
       data,
       req.organizationScope,
+      req.user.tenant_id ?? '',
     );
   }
 
@@ -93,6 +105,11 @@ export class FinanceFeeStructuresController {
     @Request() req: RoleScopedRequest,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    return this.feeService.remove(req.user.sub, id, req.organizationScope);
+    return this.feeService.remove(
+      req.user.sub,
+      id,
+      req.organizationScope,
+      req.user.tenant_id ?? '',
+    );
   }
 }

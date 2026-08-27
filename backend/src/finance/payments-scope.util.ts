@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLE_HIERARCHY } from '../auth/app-roles';
 import { tenantLocalDateInstantRange } from '../common/tenant-timezone.util';
@@ -41,6 +42,16 @@ export async function buildCreatedAtRange(
       range.lte = new Date(endDate);
     }
   }
+  const lower = range.gte instanceof Date ? range.gte : undefined;
+  const exclusiveUpper = range.lt instanceof Date ? range.lt : undefined;
+  const inclusiveUpper = range.lte instanceof Date ? range.lte : undefined;
+  if (
+    lower &&
+    ((exclusiveUpper && lower >= exclusiveUpper) ||
+      (inclusiveUpper && lower > inclusiveUpper))
+  ) {
+    throw new BadRequestException('start_date must be on or before end_date');
+  }
   return range.gte || range.lt || range.lte ? range : undefined;
 }
 
@@ -56,7 +67,7 @@ export async function buildCreatedAtRange(
  * another family's payments by guessing invoice ids within the same tenant.
  */
 export async function resolveAccessibleStudentIds(
-  prisma: PrismaService,
+  prisma: Pick<PrismaService, 'students' | 'guardians'>,
   userId: string,
   tenantId: string,
   userRoles: string[],

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import React from 'react';
-import { MemoryRouter } from 'react-router-dom';
+import { TestMemoryRouter as MemoryRouter } from '@/tests/helpers/TestMemoryRouter';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 vi.mock('react-router-dom', async () => {
@@ -50,14 +50,14 @@ describe('PaymentInsights', () => {
       isLoading: false,
       error: null,
       data: {
-        total_collected: 12500,
-        total_pending: 3000,
-        total_overdue: 1500,
+        total_collected: '12500.00',
+        total_pending: '3000.00',
+        total_overdue: '1500.00',
         collection_rate: 82.5,
         avg_payment_time_days: 4.2,
         payment_method_breakdown: [
-          { method: 'mpesa', amount: 8000, count: 40 },
-          { method: 'card', amount: 4500, count: 10 },
+          { method: 'mpesa', amount: '8000.00', count: 40 },
+          { method: 'card', amount: '4500.00', count: 10 },
         ],
       },
     };
@@ -75,9 +75,9 @@ describe('PaymentInsights', () => {
       isLoading: false,
       error: null,
       data: {
-        total_collected: 0,
-        total_pending: 0,
-        total_overdue: 0,
+        total_collected: '0.00',
+        total_pending: '0.00',
+        total_overdue: '0.00',
         collection_rate: 0,
         avg_payment_time_days: 0,
         payment_method_breakdown: [],
@@ -96,12 +96,12 @@ describe('PaymentInsights', () => {
       error: null,
       data: {
         currency,
-        total_collected: 12500,
-        total_pending: 0,
-        total_overdue: 0,
+        total_collected: '12500.00',
+        total_pending: '0.00',
+        total_overdue: '0.00',
         collection_rate: 50,
         avg_payment_time_days: 1,
-        payment_method_breakdown: [{ method: 'mpesa', amount: 12500, count: 5 }],
+        payment_method_breakdown: [{ method: 'mpesa', amount: '12500.00', count: 5 }],
       },
     });
 

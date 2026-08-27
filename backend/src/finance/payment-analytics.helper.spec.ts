@@ -81,15 +81,28 @@ describe('payment analytics reporting window', () => {
       const aggregate = jest
         .fn()
         .mockResolvedValue({ _sum: { total_amount: 0, amount_paid: 0 } });
-      const $queryRaw = jest
-        .fn()
-        .mockResolvedValueOnce([])
-        .mockResolvedValueOnce([{ days: 0 }]);
+      const $queryRaw = jest.fn().mockImplementation((query) => {
+        const sql = (query as { strings: string[] }).strings.join('?');
+        if (sql.includes('poisoned_invoice_relation')) {
+          return Promise.resolve([
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ]);
+        }
+        if (sql.includes(' AS days')) return Promise.resolve([{ days: 0 }]);
+        return Promise.resolve([]);
+      });
+      const prisma = {
+        invoices: { aggregate },
+        $queryRaw,
+      } as unknown as PrismaService;
+      (prisma as any).$transaction = jest.fn(
+        (operation: (tx: unknown) => unknown) => operation(prisma),
+      );
       return {
-        prisma: {
-          invoices: { aggregate },
-          $queryRaw,
-        } as unknown as PrismaService,
+        prisma,
         aggregate,
         $queryRaw,
       };
@@ -124,9 +137,12 @@ describe('payment analytics reporting window', () => {
         from: '2026-03-01',
         to: '2026-03-31',
       });
-      // call 0 is the method rollup (its own helper), call 1 the timing average
-      const timing = $queryRaw.mock.calls[1][0];
+      const timing = $queryRaw.mock.calls
+        .map((call) => call[0])
+        .find((query) => query.strings.join('?').includes(' AS days'));
       const text = timing.strings.join('?');
+      expect(text).toContain("metadata->'invoice_allocations'");
+      expect(text).toContain('payment_allocation.remaining_amount');
       expect(text).toContain('i.issue_date >=');
       expect(text).toContain('i.issue_date <=');
       expect(timing.values).toContainEqual(
@@ -137,29 +153,68 @@ describe('payment analytics reporting window', () => {
     it('passes the window to the payment-method rollup too', async () => {
       const { prisma, $queryRaw } = prismaWith();
       await computePaymentAnalytics(prisma, scope, { from: '2026-03-01' });
-      const rollup = $queryRaw.mock.calls[0][0];
+      const rollup = $queryRaw.mock.calls.at(-1)![0];
       const text = rollup.strings.join('?');
       expect(text).toContain('JOIN invoices i');
+      expect(text).toContain("metadata->'invoice_allocations'");
       expect(text).toContain('i.issue_date >=');
       expect(text).not.toContain('p.payment_date >=');
+    });
+
+    it('scopes split-allocation methods and timing by invoice school only', async () => {
+      const { prisma, $queryRaw } = prismaWith();
+      await computePaymentAnalytics(prisma, scope, undefined, {
+        tenantWide: false,
+        organizationIds: ['00000000-0000-0000-0000-000000000002'],
+      });
+      const emittedQueries = $queryRaw.mock.calls.filter((call) => {
+        const text = call[0].strings.join('?');
+        return (
+          text.includes('FROM payments p') &&
+          !text.includes('poisoned_payment_relation')
+        );
+      });
+      expect(emittedQueries).toHaveLength(2);
+      for (const call of emittedQueries) {
+        const text = call[0].strings.join('?');
+        expect(text).toContain('i.organization_id');
+        expect(text).not.toMatch(/AND p\.organization_id IN/);
+      }
     });
 
     it('derives collected total and breakdown from the exact same method query', async () => {
       const aggregate = jest.fn().mockResolvedValue({
         _sum: { total_amount: '0.30', amount_paid: '0.20' },
       });
-      const $queryRaw = jest
-        .fn()
-        .mockResolvedValueOnce([
-          { method: 'cash', amount: '0.10', count: 1 },
-          { method: 'card', amount: '0.20', count: 1 },
-        ])
-        .mockResolvedValueOnce([{ days: '1.25' }]);
-      const result = await computePaymentAnalytics(
-        { invoices: { aggregate }, $queryRaw } as unknown as PrismaService,
-        scope,
-        { from: '2026-03-01', to: '2026-03-31' },
+      const methods = [
+        { method: 'cash', amount: '0.10', count: 1 },
+        { method: 'card', amount: '0.20', count: 1 },
+      ];
+      const $queryRaw = jest.fn().mockImplementation((query) => {
+        const sql = query.strings.join('?');
+        if (sql.includes('poisoned_invoice_relation')) {
+          return Promise.resolve([
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ]);
+        }
+        return Promise.resolve(
+          sql.includes(' AS days') ? [{ days: '1.25' }] : methods,
+        );
+      });
+      const prisma = {
+        invoices: { aggregate },
+        $queryRaw,
+      } as unknown as PrismaService;
+      (prisma as any).$transaction = jest.fn(
+        (operation: (tx: unknown) => unknown) => operation(prisma),
       );
+      const result = await computePaymentAnalytics(prisma, scope, {
+        from: '2026-03-01',
+        to: '2026-03-31',
+      });
 
       expect(result.total_collected).toBe('0.30');
       expect(result.total_pending).toBe('0.10');
@@ -179,15 +234,31 @@ describe('payment analytics reporting window', () => {
         .mockResolvedValueOnce({
           _sum: { total_amount: '0.00', amount_paid: '0.00' },
         });
-      const $queryRaw = jest
-        .fn()
-        .mockResolvedValueOnce([{ method: 'cash', amount: '1.16', count: 1 }])
-        .mockResolvedValueOnce([{ days: '0' }]);
-
-      const result = await computePaymentAnalytics(
-        { invoices: { aggregate }, $queryRaw } as unknown as PrismaService,
-        scope,
+      const $queryRaw = jest.fn().mockImplementation((query) => {
+        const sql = query.strings.join('?');
+        if (sql.includes('poisoned_invoice_relation')) {
+          return Promise.resolve([
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ]);
+        }
+        return Promise.resolve(
+          sql.includes(' AS days')
+            ? [{ days: '0' }]
+            : [{ method: 'cash', amount: '1.16', count: 1 }],
+        );
+      });
+      const prisma = {
+        invoices: { aggregate },
+        $queryRaw,
+      } as unknown as PrismaService;
+      (prisma as any).$transaction = jest.fn(
+        (operation: (tx: unknown) => unknown) => operation(prisma),
       );
+
+      const result = await computePaymentAnalytics(prisma, scope);
 
       expect(result.total_pending).toBe('0.12');
       expect(result.total_overdue).toBe('0.00');

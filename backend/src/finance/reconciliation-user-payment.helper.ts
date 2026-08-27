@@ -3,6 +3,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
+import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 
 export async function loadUserScopedReconciliationPayment(
   prisma: PrismaService,
@@ -16,14 +17,25 @@ export async function loadUserScopedReconciliationPayment(
   });
   const tenantId = profile?.tenant_id;
   if (!tenantId) throw new ForbiddenException('Tenant context required');
-  const payment = await prisma.payments.findFirst({
-    where: {
-      id: paymentId,
-      tenant_id: tenantId,
-      ...paymentOrganizationWhere(actorScope),
+  const payment = await readFinanceCohortSnapshot(
+    prisma,
+    {
+      tenantId,
+      context: 'Reconciliation payment lookup',
+      actorScope,
+      paymentFilter: Prisma.sql`AND integrity_base_payment.id = ${paymentId}::uuid`,
     },
-    select: { amount: true },
-  });
+    (tx) =>
+      tx.payments.findFirst({
+        where: {
+          id: paymentId,
+          tenant_id: tenantId,
+          deleted_at: null,
+          ...paymentOrganizationWhere(actorScope, tenantId),
+        },
+        select: { amount: true },
+      }),
+  );
   if (!payment) throw new NotFoundException('Payment not found');
   return { tenantId, amount: payment.amount };
 }

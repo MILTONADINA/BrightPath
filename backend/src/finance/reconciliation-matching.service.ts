@@ -3,7 +3,10 @@ import { PrismaService } from '../prisma/prisma.service';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 // prettier-ignore
 import { applyPaymentAcrossInvoices, invoiceRemainingBalance } from './reconciliation-multi-apply';
-import { sameCurrencyWhere } from './reconciliation-currency';
+import {
+  canonicalReconciliationCurrency,
+  sameCurrencyWhere,
+} from './reconciliation-currency';
 import { applyPaymentToInvoiceRun } from './reconciliation-apply.helper';
 import { Prisma } from '@prisma/client';
 import { DEFAULT_CURRENCY } from './currency-default';
@@ -11,19 +14,12 @@ import { fetchReconciliationHistory } from './reconciliation-history-query.helpe
 import { assertMaterializationWithinLimit } from '../common/materialization-limit.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
-export interface ReconciliationResult {
-  payment_id: string;
-  matched_invoices: string[];
-  status: 'matched' | 'partial' | 'overpayment' | 'no_match' | 'flagged';
-  confidence: number;
-  notes: string;
-}
-interface InvoiceCandidate {
-  id: string;
-  total_amount: Prisma.Decimal;
-  amount_paid: Prisma.Decimal | null;
-  currency: string | null;
-}
+import { assertReconciliationInvoiceCandidateIntegrity as assertCandidateRelations } from './reconciliation-relation-integrity.helper';
+import {
+  InvoiceCandidate,
+  ReconciliationResult,
+} from './reconciliation-matching.types';
+import { planFullPaymentAllocation } from './reconciliation-match-allocation.helper';
 @Injectable()
 export class ReconciliationMatchingService {
   constructor(private prisma: PrismaService) {}
@@ -37,14 +33,20 @@ export class ReconciliationMatchingService {
     },
     actorScope?: ActorOrganizationScope,
   ): Promise<InvoiceCandidate[]> {
-    if (!payment.student_id) return [];
+    const studentId = payment.student_id;
+    if (!studentId) return [];
+    await assertCandidateRelations(
+      tx,
+      { ...payment, student_id: studentId },
+      actorScope,
+    );
     const where = {
-      student_id: payment.student_id,
+      student_id: studentId,
       status: { in: OUTSTANDING_INVOICE_STATUSES },
       tenant_id: payment.tenant_id,
       deleted_at: null,
       ...sameCurrencyWhere(payment.currency),
-      ...invoiceOrganizationWhere(actorScope),
+      ...invoiceOrganizationWhere(actorScope, payment.tenant_id),
     };
     const candidates: InvoiceCandidate[] = [];
     let cursor: string | undefined;
@@ -72,24 +74,8 @@ export class ReconciliationMatchingService {
     candidates: InvoiceCandidate[],
     tenantId: string,
   ): Promise<ReconciliationResult | null> {
-    let remaining = new Prisma.Decimal(payment.amount);
-    const toMatch: { invoiceId: string; amount: string }[] = [];
-    for (const invoice of candidates) {
-      if (remaining.lessThanOrEqualTo(0)) break;
-      if (
-        (invoice.currency || DEFAULT_CURRENCY) !==
-        (payment.currency || DEFAULT_CURRENCY)
-      ) {
-        continue;
-      }
-      const balance = invoiceRemainingBalance(invoice);
-      if (balance.lessThanOrEqualTo(0)) continue;
-      const amount = Prisma.Decimal.min(remaining, balance);
-      toMatch.push({ invoiceId: invoice.id, amount: amount.toFixed(2) });
-      remaining = remaining.minus(amount);
-    }
-
-    if (!remaining.equals(0)) return null;
+    const toMatch = planFullPaymentAllocation(payment, candidates);
+    if (!toMatch) return null;
     const matchedInvoices = await applyPaymentAcrossInvoices(
       tx,
       payment.id,
@@ -123,8 +109,8 @@ export class ReconciliationMatchingService {
     const paymentAmount = new Prisma.Decimal(payment.amount);
     const matchingInvoice = candidates.find(
       (inv) =>
-        (inv.currency || DEFAULT_CURRENCY) ===
-          (payment.currency || DEFAULT_CURRENCY) &&
+        canonicalReconciliationCurrency(inv.currency) ===
+          canonicalReconciliationCurrency(payment.currency) &&
         invoiceRemainingBalance(inv).greaterThanOrEqualTo(paymentAmount),
     );
     if (matchingInvoice) {
@@ -164,6 +150,7 @@ export class ReconciliationMatchingService {
       currency: string | null;
     },
     actorScope?: ActorOrganizationScope,
+    completeStagedGraph?: () => Promise<void>,
   ): Promise<boolean> {
     if (!tenantId) throw new ForbiddenException('Tenant context required');
 
@@ -174,6 +161,7 @@ export class ReconciliationMatchingService {
         amount,
         tenantId,
         actorScope,
+        completeStagedGraph,
         ...(expectedPayment
           ? {
               expectedPaymentAmount: expectedPayment.amount,

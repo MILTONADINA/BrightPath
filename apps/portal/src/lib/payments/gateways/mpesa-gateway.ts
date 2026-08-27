@@ -40,7 +40,7 @@ export class MpesaGateway implements PaymentGateway {
                     invoice_id: request.metadata?.invoiceId as string | undefined,
                     reference: request.reference,
                     phone_number: request.phoneNumber,
-                    amount: Number(wholeShillings),
+                    amount: Number(wholeShillings), // justified: positive integer was bounded to MAX_SAFE_INTEGER above
                     student_id: request.metadata?.studentId as string | undefined,
                 },
                 { headers: { 'idempotency-key': idempotencyKey } },

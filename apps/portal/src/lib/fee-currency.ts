@@ -1,4 +1,5 @@
 import { formatCurrency } from '@/lib/utils';
+import { exactMoneyDisplayNumber } from '@/lib/exact-money';
 
 export const LEGACY_FEE_CURRENCY = 'KES';
 
@@ -55,20 +56,52 @@ export function formatFeeMinorUnits(minorUnits: bigint): string {
   return `${negative ? '-' : ''}${whole}.${fraction}`;
 }
 
+export interface StoredFeeLedgerAggregate {
+  totalInvoiced: string | null;
+  totalPaid: string | null;
+  totalOutstanding: string | null;
+}
+
+/** Sum invoice Decimal strings without ever crossing an IEEE-754 boundary. */
+export function aggregateStoredFeeLedger(
+  rows: Array<{ total_amount?: unknown; paid_amount?: unknown; amount_paid?: unknown }>
+): StoredFeeLedgerAggregate {
+  let invoicedMinor = 0n;
+  let paidMinor = 0n;
+
+  for (const row of rows) {
+    const invoiced = parseStoredFeeMinorUnits(row.total_amount);
+    const storedPaid = row.paid_amount !== undefined ? row.paid_amount : row.amount_paid;
+    const paid = storedPaid === null ? 0n : parseStoredFeeMinorUnits(storedPaid);
+    if (invoiced === null || paid === null) {
+      return { totalInvoiced: null, totalPaid: null, totalOutstanding: null };
+    }
+    invoicedMinor += invoiced;
+    paidMinor += paid;
+  }
+
+  return {
+    totalInvoiced: formatFeeMinorUnits(invoicedMinor),
+    totalPaid: formatFeeMinorUnits(paidMinor),
+    totalOutstanding: formatFeeMinorUnits(invoicedMinor - paidMinor),
+  };
+}
+
 export function parseStoredFeeNumber(value: unknown): number | null {
-  const minor = parseStoredFeeMinorUnits(value);
-  return minor === null ? null : Number(minor) / Number(FEE_MINOR_SCALE);
+  return parseStoredFeeMinorUnits(value) === null
+    ? null
+    : exactMoneyDisplayNumber(value);
 }
 
 export function formatStoredFeeMoney(
   value: unknown,
   currency: unknown
 ): string {
-  const numericAmount = parseStoredFeeNumber(value);
+  const minorAmount = parseStoredFeeMinorUnits(value);
   const resolvedCurrency = resolveStoredFeeCurrency(currency);
-  if (numericAmount === null) return 'Amount unavailable';
+  if (minorAmount === null) return 'Amount unavailable';
   if (!resolvedCurrency) return 'Currency unavailable';
-  return formatCurrency(numericAmount, resolvedCurrency);
+  return formatCurrency(formatFeeMinorUnits(minorAmount), resolvedCurrency);
 }
 
 /**
@@ -173,12 +206,12 @@ export function formatFeeAggregate(
   value: unknown,
   resolution: FeeCurrencyResolution
 ): string {
-  const numericAmount = parseStoredFeeNumber(value);
-  if (numericAmount === null) return 'Amount unavailable';
+  const minorAmount = parseStoredFeeMinorUnits(value);
+  if (minorAmount === null) return 'Amount unavailable';
   if (resolution.kind === 'single') {
-    return formatCurrency(numericAmount, resolution.currency);
+    return formatCurrency(formatFeeMinorUnits(minorAmount), resolution.currency);
   }
   if (resolution.kind === 'mixed') return 'Mixed currencies';
-  if (resolution.kind === 'empty' && numericAmount === 0) return '0';
+  if (resolution.kind === 'empty' && minorAmount === 0n) return '0';
   return 'Currency unavailable';
 }

@@ -101,7 +101,7 @@ export function DepartmentFormDialog({
                 role="alert"
                 action={
                   <Button
-                    size="small"
+                    size="sm"
                     onClick={onRetryFaculties}
                     disabled={isFetchingFaculties}
                   >

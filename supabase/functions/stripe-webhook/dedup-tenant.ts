@@ -2,6 +2,10 @@
 
 // deno-lint-ignore no-explicit-any
 export type StripeDedupTenantDb = { from(table: string): any };
+export type StripeWebhookTarget = {
+  tenantId: string;
+  domain: "fee" | "subscription";
+};
 
 function errorDetail(error: unknown): string {
   if (error && typeof error === "object" && "message" in error) {
@@ -39,14 +43,15 @@ function tenantFromRow(
  * marker was attempted, and Stripe received HTTP 200. Throwing here keeps the
  * event retryable and prevents failed audit/dedup state from being acknowledged.
  */
-export async function resolveStripeWebhookLogTenant(
+export async function resolveStripeWebhookTarget(
   db: StripeDedupTenantDb,
   reference: string,
-): Promise<string | null> {
+): Promise<StripeWebhookTarget | null> {
   const { data: feePayment, error: feeError } = await db
     .from("payments")
     .select("tenant_id")
     .eq("payment_reference", reference)
+    .eq("payment_method", "stripe")
     .maybeSingle();
   if (feeError) {
     throw new Error(
@@ -56,12 +61,12 @@ export async function resolveStripeWebhookLogTenant(
     );
   }
   const feeTenant = tenantFromRow("payments", reference, feePayment);
-  if (feeTenant) return feeTenant;
 
   const { data: subscriptionPayment, error: subscriptionError } = await db
     .from("subscription_payments")
     .select("tenant_id")
     .eq("payment_reference", reference)
+    .eq("payment_method", "card")
     .maybeSingle();
   if (subscriptionError) {
     throw new Error(
@@ -70,9 +75,40 @@ export async function resolveStripeWebhookLogTenant(
       }`,
     );
   }
-  return tenantFromRow(
+  const subscriptionTenant = tenantFromRow(
     "subscription_payments",
     reference,
     subscriptionPayment,
   );
+  if (feeTenant !== null && subscriptionTenant !== null) {
+    throw new Error(
+      `Stripe provider reference ${reference} is ambiguous across financial domains`,
+    );
+  }
+  if (feeTenant !== null) return { tenantId: feeTenant, domain: "fee" };
+  if (subscriptionTenant !== null) {
+    return { tenantId: subscriptionTenant, domain: "subscription" };
+  }
+  return null;
+}
+
+export async function resolveStripeWebhookLogTenant(
+  db: StripeDedupTenantDb,
+  reference: string,
+): Promise<string | null> {
+  return (await resolveStripeWebhookTarget(db, reference))?.tenantId ?? null;
+}
+
+export function assertStripeWebhookTargetProvenance(
+  target: StripeWebhookTarget | null,
+  source: "platform" | "tenant",
+  verifiedTenantId: string | null,
+): void {
+  if (!target) return;
+  const valid = target.domain === "fee"
+    ? source === "tenant" && verifiedTenantId === target.tenantId
+    : source === "platform" && verifiedTenantId === null;
+  if (!valid) {
+    throw new Error("Verified Stripe account does not own the payment domain");
+  }
 }

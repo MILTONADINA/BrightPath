@@ -172,7 +172,7 @@ export function BankTransferVerification() {
                         </TableCell>
                         <TableCell>
                           {request.currency
-                            ? formatCurrency(Number(request.amount), request.currency)
+                            ? formatCurrency(request.amount, request.currency)
                             : `${request.amount} (currency unavailable)`}
                         </TableCell>
                         <TableCell>{request.invoice_number ?? 'Not recorded'}</TableCell>

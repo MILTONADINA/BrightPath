@@ -15,12 +15,12 @@ export async function sumCompletedPaymentsForStudent(
   prisma: PrismaService,
   userId: string,
   studentId: string,
-): Promise<number> {
+): Promise<string> {
   const user = await prisma.profiles.findUnique({
     where: { id: userId },
     select: { tenant_id: true },
   });
-  if (!user?.tenant_id) return 0;
+  if (!user?.tenant_id) return '0.00';
   const currency = await resolveTenantCurrency(prisma, user.tenant_id);
 
   return sumNetCompletedPayments(prisma, {

@@ -2,18 +2,22 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
-import { creditRequired } from './required-invoice-credit.helper';
+import { creditLockedRequired } from './required-invoice-credit.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   invoiceOrganizationWhere,
   paymentPlanOrganizationWhere,
-  paymentPlanOrganizationSql,
 } from './finance-organization-scope.helper';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
+import {
+  lockAndAssertInvoiceRelations,
+  lockAndAssertPaymentRelations,
+} from './finance-exact-relation-guard.helper';
+import { lockAndAssertPaymentPlanRelations } from './finance-exact-payment-plan-guard.helper';
 
 export interface SettledInstallment {
   id: string;
-  amount: unknown;
+  amount: Prisma.Decimal.Value;
   due_date: Date;
   status: string;
   paid_date: Date | null;
@@ -81,150 +85,167 @@ export async function settlePaymentInstallment(
   // server's UTC day when a new settlement is written.
   const paidDate = new Date(await resolveTenantLocalDate(prisma, tenantId));
 
-  return prisma.$transaction(async (tx) => {
-    const [plan] = await tx.$queryRaw<
-      Array<{
-        id: string;
-        status: string;
-        invoice_id: string | null;
-        student_id: string;
-        currency: string;
-        organization_id: string | null;
-      }>
-    >(
-      Prisma.sql`
-      SELECT p.id, p.status, p.invoice_id, p.student_id, p.currency,
-             s.organization_id
-      FROM public.payment_plans p
-      JOIN public.students s
-        ON s.id = p.student_id AND s.tenant_id = p.tenant_id
-      WHERE p.id = ${planId}::uuid
-        AND p.tenant_id = ${tenantId}::uuid
-        AND p.deleted_at IS NULL
-        ${paymentPlanOrganizationSql(actorScope)}
-      FOR UPDATE
-    `,
-    );
-    if (!plan) {
-      throw new NotFoundException(`Payment plan ${planId} not found`);
-    }
-
-    const installment = await tx.payment_installments.findFirst({
-      where: {
-        id: installmentId,
-        tenant_id: tenantId,
-        payment_plan_id: planId,
-        deleted_at: null,
-      },
-      select: installmentSelect,
-    });
-    if (!installment) {
-      throw new NotFoundException(`Installment ${installmentId} not found`);
-    }
-
-    let settled = installment;
-    if (!installment.payment_id) {
-      // Resolved inside the write branch only: an already-settled installment
-      // being retried must still be able to close out its plan below, even if
-      // the plan carries a currency this path would refuse to write.
-      const currency = settlementCurrency(plan.currency);
-
-      if (plan.invoice_id) {
-        const invoice = await tx.invoices.findFirst({
-          where: {
-            id: plan.invoice_id,
-            tenant_id: tenantId,
-            student_id: plan.student_id,
-            deleted_at: null,
-            ...invoiceOrganizationWhere(actorScope),
-          },
-          select: {
-            currency: true,
-            status: true,
-            total_amount: true,
-            amount_paid: true,
-          },
-        });
-        if (!invoice) {
-          throw new NotFoundException(`Invoice ${plan.invoice_id} not found`);
-        }
-        if ((invoice.currency ?? 'KES').toUpperCase() !== currency) {
-          throw new BadRequestException(
-            'Payment plan currency does not match its invoice currency',
-          );
-        }
-        const open = new Prisma.Decimal(invoice.total_amount ?? 0).minus(
-          invoice.amount_paid ?? 0,
-        );
-        if (
-          !OUTSTANDING_INVOICE_STATUS_SET.has(invoice.status) ||
-          open.lessThan(installment.amount ?? 0)
-        ) {
-          throw new BadRequestException(
-            'The linked invoice is no longer outstanding for this installment',
-          );
-        }
-      }
-
-      const payment = await tx.payments.create({
-        data: {
-          id: installment.id,
-          tenant_id: tenantId,
-          organization_id: plan.organization_id,
-          receipt_number: `INST-${installment.id}`,
-          student_id: plan.student_id,
-          invoice_id: plan.invoice_id,
-          amount: installment.amount,
-          currency,
-          payment_method: 'manual_installment',
-          payment_reference: `installment:${installment.id}`,
-          payment_date: paidDate,
-          processed_by: processedBy,
-          status: 'completed',
-          notes: `Payment plan ${planId} installment`,
-        },
+  return prisma.$transaction(
+    async (tx) => {
+      const plan = await lockAndAssertPaymentPlanRelations(tx, {
+        tenantId,
+        planId,
+        context: 'Installment settlement plan',
+        actorScope,
       });
-      if (plan.invoice_id) {
-        await creditRequired(tx, tenantId, plan.invoice_id, installment.amount);
-      }
-      settled = await tx.payment_installments.update({
+
+      const installment = await tx.payment_installments.findFirst({
         where: {
-          id: installment.id,
+          id: installmentId,
           tenant_id: tenantId,
           payment_plan_id: planId,
-        },
-        data: {
-          status: 'paid',
-          paid_date: installment.paid_date ?? paidDate,
-          paid_amount: installment.amount,
-          payment_id: payment.id,
-          updated_at: new Date(),
+          deleted_at: null,
         },
         select: installmentSelect,
       });
-    }
-
-    const stillOpen = await tx.payment_installments.count({
-      where: {
-        tenant_id: tenantId,
-        payment_plan_id: planId,
-        deleted_at: null,
-        status: { not: 'paid' },
-      },
-    });
-    if (stillOpen === 0 && plan.status !== 'completed') {
-      const completed = await tx.payment_plans.updateMany({
-        where: {
-          id: planId,
-          tenant_id: tenantId,
-          ...paymentPlanOrganizationWhere(actorScope),
-        },
-        data: { status: 'completed', updated_at: new Date() },
-      });
-      if (completed.count !== 1) {
-        throw new NotFoundException(`Payment plan ${planId} not found`);
+      if (!installment) {
+        throw new NotFoundException(`Installment ${installmentId} not found`);
       }
-    }
-    return settled;
-  });
+
+      let settled = installment;
+      if (!installment.payment_id) {
+        // Resolved inside the write branch only: an already-settled installment
+        // being retried must still be able to close out its plan below, even if
+        // the plan carries a currency this path would refuse to write.
+        const currency = settlementCurrency(plan.currency);
+
+        const invoiceLock = plan.invoice_id
+          ? await lockAndAssertInvoiceRelations(tx, {
+              tenantId,
+              invoiceId: plan.invoice_id,
+              context: 'Installment settlement invoice',
+              actorScope,
+            })
+          : null;
+        if (plan.invoice_id) {
+          const invoice = await tx.invoices.findFirst({
+            where: {
+              id: plan.invoice_id,
+              tenant_id: tenantId,
+              student_id: plan.student_id,
+              deleted_at: null,
+              ...invoiceOrganizationWhere(actorScope, tenantId),
+            },
+            select: {
+              currency: true,
+              status: true,
+              total_amount: true,
+              amount_paid: true,
+            },
+          });
+          if (!invoice) {
+            throw new NotFoundException(`Invoice ${plan.invoice_id} not found`);
+          }
+          if ((invoice.currency ?? 'KES').toUpperCase() !== currency) {
+            throw new BadRequestException(
+              'Payment plan currency does not match its invoice currency',
+            );
+          }
+          const open = new Prisma.Decimal(invoice.total_amount ?? 0).minus(
+            invoice.amount_paid ?? 0,
+          );
+          if (
+            !OUTSTANDING_INVOICE_STATUS_SET.has(invoice.status) ||
+            open.lessThan(installment.amount ?? 0)
+          ) {
+            throw new BadRequestException(
+              'The linked invoice is no longer outstanding for this installment',
+            );
+          }
+        }
+
+        const payment = await tx.payments.create({
+          data: {
+            id: installment.id,
+            tenant_id: tenantId,
+            organization_id: plan.organization_id,
+            receipt_number: `INST-${installment.id}`,
+            student_id: plan.student_id,
+            invoice_id: plan.invoice_id,
+            amount: installment.amount,
+            currency,
+            payment_method: 'manual_installment',
+            payment_reference: `installment:${installment.id}`,
+            payment_date: paidDate,
+            processed_by: processedBy,
+            status: 'completed',
+            notes: `Payment plan ${planId} installment`,
+          },
+        });
+        if (invoiceLock) {
+          await creditLockedRequired(tx, invoiceLock, installment.amount);
+        }
+        settled = await tx.payment_installments.update({
+          where: {
+            id: installment.id,
+            tenant_id: tenantId,
+            payment_plan_id: planId,
+          },
+          data: {
+            status: 'paid',
+            paid_date: installment.paid_date ?? paidDate,
+            paid_amount: installment.amount,
+            payment_id: payment.id,
+            updated_at: new Date(),
+          },
+          select: installmentSelect,
+        });
+        await lockAndAssertPaymentRelations(tx, {
+          tenantId,
+          paymentId: payment.id,
+          context: 'Installment settlement payment final state',
+          actorScope,
+        });
+        if (invoiceLock) {
+          await lockAndAssertInvoiceRelations(tx, {
+            tenantId,
+            invoiceId: invoiceLock.invoiceId,
+            context: 'Installment settlement invoice final state',
+            actorScope,
+          });
+        }
+      }
+
+      const stillOpen = await tx.payment_installments.count({
+        where: {
+          tenant_id: tenantId,
+          payment_plan_id: planId,
+          deleted_at: null,
+          status: { not: 'paid' },
+        },
+      });
+      if (stillOpen === 0 && plan.status !== 'completed') {
+        const completed = await tx.payment_plans.updateMany({
+          where: {
+            id: planId,
+            tenant_id: tenantId,
+            ...paymentPlanOrganizationWhere(actorScope, tenantId),
+          },
+          data: { status: 'completed', updated_at: new Date() },
+        });
+        if (completed.count !== 1) {
+          throw new NotFoundException(`Payment plan ${planId} not found`);
+        }
+      }
+      await lockAndAssertPaymentPlanRelations(tx, {
+        tenantId,
+        planId,
+        context: 'Installment settlement plan final state',
+        actorScope,
+      });
+      return settled;
+    },
+    {
+      // The exact plan/payment/invoice graph proof intentionally locks and
+      // validates the complete cohort. A cold applied-schema run can exceed
+      // Prisma's 5s interactive-transaction default, so use the same bounded
+      // finance-writer budget as the reconciliation writers.
+      timeout: 10_000,
+    },
+  );
 }

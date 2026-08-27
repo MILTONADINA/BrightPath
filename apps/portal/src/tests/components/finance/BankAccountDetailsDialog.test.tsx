@@ -138,8 +138,8 @@ describe('BankAccountDetailsDialog', () => {
 
   it('renders the balance in the bank account currency', async () => {
     wrap(<BankAccountDetailsDialog {...defaultProps} />);
-    expect(await screen.findByText('NGN 50,000')).toBeInTheDocument();
-    expect(screen.queryByText(/KES 50,000/)).not.toBeInTheDocument();
+    expect(await screen.findByText('NGN 50000.00')).toBeInTheDocument();
+    expect(screen.queryByText(/KES 50000\.00/)).not.toBeInTheDocument();
   });
 
   it('shows loading spinner initially', () => {

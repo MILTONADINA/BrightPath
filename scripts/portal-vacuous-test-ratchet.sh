@@ -1001,13 +1001,8 @@ if [ "$BLOCKS" -lt "$MIN_BLOCKS" ]; then
 fi
 
 if [ "${1:-}" = "--update" ]; then
-  # Carry the file's `#` provenance header across. A bare number cannot say WHY
-  # it is what it is, and the first --update after the 2026-08-21 detector fix
-  # would otherwise silently erase the note explaining that 159 -> 1532 was the
-  # detector starting to see, not 1,373 tests rotting overnight.
-  { grep '^[[:space:]]*#' "$BASELINE_FILE" 2>/dev/null; echo "$COUNT"; } \
-    > "$BASELINE_FILE.tmp" && mv "$BASELINE_FILE.tmp" "$BASELINE_FILE"
-  echo "baseline updated -> $COUNT (over $BLOCKS tests in $FILES $LABEL files)"
+  TRANSITION=$(node scripts/shrink-only-ratchet-cli.mjs scalar "$BASELINE_FILE" "$COUNT") || exit 1
+  echo "baseline $TRANSITION -> $COUNT (over $BLOCKS tests in $FILES $LABEL files)"
   exit 0
 fi
 

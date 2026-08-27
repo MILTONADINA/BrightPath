@@ -186,7 +186,7 @@ export async function getScopedAdvancedAnalyticsOverview(
         .div(totalAmount)
         .toDecimalPlaces(0)
         .div(10)
-        .toNumber()
+        .toNumber() // justified: dimensionless one-decimal percentage emitted only after exact Decimal money division.
     : 0;
 
   return {

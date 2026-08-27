@@ -21,19 +21,53 @@
  */
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import {
+  diagnosticMultiset,
+  multisetTotal,
+  parseBaseline,
+  parseTscDiagnostics,
+  serializeBaseline,
+} from './portal-typecheck-diagnostics.mjs';
+import {
+  portalE2eInventory,
+  portalSourceInventory,
+  REVIEWED_SOURCE_EXCEPTIONS,
+} from './portal-typecheck-source-membership.mjs';
 
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const RATCHET = 'scripts/portal-typecheck-ratchet.sh';
 const PARSER = 'scripts/semgrep-baseline.py';
+const DIAGNOSTIC_HELPER = 'scripts/portal-typecheck-diagnostics.mjs';
+const SHRINK_ONLY_HELPER = 'scripts/shrink-only-ratchet.mjs';
+const SOURCE_MEMBERSHIP_HELPER = 'scripts/portal-typecheck-source-membership.mjs';
+const LEGACY_DIAGNOSTIC =
+  "src/legacy.ts(1,1): error TS2345: Argument of type 'a' is not assignable.";
+const FEE_DIAGNOSTIC =
+  "src/components/fees/FeeProfileDialog.tsx(70,9): error TS2322: Type 'string' is not assignable to type 'tuition'.";
+const ALL_APP_SOURCES = [...portalSourceInventory(REPO_ROOT)].sort();
+const EXPECTED_APP_SOURCES = ALL_APP_SOURCES
+  .filter((file) => !REVIEWED_SOURCE_EXCEPTIONS.has(file))
+  .sort();
+const ALL_E2E_SOURCES = [...portalE2eInventory(REPO_ROOT)].sort();
 
 /**
  * A stub `pnpm`: it accepts only the exact `pnpm exec tsc` shape used by the
  * gate. App list mode prints a surface above the fixed 5,000-file floor; E2E
  * mode proves all 28 checked files and no errors. Other app invocations print
- * ERRORS semantic diagnostics and exit 2, exactly as tsc does.
+ * ERRORS semantic diagnostics and model the pinned compiler's warm exit 1 or
+ * cold composite/build-info exit 2.
  */
 const STUB = `#!/bin/sh
 if [ "$1" != "exec" ] || [ "$2" != "tsc" ]; then
@@ -41,31 +75,58 @@ if [ "$1" != "exec" ] || [ "$2" != "tsc" ]; then
   exit 64
 fi
 shift 2
+if [ "$1" != "--pretty" ] || [ "$2" != "false" ]; then
+  echo "portal ratchet did not request an exact --pretty false transcript" >&2
+  exit 65
+fi
+shift 2
 is_e2e=0
+is_stripe=0
+is_app_list=0
 previous=""
 for arg in "$@"; do
   if [ "$previous" = "-p" ] && [ "$arg" = "tsconfig.e2e.json" ]; then
     is_e2e=1
   fi
+  if [ "$previous" = "-p" ] && [ "$arg" = "tsconfig.stripe-webhook.json" ]; then
+    is_stripe=1
+  fi
   if [ "$arg" = "--listFilesOnly" ]; then
-    if [ "$is_e2e" -eq 1 ]; then
+    if [ "$is_stripe" -eq 1 ]; then
       i=0
-      while [ "$i" -lt "\${STUB_E2E_FILES:-27}" ]; do
-        echo "/repo/apps/portal/e2e/file$i.ts"
+      while [ "$i" -lt "\${STUB_STRIPE_FILES:-5}" ]; do
+        case "$i" in
+          0) echo "/repo/apps/portal/src/tests/webhooks/stripe-webhook.test.ts" ;;
+          1) echo "/repo/supabase/functions/stripe-webhook/tenant-signing-secret.ts" ;;
+          2) echo "/repo/supabase/functions/stripe-webhook/subscription-refund-coverage.ts" ;;
+          3) echo "/repo/supabase/functions/_shared/stripe-amount.ts" ;;
+          4) echo "/repo/supabase/functions/_shared/exact-money.ts" ;;
+        esac
         i=$((i + 1))
       done
-      echo "/repo/apps/portal/playwright.config.ts"
       exit 0
     fi
-    i=0
-    while [ "$i" -lt "\${STUB_APP_FILES:-5100}" ]; do
-      echo "/repo/apps/portal/src/file$i.ts"
-      i=$((i + 1))
-    done
+    if [ "$is_e2e" -eq 1 ]; then
+      cat "$STUB_E2E_LIST_FILE"
+      exit 0
+    fi
+    cat "$STUB_APP_LIST_FILE"
     exit 0
+  fi
+  if [ "$arg" = "--listFiles" ]; then
+    is_app_list=1
   fi
   previous="$arg"
 done
+if [ "$is_stripe" -eq 1 ]; then
+  i=0
+  while [ "$i" -lt "\${STUB_STRIPE_ERRORS:-0}" ]; do
+    echo "src/tests/webhooks/stripe-webhook.test.ts(1,1): error TS2305: Module has no exported member."
+    i=$((i + 1))
+  done
+  [ "\${STUB_STRIPE_ERRORS:-0}" -gt 0 ] && exit 2
+  exit 0
+fi
 if [ "$is_e2e" -eq 1 ]; then
   i=0
   while [ "$i" -lt "\${STUB_E2E_ERRORS:-0}" ]; do
@@ -73,23 +134,126 @@ if [ "$is_e2e" -eq 1 ]; then
     i=$((i + 1))
   done
   [ "\${STUB_E2E_ERRORS:-0}" -gt 0 ] && exit 2
+  cat "$STUB_E2E_LIST_FILE"
   exit 0
 fi
 i=0
-while [ "$i" -lt "\${STUB_ERRORS:-0}" ]; do
-  echo "src/file$i.ts(1,1): error TS2345: Argument of type 'a' is not assignable."
+legacy_errors=$((\${STUB_ERRORS:-0} - \${STUB_NOVEL_ERRORS:-0} - \${STUB_UNPARSEABLE_ERRORS:-0}))
+while [ "$i" -lt "$legacy_errors" ]; do
+  echo "src/legacy.ts($((i + 1)),1): error TS2345: Argument of type 'a' is not assignable."
   i=$((i + 1))
 done
-[ "\${STUB_ERRORS:-0}" -gt 0 ] && exit 2
+i=0
+while [ "$i" -lt "\${STUB_NOVEL_ERRORS:-0}" ]; do
+  echo "src/new-production.ts($((i + 1)),1): error TS2305: Module has no exported member 'drifted'."
+  i=$((i + 1))
+done
+i=0
+while [ "$i" -lt "\${STUB_UNPARSEABLE_ERRORS:-0}" ]; do
+  echo "unparseable diagnostic error TS2345: parser must reject this transcript"
+  i=$((i + 1))
+done
+if [ "\${STUB_FATAL_AFTER_DIAGNOSTIC:-0}" -ne 0 ]; then
+  echo "FATAL: simulated compiler termination after an allowed diagnostic" >&2
+  exit "\${STUB_FATAL_AFTER_DIAGNOSTIC}"
+fi
+if [ "$is_app_list" -eq 1 ]; then
+  cat "$STUB_APP_LIST_FILE"
+fi
+[ "\${STUB_ERRORS:-0}" -gt 0 ] && exit "\${STUB_APP_DIAGNOSTIC_EXIT:-1}"
 exit 0
 `;
 
-function harness(baselineText) {
+function identityBaselineForScalar(baselineText) {
+  if (baselineText === null) return null;
+  const records = baselineText
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'));
+  if (records.length !== 1 || !/^\d+$/.test(records[0])) return null;
+  const count = Number(records[0]);
+  const transcript = Array.from({ length: count }, () => LEGACY_DIAGNOSTIC).join('\n');
+  return serializeBaseline(diagnosticMultiset(parseTscDiagnostics(transcript)));
+}
+
+function harness(
+  baselineText,
+  identityBaselineText,
+  {
+    omitSourcePrefix = '',
+    addSourceSymlink = false,
+    typedSourceOmission = '',
+    e2eFiles = ALL_E2E_SOURCES.length - 1,
+    omitE2eFile = '',
+    addE2eReplacement = false,
+  } = {},
+) {
   const root = mkdtempSync(join(tmpdir(), 'portal-ratchet-'));
   mkdirSync(join(root, 'scripts'), { recursive: true });
-  mkdirSync(join(root, 'apps', 'portal'), { recursive: true });
+  const sourceRoot = join(root, 'apps', 'portal', 'src');
+  mkdirSync(sourceRoot, { recursive: true });
+  for (const file of ALL_APP_SOURCES) {
+    const target = join(root, file);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, '');
+  }
+  for (const file of ALL_E2E_SOURCES) {
+    const target = join(root, file);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, '');
+  }
+  const replacement = 'apps/portal/e2e/exact-membership-replacement.ts';
+  if (addE2eReplacement) {
+    const target = join(root, replacement);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, '');
+  }
+  if (addSourceSymlink) {
+    const outside = join(root, 'outside-source.ts');
+    writeFileSync(outside, 'export const escaped = true;\n');
+    symlinkSync(outside, join(sourceRoot, 'symlink-escape.ts'), 'file');
+  }
+  const typedSources = [
+    'apps/portal/src/membership-clean.mts',
+    'apps/portal/src/membership-clean.cts',
+    'apps/portal/src/membership-clean.d.mts',
+    'apps/portal/src/membership-clean.d.cts',
+  ];
+  for (const file of typedSources) {
+    const target = join(root, file);
+    writeFileSync(target, 'export {};\n');
+  }
   copyFileSync(RATCHET, join(root, 'scripts', 'portal-typecheck-ratchet.sh'));
   copyFileSync(PARSER, join(root, 'scripts', 'semgrep-baseline.py'));
+  copyFileSync(DIAGNOSTIC_HELPER, join(root, 'scripts', 'portal-typecheck-diagnostics.mjs'));
+  copyFileSync(SHRINK_ONLY_HELPER, join(root, 'scripts', 'shrink-only-ratchet.mjs'));
+  copyFileSync(
+    SOURCE_MEMBERSHIP_HELPER,
+    join(root, 'scripts', 'portal-typecheck-source-membership.mjs'),
+  );
+  const compiledSources = [...EXPECTED_APP_SOURCES, ...typedSources].filter((file) =>
+    !omitSourcePrefix ||
+    !file.replace(/^apps\/portal\//, '').startsWith(omitSourcePrefix)
+  ).filter((file) => !typedSourceOmission || !file.endsWith(typedSourceOmission));
+  const appListFile = join(root, 'app-list-files.txt');
+  writeFileSync(
+    appListFile,
+    `${compiledSources.map((file) => file.replace(/^apps\/portal\//, '')).join('\n')}\n`,
+  );
+  const e2eCandidates = [
+    ...ALL_E2E_SOURCES.filter((file) =>
+      file === 'apps/portal/playwright.config.ts' ||
+      ALL_E2E_SOURCES.filter((candidate) => candidate !== 'apps/portal/playwright.config.ts')
+          .slice(0, e2eFiles)
+          .includes(file)
+    ),
+    ...(addE2eReplacement ? [replacement] : []),
+  ].filter((file) => file !== omitE2eFile);
+  const e2eListFile = join(root, 'e2e-list-files.txt');
+  writeFileSync(
+    e2eListFile,
+    `${e2eCandidates.map((file) => file.replace(/^apps\/portal\//, '')).join('\n')}\n`,
+  );
   const bin = join(root, 'bin');
   mkdirSync(bin, { recursive: true });
   const stub = join(bin, 'pnpm');
@@ -98,16 +262,57 @@ function harness(baselineText) {
   if (baselineText !== null) {
     writeFileSync(join(root, 'apps', 'portal', '.typecheck-baseline'), baselineText);
   }
-  return { root, stub };
+  if (identityBaselineText !== null) {
+    writeFileSync(
+      join(root, 'apps', 'portal', '.typecheck-diagnostics-baseline'),
+      identityBaselineText,
+    );
+  }
+  return {
+    root,
+    stub,
+    appListFile,
+    e2eListFile,
+    compiledSourceCount: compiledSources.length,
+  };
 }
 
 function runRatchet(
   baselineText,
   errors,
   args = [],
-  { appFiles = 5100, e2eFiles = 27, e2eErrors = 0 } = {},
+  {
+    omitSourcePrefix = '',
+    e2eFiles = ALL_E2E_SOURCES.length - 1,
+    e2eErrors = 0,
+    stripeFiles = 5,
+    stripeErrors = 0,
+    novelErrors = 0,
+    unparseableErrors = 0,
+    addSourceSymlink = false,
+    typedSourceOmission = '',
+    fatalAfterDiagnostic = 0,
+    appDiagnosticExit = 1,
+    identityBaselineText,
+    omitE2eFile = '',
+    addE2eReplacement = false,
+  } = {},
 ) {
-  const { root, stub } = harness(baselineText);
+  const resolvedIdentityBaseline = identityBaselineText === undefined
+    ? identityBaselineForScalar(baselineText)
+    : identityBaselineText;
+  const { root, stub, appListFile, e2eListFile, compiledSourceCount } = harness(
+    baselineText,
+    resolvedIdentityBaseline,
+    {
+      omitSourcePrefix,
+      addSourceSymlink,
+      typedSourceOmission,
+      e2eFiles,
+      omitE2eFile,
+      addE2eReplacement,
+    },
+  );
   const argv = [join(root, 'scripts', 'portal-typecheck-ratchet.sh'), ...args];
   try {
     const stdout = execFileSync('bash', argv, {
@@ -116,15 +321,26 @@ function runRatchet(
         ...process.env,
         PATH: `${join(root, 'bin')}:${process.env.PATH ?? ''}`,
         STUB_ERRORS: String(errors),
-        STUB_APP_FILES: String(appFiles),
-        STUB_E2E_FILES: String(e2eFiles),
+        STUB_APP_LIST_FILE: appListFile,
+        STUB_E2E_LIST_FILE: e2eListFile,
         STUB_E2E_ERRORS: String(e2eErrors),
+        STUB_STRIPE_FILES: String(stripeFiles),
+        STUB_STRIPE_ERRORS: String(stripeErrors),
+        STUB_NOVEL_ERRORS: String(novelErrors),
+        STUB_UNPARSEABLE_ERRORS: String(unparseableErrors),
+        STUB_FATAL_AFTER_DIAGNOSTIC: String(fatalAfterDiagnostic),
+        STUB_APP_DIAGNOSTIC_EXIT: String(appDiagnosticExit),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
-    return { status: 0, out: stdout, root };
+    return { status: 0, out: stdout, root, compiledSourceCount };
   } catch (error) {
-    return { status: error.status ?? 1, out: `${error.stdout ?? ''}${error.stderr ?? ''}`, root };
+    return {
+      status: error.status ?? 1,
+      out: `${error.stdout ?? ''}${error.stderr ?? ''}`,
+      root,
+      compiledSourceCount,
+    };
   }
 }
 
@@ -156,22 +372,214 @@ test('a rise over a plain baseline fails', () => {
   assert.match(result.out, /error count rose/);
 });
 
-test('a portal program below the fixed 5,000-file surface floor fails', () => {
-  const result = runRatchet('2499\n', 100, [], { appFiles: 4999 });
-  assert.notEqual(result.status, 0, result.out);
-  assert.match(result.out, /compiled only 4999 portal source files/);
+test('a missing or garbled diagnostic identity baseline fails closed', () => {
+  for (const identityBaselineText of [
+    null,
+    '42\n',
+    '# portal-typecheck-diagnostics-v1\nnot-a-record\n',
+  ]) {
+    const result = runRatchet('2\n', 1, [], { identityBaselineText });
+    assert.notEqual(result.status, 0, result.out);
+    assert.match(result.out, /diagnostic-identity ratchet rejected/);
+  }
 });
 
-test('an E2E program below the 28-file surface floor fails', () => {
+test('a diagnostic baseline whose total disagrees with the scalar fails closed', () => {
+  const identityBaselineText = identityBaselineForScalar('1\n');
+  const result = runRatchet('2\n', 1, [], { identityBaselineText });
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /diagnostic baseline totals 1, scalar baseline is 2/);
+});
+
+test('a shell/parser diagnostic-count mismatch fails closed', () => {
+  const result = runRatchet('1\n', 1, [], { unparseableErrors: 1 });
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /diagnostic parser found 0, shell counted 1/);
+});
+
+test('a novel identity swap fails at equal and lower totals without changing either baseline', () => {
+  for (const { baseline, errors } of [
+    { baseline: '2\n', errors: 2 },
+    { baseline: '3\n', errors: 2 },
+  ]) {
+    const identityBaseline = identityBaselineForScalar(baseline);
+    const result = runRatchet(baseline, errors, [], { novelErrors: 1 });
+    assert.notEqual(result.status, 0, result.out);
+    assert.match(result.out, /new diagnostic identity\/multiplicity violation/);
+    assert.match(result.out, /apps\/portal\/src\/new-production\.ts TS2305/);
+    const scalarAfter = execFileSync(
+      'cat',
+      [join(result.root, 'apps', 'portal', '.typecheck-baseline')],
+      { encoding: 'utf8' },
+    );
+    const identityAfter = execFileSync(
+      'cat',
+      [join(result.root, 'apps', 'portal', '.typecheck-diagnostics-baseline')],
+      { encoding: 'utf8' },
+    );
+    assert.equal(scalarAfter, baseline);
+    assert.equal(identityAfter, identityBaseline);
+  }
+});
+
+test('omitting an error-bearing subtree above 5,000 files blocks tightening both baselines', () => {
+  const scalarBaseline = '2\n';
+  const identityBaseline = serializeBaseline(
+    diagnosticMultiset(parseTscDiagnostics(`${LEGACY_DIAGNOSTIC}\n${FEE_DIAGNOSTIC}`)),
+  );
+  const result = runRatchet(scalarBaseline, 1, ['--update'], {
+    identityBaselineText: identityBaseline,
+    omitSourcePrefix: 'src/components/fees/',
+  });
+  assert.ok(result.compiledSourceCount > 5000, String(result.compiledSourceCount));
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /portal application compilation surface changed/);
+  assert.match(result.out, /omitted \d+ eligible source file/);
+  assert.match(result.out, /apps\/portal\/src\/components\/fees\//);
+  const scalarAfter = execFileSync(
+    'cat',
+    [join(result.root, 'apps', 'portal', '.typecheck-baseline')],
+    { encoding: 'utf8' },
+  );
+  const identityAfter = execFileSync(
+    'cat',
+    [join(result.root, 'apps', 'portal', '.typecheck-diagnostics-baseline')],
+    { encoding: 'utf8' },
+  );
+  assert.equal(scalarAfter, scalarBaseline);
+  assert.equal(identityAfter, identityBaseline);
+});
+
+test('a symlinked portal source cannot escape the exact compilation inventory', () => {
+  const scalarBaseline = '1\n';
+  const identityBaseline = identityBaselineForScalar(scalarBaseline);
+  const result = runRatchet(scalarBaseline, 1, ['--update'], {
+    identityBaselineText: identityBaseline,
+    addSourceSymlink: true,
+  });
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /forbidden symlink/);
+  assert.equal(
+    execFileSync(
+      'cat',
+      [join(result.root, 'apps', 'portal', '.typecheck-baseline')],
+      { encoding: 'utf8' },
+    ),
+    scalarBaseline,
+  );
+  assert.equal(
+    execFileSync(
+      'cat',
+      [join(result.root, 'apps', 'portal', '.typecheck-diagnostics-baseline')],
+      { encoding: 'utf8' },
+    ),
+    identityBaseline,
+  );
+});
+
+test('mts/cts and declaration variants are exact members of the app program', () => {
+  const clean = runRatchet('1\n', 1);
+  assert.equal(clean.status, 0, clean.out);
+  for (const extension of ['.mts', '.cts', '.d.mts', '.d.cts']) {
+    const omitted = runRatchet('1\n', 1, [], {
+      typedSourceOmission: extension,
+    });
+    assert.notEqual(omitted.status, 0, omitted.out);
+    assert.match(omitted.out, /portal application compilation surface changed/);
+    assert.match(omitted.out, new RegExp(`membership-clean.*${extension.replaceAll('.', '\\.')}`));
+  }
+});
+
+test('a fatal compiler termination after one allowed diagnostic cannot borrow a second list run', () => {
+  const scalarBaseline = '1\n';
+  const identityBaseline = identityBaselineForScalar(scalarBaseline);
+  const result = runRatchet(scalarBaseline, 1, ['--update'], {
+    identityBaselineText: identityBaseline,
+    fatalAfterDiagnostic: 137,
+  });
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /terminated abnormally \(exit 137\)/);
+  assert.equal(
+    execFileSync('cat', [join(result.root, 'apps', 'portal', '.typecheck-baseline')], {
+      encoding: 'utf8',
+    }),
+    scalarBaseline,
+  );
+  assert.equal(
+    execFileSync(
+      'cat',
+      [join(result.root, 'apps', 'portal', '.typecheck-diagnostics-baseline')],
+      { encoding: 'utf8' },
+    ),
+    identityBaseline,
+  );
+});
+
+test('a cold composite no-emit compile may return output-generated with diagnostics', () => {
+  const scalarBaseline = '1\n';
+  const identityBaseline = identityBaselineForScalar(scalarBaseline);
+  const result = runRatchet(scalarBaseline, 1, ['--update'], {
+    appDiagnosticExit: 2,
+    identityBaselineText: identityBaseline,
+  });
+  assert.equal(result.status, 0, result.out);
+  assert.match(result.out, /baseline unchanged -> 1/);
+  assert.equal(
+    execFileSync('cat', [join(result.root, 'apps', 'portal', '.typecheck-baseline')], {
+      encoding: 'utf8',
+    }),
+    scalarBaseline,
+  );
+  assert.equal(
+    execFileSync(
+      'cat',
+      [join(result.root, 'apps', 'portal', '.typecheck-diagnostics-baseline')],
+      { encoding: 'utf8' },
+    ),
+    identityBaseline,
+  );
+});
+
+test('a diagnostic exit without a parsed diagnostic still fails closed', () => {
+  const result = runRatchet('0\n', 0, [], { fatalAfterDiagnostic: 2 });
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /exit\/diagnostic transcript is inconsistent \(exit 2, 0 parsed errors\)/);
+  assert.ok(!/^PASS$/m.test(result.out), result.out);
+});
+
+test('an omitted E2E source fails exact membership', () => {
   const result = runRatchet('2499\n', 100, [], { e2eFiles: 26 });
   assert.notEqual(result.status, 0, result.out);
-  assert.match(result.out, /compiled only 27 portal E2E\/config files/);
+  assert.match(result.out, /portal E2E membership is 27\/28 expected/);
+  assert.match(result.out, /omitted 1 eligible E2E\/config file/);
+});
+
+test('an added E2E source cannot compensate for omitting an existing verdict file', () => {
+  const result = runRatchet('2499\n', 100, [], {
+    omitE2eFile: 'apps/portal/e2e/tenant-isolation-verdict.ts',
+    addE2eReplacement: true,
+  });
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /portal E2E\/config compilation surface changed/);
+  assert.match(result.out, /tenant-isolation-verdict\.ts/);
 });
 
 test('an E2E semantic type error fails the ratchet', () => {
   const result = runRatchet('2499\n', 100, [], { e2eErrors: 1 });
   assert.notEqual(result.status, 0, result.out);
   assert.match(result.out, /portal E2E\/config typecheck failed/);
+});
+
+test('a Stripe contract program below the five-file surface floor fails', () => {
+  const result = runRatchet('2499\n', 100, [], { stripeFiles: 4 });
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /compiled only 4 portal\/Stripe contract files/);
+});
+
+test('a Stripe cross-surface semantic type error fails the ratchet', () => {
+  const result = runRatchet('2499\n', 100, [], { stripeErrors: 1 });
+  assert.notEqual(result.status, 0, result.out);
+  assert.match(result.out, /portal\/Stripe cross-surface typecheck failed/);
 });
 
 test('a garbled baseline fails rather than falling through to PASS', () => {
@@ -193,6 +601,46 @@ test('--update rewrites the number and keeps the provenance comments', () => {
   });
   assert.match(written, /^42$/m);
   assert.match(written, /# reviewed widening/);
+  const identities = execFileSync(
+    'cat',
+    [join(result.root, 'apps', 'portal', '.typecheck-diagnostics-baseline')],
+    { encoding: 'utf8' },
+  );
+  assert.equal(multisetTotal(parseBaseline(identities)), 42);
+});
+
+test('--update refuses to raise the baseline and leaves it byte-for-byte unchanged', () => {
+  const baseline = '# reviewed ceiling\n42\n# tighten only\n';
+  const result = runRatchet(baseline, 43, ['--update']);
+  assert.notEqual(result.status, 0, `an upward baseline update passed:\n${result.out}`);
+  assert.match(result.out, /error count rose 42 -> 43/);
+  const written = execFileSync('cat', [join(result.root, 'apps', 'portal', '.typecheck-baseline')], {
+    encoding: 'utf8',
+  });
+  assert.equal(written, baseline);
+  const identities = execFileSync(
+    'cat',
+    [join(result.root, 'apps', 'portal', '.typecheck-diagnostics-baseline')],
+    { encoding: 'utf8' },
+  );
+  assert.equal(identities, identityBaselineForScalar(baseline));
+});
+
+test('--update at the existing count is a byte-for-byte no-op', () => {
+  const baseline = '# reviewed ceiling\n42\n# preserve this layout\n';
+  const result = runRatchet(baseline, 42, ['--update']);
+  assert.equal(result.status, 0, result.out);
+  assert.match(result.out, /baseline unchanged -> 42/);
+  const written = execFileSync('cat', [join(result.root, 'apps', 'portal', '.typecheck-baseline')], {
+    encoding: 'utf8',
+  });
+  assert.equal(written, baseline);
+  const identities = execFileSync(
+    'cat',
+    [join(result.root, 'apps', 'portal', '.typecheck-diagnostics-baseline')],
+    { encoding: 'utf8' },
+  );
+  assert.equal(identities, identityBaselineForScalar(baseline));
 });
 
 test('the checked-in portal baseline parses under the shared scalar parser', () => {

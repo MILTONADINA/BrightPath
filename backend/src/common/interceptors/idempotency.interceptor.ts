@@ -12,6 +12,35 @@ import type { Request } from 'express';
 import { Observable, from, of, throwError } from 'rxjs';
 import { catchError, concatMap, map, switchMap } from 'rxjs/operators';
 import { PrismaService } from '../../prisma/prisma.service';
+import { idempotencyFingerprint } from '../idempotency-fingerprint.helper';
+
+type IdempotencyEnvelope = {
+  __idempotencyVersion: 2;
+  requestFingerprint: string;
+  principalFingerprint: string;
+  __idempotencyPending?: true;
+  __idempotencyIndeterminate?: true;
+  __idempotencyCompleted?: true;
+  response?: Prisma.InputJsonValue | null;
+  responseWasUndefined?: true;
+};
+
+type IdempotencyRequest = Request & {
+  user?: Express.User & {
+    actorSub?: string;
+    impersonationSessionId?: string;
+  };
+  authorizedRoles?: string[];
+  organizationScope?: {
+    tenantWide?: boolean;
+    organizationIds?: string[];
+  };
+  roleRows?: Array<{ role?: string; organization_id?: string | null }>;
+  authorizedRoleRows?: Array<{
+    role?: string;
+    organization_id?: string | null;
+  }>;
+};
 
 /**
  * Idempotency Interceptor (Batch 6.5 — Render→Vercel Phase 3)
@@ -43,8 +72,10 @@ import { PrismaService } from '../../prisma/prisma.service';
  *    to an INDETERMINATE marker held for the full 24h dedup horizon and every
  *    retry is refused with 409 — fail closed, because the outcome is genuinely
  *    unknown and inventing "it did not run" is the defect.
- *  - a handler that THREW still releases its reservation (release() deletes the
- *    pending sentinel), so a genuinely failed mutation stays retryable.
+ *  - a generic handler error is not proof that no effect committed (an audit,
+ *    serialization or downstream call may throw after the write). The claim is
+ *    therefore promoted to INDETERMINATE before the error is returned. Only an
+ *    endpoint-specific transaction boundary could prove a safe release.
  *
  * Tenant isolation: `key` is a GLOBAL primary key, but the X-Idempotency-Key
  * header is client-supplied and frequently non-random (`invoice-123`,
@@ -63,24 +94,17 @@ export class IdempotencyInterceptor implements NestInterceptor {
   // The ordinary expired-row reaper deletes by expires_at alone. A 60-second
   // pending expiry therefore reopened the key before a retry could mark the
   // ambiguous outcome. Keep reservations for the same documented 24h horizon
-  // as completed results; a failed handler explicitly releases its own row.
+  // as completed results; handler errors are promoted to indeterminate.
   private static readonly PENDING_TTL_MS = IdempotencyInterceptor.DONE_TTL_MS;
   private static readonly MUTATIONS = ['POST', 'PATCH', 'PUT', 'DELETE'];
   // Namespace for callers with no resolved tenant (unauthenticated). It can
   // never collide with a real tenant_id (UUID), so anonymous keys are isolated
   // from every tenant's keys.
   private static readonly NO_TENANT = '__none__';
-  // Sentinel stored as the response while the handler is still running, so an
-  // in-progress reservation is distinguishable from a completed null response.
-  private static readonly PENDING = { __idempotencyPending: true };
-  // Stored in place of PENDING once a reservation's lease has lapsed without a
-  // recorded outcome. Distinguishable from PENDING so the 409 can say WHY.
-  private static readonly INDETERMINATE = { __idempotencyIndeterminate: true };
-
   constructor(private readonly prisma: PrismaService) {}
 
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    const request = context.switchToHttp().getRequest<Request>();
+    const request = context.switchToHttp().getRequest<IdempotencyRequest>();
     // Accept the platform-standard `idempotency-key` (every payment client sends
     // exactly that) as well as the legacy `x-idempotency-key`. Reading only the
     // x- variant made this global dedup net inert for 100% of real traffic.
@@ -99,6 +123,20 @@ export class IdempotencyInterceptor implements NestInterceptor {
     // stored key with it so the same client-supplied X-Idempotency-Key from two
     // tenants resolves to two distinct rows — no cross-tenant cache hit.
     const tenantId = request.user?.tenant_id;
+    const principalFingerprint =
+      IdempotencyInterceptor.principalFingerprint(request);
+    // INV-CONC-008: one client key denotes one actor/scope/request effect.
+    const requestFingerprint = idempotencyFingerprint(
+      'brightpath-idempotency-request-v2',
+      {
+        // Headers, cookies, IP, user-agent and tracing data are deliberately
+        // excluded: they are transport metadata, not mutation inputs. The
+        // authenticated principal/scope is bound separately in the envelope.
+        body: request.body as unknown,
+        query: request.query,
+        params: request.params,
+      },
+    );
     const storageKey = IdempotencyInterceptor.storageKey(
       tenantId,
       method,
@@ -106,7 +144,16 @@ export class IdempotencyInterceptor implements NestInterceptor {
       key,
     );
 
-    return from(this.reserve(storageKey, tenantId, method, path)).pipe(
+    return from(
+      this.reserve(
+        storageKey,
+        tenantId,
+        method,
+        path,
+        requestFingerprint,
+        principalFingerprint,
+      ),
+    ).pipe(
       switchMap((res) => {
         if (res.state === 'completed') {
           this.logger.debug(`Idempotency cache hit: ${storageKey}`);
@@ -128,23 +175,56 @@ export class IdempotencyInterceptor implements NestInterceptor {
               'outcome. Confirm whether it applied before retrying with a new key.',
           });
         }
+        if (res.state === 'request_mismatch') {
+          throw new ConflictException({
+            code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+            message:
+              'This idempotency key is already bound to different request content.',
+          });
+        }
+        if (res.state === 'legacy_unbound') {
+          throw new ConflictException({
+            code: 'IDEMPOTENCY_LEGACY_RECORD_UNBOUND',
+            message:
+              'This live legacy idempotency record cannot be safely matched to request content. Use a new key.',
+          });
+        }
         // state === 'reserved' — we own the key; run the handler then persist.
         return next.handle().pipe(
-          // This catch MUST stay before completion. It handles only a handler
-          // failure, where the effect did not complete and releasing is safe.
-          // A completion-write failure happens downstream and must retain the
-          // pending claim because the mutation may already have committed.
+          // This catch MUST stay before completion. A thrown handler is still
+          // ambiguous at this generic boundary: its database effect may have
+          // committed before audit/serialization/downstream work threw. Promote
+          // the durable claim instead of deleting it and authorizing a retry.
+          // A completion-write failure happens downstream and likewise keeps
+          // the PENDING claim intact.
           catchError((err: unknown) =>
-            from(this.release(storageKey)).pipe(
-              switchMap(() => throwError(() => err)),
-            ),
+            from(
+              this.markIndeterminate(
+                storageKey,
+                IdempotencyInterceptor.pending(
+                  requestFingerprint,
+                  principalFingerprint,
+                ),
+                IdempotencyInterceptor.indeterminate(
+                  requestFingerprint,
+                  principalFingerprint,
+                ),
+              ),
+            ).pipe(switchMap(() => throwError(() => err))),
           ),
           // INV-CONC-002: AWAIT the completion write before the response is
           // released. Un-awaited, it is dropped whenever the serverless
           // instance freezes after responding, and the mutation then looks
           // un-executed to the next retry.
           concatMap((response: unknown) =>
-            from(this.complete(storageKey, response)).pipe(map(() => response)),
+            from(
+              this.complete(
+                storageKey,
+                requestFingerprint,
+                principalFingerprint,
+                response,
+              ),
+            ).pipe(map(() => response)),
           ),
         );
       }),
@@ -166,8 +246,68 @@ export class IdempotencyInterceptor implements NestInterceptor {
     // X-Idempotency-Key value (the doc notes 'invoice-123'-style keys are
     // common) across two different endpoints doesn't get endpoint A's cached
     // response short-circuited into endpoint B — which would silently skip B.
+    // Keep this physical key byte-for-byte compatible with v1. Actor and
+    // mutable authorization scope belong in the response envelope: putting
+    // them here would hide live pre-deploy rows and reopen their effects.
     const ns = tenantId ?? IdempotencyInterceptor.NO_TENANT;
     return `${ns}:${method}:${path}:${clientKey}`;
+  }
+
+  /** INV-CONC-008: bind replay to the actor and authorization scope in force. */
+  private static principalFingerprint(request: IdempotencyRequest): string {
+    const sorted = (values: readonly string[] | undefined) =>
+      [...(values ?? [])].sort();
+    const sortedRows = (
+      rows:
+        Array<{ role?: string; organization_id?: string | null }> | undefined,
+    ) =>
+      (rows ?? [])
+        .map((row) => ({
+          role: row.role ?? null,
+          organizationId: row.organization_id ?? null,
+        }))
+        .sort((a, b) =>
+          `${a.role ?? ''}\u0000${a.organizationId ?? ''}`.localeCompare(
+            `${b.role ?? ''}\u0000${b.organizationId ?? ''}`,
+          ),
+        );
+    return idempotencyFingerprint('brightpath-idempotency-principal-v1', {
+      sub: request.user?.sub ?? request.user?.userId ?? null,
+      actorSub: request.user?.actorSub ?? null,
+      impersonationSessionId: request.user?.impersonationSessionId ?? null,
+      userRoles: sorted(request.userRoles),
+      authorizedRoles: sorted(request.authorizedRoles),
+      organizationScope: {
+        tenantWide: request.organizationScope?.tenantWide === true,
+        organizationIds: sorted(request.organizationScope?.organizationIds),
+      },
+      roleRows: sortedRows(request.roleRows),
+      authorizedRoleRows: sortedRows(request.authorizedRoleRows),
+    });
+  }
+
+  private static pending(
+    requestFingerprint: string,
+    principalFingerprint: string,
+  ): IdempotencyEnvelope {
+    return {
+      __idempotencyVersion: 2,
+      __idempotencyPending: true,
+      requestFingerprint,
+      principalFingerprint,
+    };
+  }
+
+  private static indeterminate(
+    requestFingerprint: string,
+    principalFingerprint: string,
+  ): IdempotencyEnvelope {
+    return {
+      __idempotencyVersion: 2,
+      __idempotencyIndeterminate: true,
+      requestFingerprint,
+      principalFingerprint,
+    };
   }
 
   /**
@@ -183,72 +323,129 @@ export class IdempotencyInterceptor implements NestInterceptor {
     tenantId: string | undefined,
     method: string,
     path: string,
+    requestFingerprint: string,
+    principalFingerprint: string,
   ): Promise<{
-    state: 'reserved' | 'completed' | 'in_progress' | 'indeterminate';
+    state:
+      | 'reserved'
+      | 'completed'
+      | 'in_progress'
+      | 'indeterminate'
+      | 'request_mismatch'
+      | 'legacy_unbound';
     response?: unknown;
   }> {
     const now = Date.now();
     const pendingExpiry = new Date(now + IdempotencyInterceptor.PENDING_TTL_MS);
-    try {
-      await this.prisma.idempotency_keys.create({
-        data: {
-          key,
-          tenant_id: tenantId ?? null,
-          method,
-          path,
-          response: IdempotencyInterceptor.PENDING,
-          status_code: 102,
-          expires_at: pendingExpiry,
-        },
-      });
+    const pending = IdempotencyInterceptor.pending(
+      requestFingerprint,
+      principalFingerprint,
+    );
+    if (
+      await this.tryCreateReservation(
+        key,
+        tenantId,
+        method,
+        path,
+        pendingExpiry,
+        pending,
+      )
+    ) {
       return { state: 'reserved' };
-    } catch (error) {
-      if ((error as { code?: string })?.code !== 'P2002') {
-        this.logger.warn('Idempotency reservation write failed');
-        throw this.storageUnavailable();
-      }
     }
 
     // Key already exists — inspect it.
     try {
-      const row = await this.prisma.idempotency_keys.findFirst({
-        where: { key },
-        select: { response: true, expires_at: true },
-      });
-      if (!row) {
-        // Vanished between the failed insert and this read. Only release()
-        // deletes rows, and it deletes ONLY a reservation whose handler THREW —
-        // nothing was applied, so re-reserving cannot duplicate an effect.
-        await this.takeOver(key, tenantId, method, path, pendingExpiry);
-        return { state: 'reserved' };
-      }
-      const resp = row.response as {
-        __idempotencyPending?: boolean;
-        __idempotencyIndeterminate?: boolean;
-      } | null;
-      const lapsed = !!row.expires_at && row.expires_at.getTime() <= now;
+      // One retry is enough for the loser of an expired-row CAS to observe the
+      // winner's PENDING marker. A third inspection covers simultaneous row
+      // maintenance without ever authorizing blindly.
+      for (let inspection = 0; inspection < 3; inspection += 1) {
+        const row = await this.prisma.idempotency_keys.findFirst({
+          where: { key },
+          select: { response: true, expires_at: true },
+        });
+        if (!row) {
+          // Vanished between the failed insert and this read. Re-run the atomic
+          // INSERT; an unconditional UPDATE here used to let two callers both
+          // believe they owned a disappeared/expired row.
+          if (
+            await this.tryCreateReservation(
+              key,
+              tenantId,
+              method,
+              path,
+              pendingExpiry,
+              pending,
+            )
+          ) {
+            return { state: 'reserved' };
+          }
+          continue;
+        }
+        const resp = row.response as Partial<IdempotencyEnvelope> | null;
+        const lapsed = !!row.expires_at && row.expires_at.getTime() <= now;
+        const versioned = resp?.__idempotencyVersion === 2;
+        const boundToRequest =
+          versioned &&
+          resp.requestFingerprint === requestFingerprint &&
+          resp.principalFingerprint === principalFingerprint;
 
-      if (resp?.__idempotencyIndeterminate === true) {
-        return { state: 'indeterminate' };
+        if (resp?.__idempotencyIndeterminate === true) {
+          if (versioned && !boundToRequest) {
+            return { state: 'request_mismatch' };
+          }
+          return { state: 'indeterminate' };
+        }
+        if (resp?.__idempotencyPending === true) {
+          if (versioned && !boundToRequest) {
+            return { state: 'request_mismatch' };
+          }
+          // INV-CONC-002: a lapsed reservation has an ambiguous outcome. Mark
+          // even a legacy marker indeterminate; it is never safe to take over.
+          if (lapsed) {
+            await this.markIndeterminate(
+              key,
+              row.response,
+              versioned
+                ? IdempotencyInterceptor.indeterminate(
+                    requestFingerprint,
+                    principalFingerprint,
+                  )
+                : { __idempotencyIndeterminate: true },
+            );
+            return { state: 'indeterminate' };
+          }
+          if (!versioned) return { state: 'legacy_unbound' };
+          return { state: 'in_progress' };
+        }
+        if (lapsed) {
+          // Compare-and-set the exact prior completed value AND expiry. Without
+          // this predicate two concurrent readers both returned `reserved` and
+          // executed after the same expired row.
+          const won = await this.takeOverCompleted(
+            key,
+            tenantId,
+            method,
+            path,
+            pendingExpiry,
+            pending,
+            row.response,
+            row.expires_at,
+          );
+          if (won) return { state: 'reserved' };
+          continue;
+        }
+        if (!versioned || resp?.__idempotencyCompleted !== true) {
+          return { state: 'legacy_unbound' };
+        }
+        if (!boundToRequest) return { state: 'request_mismatch' };
+        return {
+          state: 'completed',
+          response:
+            resp.responseWasUndefined === true ? undefined : resp.response,
+        };
       }
-      if (resp?.__idempotencyPending === true) {
-        // A LIVE reservation: a concurrent request owns the key.
-        if (!lapsed) return { state: 'in_progress' };
-        // INV-CONC-002: the lease lapsed with no recorded outcome. The handler
-        // may well have committed (the completion write is exactly what a
-        // frozen serverless instance drops), so re-running it is not safe and
-        // "it never ran" is not a fact we have. Hold the key for the full dedup
-        // horizon and refuse every retry until an operator reconciles it.
-        await this.markIndeterminate(key);
-        return { state: 'indeterminate' };
-      }
-      if (lapsed) {
-        // A COMPLETED response past its 24h dedup horizon — the key is free
-        // again by design.
-        await this.takeOver(key, tenantId, method, path, pendingExpiry);
-        return { state: 'reserved' };
-      }
-      return { state: 'completed', response: resp ?? null };
+      throw this.storageUnavailable();
     } catch {
       this.logger.warn('Idempotency reservation lookup failed');
       throw this.storageUnavailable();
@@ -263,25 +460,66 @@ export class IdempotencyInterceptor implements NestInterceptor {
     });
   }
 
-  /** Re-reserve an existing row for this request. */
-  private async takeOver(
+  private async tryCreateReservation(
     key: string,
     tenantId: string | undefined,
     method: string,
     path: string,
     pendingExpiry: Date,
-  ): Promise<void> {
-    await this.prisma.idempotency_keys.update({
-      where: { key },
+    pending: IdempotencyEnvelope,
+  ): Promise<boolean> {
+    try {
+      await this.prisma.idempotency_keys.create({
+        data: {
+          key,
+          tenant_id: tenantId ?? null,
+          method,
+          path,
+          response: pending,
+          status_code: 102,
+          expires_at: pendingExpiry,
+        },
+      });
+      return true;
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'P2002') return false;
+      this.logger.warn('Idempotency reservation write failed');
+      throw this.storageUnavailable();
+    }
+  }
+
+  /** Atomically take over one exact expired COMPLETED row. */
+  private async takeOverCompleted(
+    key: string,
+    tenantId: string | undefined,
+    method: string,
+    path: string,
+    pendingExpiry: Date,
+    pending: IdempotencyEnvelope,
+    priorResponse: Prisma.JsonValue | null,
+    priorExpiry: Date,
+  ): Promise<boolean> {
+    const result = await this.prisma.idempotency_keys.updateMany({
+      where: {
+        key,
+        expires_at: priorExpiry,
+        response: {
+          equals:
+            priorResponse === null
+              ? Prisma.DbNull
+              : (priorResponse as Prisma.InputJsonValue),
+        },
+      },
       data: {
         tenant_id: tenantId ?? null,
         method,
         path,
-        response: IdempotencyInterceptor.PENDING,
+        response: pending,
         status_code: 102,
         expires_at: pendingExpiry,
       },
     });
+    return result.count === 1;
   }
 
   /**
@@ -291,15 +529,21 @@ export class IdempotencyInterceptor implements NestInterceptor {
    * PENDING so a concurrent completion is never clobbered. Best-effort: if the
    * write fails the caller still refuses this request (fail closed).
    */
-  private async markIndeterminate(key: string): Promise<void> {
+  private async markIndeterminate(
+    key: string,
+    pending: Prisma.JsonValue | Prisma.InputJsonValue | null,
+    indeterminate: Prisma.InputJsonValue,
+  ): Promise<void> {
     try {
       await this.prisma.idempotency_keys.updateMany({
         where: {
           key,
-          response: { equals: IdempotencyInterceptor.PENDING },
+          response: {
+            equals: pending === null ? Prisma.DbNull : pending,
+          },
         },
         data: {
-          response: IdempotencyInterceptor.INDETERMINATE,
+          response: indeterminate,
           status_code: 409,
           expires_at: new Date(Date.now() + IdempotencyInterceptor.DONE_TTL_MS),
         },
@@ -312,11 +556,20 @@ export class IdempotencyInterceptor implements NestInterceptor {
   }
 
   /** Persist the real response under the key before acknowledging success. */
-  private async complete(key: string, response: unknown): Promise<void> {
-    const jsonResponse =
-      response === undefined
-        ? Prisma.DbNull
-        : (response as Prisma.InputJsonValue);
+  private async complete(
+    key: string,
+    requestFingerprint: string,
+    principalFingerprint: string,
+    response: unknown,
+  ): Promise<void> {
+    const jsonResponse = {
+      __idempotencyVersion: 2,
+      __idempotencyCompleted: true,
+      requestFingerprint,
+      principalFingerprint,
+      response: response === undefined ? null : response,
+      ...(response === undefined ? { responseWasUndefined: true } : {}),
+    } as Prisma.InputJsonValue;
     try {
       await this.prisma.idempotency_keys.update({
         where: { key },
@@ -336,27 +589,6 @@ export class IdempotencyInterceptor implements NestInterceptor {
         message:
           'The request outcome could not be recorded. Confirm its status before retrying.',
       });
-    }
-  }
-
-  /**
-   * Release a still-PENDING reservation after the handler threw, so a retry of
-   * the failed mutation can re-reserve instead of hitting a stale 409. Deletes
-   * ONLY the pending sentinel row (never a COMPLETED response) so a concurrent
-   * request that has since completed the key is left untouched. Best-effort.
-   */
-  private async release(key: string): Promise<void> {
-    try {
-      await this.prisma.idempotency_keys.deleteMany({
-        where: {
-          key,
-          response: {
-            equals: IdempotencyInterceptor.PENDING,
-          },
-        },
-      });
-    } catch (error) {
-      this.logger.warn(`Idempotency release failed: ${String(error)}`);
     }
   }
 }

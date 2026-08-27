@@ -62,6 +62,17 @@ describe('R124 finance helper defensive branches B', () => {
 
     it('extracts Prisma status-set input and rejects a lost invoice update CAS', async () => {
       const prisma = {
+        $queryRaw: jest.fn().mockImplementation((query) =>
+          query.strings.join(' ').includes('locked_invoice AS MATERIALIZED')
+            ? [{ invoices: 1n }]
+            : [
+                {
+                  poisoned_invoice_relation: false,
+                  poisoned_payment_relation: false,
+                },
+              ],
+        ),
+        $transaction: jest.fn((work) => work(prisma)),
         profiles: {
           findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
         },
@@ -163,7 +174,7 @@ describe('R124 finance helper defensive branches B', () => {
       processed_by: null,
     });
 
-    it('recognizes Airtel/card and retains a provider-query failure for retry', async () => {
+    it('queries only exact fee-provider methods and retains failures for retry', async () => {
       const providerQuery = {
         queryProviderStatus: jest
           .fn()
@@ -194,7 +205,6 @@ describe('R124 finance helper defensive branches B', () => {
       );
       expect(gateways.getForTenant.mock.calls.map((call) => call[1])).toEqual([
         'airtel',
-        'stripe',
       ]);
       expect(logger.error).toHaveBeenCalledWith(
         expect.stringContaining('Airtel unavailable'),
@@ -247,7 +257,7 @@ describe('R124 finance helper defensive branches B', () => {
       ).toThrow(BadRequestException);
     });
 
-    it('rejects unsafe/nondecimal allocations and a payment changed before completion', async () => {
+    it('rejects non-cent/nondecimal allocations and a payment changed before completion', async () => {
       const tx = { payments: { findFirst: jest.fn(), updateMany: jest.fn() } };
       const base = {
         payment: { id: PAYMENT, amount: '100.00' },
@@ -259,7 +269,7 @@ describe('R124 finance helper defensive branches B', () => {
       await expect(
         completeOverpaymentReconciliation(tx as never, {
           ...base,
-          payment: { id: PAYMENT, amount: '900719925474099.99' },
+          payment: { id: PAYMENT, amount: '100.001' },
         }),
       ).rejects.toThrow('inconsistent overpayment allocation');
       await expect(
@@ -272,6 +282,36 @@ describe('R124 finance helper defensive branches B', () => {
       await expect(
         completeOverpaymentReconciliation(tx as never, base),
       ).rejects.toThrow('changed while reconciliation was completing');
+    });
+
+    it('preserves an exact allocation beyond the IEEE minor-unit boundary', async () => {
+      const updateMany = jest.fn().mockResolvedValue({ count: 1 });
+      const tx = {
+        payments: {
+          findFirst: jest.fn().mockResolvedValue({ metadata: {} }),
+          updateMany,
+        },
+      };
+
+      await completeOverpaymentReconciliation(tx as never, {
+        payment: { id: PAYMENT, amount: '90071992547409.93' },
+        tenantId: TENANT,
+        invoiceId: INVOICE,
+        invoiceAmount: '90071992547409.92',
+        creditNote: { id: 'credit-1', amount: '0.01' },
+      });
+
+      expect(updateMany.mock.calls[0][0].data.metadata).toMatchObject({
+        invoice_allocations: [
+          { invoice_id: INVOICE, amount: '90071992547409.92' },
+        ],
+        overpayment_allocation: {
+          invoice_id: INVOICE,
+          invoice_amount: '90071992547409.92',
+          credit_note_id: 'credit-1',
+          credit_note_amount: '0.01',
+        },
+      });
     });
   });
 
@@ -346,13 +386,17 @@ describe('R124 finance helper defensive branches B', () => {
       ).resolves.toBe('completed');
       await expect(
         service.queryProviderStatus('cash', 'cash-r124', { is_enabled: true }),
-      ).resolves.toBe('unknown');
+      ).resolves.toEqual({
+        status: 'unknown',
+        provider_reference: 'cash-r124',
+      });
       await expect(
         service.queryProviderStatus('card', 'pi-r124'),
       ).resolves.toBe('pending');
       expect(providerHttp.queryStripeWithConfig).toHaveBeenCalledWith(
         'pi-r124',
         { secret_key: 'sk_global' },
+        'platform',
       );
     });
 
@@ -365,7 +409,10 @@ describe('R124 finance helper defensive branches B', () => {
       } as unknown as ConfigService);
       await expect(
         service.queryProviderStatus('stripe', 'pi-r124'),
-      ).resolves.toBe('unknown');
+      ).resolves.toEqual({
+        status: 'unknown',
+        provider_reference: 'pi-r124',
+      });
     });
 
     it('returns an explicit empty export page without tenant context', async () => {
@@ -376,7 +423,13 @@ describe('R124 finance helper defensive branches B', () => {
         service.findPage('user-r124', { limit: 20 } as never, tenantWide),
       ).resolves.toEqual({
         data: [],
-        meta: { total: 0, limit: 20, hasMore: false, nextCursor: null },
+        meta: {
+          total: 0,
+          limit: 20,
+          hasMore: false,
+          nextCursor: null,
+          generation: '00000000000000000000000000000000',
+        },
       });
     });
 
@@ -385,10 +438,16 @@ describe('R124 finance helper defensive branches B', () => {
         profiles: {
           findUnique: jest.fn().mockResolvedValue({ tenant_id: TENANT }),
         },
+        $queryRaw: jest
+          .fn()
+          .mockResolvedValue([{ generation: 'generation-r124' }]),
         payments: {
           findMany: jest.fn().mockResolvedValue([]),
           count: jest.fn().mockResolvedValue(0),
         },
+        $transaction: jest.fn((callback: (tx: unknown) => Promise<unknown>) =>
+          callback(prisma),
+        ),
       };
       const service = new PaymentsExportQueryService(prisma as never);
       await service.findPage(

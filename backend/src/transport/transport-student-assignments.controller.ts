@@ -24,6 +24,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { AssignStudentDto } from './dto/transport.dto';
 import { TRANSPORT_STATS_ROLES } from './transport-read-organization-scope.helper';
+import { TransportStatsResponse } from './transport-money.swagger';
 
 @ApiTags('Transport')
 @ApiBearerAuth('supabase-jwt')
@@ -86,8 +87,7 @@ export class TransportStudentAssignmentsController {
 
   @Get('stats')
   @Roles(...TRANSPORT_STATS_ROLES)
-  @ApiOperation({ summary: 'Get transport statistics' })
-  @ApiResponse({ status: 200, description: 'Transport statistics' })
+  @TransportStatsResponse()
   getStats(@Req() req: Request) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.transportService.getTransportStats(

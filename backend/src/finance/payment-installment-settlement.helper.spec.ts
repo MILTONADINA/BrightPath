@@ -1,6 +1,17 @@
 import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { settlePaymentInstallment } from './payment-installment-settlement.helper';
+import { lockAndAssertPaymentPlanRelations } from './finance-exact-payment-plan-guard.helper';
+
+jest.mock('./finance-exact-payment-plan-guard.helper', () => ({
+  lockAndAssertPaymentPlanRelations: jest.fn(),
+}));
+jest.mock('./finance-exact-relation-guard.helper', () => ({
+  lockAndAssertInvoiceRelations: jest.fn(),
+  lockAndAssertPaymentRelations: jest.fn(),
+}));
+
+const planGuard = lockAndAssertPaymentPlanRelations as jest.Mock;
 
 /**
  * Regression guard: payment_plans.currency is an unbounded TEXT column while
@@ -63,6 +74,9 @@ describe('settlePaymentInstallment currency width', () => {
     });
     (prisma.$transaction as jest.Mock).mockImplementation((cb) => cb(tx));
     tx.$queryRaw.mockImplementation(() => Promise.resolve([plan]));
+    planGuard.mockImplementation(() =>
+      Promise.resolve({ ...plan, organization_id: null }),
+    );
     tx.payment_installments.findFirst.mockImplementation(() =>
       Promise.resolve(installment),
     );
@@ -127,6 +141,9 @@ describe('settlePaymentInstallment currency width', () => {
     );
 
     expect(tx.payments.create.mock.calls[0][0].data.currency).toBe('NGN');
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      timeout: 10_000,
+    });
   });
 
   it('falls back to KES only when the plan carries no currency at all', async () => {

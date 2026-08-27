@@ -27,6 +27,11 @@ import {
 } from './dto/lab.dto';
 import { LAB_INVENTORY_MANAGER_ROLES, LAB_OPERATOR_ROLES } from './lab-access';
 import { labRequestScope } from './lab-request-scope.helper';
+import {
+  LabMaintenanceCompleteResponse,
+  LabMaintenanceCreateResponse,
+  LabMaintenanceListResponse,
+} from './lab-maintenance.swagger';
 
 @ApiTags('Lab')
 @ApiBearerAuth('supabase-jwt')
@@ -37,7 +42,7 @@ export class LabInventoryController {
 
   @Post('maintenance')
   @Roles(...LAB_OPERATOR_ROLES)
-  @ApiOperation({ summary: 'Create a maintenance record' })
+  @LabMaintenanceCreateResponse()
   createMaintenance(
     @Body() data: CreateMaintenanceDto,
     @Req() req: RoleScopedRequest,
@@ -51,7 +56,7 @@ export class LabInventoryController {
 
   @Get('maintenance')
   @Roles(...LAB_OPERATOR_ROLES)
-  @ApiOperation({ summary: 'List maintenance records' })
+  @LabMaintenanceListResponse()
   findAllMaintenance(
     @Req() req: RoleScopedRequest,
     @Query('equipmentId') equipmentId?: string,
@@ -70,7 +75,7 @@ export class LabInventoryController {
 
   @Post('maintenance/:id/complete')
   @Roles(...LAB_OPERATOR_ROLES)
-  @ApiOperation({ summary: 'Complete a maintenance record' })
+  @LabMaintenanceCompleteResponse()
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
   completeMaintenance(
     @Param('id', ParseUUIDPipe) id: string,

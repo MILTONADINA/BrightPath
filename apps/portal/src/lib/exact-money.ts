@@ -190,7 +190,7 @@ export function exactMoneyDisplayNumber(value: unknown): number | null {
   if (minor === null || minor > BigInt(Number.MAX_SAFE_INTEGER) || minor < BigInt(Number.MIN_SAFE_INTEGER)) {
     return null;
   }
-  return Number(minor) / Number(MINOR_SCALE);
+  return Number(minor) / Number(MINOR_SCALE); // justified: safe-integer presentation boundary only
 }
 
 /**
@@ -213,7 +213,9 @@ export function exactMoneyRatioPercent(
   const hundredthsOfPercent =
     (absoluteNumerator * 10_000n + absoluteDenominator / 2n) /
     absoluteDenominator;
-  return Number(sign * hundredthsOfPercent) / 100;
+  const signedHundredths = sign * hundredthsOfPercent;
+  if (signedHundredths > BigInt(Number.MAX_SAFE_INTEGER) || signedHundredths < BigInt(Number.MIN_SAFE_INTEGER)) return null;
+  return Number(signedHundredths) / 100; // justified: safe-integer dimensionless percentage is the final UI boundary
 }
 
 /** Canonical wire string, or null when the value is not exactly representable. */

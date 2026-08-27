@@ -173,7 +173,7 @@ describe('Owner API', () => {
 
   describe('fetchNetworkMetrics', () => {
     it('should get metrics with date range', async () => {
-      const metrics = { attendance_rate: 95, collection_rate: 80, total_revenue: 100000, total_invoiced: 120000 };
+      const metrics = { attendance_rate: 95, collection_rate: 80, total_revenue: '100000.00', total_invoiced: '120000.00', currency: 'KES' };
       mockGet.mockResolvedValue({ data: metrics });
       const res = await fetchNetworkMetrics({ start: '2026-01-01', end: '2026-03-31' });
       expect(mockGet).toHaveBeenCalledWith('/owner/network/metrics', {
@@ -339,7 +339,7 @@ describe('Owner API', () => {
 
   describe('fetchAggregatedReport', () => {
     it('should get aggregated report', async () => {
-      const report = { total_schools: 5, total_students: 500, total_staff: 50, total_revenue: 100000, avg_collection_rate: 80, avg_attendance_rate: 95, avg_gpa: 3.5, enrollment_trend: [], revenue_trend: [], measured_metrics: ['avg_attendance_rate', 'avg_gpa'] };
+      const report = { total_schools: 5, total_students: 500, total_staff: 50, total_revenue: '100000.00', avg_collection_rate: 80, avg_attendance_rate: 95, avg_gpa: 3.5, enrollment_trend: [], revenue_trend: [], measured_metrics: ['avg_attendance_rate', 'avg_gpa'] };
       mockGet.mockResolvedValue({ data: report });
       const res = await fetchAggregatedReport({ start: '2026-01-01', end: '2026-03-31' });
       expect(res.total_schools).toBe(5);
@@ -349,11 +349,11 @@ describe('Owner API', () => {
 
     it('should fallback on error', async () => {
       mockGet.mockRejectedValueOnce(new Error('fail'))
-        .mockResolvedValueOnce({ data: { attendance_rate: 90, collection_rate: 75, total_revenue: 50000, total_invoiced: 60000 } })
+        .mockResolvedValueOnce({ data: { attendance_rate: 90, collection_rate: 75, total_revenue: '50000.00', total_invoiced: '60000.00' } })
         .mockResolvedValueOnce({ data: { totalSchools: 3, totalStudents: 300, totalStaff: 30 } });
       const res = await fetchAggregatedReport({ start: '2026-01-01', end: '2026-03-31' });
       expect(res.total_schools).toBe(3);
-      expect(res.total_revenue).toBe(50000);
+      expect(res.total_revenue).toBe('50000.00');
     });
   });
 
@@ -484,10 +484,10 @@ describe('Owner API', () => {
   describe('fetchNetworkDashboardStats', () => {
     it('should compose stats from multiple endpoints', async () => {
       mockGet.mockResolvedValueOnce({ data: { totalSchools: 5, totalStudents: 500, totalStaff: 50 } })
-        .mockResolvedValueOnce({ data: { attendance_rate: 95, collection_rate: 80, total_revenue: 100000, total_invoiced: 120000 } });
+        .mockResolvedValueOnce({ data: { attendance_rate: 95, collection_rate: 80, total_revenue: '100000.00', total_invoiced: '120000.00' } });
       const res = await fetchNetworkDashboardStats();
       expect(res.total_schools).toBe(5);
-      expect(res.total_revenue).toBe(100000);
+      expect(res.total_revenue).toBe('100000.00');
     });
   });
 

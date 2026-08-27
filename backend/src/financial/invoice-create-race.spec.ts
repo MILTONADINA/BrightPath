@@ -248,7 +248,21 @@ describe('keyless invoice create serialization', () => {
           },
           $queryRaw: jest
             .fn()
-            .mockResolvedValue([{ id: STUDENT, organization_id: null }]),
+            .mockImplementation((query: { strings: readonly string[] }) => {
+              const sql = query.strings.join(' ');
+              if (sql.includes('locked_invoice AS MATERIALIZED')) {
+                return Promise.resolve([{ invoices: 1n }]);
+              }
+              if (sql.includes('poisoned_invoice_relation')) {
+                return Promise.resolve([
+                  {
+                    poisoned_invoice_relation: false,
+                    poisoned_payment_relation: false,
+                  },
+                ]);
+              }
+              return Promise.resolve([{ id: STUDENT, organization_id: null }]);
+            }),
           $executeRaw: jest.fn(async (sql: { values?: unknown[] }) => {
             const key = String(sql.values?.[0] ?? 'invoice-create-lock');
             const held = locks.get(key);

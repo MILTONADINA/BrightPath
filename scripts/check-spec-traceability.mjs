@@ -49,11 +49,38 @@ import {
   resolve,
 } from 'node:path';
 import ts from 'typescript';
+import { updateShrinkOnlyRatchetBundle } from './shrink-only-ratchet.mjs';
 
 const SPEC_FILE = 'docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md';
 const GATES_FILE = 'scripts/ci-local-gates.sh';
 const BASELINE_FILE = 'scripts/.spec-unenforced-baseline';
 const FALSIFIABILITY_BASELINE_FILE = 'scripts/.spec-falsifiability-baseline';
+
+function validClauseStateBaseline(value, keys) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  if (typeof value._provenance !== 'string' || value._provenance.length === 0) return false;
+  const expectedKeys = ['_provenance', ...keys].sort();
+  const actualKeys = Object.keys(value).sort();
+  if (
+    actualKeys.length !== expectedKeys.length ||
+    actualKeys.some((key, index) => key !== expectedKeys[index])
+  ) {
+    return false;
+  }
+  const all = [];
+  for (const key of keys) {
+    const entries = value[key];
+    if (!Array.isArray(entries)) return false;
+    if (
+      entries.some((entry) => typeof entry !== 'string' || !/^INV-[A-Z]+-\d{3}$/.test(entry)) ||
+      entries.some((entry, index) => index > 0 && entries[index - 1] >= entry)
+    ) {
+      return false;
+    }
+    all.push(...entries);
+  }
+  return new Set(all).size === all.length;
+}
 
 /**
  * A walk that finds nothing is not a pass (INV-VERIFY-002). These floors sit
@@ -1269,12 +1296,7 @@ function main() {
   } catch {
     baseline = null;
   }
-  if (
-    !baseline ||
-    !Array.isArray(baseline.enforced) ||
-    !Array.isArray(baseline.process) ||
-    !Array.isArray(baseline.unenforced)
-  ) {
+  if (!validClauseStateBaseline(baseline, ['enforced', 'process', 'unenforced'])) {
     problems.push(
       `${BASELINE_FILE} is missing or not the { enforced, process, unenforced } shape.`,
     );
@@ -1353,13 +1375,19 @@ function main() {
   } catch {
     falsifiabilityBaseline = null;
   }
-  problems.push(
-    ...falsifiabilityProblems(
-      falsifiabilityBaseline,
-      falsifiableIds,
-      unfalsifiedIds,
-    ),
-  );
+  if (!validClauseStateBaseline(falsifiabilityBaseline, ['falsifiable', 'unfalsified'])) {
+    problems.push(
+      `${FALSIFIABILITY_BASELINE_FILE} is missing or not a sorted, unique clause-state baseline.`,
+    );
+  } else {
+    problems.push(
+      ...falsifiabilityProblems(
+        falsifiabilityBaseline,
+        falsifiableIds,
+        unfalsifiedIds,
+      ),
+    );
+  }
   const falsifiabilityState = {
     _provenance:
       'R122-L07: the spec requires every clause to be falsifiable and gate [41] never read that rule. State-ratcheted, not counted: pre-existing clauses without a **Falsified by:** line are recorded here and may never grow in number by adding NEW clauses to the list.',
@@ -1379,13 +1407,47 @@ function main() {
     process.exit(1);
   }
   if (process.argv.includes('--update')) {
-    writeFileSync(BASELINE_FILE, `${JSON.stringify(state, null, 2)}\n`);
-    writeFileSync(
-      FALSIFIABILITY_BASELINE_FILE,
-      `${JSON.stringify(falsifiabilityState, null, 2)}\n`,
-    );
+    const stateEntry = (baselinePath, current, keys, label) => ({
+        baselinePath,
+        current,
+        parseBaseline: (text) => {
+          const value = JSON.parse(text);
+          if (!validClauseStateBaseline(value, keys)) {
+            throw new Error('unsupported baseline shape');
+          }
+          return value;
+        },
+        // Every downgrade, disappearance, new UNENFORCED clause, and lost
+        // falsification statement populated `problems` and returned above.
+        // A remaining state change is therefore a clause-level tightening.
+        compare: (next, prior) => ({
+          regressions: [],
+          improvements:
+            JSON.stringify(next) === JSON.stringify(prior)
+              ? []
+              : ['validated clause state tightened'],
+        }),
+        serialize: (next) => `${JSON.stringify(next, null, 2)}\n`,
+        label,
+      });
+    const bundle = updateShrinkOnlyRatchetBundle({
+      entries: [
+        stateEntry(
+          BASELINE_FILE,
+          state,
+          ['enforced', 'process', 'unenforced'],
+          'spec enforcement-state baseline',
+        ),
+        stateEntry(
+          FALSIFIABILITY_BASELINE_FILE,
+          falsifiabilityState,
+          ['falsifiable', 'unfalsified'],
+          'spec falsifiability baseline',
+        ),
+      ],
+    });
     console.log(
-      `baseline updated -> ${state.enforced.length} mechanical, ` +
+      `baseline ${bundle.changed ? 'tightened' : 'unchanged'} -> ${state.enforced.length} mechanical, ` +
         `${state.process.length} PROCESS, ${state.unenforced.length} UNENFORCED, ` +
         `${falsifiabilityState.falsifiable.length} falsifiable`,
     );

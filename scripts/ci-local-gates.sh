@@ -230,9 +230,23 @@ node scripts/check-direct-db-calls.mjs --selftest \
   && node scripts/check-direct-db-calls.mjs
 [ $? -ne 0 ] && fail=1
 
-hr; echo "[9] Portal typecheck ratchet. The portal's own 'typecheck' script points"
-echo "    at a solution tsconfig with files:[] and checks ZERO files; this"
-echo "    ratchet is the real check — and until now NOTHING invoked it."
+hr; echo "[9] Portal compilation and production module-linkage gates."
+echo "    INV-STRUCT-004: the package typecheck delegates to the real app-project"
+echo "    ratchet; a bare solution tsconfig with files:[] checks zero files."
+echo "    INV-STRUCT-009: Vite must not publish an exit-zero bundle after Rollup"
+echo "    reports a missing export or unresolved import."
+node_test_floor 'portal diagnostic-identity normalization and swap policy' \
+  scripts/portal-typecheck-diagnostics.test.mjs 7
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal typecheck ratchet fail-closed behavior' \
+  scripts/portal-typecheck-baseline.test.mjs 18
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal production-build warning policy' \
+  scripts/portal-production-build.test.mjs 8
+[ $? -ne 0 ] && fail=1
+node_test_floor 'portal/Stripe static type-contract mutation proof' \
+  scripts/portal-stripe-typecheck.test.mjs 2
+[ $? -ne 0 ] && fail=1
 bash scripts/portal-typecheck-ratchet.sh
 [ $? -ne 0 ] && fail=1
 
@@ -1012,7 +1026,7 @@ node_test_floor 'canonical backend dependency binding' scripts/canonical-backend
 [ $? -ne 0 ] && fail=1
 node_test_floor 'quick verification fail-closed compatibility' scripts/quick-verify.test.mjs 3
 [ $? -ne 0 ] && fail=1
-node_test_floor 'R122 verification wiring' scripts/r122-verification-wiring.test.mjs 25
+node_test_floor 'R122 verification wiring' scripts/r122-verification-wiring.test.mjs 28
 [ $? -ne 0 ] && fail=1
 node_test_floor 'operational Supabase error handling' scripts/operational-supabase-errors.test.mjs 3
 [ $? -ne 0 ] && fail=1
@@ -1240,7 +1254,7 @@ echo "     the tree with all 39 other gates green. flutter-ci.yml would have"
 echo "     caught it, but only after a push — which is exactly the gap a local"
 echo "     mirror exists to close. The floor is the no-silent-shrink guard:"
 echo "     a runner that dies early reports few tests, not zero."
-FLUTTER_MIN_TESTS=2906
+FLUTTER_MIN_TESTS=2916
 if ! command -v flutter >/dev/null 2>&1; then
   echo "FAIL: flutter is not on PATH, so this gate cannot run."
   echo "      A skipped check is the failure mode this file exists to prevent."
@@ -1303,8 +1317,8 @@ node scripts/check-dto-column-bounds.mjs --selftest && node scripts/check-dto-co
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[43] Shipped code may depend only on the applied database schema."
-echo "     INV-CONTRACT-008 / INV-VERIFY-011 / INV-VERIFY-023: RPC, Prisma"
-echo "     delegate, raw-SQL table, and Prisma-column references resolve against"
+echo "     INV-CONTRACT-008 / INV-VERIFY-011 / INV-VERIFY-023: literal/indirect RPC,"
+echo "     raw-SQL custom-function/table, Prisma delegate/column references resolve against"
 echo "     APPLIED DDL with qualifier-independent parsers. Pending test doubles"
 echo "     are labelled as undeployed; every known blocker is ratcheted."
 node scripts/check-applied-schema-deps.mjs --selftest && node scripts/check-applied-schema-deps.mjs
@@ -1358,8 +1372,11 @@ echo "     + recovered-fleet receipts, every"
 echo "     historical-origin roll-forward, manifest-derived <=40-file angle/surface,"
 echo "     frozen repeat identity,"
 echo "     bounded detector fan-out, canonical ordered verification, explicit origin"
-echo "     correction, source-exact candidates, durable repeat replay, and mode-safe"
-echo "     atomic publication reject mutations."
+echo "     correction, an exact live-tree reachability denominator, source-exact"
+echo "     candidates, durable repeat replay, and mode-safe atomic publication"
+echo "     reject mutations."
+python3 scripts/masterpiece/reachability.py --check
+[ $? -ne 0 ] && fail=1
 python_test_floor 'masterpiece Python control-plane proofs' 50 \
   scripts/masterpiece/test_control_plane.py \
   scripts/masterpiece/test_coverage_contract.py \
@@ -1420,6 +1437,30 @@ echo "     or apply direct DDL outside the reviewed, ordered migration ledger."
 node_test_floor 'migration-only DDL guard regression suite' scripts/check-migration-only-ddl.test.mjs 11
 [ $? -ne 0 ] && fail=1
 node scripts/check-migration-only-ddl.mjs --selftest && node scripts/check-migration-only-ddl.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[56] Structured success responses publish concrete OpenAPI schemas."
+echo "     INV-CONTRACT-023: a generated client cannot consume description-only"
+echo "     2xx metadata as the object, array, or page the server actually emits."
+node_test_floor 'OpenAPI response-schema shrink-only maintenance path' \
+  scripts/check-openapi-response-schemas.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node scripts/check-openapi-response-schemas.mjs --selftest \
+  && node scripts/check-openapi-response-schemas.mjs
+[ $? -ne 0 ] && fail=1
+
+hr; echo "[57] Ratchet maintenance can only tighten reviewed debt."
+echo "     INV-VERIFY-038: missing/malformed baselines, growth, identity swaps,"
+echo "     cross-counter subsidies, stale concurrent writers, and equality writes"
+echo "     all fail closed; every maintenance-capable script is registered."
+node_test_floor 'shared shrink-only ratchet mutation proof' \
+  scripts/shrink-only-ratchet.test.mjs 13
+[ $? -ne 0 ] && fail=1
+node_test_floor 'ratchet bootstrap proposal read-only proof' \
+  scripts/ratchet-bootstrap-proposals.test.mjs 5
+[ $? -ne 0 ] && fail=1
+node scripts/check-ratchet-maintenance-policy.mjs --selftest \
+  && node scripts/check-ratchet-maintenance-policy.mjs
 [ $? -ne 0 ] && fail=1
 
 hr; echo "[35] Every tree-walking gate asserts it scanned something."

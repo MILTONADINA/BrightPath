@@ -14,7 +14,6 @@ import type {
   BulkInvoiceInput,
   StudentFeeSearchResult,
   FinanceSummaryStats,
-  Payment,
 } from './types';
 import { mapInvoiceRows, type RawInvoiceWireRow } from './invoice-row-mapper';
 import { mapFeeStructureRow, type RawFeeStructureWireRow } from './fee-structure-row-mapper';
@@ -26,15 +25,16 @@ import {
   toInvoiceWirePayload,
   toNestedInvoiceWirePayload,
 } from './money-wire';
-import { normalizeCurrencyCode } from '@/lib/fee-currency';
-import { exactMoneyRatioPercent, normalizeExactMoney } from '@/lib/exact-money';
 import type { InvoiceExportRow } from '@/types/database';
 import { fetchAllFeeStructures } from './fee-structure-pages';
 import {
   summarizeBulkOutcomes,
   type BulkOperationResult,
 } from '../bulk-operation-outcomes';
-export { fetchStudentStatement } from './student-statement';
+import { assertFinanceSummaryResponse } from './analytics-response-validation';
+import { mapFeeStatsResponse } from './fee-stats-response-validation';
+import { fetchStudentStatement } from './student-statement';
+export { fetchStudentStatement };
 export { fetchStudentsForStatements } from './statement-students';
 export { fetchStudentsListBasic } from './student-selectors';
 export { fetchFinancialReportByTerm } from './term-report-pages';
@@ -66,18 +66,17 @@ export async function fetchStudentInvoices(studentId: string) {
  * Get financial summary for a student
  */
 export async function getStudentFinancialSummary(studentId: string) {
-  const { data } = await backendApi.get<{
-    invoices: Invoice[];
-    payments: Payment[];
-    summary: { totalInvoiced: number; totalPaid: number; balance: string };
-  }>(`/finance/students/${studentId}/summary`);
+  // Use the same complete, reconciled ledger that powers account statements.
+  // A second locally typed 2xx decoder could silently trust truncated rows or
+  // numeric money and then display totals that cannot be proved from the ledger.
+  const statement = await fetchStudentStatement(studentId);
 
   return {
-    totalInvoiced: data.summary.totalInvoiced,
-    totalPaid: data.summary.totalPaid,
-    totalBalance: data.summary.balance,
-    invoiceCount: data.invoices.length,
-    paymentCount: data.payments.length,
+    totalInvoiced: statement.summary.totalInvoiced,
+    totalPaid: statement.summary.totalPaid,
+    totalBalance: statement.summary.totalOutstanding,
+    invoiceCount: statement.invoices.length,
+    paymentCount: statement.payments.length,
   };
 }
 
@@ -125,35 +124,8 @@ export async function deleteFeeStructure(id: string) {
  * Get overall fee statistics
  */
 export async function getFeeStats(_tenantId: string): Promise<FeeStats> {
-  const { data } = await backendApi.get<{
-    currency?: string | null;
-    totalInvoiced: string;
-    totalCollected: string;
-    totalPending: string;
-    totalInvoices: number;
-    paidCount: number;
-    pendingCount: number;
-    overdueCount: number;
-  }>('/finance/stats');
-
-  const totalInvoiced = normalizeExactMoney(data.totalInvoiced) ?? "0.00";
-  const totalCollected = normalizeExactMoney(data.totalCollected) ?? "0.00";
-
-  return {
-    // The backend scopes the aggregate to ONE currency and names it. Carry
-    // that unit through instead of dropping it: the caller cannot label a
-    // KES/NGN/USD ledger correctly from the numbers alone, and the old
-    // hardcoded "$" misstated every non-USD tenant's fees.
-    currency: normalizeCurrencyCode(data.currency),
-    totalInvoiced,
-    totalCollected,
-    totalOutstanding: normalizeExactMoney(data.totalPending) ?? "0.00",
-    collectionRate: Math.round(exactMoneyRatioPercent(totalCollected, totalInvoiced) ?? 0),
-    invoiceCount: data.totalInvoices || 0,
-    paidInvoices: data.paidCount || 0,
-    pendingInvoices: data.pendingCount || 0,
-    overdueInvoices: data.overdueCount || 0,
-  };
+  const { data } = await backendApi.get<unknown>('/finance/stats');
+  return mapFeeStatsResponse(data);
 }
 
 /**
@@ -293,5 +265,6 @@ export async function fetchFinancialReportTerms(): Promise<AcademicYear[]> {
  */
 export async function fetchFinanceSummaryStats(): Promise<FinanceSummaryStats> {
   const { data } = await backendApi.get<FinanceSummaryStats>('/finance/summary-stats');
+  assertFinanceSummaryResponse(data);
   return data;
 }

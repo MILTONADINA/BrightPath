@@ -9,6 +9,7 @@ import {
   ConflictException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 
 describe('LibraryService', () => {
   let service: LibraryService;
@@ -645,7 +646,8 @@ describe('LibraryService', () => {
       const result = await service.returnBook('bor-1', 'tenant-1', ACTOR_ID);
 
       expect(result.returned_date).toBeDefined();
-      expect(result.fineAmount).toBe(0);
+      expect(result.fineAmount).toBe('0.00');
+      expect(result).not.toHaveProperty('fine_amount');
       // not overdue → no fine row created; stock bumped once via the capped
       // LEAST(available+1, total) UPDATE (R74 — never above total_copies).
       expect(txExecuteRaw).toHaveBeenCalled();
@@ -735,7 +737,7 @@ describe('LibraryService', () => {
 
       const result = await service.returnBook('bor-1', 'tenant-1', ACTOR_ID);
 
-      expect(result.fineAmount).toBeGreaterThan(0);
+      expect(new Prisma.Decimal(result.fineAmount).isPositive()).toBe(true);
       // overdue fine row written on the same tx handle (R4-20)
       expect(txFinesCreate).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -745,10 +747,13 @@ describe('LibraryService', () => {
             fine_type: 'overdue',
             status: 'pending',
             tenant_id: 'tenant-1',
-            amount: result.fineAmount,
+            amount: expect.any(Prisma.Decimal),
+            days_overdue: expect.any(Number),
           }),
         }),
       );
+      const fineData = txFinesCreate.mock.calls[0][0].data;
+      expect(fineData.amount.toFixed(2)).toBe(result.fineAmount);
       // the transition write also stamps the fine on the borrowing row
       expect(txBorrowingUpdateMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -1574,7 +1579,7 @@ describe('LibraryService', () => {
         groupBy: jest.fn().mockResolvedValue([]),
       };
       const result = await service.getLibraryStats('t1', ACTOR_ID);
-      expect(result.pendingFinesAmount).toBe(0);
+      expect(result.pendingFinesAmount).toBe('0.00');
     });
   });
 });

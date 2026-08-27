@@ -3,6 +3,7 @@ import ChatIcon from "@mui/icons-material/Chat";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import Box from "@mui/material/Box";
+import type { FeeReminderStats } from "@/lib/api/financial";
 import {
   Card,
   CardContent,
@@ -10,30 +11,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-interface FeeReminderStats {
-  activeRules?: number;
-  sentThisMonth?: number;
-  deliveryRate?: number;
-  collectionImpact?: number;
-}
-
 interface FeesSummaryStatsProps {
   stats?: FeeReminderStats | null;
+  activeRules?: number;
 }
 
-export function FeesSummaryStats({ stats }: FeesSummaryStatsProps) {
+export function FeesSummaryStats({ stats, activeRules }: FeesSummaryStatsProps) {
   const countLabel = (value: number | undefined) => value ?? "—";
   const rateLabel = (value: number | undefined) =>
     value === undefined ? "—" : `${value}%`;
-  const impact = stats?.collectionImpact;
-  const impactLabel =
-    impact === undefined ? "—" : `${impact > 0 ? "+" : ""}${impact}%`;
-  const impactColor =
-    impact === undefined || impact === 0
-      ? "text.secondary"
-      : impact > 0
-        ? "success.main"
-        : "error.main";
   return (
     <Box sx={{ gridTemplateColumns: { md: 'repeat(4, 1fr)' }, display: 'grid', gap: 2 }}>
       <Card>
@@ -42,16 +28,16 @@ export function FeesSummaryStats({ stats }: FeesSummaryStatsProps) {
           <NotificationsIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{countLabel(stats?.activeRules)}</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{countLabel(activeRules)}</Box>
         </CardContent>
       </Card>
       <Card>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Sent This Month</CardTitle>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Total Sent</CardTitle>
           <ChatIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{countLabel(stats?.sentThisMonth)}</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{countLabel(stats?.total_sent)}</Box>
         </CardContent>
       </Card>
       <Card>
@@ -60,16 +46,16 @@ export function FeesSummaryStats({ stats }: FeesSummaryStatsProps) {
           <CheckCircleIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{rateLabel(stats?.deliveryRate)}</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700 }}>{rateLabel(stats?.delivery_rate)}</Box>
         </CardContent>
       </Card>
       <Card>
         <CardHeader sx={{ display: 'flex', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pb: 1 }}>
-          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Avg Collection</CardTitle>
+          <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Failed</CardTitle>
           <AttachMoneyIcon sx={{ height: 16, width: 16, color: 'text.secondary' }} />
         </CardHeader>
         <CardContent>
-          <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: impactColor }}>{impactLabel}</Box>
+          <Box sx={{ fontSize: '1.5rem', fontWeight: 700, color: stats?.total_failed ? 'error.main' : 'text.secondary' }}>{countLabel(stats?.total_failed)}</Box>
         </CardContent>
       </Card>
     </Box>

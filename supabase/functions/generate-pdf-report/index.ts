@@ -11,7 +11,6 @@ import {
 } from "./report-authz.ts";
 import {
   anyRolePrivileged,
-  FINANCIAL_REPORT_INVOICE_STATUSES,
   type SafeAttendanceRow,
   type SafeFeeRow,
   type SafeFinancialSummary,
@@ -27,9 +26,16 @@ import {
   ReportSnapshotChangedError,
 } from "./report-query.ts";
 import {
-  boundedPageLoader,
   MaterializationLimitExceededError,
 } from "../_shared/materialization-limit.ts";
+import {
+  type FinanceMaterializationClient,
+  financeReportPageLoader,
+} from "../_shared/finance-relation-materialization.ts";
+import {
+  isPendingSchemaUnavailable,
+  pendingSchemaUnavailablePayload,
+} from "../_shared/pending-schema.ts";
 
 interface ReportRequest {
   type:
@@ -229,44 +235,18 @@ export function createGeneratePdfReportHandler(
           }
           reportTitle = "Fee Collection Report";
           const filters = financeFilters!;
-          const fees = await fetchStableReportRows(
-            boundedPageLoader((from, to) => {
-              let query = serviceClient
-                .from("payments")
-                .select(
-                  `
-                id, amount, currency, metadata, status, deleted_at, payment_date, created_at,
-                student:students!inner(first_name, last_name, tenant_id)
-              `,
-                )
-                .eq("tenant_id", profile.tenant_id)
-                .eq("student.tenant_id", profile.tenant_id)
-                .eq("status", "completed")
-                .is("deleted_at", null);
-              // user_roles are school-scoped. The service-role client bypasses
-              // RLS, so the SAME finance role row that grants this report must
-              // constrain the students whose payments can leave the function.
-              if (!scope.tenantWide) {
-                query = query.in(
-                  "student.organization_id",
-                  scope.organizationIds,
-                );
-              }
-              if (filters.studentId) {
-                query = query.eq("student_id", filters.studentId);
-              }
-              if (filters.startDate) {
-                query = query.gte("payment_date", filters.startDate);
-              }
-              if (filters.endDate) {
-                query = query.lte("payment_date", filters.endDate);
-              }
-              return query
-                .order("payment_date", { ascending: false })
-                .order("id", { ascending: false })
-                .range(from, to);
-            }, "Fee collection report"),
+          const loadFeePage = financeReportPageLoader(
+            serviceClient as unknown as FinanceMaterializationClient,
+            {
+              tenantId: profile.tenant_id,
+              reportType: "fee_collection",
+              organizationIds: scope.tenantWide ? null : scope.organizationIds,
+              studentId: filters.studentId,
+              startDate: filters.startDate,
+              endDate: filters.endDate,
+            },
           );
+          const fees = await fetchStableReportRows(loadFeePage);
           reportData = fees;
           break;
         }
@@ -288,22 +268,20 @@ export function createGeneratePdfReportHandler(
           // date_of_birth, nationality, special_needs, guardian_* etc. and this
           // report's payload is returned to the caller. Only id + admission_number
           // + first/last name leave the function.
-          const students = await fetchStableReportRows(
-            boundedPageLoader((from, to) => {
-              let query = serviceClient
-                .from("students")
-                .select("id, admission_number, first_name, last_name")
-                .eq("tenant_id", profile.tenant_id)
-                .is("deleted_at", null);
-              if (!scope.tenantWide) {
-                query = query.in("organization_id", scope.organizationIds);
-              }
-              return query
-                .order("last_name", { ascending: true })
-                .order("id", { ascending: true })
-                .range(from, to);
-            }, "Student list report"),
-          );
+          const students = await fetchStableReportRows((from, to) => {
+            let query = serviceClient
+              .from("students")
+              .select("id, admission_number, first_name, last_name")
+              .eq("tenant_id", profile.tenant_id)
+              .is("deleted_at", null);
+            if (!scope.tenantWide) {
+              query = query.in("organization_id", scope.organizationIds);
+            }
+            return query
+              .order("last_name", { ascending: true })
+              .order("id", { ascending: true })
+              .range(from, to);
+          });
           reportData = students;
           break;
         }
@@ -336,32 +314,30 @@ export function createGeneratePdfReportHandler(
           // per class/day and one attendance_entries row per student. Page the
           // canonical child rows instead of the unwritten legacy `attendance`
           // table, and scope every joined table because this client bypasses RLS.
-          const attendance = await fetchStableReportRows(
-            boundedPageLoader((from, to) => {
-              let query = serviceClient
-                .from("attendance_entries")
-                .select(
-                  `
+          const attendance = await fetchStableReportRows((from, to) => {
+            let query = serviceClient
+              .from("attendance_entries")
+              .select(
+                `
                 id,
                 status,
                 student:students!inner(first_name, last_name),
                 attendance_record:attendance_records!inner(date)
               `,
-                )
-                .eq("tenant_id", profile.tenant_id)
-                .eq("student.tenant_id", profile.tenant_id)
-                .eq("attendance_record.tenant_id", profile.tenant_id);
-              if (!scope.tenantWide) {
-                query = query.in(
-                  "student.organization_id",
-                  scope.organizationIds,
-                );
-              }
-              return query
-                .order("id", { ascending: true })
-                .range(from, to);
-            }, "Attendance report"),
-          );
+              )
+              .eq("tenant_id", profile.tenant_id)
+              .eq("student.tenant_id", profile.tenant_id)
+              .eq("attendance_record.tenant_id", profile.tenant_id);
+            if (!scope.tenantWide) {
+              query = query.in(
+                "student.organization_id",
+                scope.organizationIds,
+              );
+            }
+            return query
+              .order("id", { ascending: true })
+              .range(from, to);
+          });
           reportData = attendance;
           break;
         }
@@ -375,36 +351,34 @@ export function createGeneratePdfReportHandler(
             );
           }
           reportTitle = "Grades Report";
-          const grades = await fetchStableReportRows(
-            boundedPageLoader((from, to) => {
-              let query = serviceClient
-                .from("grades")
-                .select(
-                  `
+          const grades = await fetchStableReportRows((from, to) => {
+            let query = serviceClient
+              .from("grades")
+              .select(
+                `
               *,
               student:students!inner(first_name, last_name),
               subject:subjects!inner(name, tenant_id)
             `,
-                )
-                .eq("tenant_id", profile.tenant_id)
-                .eq("student.tenant_id", profile.tenant_id)
-                .eq("subject.tenant_id", profile.tenant_id)
-                // Exclude soft-deleted (tombstoned) grades — a corrected/removed grade
-                // must not appear on the official Grades Report (mirrors the
-                // student_list case + generate-student-report).
-                .is("deleted_at", null);
-              if (!scope.tenantWide) {
-                query = query.in(
-                  "student.organization_id",
-                  scope.organizationIds,
-                );
-              }
-              return query
-                .order("created_at", { ascending: false })
-                .order("id", { ascending: false })
-                .range(from, to);
-            }, "Grades report"),
-          );
+              )
+              .eq("tenant_id", profile.tenant_id)
+              .eq("student.tenant_id", profile.tenant_id)
+              .eq("subject.tenant_id", profile.tenant_id)
+              // Exclude soft-deleted (tombstoned) grades — a corrected/removed grade
+              // must not appear on the official Grades Report (mirrors the
+              // student_list case + generate-student-report).
+              .is("deleted_at", null);
+            if (!scope.tenantWide) {
+              query = query.in(
+                "student.organization_id",
+                scope.organizationIds,
+              );
+            }
+            return query
+              .order("created_at", { ascending: false })
+              .order("id", { ascending: false })
+              .range(from, to);
+          });
           reportData = grades;
           break;
         }
@@ -419,40 +393,20 @@ export function createGeneratePdfReportHandler(
           }
           reportTitle = "Financial Summary";
           const filters = financeFilters!;
+          const loadInvoicePage = financeReportPageLoader(
+            serviceClient as unknown as FinanceMaterializationClient,
+            {
+              tenantId: profile.tenant_id,
+              reportType: "financial",
+              organizationIds: scope.tenantWide ? null : scope.organizationIds,
+              studentId: filters.studentId,
+              startDate: filters.startDate,
+              endDate: filters.endDate,
+            },
+          );
           // Query and projector both enforce the real invoice-ledger set. The
           // projector remains a defense if a future query accidentally widens.
-          const invoices = await fetchStableReportRows(
-            boundedPageLoader((from, to) => {
-              let query = serviceClient
-                .from("invoices")
-                .select(
-                  "id, student_id, issue_date, status, deleted_at, total_amount, amount_paid, currency, student:students!inner(id)",
-                )
-                .eq("tenant_id", profile.tenant_id)
-                .eq("student.tenant_id", profile.tenant_id)
-                .in("status", [...FINANCIAL_REPORT_INVOICE_STATUSES])
-                .is("deleted_at", null);
-              if (!scope.tenantWide) {
-                query = query.in(
-                  "student.organization_id",
-                  scope.organizationIds,
-                );
-              }
-              if (filters.studentId) {
-                query = query.eq("student_id", filters.studentId);
-              }
-              if (filters.startDate) {
-                query = query.gte("issue_date", filters.startDate);
-              }
-              if (filters.endDate) {
-                query = query.lte("issue_date", filters.endDate);
-              }
-              return query
-                .order("issue_date", { ascending: false })
-                .order("id", { ascending: false })
-                .range(from, to);
-            }, "Financial summary report"),
-          );
+          const invoices = await fetchStableReportRows(loadInvoicePage);
           reportData = invoices;
           break;
         }
@@ -500,6 +454,18 @@ export function createGeneratePdfReportHandler(
         },
       );
     } catch (error) {
+      if (isPendingSchemaUnavailable(error)) {
+        return new Response(
+          JSON.stringify(pendingSchemaUnavailablePayload(error)),
+          {
+            status: 503,
+            headers: {
+              ...corsHeaders(req.headers.get("origin")),
+              "Content-Type": "application/json",
+            },
+          },
+        );
+      }
       // INV-TRUTH-006: a report that would materialise past the ceiling is a
       // STATED refusal, not an outage and not a silently truncated answer.
       if (error instanceof MaterializationLimitExceededError) {

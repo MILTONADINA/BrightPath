@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   ProviderConfig,
-  ProviderStatus,
+  ProviderObservation,
   queryAirtelWithConfig,
   queryMpesaWithConfig,
   queryMtnWithConfig,
@@ -19,8 +19,8 @@ export class PaymentProviderQueryService {
     method: string | null,
     reference: string | null,
     tenantConfig?: ProviderConfig | null,
-  ): Promise<ProviderStatus> {
-    if (!reference) return 'unknown';
+  ): Promise<ProviderObservation> {
+    if (!reference) return { status: 'unknown', provider_reference: null };
     const m = (method || '').toLowerCase();
 
     try {
@@ -28,35 +28,39 @@ export class PaymentProviderQueryService {
       // Never fall back to global credentials for that path: querying another
       // merchant account would falsely park collected money as unknown.
       if (tenantConfig !== undefined) {
-        if (!tenantConfig || tenantConfig.is_enabled !== true) return 'unknown';
-        if (m.includes('mpesa') || m.includes('m-pesa')) {
+        if (!tenantConfig || tenantConfig.is_enabled !== true) {
+          return { status: 'unknown', provider_reference: reference };
+        }
+        if (m === 'mpesa') {
           return await queryMpesaWithConfig(reference, tenantConfig);
         }
-        if (m.includes('mtn') || m.includes('momo')) {
+        if (m === 'mtn' || m === 'mtn_mobile_money') {
           return await queryMtnWithConfig(reference, tenantConfig);
         }
-        if (m.includes('airtel')) {
+        if (m === 'airtel' || m === 'airtel_money') {
           return await queryAirtelWithConfig(reference, tenantConfig);
         }
-        if (m.includes('stripe') || m === 'card') {
-          return await queryStripeWithConfig(reference, tenantConfig);
+        if (m === 'stripe') {
+          return await queryStripeWithConfig(reference, tenantConfig, 'tenant');
         }
-        return 'unknown';
+        return { status: 'unknown', provider_reference: reference };
       }
 
-      if (m.includes('mpesa') || m.includes('m-pesa')) {
+      if (m === 'mpesa') {
         return await this.queryMpesaStatus(reference);
       }
-      if (m.includes('mtn') || m.includes('momo')) {
+      if (m === 'mtn' || m === 'mtn_mobile_money') {
         return await this.queryMtnStatus(reference);
       }
-      if (m.includes('airtel')) {
+      if (m === 'airtel' || m === 'airtel_money') {
         return await this.queryAirtelStatus(reference);
       }
-      if (m.includes('stripe') || m === 'card') {
-        return await queryStripeWithConfig(reference, {
-          secret_key: this.config.get<string>('STRIPE_SECRET_KEY'),
-        });
+      if (m === 'card') {
+        return await queryStripeWithConfig(
+          reference,
+          { secret_key: this.config.get<string>('STRIPE_SECRET_KEY') },
+          'platform',
+        );
       }
     } catch (e) {
       this.logger.warn(
@@ -64,10 +68,12 @@ export class PaymentProviderQueryService {
       );
     }
 
-    return 'unknown';
+    return { status: 'unknown', provider_reference: reference };
   }
 
-  async queryMpesaStatus(checkoutRequestId: string): Promise<ProviderStatus> {
+  async queryMpesaStatus(
+    checkoutRequestId: string,
+  ): Promise<ProviderObservation> {
     return queryMpesaWithConfig(checkoutRequestId, {
       consumer_key: this.config.get<string>('MPESA_CONSUMER_KEY'),
       consumer_secret: this.config.get<string>('MPESA_CONSUMER_SECRET'),
@@ -77,7 +83,7 @@ export class PaymentProviderQueryService {
     });
   }
 
-  async queryMtnStatus(referenceId: string): Promise<ProviderStatus> {
+  async queryMtnStatus(referenceId: string): Promise<ProviderObservation> {
     return queryMtnWithConfig(referenceId, {
       api_user: this.config.get<string>('MTN_API_USER'),
       api_key: this.config.get<string>('MTN_API_KEY'),
@@ -90,7 +96,7 @@ export class PaymentProviderQueryService {
     });
   }
 
-  async queryAirtelStatus(transactionId: string): Promise<ProviderStatus> {
+  async queryAirtelStatus(transactionId: string): Promise<ProviderObservation> {
     return queryAirtelWithConfig(transactionId, {
       client_id: this.config.get<string>('AIRTEL_CLIENT_ID'),
       client_secret: this.config.get<string>('AIRTEL_CLIENT_SECRET'),

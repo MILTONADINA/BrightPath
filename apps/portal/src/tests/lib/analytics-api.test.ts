@@ -12,6 +12,7 @@ vi.mock('@/lib/api/backendApi', () => ({
 import { backendApi } from '@/lib/api/backendApi';
 import {
   getDashboardStats,
+  decodeDashboardStats,
   getAttendanceTrends,
   getAttendanceByClass,
   getFinancialTrends,
@@ -92,11 +93,31 @@ describe('Analytics API', () => {
         totalClasses: 10,
         attendanceRate: 95,
         collectionRate: 80,
+        passRate: 75,
+        revenue: '90071992547409.93',
+        currency: 'USD',
+        pendingInvites: 2,
       };
       mockGet.mockResolvedValue({ data: stats } as never);
       const result = await getDashboardStats();
       expect(mockGet).toHaveBeenCalledWith('/analytics/dashboard/stats');
       expect(result).toEqual(stats);
+    });
+
+    it('rejects a numeric dashboard revenue instead of accepting a JSON number', () => {
+      expect(() =>
+        decodeDashboardStats({
+          totalStudents: 1,
+          activeStudents: 1,
+          totalStaff: 1,
+          totalClasses: 1,
+          attendanceRate: 100,
+          passRate: 100,
+          revenue: 1,
+          currency: 'USD',
+          pendingInvites: 0,
+        }),
+      ).toThrow(/Invalid dashboard revenue response/);
     });
   });
 
@@ -141,7 +162,14 @@ describe('Analytics API', () => {
   describe('getFinancialTrends', () => {
     it('should fetch financial trends with default months', async () => {
       mockGet.mockResolvedValue({
-        data: [{ month: 'Jan', invoiced: 1000, collected: 800, outstanding: 200 }],
+        data: [
+          {
+            month: 'Jan',
+            invoiced: '1000.00',
+            collected: '800.00',
+            outstanding: '200.00',
+          },
+        ],
       } as never);
       const result = await getFinancialTrends();
       expect(mockGet).toHaveBeenCalledWith('/analytics/finance/trends', { params: { months: 12 } });
@@ -157,12 +185,14 @@ describe('Analytics API', () => {
 
   describe('getRevenueByPaymentMethod', () => {
     it('should fetch revenue by payment method', async () => {
-      mockGet.mockResolvedValue({ data: { mpesa: 5000, card: 3000 } } as never);
+      mockGet.mockResolvedValue({
+        data: { mpesa: '5000.00', card: '3000.00' },
+      } as never);
       const result = await getRevenueByPaymentMethod('2024-01-01', '2024-06-30');
       expect(mockGet).toHaveBeenCalledWith('/analytics/finance/revenue-by-method', {
         params: { startDate: '2024-01-01', endDate: '2024-06-30' },
       });
-      expect(result).toEqual({ mpesa: 5000, card: 3000 });
+      expect(result).toEqual({ mpesa: '5000.00', card: '3000.00' });
     });
   });
 
@@ -519,7 +549,7 @@ describe('Analytics API', () => {
         total_institutions: 5,
         total_students: 500,
         total_active_invoices: 100,
-        total_revenue_month: 50000,
+        total_revenue_month: '50000.00',
         avg_attendance_rate: 90,
         institutions: [],
       };
@@ -529,6 +559,16 @@ describe('Analytics API', () => {
         params: { organizationId: 'org1' },
       });
       expect(result).toEqual(analytics);
+    });
+
+    it('rejects numeric network revenue from the wire', async () => {
+      mockGet.mockResolvedValue({
+        data: { total_revenue_month: 9007199254740992 },
+      } as never);
+
+      await expect(fetchNetworkAnalytics('org1')).rejects.toThrow(
+        'Invalid network analytics revenue response',
+      );
     });
   });
 
@@ -843,7 +883,7 @@ describe('Analytics API', () => {
     it('should fetch advanced analytics', async () => {
       const adv = {
         enrollment_trends: [],
-        revenue_trends: [],
+        revenue_trends: [{ month: '2026-01', revenue: '9007199254740993.01' }],
         performance_metrics: { avg_attendance: 90, avg_grade: 75, collection_rate: 80 },
         top_performers: [],
       };
@@ -851,6 +891,25 @@ describe('Analytics API', () => {
       const result = await fetchAdvancedAnalytics();
       expect(mockGet).toHaveBeenCalledWith('/analytics/advanced/overview');
       expect(result).toEqual(adv);
+    });
+
+    it('rejects numeric advanced-analytics revenue', async () => {
+      mockGet.mockResolvedValue({
+        data: {
+          enrollment_trends: [],
+          revenue_trends: [{ month: '2026-01', revenue: 9007199254740992 }],
+          performance_metrics: {
+            avg_attendance: 90,
+            avg_grade: 75,
+            collection_rate: 80,
+          },
+          top_performers: [],
+        },
+      } as never);
+
+      await expect(fetchAdvancedAnalytics()).rejects.toThrow(
+        'Invalid advanced analytics revenue at index 0',
+      );
     });
   });
 
@@ -954,10 +1013,33 @@ describe('Analytics API', () => {
 
   describe('fetchFinancialChartData', () => {
     it('should fetch financial chart data', async () => {
-      mockGet.mockResolvedValue({ data: [{ month: 'Jan', revenue: 5000 }] } as never);
+      mockGet.mockResolvedValue({
+        data: [{
+          month: 'Jan',
+          invoiced: '5000.00',
+          collected: '4000.00',
+          outstanding: '1000.00',
+        }],
+      } as never);
       const result = await fetchFinancialChartData();
       expect(mockGet).toHaveBeenCalledWith('/analytics/finance/trends');
       expect(result).toHaveLength(1);
+      expect(result[0].collected).toBe('4000.00');
+    });
+
+    it('rejects a JSON-number amount from the financial trends wire', async () => {
+      mockGet.mockResolvedValue({
+        data: [{
+          month: 'Jan',
+          invoiced: '5000.00',
+          collected: 4000,
+          outstanding: '1000.00',
+        }],
+      } as never);
+
+      await expect(fetchFinancialChartData()).rejects.toThrow(
+        'Invalid financial trend collected at index 0',
+      );
     });
   });
 

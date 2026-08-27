@@ -131,7 +131,7 @@ export interface NetworkMetrics {
   attendance_rate: number;
   collection_rate: number;
   total_revenue: string;
-  total_invoiced: number;
+  total_invoiced: string;
   /**
    * The denomination the two totals are in. The aggregate is narrowed to one
    * currency server-side; without this the console printed the sum under a

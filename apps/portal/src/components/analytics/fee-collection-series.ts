@@ -1,3 +1,5 @@
+import { exactMoneyDisplayNumber } from '@/lib/exact-money';
+
 /**
  * The three buckets the Fee Collection card plots.
  *
@@ -8,15 +10,15 @@
  * Pending.
  */
 export interface CollectionBuckets {
-  paid: number;
-  pending: number;
+  paid: string;
+  pending: string;
   /** `null` when no comparable overdue aggregate could be read. */
-  overdue: number | null;
+  overdue: string | null;
 }
 
 export interface CollectionSeriesPoint {
   name: string;
-  value: number;
+  value: number | null;
   fill: string;
 }
 
@@ -24,8 +26,16 @@ export function feeCollectionSeries(
   breakdown: CollectionBuckets,
 ): CollectionSeriesPoint[] {
   return [
-    { name: 'Paid', value: breakdown.paid, fill: 'hsl(var(--success))' },
-    { name: 'Pending', value: breakdown.pending, fill: 'hsl(var(--warning))' },
+    {
+      name: 'Paid',
+      value: exactMoneyDisplayNumber(breakdown.paid),
+      fill: 'hsl(var(--success))',
+    },
+    {
+      name: 'Pending',
+      value: exactMoneyDisplayNumber(breakdown.pending),
+      fill: 'hsl(var(--warning))',
+    },
     // A bucket nobody measured is OMITTED, not drawn at zero: an empty
     // destructive-coloured bar reads as "nothing is overdue".
     ...(breakdown.overdue === null
@@ -33,7 +43,7 @@ export function feeCollectionSeries(
       : [
           {
             name: 'Overdue',
-            value: breakdown.overdue,
+            value: exactMoneyDisplayNumber(breakdown.overdue),
             fill: 'hsl(var(--destructive))',
           },
         ]),

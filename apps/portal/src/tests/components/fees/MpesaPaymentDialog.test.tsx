@@ -69,6 +69,7 @@ describe('MpesaPaymentDialog', () => {
     status: 'pending' as const,
     due_date: '2026-05-01',
     created_at: '2026-01-01',
+    currency: 'KES',
     items: [],
   };
 
@@ -76,7 +77,7 @@ describe('MpesaPaymentDialog', () => {
     open: true,
     onOpenChange: vi.fn(),
     invoice: defaultInvoice,
-    balance: 3000,
+    balance: '3000',
   };
 
   beforeEach(() => {
@@ -125,6 +126,19 @@ describe('MpesaPaymentDialog', () => {
   it('should display send button', () => {
     renderDialog();
     expect(screen.getByTestId('send-mpesa-prompt-button')).toBeInTheDocument();
+  });
+
+  it('does not offer M-Pesa for a sub-unit-only balance and names a fallback', () => {
+    renderDialog({ balance: '0.50' });
+    expect(screen.getByText(/M-Pesa requires at least KES 1/)).toBeInTheDocument();
+    expect(screen.getByText(/Choose bank transfer/)).toBeInTheDocument();
+    expect(screen.getByTestId('send-mpesa-prompt-button')).toBeDisabled();
+  });
+
+  it('offers the whole-KES portion of a KES 1.50 balance', () => {
+    renderDialog({ balance: '1.50' });
+    expect(screen.getByTestId('amount-input')).toHaveValue(1);
+    expect(screen.getByTestId('send-mpesa-prompt-button')).not.toBeDisabled();
   });
 
   it('should validate phone number on submit', async () => {

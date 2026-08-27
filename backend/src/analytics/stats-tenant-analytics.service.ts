@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { netCompletedPaymentsByMethod } from '../finance/net-payment-analytics.helper';
+import {
+  exactNetPaymentAmountString,
+  netCompletedPaymentsByMethod,
+} from '../finance/net-payment-analytics.helper';
 import { resolveTenantCurrency } from '../financial/financial-currency.helper';
 import {
   AnalyticsAccessContext,
@@ -107,11 +110,15 @@ export class StatsTenantAnalyticsService {
             tenantId,
             currency,
           });
-      const methods: Record<string, number> = {};
-      [...results]
-        .sort((a, b) => Number(b.amount) - Number(a.amount))
+      const normalized = results.map((row) => ({
+        method: row.method,
+        amount: exactNetPaymentAmountString(row.amount),
+      }));
+      const methods: Record<string, string> = {};
+      normalized
+        .sort((a, b) => new Prisma.Decimal(b.amount).comparedTo(a.amount))
         .forEach((r) => {
-          methods[r.method ?? 'unknown'] = Number(r.amount);
+          methods[r.method ?? 'unknown'] = r.amount;
         });
       return methods;
     } catch (error) {

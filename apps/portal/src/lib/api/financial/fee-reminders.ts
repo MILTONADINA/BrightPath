@@ -1,4 +1,15 @@
 import { backendApi } from '../backend-api-client';
+import { hasValidInteractivePageMeta } from './interactive-page-validation';
+import {
+  isWireIsoDateTime,
+  isWireNonNegativeInteger,
+  isWireRecord,
+  isWireString,
+  isWireUuid,
+  firstPageMatchesMeta,
+  hasUniqueWireIds,
+  pageLengthFitsMeta,
+} from './wire-response-validation';
 
 export interface FeeReminderRule {
   id: string;
@@ -9,7 +20,7 @@ export interface FeeReminderRule {
   message_template_id?: string;
   channels: string[];
   is_enabled: boolean;
-  created_at: string;
+  created_at: string | null;
 }
 
 export interface FeeReminderLog {
@@ -42,8 +53,71 @@ export interface MessageTemplate {
   created_at: string;
 }
 
-export async function fetchFeeReminderRules(): Promise<FeeReminderRule[]> {
-  const { data } = await backendApi.get<FeeReminderRule[]>('/finance/fee-reminders/rules');
+export interface FeeReminderRulesPage {
+  data: FeeReminderRule[];
+  meta: {
+    total: number;
+    limit: number;
+    hasMore: boolean;
+    nextCursor: string | null;
+    activeTotal: number;
+    generation: string;
+  };
+}
+
+const REMINDER_TRIGGERS = new Set(['before_due', 'on_due', 'after_due']);
+const REMINDER_CHANNELS = new Set(['email', 'sms', 'whatsapp']);
+
+function hasValidReminderRule(value: unknown): value is FeeReminderRule {
+  return (
+    isWireRecord(value) &&
+    isWireUuid(value.id) &&
+    isWireUuid(value.tenant_id) &&
+    isWireString(value.name, { maxLength: 200 }) &&
+    typeof value.trigger_type === 'string' &&
+    REMINDER_TRIGGERS.has(value.trigger_type) &&
+    isWireNonNegativeInteger(value.days_offset) &&
+    value.days_offset <= 365 &&
+    (value.message_template_id === undefined ||
+      isWireUuid(value.message_template_id)) &&
+    Array.isArray(value.channels) &&
+    value.channels.every(
+      (channel) => typeof channel === 'string' && REMINDER_CHANNELS.has(channel),
+    ) &&
+    typeof value.is_enabled === 'boolean' &&
+    (value.created_at === null || isWireIsoDateTime(value.created_at))
+  );
+}
+
+export async function fetchFeeReminderRules(params?: {
+  limit?: number;
+  after?: string;
+}): Promise<FeeReminderRulesPage> {
+  const requestParams = {
+    limit: params?.limit ?? 100,
+    ...(params?.after ? { after: params.after } : {}),
+  };
+  const { data } = await backendApi.get<FeeReminderRulesPage>(
+    '/finance/fee-reminders/rules',
+    { params: requestParams },
+  );
+  if (
+    !data ||
+    !Array.isArray(data.data) ||
+    !hasUniqueWireIds(data.data) ||
+    !hasValidInteractivePageMeta(data.meta, { requireGeneration: true }) ||
+    !isWireNonNegativeInteger(data.meta.activeTotal) ||
+    data.meta.activeTotal > data.meta.total ||
+    !pageLengthFitsMeta(data.data, data.meta as { limit: number; total: number }) ||
+    (!params?.after &&
+      !firstPageMatchesMeta(
+        data.data,
+        data.meta as { hasMore: boolean; limit: number; total: number },
+      )) ||
+    !data.data.every(hasValidReminderRule)
+  ) {
+    throw new Error('Invalid fee-reminder rules page response');
+  }
   return data;
 }
 

@@ -30,27 +30,27 @@ vi.mock('@/lib/pricing/constants', () => ({
     { value: 'university', label: 'University' },
   ],
   STANDALONE_FEATURE_PRICING: {
-    advanced_analytics: { name: 'Advanced Analytics', price: 5000, included: false },
-    mobile_money: { name: 'Mobile Money Integration', price: 3000, included: false },
+    advanced_analytics: { name: 'Advanced Analytics', price: '5000.00', included: false },
+    mobile_money: { name: 'Mobile Money Integration', price: '3000.00', included: false },
   },
   GROUP_FEATURE_PRICING: {
-    advanced_analytics: { name: 'Advanced Analytics', price: 15000, included: false },
-    mobile_money: { name: 'Mobile Money Integration', price: 9000, included: false },
+    advanced_analytics: { name: 'Advanced Analytics', price: '15000.00', included: false },
+    mobile_money: { name: 'Mobile Money Integration', price: '9000.00', included: false },
   },
   STANDALONE_PRICING: {
-    seats: { name: 'Student Capacity', basePrice: 10000, pricePerUnit: 15, unit: 'students', min: 100, max: 10000, step: 50 },
-    storage: { name: 'Storage', basePrice: 2000, pricePerUnit: 500, unit: 'GB', min: 10, max: 1000, step: 10 },
-    schools: { name: 'Schools', basePrice: 0, pricePerUnit: 0, unit: 'schools', min: 1, max: 100, step: 1 },
+    seats: { name: 'Student Capacity', basePrice: '10000.00', pricePerUnit: '15.00', unit: 'students', min: 100, max: 10000, step: 50 },
+    storage: { name: 'Storage', basePrice: '2000.00', pricePerUnit: '500.00', unit: 'GB', min: 10, max: 1000, step: 10 },
+    schools: { name: 'Schools', basePrice: '0.00', pricePerUnit: '0.00', unit: 'schools', min: 1, max: 100, step: 1 },
   },
   GROUP_PRICING: {
-    seats: { name: 'Student Capacity', basePrice: 10000, pricePerUnit: 15, unit: 'students', min: 100, max: 10000, step: 50 },
-    storage: { name: 'Storage', basePrice: 2000, pricePerUnit: 500, unit: 'GB', min: 10, max: 1000, step: 10 },
-    schools: { name: 'Schools', basePrice: 0, pricePerUnit: 0, unit: 'schools', min: 2, max: 100, step: 1 },
+    seats: { name: 'Student Capacity', basePrice: '10000.00', pricePerUnit: '15.00', unit: 'students', min: 100, max: 10000, step: 50 },
+    storage: { name: 'Storage', basePrice: '2000.00', pricePerUnit: '500.00', unit: 'GB', min: 10, max: 1000, step: 10 },
+    schools: { name: 'Schools', basePrice: '0.00', pricePerUnit: '0.00', unit: 'schools', min: 2, max: 100, step: 1 },
   },
-  STANDALONE_BASE_PRICES: { basic: 30000, pro: 50000, enterprise: 90000 },
-  GROUP_BASE_PRICES: { basic: 90000, pro: 150000, enterprise: 250000 },
-  INSTITUTION_LEVEL_MULTIPLIERS: { primary: 0.9, secondary: 1.0, university: 1.2, tvet: 1.1 },
-  PRICING_VALIDATION: { minPriceStandalone: 5000, minPriceGroup: 20000, maxDiscountPercent: 20 },
+  STANDALONE_BASE_PRICES: { basic: '30000.00', pro: '50000.00', enterprise: '90000.00' },
+  GROUP_BASE_PRICES: { basic: '90000.00', pro: '150000.00', enterprise: '250000.00' },
+  INSTITUTION_LEVEL_MULTIPLIERS: { primary: '0.9', secondary: '1.0', university: '1.2', tvet: '1.1' },
+  PRICING_VALIDATION: { minPriceStandalone: '5000.00', minPriceGroup: '20000.00', maxDiscountPercent: '20' },
 }));
 
 vi.mock('@/components/ui/card', () => ({

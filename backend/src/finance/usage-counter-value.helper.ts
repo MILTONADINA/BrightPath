@@ -14,5 +14,5 @@ export function usageCounterNumber(value: unknown): number {
   if (exact > BigInt(Number.MAX_SAFE_INTEGER)) {
     throw new RangeError('Usage counter exceeds the safe response range');
   }
-  return Number(exact);
+  return Number(exact); // justified: non-negative counter proven within Number.MAX_SAFE_INTEGER, never money.
 }

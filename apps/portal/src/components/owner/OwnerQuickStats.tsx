@@ -122,7 +122,7 @@ export function OwnerQuickStats() {
   const orgCount = orgsQuery.data?.length ?? 0;
   const activePlanCount = plansQuery.data?.length ?? 0;
   const templateCount = templatesQuery.data?.length ?? 0;
-  const revenue = metricsQuery.data?.total_revenue ?? 0;
+  const revenue = metricsQuery.data?.total_revenue ?? "0.00";
   const revenueCurrency = metricsQuery.data?.currency ?? null;
   const pendingCount =
     requestsQuery.data?.filter((r) => r.status === "pending").length ?? 0;

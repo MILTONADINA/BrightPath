@@ -50,6 +50,7 @@ function request(
       referenceId: IDS.reference,
       status,
       amount,
+      currency: "UGX",
       financialTransactionId: "mtn-provider-receipt-tagged",
     }),
   });
@@ -66,6 +67,7 @@ const deps = (
       referenceId: IDS.reference,
       status,
       amount,
+      currency: "UGX",
       financialTransactionId: "mtn-provider-receipt-tagged",
     }),
 });
@@ -174,6 +176,19 @@ Deno.test("MTN rejects callback provenance whose globally reserved tenant disagr
   assertEquals(db.notifications.length, 0);
 });
 
+Deno.test("MTN captured success never ACKs a correlated foreign-provider row", async () => {
+  const db = client();
+  db.payment.payment_method = "airtel";
+
+  for (let delivery = 0; delivery < 2; delivery += 1) {
+    const response = await handleMtnWebhook(request(), deps(db));
+    assertEquals(response.status, 500);
+  }
+  assertEquals(db.payment.status, "pending");
+  assertEquals(db.rpcCalls.length, 0);
+  assertEquals(db.notifications.length, 0);
+});
+
 Deno.test("MTN duplicate delivery does not double-insert", async () => {
   const db = client();
   assertEquals((await handleMtnWebhook(request(), deps(db))).status, 200);
@@ -181,7 +196,7 @@ Deno.test("MTN duplicate delivery does not double-insert", async () => {
 
   assertEquals(db.notifications.length, 1);
   assertEquals(db.notificationInsertAttempts, 2);
-  assertEquals(db.rpcCalls.length, 1);
+  assertEquals(db.rpcCalls.length, 2);
   assertEquals(db.notifications[0].recipient_id, IDS.guardianUser);
 });
 
@@ -189,8 +204,8 @@ Deno.test("amount-mismatch quarantine never emits a false success receipt", asyn
   const db = client();
   assertEquals(
     (await handleMtnWebhook(
-      request("SUCCESSFUL", "9999"),
-      deps(db, "SUCCESSFUL", "9999"),
+      request("SUCCESSFUL", "9999.00"),
+      deps(db, "SUCCESSFUL", "9999.00"),
     )).status,
     200,
   );
@@ -201,8 +216,8 @@ Deno.test("amount-mismatch quarantine never emits a false success receipt", asyn
 
   assertEquals(
     (await handleMtnWebhook(
-      request("SUCCESSFUL", "9999"),
-      deps(db, "SUCCESSFUL", "9999"),
+      request("SUCCESSFUL", "9999.00"),
+      deps(db, "SUCCESSFUL", "9999.00"),
     )).status,
     200,
   );
@@ -225,7 +240,7 @@ Deno.test("MTN transient notification failure is not acknowledged and recovers o
   assertEquals(recovered.status, 200);
   assertEquals(db.notifications.length, 1);
   assertEquals(db.notifications[0].recipient_id, IDS.guardianUser);
-  assertEquals(db.rpcCalls.length, 1);
+  assertEquals(db.rpcCalls.length, 2);
 });
 
 Deno.test("MTN permanent notification failure is terminal, not an endless 500", async () => {
@@ -253,4 +268,16 @@ Deno.test("MTN unrelated non-terminal event passes through untouched", async () 
   assertEquals(db.notifications.length, 0);
   assertEquals(db.notificationInsertAttempts, 0);
   assertEquals(db.rpcCalls.length, 0);
+});
+
+Deno.test("MTN never ACKs a superficial completed row without canonical proof", async () => {
+  const db = client();
+  db.payment.status = "completed";
+  db.feeSettlementResult = "unchanged";
+
+  const response = await handleMtnWebhook(request(), deps(db));
+
+  assertEquals(response.status, 500);
+  assertEquals(db.notifications.length, 0);
+  assertEquals(db.rpcCalls.length, 1);
 });

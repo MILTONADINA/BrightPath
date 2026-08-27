@@ -194,7 +194,7 @@ export const AFRICAN_COUNTRIES_FIRST_HALF = [
   {
     code: "SL",
     name: "Sierra Leone",
-    currency: "SLL",
+    currency: "SLE",
     currencyName: "Sierra Leonean Leone",
     timezone: "Africa/Freetown",
     region: "West Africa",

@@ -35,7 +35,16 @@ describe('FinanceGatewayPaymentsService', () => {
       },
       payments: {
         create: jest.fn().mockResolvedValue({ id: 'pay-1' }),
-        findFirst: jest.fn().mockResolvedValue(null),
+        findFirst: jest.fn().mockImplementation(({ where }) =>
+          Promise.resolve(
+            where.id === 'pay-1'
+              ? {
+                  invoice_id: 'inv-1',
+                  metadata: { provider_outcome: 'not_sent' },
+                }
+              : null,
+          ),
+        ),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
@@ -44,11 +53,26 @@ describe('FinanceGatewayPaymentsService', () => {
         updateMany: jest.fn().mockResolvedValue({ count: 0 }),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
-      $queryRaw: jest
-        .fn()
-        .mockResolvedValue([
+      $queryRaw: jest.fn().mockImplementation((query) => {
+        const sql = query?.strings?.join(' ') ?? '';
+        if (sql.includes('locked_invoice AS MATERIALIZED')) {
+          return Promise.resolve([{ invoices: 1 }]);
+        }
+        if (sql.includes('locked_payment AS MATERIALIZED')) {
+          return Promise.resolve([{ payments: 1 }]);
+        }
+        if (sql.includes('poisoned_invoice_relation')) {
+          return Promise.resolve([
+            {
+              poisoned_invoice_relation: false,
+              poisoned_payment_relation: false,
+            },
+          ]);
+        }
+        return Promise.resolve([
           { status: 'pending', total_amount: '1000.00', amount_paid: '0.00' },
-        ]),
+        ]);
+      }),
       // R7-26: mpesaStatus derives the caller's roles + accessible students to
       // family-scope the read. Default = a STAFF role (admin) → no student
       // restriction, so the legacy tenant-only behaviour is preserved.
@@ -529,13 +553,13 @@ describe('FinanceGatewayPaymentsService', () => {
       expect(res.status).toBe('completed');
       expect(prisma.payments.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: {
+          where: expect.objectContaining({
             tenant_id: T,
             OR: [
               { payment_reference: 'ws_CO_123' },
               { receipt_number: 'ws_CO_123' },
             ],
-          },
+          }),
         }),
       );
     });

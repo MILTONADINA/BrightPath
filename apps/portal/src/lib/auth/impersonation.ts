@@ -6,6 +6,7 @@
 
 import { backendApi } from "@/lib/api/backendApi";
 import { supabase } from "@/lib/auth/supabase-client";
+import { notifyFinanceAuthorityChanged } from "@/lib/finance-authority-cache";
 
 export interface ImpersonationSession {
   id: string;
@@ -54,6 +55,7 @@ export async function startImpersonation(
   sessionStorage.setItem("impersonation_token", data.token);
   sessionStorage.setItem("impersonation_session_id", data.session.id);
   sessionStorage.setItem("original_user_id", adminUser.id);
+  notifyFinanceAuthorityChanged();
 
   return data;
 }
@@ -78,6 +80,7 @@ export async function endImpersonation(sessionId: string): Promise<void> {
   sessionStorage.removeItem("impersonation_token");
   sessionStorage.removeItem("impersonation_session_id");
   sessionStorage.removeItem("original_user_id");
+  notifyFinanceAuthorityChanged();
 }
 
 /**

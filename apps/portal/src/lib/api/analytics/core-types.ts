@@ -3,8 +3,13 @@ export interface DashboardStats {
   activeStudents: number;
   totalStaff: number;
   totalClasses: number;
-  attendanceRate: number;
-  collectionRate: number;
+  attendanceRate: number | null;
+  collectionRate?: number;
+  passRate: number;
+  /** Exact decimal money scoped to `currency`; omitted without finance access. */
+  revenue?: string;
+  currency?: string;
+  pendingInvites: number;
 }
 
 export interface AttendanceTrend {
@@ -18,9 +23,9 @@ export interface AttendanceTrend {
 
 export interface FinancialTrend {
   month: string;
-  invoiced: number;
-  collected: number;
-  outstanding: number;
+  invoiced: string;
+  collected: string;
+  outstanding: string;
 }
 
 export interface AcademicPerformance {
@@ -124,7 +129,8 @@ export interface NetworkAnalytics {
   total_institutions: number;
   total_students: number;
   total_active_invoices: number;
-  total_revenue_month: number;
+  /** Exact decimal money returned for the aggregate month. */
+  total_revenue_month: string;
   avg_attendance_rate: number;
   institutions: Array<{
     tenant_id: string;

@@ -14,6 +14,10 @@ import {
 } from '../common/organization-scope.helper';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { toIdCursorPage } from '../common/id-cursor-page.helper';
+import {
+  requestedGradeOrganization,
+  updateGradeLevelWithFeeGuard,
+} from './grade-level-reparent.helper';
 
 const GRADE_LEVEL_READ_ROLES = [
   'admin',
@@ -124,32 +128,23 @@ export class GradeLevelsService {
     data: Prisma.grade_levelsUncheckedUpdateInput,
     actorUserId: string,
   ) {
-    const existing = await this.prisma.grade_levels.findFirst({
-      where: { id, tenant_id: tenantId },
-    });
-    if (!existing) throw new NotFoundException('Grade level not found');
     const scope = await resolveActorCapabilityOrganizationScope(
       this.prisma,
       tenantId,
       actorUserId,
       ['admin'],
     );
-    assertScopeCoversOrganization(
-      scope,
-      existing.organization_id,
-      'the grade-level school',
+    const requestedOrganization = requestedGradeOrganization(
+      data.organization_id,
     );
-    // A re-pointed organization must remain inside the actor's school scope.
-    await assertOrganizationInTenant(
-      this.prisma,
+    return updateGradeLevelWithFeeGuard(this.prisma, {
+      id,
       tenantId,
-      typeof data.organization_id === 'string'
-        ? data.organization_id
-        : existing.organization_id,
       actorUserId,
-      ['admin'],
-    );
-    return this.prisma.grade_levels.update({ where: { id }, data });
+      requestedOrganization,
+      data,
+      scope,
+    });
   }
 
   async remove(id: string, tenantId: string, actorUserId: string) {

@@ -20,7 +20,7 @@ vi.mock('@/lib/production-logger', () => ({
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 vi.mock('@/lib/utils', () => ({
-  formatCurrency: (amount: number) => `$${amount.toFixed(2)}`,
+  formatCurrency: (amount: unknown) => `$${Number(amount).toFixed(2)}`,
   cn: (...args: any[]) => args.filter(Boolean).join(' '),
 }));
 

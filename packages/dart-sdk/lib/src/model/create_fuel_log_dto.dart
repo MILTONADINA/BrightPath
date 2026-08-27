@@ -33,7 +33,7 @@ abstract class CreateFuelLogDto
   num get liters;
 
   @BuiltValueField(wireName: r'cost')
-  num get cost;
+  String get cost;
 
   @BuiltValueField(wireName: r'odometer_reading')
   num? get odometerReading;
@@ -94,7 +94,7 @@ class _$CreateFuelLogDtoSerializer
     yield r'cost';
     yield serializers.serialize(
       object.cost,
-      specifiedType: const FullType(num),
+      specifiedType: const FullType(String),
     );
     if (object.odometerReading != null) {
       yield r'odometer_reading';
@@ -184,8 +184,11 @@ class _$CreateFuelLogDtoSerializer
           break;
         case r'cost':
           final valueDes =
-              serializers.deserialize(value, specifiedType: const FullType(num))
-                  as num;
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
           result.cost = valueDes;
           break;
         case r'odometer_reading':

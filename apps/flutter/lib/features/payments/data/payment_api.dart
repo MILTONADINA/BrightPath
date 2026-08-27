@@ -1,8 +1,8 @@
 import '../../../core/api/api_client.dart';
-import '../../../core/api/strict_data_list.dart';
 import '../domain/mpesa_payment_confirmation.dart';
 import '../domain/mpesa_payment_rules.dart';
 import '../domain/payment_model.dart';
+import 'payment_api_response_decoder.dart';
 
 const _invoiceServerCap = 100;
 const _paymentsByInvoiceServerCap = 500;
@@ -28,11 +28,11 @@ class PaymentApi {
   /// rather than passing a literal the DB can never match.
   ///
   /// The backend accepts a comma-separated status set and evaluates it in one
-  /// database query. This moves the filter ahead of the
-  /// backend's `take: 100`; otherwise 100 newer settled rows can hide older
-  /// debt. Because the response has no completeness metadata, a page that
-  /// reaches that cap is rejected instead of being presented as a complete
-  /// balance (INV-TRUTH-004).
+  /// database query. This moves the filter ahead of pagination; otherwise 100
+  /// newer settled rows can hide older debt. The stable page contract is
+  /// accepted only when `hasMore` is false and `total` agrees with the rows.
+  /// During the one-deploy bare-array rollout window, reaching the old 100-row
+  /// cap is still rejected because completeness is unknowable (INV-TRUTH-004).
   Future<List<Invoice>> getStudentInvoices(String studentId) async {
     final rows = await _getInvoicesForStatuses(studentId);
     return rows.map(Invoice.fromJson).where(isOutstandingInvoice).toList();
@@ -48,18 +48,20 @@ class PaymentApi {
         if (studentId.isNotEmpty && studentId != 'current')
           'studentId': studentId,
         'status': statuses,
+        'limit': _invoiceServerCap,
       },
     );
-    final rows = parseStrictDataList(
-      response.data,
-      responseName: 'Outstanding invoice response',
-    );
-    if (rows.length >= _invoiceServerCap) {
+    final page = parsePaymentInvoicePage(response.data);
+    if (page.hasMore ||
+        (page.total == null && page.rows.length >= _invoiceServerCap)) {
       throw StateError(
         'Outstanding invoices exceed the complete response limit',
       );
     }
-    return rows;
+    if (page.total != null && page.total != page.rows.length) {
+      throw StateError('Outstanding invoice response is incomplete');
+    }
+    return page.rows;
   }
 
   /// Initiate an M-Pesa STK push. Backend: POST /finance/mpesa/initiate with a
@@ -104,7 +106,7 @@ class PaymentApi {
       ),
       _api.get<dynamic>('/financial/invoices/$invoiceId'),
     ]);
-    final payments = _unwrapList(responses[0].data);
+    final payments = parsePaymentConfirmationRows(responses[0].data);
     Map<String, dynamic>? exactPayment;
     for (final row in payments) {
       if (row['id'] == paymentId) {
@@ -136,14 +138,5 @@ class PaymentApi {
     }
     if (body is Map) return body.cast<String, dynamic>();
     return <String, dynamic>{};
-  }
-
-  List<Map<String, dynamic>> _unwrapList(dynamic body) {
-    final data = body is Map && body['data'] is List ? body['data'] : body;
-    if (data is! List) return const [];
-    return data
-        .whereType<Map<Object?, Object?>>()
-        .map((row) => row.cast<String, dynamic>())
-        .toList();
   }
 }

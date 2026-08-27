@@ -43,13 +43,7 @@ export class PaymentsQueryService {
       limit: pagination?.limit,
       after: pagination?.after,
     };
-    return findPaymentsList(
-      this.prisma,
-      userId,
-      query,
-      !!pagination,
-      actorScope,
-    );
+    return findPaymentsList(this.prisma, userId, query, actorScope);
   }
 
   /** Payments recorded against one invoice. */

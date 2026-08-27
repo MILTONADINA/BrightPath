@@ -5,8 +5,15 @@ import { UpsertSubscriptionPlanDto } from './dto/update-tenant.dto';
 type PlanIdentity = { id: string; name: string; monthly_price_cents: number }; // justified: integer MINOR UNITS by definition
 type DefinitionIdentity = { id: string; tier: string };
 
-const toCents = (amount: Prisma.Decimal.Value) =>
-  new Prisma.Decimal(amount).times(100).toNumber();
+const MAX_CATALOG_CENTS = 1_000_000_000;
+
+const toCents = (amount: Prisma.Decimal.Value): number => {
+  const cents = new Prisma.Decimal(amount).times(100);
+  if (!cents.isInteger() || cents.lt(0) || cents.gt(MAX_CATALOG_CENTS)) {
+    throw new Error('Plan price is outside the exact catalog-cent range');
+  }
+  return cents.toNumber(); // justified: exact integer <=1e9 crossing into Prisma Int, safely below IEEE and int4 limits.
+};
 
 async function resolvePlanForUpdate(
   tx: Prisma.TransactionClient,

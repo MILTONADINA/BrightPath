@@ -1,15 +1,14 @@
 import { serve } from "https://deno.land/std@0.220.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { persistMtnPaymentNotification } from "./payment-notification.ts";
-import { isCreditedFeePayment } from "./notification-eligibility.ts";
+import { isCreditedFeeSettlement } from "./notification-eligibility.ts";
 import {
   type MobileMoneyNotificationPayment,
   notificationFailureStatus,
   paymentNotificationId,
 } from "../_shared/mobile-money-payment-notification.ts";
 import {
-  hasAuthenticatedAmountMismatch,
-  quarantineAuthenticatedAmountMismatch,
+  canonicalAuthenticatedProviderAmount,
   transitionPaymentState,
 } from "../_shared/mobile-money-payment-state.ts";
 import {
@@ -20,6 +19,7 @@ import {
 import { createCanonicalMobileMoneySettlementClient } from "../_shared/canonical-mobile-money-settlement.ts";
 import type { DecimalMoneyString } from "../_shared/exact-money.ts";
 import {
+  decodeMtnAuthoritativeStatus,
   type MtnAuthoritativeStatus,
   queryAuthoritativeMtnStatus,
 } from "./provider-status.ts";
@@ -45,9 +45,19 @@ interface MtnCorrelation {
 }
 
 function validMtnCorrelation(value: unknown): value is MtnCorrelation {
-  if (!value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const row = value as Record<string, unknown>;
-  return row.__providerCorrelation === true && row.provider === "mtn" &&
+  const keys = Object.keys(row).sort();
+  const expected = [
+    "__providerCorrelation",
+    "paymentId",
+    "paymentTable",
+    "provider",
+    "tenantId",
+  ].sort();
+  return keys.length === expected.length &&
+    keys.every((key, index) => key === expected[index]) &&
+    row.__providerCorrelation === true && row.provider === "mtn" &&
     typeof row.tenantId === "string" && typeof row.paymentId === "string" &&
     (row.paymentTable === "payments" ||
       row.paymentTable === "subscription_payments");
@@ -59,6 +69,29 @@ export interface MtnWebhookDependencies {
   verifyProviderStatus?: (
     referenceId: string,
   ) => Promise<MtnAuthoritativeStatus>;
+}
+
+export type MtnSubscriptionReconciliation =
+  | "settled"
+  | "quarantined"
+  | "failed"
+  | "pending"
+  | "retryable";
+
+function subscriptionReconciliationResponse(
+  result: Exclude<MtnSubscriptionReconciliation, "retryable">,
+): Response {
+  const body = result === "settled"
+    ? { success: true }
+    : result === "quarantined"
+    ? { success: false, needs_review: true }
+    : result === "failed"
+    ? { success: false, terminal: true }
+    : { success: false, pending: true };
+  return new Response(JSON.stringify(body), {
+    status: 200,
+    headers: JSON_HEADERS,
+  });
 }
 
 async function persistNotificationOrRespond(
@@ -145,7 +178,7 @@ export const handleMtnWebhook = async (
     // credentials and use only that authoritative provider state below.
     let data: MtnAuthoritativeStatus;
     try {
-      data = await (dependencies.verifyProviderStatus
+      const rawStatus = await (dependencies.verifyProviderStatus
         ? dependencies.verifyProviderStatus(referenceId)
         : queryAuthoritativeMtnStatus(referenceId, {
           MTN_SUBSCRIPTION_KEY: Deno.env.get("MTN_SUBSCRIPTION_KEY"),
@@ -153,6 +186,11 @@ export const handleMtnWebhook = async (
           MTN_API_KEY: Deno.env.get("MTN_API_KEY"),
           MTN_ENVIRONMENT: Deno.env.get("MTN_ENVIRONMENT"),
         }));
+      const decoded = decodeMtnAuthoritativeStatus(rawStatus, referenceId);
+      if (!decoded) {
+        throw new Error("MTN status response was malformed");
+      }
+      data = decoded;
     } catch (error) {
       console.error("[MTN Webhook] Authoritative status query failed:", error);
       return new Response(
@@ -173,16 +211,16 @@ export const handleMtnWebhook = async (
     const { data: existingPayment, error: existingPaymentError } =
       correlation.paymentTable === "payments"
         ? await supabase
-        .from("payments")
-        .select(
-          "id, status, amount, currency, student_id, guardian_id, processed_by, tenant_id, invoice_id, metadata",
-        )
-        .eq("id", correlation.paymentId)
-        .eq("tenant_id", correlation.tenantId)
-        .eq("payment_reference", referenceId)
-        .eq("payment_method", "mtn")
-        .in("status", ["completed", "failed"])
-        .maybeSingle()
+          .from("payments")
+          .select(
+            "id, status, amount, currency, student_id, guardian_id, processed_by, tenant_id, invoice_id, metadata",
+          )
+          .eq("id", correlation.paymentId)
+          .eq("tenant_id", correlation.tenantId)
+          .eq("payment_reference", referenceId)
+          .eq("payment_method", "mtn")
+          .in("status", ["completed", "failed"])
+          .maybeSingle()
         : { data: null, error: null };
     if (existingPaymentError) {
       throw new Error(
@@ -193,14 +231,16 @@ export const handleMtnWebhook = async (
     const { data: existingSub, error: existingSubError } =
       correlation.paymentTable === "subscription_payments"
         ? await supabase
-        .from("subscription_payments")
-        .select("id, status")
-        .eq("id", correlation.paymentId)
-        .eq("tenant_id", correlation.tenantId)
-        .eq("payment_reference", referenceId)
-        .eq("payment_method", "mtn_mobile_money")
-        .in("status", ["completed", "failed", "refund_required"])
-        .maybeSingle()
+          .from("subscription_payments")
+          .select(
+            "id, status, amount, currency, invoice_id, tenant_id, payment_reference",
+          )
+          .eq("id", correlation.paymentId)
+          .eq("tenant_id", correlation.tenantId)
+          .eq("payment_reference", referenceId)
+          .eq("payment_method", "mtn_mobile_money")
+          .in("status", ["completed", "failed", "refund_required"])
+          .maybeSingle()
         : { data: null, error: null };
     if (existingSubError) {
       throw new Error(
@@ -208,14 +248,82 @@ export const handleMtnWebhook = async (
       );
     }
 
-    if (existingPayment || existingSub) {
-      if (status === "SUCCESSFUL" && isCreditedFeePayment(existingPayment)) {
+    if (existingPayment && status === "SUCCESSFUL") {
+      const providerAmount = canonicalAuthenticatedProviderAmount(data.amount);
+      if (!providerAmount) {
+        return new Response(
+          JSON.stringify({ error: "Provider amount was not usable" }),
+          { status: 500, headers: JSON_HEADERS },
+        );
+      }
+      const processedAt = new Date().toISOString();
+      const settlement = await settleMobileMoneyFeePayment(settlementClient, {
+        paymentId: existingPayment.id,
+        tenantId: existingPayment.tenant_id,
+        providerAmount,
+        providerCurrency: data.currency!,
+        providerReference: referenceId,
+        provider: "mtn",
+        metadata: {
+          ...(existingPayment.metadata as Record<string, unknown> || {}),
+          financialTransactionId: data.financialTransactionId,
+          transactionDate: processedAt,
+          receipt_notification_id: await paymentNotificationId(
+            "mtn",
+            existingPayment.id,
+          ),
+          receipt_provider: "mtn",
+        },
+        processedAt,
+      });
+      if (
+        settlement.state === "retryable-error" ||
+        settlement.state === "unchanged"
+      ) {
+        return new Response(
+          JSON.stringify({ error: "Payment settlement replay was not proven" }),
+          { status: 500, headers: JSON_HEADERS },
+        );
+      }
+      if (settlement.state === "settled") {
         const notificationFailure = await persistNotificationOrRespond(
           supabase,
           existingPayment,
         );
         if (notificationFailure) return notificationFailure;
       }
+      return new Response(
+        JSON.stringify({
+          message: "Already processed",
+          ...(settlement.state === "quarantined" ? { needs_review: true } : {}),
+        }),
+        { status: 200, headers: JSON_HEADERS },
+      );
+    }
+
+    if (existingSub && status === "SUCCESSFUL") {
+      const result = await reconcileSubscription(
+        supabase,
+        existingSub,
+        status,
+        data.amount,
+        data.currency!,
+        data.reason,
+        referenceId,
+        settlementClient,
+      );
+      if (result === "retryable") {
+        return new Response(
+          JSON.stringify({
+            error: "Subscription settlement replay was not proven",
+          }),
+          { status: 500, headers: JSON_HEADERS },
+        );
+      }
+      return subscriptionReconciliationResponse(result);
+    }
+
+    if (existingPayment || existingSub) {
       console.info(
         "[MTN Webhook] Already processed:",
         referenceId,
@@ -252,14 +360,16 @@ export const handleMtnWebhook = async (
     const { data: pendingSub, error: pendingSubError } =
       correlation.paymentTable === "subscription_payments"
         ? await supabase
-        .from("subscription_payments")
-        .select("id, payment_reference, status, invoice_id, amount, tenant_id")
-        .eq("id", correlation.paymentId)
-        .eq("tenant_id", correlation.tenantId)
-        .eq("payment_reference", referenceId)
-        .eq("payment_method", "mtn_mobile_money")
-        .eq("status", "pending")
-        .maybeSingle()
+          .from("subscription_payments")
+          .select(
+            "id, payment_reference, status, invoice_id, amount, currency, tenant_id",
+          )
+          .eq("id", correlation.paymentId)
+          .eq("tenant_id", correlation.tenantId)
+          .eq("payment_reference", referenceId)
+          .eq("payment_method", "mtn_mobile_money")
+          .eq("status", "pending")
+          .maybeSingle()
         : { data: null, error: null };
     if (pendingSubError) {
       throw new Error(
@@ -273,11 +383,12 @@ export const handleMtnWebhook = async (
         pendingSub,
         status,
         data.amount,
+        data.currency ?? "UGX",
         data.reason,
-        data.financialTransactionId,
+        referenceId,
         settlementClient,
       );
-      if (!reconciled) {
+      if (reconciled === "retryable") {
         // The canonical backend transaction failed and PostgreSQL rolled every
         // write back. Return 5xx so MTN retries the still-pending hand-off.
         return new Response(
@@ -285,14 +396,18 @@ export const handleMtnWebhook = async (
           { status: 500, headers: JSON_HEADERS },
         );
       }
-      return new Response(JSON.stringify({ success: true }), {
-        status: 200,
-        headers: JSON_HEADERS,
-      });
+      return subscriptionReconciliationResponse(reconciled);
     }
 
     if (!pendingPayment) {
-      // Return 200
+      if (status === "SUCCESSFUL") {
+        return new Response(
+          JSON.stringify({
+            error: "Captured payment has no owned local target",
+          }),
+          { status: 500, headers: JSON_HEADERS },
+        );
+      }
       return new Response(JSON.stringify({ message: "Payment not found" }), {
         status: 200,
         headers: JSON_HEADERS,
@@ -304,46 +419,14 @@ export const handleMtnWebhook = async (
       // Exact minor-unit equality is mandatory. Missing, malformed, or even
       // one-cent-different provider amounts are quarantined for review.
       const callbackAmount = data.amount;
-      if (
-        hasAuthenticatedAmountMismatch(pendingPayment.amount, callbackAmount)
-      ) {
-        console.error(
-          "[MTN Webhook] Amount mismatch! Expected:",
-          pendingPayment.amount,
-          "Received:",
-          callbackAmount,
-          "RefId:",
-          referenceId,
+      const providerAmount = canonicalAuthenticatedProviderAmount(
+        callbackAmount,
+      );
+      if (!providerAmount) {
+        return new Response(
+          JSON.stringify({ error: "Provider amount was not usable" }),
+          { status: 500, headers: JSON_HEADERS },
         );
-        const mismatch = await quarantineAuthenticatedAmountMismatch(supabase, {
-          table: "payments",
-          paymentId: pendingPayment.id,
-          tenantId: pendingPayment.tenant_id,
-          invoiceId: pendingPayment.invoice_id,
-          provider: "mtn",
-          eventReference: referenceId,
-          providerReference: data.financialTransactionId,
-          expectedAmount: pendingPayment.amount,
-          callbackAmount: callbackAmount!,
-          existingMetadata: pendingPayment.metadata as
-            | Record<string, unknown>
-            | null,
-        });
-        if (mismatch.state === "retryable-error") {
-          console.error(
-            "[MTN Webhook] Failed to persist amount mismatch:",
-            mismatch.error,
-          );
-          return new Response(
-            JSON.stringify({ error: "Amount mismatch update failed" }),
-            { status: 500, headers: JSON_HEADERS },
-          );
-        }
-
-        return new Response(JSON.stringify({ error: "Amount mismatch" }), {
-          status: 200,
-          headers: JSON_HEADERS,
-        });
       }
 
       // One database transaction claims the payment, credits the invoice, and
@@ -358,6 +441,10 @@ export const handleMtnWebhook = async (
       const settlement = await settleMobileMoneyFeePayment(settlementClient, {
         paymentId: pendingPayment.id,
         tenantId: pendingPayment.tenant_id,
+        providerAmount,
+        providerCurrency: data.currency!,
+        providerReference: referenceId,
+        provider: "mtn",
         metadata: {
           ...(pendingPayment.metadata as Record<string, unknown> || {}),
           financialTransactionId: data.financialTransactionId,
@@ -378,48 +465,30 @@ export const handleMtnWebhook = async (
           { status: 500, headers: JSON_HEADERS },
         );
       }
-
-      // A clean 'unchanged' result means another callback won the pending-row
-      // lock and committed the settlement. The deterministic notification
-      // insert below is still required: the winner may have lost its response
-      // after settlement, and a replay is how delivery recovers.
-      let paymentForNotification = {
-        ...pendingPayment,
-        status: "completed",
-      };
-      if (settlement.state === "unchanged") {
-        console.info(
-          "[MTN Webhook] Concurrent processing detected for:",
-          referenceId,
+      if (settlement.state === "quarantined") {
+        // The provider receipt is terminal, but no invoice was credited.
+        // A success notification would falsely claim that allocation occurred.
+        return new Response(
+          JSON.stringify({ success: true, needs_review: true }),
+          { status: 200, headers: JSON_HEADERS },
         );
-        const { data: settledPayment, error: settledPaymentError } =
-          await supabase
-            .from("payments")
-            .select(
-              "id, status, amount, currency, student_id, guardian_id, processed_by, tenant_id, invoice_id, metadata",
-            )
-            .eq("id", pendingPayment.id)
-            .eq("tenant_id", pendingPayment.tenant_id)
-            .maybeSingle();
-        if (settledPaymentError) {
-          return new Response(
-            JSON.stringify({ error: "Payment reconciliation read failed" }),
-            { status: 500, headers: JSON_HEADERS },
-          );
-        }
-        if (!isCreditedFeePayment(settledPayment)) {
-          return new Response(
-            JSON.stringify({ message: "Already processed" }),
-            {
-              status: 200,
-              headers: JSON_HEADERS,
-            },
-          );
-        }
-        paymentForNotification = settledPayment;
       }
 
-      if (isCreditedFeePayment(paymentForNotification)) {
+      // A clean 'unchanged' result does not prove which terminal substate won
+      // the row lock. Only the canonical 'settled' outcome may publish a fee
+      // receipt; quarantined cash is terminal provider truth without a credit.
+      if (settlement.state === "unchanged") {
+        return new Response(
+          JSON.stringify({ error: "Payment settlement claim was not proven" }),
+          { status: 500, headers: JSON_HEADERS },
+        );
+      }
+
+      if (isCreditedFeeSettlement(settlement)) {
+        const paymentForNotification = {
+          ...pendingPayment,
+          status: "completed",
+        };
         const notificationFailure = await persistNotificationOrRespond(
           supabase,
           paymentForNotification,
@@ -433,6 +502,8 @@ export const handleMtnWebhook = async (
         id: pendingPayment.id,
         tenantId: pendingPayment.tenant_id,
         fromStatus: "pending",
+        paymentReference: referenceId,
+        paymentMethod: "mtn",
         values: {
           status: "failed",
           metadata: {
@@ -496,41 +567,14 @@ export async function reconcileSubscription(
   },
   status: string,
   callbackAmount: unknown,
+  providerCurrency: string,
   _reason: string | undefined,
   providerReference?: string,
   settlementClient: MobileMoneySettlementClient = supabase,
-): Promise<boolean> {
+): Promise<MtnSubscriptionReconciliation> {
   if (status === "SUCCESSFUL") {
-    // Amount validation (defence-in-depth).
-    if (hasAuthenticatedAmountMismatch(pendingSub.amount, callbackAmount)) {
-      console.error(
-        "[MTN Webhook] Subscription amount mismatch! Expected:",
-        pendingSub.amount,
-        "Received:",
-        callbackAmount,
-      );
-      const mismatch = await quarantineAuthenticatedAmountMismatch(supabase, {
-        table: "subscription_payments",
-        paymentId: pendingSub.id,
-        tenantId: pendingSub.tenant_id,
-        invoiceId: pendingSub.invoice_id,
-        provider: "mtn",
-        eventReference:
-          (pendingSub as { payment_reference?: string }).payment_reference ??
-            pendingSub.id,
-        providerReference,
-        expectedAmount: pendingSub.amount,
-        callbackAmount: callbackAmount!,
-      });
-      if (mismatch.state === "retryable-error") {
-        console.error(
-          "[MTN Webhook] Subscription mismatch marker failed:",
-          mismatch.error,
-        );
-        return false;
-      }
-      return true;
-    }
+    const providerAmount = canonicalAuthenticatedProviderAmount(callbackAmount);
+    if (!providerAmount || !providerReference?.trim()) return "retryable";
 
     // Claim the payment and mark its invoice paid in one database transaction.
     // A failed/missing invoice aborts the statement, leaving the payment pending.
@@ -539,6 +583,10 @@ export async function reconcileSubscription(
       {
         paymentId: pendingSub.id,
         tenantId: pendingSub.tenant_id,
+        providerAmount,
+        providerCurrency,
+        providerReference,
+        provider: "mtn",
         processedAt: new Date().toISOString(),
       },
     );
@@ -549,14 +597,19 @@ export async function reconcileSubscription(
         pendingSub.id,
         completed.error,
       );
-      return false;
+      return "retryable";
     }
+    return completed.state === "settled" || completed.state === "quarantined"
+      ? completed.state
+      : "retryable";
   } else if (["FAILED", "REJECTED"].includes(String(status).toUpperCase())) {
     const failure = await transitionPaymentState(supabase, {
       table: "subscription_payments",
       id: pendingSub.id,
       tenantId: pendingSub.tenant_id,
       fromStatus: "pending",
+      paymentReference: providerReference,
+      paymentMethod: "mtn_mobile_money",
       values: {
         status: "failed",
         processed_at: new Date().toISOString(),
@@ -567,14 +620,15 @@ export async function reconcileSubscription(
         "[MTN Webhook] Subscription terminal-status write failed:",
         failure.error,
       );
-      return false;
+      return "retryable";
     }
+    return failure.state === "updated" ? "failed" : "retryable";
   } else {
     // Non-terminal (PENDING/TIMEOUT) — leave pending so a later SUCCESSFUL
     // callback still settles the subscription (parity with the fee-payment path).
     console.log(
       `[MTN Webhook] Non-terminal subscription status '${status}' — leaving ${pendingSub.id} pending`,
     );
+    return "pending";
   }
-  return true;
 }

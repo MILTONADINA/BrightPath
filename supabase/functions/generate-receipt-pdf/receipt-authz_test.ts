@@ -241,10 +241,9 @@ Deno.test("REGRESSION: receipt handler wires organization scope and checked SELE
     new URL("./index.ts", import.meta.url),
   );
   assert(source.includes('.select("role, organization_id")'));
-  assert(source.includes("organization_id\n        )"));
+  assert(source.includes("fetchFinanceReceiptPayment("));
   assert(source.includes("isReceiptPrivilegedForOrganization("));
   assert(source.includes("if (callerRolesError) throw callerRolesError"));
-  assert(source.includes("if (paymentError) throw paymentError"));
   // F1152: the guardian proof moved into _shared/guardian-link.ts (the legacy
   // parent_student_links table is no longer written by anything). A failed read
   // must still throw rather than become a false 404 (INV-CONC-003).

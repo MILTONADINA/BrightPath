@@ -119,13 +119,14 @@ describe('advertised list filters under the global ValidationPipe', () => {
       GRADE_LEVEL_ID,
       { after: undefined, limit: 25 },
       organizationScope,
+      'tenant-1',
     );
   });
 
   it('GET /finance/refunds accepts its documented status filter', async () => {
     const response = await injectGet(
       app,
-      '/api/v1/finance/refunds?status=pending&page=3&limit=10',
+      '/api/v1/finance/refunds?status=pending&after=refund-cursor&limit=10',
     );
     expect(response.status).toBe(200);
 
@@ -133,11 +134,45 @@ describe('advertised list filters under the global ValidationPipe', () => {
       'tenant-1',
       {
         status: 'pending',
-        skip: 20,
         take: 10,
+        after: 'refund-cursor',
       },
       organizationScope,
     );
+  });
+
+  it('GET /finance/refunds normalizes canonical CSV status tokens', async () => {
+    const response = await injectGet(
+      app,
+      '/api/v1/finance/refunds?status=Pending%2C%20processed',
+    );
+    expect(response.status).toBe(200);
+    expect(refundsService.findAll).toHaveBeenCalledWith(
+      'tenant-1',
+      { status: 'pending,processed', take: 25, after: undefined },
+      organizationScope,
+    );
+  });
+
+  it('GET /finance/refunds rejects unknown or empty status members', async () => {
+    for (const status of ['complete', 'pending,,processed']) {
+      refundsService.findAll.mockClear();
+      const response = await injectGet(
+        app,
+        `/api/v1/finance/refunds?status=${encodeURIComponent(status)}`,
+      );
+      expect(response.status).toBe(400);
+      expect(refundsService.findAll).not.toHaveBeenCalled();
+    }
+  });
+
+  it('GET /finance/refunds rejects a partially numeric limit', async () => {
+    const response = await injectGet(
+      app,
+      '/api/v1/finance/refunds?limit=25junk',
+    );
+    expect(response.status).toBe(400);
+    expect(refundsService.findAll).not.toHaveBeenCalled();
   });
 
   it('still rejects a genuinely unknown query key', async () => {

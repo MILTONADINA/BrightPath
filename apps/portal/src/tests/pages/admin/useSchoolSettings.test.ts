@@ -98,7 +98,7 @@ describe('useSchoolSettings — handleUpdateCalendar', () => {
     expect(toastError).toHaveBeenCalledWith('Backend says no');
   });
 
-  it('passes tenant_id and status to createAcademicYear (CreateAcademicYearDto accepts both)', async () => {
+  it('passes only authored calendar fields to the academic-year mutation boundary', async () => {
     const { result } = renderHook(() => useSchoolSettings());
 
     act(() => {
@@ -113,10 +113,11 @@ describe('useSchoolSettings — handleUpdateCalendar', () => {
     });
 
     expect(createAcademicYear).toHaveBeenCalledTimes(1);
-    expect(createAcademicYear.mock.calls[0][0]).toMatchObject({
+    expect(createAcademicYear.mock.calls[0][0]).toEqual({
       name: '2026-2027',
-      status: 'active',
-      tenant_id: 'ten1',
+      start_date: '2026-01-15',
+      end_date: '2026-04-10',
+      is_current: true,
     });
   });
 

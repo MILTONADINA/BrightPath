@@ -117,8 +117,9 @@ export function toStripeMinorUnit(
     /^0+(?=\d)/,
     '',
   );
-  const providerAmount = Number(BigInt(integerText || '0'));
-  return Number.isSafeInteger(providerAmount) ? providerAmount : null;
+  const providerMinorUnits = BigInt(integerText || '0');
+  if (providerMinorUnits > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+  return Number(providerMinorUnits); // justified: exact bounded integer in Stripe's provider-native minor unit.
 }
 
 /**
@@ -135,4 +136,37 @@ export function exactStripeChargeAmount(
   const minorUnit = toStripeMinorUnit(amount, currency);
   if (minorUnit === null || minorUnit <= 0) return null;
   return { minorUnit, majorUnit: parts.majorUnit };
+}
+
+/** Convert an authenticated Stripe integer back into exact 2dp ledger money. */
+export function fromStripeMinorUnit(
+  amount: unknown,
+  currency: string,
+): string | null {
+  if (
+    typeof amount !== 'number' ||
+    !Number.isSafeInteger(amount) ||
+    amount <= 0
+  ) {
+    return null;
+  }
+  const code = currency.toLowerCase();
+  const exponent = stripeCurrencyExponent(code);
+  let cents: bigint;
+  if (exponent === 0) {
+    cents = BigInt(amount) * 100n;
+  } else if (exponent === 2) {
+    if (
+      STRIPE_WHOLE_ONLY_TWO_PLACE_CURRENCIES.has(code) &&
+      amount % 100 !== 0
+    ) {
+      return null;
+    }
+    cents = BigInt(amount);
+  } else {
+    if (amount % 10 !== 0) return null;
+    cents = BigInt(amount / 10);
+  }
+  const digits = cents.toString().padStart(3, '0');
+  return `${digits.slice(0, -2)}.${digits.slice(-2)}`;
 }

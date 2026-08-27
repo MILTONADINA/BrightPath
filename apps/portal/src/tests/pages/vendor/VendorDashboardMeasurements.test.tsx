@@ -42,8 +42,8 @@ import VendorDashboard from '@/pages/vendor/VendorDashboard';
 const baseMetrics = {
   totalTenants: 12,
   activeTenants: 10,
-  totalRevenue: 0,
-  monthlyRecurringRevenue: 500,
+  totalRevenue: '0.00',
+  monthlyRecurringRevenue: '500.00',
   churnRate: 0,
   growthRate: 0,
 };
@@ -66,12 +66,22 @@ describe('VendorDashboard measurements', () => {
   });
 
   it('labels the platform price book in its own currency, not the KES default', () => {
-    const { container } = renderWith({ ...baseMetrics, monthlyRecurringRevenue: 500 });
+    const { container } = renderWith({ ...baseMetrics, monthlyRecurringRevenue: '500.00' });
     // plan_catalog is USD: 500 must read as $ 500, never KSh 500.
     expect(container.textContent).toContain('$ 500');
     expect(container.textContent).not.toContain('KSh');
     // Avg revenue/tenant is the same denomination: 500 / 10 = $ 50.
     expect(container.textContent).toContain('$ 50');
+  });
+
+  it('renders MRR beyond the IEEE safe range without rounding it', () => {
+    const { container } = renderWith({
+      ...baseMetrics,
+      activeTenants: 1,
+      monthlyRecurringRevenue: '90071992547409.91',
+    });
+    expect(container.textContent).toContain('$ 90,071,992,547,409.91');
+    expect(container.textContent).not.toContain('Amount unavailable');
   });
 
   it('renders a FALLING growth rate with its own sign and a downward arrow', () => {

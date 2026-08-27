@@ -18,7 +18,13 @@ vi.mock('@/lib/api/financial', () => ({
 
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({
-    profile: { id: 'user-1', tenant_id: 'tenant-1' },
+    profile: {
+      id: 'user-1',
+      tenant_id: 'tenant-1',
+      organization_id: 'organization-1',
+      status: 'active',
+    },
+    roles: [{ role: 'finance' }],
     user: { id: 'user-1' },
   }),
 }));
@@ -40,13 +46,17 @@ import { usePaymentPlans } from '@/hooks/usePaymentPlans';
 
 describe('usePaymentPlans', () => {
   let queryClient: QueryClient;
+  const generation = '0123456789abcdef0123456789abcdef';
 
   const wrapper = ({ children }: { children: React.ReactNode }) =>
     React.createElement(QueryClientProvider, { client: queryClient }, children);
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockFetchPaymentPlansWithDetails.mockResolvedValue([]);
+    mockFetchPaymentPlansWithDetails.mockResolvedValue({
+      data: [],
+      meta: { total: 0, limit: 20, hasMore: false, nextCursor: null, generation, statusCounts: {} },
+    });
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
     });
@@ -85,14 +95,195 @@ describe('usePaymentPlans', () => {
     });
 
     it('fetches detailed plans when no studentId is provided', async () => {
-      mockFetchPaymentPlansWithDetails.mockResolvedValue([]);
+      mockFetchPaymentPlansWithDetails.mockResolvedValue({
+        data: [],
+        meta: { total: 0, limit: 20, hasMore: false, nextCursor: null, generation, statusCounts: {} },
+      });
 
       const { result } = renderHook(() => usePaymentPlans(), { wrapper });
 
       await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-      expect(mockFetchPaymentPlansWithDetails).toHaveBeenCalledWith();
+      expect(mockFetchPaymentPlansWithDetails).toHaveBeenCalledWith({ limit: 20 });
       expect(mockFetchPaymentPlans).not.toHaveBeenCalled();
+    });
+
+    it('follows the real continuation cursor and concatenates bounded pages', async () => {
+      const firstPlan = { id: 'plan-1', total_amount: '100.00', installments: [] };
+      const secondPlan = { id: 'plan-2', total_amount: '200.00', installments: [] };
+      mockFetchPaymentPlansWithDetails
+        .mockResolvedValueOnce({
+          data: [firstPlan],
+          meta: {
+            total: 2,
+            limit: 1,
+            hasMore: true,
+            nextCursor: 'generation-bound-cursor',
+            generation,
+            statusCounts: { active: 2 },
+          },
+        })
+        .mockResolvedValueOnce({
+          data: [secondPlan],
+          meta: {
+            total: 2,
+            limit: 1,
+            hasMore: false,
+            nextCursor: null,
+            generation,
+            statusCounts: { active: 2 },
+          },
+        });
+
+      const { result } = renderHook(() => usePaymentPlans(), { wrapper });
+      await waitFor(() => expect(result.current.plans).toEqual([firstPlan]));
+
+      await act(async () => {
+        await result.current.loadMorePlans();
+      });
+
+      await waitFor(() => expect(result.current.plans).toEqual([firstPlan, secondPlan]));
+      expect(mockFetchPaymentPlansWithDetails).toHaveBeenNthCalledWith(2, {
+        limit: 20,
+        after: 'generation-bound-cursor',
+      });
+      expect(result.current.totalPlans).toBe(2);
+      expect(result.current.statusCounts).toEqual({ active: 2 });
+      expect(result.current.hasMorePlans).toBe(false);
+    });
+
+    it('retains loaded rows and retries a failed continuation in place', async () => {
+      const firstPlan = { id: 'plan-1', total_amount: '100.00', installments: [] };
+      const secondPlan = { id: 'plan-2', total_amount: '200.00', installments: [] };
+      const failure = new Error('older page unavailable');
+      mockFetchPaymentPlansWithDetails
+        .mockResolvedValueOnce({
+          data: [firstPlan],
+          meta: {
+            total: 2,
+            limit: 1,
+            hasMore: true,
+            nextCursor: 'retry-cursor',
+            generation,
+            statusCounts: { active: 2 },
+          },
+        })
+        .mockRejectedValueOnce(failure)
+        .mockResolvedValueOnce({
+          data: [secondPlan],
+          meta: {
+            total: 2,
+            limit: 1,
+            hasMore: false,
+            nextCursor: null,
+            generation,
+            statusCounts: { active: 2 },
+          },
+        });
+
+      const { result } = renderHook(() => usePaymentPlans(), { wrapper });
+      await waitFor(() => expect(result.current.plans).toEqual([firstPlan]));
+
+      await act(async () => {
+        await result.current.loadMorePlans();
+      });
+
+      await waitFor(() => expect(result.current.loadMoreError).toBe(failure));
+      expect(result.current.error).toBeNull();
+      expect(result.current.plans).toEqual([firstPlan]);
+
+      await act(async () => {
+        await result.current.loadMorePlans();
+      });
+
+      await waitFor(() => expect(result.current.plans).toEqual([firstPlan, secondPlan]));
+      expect(result.current.loadMoreError).toBeNull();
+      expect(mockFetchPaymentPlansWithDetails).toHaveBeenNthCalledWith(3, {
+        limit: 20,
+        after: 'retry-cursor',
+      });
+    });
+
+    it('quarantines a generation conflict and restarts at the first page', async () => {
+      const firstPlan = { id: 'plan-generation-a', total_amount: '100.00', installments: [] };
+      const refreshedPlan = { id: 'plan-generation-b', total_amount: '200.00', installments: [] };
+      const conflict = Object.assign(new Error('snapshot changed'), {
+        response: { status: 409 },
+      });
+      mockFetchPaymentPlansWithDetails
+        .mockResolvedValueOnce({
+          data: [firstPlan],
+          meta: {
+            total: 2,
+            limit: 20,
+            hasMore: true,
+            nextCursor: 'stale-plan-cursor',
+            generation,
+            statusCounts: { active: 2 },
+          },
+        })
+        .mockRejectedValueOnce(conflict)
+        .mockResolvedValueOnce({
+          data: [refreshedPlan],
+          meta: {
+            total: 1,
+            limit: 20,
+            hasMore: false,
+            nextCursor: null,
+            generation: 'fedcba9876543210fedcba9876543210',
+            statusCounts: { active: 1 },
+          },
+        });
+
+      const { result } = renderHook(() => usePaymentPlans(), { wrapper });
+      await waitFor(() => expect(result.current.plans).toEqual([firstPlan]));
+
+      await act(async () => {
+        await result.current.loadMorePlans();
+      });
+
+      await waitFor(() => expect(result.current.snapshotConflict).toBe(true));
+      expect(result.current.plans).toEqual([]);
+      expect(result.current.totalPlans).toBe(0);
+      expect(result.current.loadMoreError).toBeNull();
+
+      await act(async () => {
+        await result.current.restartFromFirstPage();
+      });
+
+      await waitFor(() => expect(result.current.plans).toEqual([refreshedPlan]));
+      expect(result.current.snapshotConflict).toBe(false);
+      expect(mockFetchPaymentPlansWithDetails).toHaveBeenNthCalledWith(3, { limit: 20 });
+    });
+
+    it('surfaces a detailed-plan authorization refetch failure with cached pages', async () => {
+      const firstPlan = { id: 'plan-1', total_amount: '100.00', installments: [] };
+      const forbidden = Object.assign(new Error('forbidden'), {
+        response: { status: 403 },
+      });
+      mockFetchPaymentPlansWithDetails
+        .mockResolvedValueOnce({
+          data: [firstPlan],
+          meta: {
+            total: 1,
+            limit: 20,
+            hasMore: false,
+            nextCursor: null,
+            generation,
+            statusCounts: { active: 1 },
+          },
+        })
+        .mockRejectedValueOnce(forbidden);
+
+      const { result } = renderHook(() => usePaymentPlans(), { wrapper });
+      await waitFor(() => expect(result.current.plans).toEqual([firstPlan]));
+
+      await act(async () => {
+        await queryClient.refetchQueries({ queryKey: ['payment-plans', 'detailed'] });
+      });
+
+      await waitFor(() => expect(result.current.error).toBe(forbidden));
+      expect(result.current.loadMoreError).toBeNull();
     });
 
     it('returns empty array while loading', () => {

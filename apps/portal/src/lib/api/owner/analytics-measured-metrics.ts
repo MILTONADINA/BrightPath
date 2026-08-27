@@ -62,6 +62,15 @@ export const UNMEASURED_AGGREGATED_REPORT_METRICS = [
 
 type RawRecord = Record<string, unknown>;
 
+function requireExactWireMoney(value: unknown, field: string): string {
+  const exact =
+    typeof value === 'string' ? normalizeExactMoney(value) : null;
+  if (exact === null) {
+    throw new Error(`${field} is not an exact decimal string`);
+  }
+  return exact;
+}
+
 export function normalizeSchoolComparisonRow(
   raw: unknown,
 ): SchoolComparisonData {
@@ -74,7 +83,7 @@ export function normalizeSchoolComparisonRow(
       : [],
   );
   const revenue = measuredMetrics.has('total_revenue')
-    ? normalizeExactMoney(row.total_revenue)
+    ? requireExactWireMoney(row.total_revenue, 'total_revenue')
     : null;
 
   return {
@@ -111,7 +120,7 @@ export function normalizeAggregatedReport(raw: unknown): AggregatedReportData {
     total_students: finiteOrNull(row.total_students) ?? 0,
     total_staff: finiteOrNull(row.total_staff) ?? 0,
     // Genuinely aggregated server-side — pass through.
-    total_revenue: normalizeExactMoney(row.total_revenue) ?? '0.00',
+    total_revenue: requireExactWireMoney(row.total_revenue, 'total_revenue'),
     avg_collection_rate: finiteOrNull(row.avg_collection_rate) ?? 0,
     currency: readCurrency(row),
     avg_attendance_rate: readMeasuredMetric(
@@ -126,7 +135,7 @@ export function normalizeAggregatedReport(raw: unknown): AggregatedReportData {
     })),
     revenue_trend: trend('revenue_trend', (item) => ({
       month: typeof item.month === 'string' ? item.month : '',
-      amount: normalizeExactMoney(item.amount) ?? '0.00',
+      amount: requireExactWireMoney(item.amount, 'revenue_trend.amount'),
     })),
   };
 }

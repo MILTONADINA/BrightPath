@@ -13,9 +13,26 @@ import {
   Max,
   MaxLength,
 } from 'class-validator';
+import { Type } from 'class-transformer';
 
 const TRIGGERS = ['before_due', 'on_due', 'after_due'];
 const CHANNELS = ['email', 'sms', 'whatsapp'];
+
+export class FeeReminderRulesQueryDto {
+  @ApiPropertyOptional({ minimum: 1, maximum: 100, default: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @ApiPropertyOptional({ description: 'Opaque continuation cursor' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  after?: string;
+}
 
 export class ToggleFeeReminderRuleDto {
   @ApiProperty({ type: Boolean })

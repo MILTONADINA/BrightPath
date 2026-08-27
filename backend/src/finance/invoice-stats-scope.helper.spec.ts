@@ -19,13 +19,16 @@ describe('getActorScopedInvoiceStats', () => {
           ]),
       },
       tenants: { findUnique: jest.fn().mockResolvedValue({ currency: 'KES' }) },
-      invoices: {
-        aggregate: jest.fn().mockResolvedValue({
-          _sum: { total_amount: null, amount_paid: null },
-          _count: { id: 0 },
-        }),
-        count: jest.fn().mockResolvedValue(0),
-      },
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          total_invoiced: '0.00',
+          total_collected: '0.00',
+          total_invoices: 0,
+          paid_count: 0,
+          pending_count: 0,
+          overdue_count: 0,
+        },
+      ]),
     } as unknown as PrismaService;
   }
 

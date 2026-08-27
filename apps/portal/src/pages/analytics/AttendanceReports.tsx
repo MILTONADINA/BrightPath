@@ -31,14 +31,6 @@ import Box from "@mui/material/Box";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantToday } from "@/lib/date/tenant-day";
 
-interface _TrendDataPoint {
-  date: string;
-  displayDate: string;
-  attendanceRate: number;
-  present: number;
-  absent: number;
-}
-
 export default function AttendanceReports() {
   const { locale, isLoading: configLoading } = useTenantConfig();
   const [selectedDate, setSelectedDate] = useState("");
@@ -60,7 +52,7 @@ export default function AttendanceReports() {
     isError: trendsError,
     error: trendError,
     refetch: refetchTrends,
-  } = useAttendanceTrends(profile?.school_id, 7);
+  } = useAttendanceTrends(profile?.school_id ?? undefined, 7);
 
   // Calculate average attendance rate for the week
   const weeklyAverage = useMemo(() => {
@@ -198,12 +190,14 @@ export default function AttendanceReports() {
                   />
                   <YAxis
                     domain={[0, 100]}
-                    tick={{ fontSize: 12 }}
+                    tick={{ fontSize: 12, fill: "var(--mui-palette-text-secondary)" }}
                     tickFormatter={(value) => `${value}%`}
-                    sx={{ color: 'text.secondary' }}
                   />
                   <Tooltip
-                    formatter={(value: number) => [`${value}%`, "Attendance Rate"]}
+                    formatter={(value) => [
+                      `${Array.isArray(value) ? value.join(", ") : value}%`,
+                      "Attendance Rate",
+                    ]}
                     labelFormatter={(label) => `Day: ${label}`}
                     contentStyle={{
                       backgroundColor: "hsl(var(--background))",

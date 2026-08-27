@@ -1,22 +1,11 @@
 import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import {
+  fixedMoneyFromMinorUnits,
+  minorUnitsFromMoney,
+} from './exact-decimal.helper';
 
 type Tx = Prisma.TransactionClient;
-
-const toCents = (value: unknown): number | null => {
-  try {
-    const cents = new Prisma.Decimal(value as Prisma.Decimal.Value).times(100);
-    if (
-      !cents.isInteger() ||
-      cents.abs().greaterThan(Number.MAX_SAFE_INTEGER)
-    ) {
-      return null;
-    }
-    return cents.toNumber();
-  } catch {
-    return null;
-  }
-};
 
 const metadataRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -51,15 +40,15 @@ export async function completeOverpaymentReconciliation(
     };
   },
 ): Promise<void> {
-  const paymentCents = toCents(args.payment.amount);
-  const invoiceCents = toCents(args.invoiceAmount);
-  const creditCents = toCents(args.creditNote.amount);
+  const paymentCents = minorUnitsFromMoney(args.payment.amount);
+  const invoiceCents = minorUnitsFromMoney(args.invoiceAmount);
+  const creditCents = minorUnitsFromMoney(args.creditNote.amount);
   if (
     paymentCents === null ||
     invoiceCents === null ||
     creditCents === null ||
-    invoiceCents <= 0 ||
-    creditCents <= 0 ||
+    invoiceCents <= 0n ||
+    creditCents <= 0n ||
     invoiceCents + creditCents !== paymentCents
   ) {
     throw new ConflictException(
@@ -96,18 +85,14 @@ export async function completeOverpaymentReconciliation(
         invoice_allocations: [
           {
             invoice_id: args.invoiceId,
-            amount: new Prisma.Decimal(invoiceCents).dividedBy(100).toFixed(2),
+            amount: fixedMoneyFromMinorUnits(invoiceCents),
           },
         ],
         overpayment_allocation: {
           invoice_id: args.invoiceId,
-          invoice_amount: new Prisma.Decimal(invoiceCents)
-            .dividedBy(100)
-            .toFixed(2),
+          invoice_amount: fixedMoneyFromMinorUnits(invoiceCents),
           credit_note_id: args.creditNote.id,
-          credit_note_amount: new Prisma.Decimal(creditCents)
-            .dividedBy(100)
-            .toFixed(2),
+          credit_note_amount: fixedMoneyFromMinorUnits(creditCents),
         },
       },
     },

@@ -280,6 +280,47 @@ describe('Stripe refund durable reservation [PENDING MIGRATION — NOT DEPLOYED:
     expect(tx.idempotency_keys.create).not.toHaveBeenCalled();
   });
 
+  it.each([
+    marker({ provider_result: [] }),
+    marker({
+      provider_result: {
+        success: true,
+        refund_id: 're_completed',
+        status: 'completed',
+        failure_reason: 'contradictory',
+      },
+    }),
+    marker({
+      provider_result: {
+        success: true,
+        refund_id: '',
+        status: 'pending',
+      },
+    }),
+  ])('rejects a noncanonical durable provider result %#', async (row) => {
+    const { prisma, tx } = makePrisma({ rows: [row] });
+
+    await expect(
+      reserveStripeRefundOperation(prisma, args('1.00')),
+    ).rejects.toThrow(/reservation history is not canonical/);
+    expect(tx.idempotency_keys.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a manual-refund aggregate that loses versioned metadata history', async () => {
+    const { prisma, tx } = makePrisma({
+      metadata: {
+        manual_refund_version: 'v1',
+        manual_refunded_amount: '20.00',
+      },
+      manualRefundTotal: '10.00',
+    });
+
+    await expect(
+      reserveStripeRefundOperation(prisma, args('1.00')),
+    ).rejects.toThrow('Stripe refund history is not canonical');
+    expect(tx.idempotency_keys.create).not.toHaveBeenCalled();
+  });
+
   it('keeps unusable Stripe 2xx refund bodies reserved as ambiguous', () => {
     expect(mapStripeRefundResult({ status: 'succeeded' })).toMatchObject({
       success: false,

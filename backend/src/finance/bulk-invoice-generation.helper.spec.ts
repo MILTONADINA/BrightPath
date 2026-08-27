@@ -478,4 +478,110 @@ describe('bulkGenerateInvoices R122 contract', () => {
     expect(invoiceLanded).toBe(false);
     expect(lockedQuery).toHaveBeenCalledTimes(2);
   });
+
+  it('rejects an impossible Gregorian due day before preflight or writes', async () => {
+    const prisma = prismaWith();
+    const create = jest.fn();
+
+    await expect(
+      bulkGenerateInvoices({
+        prisma,
+        invoices: { create } as never,
+        userId: 'user-1',
+        tenantId: 'tenant-1',
+        dto: { ...dto, dueDate: '2026-02-30' },
+        stamp: Date.parse('2026-01-01T00:00:00.000Z'),
+        authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+        warn: jest.fn(),
+      }),
+    ).rejects.toThrow('dueDate must be a real Gregorian date');
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      'the locked invoice disappeared',
+      null,
+      { count: 1 },
+      /changed concurrently/,
+    ],
+    [
+      'its retained discount exceeds the revised subtotal',
+      {
+        id: 'invoice-1',
+        subtotal: '300.00',
+        discount_amount: '400.00',
+        total_amount: '0.00',
+        amount_paid: '0.00',
+        status: 'pending',
+        currency: 'KES',
+        invoiceItems: [{ fee_structure_id: 'fee-1', amount: '300.00' }],
+      },
+      { count: 1 },
+      /discount exceeds the revised subtotal/,
+    ],
+    [
+      'the amendment compare-and-swap loses',
+      {
+        id: 'invoice-1',
+        subtotal: '100.00',
+        discount_amount: '0.00',
+        total_amount: '100.00',
+        amount_paid: '0.00',
+        status: 'pending',
+        currency: 'KES',
+        invoiceItems: [{ fee_structure_id: 'fee-1', amount: '100.00' }],
+      },
+      { count: 0 },
+      /changed concurrently/,
+    ],
+  ])('fails the row when %s', async (_label, live, claim, expected) => {
+    const updateMany = jest.fn().mockResolvedValue(claim);
+    const prisma = prismaWith({
+      invoices: {
+        findMany: jest.fn().mockResolvedValue([
+          {
+            id: 'invoice-1',
+            subtotal: '100.00',
+            discount_amount: '0.00',
+            total_amount: '100.00',
+            amount_paid: '0.00',
+            status: 'pending',
+            currency: 'KES',
+            invoiceItems: [{ fee_structure_id: 'fee-1', amount: '100.00' }],
+          },
+        ]),
+        findFirst: jest.fn().mockResolvedValue(live),
+      },
+      $transaction: jest.fn(async (work) =>
+        work({
+          $queryRaw: applicabilityLockQuery('300.00'),
+          invoices: {
+            findFirst: (
+              prisma as never as { invoices: { findFirst: jest.Mock } }
+            ).invoices.findFirst,
+            updateMany,
+          },
+          invoice_items: {
+            deleteMany: jest.fn(),
+            createMany: jest.fn(),
+          },
+        }),
+      ),
+    });
+
+    const result = await bulkGenerateInvoices({
+      prisma,
+      invoices: { create: jest.fn() } as never,
+      userId: 'user-1',
+      tenantId: 'tenant-1',
+      dto,
+      stamp: Date.parse('2026-08-21T22:30:00.000Z'),
+      authorizedRoleRows: [{ role: 'admin', organization_id: null }],
+      warn: jest.fn(),
+    });
+
+    expect(result).toMatchObject({ created: 0, failed: 1 });
+    expect(result.errors[0].error).toMatch(expected);
+  });
 });

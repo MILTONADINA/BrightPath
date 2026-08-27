@@ -1,5 +1,6 @@
 import {
   exactStripeChargeAmount,
+  fromStripeMinorUnit,
   stripeCurrencyExponent,
   toStripeMinorUnit,
 } from './stripe-currency-amount.helper';
@@ -85,5 +86,18 @@ describe('stripe amount normalisation', () => {
       minorUnit: 1234,
       majorUnit: '12.34',
     });
+  });
+
+  it('decodes authenticated provider integers at every Stripe exponent', () => {
+    expect(fromStripeMinorUnit(1234, 'usd')).toBe('12.34');
+    expect(fromStripeMinorUnit(1234, 'jpy')).toBe('1234.00');
+    expect(fromStripeMinorUnit(12340, 'bhd')).toBe('12.34');
+  });
+
+  it('rejects provider values that cannot be represented exactly in the ledger', () => {
+    expect(fromStripeMinorUnit(0, 'usd')).toBeNull();
+    expect(fromStripeMinorUnit(Number.MAX_SAFE_INTEGER + 1, 'usd')).toBeNull();
+    expect(fromStripeMinorUnit(101, 'ugx')).toBeNull();
+    expect(fromStripeMinorUnit(12341, 'bhd')).toBeNull();
   });
 });

@@ -211,6 +211,67 @@ describe('R124 finance helper defensive branches B', () => {
       );
       expect(resolver.applyResolutions.mock.calls[0][2]).toHaveLength(2);
     });
+
+    it('classifies authenticated MTN completion while caching Stripe configuration', async () => {
+      const providerQuery = {
+        queryProviderStatus: jest
+          .fn()
+          .mockResolvedValueOnce({
+            status: 'completed',
+            provider: 'mtn',
+            provider_reference: 'reference-mtn-r124',
+            provider_amount: '10.00',
+            provider_currency: 'USD',
+            observed_at: '2026-08-27T12:00:00.000Z',
+          })
+          .mockResolvedValueOnce({
+            status: 'pending',
+            provider_reference: 'reference-stripe-r124',
+          }),
+      };
+      const resolver = {
+        applyResolutions: jest.fn().mockResolvedValue(undefined),
+        logResolution: jest.fn(),
+      };
+      const gateways = {
+        getForTenant: jest.fn().mockResolvedValue({ is_enabled: true }),
+      };
+      const logger = {
+        log: jest.fn(),
+        warn: jest.fn(),
+        error: jest.fn(),
+      } as unknown as Logger;
+
+      await processStaleFeePaymentBatch(
+        {
+          prisma: {} as never,
+          providerQuery: providerQuery as never,
+          resolver: resolver as never,
+          gateways: gateways as never,
+          logger,
+        },
+        [stale('mtn-r124', 'mtn_mobile_money'), stale('stripe-r124', 'stripe')],
+      );
+
+      expect(gateways.getForTenant.mock.calls.map((call) => call[1])).toEqual([
+        'mtn',
+        'stripe',
+      ]);
+      expect(resolver.applyResolutions.mock.calls[0][0]).toEqual([
+        expect.objectContaining({
+          payment: expect.objectContaining({ id: 'mtn-r124' }),
+          providerObservation: expect.objectContaining({
+            status: 'completed',
+            provider: 'mtn',
+          }),
+        }),
+      ]);
+      expect(resolver.applyResolutions.mock.calls[0][2]).toEqual([
+        expect.objectContaining({
+          payment: expect.objectContaining({ id: 'stripe-r124' }),
+        }),
+      ]);
+    });
   });
 
   describe('overpayment metadata and reconciliation', () => {

@@ -237,4 +237,90 @@ describe('FinanceQuarantineService', () => {
       service.page(TENANT, tenantWide, { limit: 1 }),
     ).rejects.toBeInstanceOf(ConflictException);
   });
+
+  it('rejects an oversized cursor before reaching the materialization', async () => {
+    const queryRaw = jest.fn();
+    const service = new FinanceQuarantineService({
+      $queryRaw: queryRaw,
+    } as never);
+
+    await expect(
+      service.page(TENANT, tenantWide, { after: 'a'.repeat(4097) }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the materialization returns no page object', async () => {
+    const service = new FinanceQuarantineService({
+      $queryRaw: jest.fn().mockResolvedValue([]),
+    } as never);
+
+    await expect(
+      service.page(TENANT, tenantWide, { limit: 1 }),
+    ).rejects.toMatchObject({ status: 500 });
+  });
+
+  it.each([
+    ['invalid row identity', { id: 'not-a-uuid' }],
+    ['cross-tenant row', { tenant_id: SCHOOL_B }],
+    ['wrong state cohort', { status: 'pending' }],
+    ['missing review marker', { needs_review: false }],
+    ['noncanonical stored money', { amount: '1' }],
+  ])('rejects a materialized row with %s', async (_case, mutation) => {
+    const page = materialized();
+    page.rows[0] = { ...page.rows[0], ...mutation };
+    const service = new FinanceQuarantineService({
+      $queryRaw: jest.fn().mockResolvedValue([{ page }]),
+    } as never);
+
+    await expect(
+      service.page(TENANT, tenantWide, { limit: 1 }),
+    ).rejects.toMatchObject({ status: 500 });
+  });
+
+  it('rejects unsafe pagination cardinality from the materialization', async () => {
+    const service = new FinanceQuarantineService({
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          page: {
+            ...materialized(),
+            total: Number.MAX_SAFE_INTEGER + 1,
+          },
+        },
+      ]),
+    } as never);
+
+    await expect(
+      service.page(TENANT, tenantWide, { limit: 1 }),
+    ).rejects.toMatchObject({ status: 500 });
+  });
+
+  it('rejects a continuation that repeats or moves behind its after identity', async () => {
+    const queryRaw = jest
+      .fn()
+      .mockResolvedValueOnce([{ page: materialized() }])
+      .mockResolvedValueOnce([{ page: materialized() }]);
+    const service = new FinanceQuarantineService({
+      $queryRaw: queryRaw,
+    } as never);
+    const first = await service.page(TENANT, tenantWide, { limit: 1 });
+
+    await expect(
+      service.page(TENANT, tenantWide, {
+        limit: 1,
+        after: first.meta.nextCursor!,
+      }),
+    ).rejects.toMatchObject({ status: 500 });
+  });
+
+  it('rethrows a non-generation database failure unchanged', async () => {
+    const storageError = new Error('quarantine database unavailable');
+    const service = new FinanceQuarantineService({
+      $queryRaw: jest.fn().mockRejectedValue(storageError),
+    } as never);
+
+    await expect(service.page(TENANT, tenantWide, { limit: 1 })).rejects.toBe(
+      storageError,
+    );
+  });
 });

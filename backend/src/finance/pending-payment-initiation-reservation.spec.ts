@@ -1,7 +1,10 @@
 import {
+  closeInvoicePaymentAttemptAfterPending,
   closeProviderCancelledStripeAttempt,
+  markInvoicePaymentAttemptIndeterminate,
   releaseInvoicePaymentAttempt,
   reserveInvoicePaymentAttempt,
+  resumeIndeterminateStripePaymentAttempt,
   stripeDuplicatePendingPaymentRef,
   waitForWinningPendingPayment,
 } from './pending-payment-idempotency.helper';
@@ -317,5 +320,140 @@ describe('invoice payment-attempt reservation', () => {
     ).resolves.toEqual(winningPayment);
 
     expect(prisma.payments.findFirst).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects provider reservation for a terminal invoice obligation', async () => {
+    const prisma = wireReservationDb({
+      invoices: {
+        findFirst: jest.fn().mockResolvedValue({
+          status: 'paid',
+          total_amount: '100.00',
+          amount_paid: '100.00',
+        }),
+      },
+      payments: { findFirst: jest.fn().mockResolvedValue(null) },
+      idempotency_keys: {
+        create: jest.fn().mockResolvedValue({}),
+        updateMany: jest.fn(),
+        deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    } as any);
+
+    await expect(
+      reserveInvoicePaymentAttempt(prisma, args),
+    ).resolves.toBeNull();
+    expect(prisma.idempotency_keys.deleteMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails closed when a pending provider reservation changes before close', async () => {
+    const tx = {
+      idempotency_keys: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+    } as any;
+
+    await expect(
+      closeInvoicePaymentAttemptAfterPending(
+        tx,
+        {
+          key: 'finance:fee-payment-attempt:tenant-1:invoice-1',
+          token: '11111111-1111-4111-8111-111111111111',
+          tenantId: 'tenant-1',
+          requestState: 'reserved',
+        },
+        'mpesa',
+      ),
+    ).rejects.toThrow('Provider attempt ownership changed');
+  });
+
+  it('fails closed when an ambiguous provider marker changes before extension', async () => {
+    const prisma = {
+      idempotency_keys: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
+    } as any;
+
+    await expect(
+      markInvoicePaymentAttemptIndeterminate(
+        prisma,
+        {
+          key: 'finance:fee-payment-attempt:tenant-1:invoice-1',
+          token: '11111111-1111-4111-8111-111111111111',
+          tenantId: 'tenant-1',
+          requestState: 'reserved',
+        },
+        'stripe',
+      ),
+    ).rejects.toThrow('Provider attempt ownership changed');
+  });
+
+  it('rejects a malformed ambiguous Stripe marker under the invoice lock', async () => {
+    const tx = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([
+          {
+            status: 'pending',
+            total_amount: '100.00',
+            amount_paid: '0.00',
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            response: {
+              __feePaymentAttempt: true,
+              __idempotencyIndeterminate: true,
+              paymentMethod: 'stripe',
+              requestState: 'indeterminate',
+              token: 'not-a-uuid',
+            },
+          },
+        ]),
+      payments: { findFirst: jest.fn().mockResolvedValue(null) },
+      idempotency_keys: { updateMany: jest.fn() },
+    };
+    const prisma = {
+      $transaction: jest.fn((work: (client: typeof tx) => unknown) => work(tx)),
+    } as any;
+
+    await expect(
+      resumeIndeterminateStripePaymentAttempt(prisma, {
+        tenantId: args.tenantId,
+        invoiceId: args.invoiceId,
+        amount: args.amount,
+        nowMs: args.nowMs,
+      }),
+    ).resolves.toBeNull();
+    expect(tx.idempotency_keys.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('does not resume an ambiguous Stripe marker while a live payment exists', async () => {
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([
+        {
+          status: 'pending',
+          total_amount: '100.00',
+          amount_paid: '0.00',
+        },
+      ]),
+      payments: {
+        findFirst: jest.fn().mockResolvedValue({ id: 'payment-live' }),
+      },
+      idempotency_keys: { updateMany: jest.fn() },
+    };
+    const prisma = {
+      $transaction: jest.fn((work: (client: typeof tx) => unknown) => work(tx)),
+    } as any;
+
+    await expect(
+      resumeIndeterminateStripePaymentAttempt(prisma, {
+        tenantId: args.tenantId,
+        invoiceId: args.invoiceId,
+        amount: args.amount,
+        nowMs: args.nowMs,
+      }),
+    ).resolves.toBeNull();
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(tx.idempotency_keys.updateMany).not.toHaveBeenCalled();
   });
 });

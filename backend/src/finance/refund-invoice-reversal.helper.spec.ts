@@ -2,6 +2,7 @@ import { setLockedInvoiceStatusFromCurrentPaid } from './credit-invoice';
 import {
   applyRefundToLedger,
   reverseInvoiceCreditForRefund,
+  reverseLockedInvoiceCreditForRefund,
 } from './refund-invoice-reversal.helper';
 
 jest.mock('./credit-invoice', () => ({
@@ -93,6 +94,19 @@ describe('refund-invoice-reversal.helper', () => {
         expect(recomputeStatus).not.toHaveBeenCalled();
       },
     );
+
+    it('also rejects an inexact amount at the locked primitive boundary', async () => {
+      await expect(
+        reverseLockedInvoiceCreditForRefund(
+          tx as never,
+          'tenant-1',
+          'inv-1',
+          '8.001',
+        ),
+      ).resolves.toBe(false);
+      expect(tx.invoices.updateMany).not.toHaveBeenCalled();
+      expect(recomputeStatus).not.toHaveBeenCalled();
+    });
   });
 
   describe('applyRefundToLedger', () => {

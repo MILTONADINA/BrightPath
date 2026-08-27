@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 import { FinanceRelationIntegrityException } from './finance-relation-integrity-preflight.helper';
 import { settleFeePaymentInTransaction } from './mobile-money-settlement.queries';
+import { markCleanupPaymentNeedsReview } from './payment-cleanup-resolution.helper';
 
 jest.mock('./finance-exact-relation-guard.helper', () => ({
   lockAndAssertInvoiceRelations: jest.fn().mockResolvedValue(undefined),
@@ -740,6 +741,186 @@ describe('PaymentCleanupResolverService', () => {
         },
       });
       expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a completion without an authenticated provider observation', async () => {
+      await service.applyResolutions(
+        [
+          {
+            payment: makePayment(),
+            metadata: {},
+            retryCount: 0,
+          } as never,
+        ],
+        [],
+        [],
+      );
+
+      expect(settleFeePayment).not.toHaveBeenCalled();
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a noncanonical provider-completion observation', async () => {
+      await service.applyResolutions(
+        [
+          {
+            ...completedEntry(),
+            providerObservation: {
+              ...completedEntry().providerObservation,
+              provider: 'mpesa',
+            },
+          } as never,
+        ],
+        [],
+        [],
+      );
+
+      expect(settleFeePayment).not.toHaveBeenCalled();
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a provider failure without an authenticated observation', async () => {
+      await service.applyResolutions(
+        [],
+        [
+          {
+            payment: makePayment(),
+            metadata: {},
+            retryCount: 0,
+          } as never,
+        ],
+        [],
+      );
+
+      expect(mockTx.payments.updateMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects a provider failure that does not own the payment method', async () => {
+      await service.applyResolutions(
+        [],
+        [failedEntry(makePayment({ payment_method: 'airtel' }))],
+        [],
+      );
+
+      expect(mockTx.payments.updateMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('contains an unexpected provider-failure relation error without writing', async () => {
+      paymentGuard.mockRejectedValueOnce(new Error('relation store offline'));
+
+      await service.applyResolutions([], [failedEntry()], []);
+
+      expect(mockTx.payments.updateMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('does not write a provider failure after the live pending row vanished', async () => {
+      mockTx.payments.findFirst.mockResolvedValueOnce(null);
+
+      await service.applyResolutions([], [failedEntry()], []);
+
+      expect(mockTx.payments.updateMany).not.toHaveBeenCalled();
+      expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
+    });
+
+    it('contains an unexpected retry relation error without writing', async () => {
+      paymentGuard.mockRejectedValueOnce(new Error('relation store offline'));
+
+      await service.applyResolutions(
+        [],
+        [],
+        [{ payment: makePayment(), metadata: {}, retryCount: 2 }],
+      );
+
+      expect(mockTx.payments.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('does not advance retry metadata after the live pending row vanished', async () => {
+      mockTx.payments.findFirst.mockResolvedValueOnce(null);
+
+      await service.applyResolutions(
+        [],
+        [],
+        [{ payment: makePayment(), metadata: {}, retryCount: 2 }],
+      );
+
+      expect(mockTx.payments.updateMany).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('markCleanupPaymentNeedsReview', () => {
+    it('refuses to mark a payment without an exact provider method', async () => {
+      await expect(
+        markCleanupPaymentNeedsReview(
+          mockPrismaService as never,
+          makePayment({ payment_method: null }),
+          {},
+          5,
+        ),
+      ).resolves.toBe(false);
+      expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('propagates an unexpected relation failure before a review write', async () => {
+      paymentGuard.mockRejectedValueOnce(new Error('relation store offline'));
+
+      await expect(
+        markCleanupPaymentNeedsReview(
+          mockPrismaService as never,
+          makePayment(),
+          {},
+          5,
+        ),
+      ).rejects.toThrow('relation store offline');
+      expect(mockTx.payments.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('marks relation-poisoned retries for exact manual review', async () => {
+      paymentGuard.mockRejectedValueOnce(
+        new FinanceRelationIntegrityException('Cleanup review payment'),
+      );
+      mockTx.payments.findFirst.mockResolvedValueOnce({
+        id: 'pay-1',
+        invoice_id: 'inv-1',
+        metadata: { provider_state: 'unknown' },
+      });
+
+      await expect(
+        markCleanupPaymentNeedsReview(
+          mockPrismaService as never,
+          makePayment(),
+          {},
+          5,
+        ),
+      ).resolves.toBe(true);
+      expect(mockTx.payments.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            metadata: expect.objectContaining({
+              provider_state: 'unknown',
+              cleanup_retries: 5,
+              needs_review: true,
+              review_reason: 'relation_integrity_failure',
+            }),
+          },
+        }),
+      );
+    });
+
+    it('does not mark a payment after its live pending row vanished', async () => {
+      mockTx.payments.findFirst.mockResolvedValueOnce(null);
+
+      await expect(
+        markCleanupPaymentNeedsReview(
+          mockPrismaService as never,
+          makePayment(),
+          {},
+          5,
+        ),
+      ).resolves.toBe(false);
+      expect(mockTx.payments.updateMany).not.toHaveBeenCalled();
     });
   });
 

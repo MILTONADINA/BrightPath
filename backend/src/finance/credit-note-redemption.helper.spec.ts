@@ -221,4 +221,109 @@ describe('applyCreditNoteRedemption durable idempotency', () => {
     expect(tx.credit_notes.updateMany).not.toHaveBeenCalled();
     expect(tx.invoices.updateMany).not.toHaveBeenCalled();
   });
+
+  it('fails a replay when its invoice is no longer accessible', async () => {
+    const tx = replayClient();
+    tx.invoices.findFirst.mockResolvedValue(null);
+    const prisma = {
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+      $transaction: jest.fn((work: (client: typeof tx) => unknown) => work(tx)),
+    };
+
+    await expect(
+      applyCreditNoteRedemption(prisma as never, args),
+    ).rejects.toThrow('prior credit-note redemption is no longer accessible');
+  });
+
+  it('rolls back when the decremented note disappears before its post-read', async () => {
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([{ invoices: 1 }]),
+      credit_note_applications: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+      invoices: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'invoice-1',
+          status: 'pending',
+          student_id: 'student-1',
+          currency: 'KES',
+        }),
+      },
+      credit_notes: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce({ student_id: 'student-1', currency: 'KES' })
+          .mockResolvedValueOnce(null),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+    };
+    const prisma = {
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+      $transaction: jest.fn((work: (client: typeof tx) => unknown) => work(tx)),
+    };
+
+    await expect(
+      applyCreditNoteRedemption(prisma as never, args),
+    ).rejects.toThrow('became unavailable while it was being redeemed');
+    expect(tx.credit_note_applications.create).not.toHaveBeenCalled();
+  });
+
+  it('rolls back when finalizing an exhausted note loses its compare-and-swap', async () => {
+    const tx = {
+      $queryRaw: jest.fn().mockResolvedValue([{ invoices: 1 }]),
+      credit_note_applications: {
+        findFirst: jest.fn().mockResolvedValue(null),
+        create: jest.fn(),
+      },
+      invoices: {
+        findFirst: jest.fn().mockResolvedValue({
+          id: 'invoice-1',
+          status: 'pending',
+          student_id: 'student-1',
+          currency: 'KES',
+        }),
+      },
+      credit_notes: {
+        findFirst: jest
+          .fn()
+          .mockResolvedValueOnce({ student_id: 'student-1', currency: 'KES' })
+          .mockResolvedValueOnce({ remaining_balance: '0.00' }),
+        updateMany: jest
+          .fn()
+          .mockResolvedValueOnce({ count: 1 })
+          .mockResolvedValueOnce({ count: 0 }),
+      },
+    };
+    const prisma = {
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+      $transaction: jest.fn((work: (client: typeof tx) => unknown) => work(tx)),
+    };
+
+    await expect(
+      applyCreditNoteRedemption(prisma as never, args),
+    ).rejects.toThrow('became unavailable while it was being redeemed');
+    expect(tx.credit_note_applications.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a P2002 loser when no accessible durable winner exists', async () => {
+    const loser = replayClient(null);
+    const prisma = {
+      tenants: { findUnique: jest.fn().mockResolvedValue({ timezone: 'UTC' }) },
+      $transaction: jest
+        .fn()
+        .mockRejectedValueOnce(
+          Object.assign(new Error('unique'), { code: 'P2002' }),
+        )
+        .mockImplementation((work: (client: typeof loser) => unknown) =>
+          work(loser),
+        ),
+    };
+
+    await expect(
+      applyCreditNoteRedemption(prisma as never, args),
+    ).rejects.toThrow(
+      'clientRequestId is already in use or is not accessible to this caller',
+    );
+  });
 });

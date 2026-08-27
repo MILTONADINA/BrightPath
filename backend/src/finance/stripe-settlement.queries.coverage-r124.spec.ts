@@ -46,6 +46,10 @@ function queuedTx(
   results: unknown[],
   legacyEffects: unknown[] = [],
   allocationAmount = '500.00',
+  feeOptions: {
+    ownershipExact?: boolean;
+    allocations?: unknown[];
+  } = {},
 ) {
   let cursor = 0;
   const raw = jest.fn().mockImplementation((query: Prisma.Sql) => {
@@ -54,21 +58,23 @@ function queuedTx(
       return Promise.resolve(legacyEffects);
     }
     if (sql.includes('locked_metadata_split_payments AS MATERIALIZED')) {
-      return Promise.resolve([{ exact: true }]);
+      return Promise.resolve([{ exact: feeOptions.ownershipExact ?? true }]);
     }
     if (
       sql.includes('FROM public.payment_allocations AS allocation') &&
       sql.includes('WHERE allocation.payment_id =') &&
       sql.includes('ORDER BY allocation.id')
     ) {
-      return Promise.resolve([
-        {
-          id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
-          tenant_id: TENANT,
-          invoice_id: INVOICE,
-          amount: allocationAmount,
-        },
-      ]);
+      return Promise.resolve(
+        feeOptions.allocations ?? [
+          {
+            id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            tenant_id: TENANT,
+            invoice_id: INVOICE,
+            amount: allocationAmount,
+          },
+        ],
+      );
     }
     if (
       sql.includes("payment.payment_method = 'stripe'") &&
@@ -178,6 +184,19 @@ function storedEffect(
     status: 'processed',
     error_message: null,
     payload,
+  };
+}
+
+function legacyEffect(overrides: Record<string, unknown> = {}) {
+  return {
+    effect_type: 'refund_aggregate',
+    effect_id: 'charge_refunds',
+    active_amount: '0.00',
+    state: 'none',
+    provider_status: 'succeeded',
+    failure_reason: null,
+    last_event_id: 'evt_prior',
+    ...overrides,
   };
 }
 
@@ -460,6 +479,179 @@ describe('stripe settlement defensive transaction contracts (R124 coverage) [PEN
           reconcileDto(),
         ),
       ).rejects.toThrow('completed payment currency mismatch');
+    });
+
+    it('rejects platform provenance that contradicts the configured Stripe mode', async () => {
+      await expect(
+        reconcileStripeSubscriptionInTransaction(queuedTx([]).tx, {
+          ...reconcileDto(),
+          provider_livemode: true,
+        }),
+      ).rejects.toThrow('platform provenance could not be established');
+    });
+
+    it('replays an exact refund-required result without reapplying money', async () => {
+      const fake = queuedTx([
+        [{ id: PAYMENT, invoice_id: INVOICE, status: 'refund_required' }],
+        [{ currency: 'USD', amount: '500.00' }],
+        [
+          {
+            total_amount: '500.00',
+            currency: 'USD',
+            status: 'partial',
+            line_items: [],
+          },
+        ],
+        [{ amount: '125.00' }],
+      ]);
+
+      await expect(
+        reconcileStripeSubscriptionInTransaction(fake.tx, reconcileDto()),
+      ).resolves.toEqual({
+        applied: true,
+        payment_status: 'refund_required',
+        invoice_status: 'partial',
+        completed_coverage: '125.00',
+        plan_activated: false,
+      });
+    });
+
+    it('rejects a refund-required replay that changes the provider decision', async () => {
+      const fake = queuedTx([
+        [{ id: PAYMENT, invoice_id: null, status: 'refund_required' }],
+        [{ currency: 'USD', amount: '500.00' }],
+      ]);
+
+      await expect(
+        reconcileStripeSubscriptionInTransaction(
+          fake.tx,
+          reconcileDto(StripeSubscriptionTargetStatus.CANCELLED),
+        ),
+      ).rejects.toThrow('refund-required replay contradicted provider truth');
+    });
+
+    it('fails closed on contradictory completed replay coverage', async () => {
+      const mixedCurrency = queuedTx([
+        [{ id: PAYMENT, invoice_id: INVOICE, status: 'completed' }],
+        [{ currency: 'USD', amount: '500.00' }],
+        [
+          {
+            total_amount: '500.00',
+            currency: 'USD',
+            status: 'paid',
+            line_items: [],
+          },
+        ],
+        [{ present: true }],
+      ]);
+      await expect(
+        reconcileStripeSubscriptionInTransaction(
+          mixedCurrency.tx,
+          reconcileDto(),
+        ),
+      ).rejects.toThrow('completed payment currency mismatch');
+
+      const excessCoverage = queuedTx([
+        [{ id: PAYMENT, invoice_id: INVOICE, status: 'completed' }],
+        [{ currency: 'USD', amount: '500.00' }],
+        [
+          {
+            total_amount: '500.00',
+            currency: 'USD',
+            status: 'paid',
+            line_items: [],
+          },
+        ],
+        [{ present: false }],
+        [{ amount: '500.01' }],
+      ]);
+      await expect(
+        reconcileStripeSubscriptionInTransaction(
+          excessCoverage.tx,
+          reconcileDto(),
+        ),
+      ).rejects.toThrow('completed replay invoice coverage was contradictory');
+    });
+
+    it('returns not-applied when the locked source state changed', async () => {
+      const fake = queuedTx([
+        [{ id: PAYMENT, invoice_id: INVOICE, status: 'cancelled' }],
+        [{ currency: 'USD', amount: '500.00' }],
+        [
+          {
+            total_amount: '500.00',
+            currency: 'USD',
+            status: 'partial',
+            line_items: [],
+          },
+        ],
+      ]);
+
+      await expect(
+        reconcileStripeSubscriptionInTransaction(fake.tx, reconcileDto()),
+      ).resolves.toEqual({ applied: false });
+    });
+
+    it('updates an exact unlinked non-completion but rejects provider drift', async () => {
+      const cancelled = queuedTx([
+        [{ id: PAYMENT, invoice_id: null, status: 'pending' }],
+        [{ currency: 'USD', amount: '500.00' }],
+        [{ id: PAYMENT }],
+      ]);
+      await expect(
+        reconcileStripeSubscriptionInTransaction(
+          cancelled.tx,
+          reconcileDto(StripeSubscriptionTargetStatus.CANCELLED),
+        ),
+      ).resolves.toEqual({
+        applied: true,
+        payment_status: 'cancelled',
+        invoice_status: null,
+      });
+
+      const drifted = queuedTx([
+        [{ id: PAYMENT, invoice_id: null, status: 'pending' }],
+        [{ currency: 'USD', amount: 'not-money' }],
+      ]);
+      await expect(
+        reconcileStripeSubscriptionInTransaction(
+          drifted.tx,
+          reconcileDto(StripeSubscriptionTargetStatus.CANCELLED),
+        ),
+      ).rejects.toThrow('provider amount or currency does not match');
+    });
+
+    it('requires a linked invoice and matching provider truth for non-completion', async () => {
+      const missingInvoice = queuedTx([
+        [{ id: PAYMENT, invoice_id: INVOICE, status: 'pending' }],
+        [{ currency: 'USD', amount: '500.00' }],
+        [],
+      ]);
+      await expect(
+        reconcileStripeSubscriptionInTransaction(
+          missingInvoice.tx,
+          reconcileDto(StripeSubscriptionTargetStatus.CANCELLED),
+        ),
+      ).rejects.toThrow('linked Stripe subscription invoice was not found');
+
+      const mismatch = queuedTx([
+        [{ id: PAYMENT, invoice_id: INVOICE, status: 'pending' }],
+        [{ currency: 'USD', amount: '499.99' }],
+        [
+          {
+            total_amount: '500.00',
+            currency: 'USD',
+            status: 'partial',
+            line_items: [],
+          },
+        ],
+      ]);
+      await expect(
+        reconcileStripeSubscriptionInTransaction(
+          mismatch.tx,
+          reconcileDto(StripeSubscriptionTargetStatus.CANCELLED),
+        ),
+      ).rejects.toThrow('provider amount or currency does not match');
     });
   });
 
@@ -858,6 +1050,376 @@ describe('stripe settlement defensive transaction contracts (R124 coverage) [PEN
       await expect(
         applyStripeFinancialEffectInTransaction(mixedCoverage.tx, dto),
       ).rejects.toThrow('completed payment currency mismatch');
+    });
+
+    it('rejects malformed provider ownership, currency, and manual-refund context', async () => {
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          queuedTx([feeContext({ payment_method: 'cash' })]).tx,
+          effectDto(),
+        ),
+      ).rejects.toThrow('fee payment provenance was not exact');
+
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          queuedTx([feeContext({ currency: 'usd' })]).tx,
+          effectDto(),
+        ),
+      ).rejects.toThrow('provider currency does not match the fee payment');
+
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          queuedTx([
+            feeContext({
+              metadata: {
+                stripe_livemode: false,
+                manual_refund_version: 'v1',
+                manual_refund_representation: 'unknown',
+                manual_refunded_amount: '1.00',
+                manual_refund_allocations: [],
+              },
+            }),
+          ]).tx,
+          effectDto(),
+        ),
+      ).rejects.toThrow('manual-refund state was not exact');
+
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          queuedTx([feeContext()]).tx,
+          effectDto({ provider_currency: 'usd' }),
+        ),
+      ).rejects.toThrow('provider currency was not canonical');
+
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          queuedTx([subscriptionContext({ payment_method: 'stripe' })]).tx,
+          effectDto({
+            payment_domain: StripeFinancialPaymentDomain.SUBSCRIPTION,
+          }),
+        ),
+      ).rejects.toThrow('subscription payment provenance was not exact');
+    });
+
+    it('rejects contradictory current and legacy effect rows before mutation', async () => {
+      const contradictory = storedEffect('refund_aggregate', 'charge_refunds', {
+        active_amount: '1.00',
+        state: 'none',
+      });
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          queuedTx([feeContext(), [contradictory]]).tx,
+          effectDto(),
+        ),
+      ).rejects.toThrow('state contradicts its amount');
+
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          queuedTx([feeContext(), []], [legacyEffect({ provider_status: '' })])
+            .tx,
+          effectDto(),
+        ),
+      ).rejects.toThrow('Legacy Stripe effect ledger identity is malformed');
+
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          queuedTx(
+            [feeContext(), []],
+            [legacyEffect({ active_amount: '1.00', state: 'none' })],
+          ).tx,
+          effectDto(),
+        ),
+      ).rejects.toThrow('Legacy Stripe effect ledger state is contradictory');
+
+      const duplicate = legacyEffect();
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          queuedTx([feeContext(), []], [duplicate, duplicate]).tx,
+          effectDto(),
+        ),
+      ).rejects.toThrow('Legacy Stripe effect identity is not unique');
+    });
+
+    it('merges a matching legacy predecessor once and propagates unexpected relation failures', async () => {
+      relationGuard.mockRejectedValueOnce(new Error('relation lock failed'));
+      const aggregate = storedEffect('refund_aggregate', 'charge_refunds');
+      const fake = queuedTx([feeContext(), [aggregate]], [legacyEffect()]);
+
+      await expect(
+        applyStripeFinancialEffectInTransaction(fake.tx, effectDto()),
+      ).rejects.toThrow('relation lock failed');
+      expect(fake.consumed()).toBe(2);
+    });
+
+    it('rejects an incomplete or overdrawn predecessor cohort', async () => {
+      const missingAggregate = queuedTx([
+        feeContext({ status: 'refunded' }),
+        [],
+      ]);
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          missingAggregate.tx,
+          effectDto(),
+        ),
+      ).rejects.toThrow('predecessor effect cohort has no refund aggregate');
+
+      const overdrawn = storedEffect('refund_aggregate', 'charge_refunds', {
+        active_amount: '500.01',
+        state: 'active',
+      });
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          queuedTx([feeContext(), [overdrawn]]).tx,
+          effectDto(),
+        ),
+      ).rejects.toThrow('predecessor effect cohort exceeds');
+    });
+
+    it('normalizes legacy terminal fee state before surfacing relation infrastructure errors', async () => {
+      relationGuard.mockRejectedValueOnce(new Error('relation service down'));
+      const aggregate = storedEffect('refund_aggregate', 'charge_refunds', {
+        active_amount: '500.00',
+        state: 'active',
+      });
+      const fake = queuedTx([
+        feeContext({ status: 'refunded' }),
+        [aggregate],
+        [{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }],
+      ]);
+
+      await expect(
+        applyStripeFinancialEffectInTransaction(fake.tx, effectDto()),
+      ).rejects.toThrow('relation service down');
+      expect(
+        fake.raw.mock.calls.some(([query]) => {
+          const sql = (query as Prisma.Sql).strings.join(' ');
+          return sql.includes('DELETE FROM public.payment_allocations');
+        }),
+      ).toBe(true);
+      expect(
+        fake.raw.mock.calls.some(([query]) => {
+          const sql = (query as Prisma.Sql).strings.join(' ');
+          return (
+            sql.includes('UPDATE public.payments AS payment') &&
+            sql.includes("payment.payment_method = 'stripe'")
+          );
+        }),
+      ).toBe(true);
+    });
+
+    it('requires an authoritative invoice while normalizing legacy fee state', async () => {
+      const aggregate = storedEffect('refund_aggregate', 'charge_refunds', {
+        active_amount: '100.00',
+        state: 'active',
+      });
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          queuedTx([
+            feeContext({ invoice_id: null, status: 'refunded' }),
+            [aggregate],
+          ]).tx,
+          effectDto(),
+        ),
+      ).rejects.toThrow('Legacy Stripe fee state has no authoritative invoice');
+    });
+
+    it('fails closed on inexact invoice ownership and fee allocation identity', async () => {
+      const aggregate = storedEffect('refund_aggregate', 'charge_refunds');
+      const ownership = queuedTx([feeContext(), [aggregate]], [], '500.00', {
+        ownershipExact: false,
+      });
+      await expect(
+        applyStripeFinancialEffectInTransaction(ownership.tx, effectDto()),
+      ).rejects.toThrow('allocation ownership was not exact');
+
+      const wrongTenant = queuedTx([feeContext(), [aggregate]], [], '500.00', {
+        allocations: [
+          {
+            id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+            tenant_id: '99999999-9999-4999-8999-999999999999',
+            invoice_id: INVOICE,
+            amount: '500.00',
+          },
+        ],
+      });
+      await expect(
+        applyStripeFinancialEffectInTransaction(wrongTenant.tx, effectDto()),
+      ).rejects.toThrow('fee net allocation was not exact');
+    });
+
+    it('deletes no nonexistent allocation while applying a full exact refund', async () => {
+      const aggregate = storedEffect('refund_aggregate', 'charge_refunds');
+      const fake = queuedTx(
+        [
+          feeContext(),
+          [aggregate],
+          [{ id: aggregate.id }],
+          [
+            {
+              amount_paid: '500.00',
+              total_amount: '500.00',
+              currency: 'USD',
+              status: 'paid',
+            },
+          ],
+          [{ id: INVOICE, status: 'pending' }],
+          [{ id: PAYMENT }],
+        ],
+        [],
+        '500.00',
+        { allocations: [] },
+      );
+
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          fake.tx,
+          effectDto({ refunded_amount: '500.00' }),
+        ),
+      ).resolves.toMatchObject({
+        outcome: 'applied',
+        payment_status: 'refunded',
+        payment_amount: '0.00',
+      });
+      expect(
+        fake.raw.mock.calls.some(([query]) =>
+          (query as Prisma.Sql).strings
+            .join(' ')
+            .includes('DELETE FROM public.payment_allocations'),
+        ),
+      ).toBe(false);
+    });
+
+    it('rejects subscription predecessor effects that contradict exact remaining money', async () => {
+      const aggregate = storedEffect('refund_aggregate', 'charge_refunds', {
+        payment_domain: 'subscription',
+        provider_source: 'platform',
+      });
+      aggregate.event_id = `v1:${TENANT}:subscription:${PAYMENT}:refund_aggregate:charge_refunds`;
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          queuedTx([subscriptionContext({ amount: '400.00' }), [aggregate]]).tx,
+          effectDto({
+            payment_domain: StripeFinancialPaymentDomain.SUBSCRIPTION,
+          }),
+        ),
+      ).rejects.toThrow('predecessor effects contradict subscription money');
+    });
+
+    it('rejects a combined dispute and refund cohort beyond capture', async () => {
+      const aggregate = storedEffect('refund_aggregate', 'charge_refunds', {
+        active_amount: '300.00',
+        state: 'active',
+      });
+      const fake = queuedTx([
+        feeContext(),
+        [aggregate],
+        [{ id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }],
+        [{ id: 'dispute-row' }],
+      ]);
+
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          fake.tx,
+          effectDto({
+            effect_type: StripeFinancialEffectType.DISPUTE,
+            effect_id: 'dp_overdrawn',
+            refunded_amount: null,
+            dispute_amount: '300.00',
+          }),
+        ),
+      ).rejects.toThrow('dispute and reversal cohort exceeds');
+    });
+
+    it('quarantines invoice-less mixed reversal state without losing provider truth', async () => {
+      const aggregate = storedEffect('refund_aggregate', 'charge_refunds', {
+        active_amount: '100.00',
+        state: 'active',
+      });
+      const fake = queuedTx([
+        feeContext({ invoice_id: null }),
+        [aggregate],
+        [{ id: 'dispute-row' }],
+        [
+          {
+            allocations: 0n,
+            valid_allocations: 0n,
+            allocation_invoices: 0n,
+            owned_invoices: 0n,
+            reversed_invoices: 0n,
+            deleted_allocations: 0n,
+            direct_targets: 0n,
+            exact_direct_targets: 0n,
+            metadata_targets: 0n,
+            exact_metadata_targets: 0n,
+            neutralized_metadata_targets: 0n,
+            overpayment_targets: 0n,
+            identity_duplicates: 0n,
+          },
+        ],
+        [{ id: PAYMENT }],
+      ]);
+
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          fake.tx,
+          effectDto({
+            effect_type: StripeFinancialEffectType.DISPUTE,
+            effect_id: 'dp_mixed',
+            refunded_amount: null,
+            dispute_amount: '100.00',
+            provider_status: 'under_review',
+          }),
+        ),
+      ).resolves.toMatchObject({
+        outcome: 'quarantined',
+        refunded_amount: '100.00',
+        disputed_amount: '100.00',
+      });
+    });
+
+    it('validates fee and subscription invoice currency at the final locked snapshot', async () => {
+      const feeAggregate = storedEffect('refund_aggregate', 'charge_refunds');
+      const fee = queuedTx([
+        feeContext(),
+        [feeAggregate],
+        [{ id: feeAggregate.id }],
+        [
+          {
+            amount_paid: '500.00',
+            total_amount: '500.00',
+            currency: 'KES',
+            status: 'paid',
+          },
+        ],
+      ]);
+      await expect(
+        applyStripeFinancialEffectInTransaction(fee.tx, effectDto()),
+      ).rejects.toThrow('provider currency does not match the fee invoice');
+
+      const subscriptionAggregate = storedEffect(
+        'refund_aggregate',
+        'charge_refunds',
+        {
+          payment_domain: 'subscription',
+          provider_source: 'platform',
+        },
+      );
+      subscriptionAggregate.event_id = `v1:${TENANT}:subscription:${PAYMENT}:refund_aggregate:charge_refunds`;
+      const subscription = queuedTx([
+        subscriptionContext(),
+        [subscriptionAggregate],
+        [{ id: subscriptionAggregate.id }],
+        [{ id: PAYMENT }],
+        [{ total_amount: '500.00', currency: 'KES', status: 'paid' }],
+      ]);
+      await expect(
+        applyStripeFinancialEffectInTransaction(
+          subscription.tx,
+          effectDto({
+            payment_domain: StripeFinancialPaymentDomain.SUBSCRIPTION,
+          }),
+        ),
+      ).rejects.toThrow('Stripe subscription currency mismatch');
     });
 
     it('refuses a non-durable new effect ledger row', async () => {

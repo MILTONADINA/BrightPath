@@ -956,4 +956,243 @@ describe('applied-schema mobile-money settlement queries', () => {
     );
     expect(mismatch.query).toHaveBeenCalledTimes(1);
   });
+
+  it('fails closed when the provider reference no longer names the locked payment', async () => {
+    const request = dto(MobileMoneySettlementKind.FEE);
+    request.provider_reference = 'different-provider-reference';
+    const fake = fakeTx([pendingFee]);
+
+    await expect(
+      settleFeePaymentInTransaction(fake.tx, request),
+    ).rejects.toThrow(
+      'Provider settlement reference does not match the locked payment',
+    );
+    expect(fake.query).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts the canonical M-Pesa method alias before leaving a terminal row unchanged', async () => {
+    const request = dto(MobileMoneySettlementKind.FEE);
+    request.provider = MobileMoneySettlementProvider.MPESA;
+    const fake = fakeTx([
+      { ...pendingFee, payment_method: 'mpesa', status: 'cancelled' },
+    ]);
+
+    await expect(settleFeePaymentInTransaction(fake.tx, request)).resolves.toBe(
+      'unchanged',
+    );
+  });
+
+  it('requires authenticated Stripe tenant-mode provenance before any settlement write', async () => {
+    const request = dto(MobileMoneySettlementKind.FEE);
+    request.provider = MobileMoneySettlementProvider.STRIPE;
+    const fake = fakeTx([
+      {
+        ...pendingFee,
+        payment_method: 'stripe',
+        stripe_livemode: true,
+      },
+    ]);
+
+    await expect(
+      settleFeePaymentInTransaction(fake.tx, request),
+    ).rejects.toThrow(
+      'Stripe fee settlement provenance does not match the locked payment',
+    );
+    expect(fake.query).toHaveBeenCalledTimes(1);
+  });
+
+  it('quarantines provider cash when the stored amount cannot be decoded exactly', async () => {
+    const fake = fakeTx(
+      [{ ...pendingFee, amount: { malformed: true } }],
+      [emptyReversal],
+      [{ id: PAYMENT_ID }],
+    );
+
+    await expect(
+      settleFeePaymentInTransaction(
+        fake.tx,
+        dto(MobileMoneySettlementKind.FEE),
+      ),
+    ).resolves.toBe('quarantined');
+    expect(calls(fake.query)[2].values).toContain(
+      'provider_payment_amount_mismatch',
+    );
+  });
+
+  it('quarantines an amount-mismatched completed replay when relation integrity is poisoned', async () => {
+    relationGuard.mockRejectedValueOnce(
+      new FinanceRelationIntegrityException('Provider fee settlement replay'),
+    );
+    const request = dto(MobileMoneySettlementKind.FEE);
+    request.provider_amount = '124.00';
+    const fake = fakeTx(
+      [{ ...pendingFee, status: 'completed' }],
+      [exactReversal],
+      [{ id: PAYMENT_ID }],
+    );
+
+    await expect(settleFeePaymentInTransaction(fake.tx, request)).resolves.toBe(
+      'quarantined',
+    );
+    expect(calls(fake.query)[2].values).toContain('relation_integrity_failure');
+  });
+
+  it('propagates an unexpected relation failure on an amount-mismatched completed replay', async () => {
+    relationGuard.mockRejectedValueOnce(new Error('relation store offline'));
+    const request = dto(MobileMoneySettlementKind.FEE);
+    request.provider_amount = '124.00';
+    const fake = fakeTx([{ ...pendingFee, status: 'completed' }]);
+
+    await expect(
+      settleFeePaymentInTransaction(fake.tx, request),
+    ).rejects.toThrow('relation store offline');
+    expect(fake.query).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['completed replay', { ...pendingFee, status: 'completed' }],
+    ['pending capture', pendingFee],
+  ])('propagates unexpected relation failure for a %s', async (_, row) => {
+    relationGuard.mockRejectedValueOnce(new Error('relation guard offline'));
+    const fake = fakeTx([row]);
+
+    await expect(
+      settleFeePaymentInTransaction(
+        fake.tx,
+        dto(MobileMoneySettlementKind.FEE),
+      ),
+    ).rejects.toThrow('relation guard offline');
+    expect(fake.query).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects a pending fee payment whose linked invoice vanished under lock', async () => {
+    const fake = fakeTx([pendingFee], []);
+
+    await expect(
+      settleFeePaymentInTransaction(
+        fake.tx,
+        dto(MobileMoneySettlementKind.FEE),
+      ),
+    ).rejects.toThrow('Linked fee invoice was missing');
+    expect(fake.query).toHaveBeenCalledTimes(2);
+  });
+
+  it('rolls back all fee writes when the final replay proof is inexact', async () => {
+    const fake = fakeTx(
+      [pendingFee],
+      [
+        {
+          id: INVOICE_ID,
+          status: 'pending',
+          no_balance: false,
+          exceeds_balance: false,
+          currency_mismatch: false,
+          preexisting_payment_effect: false,
+        },
+      ],
+      [{ id: INVOICE_ID }],
+      [{ id: 'allocation-id' }],
+      [{ id: PAYMENT_ID }],
+      [{ consistent: false }],
+    );
+
+    await expect(
+      settleFeePaymentInTransaction(
+        fake.tx,
+        dto(MobileMoneySettlementKind.FEE),
+      ),
+    ).rejects.toThrow('Fee payment settlement was not exact');
+    expect(receiptWriter).toHaveBeenCalledTimes(1);
+  });
+
+  it('returns unchanged when no tenant-owned subscription payment is locked', async () => {
+    const fake = fakeTx([]);
+
+    await expect(
+      settleSubscriptionPaymentInTransaction(
+        fake.tx,
+        dto(MobileMoneySettlementKind.SUBSCRIPTION),
+      ),
+    ).resolves.toBe('unchanged');
+  });
+
+  it('leaves a non-pending subscription provider state unchanged', async () => {
+    const fake = fakeTx([
+      {
+        id: PAYMENT_ID,
+        invoice_id: INVOICE_ID,
+        status: 'cancelled',
+        amount: '100.00',
+        currency: 'USD',
+        payment_method: 'mtn_mobile_money',
+        payment_reference: PROVIDER_REFERENCE,
+      },
+    ]);
+
+    await expect(
+      settleSubscriptionPaymentInTransaction(
+        fake.tx,
+        dto(MobileMoneySettlementKind.SUBSCRIPTION),
+      ),
+    ).resolves.toBe('unchanged');
+  });
+
+  it('quarantines a pending subscription payment that contradicts provider money', async () => {
+    const fake = fakeTx(
+      [
+        {
+          id: PAYMENT_ID,
+          invoice_id: null,
+          status: 'pending',
+          amount: '99.00',
+          currency: 'USD',
+          payment_method: 'mtn_mobile_money',
+          payment_reference: PROVIDER_REFERENCE,
+        },
+      ],
+      [{ id: PAYMENT_ID }],
+    );
+
+    await expect(
+      settleSubscriptionPaymentInTransaction(
+        fake.tx,
+        dto(MobileMoneySettlementKind.SUBSCRIPTION),
+      ),
+    ).resolves.toBe('quarantined');
+  });
+
+  it('quarantines a pending subscription whose invoice currency is not exact', async () => {
+    const fake = fakeTx(
+      [
+        {
+          id: PAYMENT_ID,
+          invoice_id: INVOICE_ID,
+          status: 'pending',
+          amount: '100.00',
+          currency: 'USD',
+          payment_method: 'mtn_mobile_money',
+          payment_reference: PROVIDER_REFERENCE,
+        },
+      ],
+      [
+        {
+          id: INVOICE_ID,
+          status: 'pending',
+          total_amount: '100.00',
+          currency: 'KES',
+          line_items: null,
+        },
+      ],
+      [{ id: PAYMENT_ID }],
+      [{ id: INVOICE_ID }],
+    );
+
+    await expect(
+      settleSubscriptionPaymentInTransaction(
+        fake.tx,
+        dto(MobileMoneySettlementKind.SUBSCRIPTION),
+      ),
+    ).resolves.toBe('quarantined');
+    expect(calls(fake.query)[2].text).toContain("status = 'refund_required'");
+  });
 });

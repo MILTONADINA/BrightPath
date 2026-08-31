@@ -47,6 +47,25 @@ describe('MiscGuardianOtpDeliveryService', () => {
     expect(smsService.sendSms).not.toHaveBeenCalled();
   });
 
+  it('400s when the guardian has no linked parent profile', async () => {
+    prisma.guardians.findFirst.mockResolvedValue({
+      user_id: null,
+      email: 'g@example.com',
+      phone_primary: '+254700000000',
+      preferred_contact_method: 'sms',
+    });
+
+    await expect(
+      service.deliver(
+        't1',
+        { parent_id: 'p1', student_id: 's1', method: 'phone' },
+        '123456',
+      ),
+    ).rejects.toThrow(BadRequestException);
+    expect(emailService.sendEmail).not.toHaveBeenCalled();
+    expect(smsService.sendSms).not.toHaveBeenCalled();
+  });
+
   it('emails when method=email and an email is on file', async () => {
     prisma.guardians.findFirst.mockResolvedValue({
       user_id: 'parent-profile-1',
@@ -88,6 +107,36 @@ describe('MiscGuardianOtpDeliveryService', () => {
       't1',
     );
     expect(emailService.sendEmail).not.toHaveBeenCalled();
+  });
+
+  it('carries a classified SMS governance context in production', async () => {
+    const previousNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    prisma.guardians.findFirst.mockResolvedValue({
+      user_id: 'parent-profile-1',
+      email: 'g@example.com',
+      phone_primary: '+254700000000',
+      preferred_contact_method: 'sms',
+    });
+
+    try {
+      await service.deliver(
+        't1',
+        { parent_id: 'p1', student_id: 's1', method: 'phone' },
+        '123456',
+      );
+      const governance = smsService.sendSms.mock.calls[0][4];
+      expect(governance).toMatchObject({
+        channel: 'sms',
+        audience: 'send',
+        actorId: 'otp:guardian:t1',
+        actorKind: 'otp',
+        permissionVerified: true,
+      });
+    } finally {
+      if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previousNodeEnv;
+    }
   });
 
   it('falls back to SMS when email requested but no email on file', async () => {

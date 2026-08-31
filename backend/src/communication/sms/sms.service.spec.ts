@@ -1015,6 +1015,24 @@ describe('SmsService', () => {
       expect(mockPrismaService.broadcast_logs.create).not.toHaveBeenCalled();
     });
 
+    it('blocks an unclassified production provider dispatch before provider contact', async () => {
+      process.env.NODE_ENV = 'production';
+      const mockSmsSend = jest.fn();
+      service.africastalking = { SMS: { send: mockSmsSend } };
+
+      const results = await service.sendSms(
+        [{ phone: '+254700000000' }],
+        'Governance required',
+        undefined,
+        'tenant-9',
+      );
+
+      expect(results).toEqual([
+        { success: false, error: 'SMS_GOVERNANCE_CONTEXT_REQUIRED' },
+      ]);
+      expect(mockSmsSend).not.toHaveBeenCalled();
+    });
+
     it('fails closed in production AND logs a failed broadcast row when tenantId present', async () => {
       process.env.NODE_ENV = 'production';
       mockPrismaService.broadcast_logs.create.mockResolvedValue({});

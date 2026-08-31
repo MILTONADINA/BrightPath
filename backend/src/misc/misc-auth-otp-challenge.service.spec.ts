@@ -61,6 +61,25 @@ describe('MiscAuthOtpChallengeService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('send (happy path)', () => {
+    it('carries a classified SMS governance context in production', async () => {
+      const previousNodeEnv = process.env.NODE_ENV;
+      process.env.NODE_ENV = 'production';
+      try {
+        await service.send(USER, TENANT, PHONE);
+        const governance = sms.sendSms.mock.calls[0][4];
+        expect(governance).toMatchObject({
+          channel: 'sms',
+          audience: 'send',
+          actorId: `otp:user:${USER}`,
+          actorKind: 'otp',
+          permissionVerified: true,
+        });
+      } finally {
+        if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+        else process.env.NODE_ENV = previousNodeEnv;
+      }
+    });
+
     it('mints a 6-digit code, scopes the identifier to the caller, dispatches SMS, returns the row id', async () => {
       const res = await service.send(USER, TENANT, PHONE);
       expect(res).toEqual({ id: 'vc-1' });

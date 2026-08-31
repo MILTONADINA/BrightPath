@@ -28,6 +28,22 @@ function prismaWith(row: unknown) {
 }
 
 describe('reserveSmsDispatch', () => {
+  it('rejects an empty or non-positive recipient count before touching the database', async () => {
+    const { prisma, queryRaw } = prismaWith({
+      entitled: true,
+      limit_value: null,
+      reserved: true,
+    });
+
+    await expect(
+      reserveSmsDispatch(prisma, tenantId, 0, context),
+    ).resolves.toMatchObject({
+      allowed: false,
+      reason: 'SMS_QUOTA_EXCEEDED',
+    });
+    expect(queryRaw).not.toHaveBeenCalled();
+  });
+
   it('returns the authoritative entitlement and reservation verdict', async () => {
     const { prisma } = prismaWith({
       entitled: true,

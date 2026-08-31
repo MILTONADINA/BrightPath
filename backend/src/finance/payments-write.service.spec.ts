@@ -680,6 +680,16 @@ describe('PaymentsWriteService', () => {
       );
     });
 
+    it('rejects an empty receipt before reading or mutating a payment', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+
+      await expect(
+        service.reconcile(userId, 'p1', '   '),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockPrisma.payments.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.payments.updateMany).not.toHaveBeenCalled();
+    });
+
     it('throws NotFoundException for missing payment', async () => {
       mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
       mockPrisma.payments.findFirst.mockResolvedValue(null);
@@ -701,6 +711,21 @@ describe('PaymentsWriteService', () => {
         message: 'Payment already reconciled',
       });
       expect(mockPrisma.payments.update).not.toHaveBeenCalled();
+    });
+
+    it('rejects a completed payment replay carrying a different durable receipt', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst.mockResolvedValue({
+        id: 'p1',
+        status: 'completed',
+        receipt_number: 'ORIGINAL-RECEIPT',
+        invoices: {},
+      });
+
+      await expect(
+        service.reconcile(userId, 'p1', 'OTHER-RECEIPT'),
+      ).rejects.toThrow('different receipt');
+      expect(mockPrisma.payments.updateMany).not.toHaveBeenCalled();
     });
 
     it('rejects a fully refunded payment instead of reconciling its returned cash again', async () => {
@@ -730,6 +755,76 @@ describe('PaymentsWriteService', () => {
       await expect(service.reconcile(userId, 'p1', 'REC-001')).rejects.toThrow(
         BadRequestException,
       );
+    });
+
+    it('rejects a duplicate durable receipt before claiming a pending payment', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'p1',
+          status: 'pending',
+          amount: 500,
+          receipt_number: 'OLD-RECEIPT',
+          payment_reference: 'provider-reference',
+          payment_method: 'stripe',
+          invoices: { id: 'inv-1' },
+        })
+        .mockResolvedValueOnce({ id: 'p2' });
+
+      await expect(
+        service.reconcile(userId, 'p1', 'NEW-RECEIPT'),
+      ).rejects.toThrow('already assigned to another payment');
+      expect(mockPrisma.payments.updateMany).not.toHaveBeenCalled();
+      expect(mockPrisma.$queryRaw).toHaveBeenCalled();
+    });
+
+    it('returns an idempotent result when a lost claim was completed with the same legacy identity', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'p1',
+          status: 'pending',
+          amount: 500,
+          payment_reference: 'provider-reference',
+          invoices: { id: 'inv-1' },
+        })
+        .mockResolvedValueOnce({
+          status: 'completed',
+        });
+      mockPrisma.payments.updateMany.mockResolvedValueOnce({ count: 0 });
+
+      await expect(
+        service.reconcile(userId, 'p1', 'NEW-RECEIPT'),
+      ).resolves.toEqual({
+        success: true,
+        message: 'Payment already reconciled',
+      });
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
+      expect(auditLog).not.toHaveBeenCalled();
+    });
+
+    it('reports a lost claim when the payment changed to a different receipt', async () => {
+      mockPrisma.profiles.findUnique.mockResolvedValue({ tenant_id: tenantId });
+      mockPrisma.payments.findFirst
+        .mockResolvedValueOnce({
+          id: 'p1',
+          status: 'pending',
+          amount: 500,
+          payment_reference: 'provider-reference',
+          invoices: { id: 'inv-1' },
+        })
+        .mockResolvedValueOnce({
+          status: 'pending',
+          receipt_number: 'OTHER-RECEIPT',
+          payment_reference: 'provider-reference',
+        });
+      mockPrisma.payments.updateMany.mockResolvedValueOnce({ count: 0 });
+
+      await expect(
+        service.reconcile(userId, 'p1', 'NEW-RECEIPT'),
+      ).rejects.toThrow('changed while reconciling');
+      expect(mockPrisma.invoices.updateMany).not.toHaveBeenCalled();
+      expect(auditLog).not.toHaveBeenCalled();
     });
 
     it('sets invoice to partial when not fully paid', async () => {

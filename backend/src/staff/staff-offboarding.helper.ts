@@ -103,6 +103,21 @@ export async function offboardStaff(
       data: { class_teacher_id: null, updated_at: now },
     });
 
+    // Dormitory warden FKs point at retained staff rows, so the database FK
+    // alone would preserve a stale assignment after offboarding. Clear each
+    // role separately, inside this transaction and after the staff row lock;
+    // the boarding update path acquires locks in the same order.
+    if (tx.dormitories) {
+      await tx.dormitories.updateMany({
+        where: { tenant_id: tenantId, warden_id: staff.id },
+        data: { warden_id: null, updated_at: now },
+      });
+      await tx.dormitories.updateMany({
+        where: { tenant_id: tenantId, assistant_warden_id: staff.id },
+        data: { assistant_warden_id: null, updated_at: now },
+      });
+    }
+
     if (!userId) return { tombstone, globallyDisabled: false };
     if (!actorScope) {
       throw new ForbiddenException('Staff offboarding requires actor context');

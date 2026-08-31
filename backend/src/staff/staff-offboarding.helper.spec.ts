@@ -34,6 +34,9 @@ describe('offboardStaff', () => {
         update: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       },
       classes: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+      dormitories: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       user_roles: {
         findMany: jest
           .fn()
@@ -107,6 +110,24 @@ describe('offboardStaff', () => {
     expect(prisma.user_sessions.updateMany).toHaveBeenCalledTimes(2);
     expect(prisma.user_sessions.create).toHaveBeenCalledTimes(1);
     expect(prisma.subject_assignments.updateMany).toHaveBeenCalledTimes(1);
+    expect(prisma.dormitories.updateMany).toHaveBeenCalledTimes(2);
+  });
+
+  it('clears both stale dormitory warden references inside the revocation transaction', async () => {
+    await offboardStaff(
+      prisma,
+      supabase,
+      { id: 'staff-1', user_id: 'user-1' },
+      't-1',
+    );
+    expect(prisma.dormitories.updateMany).toHaveBeenNthCalledWith(1, {
+      where: { tenant_id: 't-1', warden_id: 'staff-1' },
+      data: { warden_id: null, updated_at: expect.any(Date) },
+    });
+    expect(prisma.dormitories.updateMany).toHaveBeenNthCalledWith(2, {
+      where: { tenant_id: 't-1', assistant_warden_id: 'staff-1' },
+      data: { assistant_warden_id: null, updated_at: expect.any(Date) },
+    });
   });
 
   it('rejects offboarding the final tenant owner before any mutation', async () => {
@@ -306,6 +327,9 @@ describe('offboardStaff', () => {
     expect(prisma.profiles.updateMany).not.toHaveBeenCalled();
     expect(prisma.user_sessions.updateMany).not.toHaveBeenCalled();
     expect(prisma.subject_assignments.updateMany).not.toHaveBeenCalled();
+    // A staff row without a linked login can still be a warden; offboarding
+    // must clear those retained FK references as well.
+    expect(prisma.dormitories.updateMany).toHaveBeenCalledTimes(2);
     expect(updateUserById).not.toHaveBeenCalled();
   });
 });

@@ -34,14 +34,14 @@ describe('BillingBankTransfersController', () => {
     svc.list.mockReturnValue([{ id: 'r1' }]);
     const query = { status: 'pending', limit: 25 };
     expect(controller.list(req, query)).toEqual([{ id: 'r1' }]);
-    expect(svc.list).toHaveBeenCalledWith('u1', query);
+    expect(svc.list).toHaveBeenCalledWith('u1', query, '', undefined);
   });
 
   it('list passes undefined status when omitted', () => {
     svc.list.mockReturnValue([]);
     const query = {} as any;
     controller.list(req, query);
-    expect(svc.list).toHaveBeenCalledWith('u1', query);
+    expect(svc.list).toHaveBeenCalledWith('u1', query, '', undefined);
   });
 
   it('review delegates a valid verify action', () => {
@@ -51,13 +51,27 @@ describe('BillingBankTransfersController', () => {
       id: 'r1',
       status: 'verified',
     });
-    expect(svc.review).toHaveBeenCalledWith('u1', 'r1', 'verify', dto);
+    expect(svc.review).toHaveBeenCalledWith(
+      'u1',
+      'r1',
+      'verify',
+      dto,
+      '',
+      undefined,
+    );
   });
 
   it('review delegates a valid reject action', () => {
     svc.review.mockReturnValue({ id: 'r1', status: 'rejected' });
     controller.review(req, 'r1', 'reject', {} as any);
-    expect(svc.review).toHaveBeenCalledWith('u1', 'r1', 'reject', {});
+    expect(svc.review).toHaveBeenCalledWith(
+      'u1',
+      'r1',
+      'reject',
+      {},
+      '',
+      undefined,
+    );
   });
 
   it('review rejects an invalid action', () => {
@@ -71,12 +85,12 @@ describe('BillingBankTransfersController', () => {
     svc.logPaymentEvent.mockReturnValue({ id: 'e1' });
     const dto: any = { event_type: 'charge' };
     expect(controller.logPaymentEvent(req, dto)).toEqual({ id: 'e1' });
-    expect(svc.logPaymentEvent).toHaveBeenCalledWith('u1', dto);
+    expect(svc.logPaymentEvent).toHaveBeenCalledWith('u1', dto, '');
   });
 
   it('falls back to an empty subject when the JWT user is absent', () => {
     svc.logPaymentEvent.mockReturnValue({});
     controller.logPaymentEvent({} as any, {} as any);
-    expect(svc.logPaymentEvent).toHaveBeenCalledWith('', {});
+    expect(svc.logPaymentEvent).toHaveBeenCalledWith('', {}, '');
   });
 });

@@ -3557,6 +3557,29 @@ their original requested amount without revalidating locked current coverage.
 `backend/src/finance/delayed-provider-settlement-headroom.spec.ts` and the
 canonical Stripe/mobile-money settlement suites.
 
+### INV-CONC-035 — Natural-key retries MUST remain typed and non-destructive
+
+**Applies to:** backend writers for tables with a tenant-scoped natural key
+
+**Normative:** A retry or concurrent collision on a database-enforced natural
+key MUST use an explicit conflict-safe insert/upsert shape and return a stable,
+typed domain conflict (or the exact previously committed idempotent result).
+Raw driver/Prisma constraint errors MUST NOT escape as opaque 500 responses,
+and a collision path MUST NOT overwrite the existing row unless the operation
+explicitly authors a replacement of every effect-defining field.
+
+**Falsified by:** issuing a raw insert for `(tenant_id, date, meal_type)` and
+letting the unique-index error surface as an unclassified P2010/500, or
+turning a retry into an update that silently replaces an already published
+meal plan.
+
+**Why:** R124 found catering meal-plan retries reaching the database unique
+index without a typed collision contract, so an ordinary offline retry became
+an opaque server error and the caller could not distinguish duplicate intent
+from an outage.
+
+**Enforced by:** `backend/src/boarding/boarding-catering.service.spec.ts`.
+
 ---
 
 ## INV-STORAGE — externally stored bytes and mutation outcomes

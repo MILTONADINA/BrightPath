@@ -24,20 +24,20 @@ describe('BillingPaymentMethodsController', () => {
   afterEach(() => jest.clearAllMocks());
 
   const req: any = {
-    user: { sub: 'u1' },
+    user: { sub: 'u1', tenant_id: 't1' },
     organizationScope: { tenantWide: true, organizationIds: [] },
   };
 
   it('remove delegates with the caller sub and id', () => {
     svc.remove.mockReturnValue({ success: true });
     expect(controller.remove(req, 'pm1')).toEqual({ success: true });
-    expect(svc.remove).toHaveBeenCalledWith('u1', 'pm1');
+    expect(svc.remove).toHaveBeenCalledWith('u1', 'pm1', 't1');
   });
 
   it('setDefault delegates with the caller sub and id', () => {
     svc.setDefault.mockReturnValue({ success: true });
     expect(controller.setDefault(req, 'pm1')).toEqual({ success: true });
-    expect(svc.setDefault).toHaveBeenCalledWith('u1', 'pm1');
+    expect(svc.setDefault).toHaveBeenCalledWith('u1', 'pm1', 't1');
   });
 
   it('falls back to an empty subject when the JWT user is absent', () => {
@@ -48,7 +48,7 @@ describe('BillingPaymentMethodsController', () => {
       } as any,
       'pm1',
     );
-    expect(svc.remove).toHaveBeenCalledWith('', 'pm1');
+    expect(svc.remove).toHaveBeenCalledWith('', 'pm1', '');
   });
 
   it('rejects a school-scoped finance role before mutating tenant-global payment methods', () => {

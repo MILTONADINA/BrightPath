@@ -44,6 +44,10 @@ export class BillingPaymentMethodsController {
     return req.user?.sub ?? '';
   }
 
+  private tenant(req: RoleScopedRequest): string {
+    return req.user?.tenant_id ?? '';
+  }
+
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
   @Roles(...PM_ROLES)
@@ -54,7 +58,7 @@ export class BillingPaymentMethodsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    return this.svc.remove(this.sub(req), id);
+    return this.svc.remove(this.sub(req), id, this.tenant(req));
   }
 
   @Post(':id/set-default')
@@ -67,6 +71,6 @@ export class BillingPaymentMethodsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     assertTenantWideOrganizationScope(req.organizationScope);
-    return this.svc.setDefault(this.sub(req), id);
+    return this.svc.setDefault(this.sub(req), id, this.tenant(req));
   }
 }

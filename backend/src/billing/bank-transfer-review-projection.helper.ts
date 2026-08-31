@@ -1,6 +1,8 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ListBankTransfersQueryDto } from './dto/bank-transfer.dto';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { paymentOrganizationWhere } from '../finance/finance-organization-scope.helper';
 
 export type ReviewableBankTransfer = {
   id: string;
@@ -64,12 +66,14 @@ export async function listBankTransferReviews(
   prisma: PrismaService,
   tenantId: string,
   query: ListBankTransfersQueryDto,
+  actorScope?: ActorOrganizationScope,
 ) {
   const search = query.search?.trim();
   const limit = Math.min(query.limit ?? 50, 100);
   const rows = await prisma.payments.findMany({
     where: {
       tenant_id: tenantId,
+      ...paymentOrganizationWhere(actorScope, tenantId),
       payment_method: 'bank_transfer',
       deleted_at: null,
       ...(query.status ? { status: query.status } : {}),

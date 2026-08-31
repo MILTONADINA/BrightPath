@@ -8,7 +8,10 @@ import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.help
 import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
-import { assertDormitoryWardensInTenant } from './boarding-dormitory-warden.helper';
+import {
+  updateDormitoryWithLockedWardens,
+  createDormitoryWithLockedWardens,
+} from './boarding-dormitory-write.helper';
 import { countDormitoryAssignments } from './boarding-model-less-children.helper';
 import { BoardingPageQuery } from './boarding-list-pagination.helper';
 import {
@@ -31,8 +34,7 @@ export class BoardingRoomsService {
       actorUserId,
       ['admin', 'principal'],
     );
-    await assertDormitoryWardensInTenant(this.prisma, data.tenant_id, data);
-    return this.prisma.dormitories.create({ data });
+    return createDormitoryWithLockedWardens(this.prisma, data);
   }
   async findAllDormitories(tenantId: string, filters?: DormitoryListQuery) {
     return listDormitories(this.prisma, tenantId, filters);
@@ -62,11 +64,7 @@ export class BoardingRoomsService {
     data: Prisma.dormitoriesUncheckedUpdateInput,
   ) {
     await this.findDormitoryById(id, tenantId);
-    await assertDormitoryWardensInTenant(this.prisma, tenantId, data);
-    return this.prisma.dormitories.update({
-      where: { id },
-      data: { ...data, updated_at: new Date() },
-    });
+    return updateDormitoryWithLockedWardens(this.prisma, id, tenantId, data);
   }
 
   async deleteDormitory(id: string, tenantId: string) {

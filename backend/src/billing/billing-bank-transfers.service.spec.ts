@@ -142,6 +142,23 @@ describe('BillingBankTransfersService', () => {
     });
   });
 
+  it('preserves the route-authorizing school scope on review reads', async () => {
+    const scope = { tenantWide: false, organizationIds: ['school-a'] };
+    await service.list(U, { limit: 50 }, T, scope);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    const where = prisma.payments.findMany.mock.calls[0][0].where;
+    expect(where.tenant_id).toBe(T);
+    expect(where.AND).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          students: {
+            is: { organization_id: { in: ['school-a'] } },
+          },
+        }),
+      ]),
+    );
+  });
+
   it('does not query a malformed destination-account id', async () => {
     prisma.payments.findMany.mockResolvedValueOnce([
       pending({ metadata: { bank_account_id: 'not-a-uuid' } }),
@@ -187,6 +204,27 @@ describe('BillingBankTransfersService', () => {
       }),
     });
     expect(result).toEqual({ id: PAYMENT, status: 'completed' });
+  });
+
+  it('uses the signed tenant and current locked payment fields for the audit event', async () => {
+    prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: 'wrong' });
+    prisma.payments.findFirst
+      .mockResolvedValueOnce(pending({ amount: new Prisma.Decimal('1.00') }))
+      .mockResolvedValueOnce({
+        amount: new Prisma.Decimal('2.00'),
+        currency: 'USD',
+        payment_reference: 'CURRENT-REF',
+      });
+    await service.review(U, PAYMENT, 'reject', {}, T);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(prisma.payment_events.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        tenant_id: T,
+        amount: new Prisma.Decimal('2.00'),
+        currency: 'USD',
+        transaction_id: 'CURRENT-REF',
+      }),
+    });
   });
 
   it('rejects with a guarded payment transition and no invoice credit', async () => {

@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 type NullableStaffIdUpdate = string | null | { set?: string | null };
@@ -7,6 +8,9 @@ export interface DormitoryWardenFields {
   warden_id?: NullableStaffIdUpdate;
   assistant_warden_id?: NullableStaffIdUpdate;
 }
+
+type WardenValidationClient = Pick<PrismaService, 'staff'> &
+  Partial<Pick<PrismaService, '$queryRaw'>>;
 
 function assignedStaffId(value: NullableStaffIdUpdate | undefined) {
   if (typeof value === 'string') return value;
@@ -21,9 +25,10 @@ function assignedStaffId(value: NullableStaffIdUpdate | undefined) {
  * assignment.
  */
 export async function assertDormitoryWardensInTenant(
-  prisma: PrismaService,
+  prisma: WardenValidationClient,
   tenantId: string,
   fields: DormitoryWardenFields,
+  options: { lockStaffRows?: boolean } = {},
 ): Promise<void> {
   const assignments = [
     {
@@ -36,14 +41,43 @@ export async function assertDormitoryWardensInTenant(
     },
   ];
 
-  await Promise.all(
-    assignments.map(async ({ id, missingMessage }) => {
-      if (id === null || id === undefined) return;
-      const staff = await prisma.staff.findFirst({
-        where: { id, tenant_id: tenantId, deleted_at: null },
-        select: { id: true },
-      });
-      if (!staff) throw new NotFoundException(missingMessage);
-    }),
-  );
+  const validate = async ({
+    id,
+    missingMessage,
+  }: (typeof assignments)[number]) => {
+    if (id === null || id === undefined) return;
+    const staff = await prisma.staff.findFirst({
+      where: { id, tenant_id: tenantId, deleted_at: null },
+      select: { id: true },
+    });
+    if (!staff) throw new NotFoundException(missingMessage);
+    if (options.lockStaffRows) {
+      if (!prisma.$queryRaw) {
+        throw new Error('Warden validation requires a transaction client');
+      }
+      const [locked] = await prisma.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`
+            SELECT id
+            FROM public.staff
+            WHERE id = ${id}::uuid
+              AND tenant_id = ${tenantId}::uuid
+              AND deleted_at IS NULL
+            FOR UPDATE
+          `,
+      );
+      if (!locked) throw new NotFoundException(missingMessage);
+    }
+  };
+
+  if (options.lockStaffRows) {
+    // Always acquire multiple staff row locks in id order; two concurrent
+    // dormitory edits that swap the warden and assistant must not deadlock.
+    for (const assignment of assignments
+      .filter(({ id }) => id !== null && id !== undefined)
+      .sort((a, b) => String(a.id).localeCompare(String(b.id)))) {
+      await validate(assignment);
+    }
+    return;
+  }
+  await Promise.all(assignments.map(validate));
 }

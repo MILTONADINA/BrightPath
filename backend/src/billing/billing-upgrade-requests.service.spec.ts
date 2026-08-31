@@ -245,4 +245,13 @@ describe('BillingUpgradeRequestsService', () => {
     ).rejects.toThrow(ConflictException);
     expect(prisma.plan_upgrade_requests.findUnique).not.toHaveBeenCalled();
   });
+
+  it('uses the request tenant snapshot without re-reading a mutable profile', async () => {
+    prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: 'stale' });
+    await service.review(U, 'r-1', { action: 'approve' }, T);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(
+      prisma.plan_upgrade_requests.findFirst.mock.calls[0][0].where,
+    ).toEqual({ id: 'r-1', tenant_id: T });
+  });
 });

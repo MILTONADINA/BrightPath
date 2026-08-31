@@ -155,6 +155,11 @@ export class BackupRestoreService {
     if (!backup.metadata.version) {
       throw new BadRequestException('Invalid backup format: missing version');
     }
+    if (backup.metadata.complete === false) {
+      throw new BadRequestException(
+        'Invalid backup format: export is incomplete and cannot be restored. Generate a complete backup and retry.',
+      );
+    }
     if (backup.tenantId && backup.tenantId !== tenantId) {
       throw new BadRequestException(
         'Backup tenant ID does not match the current tenant. Cross-tenant restore is not allowed.',

@@ -76,6 +76,15 @@ describe('BillingCustomerOrgsService', () => {
     await expect(service.list(U)).rejects.toThrow(ForbiddenException);
   });
 
+  it('uses the request tenant snapshot without re-reading a mutable profile', async () => {
+    prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: 'stale' });
+    await service.list(U, T);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(
+      prisma.owner_customer_organizations.findMany.mock.calls[0][0].where,
+    ).toEqual({ tenant_id: T });
+  });
+
   it('updates only the supplied fields, tenant-scoped, bumping updated_at', async () => {
     await service.update(U, 'o-1', { name: 'Renamed' });
     // Asserts ownership before mutating (no cross-tenant IDOR).

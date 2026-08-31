@@ -97,4 +97,13 @@ describe('BillingPaymentMethodsService', () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     await expect(service.remove(U, 'pm-1')).rejects.toThrow(ForbiddenException);
   });
+
+  it('uses the request tenant snapshot without re-reading a mutable profile', async () => {
+    prisma.profiles.findUnique.mockResolvedValueOnce({ tenant_id: 'stale' });
+    await service.remove(U, 'pm-1', T);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(
+      prisma.tenant_payment_methods.updateMany.mock.calls[0][0].where,
+    ).toEqual({ id: 'pm-1', tenant_id: T, deleted_at: null });
+  });
 });

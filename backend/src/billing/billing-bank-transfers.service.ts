@@ -13,6 +13,8 @@ import {
 } from './dto/bank-transfer.dto';
 import { completeReceipt } from '../finance/receipt-completion.helper';
 import { listBankTransferReviews } from './bank-transfer-review-projection.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { paymentOrganizationWhere } from '../finance/finance-organization-scope.helper';
 
 /**
  * Bank-transfer review + payment-event audit log. Payer submissions and the
@@ -23,7 +25,19 @@ import { listBankTransferReviews } from './bank-transfer-review-projection.helpe
 export class BillingBankTransfersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string> {
+  private async tenant(
+    userId: string,
+    trustedTenantId?: string,
+  ): Promise<string> {
+    // Controllers pass the tenant from the verified JWT. The profile lookup is
+    // retained only for direct/internal callers; a mutable profile row must
+    // never replace the request's signed tenant context.
+    if (trustedTenantId !== undefined) {
+      if (!trustedTenantId) {
+        throw new ForbiddenException('User not associated with a tenant');
+      }
+      return trustedTenantId;
+    }
     const u = await this.prisma.profiles.findUnique({
       where: { id: userId },
       select: { tenant_id: true },
@@ -38,9 +52,14 @@ export class BillingBankTransfersService {
    * List payer-submitted bank-transfer payments for this tenant. Destination
    * account evidence is resolved only from the server-written metadata id.
    */
-  async list(userId: string, query: ListBankTransfersQueryDto) {
-    const tenantId = await this.tenant(userId);
-    return listBankTransferReviews(this.prisma, tenantId, query);
+  async list(
+    userId: string,
+    query: ListBankTransfersQueryDto,
+    trustedTenantId?: string,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    const tenantId = await this.tenant(userId, trustedTenantId);
+    return listBankTransferReviews(this.prisma, tenantId, query, actorScope);
   }
 
   /** Atomically settle/reject one pending payment and append its audit event. */
@@ -49,13 +68,16 @@ export class BillingBankTransfersService {
     requestId: string,
     action: 'verify' | 'reject',
     dto: VerifyBankTransferDto,
+    trustedTenantId?: string,
+    actorScope?: ActorOrganizationScope,
   ) {
-    const tenantId = await this.tenant(userId);
+    const tenantId = await this.tenant(userId, trustedTenantId);
     return this.prisma.$transaction(async (tx) => {
       const payment = await tx.payments.findFirst({
         where: {
           id: requestId,
           tenant_id: tenantId,
+          ...paymentOrganizationWhere(actorScope, tenantId),
           payment_method: 'bank_transfer',
           deleted_at: null,
         },
@@ -83,6 +105,7 @@ export class BillingBankTransfersService {
           tenantId,
           requestId,
           dto.notes ? { notes: dto.notes } : {},
+          actorScope,
         );
         if (!result.changed) {
           throw new ConflictException('Bank transfer changed while reviewing');
@@ -92,6 +115,7 @@ export class BillingBankTransfersService {
           where: {
             id: requestId,
             tenant_id: tenantId,
+            ...paymentOrganizationWhere(actorScope, tenantId),
             payment_method: 'bank_transfer',
             deleted_at: null,
             status: 'pending',
@@ -106,15 +130,38 @@ export class BillingBankTransfersService {
         }
       }
 
+      // Both the payment transition and this read are in the same transaction.
+      // The transition holds the payment row lock, so the audit event is built
+      // from the committed current amount/currency/reference rather than the
+      // unlocked preflight snapshot.
+      const finalPayment = await tx.payments.findFirst({
+        where: {
+          id: requestId,
+          tenant_id: tenantId,
+          ...paymentOrganizationWhere(actorScope, tenantId),
+          payment_method: 'bank_transfer',
+          deleted_at: null,
+          status,
+        },
+        select: {
+          amount: true,
+          currency: true,
+          payment_reference: true,
+        },
+      });
+      if (!finalPayment?.currency) {
+        throw new ConflictException('Bank transfer changed while reviewing');
+      }
+
       await tx.payment_events.create({
         data: {
           tenant_id: tenantId,
           payment_type: 'invoice',
           payment_method: 'bank_transfer',
-          amount: payment.amount,
-          currency: payment.currency,
+          amount: finalPayment.amount,
+          currency: finalPayment.currency,
           status,
-          transaction_id: payment.payment_reference,
+          transaction_id: finalPayment.payment_reference,
           description: dto.notes ?? `Bank transfer ${status}`,
           created_by: userId,
         },
@@ -124,8 +171,12 @@ export class BillingBankTransfersService {
   }
 
   /** Append a payment-event audit row for the caller's tenant. */
-  async logPaymentEvent(userId: string, dto: CreatePaymentEventDto) {
-    const tenantId = await this.tenant(userId);
+  async logPaymentEvent(
+    userId: string,
+    dto: CreatePaymentEventDto,
+    trustedTenantId?: string,
+  ) {
+    const tenantId = await this.tenant(userId, trustedTenantId);
     return this.prisma.payment_events.create({
       data: {
         tenant_id: tenantId,

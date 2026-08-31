@@ -33,20 +33,15 @@ export async function createExeatRequest(
   // PARENT-callable boarding write. The tenant check proves the student is
   // in-tenant but NOT that a parent caller is LINKED to them, so a parent
   // could file a leave/release request (with an attacker-chosen pickup
-  // person) for any classmate's child. Assert the guardian link for
-  // parent-only callers; staff (hierarchy < 80) short-circuit inside the
-  // helper — mirrors parents-consents.grantConsent / secondary-university.
+  // person) for any classmate's child. The relationship check is deliberately
+  // inside the same transaction as the shared student row lock below. A
+  // guardian unlink therefore linearizes against exeat creation: whichever
+  // mutation acquires the student lock first determines the authoritative
+  // relationship state.
   if (callerSub) {
     if (!callerRoles?.length) {
       throw new ForbiddenException('Exeat authorization context is missing');
     }
-    await validateParentChildAccess(
-      prisma,
-      callerSub,
-      data.student_id,
-      callerRoles,
-      data.tenant_id,
-    );
   }
 
   // R78 idempotency: a double-submit would file two identical pending exeats
@@ -61,6 +56,15 @@ export async function createExeatRequest(
       Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`,
     );
     await lockLiveBoardingStudent(tx, data.student_id, data.tenant_id);
+    if (callerSub) {
+      await validateParentChildAccess(
+        tx,
+        callerSub,
+        data.student_id,
+        callerRoles ?? [],
+        data.tenant_id,
+      );
+    }
     const dup = await tx.exeat_requests.findFirst({
       where: {
         tenant_id: data.tenant_id,

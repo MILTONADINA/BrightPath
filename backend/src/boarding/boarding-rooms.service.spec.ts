@@ -198,6 +198,27 @@ describe('BoardingRoomsService', () => {
       expect(arg.data.updated_at).toBeInstanceOf(Date);
     });
 
+    it('locks replacement wardens and the dormitory before updating', async () => {
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-live' });
+      mockPrismaService.$queryRaw
+        .mockResolvedValueOnce([{ id: 'staff-live' }])
+        .mockResolvedValueOnce([{ id: 'd1' }]);
+      mockPrismaService.dormitories.update.mockResolvedValue({ id: 'd1' });
+
+      await service.updateDormitory('d1', 'tenant-1', {
+        warden_id: 'staff-live',
+      } as never);
+
+      const sqls = mockPrismaService.$queryRaw.mock.calls.map(
+        (call: any[]) => call[0].sql,
+      );
+      expect(sqls[0]).toMatch(/FROM public\.staff/);
+      expect(sqls[0]).toMatch(/FOR UPDATE/);
+      expect(sqls[1]).toMatch(/FROM public\.dormitories/);
+      expect(sqls[1]).toMatch(/FOR UPDATE/);
+    });
+
     it('updateDormitory propagates the 404 from the ownership check', async () => {
       mockPrismaService.dormitories.findFirst.mockResolvedValue(null);
       await expect(

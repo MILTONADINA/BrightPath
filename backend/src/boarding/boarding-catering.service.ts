@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
@@ -77,9 +77,15 @@ export class BoardingCateringService {
         VALUES
           (${tenantId}::uuid, ${data.date}::date, ${data.meal_type},
            ${data.main_course}, ${data.sides ?? null}, ${data.dessert ?? null})
+        ON CONFLICT (tenant_id, date, meal_type) DO NOTHING
         RETURNING *
       `,
     );
+    if (!row) {
+      throw new ConflictException(
+        'A meal plan already exists for this date and meal type',
+      );
+    }
     return row;
   }
 

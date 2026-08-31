@@ -20,6 +20,9 @@ describe('staff offboarding — organization scope', () => {
         update: jest.fn().mockResolvedValue({ id: 'staff-1' }),
       },
       classes: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      dormitories: {
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
       user_roles: {
         findMany: jest.fn(async ({ where }: { where: { user_id: string } }) =>
           rowsFor(where.user_id),

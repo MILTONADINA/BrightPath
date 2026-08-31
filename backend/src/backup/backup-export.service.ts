@@ -1,4 +1,5 @@
 import { Injectable, Logger, PayloadTooLargeException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import type { BackupExportResult } from './backup.service';
 
@@ -18,6 +19,8 @@ interface FindManyDelegate {
     skip?: number;
   }): Promise<Array<{ id: string }>>;
 }
+
+type ExportClient = Record<string, FindManyDelegate>;
 
 @Injectable()
 export class BackupExportService {
@@ -84,7 +87,38 @@ export class BackupExportService {
   async exportData(tenantId: string): Promise<BackupExportResult> {
     this.logger.log(`Starting data export for tenant ${tenantId}`);
 
-    const p = this.prisma;
+    // Every table must come from one MVCC snapshot. Reading each table through
+    // the root client lets a payment/invoice update land between pages and
+    // produces a backup whose financial rows never existed together. The
+    // repeatable-read transaction is read-only in intent and is released before
+    // the in-memory last-backup stamp advances.
+    const snapshot = await this.prisma.$transaction(
+      (tx) => this.exportAll(tx as unknown as ExportClient, tenantId),
+      { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+    );
+    const exportedAt = new Date();
+    this.lastBackupTimes.set(tenantId, exportedAt);
+    this.logger.log(
+      `Export complete for tenant ${tenantId}: ${snapshot.totalRecords} records across ${Object.keys(snapshot.tables).length} tables`,
+    );
+
+    return {
+      exportedAt: exportedAt.toISOString(),
+      tenantId,
+      tables: snapshot.tables,
+      metadata: {
+        version: '1.0.0',
+        tableCount: Object.keys(snapshot.tables).length,
+        totalRecords: snapshot.totalRecords,
+        complete: true,
+      },
+    };
+  }
+
+  private async exportAll(
+    p: ExportClient,
+    tenantId: string,
+  ): Promise<{ tables: Record<string, unknown[]>; totalRecords: number }> {
     const byTenant = { tenant_id: tenantId };
     // (name, delegate, where) tuples — read in declaration order. Every table
     // is cursor-paginated in full; grades additionally excludes soft-deletes.
@@ -113,23 +147,6 @@ export class BackupExportService {
       tables[name] = rows;
       totalRecords += rows.length;
     }
-
-    const exportedAt = new Date();
-    this.lastBackupTimes.set(tenantId, exportedAt);
-    this.logger.log(
-      `Export complete for tenant ${tenantId}: ${totalRecords} records across ${Object.keys(tables).length} tables`,
-    );
-
-    return {
-      exportedAt: exportedAt.toISOString(),
-      tenantId,
-      tables,
-      metadata: {
-        version: '1.0.0',
-        tableCount: Object.keys(tables).length,
-        totalRecords,
-        complete: true,
-      },
-    };
+    return { tables, totalRecords };
   }
 }

@@ -69,6 +69,25 @@ const envelope = (tables: Record<string, unknown[]>): BackupExportResult =>
   }) as unknown as BackupExportResult;
 
 describe('BackupRestoreService — destructive-restore guards', () => {
+  it('rejects an explicitly incomplete export before any destructive work', async () => {
+    const prisma = makePrisma();
+    const service = await build(prisma);
+    const incomplete = {
+      ...envelope({ subjects: [{ id: 's-1', name: 'Math' }] }),
+      metadata: {
+        version: '1.0.0',
+        tableCount: 1,
+        totalRecords: 1,
+        complete: false,
+      },
+    } as BackupExportResult;
+
+    await expect(service.restoreData('t1', incomplete)).rejects.toThrow(
+      /incomplete and cannot be restored/,
+    );
+    expect(prisma.subjects.deleteMany).not.toHaveBeenCalled();
+  });
+
   // ── (A) cascade guard must count EVERY cascading child, not just 4 ──
   describe('cascade-wipe guard', () => {
     it.each([

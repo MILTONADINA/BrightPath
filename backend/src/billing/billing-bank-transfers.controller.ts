@@ -19,10 +19,9 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { BillingBankTransfersService } from './billing-bank-transfers.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import {
   CreatePaymentEventDto,
@@ -48,7 +47,7 @@ const FIN_ROLES = [
 export class BillingBankTransfersController {
   constructor(private readonly svc: BillingBankTransfersService) {}
 
-  private sub(req: Request): string {
+  private sub(req: RoleScopedRequest): string {
     return req.user?.sub ?? '';
   }
 
@@ -57,8 +56,16 @@ export class BillingBankTransfersController {
   @ApiOperation({
     summary: 'List bank-transfer requests for the tenant (optional status)',
   })
-  list(@Req() req: Request, @Query() query: ListBankTransfersQueryDto) {
-    return this.svc.list(this.sub(req), query);
+  list(
+    @Req() req: RoleScopedRequest,
+    @Query() query: ListBankTransfersQueryDto,
+  ) {
+    return this.svc.list(
+      this.sub(req),
+      query,
+      req.user?.tenant_id ?? '',
+      req.organizationScope,
+    );
   }
 
   @Patch('bank-transfers/:requestId/:action')
@@ -68,7 +75,7 @@ export class BillingBankTransfersController {
   @ApiParam({ name: 'requestId', format: 'uuid' })
   @ApiParam({ name: 'action', enum: ['verify', 'reject'] })
   review(
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
     @Param('requestId', ParseUUIDPipe) requestId: string,
     @Param('action') action: string,
     @Body() dto: VerifyBankTransferDto,
@@ -76,14 +83,28 @@ export class BillingBankTransfersController {
     if (action !== 'verify' && action !== 'reject') {
       throw new BadRequestException('action must be verify or reject');
     }
-    return this.svc.review(this.sub(req), requestId, action, dto);
+    return this.svc.review(
+      this.sub(req),
+      requestId,
+      action,
+      dto,
+      req.user?.tenant_id ?? '',
+      req.organizationScope,
+    );
   }
 
   @Post('payment-events')
   @HttpCode(HttpStatus.CREATED)
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Append a payment-event audit row' })
-  logPaymentEvent(@Req() req: Request, @Body() dto: CreatePaymentEventDto) {
-    return this.svc.logPaymentEvent(this.sub(req), dto);
+  logPaymentEvent(
+    @Req() req: RoleScopedRequest,
+    @Body() dto: CreatePaymentEventDto,
+  ) {
+    return this.svc.logPaymentEvent(
+      this.sub(req),
+      dto,
+      req.user?.tenant_id ?? '',
+    );
   }
 }

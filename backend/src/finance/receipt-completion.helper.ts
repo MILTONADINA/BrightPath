@@ -61,6 +61,7 @@ export async function completeReceipt(
       tenant_id: tenantId,
       deleted_at: null,
       status: receipt.status ?? undefined,
+      ...paymentOrganizationWhere(actorScope, tenantId),
     },
     data: { status: 'completed', ...notesPatch, updated_at: new Date() },
   });

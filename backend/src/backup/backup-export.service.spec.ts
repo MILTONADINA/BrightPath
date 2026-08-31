@@ -39,12 +39,15 @@ const EMPTY_TABLES = [
 
 /** A prisma mock whose tables all paginate; students seeded by the caller. */
 function makePrisma(studentRows: Array<{ id: string }>) {
-  const prisma: Record<string, { findMany: jest.Mock }> = {
+  const prisma: Record<string, any> = {
     students: { findMany: pagedFindMany(studentRows) },
   };
   for (const t of EMPTY_TABLES) {
     prisma[t] = { findMany: pagedFindMany([]) };
   }
+  prisma.$transaction = jest.fn(async (callback: (tx: unknown) => unknown) =>
+    callback(prisma),
+  );
   return prisma;
 }
 
@@ -103,6 +106,9 @@ describe('BackupExportService (R7-23 — no silent truncation)', () => {
     });
     expect(result.metadata.complete).toBe(true);
     expect(result.metadata.totalRecords).toBe(2500);
+    expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+      isolationLevel: 'RepeatableRead',
+    });
   });
 
   it('records a COMPLETE export and advances the last-backup stamp', async () => {

@@ -105,6 +105,20 @@ describe('BoardingCateringService (R5-03)', () => {
       main_course: 'Ugali',
     });
     expect(boundValues()).toContain('tenant-2');
+    expect(queryRaw.mock.calls[0][0].sql as string).toMatch(
+      /ON CONFLICT \(tenant_id, date, meal_type\) DO NOTHING/,
+    );
+  });
+
+  it('maps a natural-key retry to a stable conflict instead of a raw P2010', async () => {
+    queryRaw.mockResolvedValueOnce([]);
+    await expect(
+      service.createMealPlan('tenant-2', {
+        date: '2026-06-12',
+        meal_type: 'lunch',
+        main_course: 'Ugali',
+      }),
+    ).rejects.toThrow('already exists for this date and meal type');
   });
 
   it('listInventory scopes to the tenant', async () => {

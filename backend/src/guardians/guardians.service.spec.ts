@@ -10,6 +10,7 @@ describe('GuardiansService', () => {
   const ADMIN_ROWS = [{ role: 'admin', organization_id: null }];
 
   const mockPrismaService = {
+    $queryRaw: jest.fn().mockResolvedValue([{ id: 's-1' }]),
     guardians: {
       findMany: jest.fn(),
       findFirst: jest.fn(),
@@ -42,8 +43,12 @@ describe('GuardiansService', () => {
     // assertions on create/update/updateMany continue to hold.
     $transaction: jest.fn((cb: any) =>
       cb({
+        $queryRaw: mockPrismaService.$queryRaw,
         student_guardians: mockPrismaService.student_guardians,
-        // R77: remove() now deletes links + guardian atomically inside the tx.
+        students: mockPrismaService.students,
+        // Relationship checks run inside the same transaction as the student
+        // lock so an unlink and a parent exeat cannot observe contradictory
+        // link state.
         guardians: mockPrismaService.guardians,
       }),
     ),
@@ -573,6 +578,29 @@ describe('GuardiansService', () => {
       ).toHaveBeenCalledWith({
         where: { id: 'link-1', tenant_id: 'tenant-1' },
       });
+      expect(mockPrismaService.$queryRaw).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sql: expect.stringContaining('FOR UPDATE'),
+        }),
+      );
+    });
+
+    it('rechecks the link after the shared student lock', async () => {
+      const link = {
+        id: 'link-1',
+        student_id: 's-1',
+        guardian_id: 'g-1',
+        tenant_id: 'tenant-1',
+      };
+      mockPrismaService.student_guardians.findFirst
+        .mockResolvedValueOnce(link)
+        .mockResolvedValueOnce(null);
+      await expect(
+        service.unlinkFromStudent('s-1', 'g-1', 'tenant-1', TENANT_WIDE),
+      ).rejects.toThrow('Link between student and guardian not found');
+      expect(
+        mockPrismaService.student_guardians.deleteMany,
+      ).not.toHaveBeenCalled();
     });
 
     it('should throw NotFoundException when link does not exist', async () => {

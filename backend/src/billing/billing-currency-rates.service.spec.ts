@@ -49,6 +49,21 @@ describe('BillingCurrencyRatesService', () => {
     expect(res).toEqual({ rate: '129.5' });
   });
 
+  it.each([
+    [
+      'getRate',
+      () => service.getRate({ from: 'USD', to: 'KES', date: '2026-02-31' }),
+    ],
+    ['listLatest', () => service.listLatest({ to: 'USD', date: '2026-02-31' })],
+  ])(
+    'rejects an impossible calendar day before %s reads',
+    async (_name, call) => {
+      await expect(call()).rejects.toThrow(/valid YYYY-MM-DD date/);
+      expect(prisma.currency_rates.findFirst).not.toHaveBeenCalled();
+      expect(prisma.$queryRaw).not.toHaveBeenCalled();
+    },
+  );
+
   it('returns rate null when the pair is unknown (portal falls back)', async () => {
     prisma.currency_rates.findFirst.mockResolvedValueOnce(null);
     expect(await service.getRate({ from: 'USD', to: 'XYZ' })).toEqual({
@@ -160,6 +175,18 @@ describe('BillingCurrencyRatesService', () => {
       await expect(
         service.upsert({ from: 'KES', to: 'USD', rate: 'not-a-rate' }),
       ).rejects.toThrow(/exact decimal string/);
+      expect(prisma.currency_rates.upsert).not.toHaveBeenCalled();
+    });
+
+    it('rejects an impossible effective day before writing', async () => {
+      await expect(
+        service.upsert({
+          from: 'KES',
+          to: 'USD',
+          rate: '0.007752',
+          effective_date: '2026-02-31',
+        }),
+      ).rejects.toThrow(/effective_date must be a valid YYYY-MM-DD date/);
       expect(prisma.currency_rates.upsert).not.toHaveBeenCalled();
     });
   });

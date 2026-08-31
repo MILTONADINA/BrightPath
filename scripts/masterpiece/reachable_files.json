@@ -3113,6 +3113,7 @@
 "backend/src/communication/sms/dto/sms-messages-query.dto.ts",
 "backend/src/communication/sms/sms-broadcast-intent.ts",
 "backend/src/communication/sms/sms-consent.helper.ts",
+"backend/src/communication/sms/sms-dispatch-governance.helper.ts",
 "backend/src/communication/sms/sms-messages.controller.ts",
 "backend/src/communication/sms/sms-messages.service.ts",
 "backend/src/communication/sms/sms-recipient-materialization.helper.ts",

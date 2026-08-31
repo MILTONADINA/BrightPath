@@ -14,7 +14,7 @@ part 'create_tenant_invoice_dto.g.dart';
 /// * [clientRequestId] - One client-minted UUID per logical invoice creation intent
 /// * [amount]
 /// * [description]
-/// * [dueDate]
+/// * [dueDate] - Tenant-local calendar day (YYYY-MM-DD). Legacy date-time input is normalized to the tenant timezone before storage.
 @BuiltValue()
 abstract class CreateTenantInvoiceDto
     implements Built<CreateTenantInvoiceDto, CreateTenantInvoiceDtoBuilder> {
@@ -28,6 +28,7 @@ abstract class CreateTenantInvoiceDto
   @BuiltValueField(wireName: r'description')
   String get description;
 
+  /// Tenant-local calendar day (YYYY-MM-DD). Legacy date-time input is normalized to the tenant timezone before storage.
   @BuiltValueField(wireName: r'due_date')
   String get dueDate;
 

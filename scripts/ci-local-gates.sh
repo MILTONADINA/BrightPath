@@ -748,9 +748,9 @@ node scripts/test-portal-vitest-discovery.mjs
 
 # R124 then exposed the larger hole: the local CI mirror never RAN the portal
 # suite at all. A delegated portal lane could break a test and still be called
-# clean. Run the same unsharded Vitest corpus CI shards across 16 workers, bind
-# success to the exit status, and ratchet the pass count so a shrunken or
-# prematurely-terminated run cannot masquerade as green.
+# clean. Run the same unsharded Vitest corpus with the portal config's bounded
+# fork count, bind success to the exit status, and ratchet the pass count so a
+# shrunken or prematurely-terminated run cannot masquerade as green.
 PORTAL_MIN_TESTS=22591
 PORTAL_TEST_OUT=$(env \
   CI=true \

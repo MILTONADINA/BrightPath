@@ -113,6 +113,29 @@ describe('resolvePlanInvoiceId', () => {
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('fails closed when a locked invoice disappears before the scoped lookup', async () => {
+    const tx = txWith({ id: INVOICE, currency: CURRENCY });
+    (tx.invoices.findFirst as jest.Mock).mockResolvedValueOnce(null);
+
+    await expect(
+      resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, CURRENCY, PLAN_TOTAL),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('rejects a malformed active-plan reservation instead of inventing availability', async () => {
+    const tx = txWith({ id: INVOICE, currency: CURRENCY });
+    (tx.$queryRaw as jest.Mock)
+      .mockResolvedValueOnce([{ invoices: 1n }])
+      .mockResolvedValueOnce([
+        { poisoned_invoice_relation: false, poisoned_payment_relation: false },
+      ])
+      .mockResolvedValueOnce([{ reserved: 'not-money' }]);
+
+    await expect(
+      resolvePlanInvoiceId(tx, TENANT, STUDENT, INVOICE, CURRENCY, PLAN_TOTAL),
+    ).rejects.toThrow('reservation contains malformed money');
+  });
+
   it('fails closed on a deep same-tenant relation mismatch before deriving balance', async () => {
     const tx = txWith({ id: INVOICE, currency: CURRENCY });
     (tx.$queryRaw as jest.Mock)

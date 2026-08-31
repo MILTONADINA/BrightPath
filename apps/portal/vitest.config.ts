@@ -30,10 +30,11 @@ export default defineConfig({
     // Cap concurrent forks to keep CI memory stable (GitHub runners have
     // ~7 GB). Vitest 4 exposes this as the pool-independent maxWorkers
     // option; a `forks`/`poolOptions.forks` block is not a supported config
-    // key and is silently ignored. Without this explicit cap, Vitest can
-    // spawn one fork per CPU and fail to start later workers after the
-    // accumulated jsdom result state exhausts the runner.
-    maxWorkers: 2,
+    // key and is silently ignored. The full jsdom corpus remains stable only
+    // with one worker in CI: two workers can lose a late fork to the host's
+    // process-start timeout after thousands of isolated files. Developers
+    // retain two workers outside CI for a faster feedback loop.
+    maxWorkers: process.env.CI ? 1 : 2,
     isolate: true,
     // Ensure process exits after tests
     bail: 0, // Don't bail on first failure

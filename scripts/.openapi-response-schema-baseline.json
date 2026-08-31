@@ -664,7 +664,6 @@
     "GET /api/v1/parents/{parentId}/consent-records 200 ParentsConsentsController_getConsentRecords",
     "GET /api/v1/parents/{parentId}/consents 200 ParentsConsentsController_getConsents",
     "GET /api/v1/parents/{parentId}/linked-students 200 ParentsController_getLinkedStudents",
-    "GET /api/v1/payments/by-reference/{reference} 200 PaymentsGatewayController_byReference",
     "GET /api/v1/plan-templates 200 PlanTemplatesController_findAll",
     "GET /api/v1/platform/api-keys 200 PlatformSystemController_getApiKeys",
     "GET /api/v1/platform/audit-logs 200 PlatformAdminController_getAuditLogs",

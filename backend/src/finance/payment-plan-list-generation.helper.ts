@@ -116,7 +116,8 @@ export async function paymentPlanListGeneration(
         jsonb_build_array(
           installment.id, installment.installment_number,
           installment.amount::text, installment.due_date::text,
-          installment.status, installment.paid_date::text
+          installment.status, installment.paid_date::text,
+          installment.paid_amount::text, installment.payment_id
         ) ORDER BY installment.installment_number, installment.id
       ) AS rows
       FROM payment_installments installment

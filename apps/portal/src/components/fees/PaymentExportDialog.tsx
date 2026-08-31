@@ -50,15 +50,16 @@ export function PaymentExportDialog({ open, onOpenChange }: PaymentExportDialogP
         method: selectedMethod !== "all" ? selectedMethod : undefined,
       });
 
-      let endDateIso: string | undefined;
-      if (validated.endDate) {
-        const endOfDay = new Date(validated.endDate);
-        endOfDay.setHours(23, 59, 59, 999);
-        endDateIso = endOfDay.toISOString();
-      }
       const payments = await fetchPaymentsForExport({
-        fromDate: validated.startDate?.toISOString(),
-        toDate: endDateIso,
+        // payment_date is a tenant-owned calendar day, not a browser instant.
+        // Serialize the selected local labels directly so UTC offsets cannot
+        // move the requested reporting window to an adjacent day.
+        fromDate: validated.startDate
+          ? format(validated.startDate, "yyyy-MM-dd")
+          : undefined,
+        toDate: validated.endDate
+          ? format(validated.endDate, "yyyy-MM-dd")
+          : undefined,
         status: validated.status,
         method: validated.method,
       });

@@ -16,6 +16,7 @@ import {
 import { fetchStripePendingIntent } from './stripe-pending-intent.helper';
 import { StripeIntentResult } from './stripe-intent-result';
 import { initiateReservedStripeIntent } from './stripe-intent-initiation.helper';
+import { resolveFinanceTenant } from './finance-tenant-context.helper';
 /**
  * Stripe student-fee PaymentIntent creation. Split out of
  * FinanceGatewayPaymentsService (Q-10 god-file limit). The charge amount is
@@ -31,22 +32,18 @@ export class FinanceGatewayStripeService {
     private readonly prisma: PrismaService,
     private readonly gateways: FinanceGatewaySettingsService,
   ) {}
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   async createStripeIntent(
     userId: string,
     dto: { invoiceId: string; amount: string },
     authorizedRoles?: string[],
+    trustedTenantId?: string,
   ): Promise<StripeIntentResult> {
     const empty = { clientSecret: '', paymentIntentId: '' };
-    const t = await this.tenant(userId);
-    const cfg = await this.gateways.getForCharge(userId, 'stripe');
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
+    const cfg =
+      trustedTenantId === undefined
+        ? await this.gateways.getForCharge(userId, 'stripe')
+        : await this.gateways.getForCharge(userId, 'stripe', trustedTenantId);
     const publishableKey =
       typeof cfg?.publishable_key === 'string' ? cfg.publishable_key : '';
     const secretKey = typeof cfg?.secret_key === 'string' ? cfg.secret_key : '';

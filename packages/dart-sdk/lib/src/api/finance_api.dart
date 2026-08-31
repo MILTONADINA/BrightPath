@@ -68,6 +68,7 @@ import 'package:brightpath_api/src/model/match_payment_dto.dart';
 import 'package:brightpath_api/src/model/mobile_money_initiate_dto.dart';
 import 'package:brightpath_api/src/model/mpesa_initiate_dto.dart';
 import 'package:brightpath_api/src/model/mpesa_settings_dto.dart';
+import 'package:brightpath_api/src/model/payments_gateway_controller_by_reference200_response.dart';
 import 'package:brightpath_api/src/model/platform_subscription_invoice_update_dto.dart';
 import 'package:brightpath_api/src/model/receipt_email_dto.dart';
 import 'package:brightpath_api/src/model/receipt_pdf_dto.dart';
@@ -7056,16 +7057,13 @@ class FinanceApi {
   ///
   ///
   /// Parameters:
-  /// * [limit] - Number of items per page
-  /// * [after] - Cursor for forward pagination (opaque string from previous response)
-  /// * [before] - Cursor for backward pagination
-  /// * [page] - Page number (1-based) — use for offset pagination on admin screens
-  /// * [sort] - Sort field and direction (e.g., created_at:desc)
-  /// * [studentId] - Filter by student id
-  /// * [status] - Filter by status (comma-separated, e.g. pending,processing)
-  /// * [method] - Filter by one or more payment methods
-  /// * [startDate] - Inclusive lower bound on created_at (ISO 8601 timestamp)
-  /// * [endDate] - Inclusive upper bound on created_at (ISO 8601 timestamp)
+  /// * [limit]
+  /// * [after] - Opaque forward cursor
+  /// * [studentId]
+  /// * [status]
+  /// * [method]
+  /// * [startDate]
+  /// * [endDate]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -7079,14 +7077,11 @@ class FinanceApi {
   financePaymentsExtraControllerExportPaymentsPage({
     num? limit = 25,
     String? after,
-    String? before,
-    num? page,
-    String? sort,
     String? studentId,
     String? status,
     String? method,
-    String? startDate,
-    String? endDate,
+    Date? startDate,
+    Date? endDate,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -7120,20 +7115,6 @@ class FinanceApi {
           after,
           const FullType(String),
         ),
-      if (before != null)
-        r'before': encodeQueryParameter(
-          _serializers,
-          before,
-          const FullType(String),
-        ),
-      if (page != null)
-        r'page': encodeQueryParameter(_serializers, page, const FullType(num)),
-      if (sort != null)
-        r'sort': encodeQueryParameter(
-          _serializers,
-          sort,
-          const FullType(String),
-        ),
       if (studentId != null)
         r'student_id': encodeQueryParameter(
           _serializers,
@@ -7156,13 +7137,13 @@ class FinanceApi {
         r'start_date': encodeQueryParameter(
           _serializers,
           startDate,
-          const FullType(String),
+          const FullType(Date),
         ),
       if (endDate != null)
         r'end_date': encodeQueryParameter(
           _serializers,
           endDate,
-          const FullType(String),
+          const FullType(Date),
         ),
     };
 
@@ -11829,9 +11810,10 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [PaymentsGatewayControllerByReference200Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> paymentsGatewayControllerByReference({
+  Future<Response<PaymentsGatewayControllerByReference200Response>>
+  paymentsGatewayControllerByReference({
     required String reference,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -11870,7 +11852,39 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    PaymentsGatewayControllerByReference200Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    PaymentsGatewayControllerByReference200Response,
+                  ),
+                )
+                as PaymentsGatewayControllerByReference200Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<PaymentsGatewayControllerByReference200Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Refund a Stripe payment

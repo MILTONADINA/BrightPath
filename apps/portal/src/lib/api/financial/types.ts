@@ -229,6 +229,7 @@ export interface PaymentPlanWithDetails {
   installments: Array<{
     id: string;
     amount: string;
+    currency: string;
     due_date: string;
     status: 'pending' | 'paid' | 'overdue';
     paid_date: string | null;

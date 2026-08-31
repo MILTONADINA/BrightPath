@@ -90,6 +90,20 @@ export async function findPaymentPlanSummaries(
                 where: { tenant_id: tenantId, deleted_at: null },
                 orderBy: [{ installment_number: 'asc' }, { id: 'asc' }],
                 take: 61,
+                include: {
+                  payments: {
+                    select: {
+                      id: true,
+                      tenant_id: true,
+                      student_id: true,
+                      invoice_id: true,
+                      amount: true,
+                      status: true,
+                      currency: true,
+                      deleted_at: true,
+                    },
+                  },
+                },
               },
             },
           }),

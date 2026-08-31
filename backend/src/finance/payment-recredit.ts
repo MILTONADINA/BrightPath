@@ -32,6 +32,18 @@ import {
   lockAndAssertPaymentRelations,
   type LockedInvoiceRelations,
 } from './finance-exact-relation-guard.helper';
+import { lockAndAssertPaymentPlanRelations } from './finance-exact-payment-plan-guard.helper';
+import { assertPaymentProvenanceUpdate } from './payment-provenance-guard';
+import {
+  lockLinkedInstallment,
+  reverseLinkedInstallment,
+  restoreLinkedInstallment,
+  addInstallmentReversalMarker,
+  removeInstallmentReversalMarker,
+  hasInstallmentReversalMarker,
+  readInstallmentReversalMarker,
+  type LockedLinkedInstallment,
+} from './payment-installment-reversal.helper';
 
 type Tx = Prisma.TransactionClient;
 type InvoiceAllocation = {
@@ -148,6 +160,9 @@ export async function applyPaymentUpdate(
       student_id: true,
       metadata: true,
       currency: true,
+      payment_method: true,
+      payment_reference: true,
+      payment_date: true,
     },
   });
   if (!existing) throw new NotFoundException('Payment not found');
@@ -156,6 +171,17 @@ export async function applyPaymentUpdate(
       `Receipt changed to ${existing.status ?? 'unavailable'} while updating`,
     );
   }
+
+  // Provider references are callback/refund identities, not editable ledger
+  // labels. Keep the narrow manual-reference backfill exception (a manual row
+  // with no provider method/reference), but fail closed before any invoice
+  // reversal when a PATCH would rebind an external capture.
+  assertPaymentProvenanceUpdate({
+    existingMethod: existing.payment_method,
+    existingReference: existing.payment_reference,
+    requestedMethod: data.payment_method,
+    requestedReference: data.payment_reference,
+  });
 
   // The id stays the same; resolve the OLD and NEW (invoice, amount, status).
   const oldInvoiceId = existing.invoice_id ?? null;
@@ -187,6 +213,41 @@ export async function applyPaymentUpdate(
     newInvoiceId !== oldInvoiceId ||
     newAmountCents !== oldAmountCents ||
     newCredits !== oldCredits;
+  const reversalMarker = readInstallmentReversalMarker(existing.metadata);
+  const reversalMarkerPresent = hasInstallmentReversalMarker(existing.metadata);
+  if (reversalMarkerPresent && !reversalMarker) {
+    throw new ConflictException(
+      'Payment installment reversal marker is malformed',
+    );
+  }
+  const linkedInstallment: LockedLinkedInstallment | null = ledgerShapeChanged
+    ? await lockLinkedInstallment(
+        tx,
+        tenantId,
+        id,
+        actorScope,
+        existing.metadata,
+      )
+    : null;
+  if (
+    ledgerShapeChanged &&
+    !oldCredits &&
+    newCredits &&
+    reversalMarker &&
+    !linkedInstallment
+  ) {
+    throw new ConflictException(
+      'Payment installment reversal constituent could not be restored',
+    );
+  }
+  if (
+    linkedInstallment &&
+    (newInvoiceId !== oldInvoiceId || newAmountCents !== oldAmountCents)
+  ) {
+    throw new BadRequestException(
+      'A linked installment payment cannot change its invoice or amount',
+    );
+  }
   const overpaymentAllocation = ledgerShapeChanged
     ? readOverpaymentCorrectionAllocation(
         existing.metadata,
@@ -229,7 +290,8 @@ export async function applyPaymentUpdate(
     !overpaymentAllocation &&
     allocations.length > 0 &&
     newInvoiceId === oldInvoiceId &&
-    newAmountCents === oldAmountCents;
+    newAmountCents === oldAmountCents &&
+    newCredits;
   let correctionMetadata: unknown = existing.metadata;
   if (ledgerShapeChanged && oldCredits && overpaymentAllocation) {
     const invoiceCents = minorUnitsFromMoney(
@@ -264,7 +326,7 @@ export async function applyPaymentUpdate(
       );
     }
   }
-  const metadata = preparePaymentMetadataUpdate({
+  let metadata = preparePaymentMetadataUpdate({
     existingMetadata: correctionMetadata,
     requestedMetadata: data.metadata,
     rewriteAllocations:
@@ -274,6 +336,14 @@ export async function applyPaymentUpdate(
     newInvoiceId,
     newAmount,
   });
+  if (linkedInstallment && oldCredits && !newCredits) {
+    metadata = addInstallmentReversalMarker(
+      metadata ?? existing.metadata,
+      linkedInstallment,
+    );
+  } else if (linkedInstallment && !oldCredits && newCredits && reversalMarker) {
+    metadata = removeInstallmentReversalMarker(metadata ?? existing.metadata);
+  }
   if (ledgerShapeChanged) {
     if (oldInvoiceId) {
       const sourceInvoice = await tx.invoices.findFirst({
@@ -408,6 +478,15 @@ export async function applyPaymentUpdate(
         fixedMoneyFromMinorUnits(-oldAmountCents),
       );
     }
+    if (linkedInstallment && !newCredits) {
+      await reverseLinkedInstallment(
+        tx,
+        linkedInstallment,
+        tenantId,
+        id,
+        oldAmount,
+      );
+    }
   }
 
   // R-over-balance: mirror the create-path guard (payments-write:64-71). A bare
@@ -469,6 +548,17 @@ export async function applyPaymentUpdate(
     await assertNoOverCollection(tx, tenantId, newInvoiceId);
   }
 
+  if (linkedInstallment && !oldCredits && newCredits) {
+    await restoreLinkedInstallment(
+      tx,
+      linkedInstallment,
+      tenantId,
+      id,
+      newAmount,
+      existing.payment_date,
+    );
+  }
+
   await lockAndAssertPaymentRelations(tx, {
     tenantId,
     paymentId: id,
@@ -480,6 +570,14 @@ export async function applyPaymentUpdate(
       tenantId,
       invoiceId,
       context: 'Payment update final invoice graph',
+      actorScope,
+    });
+  }
+  if (linkedInstallment) {
+    await lockAndAssertPaymentPlanRelations(tx, {
+      tenantId,
+      planId: linkedInstallment.plan.id,
+      context: 'Payment update final installment graph',
       actorScope,
     });
   }

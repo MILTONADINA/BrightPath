@@ -17,6 +17,7 @@ import {
 } from './pending-payment-idempotency.helper';
 import { BankInitiateDto } from './dto/payments-gateway.dto';
 import { createBankPendingPayment } from './bank-pending-payment.helper';
+import { resolveFinanceTenant } from './finance-tenant-context.helper';
 
 /**
  * Bank-transfer payment initiation. A bank transfer has NO external gateway: it
@@ -31,20 +32,13 @@ import { createBankPendingPayment } from './bank-pending-payment.helper';
 export class FinanceBankService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   async bankInitiate(
     userId: string,
     dto: BankInitiateDto,
     authorizedRoles?: string[],
+    trustedTenantId?: string,
   ): Promise<{ id: string }> {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) throw new NotFoundException('No tenant for user');
 
     const invoiceId = dto.payment_reference;

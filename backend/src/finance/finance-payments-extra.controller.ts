@@ -24,7 +24,7 @@ import { FinancePaymentsExtraService } from './finance-payments-extra.service';
 import { CreatePendingPaymentDto } from './dto/create-pending-payment.dto';
 import { PaginationQueryDto } from '../common/dto/pagination.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
-import { PaymentsQueryDto } from './dto/payments-query.dto';
+import { PaymentsExportQueryDto } from './dto/payments-export-query.dto';
 import { PaymentsExportQueryService } from './payments-export-query.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
@@ -33,7 +33,8 @@ import { PaymentExportPageResponseDto } from './dto/finance-paged-response.dto';
 
 const FIN_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 const actorId = (req: RoleScopedRequest) => req.user?.sub ?? '';
-
+const tenantArg = (req: RoleScopedRequest): string[] =>
+  req.tenantId === undefined ? [] : [req.tenantId];
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @Controller('finance')
@@ -66,15 +67,15 @@ export class FinancePaymentsExtraController {
   @ApiOkResponse({ type: PaymentExportPageResponseDto })
   exportPaymentsPage(
     @Req() req: RoleScopedRequest,
-    @Query() query: PaymentsQueryDto,
+    @Query() query: PaymentsExportQueryDto,
   ) {
     return this.paymentExports.findPage(
       actorId(req),
       query,
       req.organizationScope,
+      ...tenantArg(req),
     );
   }
-
   @Get('payments/check-duplicate')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Find an existing payment with the same reference' })
@@ -92,7 +93,6 @@ export class FinancePaymentsExtraController {
       req.organizationScope,
     );
   }
-
   @Post('payments/pending')
   @Roles(...FIN_ROLES)
   @ApiOperation({ summary: 'Create a pending payment for an online intent' })

@@ -66,7 +66,13 @@ export function splitPlanInstallments(
     );
   }
   const match = /^(\d+)(?:\.(\d+))?$/.exec(totalAmount.trim());
-  if (!match || (match[2]?.length ?? 0) > digits) {
+  const rawFraction = match?.[2] ?? '';
+  const invalidFraction =
+    !match ||
+    (digits === 0
+      ? rawFraction.length > 2 || /[1-9]/.test(rawFraction)
+      : rawFraction.length > digits);
+  if (invalidFraction) {
     throw new BadRequestException(
       `${currency.toUpperCase()} amounts support exactly ${digits} fractional digits`,
     );

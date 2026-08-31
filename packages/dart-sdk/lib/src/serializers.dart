@@ -525,6 +525,7 @@ import 'package:brightpath_api/src/model/parent_consent_decision_dto.dart';
 import 'package:brightpath_api/src/model/parent_grant_consent_dto.dart';
 import 'package:brightpath_api/src/model/parent_to_school_message_dto.dart';
 import 'package:brightpath_api/src/model/payment_analytics_response_dto.dart';
+import 'package:brightpath_api/src/model/payment_by_reference_response_dto.dart';
 import 'package:brightpath_api/src/model/payment_export_page_item_dto.dart';
 import 'package:brightpath_api/src/model/payment_export_page_response_dto.dart';
 import 'package:brightpath_api/src/model/payment_invoice_summary_dto.dart';
@@ -538,6 +539,7 @@ import 'package:brightpath_api/src/model/payment_plan_installment_response_dto.d
 import 'package:brightpath_api/src/model/payment_plan_schedule_item_response_dto.dart';
 import 'package:brightpath_api/src/model/payment_plan_student_response_dto.dart';
 import 'package:brightpath_api/src/model/payment_plan_summary_response_dto.dart';
+import 'package:brightpath_api/src/model/payments_gateway_controller_by_reference200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_payment_issues200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_platform_metrics200_response.dart';
 import 'package:brightpath_api/src/model/platform_controller_get_platform_revenue200_response.dart';
@@ -1425,6 +1427,7 @@ part 'serializers.g.dart';
   ParentGrantConsentDto,
   ParentToSchoolMessageDto,
   PaymentAnalyticsResponseDto,
+  PaymentByReferenceResponseDto,
   PaymentExportPageItemDto,
   PaymentExportPageResponseDto,
   PaymentInvoiceSummaryDto,
@@ -1438,6 +1441,7 @@ part 'serializers.g.dart';
   PaymentPlanScheduleItemResponseDto,
   PaymentPlanStudentResponseDto,
   PaymentPlanSummaryResponseDto,
+  PaymentsGatewayControllerByReference200Response,
   PlatformControllerGetPaymentIssues200Response,
   PlatformControllerGetPlatformMetrics200Response,
   PlatformControllerGetPlatformRevenue200Response,

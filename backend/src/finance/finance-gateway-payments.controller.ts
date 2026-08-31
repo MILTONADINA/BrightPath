@@ -26,12 +26,13 @@ import {
   PayableBankAccountsQueryDto,
 } from './dto/gateway-payment.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
-import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
 import { RequireMobileMoney } from './mobile-money-entitlement.guard';
 
+const tenantArg = (req: RoleScopedRequest): string[] =>
+  req.tenantId === undefined ? [] : [req.tenantId];
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @Controller('finance')
@@ -44,100 +45,95 @@ export class FinanceGatewayPaymentsController {
     private readonly bankTransfer: BankTransferService,
   ) {}
 
-  private sub(req: AuthenticatedRequest): string {
+  private sub(req: RoleScopedRequest): string {
     return req.user?.sub ?? '';
   }
-
   @Post('mpesa/initiate')
   @RequireMobileMoney()
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an M-Pesa STK push' })
-  mpesa(@Req() req: AuthenticatedRequest, @Body() dto: MpesaInitiateDto) {
+  mpesa(@Req() req: RoleScopedRequest, @Body() dto: MpesaInitiateDto) {
     return this.pay.initiateMpesa(
       this.sub(req),
       dto,
       Date.now(),
       req.authorizedRoles ?? [],
+      ...tenantArg(req),
     );
   }
-
   @Get('mpesa/status/:checkoutRequestId')
   @RequireMobileMoney()
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Poll the status of an M-Pesa STK push' })
   @ApiParam({ name: 'checkoutRequestId' })
   mpesaStatus(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Param('checkoutRequestId') checkoutRequestId: string,
   ) {
     return this.pay.mpesaStatus(
       this.sub(req),
       checkoutRequestId,
       req.authorizedRoles ?? [],
+      ...tenantArg(req),
     );
   }
-
   @Post('stripe/create-intent')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Create a Stripe payment intent' })
-  stripe(@Req() req: AuthenticatedRequest, @Body() dto: StripeIntentDto) {
+  stripe(@Req() req: RoleScopedRequest, @Body() dto: StripeIntentDto) {
     return this.stripeSvc.createStripeIntent(
       this.sub(req),
       dto,
       req.authorizedRoles ?? [],
+      ...tenantArg(req),
     );
   }
-
   @Post('payments/mtn/initiate')
   @RequireMobileMoney()
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an MTN MoMo payment' })
-  mtn(@Req() req: AuthenticatedRequest, @Body() dto: MobileMoneyInitiateDto) {
+  mtn(@Req() req: RoleScopedRequest, @Body() dto: MobileMoneyInitiateDto) {
     return this.momo.initiate(
       this.sub(req),
       'mtn',
       dto,
       req.authorizedRoles ?? [],
+      ...tenantArg(req),
     );
   }
-
   @Post('payments/airtel/initiate')
   @RequireMobileMoney()
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
-  airtel(
-    @Req() req: AuthenticatedRequest,
-    @Body() dto: MobileMoneyInitiateDto,
-  ) {
+  airtel(@Req() req: RoleScopedRequest, @Body() dto: MobileMoneyInitiateDto) {
     return this.momo.initiate(
       this.sub(req),
       'airtel',
       dto,
       req.authorizedRoles ?? [],
+      ...tenantArg(req),
     );
   }
-
-  // Payer-facing destinations are selected by the authorized invoice currency.
   @Get('bank-transfer/accounts')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'List bank accounts payable for one invoice' })
   bankTransferAccounts(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Query() query: PayableBankAccountsQueryDto,
   ) {
     return this.bankTransfer.listPayableAccounts(
       this.sub(req),
       query.invoice_id,
       req.authorizedRoles ?? [],
+      ...tenantArg(req),
     );
   }
 
-  // Parent/student self-service; invoice ownership is enforced per charge.
   @Post('bank-transfer')
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Record a pending bank-transfer payment' })
   bankTransferRecord(
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
     @Body() dto: BankTransferDto,
   ) {
     return this.bankTransfer.recordBankTransfer(
@@ -145,6 +141,7 @@ export class FinanceGatewayPaymentsController {
       dto,
       Date.now(),
       req.authorizedRoles ?? [],
+      ...tenantArg(req),
     );
   }
 }

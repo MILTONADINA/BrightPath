@@ -254,6 +254,7 @@ describe('finance-gateway-invoice.helper', () => {
       expect(isValidChargeAmount('50.00', '100.00')).toBe(true);
       expect(isValidChargeAmount('100.00', '100.00')).toBe(true);
       expect(isValidChargeAmount('100.001', '100.00')).toBe(false);
+      expect(isValidChargeAmount('100.001', '1000.00')).toBe(false);
     });
 
     it('rejects zero, negative, non-finite, or over-balance amounts', () => {

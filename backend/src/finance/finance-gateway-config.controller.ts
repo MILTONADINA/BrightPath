@@ -23,6 +23,8 @@ import { MobileMoneyEntitlementGuard } from './mobile-money-entitlement.guard';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 const ADMIN_FIN = [UserRole.ADMIN, UserRole.FINANCE];
+const tenantArg = (req: RoleScopedRequest): string[] =>
+  req.tenantId === undefined ? [] : [req.tenantId];
 
 // Provider slug whitelist for the generic Integrations route — keys come from
 // the country payment-gateway presets the portal renders. Guards against an
@@ -75,7 +77,11 @@ export class FinanceGatewayConfigController {
     @Req() req: RoleScopedRequest,
     @Param('provider') provider: string,
   ) {
-    return this.gateways.get(this.sub(req), this.provider(provider));
+    return this.gateways.get(
+      this.sub(req),
+      this.provider(provider),
+      ...tenantArg(req),
+    );
   }
 
   @Post(':provider')
@@ -88,9 +94,11 @@ export class FinanceGatewayConfigController {
     @Body() dto: GatewayConfigDto,
   ) {
     const { config, ...flags } = dto;
-    return this.gateways.upsert(this.sub(req), this.provider(provider), {
-      ...(config ?? {}),
-      ...flags,
-    });
+    return this.gateways.upsert(
+      this.sub(req),
+      this.provider(provider),
+      { ...(config ?? {}), ...flags },
+      ...tenantArg(req),
+    );
   }
 }

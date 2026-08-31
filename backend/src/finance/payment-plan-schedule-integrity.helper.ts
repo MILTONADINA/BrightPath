@@ -20,6 +20,8 @@ type ExactMoney = Prisma.Decimal | string | number;
 export type PaymentPlanScheduleIntegrityInput = {
   id: string;
   tenant_id: string;
+  student_id?: string;
+  invoice_id?: string | null;
   total_amount: ExactMoney;
   currency: string;
   installments_count: number;
@@ -34,6 +36,18 @@ export type PaymentPlanScheduleIntegrityInput = {
     amount: ExactMoney;
     status: string;
     paid_date?: Date | null;
+    paid_amount?: ExactMoney;
+    payment_id?: string | null;
+    payments?: {
+      id: string;
+      tenant_id: string;
+      student_id: string;
+      invoice_id: string | null;
+      amount: ExactMoney;
+      status: string;
+      currency: string | null;
+      deleted_at?: Date | null;
+    } | null;
   }>;
 };
 
@@ -46,6 +60,16 @@ export function paymentPlanScheduleIntegrityFailure(planId: string): never {
 
 function validDate(value: Date): boolean {
   return value instanceof Date && Number.isFinite(value.getTime());
+}
+
+function constituentFieldsPresent(
+  item: PaymentPlanScheduleIntegrityInput['payment_installments'][number],
+): boolean {
+  return (
+    Object.prototype.hasOwnProperty.call(item, 'paid_amount') &&
+    Object.prototype.hasOwnProperty.call(item, 'payment_id') &&
+    Object.prototype.hasOwnProperty.call(item, 'payments')
+  );
 }
 
 /** Prove the stored plan and its complete ordered schedule before reporting it. */
@@ -77,7 +101,37 @@ export function assertPaymentPlanScheduleIntegrity(
           INSTALLMENT_STATUSES.has(item.status) &&
           (item.status === 'paid'
             ? validDate(item.paid_date as Date)
-            : item.paid_date == null),
+            : item.paid_date == null) &&
+          (!constituentFieldsPresent(item) ||
+            (item.status === 'paid'
+              ? (() => {
+                  const payment = item.payments;
+                  return (
+                    item.payment_id !== null &&
+                    typeof item.payment_id === 'string' &&
+                    item.paid_amount !== undefined &&
+                    new Prisma.Decimal(item.paid_amount).equals(
+                      new Prisma.Decimal(item.amount),
+                    ) &&
+                    payment?.id === item.payment_id &&
+                    payment.tenant_id === plan.tenant_id &&
+                    (plan.student_id === undefined ||
+                      payment.student_id === plan.student_id) &&
+                    (plan.invoice_id === undefined ||
+                      payment.invoice_id === plan.invoice_id) &&
+                    new Prisma.Decimal(payment.amount).equals(
+                      new Prisma.Decimal(item.amount),
+                    ) &&
+                    (payment.currency ?? 'KES').toUpperCase() ===
+                      (plan.currency ?? 'KES').toUpperCase() &&
+                    payment.deleted_at == null &&
+                    ['completed', 'paid'].includes(payment.status)
+                  );
+                })()
+              : item.payment_id === null &&
+                item.paid_amount !== undefined &&
+                new Prisma.Decimal(item.paid_amount).equals(0) &&
+                item.payments === null)),
       ) &&
       scheduleTotal.equals(totalAmount) &&
       PLAN_STATUSES.has(plan.status) &&
@@ -135,6 +189,39 @@ export function paymentPlanSchedulePoisonExistsSql(
           WHERE integrity_installment.payment_plan_id = p.id
             AND integrity_installment.deleted_at IS NULL
             AND integrity_installment.tenant_id IS DISTINCT FROM p.tenant_id
+        )
+        OR EXISTS (
+          SELECT 1
+          FROM payment_installments integrity_installment
+          LEFT JOIN payments linked_payment
+            ON linked_payment.id = integrity_installment.payment_id
+          WHERE integrity_installment.payment_plan_id = p.id
+            AND integrity_installment.tenant_id = p.tenant_id
+            AND integrity_installment.deleted_at IS NULL
+            AND (
+              (
+                integrity_installment.status = 'paid'
+                AND (
+                  integrity_installment.paid_amount <> integrity_installment.amount
+                  OR integrity_installment.payment_id IS NULL
+                  OR linked_payment.id IS NULL
+                  OR linked_payment.tenant_id IS DISTINCT FROM p.tenant_id
+                  OR linked_payment.student_id IS DISTINCT FROM p.student_id
+                  OR linked_payment.invoice_id IS DISTINCT FROM p.invoice_id
+                  OR linked_payment.amount <> integrity_installment.amount
+                  OR linked_payment.currency IS DISTINCT FROM p.currency
+                  OR linked_payment.deleted_at IS NOT NULL
+                  OR linked_payment.status NOT IN ('completed', 'paid')
+                )
+              )
+              OR (
+                integrity_installment.status IS DISTINCT FROM 'paid'
+                AND (
+                  integrity_installment.paid_amount <> 0
+                  OR integrity_installment.payment_id IS NOT NULL
+                )
+              )
+            )
         )
         OR (
           SELECT COUNT(*)::int

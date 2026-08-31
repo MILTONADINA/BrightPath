@@ -295,12 +295,14 @@ describe('Financial API — Payment Plans', () => {
     installments: [{
       id: installmentId,
       amount: '500.00',
+      currency: 'KES',
       due_date: '2026-01-01',
       status: 'pending',
       paid_date: null,
     }, {
       id: secondInstallmentId,
       amount: '500.00',
+      currency: 'KES',
       due_date: '2026-02-01',
       status: 'pending',
       paid_date: null,

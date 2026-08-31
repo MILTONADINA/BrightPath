@@ -37,7 +37,7 @@ function hasValidStudent(value: unknown): boolean {
 const PLAN_STATUSES = new Set(["active", "completed", "cancelled"]);
 const INSTALLMENT_STATUSES = new Set(["pending", "paid", "overdue"]);
 
-function hasValidInstallment(value: unknown): boolean {
+function hasValidInstallment(value: unknown, expectedCurrency: string): boolean {
   if (!isWireRecord(value) || !INSTALLMENT_STATUSES.has(String(value.status))) {
     return false;
   }
@@ -47,6 +47,7 @@ function hasValidInstallment(value: unknown): boolean {
       : value.paid_date === null;
   return (
     isWireUuid(value.id) &&
+    value.currency === expectedCurrency &&
     typeof value.amount === "string" &&
     EXACT_MONEY_PATTERN.test(value.amount) &&
     isWireCalendarDate(value.due_date) &&
@@ -60,7 +61,7 @@ function hasValidPlan(value: unknown): boolean {
   const installmentIds = new Set<string>();
   let installmentTotal = 0n;
   for (const installment of value.installments) {
-    if (!hasValidInstallment(installment)) return false;
+    if (!hasValidInstallment(installment, String(value.currency))) return false;
     if (installmentIds.has(installment.id)) return false;
     installmentIds.add(installment.id);
     installmentTotal += exactMoneyMinorUnits(installment.amount)!;

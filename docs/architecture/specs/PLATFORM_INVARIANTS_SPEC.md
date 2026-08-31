@@ -2794,6 +2794,35 @@ delegates by
 `backend/src/finance/finance-writer-callgraph.postgres.integration.spec.ts`
 under the isolated PostgreSQL 17 runner at gate `[17]`.
 
+### INV-CONTRACT-025 — Every accepted query mode MUST affect the result or be rejected
+
+**Applies to:** backend, portal, flutter, and generated API clients
+
+**Normative:** A paged, filtered, sorted, or exported endpoint MUST either
+implement every query mode it accepts and publishes, with deterministic
+generation-bound semantics, or reject that mode at its runtime DTO boundary.
+An endpoint MUST NOT inherit, document, or forward a `before`, `page`, `sort`,
+filter, or date interpretation that its service ignores. The request DTO,
+OpenAPI schema, generated clients, service query, result ordering, and
+continuation cursor MUST describe one identical logical result.
+
+**Falsified by:** an export route accepting `page` or `sort` while hardcoding
+one order, accepting a browser-zone timestamp while filtering a tenant's
+calendar date, or publishing a cursor whose generation does not bind the
+requested filters.
+
+**Why:** a complete payment export inherited generic pagination fields that
+were never consumed, and its date range used client-local instants against a
+database `DATE` column. The route could therefore return a credible but
+different report than the request described.
+
+**Enforced by:** gate `[53]` (`scripts/scan-query-contract-drift.mjs`), the
+route-specific contract and behavior tests in
+`backend/src/finance/dto/payments-export-query.dto.spec.ts` and
+`backend/src/finance/payments-export-query.service.spec.ts`, and the
+generation-bound export proof in
+`backend/src/finance/payments-export-generation.helper.spec.ts`.
+
 ---
 
 ## INV-CONC — two writers, one truth

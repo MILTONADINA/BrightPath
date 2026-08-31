@@ -310,7 +310,11 @@ describe('PaymentInstallmentsService', () => {
       );
       mockPrisma.payment_installments.count.mockResolvedValue(1);
 
-      await service.markInstallmentPaid(userId, 'plan-1', 'inst-1');
+      const result = await service.markInstallmentPaid(
+        userId,
+        'plan-1',
+        'inst-1',
+      );
 
       expect(mockPrisma.payments.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
@@ -341,6 +345,11 @@ describe('PaymentInstallmentsService', () => {
         }),
       );
       expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(result).toMatchObject({
+        id: 'inst-1',
+        amount: '500.00',
+        currency: 'KES',
+      });
     });
 
     it('still records canonical cash when a plan has no invoice to credit', async () => {

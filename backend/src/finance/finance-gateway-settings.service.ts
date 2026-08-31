@@ -13,6 +13,7 @@ import {
   patchCanonicalGateway,
   resolveGatewayProvider,
 } from './canonical-gateway-settings.helper';
+import { resolveFinanceTenant } from './finance-tenant-context.helper';
 
 type Result = { success: boolean; message?: string };
 
@@ -23,14 +24,6 @@ export class FinanceGatewaySettingsService {
     private readonly enc: EncryptionService,
   ) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /** Undecryptable config throws; it must never look like an empty config. */
   private decryptSettings(settings: unknown): Record<string, unknown> {
     return decryptGatewaySettings(settings, (c) => this.enc.decrypt(c));
@@ -40,8 +33,9 @@ export class FinanceGatewaySettingsService {
   async get(
     userId: string,
     gateway: string,
+    trustedTenantId?: string,
   ): Promise<Record<string, unknown> | null> {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) return null;
     const row = await findOrMigrateCanonicalGateway(
       this.prisma,
@@ -66,8 +60,9 @@ export class FinanceGatewaySettingsService {
   async getForCharge(
     userId: string,
     gateway: string,
+    trustedTenantId?: string,
   ): Promise<Record<string, unknown> | null> {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) return null;
     return this.getForTenant(t, gateway);
   }
@@ -119,8 +114,9 @@ export class FinanceGatewaySettingsService {
       is_enabled?: boolean;
       is_sandbox?: boolean;
     },
+    trustedTenantId?: string,
   ): Promise<Result> {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) throw new ForbiddenException('No tenant context');
     await this.upsertForTenant(t, gateway, dto);
     return { success: true };
@@ -144,8 +140,12 @@ export class FinanceGatewaySettingsService {
   }
 
   /** Live connection test against the gateway using stored credentials. */
-  async test(userId: string, gateway: string): Promise<Result> {
-    const cfg = await this.getForCharge(userId, gateway);
+  async test(
+    userId: string,
+    gateway: string,
+    trustedTenantId?: string,
+  ): Promise<Result> {
+    const cfg = await this.getForCharge(userId, gateway, trustedTenantId);
     // envelope: intentional 200 — connection-test outcome is report data the
     // portal renders (pass/fail + message), not an HTTP error.
     if (!cfg || !isGatewayDispatchReady(gateway, cfg)) {
@@ -181,8 +181,9 @@ export class FinanceGatewaySettingsService {
     userId: string,
     gatewayId: string,
     config: Record<string, unknown>,
+    trustedTenantId?: string,
   ): Promise<Result> {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) throw new ForbiddenException('No tenant context');
     const provider = await resolveGatewayProvider(this.prisma, t, gatewayId);
     await this.upsertForTenant(t, provider, config);

@@ -107,6 +107,7 @@ describe('PaymentsGatewayService', () => {
       id: 'pay-1',
       status: 'completed',
       amount: '5000.00',
+      currency: 'KES',
       payment_reference: 'pi_123',
       updated_at: '2026-01-02T03:04:05.000Z',
     });
@@ -114,6 +115,13 @@ describe('PaymentsGatewayService', () => {
     expect(where.tenant_id).toBe(T);
     expect(where.deleted_at).toBeNull();
     expect(where.student_id).toBeUndefined(); // staff = no family restriction
+  });
+
+  it('preserves a non-default payment currency beside the exact amount', async () => {
+    prisma.payments.findFirst.mockResolvedValue({ ...payRow, currency: 'UGX' });
+    await expect(
+      service.findByReference(U, 'pi_123', ['admin']),
+    ).resolves.toMatchObject({ amount: '5000.00', currency: 'UGX' });
   });
 
   it('derives a legacy null payment organization from its linked invoice', async () => {

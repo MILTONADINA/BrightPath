@@ -2,7 +2,10 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { OUTSTANDING_INVOICE_STATUSES } from './invoice-status';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import {
+  invoiceOrganizationWhere,
+  paymentPlanOrganizationSql,
+} from './finance-organization-scope.helper';
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
 
 /**
@@ -83,14 +86,48 @@ export async function resolvePlanInvoiceId(
   const paid = new Prisma.Decimal(invoice.amount_paid ?? 0);
   const outstanding = obligation.minus(paid);
   const requested = new Prisma.Decimal(planTotal);
+  // The invoice row lock serializes plan creation with every ordinary payment
+  // writer, but the invoice scalar alone does not reserve future installments.
+  // Sum the still-open portions of every other active linked schedule under the
+  // same lock so two individually-valid plans cannot promise the same debt.
+  const reservedRows = await tx.$queryRaw<
+    Array<{ reserved: Prisma.Decimal.Value }>
+  >(
+    Prisma.sql`
+      SELECT COALESCE(SUM(GREATEST(i.amount - COALESCE(i.paid_amount, 0), 0)), 0)::numeric AS reserved
+      FROM public.payment_installments AS i
+      JOIN public.payment_plans AS p
+        ON p.id = i.payment_plan_id
+       AND p.tenant_id = ${tenantId}::uuid
+      WHERE i.tenant_id = ${tenantId}::uuid
+        AND i.deleted_at IS NULL
+        AND i.status IS DISTINCT FROM 'paid'
+        AND p.invoice_id = ${invoiceId}::uuid
+        AND p.status = 'active'
+        AND p.deleted_at IS NULL
+        ${paymentPlanOrganizationSql(actorScope, tenantId)}
+    `,
+  );
+  const rawReserved = reservedRows[0]?.reserved;
+  let reserved = new Prisma.Decimal(0);
+  if (rawReserved !== undefined && rawReserved !== null) {
+    try {
+      reserved = new Prisma.Decimal(rawReserved);
+    } catch {
+      throw new BadRequestException(
+        'Linked payment-plan reservation contains malformed money',
+      );
+    }
+  }
+  const available = outstanding.minus(reserved);
   if (
     !OUTSTANDING_INVOICE_STATUSES.includes(invoice.status as never) ||
     !outstanding.greaterThan(0) ||
     !requested.greaterThan(0) ||
-    requested.greaterThan(outstanding)
+    requested.greaterThan(available)
   ) {
     throw new BadRequestException(
-      `Payment plan total ${requested.toFixed(2)} must be positive and no greater than invoice ${invoiceId} outstanding balance ${outstanding.toFixed(2)}`,
+      `Payment plan total ${requested.toFixed(2)} must be positive and no greater than invoice ${invoiceId} outstanding balance ${outstanding.toFixed(2)}; available balance after active plan reservations is ${available.toFixed(2)} (reserved ${reserved.toFixed(2)})`,
     );
   }
 

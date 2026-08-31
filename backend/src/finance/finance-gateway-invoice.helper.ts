@@ -12,6 +12,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
+import { minorUnitsFromMoney } from './exact-decimal.helper';
 
 export interface ChargeContext {
   studentId: string;
@@ -192,7 +193,13 @@ export function isValidChargeAmount(
 ): boolean {
   try {
     const requested = new Prisma.Decimal(amount);
-    return requested.greaterThan(0) && requested.lessThanOrEqualTo(balance);
+    // payments.amount is Decimal(15,2); reject a provider request that would
+    // be rounded by the INSERT after the remote rail already accepted it.
+    return (
+      minorUnitsFromMoney(requested) !== null &&
+      requested.greaterThan(0) &&
+      requested.lessThanOrEqualTo(balance)
+    );
   } catch {
     return false;
   }

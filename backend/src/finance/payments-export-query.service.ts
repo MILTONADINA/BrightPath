@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { PaymentsQueryDto } from './dto/payments-query.dto';
-import { buildCreatedAtRange, csv } from './payments-scope.util';
+import { PaymentsExportQueryDto } from './dto/payments-export-query.dto';
+import { buildPaymentDateRange, csv } from './payments-scope.util';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { assertScopedUuidPaginationAnchor } from '../common/scoped-pagination-anchor.helper';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
@@ -29,13 +29,16 @@ export class PaymentsExportQueryService {
 
   async findPage(
     userId: string,
-    query: PaymentsQueryDto,
+    query: PaymentsExportQueryDto,
     actorScope?: ActorOrganizationScope,
+    trustedTenantId?: string,
   ) {
-    const profile = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
+    const profile = trustedTenantId
+      ? { tenant_id: trustedTenantId }
+      : await this.prisma.profiles.findUnique({
+          where: { id: userId },
+          select: { tenant_id: true },
+        });
     const limit = Math.min(Math.max(1, Number(query.limit) || 100), 100); // justified: bounded export page count, not money.
     if (!profile?.tenant_id) {
       return {
@@ -71,13 +74,8 @@ export class PaymentsExportQueryService {
     if (query.student_id) where.student_id = query.student_id;
     if (query.status) where.status = csv(query.status);
     if (query.method) where.payment_method = csv(query.method);
-    const createdAt = await buildCreatedAtRange(
-      this.prisma,
-      profile.tenant_id,
-      query.start_date,
-      query.end_date,
-    );
-    if (createdAt) where.created_at = createdAt;
+    const paymentDate = buildPaymentDateRange(query.start_date, query.end_date);
+    if (paymentDate) where.payment_date = paymentDate;
 
     const cursor = decodeReportGenerationCursor(query.after);
     return this.prisma.$transaction(
@@ -96,7 +94,7 @@ export class PaymentsExportQueryService {
           studentId: query.student_id,
           status: query.status,
           method: query.method,
-          createdAt,
+          paymentDate,
           actorScope,
         });
         assertSameReportGeneration(cursor, generation);
@@ -105,7 +103,7 @@ export class PaymentsExportQueryService {
             where,
             ...(cursor ? { cursor: { id: cursor.id }, skip: 0 } : {}),
             take: limit + 1,
-            orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+            orderBy: [{ payment_date: 'desc' }, { id: 'desc' }],
             include: {
               students: { select: EXPORT_STUDENT_SELECT },
               invoices: {

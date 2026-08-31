@@ -13,6 +13,7 @@ export interface PaymentExportGenerationArgs {
   status?: string;
   method?: string;
   createdAt?: Prisma.DateTimeFilter;
+  paymentDate?: Prisma.DateTimeFilter;
   actorScope?: ActorOrganizationScope;
 }
 
@@ -20,30 +21,36 @@ const listSql = (value: string) =>
   Prisma.join(value.split(',').map((token) => Prisma.sql`${token}`));
 
 function paymentValueFilterSql(args: PaymentExportGenerationArgs) {
-  const gte = args.createdAt?.gte as Date | undefined;
-  const lt = args.createdAt?.lt as Date | undefined;
-  const lte = args.createdAt?.lte as Date | undefined;
+  const date = args.paymentDate ?? args.createdAt;
+  const gte = date?.gte as Date | undefined;
+  const lt = date?.lt as Date | undefined;
+  const lte = date?.lte as Date | undefined;
+  const column = args.paymentDate ? 'payment_date' : 'created_at';
+  const qualified = (alias: string) => `${alias}.${column}`;
   return Prisma.sql`
     ${args.studentId ? Prisma.sql`AND p.student_id = ${args.studentId}::uuid` : Prisma.empty}
     ${args.status ? Prisma.sql`AND p.status IN (${listSql(args.status)})` : Prisma.empty}
     ${args.method ? Prisma.sql`AND p.payment_method IN (${listSql(args.method)})` : Prisma.empty}
-    ${gte ? Prisma.sql`AND p.created_at >= ${gte}` : Prisma.empty}
-    ${lt ? Prisma.sql`AND p.created_at < ${lt}` : Prisma.empty}
-    ${lte ? Prisma.sql`AND p.created_at <= ${lte}` : Prisma.empty}
+    ${gte ? Prisma.sql`AND ${Prisma.raw(qualified('p'))} >= ${gte}` : Prisma.empty}
+    ${lt ? Prisma.sql`AND ${Prisma.raw(qualified('p'))} < ${lt}` : Prisma.empty}
+    ${lte ? Prisma.sql`AND ${Prisma.raw(qualified('p'))} <= ${lte}` : Prisma.empty}
   `;
 }
 
 function paymentRelationFilterSql(args: PaymentExportGenerationArgs) {
-  const gte = args.createdAt?.gte as Date | undefined;
-  const lt = args.createdAt?.lt as Date | undefined;
-  const lte = args.createdAt?.lte as Date | undefined;
+  const date = args.paymentDate ?? args.createdAt;
+  const gte = date?.gte as Date | undefined;
+  const lt = date?.lt as Date | undefined;
+  const lte = date?.lte as Date | undefined;
+  const column = args.paymentDate ? 'payment_date' : 'created_at';
+  const qualified = (alias: string) => `${alias}.${column}`;
   return Prisma.sql`
     ${args.studentId ? Prisma.sql`AND integrity_base_payment.student_id = ${args.studentId}::uuid` : Prisma.empty}
     ${args.status ? Prisma.sql`AND integrity_base_payment.status IN (${listSql(args.status)})` : Prisma.empty}
     ${args.method ? Prisma.sql`AND integrity_base_payment.payment_method IN (${listSql(args.method)})` : Prisma.empty}
-    ${gte ? Prisma.sql`AND integrity_base_payment.created_at >= ${gte}` : Prisma.empty}
-    ${lt ? Prisma.sql`AND integrity_base_payment.created_at < ${lt}` : Prisma.empty}
-    ${lte ? Prisma.sql`AND integrity_base_payment.created_at <= ${lte}` : Prisma.empty}
+    ${gte ? Prisma.sql`AND ${Prisma.raw(qualified('integrity_base_payment'))} >= ${gte}` : Prisma.empty}
+    ${lt ? Prisma.sql`AND ${Prisma.raw(qualified('integrity_base_payment'))} < ${lt}` : Prisma.empty}
+    ${lte ? Prisma.sql`AND ${Prisma.raw(qualified('integrity_base_payment'))} <= ${lte}` : Prisma.empty}
   `;
 }
 
@@ -85,7 +92,7 @@ export async function paymentExportGeneration(
         export_invoice.organization_id, export_invoice.issued_date::text,
         export_invoice.currency, export_invoice.deleted_at::text
       )::text,
-      E'\n' ORDER BY p.created_at DESC, p.id DESC
+      E'\n' ORDER BY ${Prisma.raw(args.paymentDate ? 'p.payment_date' : 'p.created_at')} DESC, p.id DESC
     ), '')) AS generation,
     ${paymentRelationPoisonExistsSql(
       args.tenantId,

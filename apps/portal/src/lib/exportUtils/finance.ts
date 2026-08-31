@@ -78,7 +78,9 @@ export async function exportPayments(payments: unknown[]) {
     Currency: payment.currency || "N/A",
     Method: payment.payment_method,
     Status: payment.status,
-    "Payment Date": format(new Date(payment.payment_date || payment.created_at), "yyyy-MM-dd HH:mm"),
+    // payments.payment_date is @db.Date: preserve the authoritative calendar
+    // label and never manufacture a time from created_at.
+    "Payment Date": formatDbDate(payment.payment_date, "yyyy-MM-dd", "N/A"),
     Notes: payment.notes || "",
   }));
 

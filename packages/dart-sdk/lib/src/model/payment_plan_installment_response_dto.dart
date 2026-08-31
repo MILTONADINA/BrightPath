@@ -15,6 +15,7 @@ part 'payment_plan_installment_response_dto.g.dart';
 /// Properties:
 /// * [id]
 /// * [amount]
+/// * [currency]
 /// * [dueDate]
 /// * [status]
 /// * [paidDate]
@@ -30,6 +31,9 @@ abstract class PaymentPlanInstallmentResponseDto
 
   @BuiltValueField(wireName: r'amount')
   String get amount;
+
+  @BuiltValueField(wireName: r'currency')
+  String get currency;
 
   @BuiltValueField(wireName: r'due_date')
   Date get dueDate;
@@ -79,6 +83,11 @@ class _$PaymentPlanInstallmentResponseDtoSerializer
     yield r'amount';
     yield serializers.serialize(
       object.amount,
+      specifiedType: const FullType(String),
+    );
+    yield r'currency';
+    yield serializers.serialize(
+      object.currency,
       specifiedType: const FullType(String),
     );
     yield r'due_date';
@@ -144,6 +153,15 @@ class _$PaymentPlanInstallmentResponseDtoSerializer
                   )
                   as String;
           result.amount = valueDes;
+          break;
+        case r'currency':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.currency = valueDes;
           break;
         case r'due_date':
           final valueDes =

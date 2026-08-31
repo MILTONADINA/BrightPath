@@ -19,11 +19,14 @@ import {
   fixedMoneyFromMinorUnits,
   minorUnitsFromMoney,
 } from './exact-decimal.helper';
+import { DEFAULT_CURRENCY } from './currency-default';
+import { resolveFinanceTenant } from './finance-tenant-context.helper';
 
 type PaymentByReference = {
   id: string;
   status: string;
   amount: string;
+  currency: string;
   payment_reference: string | null;
   updated_at: string;
 } | null;
@@ -45,14 +48,6 @@ export class PaymentsGatewayService {
     private readonly momo: FinanceMomoService,
   ) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /**
    * Look up a payment by its gateway payment_reference (e.g. a Stripe
    * PaymentIntent id). Tenant-scoped; a PARENT/STUDENT-only caller is further
@@ -62,8 +57,9 @@ export class PaymentsGatewayService {
     userId: string,
     reference: string,
     authorizedRoles?: string[],
+    trustedTenantId?: string,
   ): Promise<PaymentByReference> {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) return null;
     const pay = await readFinanceCohortSnapshot(
       this.prisma,
@@ -83,6 +79,7 @@ export class PaymentsGatewayService {
             id: true,
             status: true,
             amount: true,
+            currency: true,
             payment_reference: true,
             updated_at: true,
             student_id: true,
@@ -119,32 +116,35 @@ export class PaymentsGatewayService {
       id: pay.id,
       status: pay.status,
       amount: fixedMoneyFromMinorUnits(amountMinor),
+      currency: (pay.currency ?? DEFAULT_CURRENCY).toUpperCase(),
       payment_reference: pay.payment_reference,
       updated_at: pay.updated_at.toISOString(),
     };
   }
 
-  /**
-   * Airtel Money initiation — delegates to the fully-secured FinanceMomoService
-   * (invoice-anchored amount, per-charge ownership, idempotency) and re-shapes
-   * its result to the `{ id, transactionId, error }` envelope the portal wants.
-   */
+  /** Delegate the secured Airtel flow and preserve the portal envelope. */
   async airtelInitiate(
     userId: string,
     dto: AirtelInitiateDto,
     authorizedRoles?: string[],
+    trustedTenantId?: string,
   ): Promise<AirtelResult> {
-    const r = await this.momo.initiate(
-      userId,
-      'airtel',
-      {
-        invoiceId: dto.invoiceId,
-        phone: dto.phoneNumber,
-        amount: dto.amount,
-        reference: dto.reference,
-      },
-      authorizedRoles,
-    );
+    const request = {
+      invoiceId: dto.invoiceId,
+      phone: dto.phoneNumber,
+      amount: dto.amount,
+      reference: dto.reference,
+    };
+    const r =
+      trustedTenantId === undefined
+        ? await this.momo.initiate(userId, 'airtel', request, authorizedRoles)
+        : await this.momo.initiate(
+            userId,
+            'airtel',
+            request,
+            authorizedRoles,
+            trustedTenantId,
+          );
     return {
       id: r.paymentId ?? '',
       transactionId: r.transaction_id,
@@ -166,20 +166,21 @@ export class PaymentsGatewayService {
     dto: StripeRefundDto,
     operationId?: string,
     actorScope?: ActorOrganizationScope,
+    trustedTenantId?: string,
   ): Promise<RefundResult> {
     const fail = FAILED_REFUND_RESULT;
     // A caller-supplied logical operation id is the only way to distinguish a
     // retry from a separate equal-amount partial refund. Fail closed rather
     // than let either case move the wrong amount of money.
     if (!operationId?.trim()) return fail;
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) return fail;
     const pay = await findStripeRefundPayment(this.prisma, t, dto, actorScope);
     if (!pay) return fail;
     // A sequential double-submit against an already-reversed payment must be a
     // safe no-op, never a second disbursement.
     if (refundStatusIsReversed(pay.status)) return fail;
-    const cfg = await this.gateways.getForCharge(userId, 'stripe');
+    const cfg = await this.gateways.getForCharge(userId, 'stripe', t);
     if (!cfg || !cfg.is_enabled || !cfg.secret_key) return fail;
     const intentId = dto.payment_intent_id ?? pay.payment_reference;
     if (!intentId) return fail;

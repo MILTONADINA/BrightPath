@@ -88,16 +88,9 @@ export class PaymentsPlansService {
         throw new NotFoundException(`Student ${data.studentId} not found`);
       }
 
-      const linkedInvoiceId = await resolvePlanInvoiceId(
-        tx,
-        tenantId,
-        data.studentId,
-        data.invoiceId,
-        data.currency,
-        data.totalAmount,
-        actorScope,
-      );
-
+      // Resolve an exact active replay before reserving invoice headroom. The
+      // replay already owns the reservation; counting it as a new schedule
+      // would make a harmless retry look like an over-commit.
       const existing = await tx.payment_plans.findFirst({
         where: {
           tenant_id: tenantId,
@@ -107,7 +100,7 @@ export class PaymentsPlansService {
           installments_count: data.installmentsCount,
           frequency: data.frequency,
           start_date: startDate,
-          invoice_id: linkedInvoiceId,
+          invoice_id: data.invoiceId ?? null,
           status: 'active',
           deleted_at: null,
         },
@@ -122,6 +115,16 @@ export class PaymentsPlansService {
         });
         return existing;
       }
+
+      const linkedInvoiceId = await resolvePlanInvoiceId(
+        tx,
+        tenantId,
+        data.studentId,
+        data.invoiceId,
+        data.currency,
+        data.totalAmount,
+        actorScope,
+      );
 
       const plan = await tx.payment_plans.create({
         data: {

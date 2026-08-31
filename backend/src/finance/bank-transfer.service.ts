@@ -18,6 +18,7 @@ import {
   payableBankAccountWhere,
 } from './bank-transfer-destination.helper';
 import { DEFAULT_CURRENCY } from './currency-default';
+import { resolveFinanceTenant } from './finance-tenant-context.helper';
 
 /**
  * Parent/student self-service bank-transfer recording. The payer declares a
@@ -37,14 +38,6 @@ import { DEFAULT_CURRENCY } from './currency-default';
 export class BankTransferService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /**
    * Parent/student-readable list of the tenant's ACTIVE bank accounts, exposing
    * ONLY the non-sensitive fields a payer needs to make a transfer (no balances,
@@ -57,6 +50,7 @@ export class BankTransferService {
     userId: string,
     invoiceId: string,
     authorizedRoles?: string[],
+    trustedTenantId?: string,
   ): Promise<
     Array<{
       id: string;
@@ -66,7 +60,7 @@ export class BankTransferService {
       currency: string;
     }>
   > {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) return [];
     const ctx = await resolveChargeContext(this.prisma, t, invoiceId);
     if (!ctx)
@@ -122,8 +116,9 @@ export class BankTransferService {
     },
     nowMs: number,
     authorizedRoles?: string[],
+    trustedTenantId?: string,
   ): Promise<{ id: string; status: string }> {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t)
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No tenant');
     // Tenant-scoped invoice; null = not in this tenant (blocks cross-tenant ids).

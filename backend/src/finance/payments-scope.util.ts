@@ -3,6 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { ROLE_HIERARCHY } from '../auth/app-roles';
 import { tenantLocalDateInstantRange } from '../common/tenant-timezone.util';
+import { utcCalendarDate } from '../common/utc-calendar-day';
 
 /**
  * Comma-separated value -> Prisma string filter. `pending,processing` becomes
@@ -53,6 +54,32 @@ export async function buildCreatedAtRange(
     throw new BadRequestException('start_date must be on or before end_date');
   }
   return range.gte || range.lt || range.lte ? range : undefined;
+}
+
+/** Build a half-open UTC-date filter for the authoritative payments.payment_date. */
+export function buildPaymentDateRange(
+  startDate?: string,
+  endDate?: string,
+): Prisma.DateTimeFilter | undefined {
+  if (!startDate && !endDate) return undefined;
+  let gte: Date | undefined;
+  let lt: Date | undefined;
+  try {
+    if (startDate) gte = utcCalendarDate(startDate, 'start_date');
+    if (endDate) {
+      const end = utcCalendarDate(endDate, 'end_date');
+      end.setUTCDate(end.getUTCDate() + 1);
+      lt = end;
+    }
+  } catch (error) {
+    throw new BadRequestException(
+      error instanceof Error ? error.message : 'Invalid payment date range',
+    );
+  }
+  if (gte && lt && gte >= lt) {
+    throw new BadRequestException('start_date must be on or before end_date');
+  }
+  return { ...(gte ? { gte } : {}), ...(lt ? { lt } : {}) };
 }
 
 /**

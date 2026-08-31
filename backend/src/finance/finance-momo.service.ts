@@ -17,6 +17,7 @@ import {
 import * as momo from './momo-request-to-pay.helper';
 import { createMomoPendingPayment } from './momo-pending-payment.helper';
 import { raiseMomoAndRecordOutcome } from './momo-initiation-outcome.helper';
+import { resolveFinanceTenant } from './finance-tenant-context.helper';
 
 type MoMoResult = {
   success: boolean;
@@ -36,14 +37,6 @@ export class FinanceMomoService {
     private readonly gateways: FinanceGatewaySettingsService,
   ) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   async initiate(
     userId: string,
     gateway: 'mtn' | 'airtel',
@@ -54,8 +47,13 @@ export class FinanceMomoService {
       reference?: string;
     },
     authorizedRoles?: string[],
+    trustedTenantId?: string,
   ): Promise<MoMoResult> {
-    const cfg = await this.gateways.getForCharge(userId, gateway);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
+    const cfg =
+      trustedTenantId === undefined
+        ? await this.gateways.getForCharge(userId, gateway)
+        : await this.gateways.getForCharge(userId, gateway, trustedTenantId);
     if (!cfg || !cfg.is_enabled || !cfg.collection_url) {
       return {
         success: false,
@@ -66,7 +64,6 @@ export class FinanceMomoService {
     // Anchor the charged amount to the tenant-scoped invoice balance — never
     // trust the client-supplied amount. Blocks cross-tenant invoices, zero/
     // negative amounts, and overcharging beyond what is owed.
-    const t = await this.tenant(userId);
     if (!t) {
       return { success: false, status: 'failed', error_message: 'No tenant' };
     }

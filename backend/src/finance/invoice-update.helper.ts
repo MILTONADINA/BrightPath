@@ -5,7 +5,10 @@ import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertGenericInvoiceTransition } from './invoice-status';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
-import { invoiceOrganizationWhere } from './finance-organization-scope.helper';
+import {
+  invoiceOrganizationWhere,
+  paymentPlanOrganizationWhere,
+} from './finance-organization-scope.helper';
 import { lockAndAssertInvoiceRelations } from './finance-exact-relation-guard.helper';
 
 /** Extract the target status from a Prisma status update input (string or {set}). */
@@ -81,6 +84,32 @@ export async function updateInvoice(
         targetStatusOf(data.status),
         current.amount_paid,
       );
+      const targetStatus = targetStatusOf(data.status);
+      if (targetStatus === 'draft') {
+        const paymentPlans = (
+          tx as unknown as {
+            payment_plans?: {
+              findFirst?: (input: unknown) => Promise<unknown>;
+            };
+          }
+        ).payment_plans;
+        if (typeof paymentPlans?.findFirst === 'function') {
+          const activePlan = await paymentPlans.findFirst({
+            where: {
+              invoice_id: id,
+              status: 'active',
+              deleted_at: null,
+              ...paymentPlanOrganizationWhere(actorScope, tenantId),
+            },
+            select: { id: true },
+          });
+          if (activePlan) {
+            throw new ConflictException(
+              'An invoice with an active payment plan cannot be moved back to draft',
+            );
+          }
+        }
+      }
 
       const updated = await tx.invoices.updateMany({
         where: {

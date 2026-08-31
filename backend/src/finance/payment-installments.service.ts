@@ -12,6 +12,7 @@ import {
 export interface DetailedInstallment {
   id: string;
   amount: string;
+  currency: string;
   due_date: string;
   status: string;
   paid_date: string | null;
@@ -87,6 +88,7 @@ export class PaymentInstallmentsService {
     return {
       id: updated.id,
       amount: new Prisma.Decimal(updated.amount ?? 0).toFixed(2),
+      currency: updated.currency,
       due_date: updated.due_date.toISOString(),
       status: updated.status,
       paid_date: updated.paid_date ? updated.paid_date.toISOString() : null,

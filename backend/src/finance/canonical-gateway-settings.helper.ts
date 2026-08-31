@@ -12,6 +12,7 @@ import {
   stripeKeysMatchMode,
 } from './finance-gateway-settings.util';
 import { findOrMigrateMpesaGatewayRow } from './mpesa-canonical-settings.helper';
+import { assertProviderCredentialRotationSafe } from './gateway-credential-rotation-guard';
 
 export type CanonicalGatewayRow = {
   id: string;
@@ -123,6 +124,12 @@ export async function patchCanonicalGateway(args: {
       `Complete ${args.gateway} credentials are required before enabling the gateway`,
     );
   }
+  await assertProviderCredentialRotationSafe({
+    prisma: args.prisma,
+    tenantId: args.tenantId,
+    gateway: args.gateway,
+    settingsPatch: incoming,
+  });
   const data = {
     settings: {
       _enc: args.encryption.encrypt(JSON.stringify(merged)),

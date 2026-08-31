@@ -84,9 +84,9 @@ describe('PaymentsExportQueryService', () => {
       1,
       expect.objectContaining({
         where: expect.objectContaining({
-          created_at: {
-            gte: new Date('2025-12-31T21:00:00.000Z'),
-            lt: new Date('2026-12-31T21:00:00.000Z'),
+          payment_date: {
+            gte: new Date('2026-01-01T00:00:00.000Z'),
+            lt: new Date('2027-01-01T00:00:00.000Z'),
           },
           AND: expect.arrayContaining([
             { students: { is: { tenant_id: tenantId } } },

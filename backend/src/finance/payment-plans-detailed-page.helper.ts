@@ -119,6 +119,20 @@ export async function listDetailedPlanPage(
               where: { tenant_id: tenantId, deleted_at: null },
               orderBy: { installment_number: 'asc' },
               take: MAX_INSTALLMENTS_PER_PLAN + 1,
+              include: {
+                payments: {
+                  select: {
+                    id: true,
+                    tenant_id: true,
+                    student_id: true,
+                    invoice_id: true,
+                    amount: true,
+                    status: true,
+                    currency: true,
+                    deleted_at: true,
+                  },
+                },
+              },
             },
           },
         }),
@@ -150,6 +164,7 @@ export async function listDetailedPlanPage(
           installments: plan.payment_installments.map((installment) => ({
             id: installment.id,
             amount: new Prisma.Decimal(installment.amount ?? 0).toFixed(2),
+            currency: plan.currency,
             due_date: installment.due_date.toISOString().slice(0, 10),
             status: installment.status,
             paid_date: installment.paid_date

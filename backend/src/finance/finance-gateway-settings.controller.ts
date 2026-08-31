@@ -32,7 +32,8 @@ import { RequireMobileMoney } from './mobile-money-entitlement.guard';
 import { assertTenantWideOrganizationScope } from '../common/organization-scope.helper';
 
 const ADMIN_FIN = [UserRole.ADMIN, UserRole.FINANCE];
-
+const tenantArg = (req: RoleScopedRequest): string[] =>
+  req.tenantId === undefined ? [] : [req.tenantId];
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
 @Controller('finance')
@@ -50,23 +51,25 @@ export class FinanceGatewaySettingsController {
     );
     return req.user?.sub ?? '';
   }
-
   @Get('settings/mpesa')
   @RequireMobileMoney()
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Get M-Pesa gateway settings' })
   getMpesa(@Req() req: RoleScopedRequest) {
-    return this.gateways.get(this.sub(req), 'mpesa');
+    return this.gateways.get(this.sub(req), 'mpesa', ...tenantArg(req));
   }
-
   @Post('settings/mpesa')
   @RequireMobileMoney()
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Upsert M-Pesa gateway settings' })
   setMpesa(@Req() req: RoleScopedRequest, @Body() dto: MpesaSettingsDto) {
-    return this.gateways.upsert(this.sub(req), 'mpesa', { ...dto });
+    return this.gateways.upsert(
+      this.sub(req),
+      'mpesa',
+      { ...dto },
+      ...tenantArg(req),
+    );
   }
-
   @Post('settings/mpesa/test')
   @RequireMobileMoney()
   // SG-29/BDB-13: read-style POST (connection probe, no resource created).
@@ -74,21 +77,26 @@ export class FinanceGatewaySettingsController {
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Test the M-Pesa connection' })
   testMpesa(@Req() req: RoleScopedRequest) {
-    return this.gateways.test(this.sub(req), 'mpesa');
+    return this.gateways.test(this.sub(req), 'mpesa', ...tenantArg(req));
   }
 
   @Get('settings/stripe')
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Get Stripe gateway settings' })
   getStripe(@Req() req: RoleScopedRequest) {
-    return this.gateways.get(this.sub(req), 'stripe');
+    return this.gateways.get(this.sub(req), 'stripe', ...tenantArg(req));
   }
 
   @Post('settings/stripe')
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Upsert Stripe gateway settings' })
   setStripe(@Req() req: RoleScopedRequest, @Body() dto: StripeSettingsDto) {
-    return this.gateways.upsert(this.sub(req), 'stripe', { ...dto });
+    return this.gateways.upsert(
+      this.sub(req),
+      'stripe',
+      { ...dto },
+      ...tenantArg(req),
+    );
   }
 
   @Post('settings/stripe/test')
@@ -97,7 +105,7 @@ export class FinanceGatewaySettingsController {
   @Roles(...ADMIN_FIN)
   @ApiOperation({ summary: 'Test the Stripe connection' })
   testStripe(@Req() req: RoleScopedRequest) {
-    return this.gateways.test(this.sub(req), 'stripe');
+    return this.gateways.test(this.sub(req), 'stripe', ...tenantArg(req));
   }
 
   @Post('payment-gateways/:gatewayId/configure')
@@ -117,6 +125,7 @@ export class FinanceGatewaySettingsController {
       this.sub(req),
       gatewayId,
       assertConfigurableGatewayPayload(dto),
+      ...tenantArg(req),
     );
   }
 
@@ -131,6 +140,11 @@ export class FinanceGatewaySettingsController {
     @Param('gatewayId', ParseUUIDPipe) gatewayId: string,
     @Body() dto: ToggleGatewayDto,
   ) {
-    return this.gatewayRows.toggle(this.sub(req), gatewayId, dto.enabled);
+    return this.gatewayRows.toggle(
+      this.sub(req),
+      gatewayId,
+      dto.enabled,
+      ...tenantArg(req),
+    );
   }
 }

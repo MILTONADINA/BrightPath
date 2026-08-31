@@ -7855,7 +7855,6 @@
             "name": "limit",
             "required": false,
             "in": "query",
-            "description": "Number of items per page",
             "schema": {
               "minimum": 1,
               "maximum": 100,
@@ -7867,37 +7866,8 @@
             "name": "after",
             "required": false,
             "in": "query",
-            "description": "Cursor for forward pagination (opaque string from previous response)",
+            "description": "Opaque forward cursor",
             "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "before",
-            "required": false,
-            "in": "query",
-            "description": "Cursor for backward pagination",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "page",
-            "required": false,
-            "in": "query",
-            "description": "Page number (1-based) — use for offset pagination on admin screens",
-            "schema": {
-              "minimum": 1,
-              "type": "number"
-            }
-          },
-          {
-            "name": "sort",
-            "required": false,
-            "in": "query",
-            "description": "Sort field and direction (e.g., created_at:desc)",
-            "schema": {
-              "example": "created_at:desc",
               "type": "string"
             }
           },
@@ -7905,7 +7875,6 @@
             "name": "student_id",
             "required": false,
             "in": "query",
-            "description": "Filter by student id",
             "schema": {
               "format": "uuid",
               "type": "string"
@@ -7915,26 +7884,54 @@
             "name": "status",
             "required": false,
             "in": "query",
-            "description": "Filter by status (comma-separated, e.g. pending,processing)",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "pending",
+                "completed",
+                "failed",
+                "cancelled",
+                "refunded",
+                "verified",
+                "disputed",
+                "rejected",
+                "flagged"
+              ]
             }
           },
           {
             "name": "method",
             "required": false,
             "in": "query",
-            "description": "Filter by one or more payment methods",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "mpesa",
+                "bank_transfer",
+                "cash",
+                "cheque",
+                "card",
+                "mobile_money",
+                "airtel_money",
+                "mtn_momo",
+                "mtn_mobile_money",
+                "orange_money",
+                "tigopesa",
+                "stripe",
+                "online",
+                "manual_installment",
+                "airtel",
+                "mtn"
+              ]
             }
           },
           {
             "name": "start_date",
             "required": false,
             "in": "query",
-            "description": "Inclusive lower bound on created_at (ISO 8601 timestamp)",
             "schema": {
+              "format": "date",
+              "example": "2026-01-01",
               "type": "string"
             }
           },
@@ -7942,8 +7939,9 @@
             "name": "end_date",
             "required": false,
             "in": "query",
-            "description": "Inclusive upper bound on created_at (ISO 8601 timestamp)",
             "schema": {
+              "format": "date",
+              "example": "2026-12-31",
               "type": "string"
             }
           }
@@ -13455,7 +13453,43 @@
         ],
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "data": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/PaymentByReferenceResponseDto"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/BrightPathResponseMeta"
+                    }
+                  },
+                  "x-brightpath-response-envelope": true
+                }
+              }
+            }
           }
         },
         "security": [
@@ -66510,7 +66544,7 @@
           "receiptNumber": {
             "type": "string",
             "description": "Receipt number to reconcile against",
-            "maxLength": 255
+            "maxLength": 100
           }
         },
         "required": [
@@ -67968,6 +68002,12 @@
             "type": "string",
             "example": "1250.00"
           },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3,
+            "example": "KES"
+          },
           "due_date": {
             "type": "string",
             "format": "date"
@@ -67989,6 +68029,7 @@
         "required": [
           "id",
           "amount",
+          "currency",
           "due_date",
           "status",
           "paid_date"
@@ -68430,6 +68471,44 @@
           "amount",
           "payment_reference",
           "bank_account_id"
+        ]
+      },
+      "PaymentByReferenceResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d{2}$"
+          },
+          "currency": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 3,
+            "example": "KES"
+          },
+          "payment_reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "amount",
+          "currency",
+          "payment_reference",
+          "updated_at"
         ]
       },
       "AirtelInitiateDto": {

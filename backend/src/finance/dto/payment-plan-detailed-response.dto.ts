@@ -22,6 +22,9 @@ export class PaymentPlanInstallmentResponseDto {
   @ApiProperty({ type: String, example: '1250.00' })
   amount!: string;
 
+  @ApiProperty({ minLength: 3, maxLength: 3, example: 'KES' })
+  currency!: string;
+
   @ApiProperty({ type: String, format: 'date' })
   due_date!: string;
 

@@ -18,10 +18,12 @@ import { lockAndAssertPaymentPlanRelations } from './finance-exact-payment-plan-
 export interface SettledInstallment {
   id: string;
   amount: Prisma.Decimal.Value;
+  currency: string;
   due_date: Date;
   status: string;
   paid_date: Date | null;
   payment_id?: string | null;
+  payments?: { currency: string | null } | null;
 }
 
 const installmentSelect = {
@@ -31,6 +33,7 @@ const installmentSelect = {
   status: true,
   paid_date: true,
   payment_id: true,
+  payments: { select: { currency: true } },
 } as const;
 
 const ISO_4217_SHAPE = /^[A-Z]{3}$/;
@@ -62,6 +65,20 @@ function settlementCurrency(planCurrency: string | null | undefined): string {
     );
   }
   return normalized;
+}
+
+function responseCurrency(
+  planCurrency: string | null | undefined,
+  paymentCurrency: string | null | undefined,
+): string {
+  try {
+    return settlementCurrency(paymentCurrency ?? planCurrency);
+  } catch {
+    // A historical already-settled row can outlive a malformed plan label.
+    // Its linked payment remains the authoritative unit; a missing relation in
+    // a legacy test/double has no safer evidence than the platform default.
+    return 'KES';
+  }
 }
 
 /**
@@ -238,7 +255,10 @@ export async function settlePaymentInstallment(
         context: 'Installment settlement plan final state',
         actorScope,
       });
-      return settled;
+      return {
+        ...settled,
+        currency: responseCurrency(plan.currency, settled.payments?.currency),
+      };
     },
     {
       // The exact plan/payment/invoice graph proof intentionally locks and

@@ -14,6 +14,7 @@ import {
   ApiParam,
   ApiBearerAuth,
   ApiHeader,
+  ApiOkResponse,
 } from '@nestjs/swagger';
 import { isUUID } from 'class-validator';
 import { PaymentsGatewayService } from './payments-gateway.service';
@@ -23,12 +24,12 @@ import {
   BankInitiateDto,
   StripeRefundDto,
 } from './dto/payments-gateway.dto';
-import type { AuthenticatedRequest } from '../auth/authenticated-request.interface';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { PAYMENT_ROUTE_ROLES } from './payment-route-roles';
 import { RequireMobileMoney } from './mobile-money-entitlement.guard';
+import { PaymentByReferenceResponseDto } from './dto/payment-by-reference-response.dto';
 
 // Payer-capable roles (mirrors FinanceGatewayPaymentsController). A student/
 // parent can only ever touch their OWN payment: initiate/status are anchored to
@@ -36,12 +37,15 @@ import { RequireMobileMoney } from './mobile-money-entitlement.guard';
 // Refunds are a staff-only money-movement action — never parent/student.
 const REFUND_ROLES = [UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR];
 
+const tenantArg = (req: RoleScopedRequest): string[] =>
+  req.tenantId === undefined ? [] : [req.tenantId];
+
 function firstHeader(value: string | string[] | undefined): string | undefined {
   const candidate = Array.isArray(value) ? value[0] : value;
   return candidate?.trim() || undefined;
 }
 
-function refundOperationId(req: AuthenticatedRequest): string | undefined {
+function refundOperationId(req: RoleScopedRequest): string | undefined {
   const headers = req.headers ?? {};
   return firstHeader(
     headers['idempotency-key'] ?? headers['x-idempotency-key'],
@@ -68,15 +72,17 @@ export class PaymentsGatewayController {
   @ApiOperation({
     summary: 'Look up a payment by its gateway payment_reference',
   })
+  @ApiOkResponse({ type: PaymentByReferenceResponseDto, nullable: true })
   @ApiParam({ name: 'reference' })
   byReference(
     @Param('reference') reference: string,
-    @Req() req: AuthenticatedRequest,
+    @Req() req: RoleScopedRequest,
   ) {
     return this.service.findByReference(
       req.user.sub,
       reference,
       req.authorizedRoles ?? [],
+      ...tenantArg(req),
     );
   }
 
@@ -84,11 +90,12 @@ export class PaymentsGatewayController {
   @RequireMobileMoney()
   @Roles(...PAYMENT_ROUTE_ROLES)
   @ApiOperation({ summary: 'Initiate an Airtel Money payment' })
-  airtel(@Body() dto: AirtelInitiateDto, @Req() req: AuthenticatedRequest) {
+  airtel(@Body() dto: AirtelInitiateDto, @Req() req: RoleScopedRequest) {
     return this.service.airtelInitiate(
       req.user.sub,
       dto,
       req.authorizedRoles ?? [],
+      ...tenantArg(req),
     );
   }
 
@@ -97,8 +104,13 @@ export class PaymentsGatewayController {
   @ApiOperation({
     summary: 'Record a pending bank-transfer payment for an invoice',
   })
-  bankInitiate(@Body() dto: BankInitiateDto, @Req() req: AuthenticatedRequest) {
-    return this.bank.bankInitiate(req.user.sub, dto, req.authorizedRoles ?? []);
+  bankInitiate(@Body() dto: BankInitiateDto, @Req() req: RoleScopedRequest) {
+    return this.bank.bankInitiate(
+      req.user.sub,
+      dto,
+      req.authorizedRoles ?? [],
+      ...tenantArg(req),
+    );
   }
 
   @Post('stripe/refund')
@@ -121,6 +133,7 @@ export class PaymentsGatewayController {
       dto,
       operationId,
       req.organizationScope,
+      ...tenantArg(req),
     );
   }
 }

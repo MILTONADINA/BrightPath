@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { FinanceGatewaySettingsService } from './finance-gateway-settings.service';
+import { resolveFinanceTenant } from './finance-tenant-context.helper';
 import {
   resolveChargeContext,
   isValidMpesaCharge,
@@ -43,14 +44,6 @@ export class FinanceGatewayPaymentsService {
     private readonly gateways: FinanceGatewaySettingsService,
   ) {}
 
-  private async tenant(userId: string): Promise<string | null> {
-    const u = await this.prisma.profiles.findUnique({
-      where: { id: userId },
-      select: { tenant_id: true },
-    });
-    return u?.tenant_id ?? null;
-  }
-
   /**
    * Tenant-scoped M-Pesa STK status. R7-26: a PARENT/STUDENT-only caller is ALSO
    * constrained to their accessible student_ids so they can't read another
@@ -60,8 +53,9 @@ export class FinanceGatewayPaymentsService {
     userId: string,
     checkoutRequestId: string,
     authorizedRoles?: string[],
+    trustedTenantId?: string,
   ) {
-    const t = await this.tenant(userId);
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t)
       throw new DomainException(ErrorCode.RESOURCE_NOT_FOUND, 'No tenant');
     return resolveMpesaPaymentStatus(
@@ -78,14 +72,18 @@ export class FinanceGatewayPaymentsService {
     dto: { invoiceId: string; phoneNumber: string; amount: number }, // justified: M-Pesa guard requires a validated whole-shilling value.
     nowMs: number,
     authorizedRoles?: string[],
+    trustedTenantId?: string,
   ): Promise<MpesaResult> {
     const failed: MpesaResult = {
       paymentId: '',
       checkoutRequestId: '',
       status: 'failed',
     };
-    const t = await this.tenant(userId);
-    const cfg = await this.gateways.getForCharge(userId, 'mpesa');
+    const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
+    const cfg =
+      trustedTenantId === undefined
+        ? await this.gateways.getForCharge(userId, 'mpesa')
+        : await this.gateways.getForCharge(userId, 'mpesa', trustedTenantId);
     if (!t || !cfg || !cfg.is_enabled) return failed;
     // M-Pesa settles KES in whole shillings. Reject other denominations and
     // fractional amounts rather than mis-credit or round the approved debt.

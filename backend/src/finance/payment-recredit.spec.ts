@@ -724,7 +724,7 @@ describe('applyPaymentUpdate (R6-20)', () => {
     expect(patched.metadata).toEqual({ invoice_allocations: [] });
   });
 
-  it('R79: a status-only correction KEEPS the split (it is still valid)', async () => {
+  it('R79: a status-only downgrade clears the split after reversing its credit', async () => {
     const tx = makeTx({
       existing: {
         amount: 5000,
@@ -746,9 +746,11 @@ describe('applyPaymentUpdate (R6-20)', () => {
 
     await applyPaymentUpdate(tx as never, T, 'p-1', { status: 'failed' });
 
-    // useAllocations stays true (same invoice + same amount) → untouched.
+    // A non-crediting status cannot retain active allocation metadata: the
+    // final relation proof requires the authoritative allocation cohort to be
+    // empty after the downgrade.
     const patched = tx.payments.update.mock.calls[0][0].data;
-    expect(patched.metadata).toBeUndefined();
+    expect(patched.metadata).toEqual({ invoice_allocations: [] });
   });
 
   it('preserves all existing metadata on an empty metadata patch', async () => {

@@ -50,6 +50,9 @@ esac
 case " \${FAKE_CODEX_FAIL_ANGLES:-} " in
   *" $task "*) printf 'simulated death\\n' >&2; exit 9 ;;
 esac
+case " \${FAKE_CODEX_QUOTA_ANGLES:-} " in
+  *" $task "*) printf 'provider usage limit reached; reset at 2099-01-01T00:00:00Z\\n' >&2; exit 1 ;;
+esac
 case " \${FAKE_CODEX_TRUNCATE_ANGLES:-} " in
   *" $task "*) printf '{\"angle\":' > "$out"; exit 0 ;;
 esac
@@ -413,6 +416,8 @@ function run(fixture, options = {}) {
       STUB_BRIEF_LOG: fixture.briefLog,
       STUB_COMMON: options.common ?? 'COMMON BRIEF BODY',
       FAKE_CODEX_FAIL_ANGLES: options.fail ?? '',
+      FAKE_CODEX_QUOTA_ANGLES: options.quota ?? '',
+      MASTERPIECE_QUOTA_RESET_AT: options.quotaResetAt ?? '',
       FAKE_CODEX_TRUNCATE_ANGLES: options.truncate ?? '',
       FAKE_CODEX_WRONG_SHAPE_ANGLES: options.wrongShape ?? '',
       FAKE_CODEX_WRONG_ANGLE_ANGLES: options.wrongAngle ?? '',
@@ -1018,6 +1023,37 @@ test('nonzero/killed child records actual exit and is never resumable', () => {
   resetCalls(fixture);
   assert.equal(run(fixture).status, 0);
   assert.deepEqual(calls(fixture), ['c3']);
+});
+
+test('quota exhaustion blocks fan-out, preserves attempts, and resumes after reset', () => {
+  const fixture = makeFixture();
+  const first = run(fixture, {
+    maxParallel: '1',
+    quota: 'c2',
+    quotaResetAt: '4102444800',
+  });
+  assert.equal(first.status, 1, first.out);
+  assert.deepEqual(calls(fixture), ['c1', 'c2']);
+  assert.equal(dispatch(fixture).phase, 'quota_blocked');
+  assert.deepEqual(dispatch(fixture).quota_block.blocked_tasks, ['c2']);
+  assert.deepEqual(dispatch(fixture).incomplete_tasks, ['c2', 'c3', 'c4']);
+
+  resetCalls(fixture);
+  const paused = run(fixture);
+  assert.equal(paused.status, 1, paused.out);
+  assert.match(paused.out, /dispatch paused/);
+  assert.deepEqual(calls(fixture), []);
+
+  const resumed = run(fixture, { quotaResetAt: '0' });
+  assert.equal(resumed.status, 0, resumed.out);
+  assert.deepEqual(calls(fixture), ['c2', 'c3', 'c4']);
+  assert.equal(dispatch(fixture).outcome, 'COMPLETE');
+  const attempts = readdirSync(path.join(fixture.roundDir, '_attempts', 'c2'));
+  assert.ok(attempts.length > 0, 'failed attempt was not archived before retry');
+  assert.ok(
+    existsSync(path.join(fixture.roundDir, '_attempts', 'c2', attempts[0], 'c2.receipt.json')),
+    'the quota receipt was not preserved before retry',
+  );
 });
 
 test('stale output plus running status does not trigger the killed-output resume trap', () => {

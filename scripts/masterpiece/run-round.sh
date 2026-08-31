@@ -18,6 +18,7 @@ LAUNCH_STAGGER=${MASTERPIECE_LAUNCH_STAGGER:-1}
 MAX_PARALLEL=${MASTERPIECE_MAX_PARALLEL:-4}
 RECOVERY=${MASTERPIECE_RECOVERY:-0}
 ACTIVE_WRITERS=${MASTERPIECE_ACTIVE_WRITERS:--1}
+QUOTA_RESET_AT=${MASTERPIECE_QUOTA_RESET_AT:-}
 
 log(){ echo "[$(date '+%H:%M:%S')] $*"; }
 die(){ log "FATAL: $*"; exit 2; }
@@ -204,6 +205,8 @@ mkdir -p "$RD/_prompts" || die "cannot create round dir $RD"
 RD=$(CDPATH= cd -- "$RD" && pwd -P) || die "cannot resolve round dir"
 case "$RD/" in "$ROOT/"*) [ "$QUALIFICATION_ELIGIBLE" = false ] || die "qualifying artifacts must live outside the audited repository" ;; esac
 
+QUOTA_BLOCK="$RD/_quota-block.json"
+
 # sha256(canonical JSON {head,files:[{path,sha256}]}); the manifest is exactly
 # git ls-files. Porcelain is hashed separately so untracked/mode movement also
 # makes the run INDETERMINATE.
@@ -359,6 +362,60 @@ PY
 [ -s "$RUN_PLAN" ] || die "failed to resolve task matrix"
 MATRIX_FINGERPRINT=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["matrix_fingerprint"])' "$RUN_PLAN") || die "cannot read matrix fingerprint"
 
+# INV-VERIFY-015: provider quota exhaustion is a stalled run, not a reason to
+# fan out the remaining work.  A durable block is bound to this exact source
+# and matrix; it is reopened automatically only after the recorded reset (or
+# an explicit MASTERPIECE_QUOTA_RESET_AT supplied by the operator).
+quota_block_is_active(){
+  local marker=$1 source_fingerprint=$2 matrix_fingerprint=$3
+  python3 -B - "$marker" "$source_fingerprint" "$matrix_fingerprint" "$QUOTA_RESET_AT" <<'PY'
+import json, sys, time
+from datetime import datetime, timezone
+
+marker_path, source_fingerprint, matrix_fingerprint, override = sys.argv[1:]
+try:
+    marker = json.load(open(marker_path))
+    if marker.get("schema_version") != 1:
+        raise ValueError("unsupported quota block schema")
+    if marker.get("source_fingerprint") != source_fingerprint:
+        raise SystemExit(1)
+    if marker.get("matrix_fingerprint") != matrix_fingerprint:
+        raise SystemExit(1)
+    retry = marker.get("retry_after_epoch")
+    value = override.strip()
+    if value:
+        try:
+            retry = float(value)
+        except ValueError:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if parsed.tzinfo is None:
+                parsed = parsed.replace(tzinfo=timezone.utc)
+            retry = parsed.timestamp()
+    if retry is None:
+        print("quota cooldown has no known reset time; set MASTERPIECE_QUOTA_RESET_AT after provider recovery")
+        raise SystemExit(0)
+    if not isinstance(retry, (int, float)):
+        raise ValueError("retry_after_epoch must be numeric or null")
+    if time.time() < float(retry):
+        print(f"quota cooldown active until epoch {float(retry):.0f}")
+        raise SystemExit(0)
+    raise SystemExit(1)
+except (OSError, json.JSONDecodeError, ValueError) as error:
+    print(f"invalid quota block: {error}", file=sys.stderr)
+    raise SystemExit(2)
+PY
+}
+
+if [ -s "$QUOTA_BLOCK" ]; then
+  QUOTA_GATE=$(quota_block_is_active "$QUOTA_BLOCK" "$SOURCE_FINGERPRINT" "$MATRIX_FINGERPRINT")
+  QUOTA_GATE_STATUS=$?
+  case "$QUOTA_GATE_STATUS" in
+    0) log "round $ROUND: dispatch paused — $QUOTA_GATE"; exit 1 ;;
+    1) log "round $ROUND: prior quota block is stale or its reset elapsed; resuming pending tasks" ;;
+    *) die "quota block validation failed" ;;
+  esac
+fi
+
 terminal_state(){
   local task_id=$1
   python3 -B - "$RUN_PLAN" "$RD" "$task_id" <<'PY'
@@ -468,6 +525,11 @@ for task in tasks:
         if record["sha256"]!=item["sha256"]: raise ValueError("assignment digest disagreement")
         record["tasks"].append(task["id"])
 for item in assignments.values(): item["tasks"].sort()
+quota_block=None
+quota_path=rd/"_quota-block.json"
+if quota_path.is_file():
+    with quota_path.open() as handle:
+        quota_block=json.load(handle)
 dispatch={"schema_version":2,"outcome":outcome,"round":plan["round"],"round_dir":str(rd.resolve()),"raw_mode":plan["raw_mode"],"mode":plan["mode"],
  "matrix_fingerprint":plan["matrix_fingerprint"],"anchor_id":plan.get("anchor_id"),"question_fingerprint":plan.get("question_fingerprint"),
  "matrix_contract":plan.get("matrix_contract"),
@@ -480,6 +542,7 @@ dispatch={"schema_version":2,"outcome":outcome,"round":plan["round"],"round_dir"
    "post_tree_fingerprint":post["fingerprint"],"moved":moved,"manifest":pre["manifest"]},
  "manifest":{"path":plan["manifest_path"],"sha256":plan["manifest_sha256"]},"expected_tasks":expected,"completed_tasks":completed,
  "incomplete_tasks":incomplete,"task_count":len(tasks),"assigned_files":sorted(assignments.values(),key=lambda x:x["path"]),"tasks":tasks,
+ "quota_block":quota_block,
  "complete":outcome=="COMPLETE","phase":phase}
 target=rd/"_dispatch.json"; fd,tmp=tempfile.mkstemp(prefix=target.name+".tmp.",dir=target.parent)
 with os.fdopen(fd,"w") as handle: json.dump(dispatch,handle,sort_keys=True,indent=2); handle.write("\n")
@@ -515,19 +578,127 @@ except (OSError,json.JSONDecodeError,ValueError) as error: print(error); sys.exi
 PY
 }
 
-PIDS=""; LAUNCHED=""; BATCH_COUNT=0
+quota_signature(){
+  local log_path=$1
+  [ -s "$log_path" ] || return 1
+  grep -Eiq 'usage[[:space:]]+limit|rate[[:space:]]+limit|quota[[:space:]]+(exceeded|exhausted)|too[[:space:]]+many[[:space:]]+requests|resource[[:space:]]+exhausted|capacity[[:space:]]+exceeded|reset[[:space:]]+(at|in)|try[[:space:]]+again[[:space:]]+after' "$log_path"
+}
+
+quota_reset_epoch(){
+  local log_path=$1
+  python3 -B - "$log_path" "$QUOTA_RESET_AT" <<'PY'
+import re, sys
+from datetime import datetime, timezone
+
+log_path, override = sys.argv[1:]
+def parse(value):
+    value = value.strip()
+    if not value:
+        return None
+    try:
+        return float(value)
+    except ValueError:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.timestamp()
+
+try:
+    explicit = parse(override)
+    if explicit is not None:
+        print(explicit)
+        raise SystemExit(0)
+    text = open(log_path, encoding="utf-8", errors="replace").read()
+    context = re.compile(r"(?:reset|retry|available|try again)[^\n]{0,120}", re.IGNORECASE)
+    iso = re.compile(r"\b20\d{2}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:?\d{2})?\b")
+    human = re.compile(r"\b(20\d{2}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})(?:\s*([AP]M))?\b", re.IGNORECASE)
+    for match in context.finditer(text):
+        fragment = match.group(0)
+        found = iso.search(fragment)
+        if found:
+            value = parse(found.group(0))
+            if value is not None:
+                print(value)
+                raise SystemExit(0)
+        found = human.search(fragment)
+        if found:
+            date, clock, meridiem = found.groups()
+            value = datetime.strptime(
+                f"{date} {clock} {meridiem or ''}".strip(),
+                "%Y-%m-%d %I:%M %p" if meridiem else "%Y-%m-%d %H:%M",
+            ).replace(tzinfo=timezone.utc).timestamp()
+            print(value)
+            raise SystemExit(0)
+except (OSError, ValueError):
+    pass
+print("")
+PY
+}
+
+write_quota_block(){
+  local tasks=$1 reset_epoch=$2
+  python3 -B - "$QUOTA_BLOCK" "$ROUND" "$SOURCE_FINGERPRINT" "$MATRIX_FINGERPRINT" "$tasks" "$reset_epoch" <<'PY'
+import json, os, pathlib, sys, tempfile
+
+target, round_s, source, matrix, task_text, reset_text = sys.argv[1:]
+tasks = sorted(set(task_text.split()))
+reset = None if not reset_text else float(reset_text)
+payload = {
+    "schema_version": 1,
+    "status": "BLOCKED_QUOTA",
+    "round": int(round_s),
+    "source_fingerprint": source,
+    "matrix_fingerprint": matrix,
+    "blocked_tasks": tasks,
+    "retry_after_epoch": reset,
+    "reason": "provider quota/rate limit prevented a terminal detector artifact; remaining tasks were not dispatched",
+}
+path = pathlib.Path(target)
+fd, temporary = tempfile.mkstemp(prefix=path.name + ".tmp.", dir=path.parent)
+with os.fdopen(fd, "w") as handle:
+    json.dump(payload, handle, sort_keys=True, indent=2)
+    handle.write("\n")
+os.replace(temporary, path)
+PY
+}
+
+archive_attempt(){
+  local task_id=$1 archive_dir suffix has_previous=0
+  for suffix in status receipt.json json invalid.json log; do
+    if [ -e "$RD/$task_id.$suffix" ]; then has_previous=1; break; fi
+  done
+  [ "$has_previous" -eq 1 ] || return 0
+  mkdir -p "$RD/_attempts/$task_id" || die "cannot create attempt archive for $task_id"
+  archive_dir=$(mktemp -d "$RD/_attempts/$task_id/attempt.XXXXXX") || die "cannot allocate attempt archive for $task_id"
+  for suffix in status receipt.json json invalid.json log; do
+    [ -e "$RD/$task_id.$suffix" ] || continue
+    cp -p "$RD/$task_id.$suffix" "$archive_dir/$task_id.$suffix" || die "cannot archive prior $task_id.$suffix"
+  done
+}
+
+PIDS=""; LAUNCHED=""; BATCH_COUNT=0; QUOTA_HIT=0; QUOTA_TASKS=""; QUOTA_RESET_EPOCH=""
 wait_batch(){
   local entry task_id pid rc
   for entry in $PIDS; do
     task_id=${entry%%:*}; pid=${entry##*:}
     wait "$pid"; rc=$?
     [ "$rc" -eq 0 ] || log "task $task_id failed validation/exited $rc"
+    if quota_signature "$RD/$task_id.log"; then
+      QUOTA_HIT=1
+      QUOTA_TASKS="$QUOTA_TASKS $task_id"
+      if [ -z "$QUOTA_RESET_EPOCH" ]; then
+        QUOTA_RESET_EPOCH=$(quota_reset_epoch "$RD/$task_id.log")
+      fi
+      log "task $task_id hit a provider quota/rate limit; remaining tasks will stay pending"
+    fi
   done
   PIDS=""
   BATCH_COUNT=0
 }
 [ -z "$PENDING" ] || log "round $ROUND: dispatching with concurrency cap $MAX_PARALLEL"
 for task_id in $PENDING; do
+  [ "$QUOTA_HIT" -eq 0 ] || break
+  archive_attempt "$task_id"
   atomic_text "$RD/$task_id.status" "running $(date -u '+%Y-%m-%dT%H:%M:%SZ')\n" || die "cannot mark $task_id running"
   (
     output_tmp=$(mktemp "$RD/.$task_id.output.XXXXXX") || exit 125; prompt_path="$RD/_prompts/$task_id.txt"
@@ -567,8 +738,15 @@ if [ -n "$LAUNCHED" ]; then
   log "round $ROUND: dispatched$LAUNCHED — every child reached a terminal status"
 else log "round $ROUND: every task has a validated terminal artifact; no relaunch"; fi
 
+DISPATCH_PHASE=terminal
+if [ "$QUOTA_HIT" -eq 1 ]; then
+  write_quota_block "$QUOTA_TASKS" "$QUOTA_RESET_EPOCH" || die "cannot persist quota block"
+  DISPATCH_PHASE=quota_blocked
+  log "round $ROUND: quota block persisted; rerun is paused until provider recovery"
+fi
+
 snapshot_source "$POST_SNAPSHOT" || die "cannot fingerprint source after dispatch"
-write_dispatch "$POST_SNAPSHOT" "terminal" || die "cannot write terminal dispatch receipt"
+write_dispatch "$POST_SNAPSHOT" "$DISPATCH_PHASE" || die "cannot write terminal dispatch receipt"
 OUTCOME=$(python3 -B -c 'import json,sys; print(json.load(open(sys.argv[1]))["outcome"])' "$RD/_dispatch.json")
 COMPLETE_N=$(python3 -B -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["completed_tasks"]))' "$RD/_dispatch.json")
 EXPECTED_N=$(python3 -B -c 'import json,sys; print(len(json.load(open(sys.argv[1]))["expected_tasks"]))' "$RD/_dispatch.json")

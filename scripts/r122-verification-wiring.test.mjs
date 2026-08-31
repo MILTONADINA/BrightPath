@@ -126,12 +126,23 @@ test('the local edge suite fails closed when Deno is unavailable', () => {
 test('R122 and operational Supabase wiring proofs are non-vacuous required gates', () => {
   assert.match(
     gates,
-    /node_test_floor 'R122 verification wiring' scripts\/r122-verification-wiring\.test\.mjs 28/,
+    /node_test_floor 'R122 verification wiring' scripts\/r122-verification-wiring\.test\.mjs 29/,
   );
   assert.match(
     gates,
     /node_test_floor 'operational Supabase error handling' scripts\/operational-supabase-errors\.test\.mjs 3/,
   );
+});
+
+test('the portal mirror shards isolated Vitest runs and aggregates every shard', () => {
+  assert.match(gates, /PORTAL_SHARDS=3/);
+  assert.match(gates, /--shard="\$PORTAL_SHARD_INDEX\/\$PORTAL_SHARDS"/);
+  assert.match(
+    gates,
+    /PORTAL_PASSED=\$\(\(PORTAL_PASSED \+ PORTAL_SHARD_PASSED\)\)/,
+  );
+  assert.match(gates, /PORTAL_TEST_STATUS=\$PORTAL_SHARD_STATUS/);
+  assert.match(gates, /across \$PORTAL_SHARDS isolated shards/);
 });
 
 test('the tracked hook is installed through a worktree-portable hooks path', () => {

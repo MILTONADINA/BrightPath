@@ -748,35 +748,52 @@ node scripts/test-portal-vitest-discovery.mjs
 
 # R124 then exposed the larger hole: the local CI mirror never RAN the portal
 # suite at all. A delegated portal lane could break a test and still be called
-# clean. Run the same unsharded Vitest corpus with the portal config's bounded
-# fork count, bind success to the exit status, and ratchet the pass count so a
-# shrunken or prematurely-terminated run cannot masquerade as green.
+# clean. Run the complete Vitest corpus in isolated, bounded shard processes.
+# A single isolated fork process accumulates asynchronous worker termination
+# state across thousands of files and can fail late under resource pressure;
+# sharding bounds that state without weakening per-file isolation. Aggregate
+# every shard's exit status and pass count so a missing or prematurely-
+# terminated shard cannot masquerade as green.
 PORTAL_MIN_TESTS=22591
-PORTAL_TEST_OUT=$(env \
-  CI=true \
-  NODE_ENV=test \
-  NODE_OPTIONS=--max-old-space-size=12288 \
-  NO_COLOR=1 \
-  FORCE_COLOR=0 \
-  VITE_SUPABASE_URL=http://localhost:54321 \
-  VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
-  VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
-  VITE_SUPABASE_PROJECT_ID=test-project \
-  VITE_ENABLE_PWA=false \
-  VITE_SANDBOX=1 \
-  pnpm --filter @brightpath/portal exec vitest run --no-coverage --reporter=dot 2>&1)
-PORTAL_TEST_STATUS=$?
-PORTAL_PASSED=$(printf '%s\n' "$PORTAL_TEST_OUT" \
-  | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
-  | awk '/^[[:space:]]*Tests[[:space:]]/ { for(i=1;i<=NF;i++) if($i=="passed") print $(i-1) }' \
-  | tail -1)
-PORTAL_PASSED=${PORTAL_PASSED:-0}
+PORTAL_SHARDS=3
+PORTAL_PASSED=0
+PORTAL_TEST_STATUS=0
+PORTAL_TEST_OUT=""
+for PORTAL_SHARD_INDEX in $(seq 1 "$PORTAL_SHARDS"); do
+  PORTAL_SHARD_OUT=$(env \
+    CI=true \
+    NODE_ENV=test \
+    NODE_OPTIONS=--max-old-space-size=12288 \
+    NO_COLOR=1 \
+    FORCE_COLOR=0 \
+    VITE_SUPABASE_URL=http://localhost:54321 \
+    VITE_SUPABASE_PUBLISHABLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.test-key-for-ci-testing \
+    VITE_STORAGE_ENCRYPTION_KEY=dGVzdC1lbmNyeXB0aW9uLWtleS0zMi1jaGFyYWN0ZXJzLWxvbmc= \
+    VITE_SUPABASE_PROJECT_ID=test-project \
+    VITE_ENABLE_PWA=false \
+    VITE_SANDBOX=1 \
+    pnpm --filter @brightpath/portal exec vitest run --no-coverage --reporter=dot \
+      --shard="$PORTAL_SHARD_INDEX/$PORTAL_SHARDS" 2>&1)
+  PORTAL_SHARD_STATUS=$?
+  PORTAL_SHARD_PASSED=$(printf '%s\n' "$PORTAL_SHARD_OUT" \
+    | perl -pe 's/\e\[[0-9;]*[A-Za-z]//g' \
+    | awk '/^[[:space:]]*Tests[[:space:]]/ { for(i=1;i<=NF;i++) if($i=="passed") print $(i-1) }' \
+    | tail -1)
+  PORTAL_SHARD_PASSED=${PORTAL_SHARD_PASSED:-0}
+  PORTAL_PASSED=$((PORTAL_PASSED + PORTAL_SHARD_PASSED))
+  if [ "$PORTAL_SHARD_STATUS" -ne 0 ]; then
+    PORTAL_TEST_STATUS=$PORTAL_SHARD_STATUS
+  fi
+  PORTAL_TEST_OUT="$PORTAL_TEST_OUT
+--- portal shard $PORTAL_SHARD_INDEX/$PORTAL_SHARDS (exit $PORTAL_SHARD_STATUS) ---
+$PORTAL_SHARD_OUT"
+done
 if [ "$PORTAL_TEST_STATUS" -ne 0 ] || [ "$PORTAL_PASSED" -lt "$PORTAL_MIN_TESTS" ]; then
-  echo "FAIL: portal Vitest (exit $PORTAL_TEST_STATUS, $PORTAL_PASSED passed, floor $PORTAL_MIN_TESTS):"
+  echo "FAIL: portal Vitest (exit $PORTAL_TEST_STATUS, $PORTAL_PASSED passed across $PORTAL_SHARDS shards, floor $PORTAL_MIN_TESTS):"
   printf '%s\n' "$PORTAL_TEST_OUT" | tail -120
   fail=1
 else
-  echo "PASS: portal Vitest — $PORTAL_PASSED tests"
+  echo "PASS: portal Vitest — $PORTAL_PASSED tests across $PORTAL_SHARDS isolated shards"
 fi
 
 # The production PWA check is a real blocking PR suite, not a workflow-shape
@@ -1026,7 +1043,7 @@ node_test_floor 'canonical backend dependency binding' scripts/canonical-backend
 [ $? -ne 0 ] && fail=1
 node_test_floor 'quick verification fail-closed compatibility' scripts/quick-verify.test.mjs 3
 [ $? -ne 0 ] && fail=1
-node_test_floor 'R122 verification wiring' scripts/r122-verification-wiring.test.mjs 28
+node_test_floor 'R122 verification wiring' scripts/r122-verification-wiring.test.mjs 29
 [ $? -ne 0 ] && fail=1
 node_test_floor 'operational Supabase error handling' scripts/operational-supabase-errors.test.mjs 3
 [ $? -ne 0 ] && fail=1

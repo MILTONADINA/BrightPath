@@ -45,6 +45,17 @@ const wrapper = ({ children }: { children: React.ReactNode }) => {
   return React.createElement(QueryClientProvider, { client: qc }, children);
 };
 
+const tenantMonthDate = (monthOffset = 0) => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Africa/Nairobi',
+    year: 'numeric',
+    month: '2-digit',
+  }).formatToParts(new Date());
+  const year = Number(parts.find((part) => part.type === 'year')?.value);
+  const month = Number(parts.find((part) => part.type === 'month')?.value);
+  return new Date(Date.UTC(year, month - 1 + monthOffset, 2, 12)).toISOString();
+};
+
 describe('useSubscriptionAnalytics', () => {
   it('REGRESSION INV-TIME-001: assigns a boundary settlement to the tenant accounting month', () => {
     const payment = {
@@ -88,10 +99,7 @@ describe('useSubscriptionAnalytics', () => {
   });
 
   it('derives every money metric from subscription invoices and payments only', async () => {
-    const now = new Date();
-    const paidThisMonth = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 2),
-    ).toISOString();
+    const paidThisMonth = tenantMonthDate();
     vi.mocked(financialApi.fetchMRR).mockClear();
     vi.mocked(financialApi.fetchAvgInvoice).mockClear();
     vi.mocked(financialApi.fetchCollectionRate).mockClear();
@@ -141,13 +149,8 @@ describe('useSubscriptionAnalytics', () => {
   });
 
   it('keeps historical cash in total collections without adding it to this month', async () => {
-    const now = new Date();
-    const thisMonth = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 2),
-    ).toISOString();
-    const priorMonth = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 2),
-    ).toISOString();
+    const thisMonth = tenantMonthDate();
+    const priorMonth = tenantMonthDate(-1);
     vi.mocked(financialApi.fetchSubscriptionInvoices).mockResolvedValueOnce([]);
     vi.mocked(financialApi.fetchSubscriptionPayments).mockResolvedValueOnce([
       {
@@ -174,10 +177,7 @@ describe('useSubscriptionAnalytics', () => {
   });
 
   it('preserves legacy paid invoices that predate subscription payment rows', async () => {
-    const now = new Date();
-    const paidThisMonth = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 2),
-    ).toISOString();
+    const paidThisMonth = tenantMonthDate();
     vi.mocked(financialApi.fetchSubscriptionInvoices).mockResolvedValueOnce([
       {
         id: 'legacy-paid', tenant_id: 't1', amount: '100.00', currency: 'USD',

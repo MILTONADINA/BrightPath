@@ -68197,7 +68197,8 @@
           },
           "due_date": {
             "type": "string",
-            "example": "2026-07-15"
+            "example": "2026-07-15",
+            "description": "Tenant-local calendar day (YYYY-MM-DD). Legacy date-time input is normalized to the tenant timezone before storage."
           }
         },
         "required": [

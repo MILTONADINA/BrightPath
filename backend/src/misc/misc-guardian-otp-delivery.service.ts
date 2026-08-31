@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { EmailService } from '../communication/email/email.service';
 import { SmsService } from '../communication/sms/sms.service';
+import { createSmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
 import { SendOtpDto } from './dto/misc-guardian-verify.dto';
 
 /**
@@ -112,12 +113,22 @@ export class MiscGuardianOtpDeliveryService {
     phone: string,
     code: string,
   ): Promise<boolean> {
-    const results = await this.smsService.sendSms(
+    const args: Parameters<SmsService['sendSms']> = [
       [{ phone }],
       `Your verification code is ${code}. It expires in ${MiscGuardianOtpDeliveryService.EXPIRY_MINUTES} minutes.`,
       undefined,
       tenantId,
-    );
+    ];
+    if (process.env.NODE_ENV === 'production') {
+      args.push(
+        createSmsDispatchContext({
+          actorId: `otp:guardian:${tenantId}`,
+          actorKind: 'otp',
+          audience: 'send',
+        }),
+      );
+    }
+    const results = await this.smsService.sendSms(...args);
     return results.length > 0 && results.every((result) => result.success);
   }
 

@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { QUEUE_NAMES } from './queue.constants';
+import type { SmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
 
 /** Lightweight handle returned by every enqueue method (NOT a BullMQ Job). */
 export interface JobHandle {
@@ -88,6 +89,7 @@ export class PgQueueService {
     to: string | string[];
     message: string;
     tenantId: string;
+    governance?: SmsDispatchContext;
   }): Promise<JobHandle> {
     this.logger.log(
       `Adding SMS job to ${Array.isArray(data.to) ? data.to.length : 1} recipient(s)`,
@@ -98,6 +100,7 @@ export class PgQueueService {
   async sendBulkSMS(data: {
     recipients: Array<{ phone: string; message: string }>;
     tenantId: string;
+    governance?: SmsDispatchContext;
   }): Promise<JobHandle> {
     this.logger.log(
       `Adding bulk SMS job for ${data.recipients.length} recipients`,

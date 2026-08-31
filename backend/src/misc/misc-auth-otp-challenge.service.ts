@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { randomInt } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { SmsService } from '../communication/sms/sms.service';
+import { createSmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
 import { RateLimitService } from '../cache/rate-limit.service';
 import {
   consumePhoneOtpChallenge,
@@ -86,12 +87,22 @@ export class MiscAuthOtpChallengeService {
     // configured it returns success:false / SMS_NOT_CONFIGURED. We must NOT
     // claim success in that case — drop the just-minted challenge and signal
     // 503 to the controller.
-    const results = await this.sms.sendSms(
+    const args: Parameters<SmsService['sendSms']> = [
       [{ phone }],
       `Your BrightPath verification code is ${code}`,
       undefined,
       tenantId,
-    );
+    ];
+    if (process.env.NODE_ENV === 'production') {
+      args.push(
+        createSmsDispatchContext({
+          actorId: `otp:user:${userId}`,
+          actorKind: 'otp',
+          audience: 'send',
+        }),
+      );
+    }
+    const results = await this.sms.sendSms(...args);
     const delivered = results.length > 0 && results[0].success;
     if (!delivered) {
       this.logger.error(

@@ -6,17 +6,20 @@ import {
 import { QueueJob } from './queue-job.interface';
 import { SmsService } from '../../communication/sms/sms.service';
 import { maskPhone, scrubPhoneNumbers } from '../../common/pii-mask.util';
+import type { SmsDispatchContext } from '../../communication/sms/sms-dispatch-governance.helper';
 
 /** Job data types for type safety */
 interface SendSmsData {
   to: string | string[];
   message: string;
   tenantId: string;
+  governance?: SmsDispatchContext;
 }
 
 interface SendBulkSmsData {
   recipients: Array<{ phone: string; message: string }>;
   tenantId: string;
+  governance?: SmsDispatchContext;
 }
 
 /**
@@ -56,12 +59,14 @@ export class SmsProcessor {
 
     this.logger.log(`Sending SMS to ${phones.length} recipient(s)`);
 
-    const results = await this.smsService.sendSms(
+    const args: Parameters<SmsService['sendSms']> = [
       recipients,
       data.message,
       undefined,
       data.tenantId,
-    );
+    ];
+    if (data.governance) args.push(data.governance);
+    const results = await this.smsService.sendSms(...args);
 
     const failures = results.filter((r) => !r.success);
     if (failures.length > 0) {
@@ -112,12 +117,14 @@ export class SmsProcessor {
 
       const results = await Promise.allSettled(
         batch.map(async (recipient) => {
-          const smsResults = await this.smsService.sendSms(
+          const args: Parameters<SmsService['sendSms']> = [
             [{ phone: recipient.phone }],
             recipient.message,
             undefined,
             data.tenantId,
-          );
+          ];
+          if (data.governance) args.push(data.governance);
+          const smsResults = await this.smsService.sendSms(...args);
 
           if (smsResults.some((r) => !r.success)) {
             throw new Error(

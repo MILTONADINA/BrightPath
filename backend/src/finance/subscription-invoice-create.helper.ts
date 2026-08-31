@@ -3,7 +3,10 @@ import { ConflictException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateTenantInvoiceDto } from './dto/finance-writes.dto';
-import { resolveTenantLocalDate } from '../common/tenant-timezone.util';
+import {
+  resolveTenantCalendarDateInput,
+  resolveTenantLocalDate,
+} from '../common/tenant-timezone.util';
 
 /**
  * Create one platform subscription invoice with a collision-resistant number.
@@ -17,6 +20,16 @@ export async function createTenantSubscriptionInvoice(
   stamp: number,
 ) {
   const suffix = randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase();
+  // subscription_invoices.billing_period_end and due_date are @db.Date
+  // calendar days. Normalize both date-only input and supported legacy
+  // date-time input in the tenant's IANA timezone before the transaction so
+  // PostgreSQL never truncates a UTC instant into the wrong local day.
+  const dueDate = await resolveTenantCalendarDateInput(
+    prisma,
+    tenantId,
+    dto.due_date,
+  );
+  const dueDateKey = dueDate.toISOString().slice(0, 10);
   const billingStart = new Date(
     await resolveTenantLocalDate(prisma, tenantId, new Date(stamp)),
   );
@@ -53,8 +66,7 @@ export async function createTenantSubscriptionInvoice(
           dto.amount,
         ) &&
         item.description === dto.description &&
-        prior[0].due_date.toISOString().slice(0, 10) ===
-          dto.due_date.slice(0, 10);
+        prior[0].due_date.toISOString().slice(0, 10) === dueDateKey;
       if (!sameIntent) {
         throw new ConflictException(
           'Client request id was already used for a different invoice intent',
@@ -69,8 +81,8 @@ export async function createTenantSubscriptionInvoice(
         amount: dto.amount,
         total_amount: dto.amount,
         billing_period_start: billingStart,
-        billing_period_end: new Date(dto.due_date),
-        due_date: new Date(dto.due_date),
+        billing_period_end: dueDate,
+        due_date: dueDate,
         status: 'pending',
         line_items: [
           {

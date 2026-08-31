@@ -64,7 +64,11 @@ export class CreateTenantInvoiceDto {
   @MaxLength(500)
   description!: string;
 
-  @ApiProperty({ example: '2026-07-15' })
+  @ApiProperty({
+    example: '2026-07-15',
+    description:
+      'Tenant-local calendar day (YYYY-MM-DD). Legacy date-time input is normalized to the tenant timezone before storage.',
+  })
   @IsNotEmpty()
   @IsDateString()
   due_date!: string;

@@ -17,6 +17,7 @@ import {
 } from './notification-fanout-policy.helper';
 import { EventsService } from '../events/events.service';
 import { isInNotificationQuietHours } from './notification-quiet-hours.helper';
+import type { SmsDispatchContext } from '../communication/sms/sms-dispatch-governance.helper';
 
 export type NotificationDeliveryOutcome = 'sent' | 'failed' | 'suppressed';
 
@@ -178,6 +179,19 @@ export class NotificationDeliveryService {
       to: user.phone,
       message: `${n.title}: ${n.message}`,
       tenantId: n.tenantId,
+      // Attendance/fee notification fan-out is a system alias of the paid SMS
+      // channel. Carry an explicit, stable governance identity through the
+      // durable job so the worker reaches the same pre-provider entitlement
+      // and reservation boundary as the dedicated SMS routes.
+      governance: {
+        reservationKey: `notification:${n.id}`,
+        channel: 'sms',
+        audience: 'send',
+        actorId: 'system:notifications',
+        actorKind: 'system_notification',
+        permissionVerified: true,
+        throttleClaimed: false,
+      } satisfies SmsDispatchContext,
     });
   }
 }

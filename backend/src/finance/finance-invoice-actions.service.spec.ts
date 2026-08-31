@@ -748,15 +748,27 @@ describe('FinanceInvoiceActionsService', () => {
     expect(res.status).toBe('completed');
     // The claim pins the exact eligible source state, so terminal/refunded
     // receipts cannot be swept back into completed.
-    expect(prisma.payments.updateMany).toHaveBeenCalledWith({
-      where: {
-        id: 'pay-1',
-        tenant_id: T,
-        deleted_at: null,
-        status: 'pending',
-      },
-      data: expect.objectContaining({ status: 'completed' }),
+    const claim = prisma.payments.updateMany.mock.calls[0][0];
+    expect(claim.where).toMatchObject({
+      id: 'pay-1',
+      tenant_id: T,
+      deleted_at: null,
+      status: 'pending',
     });
+    // Relation-side ownership predicates are part of the claim too; an
+    // unscoped payment graph must never be eligible for a money-moving write.
+    expect(claim.where.AND).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ tenant_id: T }),
+        expect.objectContaining({ students: expect.anything() }),
+      ]),
+    );
+    expect(claim.data).toEqual(
+      expect.objectContaining({
+        status: 'completed',
+        updated_at: expect.any(Date),
+      }),
+    );
     // creditInvoice ran: atomic increment, THEN status recomputed from the
     // post-increment re-read (never a stale read alongside the increment).
     expect(prisma.invoices.updateMany).toHaveBeenCalledWith({

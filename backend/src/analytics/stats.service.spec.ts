@@ -1104,6 +1104,12 @@ describe('StatsService', () => {
         rate: 80,
       });
       expect(result[1].rate).toBe(0);
+      const sql = mockPrismaService.$queryRaw.mock.calls.at(-1)![0];
+      const text = Array.isArray(sql)
+        ? sql.join(' ')
+        : ((sql as { strings?: string[] }).strings ?? []).join(' ');
+      expect(text).toContain('ar.tenant_id = c.tenant_id');
+      expect(text).toContain('ae.tenant_id = ar.tenant_id');
     });
 
     it('propagates a database failure instead of publishing empty attendance', async () => {
@@ -1187,6 +1193,12 @@ describe('StatsService', () => {
         name: 'Alice',
         averageScore: 95.5,
       });
+      const sql = mockPrismaService.$queryRaw.mock.calls.at(-1)![0];
+      const text = Array.isArray(sql)
+        ? sql.join(' ')
+        : ((sql as { strings?: string[] }).strings ?? []).join(' ');
+      expect(text).toContain('s.tenant_id = g.tenant_id');
+      expect(text).toContain('p.tenant_id = g.tenant_id');
     });
 
     it('propagates a database failure instead of publishing no performers', async () => {

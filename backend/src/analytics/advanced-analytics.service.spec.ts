@@ -728,6 +728,7 @@ describe('AdvancedAnalyticsService', () => {
       const text = sql.strings.join(' ');
       expect(text).toContain('GROUP BY');
       expect(text).toContain('COUNT(DISTINCT');
+      expect(text).toContain('a.tenant_id = g.tenant_id');
       expect(text).not.toMatch(/LIMIT/i);
     });
 

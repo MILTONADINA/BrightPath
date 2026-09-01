@@ -52,8 +52,12 @@ export class StatsTenantAnalyticsService {
           COUNT(CASE WHEN ae.status = 'present' THEN 1 END) as present,
           COUNT(ae.id) as total
         FROM classes c
-        LEFT JOIN attendance_records ar ON ar.class_id = c.id
-        LEFT JOIN attendance_entries ae ON ae.attendance_record_id = ar.id
+        LEFT JOIN attendance_records ar
+          ON ar.class_id = c.id
+         AND ar.tenant_id = c.tenant_id
+        LEFT JOIN attendance_entries ae
+          ON ae.attendance_record_id = ar.id
+         AND ae.tenant_id = ar.tenant_id
         WHERE c.tenant_id = ${tenantId}::uuid
           ${organizationFilter}
         GROUP BY c.id, c.name ORDER BY c.name LIMIT 50
@@ -142,7 +146,9 @@ export class StatsTenantAnalyticsService {
         Array<{ student_id: string; full_name: string; avg_pct: number }>
       >`
         SELECT g.student_id, p.full_name, ROUND(AVG(g.percentage), 2) as avg_pct
-        FROM grades g JOIN students s ON g.student_id = s.id JOIN profiles p ON s.profile_id = p.id
+        FROM grades g
+        JOIN students s ON g.student_id = s.id AND s.tenant_id = g.tenant_id
+        JOIN profiles p ON s.profile_id = p.id AND p.tenant_id = g.tenant_id
         WHERE g.tenant_id = ${tenantId}::uuid
           AND g.deleted_at IS NULL AND s.deleted_at IS NULL
           ${organizationFilter}

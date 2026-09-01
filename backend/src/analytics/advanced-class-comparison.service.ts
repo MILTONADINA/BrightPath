@@ -104,7 +104,9 @@ export class AdvancedClassComparisonService {
              COUNT(DISTINCT g.student_id) AS student_count,
              COUNT(*) AS assessment_count
       FROM grades g
-      JOIN assessments a ON a.id = g.assessment_id
+      JOIN assessments a
+        ON a.id = g.assessment_id
+       AND a.tenant_id = g.tenant_id
       WHERE g.tenant_id = ${tenantId}::uuid
         AND g.deleted_at IS NULL
         AND a.class_section_id IN (${Prisma.join(sectionIds)})

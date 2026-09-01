@@ -61,7 +61,7 @@ export async function updateTransportVehicleForActor(
     TRANSPORT_WRITE_ROLES,
   );
   return prisma.transport_vehicles.update({
-    where: { id },
+    where: { id, tenant_id: tenantId },
     data: {
       ...data,
       insurance_expiry: data.insurance_expiry
@@ -126,7 +126,7 @@ export async function updateTransportDriverForActor(
     TRANSPORT_WRITE_ROLES,
   );
   return prisma.transport_drivers.update({
-    where: { id },
+    where: { id, tenant_id: tenantId },
     data: {
       ...data,
       ...(data.license_expiry !== undefined && {

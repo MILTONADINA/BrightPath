@@ -131,7 +131,7 @@ export class CoursesService {
     }
 
     return this.prisma.courses.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: courseData,
     });
   }

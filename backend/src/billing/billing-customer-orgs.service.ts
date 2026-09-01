@@ -86,7 +86,7 @@ export class BillingCustomerOrgsService {
     }
 
     return this.prisma.owner_customer_organizations.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         ...(dto.name !== undefined ? { name: dto.name } : {}),
         ...(dto.billing_contact_email !== undefined

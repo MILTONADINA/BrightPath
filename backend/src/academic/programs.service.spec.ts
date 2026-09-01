@@ -40,6 +40,7 @@ describe('ProgramsService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       delete: jest.fn(),
       deleteMany: jest.fn(),
       count: jest.fn(),
@@ -266,6 +267,11 @@ describe('ProgramsService', () => {
         id: 'prog-1',
         program_name: 'Updated',
       });
+      mockPrismaService.programs.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.programs.findFirst.mockResolvedValue({
+        id: 'prog-1',
+        program_name: 'Updated',
+      });
       const result = await service.update(
         'prog-1',
         'tenant-1',
@@ -282,6 +288,8 @@ describe('ProgramsService', () => {
         id: '11111111-1111-4111-8111-111111111111',
       });
       mockPrismaService.programs.update.mockResolvedValue({ id: 'prog-1' });
+      mockPrismaService.programs.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.programs.findFirst.mockResolvedValue({ id: 'prog-1' });
       await service.update(
         'prog-1',
         'tenant-1',
@@ -295,7 +303,11 @@ describe('ProgramsService', () => {
           where: expect.objectContaining({ tenant_id: 'tenant-1' }),
         }),
       );
-      expect(mockPrismaService.programs.update).toHaveBeenCalled();
+      expect(mockPrismaService.programs.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'prog-1', tenant_id: 'tenant-1' },
+        }),
+      );
     });
 
     it('should reject a foreign-tenant organization_id and not update', async () => {

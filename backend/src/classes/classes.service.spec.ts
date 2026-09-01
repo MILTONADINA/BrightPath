@@ -42,7 +42,10 @@ describe('ClassesService', () => {
     // R18-01: FK-tenant guard reads (assertClassFksInTenant).
     staff: { findFirst: jest.fn() },
     academic_years: { findFirst: jest.fn() },
-    grade_levels: { findFirst: jest.fn() },
+    grade_levels: {
+      findFirst: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     organizations: {
       findFirst: jest.fn(),
       findMany: jest.fn().mockResolvedValue([{ id: 'org1' }]),

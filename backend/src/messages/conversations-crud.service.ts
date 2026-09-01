@@ -167,7 +167,7 @@ export class ConversationsCrudService {
     );
     const attachments = (msg.attachments as Prisma.JsonObject | null) ?? {};
     const updated = await this.prisma.conversation_messages.update({
-      where: { id: messageId },
+      where: { id: messageId, tenant_id: tenantId },
       data: {
         content: dto.content,
         is_edited: true,
@@ -191,7 +191,7 @@ export class ConversationsCrudService {
       tenantId,
     );
     await this.prisma.conversation_messages.update({
-      where: { id: messageId },
+      where: { id: messageId, tenant_id: tenantId },
       data: { is_deleted: true, updated_at: new Date() },
     });
     return { success: true };

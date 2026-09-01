@@ -78,7 +78,7 @@ export class AssetCategoriesService {
     }
 
     return this.prisma.asset_categories.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data,
     });
   }

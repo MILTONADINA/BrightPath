@@ -64,7 +64,7 @@ export async function updateCourseWithProgramLink(
     });
 
     return tx.courses.update({
-      where: { id: courseId },
+      where: { id: courseId, tenant_id: tenantId },
       data: courseData,
     });
   });

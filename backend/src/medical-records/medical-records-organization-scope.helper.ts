@@ -33,9 +33,13 @@ export function medicalRecordScopeWhere(
   const scope = requireMedicalScope(tenantId, scopeValue);
   return {
     tenant_id: tenantId,
-    ...(scope.tenantWide
-      ? {}
-      : { students: medicalStudentOrganizationWhere(scope) }),
+    // The relation is singular, so Prisma cannot attach a nested `where` to
+    // its select. Prove the joined student belongs to this tenant at the same
+    // parent read boundary (and add the school scope when required).
+    students: {
+      tenant_id: tenantId,
+      ...medicalStudentOrganizationWhere(scope),
+    },
   };
 }
 

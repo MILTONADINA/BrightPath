@@ -175,7 +175,10 @@ export class ProgramsService {
       actorUserId,
       ['admin'],
     );
-    return this.prisma.programs.update({ where: { id }, data });
+    return this.prisma.programs.update({
+      where: { id, tenant_id: tenantId },
+      data,
+    });
   }
 
   async remove(id: string, tenantId: string, actorUserId: string) {

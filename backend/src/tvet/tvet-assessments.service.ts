@@ -111,7 +111,7 @@ export class TvetAssessmentsService {
           : 'not_yet_competent';
     }
     return this.prisma.competency_assessments.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: {
         ...data,
         ...(typeof data.assessment_date === 'string' && {

@@ -107,7 +107,10 @@ export class ClassesGradeLevelsService {
       actorUserId,
       CLASSES_WRITE_ROLES,
     );
-    return this.prisma.grade_levels.update({ where: { id }, data });
+    return this.prisma.grade_levels.update({
+      where: { id, tenant_id: tenantId },
+      data,
+    });
   }
 
   async removeGradeLevel(id: string, tenantId: string, actorUserId: string) {

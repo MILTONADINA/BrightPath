@@ -49,6 +49,7 @@ describe('CoursesService', () => {
       findFirst: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       delete: jest.fn(),
       deleteMany: jest.fn(),
       count: jest.fn(),
@@ -365,6 +366,11 @@ describe('CoursesService', () => {
         id: 'c-1',
         course_name: 'Updated',
       });
+      mockPrismaService.courses.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.courses.findFirst.mockResolvedValue({
+        id: 'c-1',
+        course_name: 'Updated',
+      });
 
       const result = await service.update(
         'c-1',
@@ -456,6 +462,11 @@ describe('CoursesService', () => {
     it('should update course without program_id change', async () => {
       mockPrismaService.courses.findFirst.mockResolvedValue({ id: 'c-1' });
       mockPrismaService.courses.update.mockResolvedValue({
+        id: 'c-1',
+        course_name: 'Updated',
+      });
+      mockPrismaService.courses.updateMany.mockResolvedValue({ count: 1 });
+      mockPrismaService.courses.findFirst.mockResolvedValue({
         id: 'c-1',
         course_name: 'Updated',
       });

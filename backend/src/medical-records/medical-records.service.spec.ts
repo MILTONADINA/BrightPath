@@ -101,7 +101,11 @@ describe('MedicalRecordsService', () => {
       expect(
         (mockPrismaService as any).student_medical_records.findFirst,
       ).toHaveBeenCalledWith({
-        where: { student_id: 'stu-1', tenant_id: 'tenant-1' },
+        where: {
+          student_id: 'stu-1',
+          tenant_id: 'tenant-1',
+          students: { tenant_id: 'tenant-1' },
+        },
         select: { id: true },
       });
       expect(
@@ -253,7 +257,11 @@ describe('MedicalRecordsService', () => {
         allergiesFlagged: 101,
       });
       expect(count).toHaveBeenNthCalledWith(3, {
-        where: { tenant_id: 'tenant-1', known_allergies: { not: null } },
+        where: {
+          tenant_id: 'tenant-1',
+          students: { tenant_id: 'tenant-1' },
+          known_allergies: { not: null },
+        },
       });
     });
   });
@@ -332,7 +340,11 @@ describe('MedicalRecordsService', () => {
       expect(
         (mockPrismaService as any).student_medical_records.updateMany,
       ).toHaveBeenCalledWith({
-        where: { student_id: 'stu-1', tenant_id: 'tenant-1' },
+        where: {
+          student_id: 'stu-1',
+          tenant_id: 'tenant-1',
+          students: { tenant_id: 'tenant-1' },
+        },
         data: expect.objectContaining({ updated_at: expect.any(Date) }),
       });
     });
@@ -376,7 +388,11 @@ describe('MedicalRecordsService', () => {
       expect(
         (mockPrismaService as any).student_medical_records.deleteMany,
       ).toHaveBeenCalledWith({
-        where: { student_id: 'stu-1', tenant_id: 'tenant-1' },
+        where: {
+          student_id: 'stu-1',
+          tenant_id: 'tenant-1',
+          students: { tenant_id: 'tenant-1' },
+        },
       });
       expect(mockPrismaService.audit_logs.create).toHaveBeenCalledWith({
         data: expect.objectContaining({

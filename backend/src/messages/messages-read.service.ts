@@ -57,14 +57,27 @@ export class MessagesReadService {
         conversation_participants: {
           where: { left_at: null },
           include: {
-            users: { include: { profiles: { select: { full_name: true } } } },
+            users: {
+              include: {
+                profiles: {
+                  where: { tenant_id: tenantId },
+                  select: { full_name: true },
+                },
+              },
+            },
           },
         },
         conversation_messages: {
           where: { is_deleted: false },
           orderBy: { created_at: 'desc' },
           take: 1,
-          include: { users: true },
+          include: {
+            users: {
+              include: {
+                profiles: { where: { tenant_id: tenantId } },
+              },
+            },
+          },
         },
       },
     });

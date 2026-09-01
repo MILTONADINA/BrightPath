@@ -113,7 +113,10 @@ export class OwnerSchoolsService {
       where: { id: schoolId, tenant_id: tenantId },
     });
     if (!school) throw new NotFoundException('School not found');
-    return this.prisma.schools.update({ where: { id: schoolId }, data });
+    return this.prisma.schools.update({
+      where: { id: schoolId, tenant_id: tenantId },
+      data,
+    });
   }
 
   async deleteSchool(schoolId: string, tenantId: string) {

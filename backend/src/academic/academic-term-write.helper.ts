@@ -129,6 +129,6 @@ export async function updateTermSafely(
         data: { is_current: false },
       });
     }
-    return tx.terms.update({ where: { id }, data });
+    return tx.terms.update({ where: { id, tenant_id: tenantId }, data });
   });
 }

@@ -98,7 +98,7 @@ export class ActivitiesParticipationService {
     tenantId: string,
     actorUserId: string,
   ) {
-    await assertParticipationScope(
+    const participation = await assertParticipationScope(
       this.prisma,
       tenantId,
       actorUserId,
@@ -106,7 +106,11 @@ export class ActivitiesParticipationService {
       access.ACTIVITIES_OPERATOR_ROLES,
     );
     return this.prisma.activity_participation.update({
-      where: { id: participationId },
+      where: {
+        id: participationId,
+        tenant_id: tenantId,
+        activity_id: participation.activity_id,
+      },
       data: {
         status: 'inactive',
         left_date: await startOfTenantLocalDay(this.prisma, tenantId),
@@ -135,7 +139,11 @@ export class ActivitiesParticipationService {
         data,
       );
     return this.prisma.activity_participation.update({
-      where: { id },
+      where: {
+        id,
+        tenant_id: tenantId,
+        activity_id: participation.activity_id,
+      },
       data: { ...data, updated_at: new Date() },
     });
   }

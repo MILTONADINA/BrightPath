@@ -146,7 +146,7 @@ export class ActivitiesSessionsService {
 
     return this.appliedOnly(() =>
       this.prisma.activity_sessions.update({
-        where: { id },
+        where: { id, tenant_id: tenantId },
         data,
       }),
     );
@@ -161,7 +161,7 @@ export class ActivitiesSessionsService {
     if (!session) throw new NotFoundException('Session not found');
     return this.appliedOnly(() =>
       this.prisma.activity_sessions.update({
-        where: { id },
+        where: { id, tenant_id: tenantId },
         data: { status: 'cancelled', cancellation_reason: reason },
       }),
     );

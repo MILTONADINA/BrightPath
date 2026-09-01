@@ -1182,7 +1182,7 @@ describe('ActivitiesService', () => {
       });
 
       expect(mockPrismaService.activity_sessions.update).toHaveBeenCalledWith({
-        where: { id: 's1' },
+        where: { id: 's1', tenant_id: 'tenant-1' },
         data: {
           updated_at: expect.any(Date),
           session_time: new Date('1970-01-01T09:00:00Z'),
@@ -1231,7 +1231,7 @@ describe('ActivitiesService', () => {
 
       expect(result.outcome).toBe('Tagged preserved outcome');
       expect(mockPrismaService.activity_sessions.update).toHaveBeenCalledWith({
-        where: { id: 's1' },
+        where: { id: 's1', tenant_id: 'tenant-1' },
         data: { status: 'cancelled', cancellation_reason: 'Rain' },
       });
     });
@@ -1716,7 +1716,7 @@ describe('ActivitiesService', () => {
       expect(
         mockPrismaService.activity_participation.update,
       ).toHaveBeenCalledWith({
-        where: { id: 'p1' },
+        where: { id: 'p1', tenant_id: 'tenant-1', activity_id: 'a1' },
         data: expect.objectContaining({ status: 'inactive' }),
       });
     });
@@ -1844,7 +1844,7 @@ describe('ActivitiesService', () => {
       expect(
         mockPrismaService.activity_participation.update,
       ).toHaveBeenCalledWith({
-        where: { id: 'p1' },
+        where: { id: 'p1', tenant_id: 'tenant-1', activity_id: 'a1' },
         data: expect.objectContaining({ status: 'active' }),
       });
     });

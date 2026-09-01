@@ -138,7 +138,7 @@ export class ActivitiesHousesService {
       if (!staff) throw new NotFoundException('House master not found');
     }
     return this.prisma.houses.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { ...data, updated_at: new Date() },
     });
   }

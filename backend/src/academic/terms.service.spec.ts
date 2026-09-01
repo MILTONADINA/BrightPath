@@ -451,7 +451,7 @@ describe('TermsService', () => {
         data: { is_current: false },
       });
       expect(mockPrismaService.terms.update).toHaveBeenCalledWith({
-        where: { id: 't-2' },
+        where: { id: 't-2', tenant_id: 'tenant-1' },
         data: { is_current: true },
       });
     });

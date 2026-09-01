@@ -233,7 +233,7 @@ describe('AcademicYearsService', () => {
         data: { is_current: false },
       });
       expect(mockPrismaService.academic_years.update).toHaveBeenCalledWith({
-        where: { id: 'ay-target' },
+        where: { id: 'ay-target', tenant_id: 'tenant-1' },
         data: { is_current: true },
       });
     });

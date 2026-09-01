@@ -76,6 +76,6 @@ export function updateAcademicYearSafely(
         data: { is_current: false },
       });
     }
-    return tx.academic_years.update({ where: { id }, data });
+    return tx.academic_years.update({ where: { id, tenant_id: tenantId }, data });
   });
 }

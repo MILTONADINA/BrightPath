@@ -87,7 +87,10 @@ export class AcademicYearsService {
       data.is_current !== true
     ) {
       await this.findOne(id, tenantId);
-      return this.prisma.academic_years.update({ where: { id }, data });
+      return this.prisma.academic_years.update({
+        where: { id, tenant_id: tenantId },
+        data,
+      });
     }
     return updateAcademicYearSafely(this.prisma, id, tenantId, data);
   }

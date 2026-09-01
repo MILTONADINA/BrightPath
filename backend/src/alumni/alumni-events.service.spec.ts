@@ -51,6 +51,39 @@ describe('AlumniEventsService — @db.Date upcoming boundary', () => {
     expect(gte.getUTCSeconds()).toBe(0);
     expect(gte.getUTCMilliseconds()).toBe(0);
     expect(prisma.tenants.findUnique).toHaveBeenCalled();
+    expect(prisma.alumni_events.findMany.mock.calls.at(-1)[0].include).toEqual({
+      _count: {
+        select: {
+          alumni_event_registrations: {
+            where: { tenant_id: T },
+          },
+        },
+      },
+    });
+  });
+
+  it('scopes registration counts to the event organizer school', async () => {
+    await service.findAllEvents(T, undefined, {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    });
+    expect(prisma.alumni_events.findMany.mock.calls.at(-1)[0].include).toEqual({
+      _count: {
+        select: {
+          alumni_event_registrations: {
+            where: {
+              tenant_id: T,
+              alumni: {
+                is: {
+                  tenant_id: T,
+                  students: { is: { organization_id: { in: ['school-a'] } } },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
   });
 
   it('getAlumniStats counts upcoming events from start-of-tenant-day', async () => {

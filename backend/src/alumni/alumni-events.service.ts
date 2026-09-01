@@ -14,6 +14,7 @@ import {
   assertAlumniInScope,
   contributionAlumniScopeWhere,
   eventOrganizerScopeWhere,
+  eventRegistrationScopeWhere,
 } from './alumni-organization-scope.helper';
 import {
   cancelScopedEventRegistration,
@@ -100,7 +101,15 @@ export class AlumniEventsService {
 
     return this.prisma.alumni_events.findMany({
       where,
-      include: { _count: { select: { alumni_event_registrations: true } } },
+      include: {
+        _count: {
+          select: {
+            alumni_event_registrations: {
+              where: eventRegistrationScopeWhere(tenantId, scope),
+            },
+          },
+        },
+      },
       orderBy: { event_date: 'asc' },
       take: 100,
     });

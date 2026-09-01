@@ -63,7 +63,7 @@ describe('AttendanceMarkableClassesService', () => {
       select: { id: true },
       orderBy: { id: 'asc' },
       skip: 0,
-      take: 101,
+      take: 100,
     });
   });
 
@@ -86,7 +86,40 @@ describe('AttendanceMarkableClassesService', () => {
 
     expect(result).toEqual({
       data: [],
-      meta: { page: 2, limit: 2, hasMore: true },
+      meta: { page: 2, limit: 2, hasMore: false },
+    });
+  });
+
+  it('continues scanning when an earlier raw batch is unauthorized', async () => {
+    prisma.classes.findMany
+      .mockResolvedValueOnce(
+        Array.from({ length: 100 }, (_, index) => ({ id: `foreign-${index}` })),
+      )
+      .mockResolvedValueOnce([
+        { id: 'class-valid-a' },
+        { id: 'class-valid-b' },
+      ]);
+    prisma.classes.findFirst.mockImplementation(
+      ({ where }: { where: { id: string } }) =>
+        Promise.resolve(
+          where.id.startsWith('class-valid')
+            ? { class_teacher_id: 'staff-a', organization_id: 'school-a' }
+            : { class_teacher_id: 'staff-other', organization_id: 'school-b' },
+        ),
+    );
+
+    const result = await service.findPage('teacher-a', 'tenant-a', ['teacher'], 1, 2);
+
+    expect(result).toEqual({
+      data: [{ id: 'class-valid-a' }, { id: 'class-valid-b' }],
+      meta: { page: 1, limit: 2, hasMore: false },
+    });
+    expect(prisma.classes.findMany).toHaveBeenNthCalledWith(2, {
+      where: { tenant_id: 'tenant-a' },
+      select: { id: true },
+      orderBy: { id: 'asc' },
+      skip: 100,
+      take: 100,
     });
   });
 });

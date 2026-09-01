@@ -62,6 +62,34 @@ export function eventOrganizerScopeWhere(
       };
 }
 
+/**
+ * Registration counts are part of an event row, so they need the same tenant
+ * and school scope as the event list itself. Prisma's service-role connection
+ * bypasses RLS; filtering only the parent event would otherwise count a
+ * registration belonging to another school (or a legacy cross-tenant row).
+ */
+export function eventRegistrationScopeWhere(
+  tenantId: string,
+  rawScope: ActorOrganizationScope | undefined,
+): Prisma.alumni_event_registrationsWhereInput {
+  const scope = requireAlumniScope(rawScope);
+  return {
+    tenant_id: tenantId,
+    ...(scope.tenantWide
+      ? {}
+      : {
+          alumni: {
+            is: {
+              tenant_id: tenantId,
+              students: {
+                is: { organization_id: { in: scope.organizationIds } },
+              },
+            },
+          },
+        }),
+  };
+}
+
 export async function assertStudentInAlumniScope(
   prisma: Pick<PrismaService, 'students'>,
   tenantId: string,

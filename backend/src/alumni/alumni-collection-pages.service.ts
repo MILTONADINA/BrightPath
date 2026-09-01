@@ -7,6 +7,7 @@ import { ALUMNI_DONOR_INCLUDE } from './alumni-events-tenant-guard';
 import {
   contributionAlumniScopeWhere,
   eventOrganizerScopeWhere,
+  eventRegistrationScopeWhere,
 } from './alumni-organization-scope.helper';
 import type {
   AlumniDonationPageQueryDto,
@@ -146,7 +147,15 @@ export class AlumniCollectionPagesService {
     const [rows, total] = await Promise.all([
       this.prisma.alumni_events.findMany({
         where,
-        include: { _count: { select: { alumni_event_registrations: true } } },
+        include: {
+          _count: {
+            select: {
+              alumni_event_registrations: {
+                where: eventRegistrationScopeWhere(tenantId, scope),
+              },
+            },
+          },
+        },
         orderBy: [{ event_date: 'asc' }, { id: 'asc' }],
         take: limit + 1,
       }),

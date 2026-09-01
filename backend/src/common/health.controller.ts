@@ -9,6 +9,8 @@ import { SkipThrottle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { SkipSubscription } from './decorators/skip-subscription.decorator';
 import { SupabaseGuard } from '../auth/supabase.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles, UserRole } from '../auth/roles.decorator';
 import { PrismaService } from '../prisma/prisma.service';
 import { CacheService } from '../cache/cache.service';
 import { buildDatabaseHealthReport } from './health-database.helper';
@@ -93,6 +95,8 @@ export class HealthController {
   @ApiBearerAuth('supabase-jwt')
   @ApiOperation({ summary: 'Full database health check' })
   @UseGuards(SupabaseGuard)
+  @UseGuards(RolesGuard)
+  @Roles(UserRole.PLATFORM_ADMIN)
   async getDatabaseHealth() {
     return buildDatabaseHealthReport(this.prisma, this.logger);
   }

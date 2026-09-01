@@ -138,6 +138,23 @@ describe('AlumniCollectionPagesService', () => {
         event_date: { gte: expect.any(Date) },
       }),
     );
+    expect(events.findMany.mock.calls[0][0].include).toEqual({
+      _count: {
+        select: {
+          alumni_event_registrations: {
+            where: {
+              tenant_id: 'tenant-a',
+              alumni: {
+                is: {
+                  tenant_id: 'tenant-a',
+                  students: { is: { organization_id: { in: ['school-a'] } } },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
 
     await service.events('tenant-a', scope, {
       limit: 1,

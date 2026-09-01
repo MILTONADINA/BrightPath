@@ -11,9 +11,12 @@ interface MarkableClassesPage {
 /**
  * Lists only class ids accepted by the canonical attendance write guard.
  *
- * The candidate scan is tenant-bounded and capped at 100. Authorization is not
- * reimplemented here: every returned id has passed `assertCanMarkClass`, the
- * exact predicate used by online marking and offline replay.
+ * The candidate scan is tenant-bounded and authorization is not reimplemented
+ * here: every returned id has passed `assertCanMarkClass`, the exact predicate
+ * used by online marking and offline replay. Raw candidates are scanned in
+ * batches until the requested authorized page (plus one look-ahead row) is
+ * filled. Slicing a raw page before authorization makes page 1 hide valid
+ * classes behind unauthorized rows and reports a false `hasMore` value.
  */
 @Injectable()
 export class AttendanceMarkableClassesService {
@@ -26,28 +29,45 @@ export class AttendanceMarkableClassesService {
     page: number,
     limit: number,
   ): Promise<MarkableClassesPage> {
-    const candidates = await this.prisma.classes.findMany({
-      where: { tenant_id: tenantId },
-      select: { id: true },
-      orderBy: { id: 'asc' },
-      skip: (page - 1) * limit,
-      take: limit + 1,
-    });
-    const pageCandidates = candidates.slice(0, limit);
-    const data: Array<{ id: string }> = [];
-    for (const candidate of pageCandidates) {
-      try {
-        await assertCanMarkClass(this.prisma, userId, candidate.id, tenantId, [
-          ...roles,
-        ]);
-        data.push(candidate);
-      } catch (error) {
-        if (!(error instanceof ForbiddenException)) throw error;
+    const normalizedLimit = Math.max(1, limit);
+    const targetStart = Math.max(0, page - 1) * normalizedLimit;
+    const targetCount = targetStart + normalizedLimit + 1;
+    const batchSize = 100;
+    const authorized: Array<{ id: string }> = [];
+    let offset = 0;
+    let exhausted = false;
+
+    while (!exhausted && authorized.length < targetCount) {
+      const candidates = await this.prisma.classes.findMany({
+        where: { tenant_id: tenantId },
+        select: { id: true },
+        orderBy: { id: 'asc' },
+        skip: offset,
+        take: batchSize,
+      });
+      offset += candidates.length;
+      exhausted = candidates.length < batchSize;
+      for (const candidate of candidates) {
+        try {
+          await assertCanMarkClass(this.prisma, userId, candidate.id, tenantId, [
+            ...roles,
+          ]);
+          authorized.push(candidate);
+        } catch (error) {
+          if (!(error instanceof ForbiddenException)) throw error;
+        }
+        if (authorized.length >= targetCount) break;
       }
     }
+
+    const data = authorized.slice(targetStart, targetStart + normalizedLimit);
     return {
       data,
-      meta: { page, limit, hasMore: candidates.length > limit },
+      meta: {
+        page,
+        limit: normalizedLimit,
+        hasMore: authorized.length > targetStart + normalizedLimit,
+      },
     };
   }
 }

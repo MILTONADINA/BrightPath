@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import { fetchEnrollmentChartData } from "@/lib/api/analytics";
+import { ErrorState } from "@/components/shared/ErrorState";
 import {
   AreaChart,
   Area,
@@ -12,13 +13,17 @@ import {
 } from "recharts";
 
 export default function EnrollmentChart() {
-  const { data: enrollmentData } = useQuery({
+  const { data: enrollmentData, error, refetch } = useQuery({
     queryKey: ["enrollment-chart"],
     queryFn: async () => {
       const data = await fetchEnrollmentChartData();
       return data as Array<{ month: string; enrollments: number }>;
     },
   });
+
+  if (error) {
+    return <ErrorState error={error} title="Enrollment data unavailable" retry={() => void refetch()} />;
+  }
 
   if (!enrollmentData || enrollmentData.length === 0) {
     return (

@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import { fetchFinancialChartData } from "@/lib/api/analytics";
+import { ErrorState } from "@/components/shared/ErrorState";
 import { toFinancialChartPoints } from "./financial-chart-points";
 import {
   LineChart,
@@ -14,13 +15,17 @@ import {
 } from "recharts";
 
 export default function FinancialChart() {
-  const { data: financialData } = useQuery({
+  const { data: financialData, error, refetch } = useQuery({
     queryKey: ["financial-chart"],
     queryFn: async () => {
       const data = await fetchFinancialChartData();
       return toFinancialChartPoints(data);
     },
   });
+
+  if (error) {
+    return <ErrorState error={error} title="Financial data unavailable" retry={() => void refetch()} />;
+  }
 
   if (!financialData || financialData.length === 0) {
     return (

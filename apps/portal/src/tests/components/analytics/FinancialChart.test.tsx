@@ -31,6 +31,14 @@ describe('FinancialChart', () => {
     expect(container).toBeTruthy();
   });
 
+  it('shows an explicit retryable error when the read fails', async () => {
+    const { fetchFinancialChartData } = await import('@/lib/api/analytics');
+    vi.mocked(fetchFinancialChartData).mockRejectedValueOnce(new Error('financial read failed'));
+    const { findByText, queryByText } = wrap(<FinancialChart />);
+    expect(await findByText('Financial data unavailable')).toBeTruthy();
+    expect(queryByText('No financial data available')).toBeNull();
+  });
+
   it('projects exact wire money only at the final chart boundary', () => {
     expect(toFinancialChartPoints([{
       month: '2026-01',

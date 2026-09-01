@@ -1,18 +1,23 @@
 import { useQuery } from '@tanstack/react-query';
 import Box from '@mui/material/Box';
 import { fetchAttendanceChartData } from '@/lib/api/analytics';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { PieChart, Pie, Cell, ResponsiveContainer, Legend, Tooltip } from 'recharts';
 
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--destructive))', 'hsl(var(--warning))'];
 
 export default function AttendanceChart() {
-  const { data: attendanceData } = useQuery({
+  const { data: attendanceData, error, refetch } = useQuery({
     queryKey: ['attendance-chart'],
     queryFn: async () => {
       const data = await fetchAttendanceChartData();
       return data as Array<{ name: string; value: number }>;
     },
   });
+
+  if (error) {
+    return <ErrorState error={error} title="Attendance data unavailable" retry={() => void refetch()} />;
+  }
 
   if (!attendanceData || attendanceData.length === 0) {
     return (

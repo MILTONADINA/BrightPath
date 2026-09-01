@@ -71,9 +71,8 @@ describe('api/imports', () => {
   });
 
   describe('fetchImportDetails', () => {
-    it('returns null without making a network call', async () => {
-      const result = await fetchImportDetails('imp1');
-      expect(result).toBeNull();
+    it('throws an explicit unavailable error without making a network call', async () => {
+      await expect(fetchImportDetails('imp1')).rejects.toThrow('not available');
       expect(mockGet).not.toHaveBeenCalled();
     });
   });

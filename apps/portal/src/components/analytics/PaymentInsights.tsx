@@ -17,6 +17,7 @@ import {
 import { formatNumber } from '@/lib/utils/time';
 import { formatCurrency as formatMoneyByCode } from '@/lib/utils';
 import { divideExactMoneyByInteger, exactMoneyDisplayNumber } from '@/lib/exact-money';
+import { ErrorState } from '@/components/shared/ErrorState';
 
 interface PaymentInsightsProps {
   startDate?: Date;
@@ -27,7 +28,7 @@ interface PaymentInsightsProps {
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
 export function PaymentInsights({ startDate, endDate, timezone }: PaymentInsightsProps) {
-  const { data: paymentData, isLoading } = usePaymentAnalytics(startDate, endDate, timezone);
+  const { data: paymentData, isLoading, error, refetch } = usePaymentAnalytics(startDate, endDate, timezone);
 
   if (isLoading) {
     return (
@@ -49,6 +50,14 @@ export function PaymentInsights({ startDate, endDate, timezone }: PaymentInsight
             Loading payment analytics...
           </Box>
         </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card>
+        <ErrorState error={error} title="Payment analytics unavailable" retry={() => void refetch()} />
       </Card>
     );
   }

@@ -29,4 +29,12 @@ describe('AttendanceChart', () => {
     const { container } = wrap(<AttendanceChart />);
     expect(container).toBeTruthy();
   });
+
+  it('shows an explicit retryable error when the read fails', async () => {
+    const { fetchAttendanceChartData } = await import('@/lib/api/analytics');
+    vi.mocked(fetchAttendanceChartData).mockRejectedValueOnce(new Error('attendance read failed'));
+    const { findByText, queryByText } = wrap(<AttendanceChart />);
+    expect(await findByText('Attendance data unavailable')).toBeTruthy();
+    expect(queryByText('No attendance data available')).toBeNull();
+  });
 });

@@ -45,6 +45,14 @@ describe('PaymentInsights', () => {
     expect(container.textContent).toContain('Loading payment analytics');
   });
 
+  it('renders a retryable error instead of a blank panel when analytics fails', () => {
+    const refetch = vi.fn();
+    mockState.current = { data: null, isLoading: false, error: new Error('analytics read failed'), refetch };
+    const { container } = wrap(<PaymentInsights startDate={undefined as any} endDate={undefined as any} />);
+    expect(container.textContent).toContain('Payment analytics unavailable');
+    expect(container.textContent).not.toContain('No payment transactions yet');
+  });
+
   it('renders the real /finance/analytics/payments shape (total_collected + payment_method_breakdown)', () => {
     mockState.current = {
       isLoading: false,

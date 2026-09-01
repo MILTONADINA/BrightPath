@@ -98,7 +98,7 @@ export async function releaseImportLock(
  * Fetch import details by ID
  */
 export async function fetchImportDetails(_importId: string): Promise<ImportDetails | null> {
-  return null;
+  throw new Error(IMPORTS_UNAVAILABLE);
 }
 
 /**

@@ -150,7 +150,7 @@ export function assignSchoolPrincipal(
     // principal-transfer path uses — never writes NULL over a real principal.
     const principalProfileId = staff.profile_id ?? staff.user_id;
     const profile = await tx.profiles.findFirst({
-      where: { id: principalProfileId, archived_at: null },
+      where: { id: principalProfileId, tenant_id: tenantId, archived_at: null },
       select: { id: true },
     });
     if (!profile) {

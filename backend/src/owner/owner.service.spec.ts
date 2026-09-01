@@ -498,7 +498,9 @@ describe('OwnerService', () => {
         user_id: true,
         staff_number: true,
         designation: true,
-        profiles: { select: { full_name: true, email: true } },
+        profiles: {
+          select: { full_name: true, email: true, tenant_id: true },
+        },
       });
       for (const banned of [
         'salary',

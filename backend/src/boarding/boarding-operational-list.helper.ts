@@ -54,7 +54,16 @@ export async function listMessBills(
   tenantId: string,
   query: MessBillListQuery = {},
 ) {
-  const where: Prisma.mess_billsWhereInput = { tenant_id: tenantId };
+  const where: Prisma.mess_billsWhereInput = {
+    tenant_id: tenantId,
+    hostel_allocations: {
+      tenant_id: tenantId,
+      student_program_enrollments: {
+        tenant_id: tenantId,
+        students: { tenant_id: tenantId },
+      },
+    },
+  };
   if (query.hostelAllocationId)
     where.hostel_allocation_id = query.hostelAllocationId;
   if (query.status) where.payment_status = query.status;

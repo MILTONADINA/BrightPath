@@ -640,6 +640,7 @@ describe('BoardingAllocationsService', () => {
       // R67: soft-deleted students are always excluded, alongside the search OR.
       expect(arg.where.students).toEqual({
         deleted_at: null,
+        tenant_id: 'tenant-1',
         OR: [
           { first_name: { contains: 'ada', mode: 'insensitive' } },
           { last_name: { contains: 'ada', mode: 'insensitive' } },
@@ -653,7 +654,15 @@ describe('BoardingAllocationsService', () => {
       await service.findBedAllocations('tenant-1', { search: '   ' });
       const arg = mockPrismaService.bed_allocations.findMany.mock.calls[0][0];
       // Blank search → no OR, but the deleted_at:null guard still applies.
-      expect(arg.where.students).toEqual({ deleted_at: null });
+      expect(arg.where.students).toEqual({
+        deleted_at: null,
+        tenant_id: 'tenant-1',
+      });
+      expect(arg.where.dormitories).toEqual({ tenant_id: 'tenant-1' });
+      expect(arg.where.dormitory_rooms).toEqual({
+        tenant_id: 'tenant-1',
+        dormitories: { tenant_id: 'tenant-1' },
+      });
     });
 
     it('PII clamp: projects identity fields only, never banned student columns', async () => {

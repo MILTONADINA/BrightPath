@@ -87,7 +87,16 @@ export class BoardingAllocationsService {
     }
 
     const updated = await this.prisma.bed_allocations.findFirst({
-      where: { id: allocationId, tenant_id: tenantId },
+      where: {
+        id: allocationId,
+        tenant_id: tenantId,
+        students: { tenant_id: tenantId, deleted_at: null },
+        dormitories: { tenant_id: tenantId },
+        dormitory_rooms: {
+          tenant_id: tenantId,
+          dormitories: { tenant_id: tenantId },
+        },
+      },
       include: {
         students: { select: STUDENT_IDENTITY_SELECT },
         dormitory_rooms: { include: { dormitories: true } },
@@ -161,7 +170,12 @@ export class BoardingAllocationsService {
         { admission_number: { contains: search, mode: 'insensitive' } },
       ];
     }
-    where.students = studentFilter;
+    where.students = { ...studentFilter, tenant_id: tenantId };
+    where.dormitories = { tenant_id: tenantId };
+    where.dormitory_rooms = {
+      tenant_id: tenantId,
+      dormitories: { tenant_id: tenantId },
+    };
 
     const { limit, cursor, skip } = boardingPageArgs(filters, 20);
     const [rows, total] = await Promise.all([

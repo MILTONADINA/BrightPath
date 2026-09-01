@@ -68,8 +68,8 @@ describe('analytics CSV builders', () => {
       total_collected: '0.00', total_pending: '0.00', total_overdue: '0.00', collection_rate: 0, avg_payment_time_days: 0,
       payment_method_breakdown: [{ method: 'M-Pesa', amount: '5000.00', count: 12 }],
     });
-    expect(pay).toContain('Payment Method,Amount,Transaction Count');
-    expect(pay).toContain('M-Pesa,5000.00,12');
+    expect(pay).toContain('Payment Method,Currency,Amount,Transaction Count');
+    expect(pay).toContain('M-Pesa,KES,5000.00,12');
   });
 });
 

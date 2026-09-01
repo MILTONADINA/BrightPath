@@ -24,10 +24,18 @@ export interface CountryMetrics {
  * discarded before the request — so inventing one here now would silently
  * change that page from all-time to last-30-days.
  */
-export function usePaymentAnalytics(startDate?: Date, endDate?: Date) {
+export function usePaymentAnalytics(
+  startDate?: Date,
+  endDate?: Date,
+  timezone?: string,
+) {
+  const hasWindow = Boolean(startDate || endDate);
   return useQuery({
-    queryKey: ['payment-analytics', startDate?.toISOString(), endDate?.toISOString()],
-    queryFn: () => financialApi.fetchPaymentAnalytics(startDate, endDate),
+    queryKey: ['payment-analytics', startDate?.toISOString(), endDate?.toISOString(), timezone],
+    enabled: !hasWindow || Boolean(timezone),
+    queryFn: () => timezone
+      ? financialApi.fetchPaymentAnalytics(startDate, endDate, timezone)
+      : financialApi.fetchPaymentAnalytics(startDate, endDate),
     staleTime: 5 * 60 * 1000, // 5 minutes
   });
 }

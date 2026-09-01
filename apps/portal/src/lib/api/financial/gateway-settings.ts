@@ -4,6 +4,11 @@
 
 import { backendApi } from '../backend-api-client';
 import type { CreateBankAccountInput } from './types';
+import {
+  fetchAllPaymentTransactionRows,
+  type PaymentTransactionFilters,
+} from './gateway-transaction-pages';
+export type { PaymentTransaction } from './gateway-transaction-pages';
 
 // ============================================================================
 // PAYMENT GATEWAY SETTINGS
@@ -188,17 +193,6 @@ export interface PaymentGateway {
   settings?: Record<string, unknown>;
 }
 
-export interface PaymentTransaction {
-  id: string;
-  gateway_id: string;
-  tenant_id: string;
-  amount: string;
-  currency: string;
-  status: 'pending' | 'completed' | 'failed' | 'refunded';
-  external_id?: string;
-  created_at: string;
-}
-
 export async function fetchPaymentGateways(): Promise<PaymentGateway[]> {
   const { data } = await backendApi.get<PaymentGateway[]>('/finance/payment-gateways');
   return data;
@@ -223,20 +217,9 @@ export async function togglePaymentGateway(
 }
 
 export async function fetchPaymentTransactions(
-  filters?: { status?: string; invoice_id?: string },
-): Promise<{ transactions: PaymentTransaction[]; aggregates: Array<{ currency: string; amount: string; count: number }>; total: number }> {
-  const { fetchAllRows } = await import('../pagination');
-  let aggregates: Array<{ currency: string; amount: string; count: number }> = [];
-  let total = 0;
-  const transactions = await fetchAllRows<PaymentTransaction>(async (after) => {
-    const response = await backendApi.get<{ data: PaymentTransaction[]; meta: { total: number; hasMore: boolean; nextCursor: string | null }; aggregates: typeof aggregates }>('/finance/payment-transactions', {
-      params: { ...filters, limit: 100, after },
-    });
-    aggregates = response.data.aggregates;
-    total = response.data.meta.total;
-    return response;
-  }, { resource: 'Gateway transaction feed' });
-  return { transactions, aggregates, total };
+  filters?: PaymentTransactionFilters,
+) {
+  return fetchAllPaymentTransactionRows(filters);
 }
 
 // ============================================================================

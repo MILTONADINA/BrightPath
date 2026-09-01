@@ -1759,9 +1759,9 @@ describe('Financial API Service', () => {
       // dates the operator had chosen. A filter that does not filter is worse
       // than none.
       mockGet.mockResolvedValue({ data: { currency: 'KES', total_collected: '0.00', total_pending: '0.00', total_overdue: '0.00', collection_rate: 0, avg_payment_time_days: 0, payment_method_breakdown: [] } });
-      await fetchPaymentAnalytics(new Date('2026-03-01T09:00:00'), new Date('2026-03-31T21:00:00'));
+      await fetchPaymentAnalytics(new Date('2026-03-01T09:00:00'), new Date('2026-03-31T21:00:00'), 'Africa/Nairobi');
       expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments', {
-        params: { from: '2026-03-01', to: '2026-03-31' },
+        params: { from: '2026-03-01', to: '2026-04-01' },
       });
     });
 
@@ -1769,7 +1769,7 @@ describe('Financial API Service', () => {
       // toISOString() on a UTC+3 school's local midnight yields the PREVIOUS
       // day, moving a month of revenue into the previous report.
       mockGet.mockResolvedValue({ data: { currency: 'KES', total_collected: '0.00', total_pending: '0.00', total_overdue: '0.00', collection_rate: 0, avg_payment_time_days: 0, payment_method_breakdown: [] } });
-      await fetchPaymentAnalytics(new Date(2026, 2, 1, 0, 30));
+      await fetchPaymentAnalytics(new Date(2026, 2, 1, 0, 30), undefined, 'Africa/Nairobi');
       const [, config] = mockGet.mock.calls[mockGet.mock.calls.length - 1];
       expect(config.params.from).toBe('2026-03-01');
       expect(config.params.to).toBeUndefined();
@@ -2271,15 +2271,16 @@ describe('Financial API Service', () => {
       mockGet.mockResolvedValue({
         data: {
           data: [],
-          meta: { total: 0, hasMore: false, nextCursor: null },
+          meta: { total: 0, hasMore: false, nextCursor: null, generation: 'a'.repeat(32) },
           aggregates: [],
+          settledAggregates: [],
         },
       });
       const result = await fetchPaymentTransactions({ status: 'completed' });
       expect(mockGet).toHaveBeenCalledWith('/finance/payment-transactions', {
         params: { status: 'completed', limit: 100, after: undefined },
       });
-      expect(result).toEqual({ transactions: [], aggregates: [], total: 0 });
+      expect(result).toEqual({ transactions: [], aggregates: [], settledAggregates: [], total: 0 });
     });
   });
 

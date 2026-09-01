@@ -119,6 +119,7 @@ export function usePaymentTransactions(filters?: { status?: string; invoice_id?:
   return {
     transactions: query.data?.transactions,
     aggregates: query.data?.aggregates,
+    settledAggregates: query.data?.settledAggregates,
     total: query.data?.total,
     isLoading: query.isLoading,
     error: query.error,

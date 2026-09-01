@@ -28,24 +28,33 @@ export interface PaymentAnalytics {
 }
 
 /**
- * A `YYYY-MM-DD` calendar day in the VIEWER's timezone.
+ * A `YYYY-MM-DD` calendar day in the tenant's configured IANA timezone.
  *
  * `invoices.issue_date` / `payments.payment_date` are `@db.Date` — calendar
  * days, not instants — and the picker the operator used shows local days.
  * `toISOString()` here would shift a UTC+3 school's "01 March" back to
  * 28 February and quietly move a month of revenue into the previous report.
  */
-function calendarDay(at: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
+function calendarDay(at: Date, timezone: string): string {
+  if (!timezone.trim()) throw new Error('Tenant timezone is required for payment analytics');
+  const parts = new Intl.DateTimeFormat('en-CA', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
-  }).format(at);
+    timeZone: timezone,
+  }).formatToParts(at);
+  const values = new Map(parts.map(({ type, value }) => [type, value]));
+  const year = values.get('year');
+  const month = values.get('month');
+  const day = values.get('day');
+  if (!year || !month || !day) throw new Error('Tenant timezone produced an invalid calendar day');
+  return `${year}-${month}-${day}`;
 }
 
 /**
  * @param from inclusive start of the reporting window; omit for all time.
  * @param to   inclusive end of the reporting window; omit for all time.
+ * @param timezone tenant-configured IANA timezone used for both calendar days.
  *
  * The window used to be accepted and thrown away — the Analytics dashboard's
  * range picker fed two arguments to a zero-argument fetcher, so the panel
@@ -54,13 +63,17 @@ function calendarDay(at: Date): string {
 export async function fetchPaymentAnalytics(
   from?: Date,
   to?: Date,
+  timezone?: string,
 ): Promise<PaymentAnalytics> {
+  if ((from || to) && !timezone) {
+    throw new Error('Tenant timezone is required for a windowed payment analytics request');
+  }
   const { data } = await backendApi.get<PaymentAnalytics>(
     '/finance/analytics/payments',
     {
       params: {
-        ...(from ? { from: calendarDay(from) } : {}),
-        ...(to ? { to: calendarDay(to) } : {}),
+        ...(from ? { from: calendarDay(from, timezone!) } : {}),
+        ...(to ? { to: calendarDay(to, timezone!) } : {}),
       },
     },
   );

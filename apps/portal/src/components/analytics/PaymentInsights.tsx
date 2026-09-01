@@ -21,12 +21,13 @@ import { divideExactMoneyByInteger, exactMoneyDisplayNumber } from '@/lib/exact-
 interface PaymentInsightsProps {
   startDate?: Date;
   endDate?: Date;
+  timezone?: string;
 }
 
 const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
 
-export function PaymentInsights({ startDate, endDate }: PaymentInsightsProps) {
-  const { data: paymentData, isLoading } = usePaymentAnalytics(startDate, endDate);
+export function PaymentInsights({ startDate, endDate, timezone }: PaymentInsightsProps) {
+  const { data: paymentData, isLoading } = usePaymentAnalytics(startDate, endDate, timezone);
 
   if (isLoading) {
     return (

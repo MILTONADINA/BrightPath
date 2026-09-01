@@ -319,7 +319,7 @@ describe('api/financial/refunds', () => {
       payment_id: 'pay1',
       amount: '200.00',
       reason: 'Cancelled enrolment',
-    });
+    }, { headers: { 'idempotency-key': 'refund:pay1:full' } });
   });
 
   it('refundPayment sends amount as an exact decimal STRING, never a number', async () => {

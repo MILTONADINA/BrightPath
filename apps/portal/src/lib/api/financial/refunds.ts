@@ -131,15 +131,20 @@ export async function fetchRefunds(
 export async function refundPayment(
   paymentId: string,
   reason: string,
+  operationId = 'full',
 ): Promise<unknown> {
   const { data: payment } = await backendApi.get<Payment>(
     `/finance/payments/${paymentId}`,
   );
-  const { data } = await backendApi.post('/finance/refunds', {
-    payment_id: paymentId,
-    amount: toExactMoneyString(payment.amount, 'Refund amount'),
-    reason,
-  });
+  const { data } = await backendApi.post(
+    '/finance/refunds',
+    {
+      payment_id: paymentId,
+      amount: toExactMoneyString(payment.amount, 'Refund amount'),
+      reason,
+    },
+    { headers: { 'idempotency-key': `refund:${paymentId}:${operationId}` } },
+  );
   return data;
 }
 

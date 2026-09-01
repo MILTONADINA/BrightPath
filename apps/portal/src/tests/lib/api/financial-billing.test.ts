@@ -408,14 +408,14 @@ describe('Financial API — Payment Gateways', () => {
   });
 
   it('fetchPaymentTransactions calls GET with optional params', async () => {
-    mockGet.mockResolvedValue({ data: { data: [{ id: 'pt1', amount: '500.00' }], meta: { total: 1, hasMore: false, nextCursor: null }, aggregates: [{ currency: 'KES', amount: '500.00', count: 1 }] } });
+    mockGet.mockResolvedValue({ data: { data: [{ id: 'pt1', amount: '500.00' }], meta: { total: 1, hasMore: false, nextCursor: null, generation: 'a'.repeat(32) }, aggregates: [{ currency: 'KES', amount: '500.00', count: 1 }], settledAggregates: [{ currency: 'KES', amount: '500.00', count: 1 }] } });
     const result = await fetchPaymentTransactions({ status: 'completed' });
     expect(mockGet).toHaveBeenCalledWith('/finance/payment-transactions', { params: { status: 'completed', limit: 100, after: undefined } });
     expect(result.transactions[0].amount).toBe('500.00');
   });
 
   it('fetchPaymentTransactions uses default limit', async () => {
-    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, hasMore: false, nextCursor: null }, aggregates: [] } });
+    mockGet.mockResolvedValue({ data: { data: [], meta: { total: 0, hasMore: false, nextCursor: null, generation: 'a'.repeat(32) }, aggregates: [], settledAggregates: [] } });
     await fetchPaymentTransactions();
     expect(mockGet).toHaveBeenCalledWith('/finance/payment-transactions', { params: { limit: 100, after: undefined } });
   });

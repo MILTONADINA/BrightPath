@@ -55,23 +55,23 @@ describe('usePaymentAnalytics', () => {
     mockFetchPaymentAnalytics.mockResolvedValue({ totalRevenue: 0, totalTransactions: 0 });
 
     const { result } = renderHook(
-      () => usePaymentAnalytics(startDate, endDate),
+      () => usePaymentAnalytics(startDate, endDate, 'Africa/Nairobi'),
       { wrapper }
     );
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
 
-    expect(mockFetchPaymentAnalytics).toHaveBeenCalledWith(startDate, endDate);
+    expect(mockFetchPaymentAnalytics).toHaveBeenCalledWith(startDate, endDate, 'Africa/Nairobi');
   });
 
   it('REGRESSION: forwards the caller window verbatim, inventing nothing', async () => {
     mockFetchPaymentAnalytics.mockResolvedValue({});
 
     const from = new Date('2026-03-01T00:00:00');
-    renderHook(() => usePaymentAnalytics(from, undefined), { wrapper });
+    renderHook(() => usePaymentAnalytics(from, undefined, 'Africa/Nairobi'), { wrapper });
 
     await waitFor(() =>
-      expect(mockFetchPaymentAnalytics).toHaveBeenCalledWith(from, undefined),
+      expect(mockFetchPaymentAnalytics).toHaveBeenCalledWith(from, undefined, 'Africa/Nairobi'),
     );
   });
 
@@ -93,10 +93,10 @@ describe('usePaymentAnalytics', () => {
     const startDate = new Date('2024-06-01');
     const endDate = new Date('2024-06-30');
 
-    const { result: r1 } = renderHook(() => usePaymentAnalytics(startDate, endDate), {
+    const { result: r1 } = renderHook(() => usePaymentAnalytics(startDate, endDate, 'Africa/Nairobi'), {
       wrapper,
     });
-    const { result: r2 } = renderHook(() => usePaymentAnalytics(startDate, endDate), {
+    const { result: r2 } = renderHook(() => usePaymentAnalytics(startDate, endDate, 'Africa/Nairobi'), {
       wrapper,
     });
 

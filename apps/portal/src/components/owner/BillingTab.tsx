@@ -24,7 +24,6 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchAllPlanInstances } from "@/lib/api/owner";
 import { BulkInvoiceGenerationDialog } from "./billing/BulkInvoiceGenerationDialog";
 import { useBillingExport } from "@/hooks/useBillingExport";
-import { BillingHistoryItem } from "@/types/common";
 import { ErrorState } from "@/components/shared/ErrorState";
 import { normalizeExactMoney } from "@/lib/exact-money";
 import { useCompleteSubscriptionBilling } from "@/hooks/useCompleteSubscriptionBilling";
@@ -199,7 +198,7 @@ export function BillingTab() {
         </TabsContent>
 
         <TabsContent value="activity" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-          <BillingHistoryCard history={(billingHistory || []) as BillingHistoryItem[]} />
+          <BillingHistoryCard history={billingHistory || []} />
         </TabsContent>
 
         <TabsContent value="settings" sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>

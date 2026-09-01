@@ -35,7 +35,7 @@ vi.mock('@/components/ui/badge', () => ({
 }));
 
 import { BillingHistoryCard } from '@/components/owner/billing/BillingHistoryCard';
-import { BillingHistoryItem } from '@/types/common';
+import type { BillingHistoryItem } from '@/lib/api/financial/subscriptions';
 
 const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const wrap = (ui: React.ReactElement) => render(
@@ -46,23 +46,21 @@ const mockHistory: BillingHistoryItem[] = [
   {
     id: 'h1',
     tenant_id: 't1',
-    organization_id: 'o1',
-    entity_type: 'invoice',
-    entity_id: 'inv1',
-    event_type: 'invoice_generated',
+    type: 'invoice',
     description: 'Invoice generated for tenant',
-    metadata: { amount: 5000 },
+    currency: 'KES',
+    amount: '5000.00',
+    balance_after: '5000.00',
     created_at: '2024-01-15T10:00:00Z',
   },
   {
     id: 'h2',
     tenant_id: 't1',
-    organization_id: 'o1',
-    entity_type: 'payment',
-    entity_id: 'pay1',
-    event_type: 'payment_received',
+    type: 'payment',
     description: 'Payment received',
-    metadata: null,
+    currency: 'KES',
+    amount: '500.00',
+    balance_after: '4500.00',
     created_at: '2024-01-16T12:00:00Z',
   },
 ];
@@ -95,37 +93,36 @@ describe('BillingHistoryCard', () => {
     expect(badges.length).toBeGreaterThan(0);
   });
 
-  it('renders metadata when present and is an object', () => {
+  it('renders the exact amount and balance with their currency', () => {
     const { container } = wrap(<BillingHistoryCard history={mockHistory} />);
-    expect(container.innerHTML).toContain('amount');
+    expect(container.innerHTML).toContain('KES 5000.00');
+    expect(container.innerHTML).toContain('Balance KES 5000.00');
   });
 
   it('handles invoice_paid event type', () => {
     const paidHistory: BillingHistoryItem[] = [{
       id: 'h3',
       tenant_id: 't1',
-      organization_id: 'o1',
-      entity_type: 'invoice',
-      entity_id: 'inv2',
-      event_type: 'invoice_paid',
+      type: 'invoice',
       description: 'Invoice paid',
-      metadata: null,
+      currency: 'KES',
+      amount: '100.00',
+      balance_after: '100.00',
       created_at: '2024-01-17T09:00:00Z',
     }];
     const { getByText } = wrap(<BillingHistoryCard history={paidHistory} />);
     expect(getByText('Invoice paid')).toBeTruthy();
   });
 
-  it('handles invoice_overdue event type', () => {
+  it('handles refund activity type', () => {
     const overdueHistory: BillingHistoryItem[] = [{
       id: 'h4',
       tenant_id: 't1',
-      organization_id: 'o1',
-      entity_type: 'invoice',
-      entity_id: 'inv3',
-      event_type: 'invoice_overdue',
+      type: 'refund',
       description: 'Invoice overdue',
-      metadata: null,
+      currency: 'KES',
+      amount: '10.00',
+      balance_after: '90.00',
       created_at: '2024-01-18T09:00:00Z',
     }];
     const { getByText } = wrap(<BillingHistoryCard history={overdueHistory} />);

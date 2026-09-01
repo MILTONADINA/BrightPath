@@ -14135,7 +14135,17 @@
     "/api/v1/finance/refunds": {
       "post": {
         "operationId": "FinanceRefundsController_createRefund",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "description": "Stable key in the form refund:<payment UUID>:<operation id>",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {

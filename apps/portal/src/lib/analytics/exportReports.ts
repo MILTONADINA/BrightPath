@@ -55,10 +55,11 @@ export function buildEngagementCsv(summary: EngagementSummary): string {
 export function buildPaymentCsv(data: PaymentAnalytics): string {
   const rows: Cell[][] = (data.payment_method_breakdown ?? []).map((m) => [
     m.method,
+    data.currency ?? 'Currency unavailable',
     m.amount,
     m.count,
   ]);
-  return toCsv(['Payment Method', 'Amount', 'Transaction Count'], rows);
+  return toCsv(['Payment Method', 'Currency', 'Amount', 'Transaction Count'], rows);
 }
 
 export async function exportFunnelReport(
@@ -76,8 +77,14 @@ export async function exportEngagementReport(days: number): Promise<void> {
   downloadText(buildEngagementCsv(data), `user-engagement-${stamp()}.csv`, 'text/csv');
 }
 
-export async function exportPaymentReport(): Promise<void> {
-  const data = await fetchPaymentAnalytics();
+export async function exportPaymentReport(
+  startDate?: Date,
+  endDate?: Date,
+  timezone?: string,
+): Promise<void> {
+  const data = timezone
+    ? await fetchPaymentAnalytics(startDate, endDate, timezone)
+    : await fetchPaymentAnalytics(startDate, endDate);
   downloadText(buildPaymentCsv(data), `payment-report-${stamp()}.csv`, 'text/csv');
 }
 
@@ -87,8 +94,9 @@ export async function exportAllReports(
   startDate: Date,
   endDate: Date,
   days: number,
+  timezone?: string,
 ): Promise<void> {
   await exportFunnelReport(tenantId, startDate, endDate);
   await exportEngagementReport(days);
-  await exportPaymentReport();
+  await exportPaymentReport(startDate, endDate, timezone);
 }

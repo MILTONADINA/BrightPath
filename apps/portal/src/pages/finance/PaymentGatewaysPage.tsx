@@ -35,7 +35,7 @@ const COMING_SOON_PROVIDERS = new Set(["flutterwave", "paystack"]);
 
 export default function PaymentGatewaysPage() {
   const { gateways, isLoading, error: gatewaysError, refetch: refetchGateways, toggleGateway } = usePaymentGateways();
-  const { transactions, aggregates, total, isLoading: transactionsLoading, error: transactionsError, refetch: refetchTransactions } = usePaymentTransactions();
+  const { transactions, settledAggregates, total, isLoading: transactionsLoading, error: transactionsError, refetch: refetchTransactions } = usePaymentTransactions();
 
   if (isLoading || transactionsLoading) {
     return <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '400px' }}><CircularProgress size={32} sx={{ color: 'primary.main' }} /></Box>;
@@ -81,7 +81,7 @@ export default function PaymentGatewaysPage() {
             <CardTitle sx={{ fontSize: '0.875rem', fontWeight: 500 }}>Revenue</CardTitle>
             <PaymentIcon sx={{ height: 16, width: 16, color: 'success.main' }} />
           </CardHeader>
-          <CardContent><Box sx={{ fontSize: '1rem', fontWeight: 700, color: 'green.600' }}>{aggregates?.length ? aggregates.map((aggregate) => `${aggregate.currency} ${aggregate.amount}`).join(' · ') : 'No completed revenue'}</Box></CardContent>
+          <CardContent><Box sx={{ fontSize: '1rem', fontWeight: 700, color: 'green.600' }}>{settledAggregates?.length ? settledAggregates.map((aggregate) => `${aggregate.currency} ${aggregate.amount}`).join(' · ') : 'No completed revenue'}</Box></CardContent>
         </Card>
       </Box>
 

@@ -195,6 +195,7 @@ export interface BillingHistoryItem {
   tenant_id: string;
   type: 'invoice' | 'payment' | 'credit' | 'refund';
   description: string;
+  currency: string;
   amount: string;
   balance_after: string;
   created_at: string;

@@ -86,23 +86,24 @@ export class BillingRateLimitService {
         tenantId,
       );
       const limit = this.limits[data.operation];
-      const result = limit === undefined
-        ? await this.prisma.$executeRaw`
-            INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
-            VALUES (${tenantId}, ${data.operation}, ${data.count},
-                    ${periodStart}, ${periodEnd})
-            ON CONFLICT (tenant_id, counter_key, period_start)
-            DO UPDATE SET current_value = usage_counters.current_value + ${data.count}
-          `
-        : await this.prisma.$executeRaw`
-            INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
-            SELECT ${tenantId}, ${data.operation}, ${data.count},
-                   ${periodStart}, ${periodEnd}
-            WHERE ${data.count} <= ${limit}
-            ON CONFLICT (tenant_id, counter_key, period_start)
-            DO UPDATE SET current_value = usage_counters.current_value + ${data.count}
-              WHERE usage_counters.current_value + ${data.count} <= ${limit}
-          `;
+      const result =
+        limit === undefined
+          ? await this.prisma.$executeRaw`
+              INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
+              VALUES (${tenantId}, ${data.operation}, ${data.count},
+                      ${periodStart}, ${periodEnd})
+              ON CONFLICT (tenant_id, counter_key, period_start)
+              DO UPDATE SET current_value = usage_counters.current_value + ${data.count}
+            `
+          : await this.prisma.$executeRaw`
+              INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
+              SELECT ${tenantId}, ${data.operation}, ${data.count},
+                     ${periodStart}, ${periodEnd}
+              WHERE ${data.count} <= ${limit}
+              ON CONFLICT (tenant_id, counter_key, period_start)
+              DO UPDATE SET current_value = usage_counters.current_value + ${data.count}
+                WHERE usage_counters.current_value + ${data.count} <= ${limit}
+            `;
       if (limit !== undefined && result === 0) {
         throw new HttpException(
           `Quota exceeded for ${data.operation}. Limit: ${limit} per month.`,

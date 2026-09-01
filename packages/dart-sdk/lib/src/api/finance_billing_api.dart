@@ -309,7 +309,7 @@ class FinanceBillingApi {
     return _response;
   }
 
-  /// Record usage after completing an operation
+  /// Reserve usage before a billable operation
   ///
   ///
   /// Parameters:

@@ -40,6 +40,7 @@ const ISO_4217_SHAPE = /^[A-Z]{3}$/;
 const OUTSTANDING_INVOICE_STATUS_SET = new Set<string>(
   OUTSTANDING_INVOICE_STATUSES,
 );
+const NON_SETTLEABLE_PLAN_STATUSES = new Set(['cancelled', 'void']);
 
 /**
  * Resolve the currency to stamp on the settlement payment row.
@@ -110,6 +111,11 @@ export async function settlePaymentInstallment(
         context: 'Installment settlement plan',
         actorScope,
       });
+      if (NON_SETTLEABLE_PLAN_STATUSES.has(plan.status)) {
+        throw new BadRequestException(
+          `Payment plan ${planId} is ${plan.status} and cannot accept installment settlements`,
+        );
+      }
 
       const installment = await tx.payment_installments.findFirst({
         where: {

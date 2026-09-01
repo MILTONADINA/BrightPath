@@ -177,4 +177,16 @@ describe('settlePaymentInstallment currency width', () => {
     expect(tx.payments.create).not.toHaveBeenCalled();
     expect(tx.payment_plans.updateMany).toHaveBeenCalledTimes(1);
   });
+
+  it('does not turn a cancelled no-invoice plan into a completed plan', async () => {
+    plan.status = 'cancelled';
+
+    await expect(
+      settlePaymentInstallment(prisma, tenantId, planId, installmentId, userId),
+    ).rejects.toThrow('cannot accept installment settlements');
+
+    expect(tx.payments.create).not.toHaveBeenCalled();
+    expect(tx.payment_installments.update).not.toHaveBeenCalled();
+    expect(tx.payment_plans.updateMany).not.toHaveBeenCalled();
+  });
 });

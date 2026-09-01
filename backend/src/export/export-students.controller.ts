@@ -75,14 +75,15 @@ export class ExportStudentsController {
         first_name,
         last_name,
         current_status,
-        profiles:profiles!students_profile_id_fkey(full_name),
+        profiles:profiles!students_profile_id_fkey(full_name, tenant_id),
         student_enrollments(
           id,
+          tenant_id,
           status,
           deleted_at,
           enrollment_date,
-          class_sections:class_sections!student_enrollments_class_section_id_fkey(name),
-          grade_levels:grade_levels!student_enrollments_grade_level_id_fkey(name)
+          class_sections:class_sections!student_enrollments_class_section_id_fkey(name, tenant_id),
+          grade_levels:grade_levels!student_enrollments_grade_level_id_fkey(name, tenant_id)
         )
       `,
         )
@@ -105,27 +106,41 @@ export class ExportStudentsController {
     const flattenedStudents = (students || []).map(
       (s: Record<string, unknown>) => {
         const enrollments = s.student_enrollments as
-          Array<Record<string, unknown>> | undefined;
+          | Array<Record<string, unknown>>
+          | undefined;
+        const tenantEnrollments = enrollments?.filter((e) => {
+          const classSection = e.class_sections as Record<string, unknown> | undefined;
+          const gradeLevel = e.grade_levels as Record<string, unknown> | undefined;
+          return (
+            (!e.tenant_id || e.tenant_id === tenantId) &&
+            (!classSection?.tenant_id || classSection.tenant_id === tenantId) &&
+            (!gradeLevel?.tenant_id || gradeLevel.tenant_id === tenantId)
+          );
+        });
         // Skip soft-deleted enrollments: DELETE /enrollments/:id sets deleted_at
         // but leaves status unchanged, so a tombstoned row still matches
         // ENROLLED_STATUSES — without this the export would take grade_level /
         // enrollment_date from an un-enrolled (deleted) enrollment.
-        const enrollment = enrollments?.find(
+        const enrollment = tenantEnrollments?.find(
           (e: Record<string, unknown>) =>
             !e.deleted_at && ENROLLED_STATUSES.includes(e.status as string),
         );
         const profiles = s.profiles as Record<string, unknown> | undefined;
+        const profileName =
+          !profiles?.tenant_id || profiles.tenant_id === tenantId
+            ? asString(profiles?.full_name)
+            : '';
         const gradeLevels = enrollment?.grade_levels as
           Record<string, unknown> | undefined;
         return {
           admission_number: s.admission_number,
           first_name:
             asString(s.first_name) ||
-            asString(profiles?.full_name).split(' ')[0] ||
+            profileName.split(' ')[0] ||
             '',
           last_name:
             asString(s.last_name) ||
-            asString(profiles?.full_name).split(' ').slice(1).join(' ') ||
+            profileName.split(' ').slice(1).join(' ') ||
             '',
           grade_level: asString(gradeLevels?.name, 'N/A'),
           current_status: s.current_status,

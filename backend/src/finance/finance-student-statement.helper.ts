@@ -11,6 +11,11 @@ import { assertPaymentInvoiceRelationIdentity } from './payment-invoice-relation
 import { DomainException } from '../common/errors/domain.exception';
 import { ErrorCode } from '../common/errors/error-codes';
 import { assertFinanceCohortRelationIntegrity } from './finance-relation-integrity-preflight.helper';
+import { DEFAULT_CURRENCY } from './currency-default';
+import {
+  isSupportedCurrencyCode,
+  normalizeCurrencyCode,
+} from '../common/iso-currency';
 
 // Voided and not-yet-obligation invoices do not contribute to the balance.
 const NON_OWING_STATUSES = ['cancelled', 'refunded', 'draft'];
@@ -115,6 +120,7 @@ export async function getStudentStatementSnapshot(
                     id: true,
                     invoice_number: true,
                     student_id: true,
+                    currency: true,
                   },
                 },
               },
@@ -148,15 +154,21 @@ export async function getStudentStatementSnapshot(
       const byCurrency = summariseByCurrency(currencyGroups);
       const invoiceRows = invoices.map((invoice) => ({
         ...invoice,
+        currency: statementCurrency(invoice.currency, `Invoice ${invoice.id}`),
         total_amount: definedExactMoney(invoice.total_amount),
         amount_paid: definedExactMoney(invoice.amount_paid),
       }));
       const paymentRows = payments.map((payment) => {
         assertPaymentInvoiceRelationIdentity(payment);
         const { invoices: linkedInvoice, ...paymentFields } = payment;
+        const currency = statementCurrency(
+          payment.currency ?? linkedInvoice?.currency,
+          `Payment ${payment.id}`,
+        );
         return {
           ...paymentFields,
           amount: definedExactMoney(payment.amount),
+          currency,
           invoices: linkedInvoice
             ? {
                 id: linkedInvoice.id,
@@ -220,7 +232,10 @@ function summariseByCurrency(
     { invoiced: Prisma.Decimal; paid: Prisma.Decimal }
   >();
   for (const group of groups) {
-    const code = (group.currency ?? 'KES').trim().toUpperCase() || 'KES';
+    const code = statementCurrency(
+      group.currency,
+      'Statement currency aggregate',
+    );
     const entry = totals.get(code) ?? {
       invoiced: new Prisma.Decimal(0),
       paid: new Prisma.Decimal(0),
@@ -244,6 +259,21 @@ function summariseByCurrency(
         totalOutstanding: outstanding.toFixed(2),
       };
     });
+}
+
+/** Every statement money row leaves the backend with one canonical unit. */
+function statementCurrency(
+  value: string | null | undefined,
+  context: string,
+): string {
+  const currency = normalizeCurrencyCode(value ?? DEFAULT_CURRENCY);
+  if (!isSupportedCurrencyCode(currency)) {
+    throw new DomainException(
+      ErrorCode.INTERNAL_ERROR,
+      `${context} has an unsupported currency`,
+    );
+  }
+  return currency;
 }
 
 function exactOutstanding(

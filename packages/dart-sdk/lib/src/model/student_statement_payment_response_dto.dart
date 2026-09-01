@@ -47,7 +47,7 @@ abstract class StudentStatementPaymentResponseDto
   String get amount;
 
   @BuiltValueField(wireName: r'currency')
-  String? get currency;
+  String get currency;
 
   @BuiltValueField(wireName: r'payment_method')
   StudentStatementPaymentResponseDtoPaymentMethodEnum get paymentMethod;
@@ -124,12 +124,10 @@ class _$StudentStatementPaymentResponseDtoSerializer
       specifiedType: const FullType(String),
     );
     yield r'currency';
-    yield object.currency == null
-        ? null
-        : serializers.serialize(
-            object.currency,
-            specifiedType: const FullType.nullable(String),
-          );
+    yield serializers.serialize(
+      object.currency,
+      specifiedType: const FullType(String),
+    );
     yield r'payment_method';
     yield serializers.serialize(
       object.paymentMethod,
@@ -242,10 +240,9 @@ class _$StudentStatementPaymentResponseDtoSerializer
           final valueDes =
               serializers.deserialize(
                     value,
-                    specifiedType: const FullType.nullable(String),
+                    specifiedType: const FullType(String),
                   )
-                  as String?;
-          if (valueDes == null) continue;
+                  as String;
           result.currency = valueDes;
           break;
         case r'payment_method':

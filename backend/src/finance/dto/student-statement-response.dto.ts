@@ -30,8 +30,8 @@ export class StudentStatementInvoiceResponseDto {
   @ApiProperty({ type: String, pattern: FIXED_2 }) total_amount!: string;
   @ApiProperty({ type: String, pattern: FIXED_2, nullable: true })
   amount_paid!: string | null;
-  @ApiProperty({ type: String, minLength: 3, maxLength: 3, nullable: true })
-  currency!: string | null;
+  @ApiProperty({ type: String, minLength: 3, maxLength: 3 })
+  currency!: string;
   @ApiProperty({ enum: INVOICE_STATUSES }) status!: string;
   @ApiProperty({ type: String, format: 'date-time' }) due_date!: string;
   @ApiProperty({ type: StatementTermResponseDto, nullable: true })
@@ -50,8 +50,8 @@ export class StudentStatementPaymentResponseDto {
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   invoice_id!: string | null;
   @ApiProperty({ type: String, pattern: FIXED_2 }) amount!: string;
-  @ApiProperty({ type: String, minLength: 3, maxLength: 3, nullable: true })
-  currency!: string | null;
+  @ApiProperty({ type: String, minLength: 3, maxLength: 3 })
+  currency!: string;
   @ApiProperty({ enum: PAYMENT_RESPONSE_METHODS }) payment_method!: string;
   @ApiProperty({ type: String, nullable: true })
   payment_reference!: string | null;

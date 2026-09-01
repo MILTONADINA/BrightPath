@@ -508,6 +508,41 @@ describe('FinanceStudentsService', () => {
     });
   });
 
+  it('emits canonical units for legacy invoice and payment statement rows', async () => {
+    prisma.invoices.findMany.mockResolvedValueOnce([
+      { id: 'invoice-legacy', currency: null },
+    ]);
+    prisma.payments.findMany.mockResolvedValueOnce([
+      statementPayment({
+        id: 'payment-legacy',
+        currency: null,
+        invoice_id: 'invoice-legacy',
+        invoices: {
+          id: 'invoice-legacy',
+          invoice_number: 'INV-LEGACY',
+          student_id: 's-1',
+          currency: 'ugx',
+        },
+      }),
+    ]);
+    prisma.invoices.aggregate.mockResolvedValueOnce({
+      _sum: { total_amount: 0, amount_paid: 0 },
+    });
+
+    const res = await service.getStatement(U, 's-1');
+
+    expect(res.data.invoices[0]?.currency).toBe('KES');
+    expect(res.data.payments[0]?.currency).toBe('UGX');
+    expect(prisma.payments.findMany.mock.calls[0][0].select.invoices).toEqual({
+      select: {
+        id: true,
+        invoice_number: true,
+        student_id: true,
+        currency: true,
+      },
+    });
+  });
+
   it('fails closed on a same-tenant payment linked to another student invoice', async () => {
     prisma.payments.findMany.mockResolvedValueOnce([
       statementPayment({

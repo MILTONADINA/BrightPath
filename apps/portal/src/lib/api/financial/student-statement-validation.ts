@@ -22,7 +22,7 @@ export interface StudentStatementPayment {
   student_id: string;
   invoice_id: string | null;
   amount: string;
-  currency: string | null;
+  currency: string;
   payment_method: PaymentWireMethod;
   payment_reference: string | null;
   payment_date: string;
@@ -38,7 +38,7 @@ export interface StudentStatementInvoice {
   term_id: string | null;
   total_amount: string;
   amount_paid: string | null;
-  currency: string | null;
+  currency: string;
   status: string;
   due_date: string;
   terms: { id: string; name: string } | null;
@@ -114,7 +114,7 @@ function invoiceLedger(rows: unknown[], expectedStudentId: string) {
     ids.add(row.id);
     const total = exactMinor(row.total_amount);
     const rowPaid = row.amount_paid === null ? 0n : exactMinor(row.amount_paid);
-    const currency = row.currency === null ? "KES" : row.currency;
+    const currency = row.currency;
     if (
       total === null ||
       rowPaid === null ||
@@ -152,7 +152,7 @@ function hasValidPayment(
     isWireUuid(value.student_id) &&
     value.student_id === expectedStudentId &&
     exactMinor(value.amount) !== null &&
-    (value.currency === null || isWireCurrency(value.currency)) &&
+    isWireCurrency(value.currency) &&
     isPaymentWireMethod(value.payment_method) &&
     (value.payment_reference === null ||
       isWireString(value.payment_reference, { maxLength: 255 })) &&

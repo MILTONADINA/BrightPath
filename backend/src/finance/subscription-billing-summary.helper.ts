@@ -1,9 +1,6 @@
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  resolveTenantTimezone,
-  tenantWallClockToUtc,
-} from '../common/tenant-timezone.util';
+import { tenantLocalMonthInstantBounds } from '../common/tenant-timezone.util';
 import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
 
 type AmountRow = {
@@ -12,20 +9,6 @@ type AmountRow = {
   this_month_paid: unknown;
   pending_amount: unknown;
 };
-
-function monthStart(timezone: string, now = new Date()) {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-  }).formatToParts(now);
-  const read = (type: string) =>
-    parts.find((part) => part.type === type)?.value;
-  return tenantWallClockToUtc(
-    timezone,
-    `${read('year')}-${read('month')}-01T00:00:00`,
-  );
-}
 
 const exact = (value: unknown) =>
   new Prisma.Decimal((value ?? 0) as Prisma.Decimal.Value).toFixed(2);
@@ -49,7 +32,10 @@ export async function subscriptionBillingSummary(
     };
   }
 
-  const timezone = await resolveTenantTimezone(prisma, tenantId);
+  const { periodStart, periodEnd } = await tenantLocalMonthInstantBounds(
+    prisma,
+    tenantId,
+  );
   const [statusGroups, amounts] = await Promise.all([
     prisma.subscription_invoices.groupBy({
       by: ['status'],
@@ -71,7 +57,9 @@ export async function subscriptionBillingSummary(
           AND NOT EXISTS (SELECT 1 FROM completed p WHERE p.invoice_id = i.id)
       ), paid AS (
         SELECT currency, SUM(amount) AS total_paid,
-               SUM(amount) FILTER (WHERE settled_at >= ${monthStart(timezone)}) AS this_month_paid
+               SUM(amount) FILTER (
+                 WHERE settled_at >= ${periodStart} AND settled_at < ${periodEnd}
+               ) AS this_month_paid
         FROM revenue GROUP BY currency
       ), invoice_paid AS (
         SELECT invoice_id, SUM(amount) AS amount_paid

@@ -1,4 +1,5 @@
 import { DECORATORS } from '@nestjs/swagger';
+import { BadRequestException } from '@nestjs/common';
 import { FinanceFeeRemindersController } from './finance-fee-reminders.controller';
 import { FinancePaymentsExtraController } from './finance-payments-extra.controller';
 import { FinanceReconciliationController } from './finance-reconciliation.controller';
@@ -24,6 +25,8 @@ import {
   PAYMENT_RESPONSE_STATUSES,
   REFUND_RESPONSE_STATUSES,
 } from './dto/payment-response-vocabulary';
+import type { RefundsService } from './refunds.service';
+import type { RoleScopedRequest } from '../auth/roles.guard';
 
 function expectRequiredNullableProperty(dto: object, field: string) {
   const metadata = Reflect.getMetadata(
@@ -147,4 +150,51 @@ describe('finance paged response contracts', () => {
       expectRequiredNullableProperty(dto, field);
     },
   );
+
+  describe('full-refund controller contract', () => {
+    const paymentId = '11111111-1111-4111-8111-111111111111';
+    const dto = { payment_id: paymentId, reason: 'Student withdrew' };
+    const request = {
+      user: { tenant_id: 'tenant-1', sub: 'user-1' },
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    } as RoleScopedRequest;
+
+    it('requires a tenant and delegates with the payment-bound key', async () => {
+      const createFull = jest.fn().mockResolvedValue({ id: 'refund-1' });
+      const controller = new FinanceRefundsController({
+        createFull,
+      } as unknown as RefundsService);
+
+      await expect(
+        controller.createFullRefund(
+          request,
+          dto,
+          `refund:${paymentId}:operation1`,
+        ),
+      ).resolves.toEqual({ id: 'refund-1' });
+      expect(createFull).toHaveBeenCalledWith(
+        'tenant-1',
+        'user-1',
+        dto,
+        request.organizationScope,
+      );
+    });
+
+    it('fails closed when the request has no tenant', async () => {
+      const controller = new FinanceRefundsController({
+        createFull: jest.fn(),
+      } as unknown as RefundsService);
+
+      await expect(
+        controller.createFullRefund(
+          {
+            ...request,
+            user: { ...request.user, tenant_id: undefined },
+          } as RoleScopedRequest,
+          dto,
+          `refund:${paymentId}:operation1`,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
 });

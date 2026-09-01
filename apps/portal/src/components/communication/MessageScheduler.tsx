@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Box from "@mui/material/Box";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import SendIcon from "@mui/icons-material/Send";
@@ -18,8 +19,17 @@ import { Calendar } from "@/components/ui/calendar";
 import { useToast } from "@/hooks/useToast";
 import { format } from "date-fns";
 import { WHATSAPP_CAPABILITY } from "@/lib/communication-channel-capabilities";
+import { createAnnouncement, type Announcement } from "@/lib/api/communication";
 
 type MessageChannel = "email" | "sms" | "whatsapp";
+type AnnouncementAudience = Announcement["target_audience"];
+
+const AUDIENCES: Array<{ value: AnnouncementAudience; label: string }> = [
+  { value: "all", label: "Everyone" },
+  { value: "all_parents", label: "All Parents" },
+  { value: "all_students", label: "All Students" },
+  { value: "all_staff", label: "All Staff" },
+];
 
 export function MessageScheduler() {
   const { toast } = useToast();
@@ -29,28 +39,52 @@ export function MessageScheduler() {
   const [message, setMessage] = useState("");
   const [recipients, setRecipients] = useState("");
   const [channel, setChannel] = useState<MessageChannel>("email");
+  const queryClient = useQueryClient();
 
-  const handleSchedule = () => {
-    if (!date || !time || !subject || !message || !recipients) {
+  const scheduleMutation = useMutation({
+    mutationFn: async () => {
+      if (!date || !time || !subject.trim() || !message.trim() || !recipients) {
+        throw new Error("Please fill in all required fields");
+      }
+      if (channel === "whatsapp" && !WHATSAPP_CAPABILITY.available) {
+        throw new Error("WhatsApp scheduling is not available");
+      }
+      const publishAt = new Date(`${format(date, "yyyy-MM-dd")}T${time}`);
+      if (Number.isNaN(publishAt.getTime()) || publishAt.getTime() <= Date.now()) {
+        throw new Error("Choose a future date and time");
+      }
+      return createAnnouncement({
+        title: subject.trim(),
+        content: message.trim(),
+        target_audience: recipients as AnnouncementAudience,
+        priority: "normal",
+        publish_at: publishAt.toISOString(),
+        channels: [channel],
+      });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["announcements"] });
       toast({
-        title: "Missing information",
-        description: "Please fill in all required fields",
+        title: "Message scheduled",
+        description: `Your message will be sent on ${date ? format(date, "PPP") : "the selected date"} at ${time}`,
+      });
+      setDate(undefined);
+      setTime("");
+      setSubject("");
+      setMessage("");
+      setRecipients("");
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Message was not scheduled",
+        description: error.message,
         variant: "destructive",
       });
-      return;
-    }
+    },
+  });
 
-    toast({
-      title: "Message scheduled",
-      description: `Your message will be sent on ${format(date, "PPP")} at ${time}`,
-    });
-
-    // Reset form
-    setDate(undefined);
-    setTime("");
-    setSubject("");
-    setMessage("");
-    setRecipients("");
+  const handleSchedule = () => {
+    scheduleMutation.mutate();
   };
 
   return (
@@ -89,11 +123,11 @@ export function MessageScheduler() {
                 <SelectValue placeholder="Select recipients" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all_parents">All Parents</SelectItem>
-                <SelectItem value="all_students">All Students</SelectItem>
-                <SelectItem value="form_1">Form 1 Parents</SelectItem>
-                <SelectItem value="form_2">Form 2 Parents</SelectItem>
-                <SelectItem value="custom">Custom List</SelectItem>
+                {AUDIENCES.map((audience) => (
+                  <SelectItem key={audience.value} value={audience.value}>
+                    {audience.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </Box>
@@ -151,7 +185,7 @@ export function MessageScheduler() {
           </Box>
         </Box>
 
-        <Button onClick={handleSchedule} sx={{ width: '100%' }} size="lg">
+        <Button onClick={handleSchedule} sx={{ width: '100%' }} size="lg" disabled={scheduleMutation.isPending}>
           <SendIcon sx={{ mr: 1, height: 16, width: 16 }} />
           Schedule Message
         </Button>

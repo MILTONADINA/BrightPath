@@ -10,9 +10,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import { useNavigate } from "react-router-dom";
 import { Box } from "@mui/material";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function AlertsWidget() {
-  const { data: alerts, isLoading } = useRecentAlerts();
+  const { data: alerts, isLoading, error, refetch } = useRecentAlerts();
   const navigate = useNavigate();
 
   // Calculate dynamic height based on alert count
@@ -43,6 +44,25 @@ export function AlertsWidget() {
               <Skeleton key={i} sx={{ height: { md: 80 }, width: '100%' }} />
             ))}
           </Box>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card sx={{ height: '100%' }}>
+        <CardHeader sx={{ pb: { sm: 2 } }}>
+          <CardTitle sx={{ fontSize: { md: '1.25rem' }, fontWeight: 700 }}>Alerts &amp; Notifications</CardTitle>
+          <CardDescription sx={{ fontSize: { md: '0.875rem' } }}>Recent system alerts requiring attention</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ErrorState
+            error={error}
+            title="Alerts unavailable"
+            message="We couldn't verify recent alerts."
+            retry={() => void refetch()}
+          />
         </CardContent>
       </Card>
     );

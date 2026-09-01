@@ -4,9 +4,21 @@ import MenuBookIcon from "@mui/icons-material/MenuBook";
 import PeopleIcon from "@mui/icons-material/People";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function StatsOverview() {
-  const { data: dashboardStats, isLoading } = useDashboardStats();
+  const { data: dashboardStats, isLoading, error, refetch } = useDashboardStats();
+
+  if (error) {
+    return (
+      <ErrorState
+        error={error}
+        title="Dashboard statistics unavailable"
+        message="We couldn't verify the latest school statistics."
+        retry={() => void refetch()}
+      />
+    );
+  }
 
   const stats = [
     {

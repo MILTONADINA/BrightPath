@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import { UsersNotificationPreferencesService } from './users-notification-preferences.service';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -143,5 +144,104 @@ describe('UsersNotificationPreferencesService', () => {
     mockPrisma.profiles.update.mockResolvedValue({});
     await service.upsert('user-1', { photo_consent: true }, 'tenant-1');
     expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps legacy no-tenant upserts and all channel columns explicit', async () => {
+    mockPrisma.notification_preferences.upsert.mockResolvedValue({
+      id: 'legacy-prefs',
+    });
+
+    await service.upsert('user-legacy', {
+      email_enabled: false,
+      sms_enabled: true,
+      whatsapp_enabled: true,
+    });
+
+    expect(mockPrisma.notification_preferences.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { user_id: 'user-legacy' },
+        create: expect.objectContaining({
+          user_id: 'user-legacy',
+          tenant_id: null,
+          whatsapp_enabled: true,
+        }),
+        update: expect.objectContaining({
+          whatsapp_enabled: true,
+        }),
+      }),
+    );
+  });
+
+  it('updates preferences already owned by the requested tenant', async () => {
+    mockPrisma.notification_preferences.findFirst.mockResolvedValue({
+      id: 'owned-prefs',
+      tenant_id: 'tenant-1',
+    });
+    mockPrisma.notification_preferences.update.mockResolvedValue({
+      id: 'owned-prefs',
+    });
+
+    await service.upsert(
+      'user-1',
+      { sms_enabled: true },
+      'tenant-1',
+    );
+
+    expect(mockPrisma.notification_preferences.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'owned-prefs', user_id: 'user-1', tenant_id: 'tenant-1' },
+      }),
+    );
+  });
+
+  it('claims a legacy NULL-tenant row before updating it', async () => {
+    mockPrisma.notification_preferences.findFirst.mockResolvedValue({
+      id: 'legacy-prefs',
+      tenant_id: null,
+    });
+    mockPrisma.notification_preferences.updateMany.mockResolvedValue({
+      count: 1,
+    });
+    mockPrisma.notification_preferences.update.mockResolvedValue({
+      id: 'legacy-prefs',
+    });
+
+    await service.upsert('user-1', { email_enabled: false }, 'tenant-1');
+
+    expect(mockPrisma.notification_preferences.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'legacy-prefs', user_id: 'user-1', tenant_id: null },
+      }),
+    );
+    expect(mockPrisma.notification_preferences.update).toHaveBeenCalled();
+  });
+
+  it('fails closed if claiming a legacy row loses its compare-and-swap', async () => {
+    mockPrisma.notification_preferences.findFirst.mockResolvedValue({
+      id: 'legacy-prefs',
+      tenant_id: null,
+    });
+    mockPrisma.notification_preferences.updateMany.mockResolvedValue({
+      count: 0,
+    });
+
+    await expect(
+      service.upsert('user-1', { email_enabled: false }, 'tenant-1'),
+    ).rejects.toThrow('could not be tenant-bound');
+    expect(mockPrisma.notification_preferences.update).not.toHaveBeenCalled();
+  });
+
+  it('maps a tenant-unique create race to an out-of-scope error', async () => {
+    mockPrisma.notification_preferences.findFirst.mockResolvedValue(null);
+    mockPrisma.notification_preferences.create.mockRejectedValue(
+      new Prisma.PrismaClientKnownRequestError('duplicate', {
+        code: 'P2002',
+        clientVersion: 'test',
+      }),
+    );
+
+    await expect(
+      service.upsert('user-1', { email_enabled: false }, 'tenant-1'),
+    ).rejects.toThrow('Notification preferences are out of scope');
   });
 });

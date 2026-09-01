@@ -34,6 +34,30 @@ describe('NotificationPreferencesService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('getPreferences', () => {
+    it('returns an already tenant-scoped row without mutating it', async () => {
+      const scoped = { id: 'pref-1', user_id: 'u-1', tenant_id: 't-1' };
+      prisma.notification_preferences.findFirst.mockResolvedValueOnce(scoped);
+
+      await expect(service.getPreferences('u-1', 't-1')).resolves.toEqual(
+        scoped,
+      );
+      expect(prisma.notification_preferences.upsert).not.toHaveBeenCalled();
+      expect(prisma.notification_preferences.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects a preference row owned by a different tenant', async () => {
+      prisma.notification_preferences.upsert.mockResolvedValueOnce({
+        id: 'pref-1',
+        user_id: 'u-1',
+        tenant_id: 'other-tenant',
+      });
+
+      await expect(service.getPreferences('u-1', 't-1')).rejects.toThrow(
+        'Notification preferences are out of scope',
+      );
+      expect(prisma.notification_preferences.updateMany).not.toHaveBeenCalled();
+    });
+
     it('binds a legacy NULL-tenant row before returning it', async () => {
       const row = await service.getPreferences('u-1', 't-1');
 
@@ -68,6 +92,31 @@ describe('NotificationPreferencesService', () => {
       expect(
         prisma.notification_preferences.upsert.mock.calls[0][0].create,
       ).toMatchObject({ user_id: 'u-2', tenant_id: null });
+    });
+
+    it('fails closed when a legacy row cannot be claimed and no scoped row exists', async () => {
+      prisma.notification_preferences.updateMany.mockResolvedValueOnce({
+        count: 0,
+      });
+
+      await expect(service.getPreferences('u-1', 't-1')).rejects.toThrow(
+        'Notification preferences could not be tenant-bound',
+      );
+      expect(prisma.notification_preferences.findFirst).toHaveBeenCalledTimes(2);
+    });
+
+    it('returns the concurrently claimed row after losing the legacy claim race', async () => {
+      const current = { id: 'pref-2', user_id: 'u-1', tenant_id: 't-1' };
+      prisma.notification_preferences.updateMany.mockResolvedValueOnce({
+        count: 0,
+      });
+      prisma.notification_preferences.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(current);
+
+      await expect(service.getPreferences('u-1', 't-1')).resolves.toEqual(
+        current,
+      );
     });
   });
 

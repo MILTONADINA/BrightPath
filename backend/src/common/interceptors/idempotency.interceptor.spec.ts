@@ -35,6 +35,11 @@ describe('IdempotencyInterceptor', () => {
     userRoles?: string[];
     authorizedRoles?: string[];
     organizationScope?: { tenantWide: boolean; organizationIds: string[] };
+    roleRows?: Array<{ role?: string; organization_id?: string | null }>;
+    authorizedRoleRows?: Array<{
+      role?: string;
+      organization_id?: string | null;
+    }>;
   };
 
   const requestFingerprint = (inputs: RequestInputs = {}) =>
@@ -56,8 +61,26 @@ describe('IdempotencyInterceptor', () => {
           ...(inputs.organizationScope?.organizationIds ?? []),
         ].sort(),
       },
-      roleRows: [],
-      authorizedRoleRows: [],
+      roleRows: [...(inputs.roleRows ?? [])]
+        .map((row) => ({
+          role: row.role ?? null,
+          organizationId: row.organization_id ?? null,
+        }))
+        .sort((a, b) =>
+          `${a.role ?? ''}\u0000${a.organizationId ?? ''}`.localeCompare(
+            `${b.role ?? ''}\u0000${b.organizationId ?? ''}`,
+          ),
+        ),
+      authorizedRoleRows: [...(inputs.authorizedRoleRows ?? [])]
+        .map((row) => ({
+          role: row.role ?? null,
+          organizationId: row.organization_id ?? null,
+        }))
+        .sort((a, b) =>
+          `${a.role ?? ''}\u0000${a.organizationId ?? ''}`.localeCompare(
+            `${b.role ?? ''}\u0000${b.organizationId ?? ''}`,
+          ),
+        ),
     });
   const pending = (inputs: RequestInputs = {}) => ({
     __idempotencyVersion: 2,
@@ -107,6 +130,8 @@ describe('IdempotencyInterceptor', () => {
           userRoles: inputs.userRoles,
           authorizedRoles: inputs.authorizedRoles,
           organizationScope: inputs.organizationScope,
+          roleRows: inputs.roleRows,
+          authorizedRoleRows: inputs.authorizedRoleRows,
         }),
       }),
     }) as unknown as ExecutionContext;
@@ -292,6 +317,14 @@ describe('IdempotencyInterceptor', () => {
           tenantWide: false,
           organizationIds: ['school-b', 'school-a'],
         },
+        roleRows: [
+          { role: 'teacher', organization_id: 'school-b' },
+          { role: 'admin', organization_id: 'school-a' },
+        ],
+        authorizedRoleRows: [
+          { role: 'admin', organization_id: 'school-a' },
+          { role: 'teacher', organization_id: 'school-b' },
+        ],
       };
       const context = (inputs: RequestInputs) =>
         mockExecutionContext(
@@ -358,6 +391,86 @@ describe('IdempotencyInterceptor', () => {
         expect(changedHandler).not.toHaveBeenCalled();
       }
     });
+
+    it('canonicalizes row-level role scope before binding the principal', async () => {
+      installStatefulStore();
+      const inputs: RequestInputs = {
+        userId: 'role-scoped-actor',
+        roleRows: [
+          { role: 'teacher', organization_id: 'school-b' },
+          { role: 'admin', organization_id: 'school-a' },
+        ],
+        authorizedRoleRows: [
+          { role: 'teacher', organization_id: 'school-b' },
+          { role: 'admin', organization_id: 'school-a' },
+        ],
+      };
+      const context = (scope: RequestInputs) =>
+        mockExecutionContext(
+          'POST',
+          { 'x-idempotency-key': 'role-scope' },
+          '/api/v1/role-scoped',
+          'tenant-a',
+          scope,
+        );
+
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(
+            context(inputs),
+            mockCallHandler({ id: 'first' }),
+          ),
+        ),
+      ).resolves.toEqual({ id: 'first' });
+      const handler = jest.fn().mockReturnValue(of({ id: 'second' }));
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(
+            context({
+              ...inputs,
+              roleRows: [...inputs.roleRows!].reverse(),
+              authorizedRoleRows: [...inputs.authorizedRoleRows!].reverse(),
+            }),
+            { handle: handler },
+          ),
+        ),
+      ).resolves.toEqual({ id: 'first' });
+      expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('retries the atomic reservation when the key vanishes between insert and read', async () => {
+      create.mockRejectedValueOnce(P2002).mockResolvedValueOnce({});
+      findFirst.mockResolvedValueOnce(null);
+      const result = await lastValueFrom(
+        interceptor.intercept(
+          mockExecutionContext('POST', { 'x-idempotency-key': 'vanished' }),
+          mockCallHandler({ ok: true }),
+        ),
+      );
+      expect(result).toEqual({ ok: true });
+      expect(create).toHaveBeenCalledTimes(2);
+    });
+
+    it.each([pending({ userId: 'other-actor' }), indeterminate({ userId: 'other-actor' })])(
+      'rejects a versioned %s marker bound to a different principal',
+      async (response) => {
+        create.mockRejectedValueOnce(P2002);
+        findFirst.mockResolvedValueOnce({ response, expires_at: future() });
+
+        await expect(
+          lastValueFrom(
+            interceptor.intercept(
+              mockExecutionContext('POST', { 'x-idempotency-key': 'bound' }),
+              mockCallHandler({ ok: true }),
+            ),
+          ),
+        ).rejects.toMatchObject({
+          response: expect.objectContaining({
+            code: 'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_REQUEST',
+          }),
+        });
+      },
+    );
 
     it.each([
       ['completed', { id: 'v1-result' }],
@@ -968,6 +1081,53 @@ describe('IdempotencyInterceptor', () => {
         }),
       });
       expect(handleSpy).not.toHaveBeenCalled();
+    });
+
+    it('fails closed after repeated expired-row CAS losses', async () => {
+      create.mockRejectedValueOnce(P2002);
+      findFirst.mockResolvedValue({
+        response: { id: 'expired-legacy' },
+        expires_at: past(),
+      });
+      updateMany.mockResolvedValue({ count: 0 });
+      const handleSpy = jest.fn().mockReturnValue(of({ ok: true }));
+
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(
+            mockExecutionContext('POST', { 'x-idempotency-key': 'cas-loss' }),
+            { handle: handleSpy },
+          ),
+        ),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_STORAGE_UNAVAILABLE',
+        }),
+      });
+      expect(handleSpy).not.toHaveBeenCalled();
+      expect(updateMany).toHaveBeenCalledTimes(3);
+    });
+
+    it('continues to fail closed when marking a lapsed reservation fails', async () => {
+      create.mockRejectedValueOnce(P2002);
+      findFirst.mockResolvedValueOnce({
+        response: pending(),
+        expires_at: past(),
+      });
+      updateMany.mockRejectedValueOnce(new Error('mark unavailable'));
+
+      await expect(
+        lastValueFrom(
+          interceptor.intercept(
+            mockExecutionContext('POST', { 'x-idempotency-key': 'mark-fail' }),
+            mockCallHandler({ ok: true }),
+          ),
+        ),
+      ).rejects.toMatchObject({
+        response: expect.objectContaining({
+          code: 'IDEMPOTENCY_OUTCOME_INDETERMINATE',
+        }),
+      });
     });
   });
 });

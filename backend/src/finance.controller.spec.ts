@@ -722,12 +722,16 @@ describe('FinanceController', () => {
   describe('createRefund', () => {
     it('should call refundsService.create with tenant_id, user sub, and dto', async () => {
       const dto = {
-        payment_id: 'pay-1',
+        payment_id: '11111111-1111-4111-8111-111111111111',
         amount: 200,
         reason: 'Overpaid',
       } as any;
       mockRefundsService.create.mockResolvedValue({ id: 'ref-1' });
-      const result = await controller.createRefund(mockReq, dto);
+      const result = await controller.createRefund(
+        mockReq,
+        dto,
+        `refund:${dto.payment_id}:controller-test`,
+      );
       expect(mockRefundsService.create).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',
@@ -1355,10 +1359,15 @@ describe('FinanceController', () => {
 
     it('createRefund with valid tenant should call service', async () => {
       mockRefundsService.create.mockResolvedValue({ id: 'ref-1' });
-      await controller.createRefund(mockReq, {
-        paymentId: 'p1',
-        amount: 50,
-      } as any);
+      const paymentId = '22222222-2222-4222-8222-222222222222';
+      await controller.createRefund(
+        mockReq,
+        {
+          payment_id: paymentId,
+          amount: 50,
+        } as any,
+        `refund:${paymentId}:branch-test`,
+      );
       expect(mockRefundsService.create).toHaveBeenCalledWith(
         'tenant-1',
         'user-1',

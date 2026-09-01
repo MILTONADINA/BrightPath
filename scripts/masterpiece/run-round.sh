@@ -581,7 +581,11 @@ PY
 quota_signature(){
   local log_path=$1
   [ -s "$log_path" ] || return 1
-  grep -Eiq 'usage[[:space:]]+limit|rate[[:space:]]+limit|quota[[:space:]]+(exceeded|exhausted)|too[[:space:]]+many[[:space:]]+requests|resource[[:space:]]+exhausted|capacity[[:space:]]+exceeded|reset[[:space:]]+(at|in)|try[[:space:]]+again[[:space:]]+after' "$log_path"
+  # Detector output is intentionally allowed to quote source strings such as
+  # “Quota exceeded” and “try again after”.  Only classify a provider block
+  # when the signature is on a CLI error line; otherwise a legitimate terminal
+  # artifact can falsely stop the matrix and strand all remaining tasks.
+  grep -Eiq '^[[:space:]]*(ERROR|Error):[^[:cntrl:]]*(usage[[:space:]]+limit|rate[[:space:]]+limit|quota[[:space:]]+(exceeded|exhausted)|too[[:space:]]+many[[:space:]]+requests|resource[[:space:]]+exhausted|capacity[[:space:]]+exceeded|reset[[:space:]]+(at|in)|try[[:space:]]+again[[:space:]]+after)' "$log_path"
 }
 
 quota_reset_epoch(){

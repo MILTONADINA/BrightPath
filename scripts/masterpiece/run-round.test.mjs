@@ -51,7 +51,10 @@ case " \${FAKE_CODEX_FAIL_ANGLES:-} " in
   *" $task "*) printf 'simulated death\\n' >&2; exit 9 ;;
 esac
 case " \${FAKE_CODEX_QUOTA_ANGLES:-} " in
-  *" $task "*) printf 'provider usage limit reached; reset at 2099-01-01T00:00:00Z\\n' >&2; exit 1 ;;
+  *" $task "*) printf 'ERROR: provider usage limit reached; reset at 2099-01-01T00:00:00Z\\n' >&2; exit 1 ;;
+esac
+case " \${FAKE_CODEX_QUOTA_TEXT_ANGLES:-} " in
+  *" $task "*) printf 'source text contains Quota exceeded; try again after the quoted example\\n' >&2 ;;
 esac
 case " \${FAKE_CODEX_TRUNCATE_ANGLES:-} " in
   *" $task "*) printf '{\"angle\":' > "$out"; exit 0 ;;
@@ -417,6 +420,7 @@ function run(fixture, options = {}) {
       STUB_COMMON: options.common ?? 'COMMON BRIEF BODY',
       FAKE_CODEX_FAIL_ANGLES: options.fail ?? '',
       FAKE_CODEX_QUOTA_ANGLES: options.quota ?? '',
+      FAKE_CODEX_QUOTA_TEXT_ANGLES: options.quotaText ?? '',
       MASTERPIECE_QUOTA_RESET_AT: options.quotaResetAt ?? '',
       FAKE_CODEX_TRUNCATE_ANGLES: options.truncate ?? '',
       FAKE_CODEX_WRONG_SHAPE_ANGLES: options.wrongShape ?? '',
@@ -1054,6 +1058,14 @@ test('quota exhaustion blocks fan-out, preserves attempts, and resumes after res
     existsSync(path.join(fixture.roundDir, '_attempts', 'c2', attempts[0], 'c2.receipt.json')),
     'the quota receipt was not preserved before retry',
   );
+});
+
+test('quoted quota language in a valid detector log does not block the matrix', () => {
+  const fixture = makeFixture();
+  const result = run(fixture, { quotaText: 'c1' });
+  assert.equal(result.status, 0, result.out);
+  assert.equal(dispatch(fixture).outcome, 'COMPLETE');
+  assert.equal(dispatch(fixture).quota_block, null);
 });
 
 test('stale output plus running status does not trigger the killed-output resume trap', () => {

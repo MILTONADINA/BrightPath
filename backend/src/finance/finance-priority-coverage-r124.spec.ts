@@ -515,16 +515,15 @@ describe('R124 finance priority uncovered contracts', () => {
   });
 
   describe('subscription invoice email defensive rendering', () => {
-    it('uses the platform currency and text fallbacks for absent stored labels', () => {
-      const result = renderSubscriptionInvoiceEmail({
-        ...invoiceEmail,
-        currency: null,
-        invoice_number: null as never,
-        status: null,
-      });
-      expect(result.subject).toBe('Subscription Invoice Invoice');
-      expect(result.text).toContain('Total: USD 100.00');
-      expect(result.text).toContain('Status: pending');
+    it('fails closed when the stored currency is absent', () => {
+      expect(() =>
+        renderSubscriptionInvoiceEmail({
+          ...invoiceEmail,
+          currency: null,
+          invoice_number: null as never,
+          status: null,
+        }),
+      ).toThrow('Invoice billing breakdown is invalid: currency');
     });
 
     it.each([

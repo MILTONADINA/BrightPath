@@ -152,6 +152,14 @@ describe('NotificationService', () => {
     mockPrismaService.profiles.findFirst.mockImplementation((args: unknown) =>
       mockPrismaService.profiles.findUnique(args),
     );
+    mockPrismaService.notification_preferences.findUnique.mockReset();
+    mockPrismaService.notification_preferences.findFirst.mockReset();
+    // Delivery reads preferences with the tenant-scoped findFirst API. Keep
+    // legacy tests that stub findUnique (the old query shape) wired to the
+    // production call while allowing focused tests to override findFirst.
+    mockPrismaService.notification_preferences.findFirst.mockImplementation(
+      (args: unknown) => mockPrismaService.notification_preferences.findUnique(args),
+    );
   });
 
   afterEach(() => {
@@ -342,7 +350,7 @@ describe('NotificationService', () => {
     });
 
     it('should skip notification when preference field is disabled', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue({
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue({
         push_enabled: true,
         email_enabled: true,
         sms_enabled: true,
@@ -360,7 +368,7 @@ describe('NotificationService', () => {
     });
 
     it('should filter out disabled channels based on preferences', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue({
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue({
         push_enabled: false,
         email_enabled: true,
         sms_enabled: false,
@@ -381,7 +389,7 @@ describe('NotificationService', () => {
     });
 
     it('should return early when all channels are disabled', async () => {
-      mockPrismaService.notification_preferences.findUnique.mockResolvedValue({
+      mockPrismaService.notification_preferences.findFirst.mockResolvedValue({
         push_enabled: false,
         email_enabled: false,
         sms_enabled: false,
@@ -955,7 +963,7 @@ describe('NotificationService', () => {
       expect(
         mockPrismaService.notification_preferences.update,
       ).toHaveBeenCalledWith({
-        where: { id: 'pref-1' },
+        where: { id: 'pref-1', user_id: 'user-1' },
         data: expect.objectContaining({
           push_enabled: false,
           updated_at: expect.any(Date),
@@ -985,7 +993,7 @@ describe('NotificationService', () => {
       expect(
         mockPrismaService.notification_preferences.update,
       ).toHaveBeenCalledWith({
-        where: { id: 'pref-new' },
+        where: { id: 'pref-new', user_id: 'user-1' },
         data: expect.objectContaining({ sms_enabled: true }),
       });
     });
@@ -1013,7 +1021,9 @@ describe('NotificationService', () => {
       expect(
         mockPrismaService.notification_preferences.update,
       ).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { id: 'pref-1' } }),
+        expect.objectContaining({
+          where: { id: 'pref-1', user_id: 'user-1', tenant_id: 'tenant-1' },
+        }),
       );
     });
   });

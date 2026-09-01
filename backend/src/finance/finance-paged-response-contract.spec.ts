@@ -177,6 +177,7 @@ describe('finance paged response contracts', () => {
         'user-1',
         dto,
         request.organizationScope,
+        `refund:${paymentId}:operation1`,
       );
     });
 

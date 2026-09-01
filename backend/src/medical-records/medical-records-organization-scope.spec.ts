@@ -53,7 +53,10 @@ describe('Medical-record organization authorization (INV-TENANCY-002)', () => {
       expect(where).toEqual(
         expect.objectContaining({
           tenant_id: TENANT_ID,
-          students: { organization_id: { in: ['school-a'] } },
+          students: {
+            tenant_id: TENANT_ID,
+            organization_id: { in: ['school-a'] },
+          },
         }),
       );
     }
@@ -140,7 +143,10 @@ describe('Medical-record organization authorization (INV-TENANCY-002)', () => {
     const expectedWhere = {
       student_id: STUDENT_ID,
       tenant_id: TENANT_ID,
-      students: { organization_id: { in: ['school-a'] } },
+      students: {
+        tenant_id: TENANT_ID,
+        organization_id: { in: ['school-a'] },
+      },
     };
     expect(prisma.student_medical_records.findFirst).toHaveBeenCalledWith({
       where: expectedWhere,

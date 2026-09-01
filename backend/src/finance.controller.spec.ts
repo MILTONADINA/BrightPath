@@ -737,6 +737,7 @@ describe('FinanceController', () => {
         'user-1',
         dto,
         organizationScope,
+        `refund:${dto.payment_id}:controller-test`,
       );
       expect(result).toEqual({ id: 'ref-1' });
     });
@@ -1373,6 +1374,7 @@ describe('FinanceController', () => {
         'user-1',
         expect.any(Object),
         organizationScope,
+        `refund:${paymentId}:branch-test`,
       );
     });
 

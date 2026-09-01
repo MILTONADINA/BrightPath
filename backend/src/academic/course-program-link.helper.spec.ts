@@ -58,7 +58,7 @@ describe('updateCourseWithProgramLink (INV-CONC-004)', () => {
   it('applies the course update in the same transaction', async () => {
     await expect(run()).resolves.toEqual({ id: 'c-1' });
     expect(tx.courses.update).toHaveBeenCalledWith({
-      where: { id: 'c-1' },
+      where: { id: 'c-1', tenant_id: 'tenant-1' },
       data: { course_name: 'Intro to CS' },
     });
   });

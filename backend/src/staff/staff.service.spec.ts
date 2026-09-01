@@ -558,11 +558,22 @@ describe('StaffService', () => {
 
       expect(result).toEqual(mockStaff);
       const arg = mockPrismaService.staff.findFirst.mock.calls[0][0];
-      expect(arg.where).toEqual({
-        id: 'staff-1',
-        tenant_id: 'tenant-1',
-        deleted_at: null,
-      });
+      expect(arg.where).toEqual(
+        expect.objectContaining({
+          id: 'staff-1',
+          tenant_id: 'tenant-1',
+          deleted_at: null,
+          users: { is: { tenant_id: 'tenant-1' } },
+        }),
+      );
+      expect(arg.where.AND).toEqual([
+        {
+          OR: [
+            { profile_id: null },
+            { profiles: { is: { tenant_id: 'tenant-1' } } },
+          ],
+        },
+      ]);
       // users is a secret-stripped SELECT (no password_hash/two_factor_secret).
       expect(arg.include.users.select.password_hash).toBeUndefined();
       expect(arg.include.users.select.two_factor_secret).toBeUndefined();

@@ -1,14 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import {
-  createdAtCursorArgs,
-  decodeCreatedAtCursor,
-  toCursorPage,
-} from '../common/keyset-pagination.helper';
+import { assertScopedUuidPaginationAnchor } from '../common/scoped-pagination-anchor.helper';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 import { Prisma } from '@prisma/client';
-import { readFinanceCohortSnapshot } from './finance-relation-integrity-preflight.helper';
+import {
+  assertSameReportGeneration,
+  decodeReportGenerationCursor,
+  toGenerationBoundPage,
+} from './report-generation-cursor.helper';
+import { paymentListGeneration } from './payments-export-generation.helper';
 
 const GATEWAY_TYPES = ['stripe', 'mpesa', 'paypal', 'manual'] as const;
 type GatewayType = (typeof GATEWAY_TYPES)[number];
@@ -86,8 +87,15 @@ export class FinancePaymentGatewaysService {
     if (!t)
       return {
         data: [],
-        meta: { total: 0, limit, hasMore: false, nextCursor: null },
+        meta: {
+          total: 0,
+          limit,
+          hasMore: false,
+          nextCursor: null,
+          generation: '0'.repeat(32),
+        },
         aggregates: [],
+        settledAggregates: [],
       };
     const where = {
       tenant_id: t,
@@ -96,53 +104,79 @@ export class FinancePaymentGatewaysService {
       ...(filter.invoiceId ? { invoice_id: filter.invoiceId } : {}),
       ...paymentOrganizationWhere(actorScope, t),
     };
-    const [rows, total, grouped] = await readFinanceCohortSnapshot(
-      this.prisma,
-      {
-        tenantId: t,
-        context: 'Gateway transaction page',
-        actorScope,
-        paymentFilter: Prisma.sql`
-          ${filter.status ? Prisma.sql`AND integrity_base_payment.status = ${filter.status}` : Prisma.empty}
-          ${filter.invoiceId ? Prisma.sql`AND integrity_base_payment.invoice_id = ${filter.invoiceId}::uuid` : Prisma.empty}
-        `,
-      },
-      (tx) =>
-        Promise.all([
+    const cursor = decodeReportGenerationCursor(filter.after);
+    return this.prisma.$transaction(
+      async (tx) => {
+        const generation = await paymentListGeneration(tx, {
+          tenantId: t,
+          invoiceId: filter.invoiceId,
+          // The response also carries settled-only revenue, so the generation
+          // must cover every status in the same authority cohort.
+          actorScope,
+        });
+        await assertScopedUuidPaginationAnchor(
+          cursor,
+          (id) =>
+            tx.payments.findFirst({
+              where: { ...where, id },
+              select: { id: true },
+            }),
+          'Invalid gateway transaction pagination cursor',
+        );
+        assertSameReportGeneration(cursor, generation);
+        const settledWhere = { ...where, status: 'completed' };
+        const [rows, total, grouped, settledGrouped] = await Promise.all([
           tx.payments.findMany({
             where,
+            ...(cursor ? { cursor: { id: cursor.id }, skip: 0 } : {}),
             orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
             take: limit + 1,
-            ...createdAtCursorArgs(decodeCreatedAtCursor(filter.after)),
           }),
           tx.payments.count({ where }),
           tx.payments.groupBy({
             by: ['currency'],
-            // Aggregates are the rollup of this response's filtered cohort.
             where,
             _sum: { amount: true },
             _count: { _all: true },
           }),
-        ]),
+          tx.payments.groupBy({
+            by: ['currency'],
+            // Revenue is settled money, independent of the transaction-feed
+            // status filter. Pending/failed/refunded attempts are not revenue.
+            where: settledWhere,
+            _sum: { amount: true },
+            _count: { _all: true },
+          }),
+        ]);
+        const mapped = rows.map((r) => ({
+          id: r.id,
+          tenant_id: r.tenant_id,
+          amount: r.amount?.toString() ?? '0',
+          currency: r.currency ?? 'KES',
+          status: r.status ?? 'completed',
+          payment_method: r.payment_method ?? undefined,
+          external_id: r.payment_reference ?? undefined,
+          created_at: r.created_at,
+        }));
+        const page = toGenerationBoundPage(mapped, limit, total, generation);
+        return {
+          ...page,
+          aggregates: grouped.map((group) => ({
+            currency: group.currency ?? 'KES',
+            amount: group._sum.amount?.toString() ?? '0',
+            count: group._count._all,
+          })),
+          settledAggregates: settledGrouped.map((group) => ({
+            currency: group.currency ?? 'KES',
+            amount: group._sum.amount?.toString() ?? '0',
+            count: group._count._all,
+          })),
+        };
+      },
+      {
+        isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
+        timeout: 10_000,
+      },
     );
-    const mapped = rows.map((r) => ({
-      id: r.id,
-      tenant_id: r.tenant_id,
-      amount: r.amount?.toString() ?? '0',
-      currency: r.currency ?? 'KES',
-      status: r.status ?? 'completed',
-      payment_method: r.payment_method ?? undefined,
-      external_id: r.payment_reference ?? undefined,
-      created_at: r.created_at,
-    }));
-    const page = toCursorPage(mapped, limit, total);
-    return {
-      ...page,
-      aggregates: grouped.map((group) => ({
-        currency: group.currency ?? 'KES',
-        amount: group._sum.amount?.toString() ?? '0',
-        count: group._count._all,
-      })),
-    };
   }
 }

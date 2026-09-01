@@ -10,6 +10,7 @@ type QueryClient = Pick<Prisma.TransactionClient, '$queryRaw'>;
 export interface PaymentExportGenerationArgs {
   tenantId: string;
   studentId?: string;
+  invoiceId?: string;
   status?: string;
   method?: string;
   createdAt?: Prisma.DateTimeFilter;
@@ -29,6 +30,7 @@ function paymentValueFilterSql(args: PaymentExportGenerationArgs) {
   const qualified = (alias: string) => `${alias}.${column}`;
   return Prisma.sql`
     ${args.studentId ? Prisma.sql`AND p.student_id = ${args.studentId}::uuid` : Prisma.empty}
+    ${args.invoiceId ? Prisma.sql`AND p.invoice_id = ${args.invoiceId}::uuid` : Prisma.empty}
     ${args.status ? Prisma.sql`AND p.status IN (${listSql(args.status)})` : Prisma.empty}
     ${args.method ? Prisma.sql`AND p.payment_method IN (${listSql(args.method)})` : Prisma.empty}
     ${gte ? Prisma.sql`AND ${Prisma.raw(qualified('p'))} >= ${gte}` : Prisma.empty}
@@ -46,6 +48,7 @@ function paymentRelationFilterSql(args: PaymentExportGenerationArgs) {
   const qualified = (alias: string) => `${alias}.${column}`;
   return Prisma.sql`
     ${args.studentId ? Prisma.sql`AND integrity_base_payment.student_id = ${args.studentId}::uuid` : Prisma.empty}
+    ${args.invoiceId ? Prisma.sql`AND integrity_base_payment.invoice_id = ${args.invoiceId}::uuid` : Prisma.empty}
     ${args.status ? Prisma.sql`AND integrity_base_payment.status IN (${listSql(args.status)})` : Prisma.empty}
     ${args.method ? Prisma.sql`AND integrity_base_payment.payment_method IN (${listSql(args.method)})` : Prisma.empty}
     ${gte ? Prisma.sql`AND ${Prisma.raw(qualified('integrity_base_payment'))} >= ${gte}` : Prisma.empty}

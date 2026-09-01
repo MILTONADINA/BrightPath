@@ -7,6 +7,7 @@ import {
   Query,
   UseGuards,
   Request,
+  Headers,
   ParseUUIDPipe,
   BadRequestException,
 } from '@nestjs/common';
@@ -17,6 +18,7 @@ import {
   ApiResponse,
   ApiOkResponse,
   ApiBearerAuth,
+  ApiHeader,
 } from '@nestjs/swagger';
 import { RefundsService } from './refunds.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -26,6 +28,7 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateRefundDto } from './dto/create-refund.dto';
 import { RefundsQueryDto } from './dto/finance-list-query.dto';
 import { RefundPageResponseDto } from './dto/finance-paged-response.dto';
+import { requireRefundIdempotencyKey } from './refund-idempotency.helper';
 
 @ApiTags('Finance')
 @ApiBearerAuth('supabase-jwt')
@@ -37,6 +40,11 @@ export class FinanceRefundsController {
   @Post('refunds')
   @Throttle({ long: { ttl: 60000, limit: 3 } })
   @ApiOperation({ summary: 'Request a refund for a payment' })
+  @ApiHeader({
+    name: 'idempotency-key',
+    required: true,
+    description: 'Stable key in the form refund:<payment UUID>:<operation id>',
+  })
   @ApiResponse({ status: 201, description: 'Refund request created' })
   @ApiResponse({ status: 400, description: 'Invalid refund amount or payment' })
   @ApiResponse({ status: 404, description: 'Payment not found' })
@@ -44,9 +52,11 @@ export class FinanceRefundsController {
   async createRefund(
     @Request() req: RoleScopedRequest,
     @Body() dto: CreateRefundDto,
+    @Headers('idempotency-key') operationKey?: string,
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
+    requireRefundIdempotencyKey(dto.payment_id, operationKey);
     return this.refundsService.create(
       tenantId,
       req.user.sub,

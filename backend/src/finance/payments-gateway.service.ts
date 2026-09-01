@@ -84,7 +84,7 @@ export class PaymentsGatewayService {
             updated_at: true,
             student_id: true,
             organization_id: true,
-            invoices: { select: { organization_id: true } },
+            invoices: { select: { organization_id: true, currency: true } },
           },
           orderBy: { created_at: 'desc' },
         }),
@@ -116,7 +116,11 @@ export class PaymentsGatewayService {
       id: pay.id,
       status: pay.status,
       amount: fixedMoneyFromMinorUnits(amountMinor),
-      currency: (pay.currency ?? DEFAULT_CURRENCY).toUpperCase(),
+      currency: (
+        pay.invoices?.currency ??
+        pay.currency ??
+        DEFAULT_CURRENCY
+      ).toUpperCase(),
       payment_reference: pay.payment_reference,
       updated_at: pay.updated_at.toISOString(),
     };
@@ -169,16 +173,11 @@ export class PaymentsGatewayService {
     trustedTenantId?: string,
   ): Promise<RefundResult> {
     const fail = FAILED_REFUND_RESULT;
-    // A caller-supplied logical operation id is the only way to distinguish a
-    // retry from a separate equal-amount partial refund. Fail closed rather
-    // than let either case move the wrong amount of money.
     if (!operationId?.trim()) return fail;
     const t = await resolveFinanceTenant(this.prisma, userId, trustedTenantId);
     if (!t) return fail;
     const pay = await findStripeRefundPayment(this.prisma, t, dto, actorScope);
     if (!pay) return fail;
-    // A sequential double-submit against an already-reversed payment must be a
-    // safe no-op, never a second disbursement.
     if (refundStatusIsReversed(pay.status)) return fail;
     const cfg = await this.gateways.getForCharge(userId, 'stripe', t);
     if (!cfg || !cfg.is_enabled || !cfg.secret_key) return fail;

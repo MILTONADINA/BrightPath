@@ -138,6 +138,18 @@ describe('PaymentsGatewayService', () => {
     ).resolves.toMatchObject({ id: 'pay-1' });
   });
 
+  it('uses the linked invoice currency for legacy payment rows', async () => {
+    prisma.payments.findFirst.mockResolvedValueOnce({
+      ...payRow,
+      currency: 'KES',
+      invoices: { organization_id: null, currency: 'USD' },
+    });
+
+    await expect(
+      service.findByReference(U, 'pi_123', ['admin']),
+    ).resolves.toMatchObject({ currency: 'USD' });
+  });
+
   it('findByReference returns null when no row matches', async () => {
     prisma.payments.findFirst.mockResolvedValue(null);
     expect(await service.findByReference(U, 'pi_x', ['admin'])).toBeNull();

@@ -93,8 +93,15 @@ describe('FinancePaymentGatewaysService', () => {
     prisma.profiles.findUnique.mockResolvedValueOnce(null);
     expect(await service.listTransactions(U, {})).toEqual({
       data: [],
-      meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
+      meta: {
+        total: 0,
+        limit: 100,
+        hasMore: false,
+        nextCursor: null,
+        generation: '0'.repeat(32),
+      },
       aggregates: [],
+      settledAggregates: [],
     });
     expect(prisma.payments.findMany).not.toHaveBeenCalled();
   });

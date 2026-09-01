@@ -39,6 +39,7 @@ export class RefundsService {
     requestedBy: string,
     dto: CreateRefundDto,
     actorScope?: ActorOrganizationScope,
+    operationKey?: string,
   ) {
     return createManualRefundRequest(
       this.prisma,
@@ -46,6 +47,7 @@ export class RefundsService {
       requestedBy,
       dto,
       actorScope,
+      operationKey,
     );
   }
 
@@ -55,6 +57,7 @@ export class RefundsService {
     requestedBy: string,
     dto: CreateFullRefundDto,
     actorScope?: ActorOrganizationScope,
+    operationKey?: string,
   ) {
     return createManualRefundRequest(
       this.prisma,
@@ -62,6 +65,7 @@ export class RefundsService {
       requestedBy,
       dto,
       actorScope,
+      operationKey,
     );
   }
 

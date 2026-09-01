@@ -69,12 +69,13 @@ export class FinanceRefundsController {
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
-    requireRefundIdempotencyKey(dto.payment_id, operationKey);
+    const key = requireRefundIdempotencyKey(dto.payment_id, operationKey);
     return this.refundsService.createFull(
       tenantId,
       req.user.sub,
       dto,
       req.organizationScope,
+      key,
     );
   }
 
@@ -97,12 +98,13 @@ export class FinanceRefundsController {
   ) {
     const tenantId = req.user.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant not found');
-    requireRefundIdempotencyKey(dto.payment_id, operationKey);
+    const key = requireRefundIdempotencyKey(dto.payment_id, operationKey);
     return this.refundsService.create(
       tenantId,
       req.user.sub,
       dto,
       req.organizationScope,
+      key,
     );
   }
 

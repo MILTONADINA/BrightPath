@@ -17,6 +17,36 @@ import {
 } from './exact-decimal.helper';
 import { readStripeReversalHeadroom } from './stripe-reversal-headroom.helper';
 
+const MANUAL_REFUND_RESERVATION_YEARS = 10;
+const MANUAL_REFUND_RESERVATION_PATH = '/finance/refunds';
+
+type ManualRefundReservation = {
+  __manualRefundReservation: true;
+  payment_id: string;
+  requested_amount: string;
+  reason: string;
+  refund_method: string;
+  refund_id?: string;
+};
+
+function parseManualRefundReservation(
+  value: Prisma.JsonValue | null,
+): ManualRefundReservation | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const row = value as Partial<ManualRefundReservation>;
+  if (
+    row.__manualRefundReservation !== true ||
+    typeof row.payment_id !== 'string' ||
+    typeof row.requested_amount !== 'string' ||
+    typeof row.reason !== 'string' ||
+    typeof row.refund_method !== 'string' ||
+    (row.refund_id !== undefined && typeof row.refund_id !== 'string')
+  ) {
+    return null;
+  }
+  return row as ManualRefundReservation;
+}
+
 /** Create one manual refund request under the payment's row lock. */
 export async function createManualRefundRequest(
   prisma: PrismaService,
@@ -24,6 +54,7 @@ export async function createManualRefundRequest(
   requestedBy: string,
   dto: CreateRefundDto | CreateFullRefundDto,
   actorScope?: ActorOrganizationScope,
+  operationKey?: string,
 ) {
   return prisma.$transaction(async (tx) => {
     // Serializes sum-existing-refunds -> guard -> create for this payment.
@@ -57,6 +88,47 @@ export async function createManualRefundRequest(
       throw new BadRequestException(
         'Provider-backed refunds must use the provider-specific refund endpoint so external disbursement is durably coupled to the ledger',
       );
+    }
+
+    const requestedIdentity =
+      'amount' in dto && dto.amount !== undefined
+        ? String(dto.amount)
+        : 'full';
+    if (operationKey) {
+      const prior = await tx.idempotency_keys.findUnique({
+        where: { key: operationKey },
+      });
+      if (prior) {
+        const record = parseManualRefundReservation(prior.response);
+        if (
+          prior.tenant_id !== tenantId ||
+          prior.path !== MANUAL_REFUND_RESERVATION_PATH ||
+          !record ||
+          record.payment_id !== dto.payment_id ||
+          record.requested_amount !== requestedIdentity ||
+          record.reason !== dto.reason ||
+          record.refund_method !== refundMethod ||
+          !record.refund_id
+        ) {
+          throw new ConflictException(
+            'Idempotency-Key was already used for another refund request',
+          );
+        }
+        const replay = await tx.refunds.findFirst({
+          where: {
+            id: record.refund_id,
+            tenant_id: tenantId,
+            payment_id: dto.payment_id,
+            deleted_at: null,
+          },
+        });
+        if (!replay) {
+          throw new ConflictException(
+            'Refund idempotency record has no durable refund',
+          );
+        }
+        return replay;
+      }
     }
 
     // Aggregate is complete and shares the payment lock/transaction snapshot.
@@ -117,30 +189,62 @@ export async function createManualRefundRequest(
       );
     }
 
-    // A short-window idempotency backstop for a double-click/replayed submit.
-    const duplicate = await tx.refunds.findFirst({
-      where: {
-        tenant_id: tenantId,
-        payment_id: dto.payment_id,
-        amount: refundAmount,
-        status: { in: ['pending', 'approved'] },
-        deleted_at: null,
-        created_at: { gte: new Date(Date.now() - 45_000) },
-      },
-    });
-    if (duplicate) {
-      if (
-        duplicate.refund_method !== refundMethod ||
-        duplicate.reason !== dto.reason
-      ) {
-        throw new ConflictException(
-          'A recent refund request for this payment and amount used different terms',
-        );
+    if (!operationKey) {
+      // Preserve the legacy direct-service safety net for callers that do not
+      // pass through the HTTP controller. Routed refunds use the durable key
+      // below, so distinct operations are no longer conflated by a 45-second
+      // amount/reason heuristic.
+      const duplicate = await tx.refunds.findFirst({
+        where: {
+          tenant_id: tenantId,
+          payment_id: dto.payment_id,
+          amount: refundAmount,
+          status: { in: ['pending', 'approved'] },
+          deleted_at: null,
+          created_at: { gte: new Date(Date.now() - 45_000) },
+        },
+      });
+      if (duplicate) {
+        if (
+          duplicate.refund_method !== refundMethod ||
+          duplicate.reason !== dto.reason
+        ) {
+          throw new ConflictException(
+            'A recent refund request for this payment and amount used different terms',
+          );
+        }
+        return duplicate;
       }
-      return duplicate;
     }
 
-    return tx.refunds.create({
+    const reservation = operationKey
+      ? ({
+          __manualRefundReservation: true,
+          payment_id: dto.payment_id,
+          requested_amount: requestedIdentity,
+          reason: dto.reason,
+          refund_method: refundMethod,
+        } satisfies ManualRefundReservation)
+      : null;
+    if (operationKey && reservation) {
+      const expiresAt = new Date();
+      expiresAt.setUTCFullYear(
+        expiresAt.getUTCFullYear() + MANUAL_REFUND_RESERVATION_YEARS,
+      );
+      await tx.idempotency_keys.create({
+        data: {
+          key: operationKey,
+          tenant_id: tenantId,
+          method: 'POST',
+          path: MANUAL_REFUND_RESERVATION_PATH,
+          response: reservation as unknown as Prisma.InputJsonValue,
+          status_code: 102,
+          expires_at: expiresAt,
+        },
+      });
+    }
+
+    const created = await tx.refunds.create({
       data: {
         tenant_id: tenantId,
         payment_id: dto.payment_id,
@@ -153,5 +257,27 @@ export async function createManualRefundRequest(
         requested_by: requestedBy,
       },
     });
+    if (operationKey && reservation) {
+      const updated = await tx.idempotency_keys.updateMany({
+        where: {
+          key: operationKey,
+          tenant_id: tenantId,
+          status_code: 102,
+        },
+        data: {
+          response: {
+            ...reservation,
+            refund_id: created.id,
+          } as unknown as Prisma.InputJsonValue,
+          status_code: 201,
+        },
+      });
+      if (updated.count !== 1) {
+        throw new ConflictException(
+          'Refund idempotency record could not be finalized',
+        );
+      }
+    }
+    return created;
   });
 }

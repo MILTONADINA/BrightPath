@@ -28,7 +28,10 @@ import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateRefundDto } from './dto/create-refund.dto';
 import { CreateFullRefundDto } from './dto/create-full-refund.dto';
 import { RefundsQueryDto } from './dto/finance-list-query.dto';
-import { RefundPageResponseDto } from './dto/finance-paged-response.dto';
+import {
+  RefundMutationResponseDto,
+  RefundPageResponseDto,
+} from './dto/finance-paged-response.dto';
 import { requireRefundIdempotencyKey } from './refund-idempotency.helper';
 
 @ApiTags('Finance')
@@ -48,7 +51,11 @@ export class FinanceRefundsController {
     required: true,
     description: 'Stable key in the form refund:<payment UUID>:<operation id>',
   })
-  @ApiResponse({ status: 201, description: 'Refund request created' })
+  @ApiResponse({
+    status: 201,
+    description: 'Refund request created',
+    type: RefundMutationResponseDto,
+  })
   @ApiResponse({
     status: 400,
     description: 'Payment has no refundable headroom',

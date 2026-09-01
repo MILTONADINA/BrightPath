@@ -90,6 +90,30 @@ export class RefundPageItemDto {
   students!: FinanceStudentSummaryDto;
 }
 
+/** Direct row returned by refund mutation endpoints before relation expansion. */
+export class RefundMutationResponseDto {
+  @ApiProperty({ format: 'uuid' }) id!: string;
+  @ApiProperty({ format: 'uuid' }) tenant_id!: string;
+  @ApiProperty({ format: 'uuid' }) payment_id!: string;
+  @ApiProperty({ format: 'uuid' }) student_id!: string;
+  @ApiProperty({ type: String, pattern: EXACT_MONEY }) amount!: string;
+  @ApiProperty({ minLength: 3, maxLength: 3 }) currency!: string;
+  @ApiProperty({ type: String, nullable: true }) reason!: string | null;
+  @ApiProperty({ type: String, nullable: true })
+  refund_method!: string | null;
+  @ApiProperty({ enum: REFUND_RESPONSE_STATUSES }) status!: string;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  requested_by!: string | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  approved_by!: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  processed_date!: string | null;
+  @ApiProperty({ type: String, format: 'date-time' }) created_at!: string;
+  @ApiProperty({ type: String, format: 'date-time' }) updated_at!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  deleted_at!: string | null;
+}
+
 export class RefundPageResponseDto {
   @ApiProperty({ type: () => [RefundPageItemDto] }) data!: RefundPageItemDto[];
   @ApiProperty({ type: FinanceGenerationPageMetaDto })

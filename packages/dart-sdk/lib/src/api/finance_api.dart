@@ -53,6 +53,7 @@ import 'package:brightpath_api/src/model/finance_payments_controller_find_all_pa
 import 'package:brightpath_api/src/model/finance_payments_extra_controller_export_payments_page200_response.dart';
 import 'package:brightpath_api/src/model/finance_platform_invoices_controller_list_all200_response.dart';
 import 'package:brightpath_api/src/model/finance_reconciliation_candidates_controller_quarantine_page200_response.dart';
+import 'package:brightpath_api/src/model/finance_refunds_controller_create_full_refund201_response.dart';
 import 'package:brightpath_api/src/model/finance_refunds_controller_find_all_refunds200_response.dart';
 import 'package:brightpath_api/src/model/finance_reports_controller_report_by_term200_response.dart';
 import 'package:brightpath_api/src/model/finance_student_finance_controller_get_student_financial_summary200_response.dart';
@@ -9133,9 +9134,10 @@ class FinanceApi {
   /// * [onSendProgress] - A [ProgressCallback] that can be used to get the send progress
   /// * [onReceiveProgress] - A [ProgressCallback] that can be used to get the receive progress
   ///
-  /// Returns a [Future]
+  /// Returns a [Future] containing a [Response] with a [FinanceRefundsControllerCreateFullRefund201Response] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<void>> financeRefundsControllerCreateFullRefund({
+  Future<Response<FinanceRefundsControllerCreateFullRefund201Response>>
+  financeRefundsControllerCreateFullRefund({
     required String idempotencyKey,
     required CreateFullRefundDto createFullRefundDto,
     CancelToken? cancelToken,
@@ -9188,7 +9190,39 @@ class FinanceApi {
       onReceiveProgress: onReceiveProgress,
     );
 
-    return _response;
+    FinanceRefundsControllerCreateFullRefund201Response? _responseData;
+
+    try {
+      final rawResponse = _response.data;
+      _responseData = rawResponse == null
+          ? null
+          : _serializers.deserialize(
+                  rawResponse,
+                  specifiedType: const FullType(
+                    FinanceRefundsControllerCreateFullRefund201Response,
+                  ),
+                )
+                as FinanceRefundsControllerCreateFullRefund201Response;
+    } catch (error, stackTrace) {
+      throw DioException(
+        requestOptions: _response.requestOptions,
+        response: _response,
+        type: DioExceptionType.unknown,
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+
+    return Response<FinanceRefundsControllerCreateFullRefund201Response>(
+      data: _responseData,
+      headers: _response.headers,
+      isRedirect: _response.isRedirect,
+      requestOptions: _response.requestOptions,
+      redirects: _response.redirects,
+      statusCode: _response.statusCode,
+      statusMessage: _response.statusMessage,
+      extra: _response.extra,
+    );
   }
 
   /// Request a refund for a payment

@@ -3368,6 +3368,7 @@
 "backend/src/finance/dto/canonical-csv-query.decorator.ts",
 "backend/src/finance/dto/configure-payment-gateway.dto.ts",
 "backend/src/finance/dto/create-fee-structure.dto.ts",
+"backend/src/finance/dto/create-full-refund.dto.ts",
 "backend/src/finance/dto/create-invoice.dto.ts",
 "backend/src/finance/dto/create-payment-plan.dto.ts",
 "backend/src/finance/dto/create-payment.dto.ts",

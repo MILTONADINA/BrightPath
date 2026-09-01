@@ -380,6 +380,7 @@ import 'package:brightpath_api/src/model/finance_quarantine_page_dto.dart';
 import 'package:brightpath_api/src/model/finance_quarantine_page_meta_dto.dart';
 import 'package:brightpath_api/src/model/finance_quarantine_row_dto.dart';
 import 'package:brightpath_api/src/model/finance_reconciliation_candidates_controller_quarantine_page200_response.dart';
+import 'package:brightpath_api/src/model/finance_refunds_controller_create_full_refund201_response.dart';
 import 'package:brightpath_api/src/model/finance_refunds_controller_find_all_refunds200_response.dart';
 import 'package:brightpath_api/src/model/finance_reports_controller_report_by_term200_response.dart';
 import 'package:brightpath_api/src/model/finance_stats_response_dto.dart';
@@ -615,6 +616,7 @@ import 'package:brightpath_api/src/model/record_toilet_log_dto.dart';
 import 'package:brightpath_api/src/model/record_usage_dto.dart';
 import 'package:brightpath_api/src/model/record_user_consent_dto.dart';
 import 'package:brightpath_api/src/model/record_user_consents_dto.dart';
+import 'package:brightpath_api/src/model/refund_mutation_response_dto.dart';
 import 'package:brightpath_api/src/model/refund_page_item_dto.dart';
 import 'package:brightpath_api/src/model/refund_page_response_dto.dart';
 import 'package:brightpath_api/src/model/refund_payment_summary_dto.dart';
@@ -1283,6 +1285,7 @@ part 'serializers.g.dart';
   FinanceQuarantinePageMetaDto,
   FinanceQuarantineRowDto,
   FinanceReconciliationCandidatesControllerQuarantinePage200Response,
+  FinanceRefundsControllerCreateFullRefund201Response,
   FinanceRefundsControllerFindAllRefunds200Response,
   FinanceReportsControllerReportByTerm200Response,
   FinanceStatsResponseDto,
@@ -1518,6 +1521,7 @@ part 'serializers.g.dart';
   RecordUsageDto,
   RecordUserConsentDto,
   RecordUserConsentsDto,
+  RefundMutationResponseDto,
   RefundPageItemDto,
   RefundPageResponseDto,
   RefundPaymentSummaryDto,

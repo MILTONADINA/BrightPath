@@ -28,7 +28,10 @@ export async function assertNoOverCredit(
   }
   const paid = new Prisma.Decimal(post?.amount_paid ?? 0);
   const total = new Prisma.Decimal(post?.total_amount ?? 0);
-  if (total.greaterThan(0) && paid.greaterThan(total)) {
+  // A zero-value invoice has no payable headroom either. The old
+  // positive-total guard let a positive credit note turn a zero obligation
+  // into a paid invoice.
+  if (paid.greaterThan(total)) {
     throw new BadRequestException(
       `Credit note would over-credit the invoice (paid ${paid.toFixed(2)} exceeds total ${total.toFixed(2)}); reduce the applied amount to the outstanding balance.`,
     );

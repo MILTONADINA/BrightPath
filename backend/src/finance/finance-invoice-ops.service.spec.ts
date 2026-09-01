@@ -150,6 +150,7 @@ describe('FinanceInvoiceOpsService', () => {
         invoice_number: 'INV1',
         total_amount: 5000,
         amount_paid: 2000,
+        currency: 'KES',
         status: 'partial',
         issue_date: null,
         due_date: null,
@@ -694,6 +695,7 @@ describe('FinanceInvoiceOpsService', () => {
         amount_paid: '0.00',
         status: 'draft',
         currency: 'KES',
+        currency: 'KES',
         invoiceItems: [{ fee_structure_id: 'f1', amount: '8000.00' }],
       },
     ]);
@@ -753,6 +755,7 @@ describe('FinanceInvoiceOpsService', () => {
         invoice_number: 'INV2',
         total_amount: null,
         amount_paid: null,
+        currency: 'KES',
         status: 'draft',
         issue_date: null,
         due_date: null,

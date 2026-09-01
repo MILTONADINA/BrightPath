@@ -1,6 +1,5 @@
 import { UnprocessableEntityException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
 
 interface SubscriptionInvoiceEmailRow {
   invoice_number: string;
@@ -39,7 +38,7 @@ function exactMoney(value: unknown, field: string): Prisma.Decimal {
 
 function currencyCode(value: unknown): string {
   if (value === null || value === undefined || value === '') {
-    return PLATFORM_DEFAULT_CURRENCY;
+    return invalid('currency');
   }
   if (typeof value !== 'string' || !/^[A-Za-z]{3}$/.test(value.trim())) {
     return invalid('currency');

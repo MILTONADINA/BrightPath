@@ -449,13 +449,17 @@ describe('FinancePaymentsExtraService', () => {
     );
   });
 
-  it('reads degrade safely without a tenant', async () => {
+  it('rejects tenant-dependent reads without a tenant', async () => {
     prisma.profiles.findUnique.mockResolvedValue(null);
     expect(await service.findDuplicate(U, 'TXN-1')).toBeNull();
-    expect(await service.findReceiptsByInvoice(U, 'inv-1')).toEqual([]);
-    expect(
-      await service.findReceiptsByStudentInvoice(U, 'student-1', 'inv-1'),
-    ).toEqual([]);
-    expect(await service.findUnreconciledInvoices(U)).toEqual([]);
+    await expect(service.findReceiptsByInvoice(U, 'inv-1')).rejects.toThrow(
+      'No tenant context',
+    );
+    await expect(
+      service.findReceiptsByStudentInvoice(U, 'student-1', 'inv-1'),
+    ).rejects.toThrow('No tenant context');
+    await expect(service.findUnreconciledInvoices(U)).rejects.toThrow(
+      'No tenant context',
+    );
   });
 });

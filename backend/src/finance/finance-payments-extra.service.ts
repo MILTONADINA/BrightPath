@@ -51,7 +51,7 @@ export class FinancePaymentsExtraService {
     actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) return [];
+    if (!t) throw new ForbiddenException('No tenant context');
     return readInvoiceReceipts(this.prisma, t, invoiceId, actorScope);
   }
 
@@ -63,7 +63,7 @@ export class FinancePaymentsExtraService {
     actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) return [];
+    if (!t) throw new ForbiddenException('No tenant context');
     return readInvoiceReceipts(
       this.prisma,
       t,
@@ -79,7 +79,7 @@ export class FinancePaymentsExtraService {
     actorScope?: ActorOrganizationScope,
   ) {
     const t = await this.tenant(userId);
-    if (!t) return [];
+    if (!t) throw new ForbiddenException('No tenant context');
     return readUnreconciledInvoices(this.prisma, t, actorScope);
   }
 

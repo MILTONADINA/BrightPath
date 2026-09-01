@@ -28,17 +28,23 @@ interface PaymentRow {
 }
 
 export function toPaymentHistoryItem(p: PaymentRow): PaymentHistoryItem {
+  if (p.amount === null || p.currency === null || p.status === null) {
+    throw new UnprocessableEntityException(
+      `Payment ${p.id} is missing an authoritative amount, currency, or status`,
+    );
+  }
   const date =
     p.payment_date instanceof Date
       ? p.payment_date.toISOString()
       : (p.payment_date ?? new Date().toISOString());
   return {
     id: p.id,
-    amount: p.amount?.toString() ?? '0.00',
-    currency: p.currency ?? null,
+    amount: p.amount.toString(),
+    currency: p.currency,
     payment_method: p.payment_method ?? 'unknown',
     payment_date: date,
     transaction_id: p.payment_reference ?? p.id,
-    status: p.status ?? 'completed',
+    status: p.status,
   };
 }
+import { UnprocessableEntityException } from '@nestjs/common';

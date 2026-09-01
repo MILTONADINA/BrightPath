@@ -5,6 +5,7 @@ import {
   fixedMoneyFromMinorUnits,
   minorUnitsFromMoney,
 } from './exact-decimal.helper';
+import { PLATFORM_DEFAULT_CURRENCY } from './currency-default';
 
 const money = (value: unknown): string => {
   const minor = minorUnitsFromMoney(value ?? 0);
@@ -44,6 +45,7 @@ export class FinanceSubscriptionCatalogService {
       tier: p.tier,
       price_monthly: money(p.price_monthly),
       price_annually: money(p.price_annually),
+      currency: PLATFORM_DEFAULT_CURRENCY,
       max_students: p.max_students ?? undefined,
       max_staff: p.max_staff ?? undefined,
     }));
@@ -95,6 +97,7 @@ export class FinanceSubscriptionCatalogService {
       description: a.description ?? undefined,
       addon_type: a.unit_type ?? undefined,
       price: money(a.price_monthly),
+      currency: PLATFORM_DEFAULT_CURRENCY,
       billing_cycle: 'monthly' as const,
     };
   }

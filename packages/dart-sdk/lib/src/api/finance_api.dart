@@ -9123,6 +9123,7 @@ class FinanceApi {
   ///
   ///
   /// Parameters:
+  /// * [idempotencyKey] - Stable key in the form refund:<payment UUID>:<operation id>
   /// * [createRefundDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
@@ -9134,6 +9135,7 @@ class FinanceApi {
   /// Returns a [Future]
   /// Throws [DioException] if API call or serialization fails
   Future<Response<void>> financeRefundsControllerCreateRefund({
+    required String idempotencyKey,
     required CreateRefundDto createRefundDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
@@ -9145,7 +9147,10 @@ class FinanceApi {
     final _path = r'/api/v1/finance/refunds';
     final _options = Options(
       method: r'POST',
-      headers: <String, dynamic>{...?headers},
+      headers: <String, dynamic>{
+        r'idempotency-key': idempotencyKey,
+        ...?headers,
+      },
       extra: <String, dynamic>{
         'secure': <Map<String, String>>[
           {'type': 'http', 'scheme': 'bearer', 'name': 'supabase-jwt'},

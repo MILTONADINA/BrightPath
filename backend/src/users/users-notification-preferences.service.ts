@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { UpsertUserNotificationPreferencesDto } from './dto/user-notification-preferences.dto';
@@ -25,15 +25,24 @@ export class UsersNotificationPreferencesService {
    * Returns sensible defaults (matching the create branch of upsert) when no row
    * exists yet, so the UI renders the same state a fresh upsert would produce.
    */
-  async getForUser(userId: string) {
+  async getForUser(userId: string, tenantId?: string) {
     const [prefs, profile] = await Promise.all([
-      this.prisma.notification_preferences.findUnique({
-        where: { user_id: userId },
-      }),
-      this.prisma.profiles.findUnique({
-        where: { id: userId },
-        select: { consents: true },
-      }),
+      tenantId
+        ? this.prisma.notification_preferences.findFirst({
+            where: { user_id: userId, tenant_id: tenantId },
+          })
+        : this.prisma.notification_preferences.findUnique({
+            where: { user_id: userId },
+          }),
+      tenantId
+        ? this.prisma.profiles.findFirst({
+            where: { id: userId, tenant_id: tenantId },
+            select: { consents: true },
+          })
+        : this.prisma.profiles.findUnique({
+            where: { id: userId },
+            select: { consents: true },
+          }),
     ]);
 
     const consents =
@@ -83,21 +92,74 @@ export class UsersNotificationPreferencesService {
     // update of the user's preferences — wrap them so a consent-write failure
     // cannot leave the channel toggles applied but the consents stale.
     return this.prisma.$transaction(async (tx) => {
-      const prefs = await tx.notification_preferences.upsert({
-        where: { user_id: userId },
-        update: channelUpdate,
-        create: {
-          user_id: userId,
-          tenant_id: tenantId ?? null,
-          email_enabled: emailEnabled ?? true,
-          sms_enabled: smsEnabled ?? false,
-          whatsapp_enabled: whatsappEnabled ?? false,
-        },
-      });
+      const createData = {
+        user_id: userId,
+        tenant_id: tenantId ?? null,
+        email_enabled: emailEnabled ?? true,
+        sms_enabled: smsEnabled ?? false,
+        whatsapp_enabled: whatsappEnabled ?? false,
+      };
+      let prefs;
+      if (!tenantId) {
+        // Internal/legacy callers without a tenant retain the globally unique
+        // user_id upsert behavior; authenticated routes always provide one.
+        prefs = await tx.notification_preferences.upsert({
+          where: { user_id: userId },
+          update: channelUpdate,
+          create: createData,
+        });
+      } else {
+        // Inspect only rows that are either already owned by this tenant or
+        // legacy NULL rows.  A foreign-tenant row is intentionally invisible;
+        // attempting a create then yields a conflict without exposing it.
+        const existing = await tx.notification_preferences.findFirst({
+          where: {
+            user_id: userId,
+            OR: [{ tenant_id: tenantId }, { tenant_id: null }],
+          },
+        });
+        if (existing && existing.tenant_id === tenantId) {
+          prefs = await tx.notification_preferences.update({
+            where: { id: existing.id, user_id: userId, tenant_id: tenantId },
+            data: channelUpdate,
+          });
+        } else if (existing && existing.tenant_id == null) {
+          const claimed = await tx.notification_preferences.updateMany({
+            where: { id: existing.id, user_id: userId, tenant_id: null },
+            data: { tenant_id: tenantId },
+          });
+          if (claimed.count !== 1) {
+            throw new ForbiddenException(
+              'Notification preferences could not be tenant-bound',
+            );
+          }
+          prefs = await tx.notification_preferences.update({
+            where: { id: existing.id, user_id: userId, tenant_id: tenantId },
+            data: channelUpdate,
+          });
+        } else {
+          try {
+            prefs = await tx.notification_preferences.create({ data: createData });
+          } catch (error) {
+            if (
+              error instanceof Prisma.PrismaClientKnownRequestError &&
+              error.code === 'P2002'
+            ) {
+              throw new ForbiddenException(
+                'Notification preferences are out of scope',
+              );
+            }
+            throw error;
+          }
+        }
+      }
 
       if (Object.keys(consentPatch).length > 0) {
         const profile = await tx.profiles.findUnique({
-          where: { id: userId },
+          where: {
+            id: userId,
+            ...(tenantId ? { tenant_id: tenantId } : {}),
+          },
           select: { consents: true },
         });
         const existing =
@@ -105,7 +167,10 @@ export class UsersNotificationPreferencesService {
             ? (profile.consents as Record<string, unknown>)
             : {};
         await tx.profiles.update({
-          where: { id: userId },
+          where: {
+            id: userId,
+            ...(tenantId ? { tenant_id: tenantId } : {}),
+          },
           data: {
             consents: {
               ...existing,

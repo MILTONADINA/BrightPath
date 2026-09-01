@@ -113,7 +113,11 @@ export class MessagesService {
   }
 
   async findOne(id: string, userId: string, tenantId: string) {
-    const where: Prisma.messagesWhereInput = { id, tenant_id: tenantId };
+    const where: Prisma.messagesWhereInput = {
+      id,
+      tenant_id: tenantId,
+      users: { tenant_id: tenantId },
+    };
 
     const message = await this.prisma.messages.findFirst({
       where,

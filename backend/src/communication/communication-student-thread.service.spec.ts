@@ -72,7 +72,11 @@ describe('CommunicationStudentThreadService', () => {
           { sender_id: 'parent-1' },
           {
             message_recipients: {
-              some: { recipient_id: 'parent-1', deleted_at: null },
+              some: {
+                recipient_id: 'parent-1',
+                tenant_id: 't-1',
+                deleted_at: null,
+              },
             },
           },
         ],
@@ -86,7 +90,11 @@ describe('CommunicationStudentThreadService', () => {
               { sender_id: 'parent-1' },
               {
                 message_recipients: {
-                  some: { recipient_id: 'parent-1', deleted_at: null },
+                  some: {
+                    recipient_id: 'parent-1',
+                    tenant_id: 't-1',
+                    deleted_at: null,
+                  },
                 },
               },
             ],

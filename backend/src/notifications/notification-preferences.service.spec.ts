@@ -5,7 +5,12 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('NotificationPreferencesService', () => {
   let service: NotificationPreferencesService;
   let prisma: {
-    notification_preferences: { upsert: jest.Mock; update: jest.Mock };
+    notification_preferences: {
+      upsert: jest.Mock;
+      update: jest.Mock;
+      findFirst: jest.Mock;
+      updateMany: jest.Mock;
+    };
   };
 
   beforeEach(async () => {
@@ -13,6 +18,8 @@ describe('NotificationPreferencesService', () => {
       notification_preferences: {
         upsert: jest.fn().mockResolvedValue({ id: 'pref-1', user_id: 'u-1' }),
         update: jest.fn().mockResolvedValue({ id: 'pref-1' }),
+        findFirst: jest.fn().mockResolvedValue(null),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -27,16 +34,16 @@ describe('NotificationPreferencesService', () => {
   afterEach(() => jest.clearAllMocks());
 
   describe('getPreferences', () => {
-    it('upserts on user_id alone so an existing row in another tenant is reused', async () => {
+    it('binds a legacy NULL-tenant row before returning it', async () => {
       const row = await service.getPreferences('u-1', 't-1');
 
-      expect(row).toEqual({ id: 'pref-1', user_id: 'u-1' });
+      expect(row).toEqual({ id: 'pref-1', user_id: 'u-1', tenant_id: 't-1' });
       expect(prisma.notification_preferences.upsert).toHaveBeenCalledTimes(1);
       const arg = prisma.notification_preferences.upsert.mock.calls[0][0];
-      // Keyed on user_id only: adding tenant_id here reintroduces the
-      // unique(user_id) violation when the stored row has a different tenant.
+      // The unique user_id remains the upsert key; ownership is checked before
+      // the upsert and the NULL legacy row is claimed with an exact predicate.
       expect(arg.where).toEqual({ user_id: 'u-1' });
-      expect(arg.update).toEqual({});
+      expect(arg.update).toEqual({ tenant_id: 't-1' });
       expect(arg.create).toEqual({
         user_id: 'u-1',
         tenant_id: 't-1',
@@ -48,6 +55,10 @@ describe('NotificationPreferencesService', () => {
         attendance_notifications: true,
         fee_notifications: true,
         announcement_notifications: true,
+      });
+      expect(prisma.notification_preferences.updateMany).toHaveBeenCalledWith({
+        where: { id: 'pref-1', user_id: 'u-1', tenant_id: null },
+        data: { tenant_id: 't-1' },
       });
     });
 
@@ -82,7 +93,11 @@ describe('NotificationPreferencesService', () => {
       const arg = prisma.notification_preferences.update.mock.calls[0][0];
       // The row id comes from the upsert, so a user without a stored row still
       // updates their freshly created preferences instead of 404-ing.
-      expect(arg.where).toEqual({ id: 'pref-1' });
+      expect(arg.where).toEqual({
+        id: 'pref-1',
+        user_id: 'u-1',
+        tenant_id: 't-1',
+      });
       expect(arg.data).toEqual({
         updated_at: expect.any(Date),
         email_enabled: true,

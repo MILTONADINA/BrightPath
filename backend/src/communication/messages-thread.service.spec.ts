@@ -64,6 +64,7 @@ describe('MessagesThreadService', () => {
         where: {
           message_id: 'msg-1',
           recipient_id: 'user-1',
+          tenant_id: 'tenant-1',
           read_at: { not: null },
         },
         data: { read_at: null },
@@ -86,7 +87,11 @@ describe('MessagesThreadService', () => {
             { sender_id: 'user-1' },
             {
               message_recipients: {
-                some: { recipient_id: 'user-1', deleted_at: null },
+                some: {
+                  recipient_id: 'user-1',
+                  tenant_id: 'tenant-1',
+                  deleted_at: null,
+                },
               },
             },
           ],

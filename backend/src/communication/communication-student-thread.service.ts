@@ -77,7 +77,11 @@ export class CommunicationStudentThreadService {
       { sender_id: userId },
       {
         message_recipients: {
-          some: { recipient_id: userId, deleted_at: null },
+          some: {
+            recipient_id: userId,
+            tenant_id: tenantId,
+            deleted_at: null,
+          },
         },
       },
     ];
@@ -91,6 +95,7 @@ export class CommunicationStudentThreadService {
         // paging; duplicate/unrelated roots cannot consume a hidden first cap.
         where: {
           tenant_id: tenantId,
+          users: { tenant_id: tenantId },
           OR: [
             { subject, OR: participantOr },
             {
@@ -107,7 +112,11 @@ export class CommunicationStudentThreadService {
           sender_id: true,
           users: { select: { first_name: true, last_name: true } },
           message_recipients: {
-            where: { recipient_id: userId, deleted_at: null },
+            where: {
+              recipient_id: userId,
+              tenant_id: tenantId,
+              deleted_at: null,
+            },
             select: { read_at: true },
           },
         },

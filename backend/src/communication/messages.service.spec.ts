@@ -320,11 +320,21 @@ describe('Communication MessagesService', () => {
           folder as 'inbox' | 'sent' | 'archived',
         );
 
+        const actualWhere =
+          mockPrismaService.messages.findMany.mock.calls[0][0].where;
+        expect(actualWhere).toEqual(
+          expect.objectContaining({
+            ...where,
+            message_recipients: {
+              some: expect.objectContaining(where.message_recipients.some),
+            },
+          }),
+        );
         expect(mockPrismaService.messages.findMany).toHaveBeenCalledWith(
-          expect.objectContaining({ where, take: 25 }),
+          expect.objectContaining({ take: 25, where: actualWhere }),
         );
         expect(mockPrismaService.messages.count).toHaveBeenCalledWith({
-          where,
+          where: actualWhere,
         });
       },
     );
@@ -380,16 +390,20 @@ describe('Communication MessagesService', () => {
       );
 
       const where = mockPrismaService.messages.findMany.mock.calls[0][0].where;
-      expect(where.AND[0]).toEqual({
-        tenant_id: 'tenant-1',
-        message_recipients: {
-          some: {
-            recipient_id: 'user-1',
-            deleted_at: null,
-            archived_at: null,
+      expect(where.AND[0]).toEqual(
+        expect.objectContaining({
+          tenant_id: 'tenant-1',
+          users: { tenant_id: 'tenant-1' },
+          message_recipients: {
+            some: {
+              recipient_id: 'user-1',
+              tenant_id: 'tenant-1',
+              deleted_at: null,
+              archived_at: null,
+            },
           },
-        },
-      });
+        }),
+      );
       expect(where.AND[1]).toEqual({
         OR: [
           { subject: { contains: 'attendance', mode: 'insensitive' } },
@@ -454,7 +468,7 @@ describe('Communication MessagesService', () => {
       );
     });
 
-    it('includes legacy NULL-tenant delivery rows while excluding soft-deleted and foreign-user recipients', async () => {
+    it('includes only tenant-bound delivery rows and excludes foreign-user recipients', async () => {
       mockPrismaService.messages.findMany.mockResolvedValue([]);
       mockPrismaService.messages.count.mockResolvedValue(0);
 
@@ -476,7 +490,7 @@ describe('Communication MessagesService', () => {
       const recipientWhere =
         mockPrismaService.messages.findMany.mock.calls[0][0].include
           .message_recipients.where;
-      expect(recipientWhere.tenant_id).toBeUndefined();
+      expect(recipientWhere.tenant_id).toBe('tenant-1');
     });
 
     it('does NOT expose co-recipient email in the embedded To-list (BCC-style PII leak)', async () => {
@@ -717,18 +731,23 @@ describe('Communication MessagesService', () => {
       expect(countArg.where).toEqual({
         parent_message_id: 'msg-1',
         tenant_id: 'tenant-1',
+        users: { tenant_id: 'tenant-1' },
         OR: [
           { sender_id: 'user-1' },
           {
             message_recipients: {
-              some: { recipient_id: 'user-1', deleted_at: null },
+              some: {
+                recipient_id: 'user-1',
+                tenant_id: 'tenant-1',
+                deleted_at: null,
+              },
             },
           },
         ],
       });
     });
 
-    it('returns only the caller delivery row to a recipient, including legacy NULL-tenant rows', async () => {
+    it('returns only the caller delivery row to a tenant-bound recipient', async () => {
       const callerDelivery = {
         recipient_id: 'user-1',
         tenant_id: null,
@@ -761,9 +780,9 @@ describe('Communication MessagesService', () => {
         mockPrismaService.messages.findFirst.mock.calls[0][0].where;
       expect(rootWhere.OR[1].message_recipients.some).toEqual({
         recipient_id: 'user-1',
+        tenant_id: 'tenant-1',
         deleted_at: null,
       });
-      expect(rootWhere.OR[1].message_recipients.some.tenant_id).toBeUndefined();
     });
 
     it('should throw NotFoundException when root message not found', async () => {
@@ -862,6 +881,7 @@ describe('Communication MessagesService', () => {
           recipient_id: 'caller-23',
           deleted_at: null,
           messages: { tenant_id: 'tenant-84' },
+          users: { tenant_id: 'tenant-84' },
         },
       });
       expect(
@@ -872,6 +892,7 @@ describe('Communication MessagesService', () => {
           deleted_at: null,
           read_at: null,
           messages: { tenant_id: 'tenant-84' },
+          users: { tenant_id: 'tenant-84' },
         },
       });
     });

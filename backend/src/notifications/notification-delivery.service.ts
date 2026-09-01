@@ -49,8 +49,11 @@ export class NotificationDeliveryService {
   ): Promise<NotificationDeliveryOutcome> {
     const resolved =
       prefs === PREFS_UNSET
-        ? await this.prisma.notification_preferences.findUnique({
-            where: { user_id: notification.userId },
+        ? await this.prisma.notification_preferences.findFirst({
+            where: {
+              user_id: notification.userId,
+              tenant_id: notification.tenantId,
+            },
           })
         : prefs;
     const decision = applyPreferences(notification, resolved);

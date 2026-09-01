@@ -56,6 +56,9 @@ esac
 case " \${FAKE_CODEX_QUOTA_TEXT_ANGLES:-} " in
   *" $task "*) printf 'source text contains Quota exceeded; try again after the quoted example\\n' >&2 ;;
 esac
+case " \${FAKE_CODEX_QUOTA_FIELD_ANGLES:-} " in
+  *" $task "*) printf '  error: "Too many requests. Please try again later."\\n' >&2 ;;
+esac
 case " \${FAKE_CODEX_TRUNCATE_ANGLES:-} " in
   *" $task "*) printf '{\"angle\":' > "$out"; exit 0 ;;
 esac
@@ -421,6 +424,7 @@ function run(fixture, options = {}) {
       FAKE_CODEX_FAIL_ANGLES: options.fail ?? '',
       FAKE_CODEX_QUOTA_ANGLES: options.quota ?? '',
       FAKE_CODEX_QUOTA_TEXT_ANGLES: options.quotaText ?? '',
+      FAKE_CODEX_QUOTA_FIELD_ANGLES: options.quotaField ?? '',
       MASTERPIECE_QUOTA_RESET_AT: options.quotaResetAt ?? '',
       FAKE_CODEX_TRUNCATE_ANGLES: options.truncate ?? '',
       FAKE_CODEX_WRONG_SHAPE_ANGLES: options.wrongShape ?? '',
@@ -1063,6 +1067,14 @@ test('quota exhaustion blocks fan-out, preserves attempts, and resumes after res
 test('quoted quota language in a valid detector log does not block the matrix', () => {
   const fixture = makeFixture();
   const result = run(fixture, { quotaText: 'c1' });
+  assert.equal(result.status, 0, result.out);
+  assert.equal(dispatch(fixture).outcome, 'COMPLETE');
+  assert.equal(dispatch(fixture).quota_block, null);
+});
+
+test('detector evidence fields that resemble quota errors do not block the matrix', () => {
+  const fixture = makeFixture();
+  const result = run(fixture, { quotaField: 'c1' });
   assert.equal(result.status, 0, result.out);
   assert.equal(dispatch(fixture).outcome, 'COMPLETE');
   assert.equal(dispatch(fixture).quota_block, null);

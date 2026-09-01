@@ -5244,6 +5244,30 @@ the specialized maintenance proofs in
 maintenance and proposal entry points and fails closed when a new entry point
 has no executed proof.
 
+### INV-VERIFY-039 — Quota detection MUST distinguish provider diagnostics from detector content
+
+**Applies to:** the masterpiece detector runner
+
+**Normative:** A detector run MUST be classified as provider-quota-blocked only
+when its child log contains a recognized quota/rate-limit diagnostic emitted as
+a CLI error line with an explicit `ERROR:` or `Error:` prefix. Quota-like words
+inside detector JSON, quoted source evidence, ordinary prose, or lowercase
+structured fields such as `error:` MUST NOT halt dispatch after the artifact has
+been validated. The detector MUST retain the valid artifact and continue the
+matrix in those cases.
+
+**Falsified by:** a valid detector output containing
+`error: "Too many requests..."` causing `BLOCKED_QUOTA`, or a source quotation
+containing “Quota exceeded” causing the remaining matrix to be withheld.
+
+**Why:** R124's edge-function detector emitted a legitimate source/evidence
+line with a lowercase `error:` field and “Too many requests” text. The
+case-insensitive signature misclassified that content as a provider outage,
+stalled the sweep at c64, and left the remaining 317 tasks unmeasured.
+
+**Enforced by:** the false-positive and true-diagnostic cases in
+`scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

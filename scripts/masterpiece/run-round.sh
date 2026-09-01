@@ -585,7 +585,11 @@ quota_signature(){
   # “Quota exceeded” and “try again after”.  Only classify a provider block
   # when the signature is on a CLI error line; otherwise a legitimate terminal
   # artifact can falsely stop the matrix and strand all remaining tasks.
-  grep -Eiq '^[[:space:]]*(ERROR|Error):[^[:cntrl:]]*(usage[[:space:]]+limit|rate[[:space:]]+limit|quota[[:space:]]+(exceeded|exhausted)|too[[:space:]]+many[[:space:]]+requests|resource[[:space:]]+exhausted|capacity[[:space:]]+exceeded|reset[[:space:]]+(at|in)|try[[:space:]]+again[[:space:]]+after)' "$log_path"
+  # Keep the diagnostic prefix case-sensitive and CLI-shaped. Detector output
+  # routinely contains JSON/source fields such as `error: "Too many
+  # requests..."`; treating those as provider diagnostics falsely stalls the
+  # matrix after a valid artifact has already been written.
+  grep -Eq '^[[:space:]]*(ERROR|Error):[^[:cntrl:]]*(usage[[:space:]]+limit|rate[[:space:]]+limit|quota[[:space:]]+(exceeded|exhausted)|too[[:space:]]+many[[:space:]]+requests|resource[[:space:]]+exhausted|capacity[[:space:]]+exceeded|reset[[:space:]]+(at|in)|try[[:space:]]+again[[:space:]]+after)' "$log_path"
 }
 
 quota_reset_epoch(){

@@ -36,6 +36,7 @@ export interface CreditNoteApplicationResult {
   success: true;
   applicationId: string;
   newBalance: string;
+  currency: string;
   creditNoteStatus: "active" | "used";
   replayed: boolean;
 }
@@ -96,6 +97,7 @@ function isCreditNoteApplicationResult(
     isWireUuid(value.applicationId) &&
     typeof value.newBalance === "string" &&
     /^(?:0|[1-9]\d*)\.\d{2}$/.test(value.newBalance) &&
+    isWireCurrency(value.currency) &&
     (value.creditNoteStatus === "active" || value.creditNoteStatus === "used") &&
     typeof value.replayed === "boolean"
   );

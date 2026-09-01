@@ -316,6 +316,7 @@ export 'package:brightpath_api/src/model/create_fee_reminder_rule_dto.dart';
 export 'package:brightpath_api/src/model/create_fee_structure_dto.dart';
 export 'package:brightpath_api/src/model/create_forum_post_dto.dart';
 export 'package:brightpath_api/src/model/create_fuel_log_dto.dart';
+export 'package:brightpath_api/src/model/create_full_refund_dto.dart';
 export 'package:brightpath_api/src/model/create_grade_dto.dart';
 export 'package:brightpath_api/src/model/create_grade_level_dto.dart';
 export 'package:brightpath_api/src/model/create_guardian_dto.dart';

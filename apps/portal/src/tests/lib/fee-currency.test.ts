@@ -7,6 +7,7 @@ import {
   formatStoredFeeBalance,
   formatStoredFeeMoney,
   normalizeCurrencyCode,
+  isSupportedCurrencyCode,
   parseStoredFeeNumber,
   resolveFeeAggregateCurrency,
   resolveNamedFeeCurrency,
@@ -17,6 +18,12 @@ describe("fee currency helpers", () => {
     expect(normalizeCurrencyCode(" ngn ")).toBe("NGN");
     expect(normalizeCurrencyCode("NG")).toBeNull();
     expect(normalizeCurrencyCode('"><')).toBeNull();
+  });
+
+  it("validates normalized codes against the supported ISO-4217 catalog", () => {
+    expect(isSupportedCurrencyCode("KES")).toBe(true);
+    expect(isSupportedCurrencyCode(" ngn ")).toBe(true);
+    expect(isSupportedCurrencyCode("ZZZ")).toBe(false);
   });
 
   it("fails closed when an aggregate endpoint omits its named currency", () => {

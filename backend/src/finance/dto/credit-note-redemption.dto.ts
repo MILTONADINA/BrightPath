@@ -121,6 +121,14 @@ export class CreditNoteApplicationResponseDto {
   @ApiProperty({ type: String, example: '0.00', pattern: FIXED_2 })
   newBalance!: string;
 
+  @ApiProperty({
+    description: 'Canonical ISO-4217 currency of newBalance',
+    minLength: 3,
+    maxLength: 3,
+    example: 'KES',
+  })
+  currency!: string;
+
   @ApiProperty({ enum: ['active', 'used'] })
   creditNoteStatus!: 'active' | 'used';
 

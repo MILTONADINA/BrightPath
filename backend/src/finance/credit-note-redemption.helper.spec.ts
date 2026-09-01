@@ -50,6 +50,7 @@ describe('applyCreditNoteRedemption durable idempotency', () => {
       success: true,
       applicationId: 'request-1',
       newBalance: '15.00',
+      currency: 'KES',
       creditNoteStatus: 'active',
       replayed: true,
     });

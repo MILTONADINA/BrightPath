@@ -1,3 +1,8 @@
+import {
+  isSupportedCurrencyCode,
+  normalizeCurrencyCode,
+} from "@/lib/fee-currency";
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_DATE_TIME =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
@@ -50,7 +55,14 @@ export function isWireNonNegativeInteger(value: unknown): value is number {
 }
 
 export function isWireCurrency(value: unknown): value is string {
-  return typeof value === "string" && /^[A-Z]{3}$/.test(value);
+  // Wire responses are already canonical. Readers that intentionally accept
+  // legacy values must normalize them explicitly; an unknown unit is never a
+  // valid money row merely because it has three uppercase letters.
+  return (
+    typeof value === "string" &&
+    value === normalizeCurrencyCode(value) &&
+    isSupportedCurrencyCode(value)
+  );
 }
 
 export function hasUniqueWireIds(rows: readonly unknown[]): boolean {

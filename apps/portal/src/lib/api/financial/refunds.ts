@@ -108,30 +108,20 @@ export async function fetchRefunds(
 }
 
 /**
- * Request a full refund for a payment (POST /finance/refunds). The backend
- * derives requested_by from the JWT; the refundable amount is the payment's
- * outstanding amount, so we resolve it from the payment record.
- *
- * `CreateRefundDto.amount` is guarded by `@IsExactMoney`, so the body must
- * carry an exact decimal STRING — a JSON number is rejected with 400.
- * `payments.amount` is a `@db.Decimal` column and Prisma serialises it back out
- * as a string already, so the fix is to stop coercing it to a float here: the
- * server's own text is forwarded unchanged (canonicalised to 2dp) and an amount
- * that cannot be carried exactly throws instead of being silently rounded.
+ * Request a full refund for a payment (POST /finance/refunds/full). The
+ * backend derives requested_by and the exact remaining refundable headroom
+ * under the payment lock, so a prior manual/provider/dispute reversal cannot
+ * make this client submit the stale gross capture.
  */
 export async function refundPayment(
   paymentId: string,
   reason: string,
   operationId = 'full',
 ): Promise<unknown> {
-  const { data: payment } = await backendApi.get<Payment>(
-    `/finance/payments/${paymentId}`,
-  );
   const { data } = await backendApi.post(
-    '/finance/refunds',
+    '/finance/refunds/full',
     {
       payment_id: paymentId,
-      amount: toExactMoneyString(payment.amount, 'Refund amount'),
       reason,
     },
     { headers: { 'idempotency-key': `refund:${paymentId}:${operationId}` } },

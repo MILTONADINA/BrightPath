@@ -223,6 +223,7 @@ import 'package:brightpath_api/src/model/create_fee_reminder_rule_dto.dart';
 import 'package:brightpath_api/src/model/create_fee_structure_dto.dart';
 import 'package:brightpath_api/src/model/create_forum_post_dto.dart';
 import 'package:brightpath_api/src/model/create_fuel_log_dto.dart';
+import 'package:brightpath_api/src/model/create_full_refund_dto.dart';
 import 'package:brightpath_api/src/model/create_grade_dto.dart';
 import 'package:brightpath_api/src/model/create_grade_level_dto.dart';
 import 'package:brightpath_api/src/model/create_guardian_dto.dart';
@@ -1125,6 +1126,7 @@ part 'serializers.g.dart';
   CreateFeeStructureDto,
   CreateForumPostDto,
   CreateFuelLogDto,
+  CreateFullRefundDto,
   CreateGradeDto,
   CreateGradeLevelDto,
   CreateGuardianDto,

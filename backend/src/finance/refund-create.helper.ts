@@ -7,6 +7,7 @@ import { Prisma } from '@prisma/client';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import { PrismaService } from '../prisma/prisma.service';
 import type { CreateRefundDto } from './dto/create-refund.dto';
+import type { CreateFullRefundDto } from './dto/create-full-refund.dto';
 import { paymentOrganizationWhere } from './finance-organization-scope.helper';
 import { isProviderRefundMethod } from './refund-method.helper';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
@@ -21,7 +22,7 @@ export async function createManualRefundRequest(
   prisma: PrismaService,
   tenantId: string,
   requestedBy: string,
-  dto: CreateRefundDto,
+  dto: CreateRefundDto | CreateFullRefundDto,
   actorScope?: ActorOrganizationScope,
 ) {
   return prisma.$transaction(async (tx) => {
@@ -49,7 +50,9 @@ export async function createManualRefundRequest(
       );
     }
 
-    const refundMethod = dto.refund_method ?? payment.payment_method;
+    const refundMethod =
+      ('refund_method' in dto ? dto.refund_method : undefined) ??
+      payment.payment_method;
     if (isProviderRefundMethod(refundMethod)) {
       throw new BadRequestException(
         'Provider-backed refunds must use the provider-specific refund endpoint so external disbursement is durably coupled to the ledger',
@@ -94,9 +97,22 @@ export async function createManualRefundRequest(
       .minus(totalRefunded)
       .minus(providerRefunded)
       .minus(activeDisputed);
-    if (new Prisma.Decimal(dto.amount).greaterThan(remaining)) {
+    // A full-refund request resolves its amount from this same locked,
+    // complete reversal cohort. It therefore cannot replay a stale gross
+    // payment amount after a prior manual/provider/dispute reversal.
+    const refundAmount =
+      'amount' in dto && dto.amount !== undefined
+        ? dto.amount
+        : remaining.toDecimalPlaces(2).toFixed(2);
+    const requestedAmount = new Prisma.Decimal(refundAmount);
+    if (!requestedAmount.greaterThan(0)) {
       throw new BadRequestException(
-        `Refund amount (${dto.amount}) exceeds remaining refundable amount (${remaining.toFixed(2)}). ` +
+        'Payment has no remaining refundable amount',
+      );
+    }
+    if (requestedAmount.greaterThan(remaining)) {
+      throw new BadRequestException(
+        `Refund amount (${refundAmount}) exceeds remaining refundable amount (${remaining.toFixed(2)}). ` +
           `Payment: ${paymentAmount.toFixed(2)}, already reversed: ${totalRefunded.plus(providerRefunded).plus(activeDisputed).toFixed(2)}`,
       );
     }
@@ -106,7 +122,7 @@ export async function createManualRefundRequest(
       where: {
         tenant_id: tenantId,
         payment_id: dto.payment_id,
-        amount: dto.amount,
+        amount: refundAmount,
         status: { in: ['pending', 'approved'] },
         deleted_at: null,
         created_at: { gte: new Date(Date.now() - 45_000) },
@@ -129,7 +145,7 @@ export async function createManualRefundRequest(
         tenant_id: tenantId,
         payment_id: dto.payment_id,
         student_id: payment.student_id,
-        amount: dto.amount,
+        amount: refundAmount,
         currency: payment.currency ?? 'KES',
         reason: dto.reason,
         refund_method: refundMethod,

@@ -105,6 +105,7 @@ describe('ReconciliationCreditService — applyCreditNote invoice-landing guard'
       success: true,
       applicationId: 'application-1',
       newBalance: '50.00',
+      currency: 'USD',
       creditNoteStatus: 'active',
       replayed: false,
     });

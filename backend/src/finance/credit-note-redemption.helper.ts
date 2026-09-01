@@ -130,6 +130,7 @@ async function replayResult(
     success: true,
     applicationId: application.id,
     newBalance: money(note?.remaining_balance ?? 0).toFixed(2),
+    currency: normalizeCurrencyCode(note.currency || PLATFORM_DEFAULT_CURRENCY),
     creditNoteStatus: note?.status ?? 'used',
     replayed: true,
   };
@@ -288,6 +289,9 @@ export async function applyCreditNoteRedemption(
         success: true,
         applicationId: application.id,
         newBalance: balance.toFixed(2),
+        currency: normalizeCurrencyCode(
+          note.currency || PLATFORM_DEFAULT_CURRENCY,
+        ),
         creditNoteStatus: status,
         replayed: false,
       };

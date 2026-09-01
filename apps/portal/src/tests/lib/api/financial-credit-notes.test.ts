@@ -182,6 +182,7 @@ describe("financial credit-note client", () => {
       success: true,
       applicationId: "00000000-0000-4000-8000-000000000004",
       newBalance: "0.00",
+      currency: "KES",
       creditNoteStatus: "used",
       replayed: false,
     } });
@@ -200,11 +201,12 @@ describe("financial credit-note client", () => {
 
   it.each([
     ["missing fields", { success: true }],
-    ["application identity", { success: true, applicationId: "app-1", newBalance: "0.00", creditNoteStatus: "used", replayed: false }],
-    ["numeric balance", { success: true, applicationId: "00000000-0000-4000-8000-000000000004", newBalance: 0, creditNoteStatus: "used", replayed: false }],
-    ["negative balance", { success: true, applicationId: "00000000-0000-4000-8000-000000000004", newBalance: "-1.00", creditNoteStatus: "used", replayed: false }],
-    ["status", { success: true, applicationId: "00000000-0000-4000-8000-000000000004", newBalance: "0.00", creditNoteStatus: "expired", replayed: false }],
-    ["replay flag", { success: true, applicationId: "00000000-0000-4000-8000-000000000004", newBalance: "0.00", creditNoteStatus: "used", replayed: "false" }],
+    ["application identity", { success: true, applicationId: "app-1", newBalance: "0.00", currency: "KES", creditNoteStatus: "used", replayed: false }],
+    ["numeric balance", { success: true, applicationId: "00000000-0000-4000-8000-000000000004", newBalance: 0, currency: "KES", creditNoteStatus: "used", replayed: false }],
+    ["negative balance", { success: true, applicationId: "00000000-0000-4000-8000-000000000004", newBalance: "-1.00", currency: "KES", creditNoteStatus: "used", replayed: false }],
+    ["currency", { success: true, applicationId: "00000000-0000-4000-8000-000000000004", newBalance: "0.00", currency: "ZZZ", creditNoteStatus: "used", replayed: false }],
+    ["status", { success: true, applicationId: "00000000-0000-4000-8000-000000000004", newBalance: "0.00", currency: "KES", creditNoteStatus: "expired", replayed: false }],
+    ["replay flag", { success: true, applicationId: "00000000-0000-4000-8000-000000000004", newBalance: "0.00", currency: "KES", creditNoteStatus: "used", replayed: "false" }],
   ])("rejects a malformed successful credit-note application (%s)", async (_label, response) => {
     post.mockResolvedValue({ data: response });
 

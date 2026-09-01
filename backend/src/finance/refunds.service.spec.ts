@@ -695,6 +695,59 @@ describe('RefundsService', () => {
     });
   });
 
+  describe('createFull', () => {
+    it('derives the remaining headroom under the payment lock', async () => {
+      mockTx.payments.findFirst.mockResolvedValue({
+        id: 'pay-1',
+        amount: '1000.00',
+        currency: 'KES',
+        payment_method: 'cash',
+        student_id: 'stu-1',
+        status: 'completed',
+      });
+      mockTx.refunds.aggregate.mockResolvedValue({
+        _sum: { amount: '600.00' },
+      });
+      mockTx.refunds.create.mockResolvedValue({
+        id: 'ref-full',
+        amount: '400.00',
+        status: 'pending',
+      });
+
+      const result = await service.createFull(tenantId, userId, {
+        payment_id: 'pay-1',
+        reason: 'Student withdrew from the program',
+      });
+
+      expect(result).toMatchObject({ id: 'ref-full', amount: '400.00' });
+      expect(mockTx.refunds.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ amount: '400.00' }),
+      });
+    });
+
+    it('fails closed when all captured headroom is already reversed', async () => {
+      mockTx.payments.findFirst.mockResolvedValue({
+        id: 'pay-1',
+        amount: '1000.00',
+        currency: 'KES',
+        payment_method: 'cash',
+        student_id: 'stu-1',
+        status: 'completed',
+      });
+      mockTx.refunds.aggregate.mockResolvedValue({
+        _sum: { amount: '1000.00' },
+      });
+
+      await expect(
+        service.createFull(tenantId, userId, {
+          payment_id: 'pay-1',
+          reason: 'Student withdrew from the program',
+        }),
+      ).rejects.toThrow(/no remaining refundable amount/i);
+      expect(mockTx.refunds.create).not.toHaveBeenCalled();
+    });
+  });
+
   // ====================================================================
   // findAll
   // ====================================================================

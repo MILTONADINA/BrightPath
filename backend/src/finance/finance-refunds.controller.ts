@@ -26,6 +26,7 @@ import { RolesGuard } from '../auth/roles.guard';
 import type { RoleScopedRequest } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateRefundDto } from './dto/create-refund.dto';
+import { CreateFullRefundDto } from './dto/create-full-refund.dto';
 import { RefundsQueryDto } from './dto/finance-list-query.dto';
 import { RefundPageResponseDto } from './dto/finance-paged-response.dto';
 import { requireRefundIdempotencyKey } from './refund-idempotency.helper';
@@ -36,6 +37,39 @@ import { requireRefundIdempotencyKey } from './refund-idempotency.helper';
 @UseGuards(SupabaseGuard, RolesGuard)
 export class FinanceRefundsController {
   constructor(private readonly refundsService: RefundsService) {}
+
+  @Post('refunds/full')
+  @Throttle({ long: { ttl: 60000, limit: 3 } })
+  @ApiOperation({
+    summary: 'Request a full refund using current refundable headroom',
+  })
+  @ApiHeader({
+    name: 'idempotency-key',
+    required: true,
+    description: 'Stable key in the form refund:<payment UUID>:<operation id>',
+  })
+  @ApiResponse({ status: 201, description: 'Refund request created' })
+  @ApiResponse({
+    status: 400,
+    description: 'Payment has no refundable headroom',
+  })
+  @ApiResponse({ status: 404, description: 'Payment not found' })
+  @Roles(UserRole.ADMIN, UserRole.FINANCE, UserRole.BURSAR)
+  async createFullRefund(
+    @Request() req: RoleScopedRequest,
+    @Body() dto: CreateFullRefundDto,
+    @Headers('idempotency-key') operationKey?: string,
+  ) {
+    const tenantId = req.user.tenant_id ?? '';
+    if (!tenantId) throw new BadRequestException('Tenant not found');
+    requireRefundIdempotencyKey(dto.payment_id, operationKey);
+    return this.refundsService.createFull(
+      tenantId,
+      req.user.sub,
+      dto,
+      req.organizationScope,
+    );
+  }
 
   @Post('refunds')
   @Throttle({ long: { ttl: 60000, limit: 3 } })

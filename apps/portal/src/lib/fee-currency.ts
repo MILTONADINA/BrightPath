@@ -3,6 +3,30 @@ import { exactMoneyDisplayNumber } from '@/lib/exact-money';
 
 export const LEGACY_FEE_CURRENCY = 'KES';
 
+// Keep the client-side wire guard on the same supported ISO-4217 catalog as
+// the backend. Intl supplies the full runtime catalog where available; the
+// explicit fallback keeps low-end/older browsers able to validate every
+// African and platform currency we support.
+const AFRICAN_AND_PLATFORM_FALLBACK = [
+  'AOA', 'BIF', 'BWP', 'CDF', 'CVE', 'DJF', 'DZD', 'EGP', 'ERN', 'ETB',
+  'EUR', 'GBP', 'GHS', 'GMD', 'GNF', 'KES', 'KMF', 'LRD', 'LSL', 'LYD',
+  'MAD', 'MGA', 'MRU', 'MUR', 'MWK', 'MZN', 'NAD', 'NGN', 'RWF', 'SCR',
+  'SDG', 'SLE', 'SOS', 'SSP', 'STN', 'SZL', 'TND', 'TZS', 'UGX', 'USD',
+  'XAF', 'XOF', 'ZAR', 'ZMW', 'ZWG',
+] as const;
+
+type IntlWithCurrencyCatalog = typeof Intl & {
+  supportedValuesOf?: (key: 'currency') => string[];
+};
+
+const runtimeCurrencyCatalog = (Intl as IntlWithCurrencyCatalog)
+  .supportedValuesOf?.('currency');
+
+export const SUPPORTED_ISO_4217_CURRENCIES = Object.freeze(
+  [...new Set([...(runtimeCurrencyCatalog ?? []), ...AFRICAN_AND_PLATFORM_FALLBACK])].sort(),
+);
+const SUPPORTED_CURRENCY_SET = new Set<string>(SUPPORTED_ISO_4217_CURRENCIES);
+
 export type FeeCurrencyResolution =
   { kind: 'single'; currency: string } | { kind: 'empty' | 'mixed' | 'unavailable' };
 
@@ -21,6 +45,11 @@ export function normalizeCurrencyCode(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const normalized = value.trim().toUpperCase();
   return /^[A-Z]{3}$/.test(normalized) ? normalized : null;
+}
+
+export function isSupportedCurrencyCode(value: unknown): value is string {
+  const normalized = normalizeCurrencyCode(value);
+  return normalized !== null && SUPPORTED_CURRENCY_SET.has(normalized);
 }
 
 /**

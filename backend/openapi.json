@@ -14132,6 +14132,52 @@
         ]
       }
     },
+    "/api/v1/finance/refunds/full": {
+      "post": {
+        "operationId": "FinanceRefundsController_createFullRefund",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "description": "Stable key in the form refund:<payment UUID>:<operation id>",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFullRefundDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Refund request created"
+          },
+          "400": {
+            "description": "Payment has no refundable headroom"
+          },
+          "404": {
+            "description": "Payment not found"
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Request a full refund using current refundable headroom",
+        "tags": [
+          "Finance"
+        ]
+      }
+    },
     "/api/v1/finance/refunds": {
       "post": {
         "operationId": "FinanceRefundsController_createRefund",
@@ -68748,6 +68794,27 @@
           "tenantId"
         ]
       },
+      "CreateFullRefundDto": {
+        "type": "object",
+        "properties": {
+          "payment_id": {
+            "type": "string",
+            "description": "UUID of the payment to refund in full",
+            "example": "b1c2d3e4-f5a6-7890-abcd-ef1234567890"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Reason for the refund",
+            "example": "Student withdrew from the program",
+            "minLength": 5,
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "payment_id",
+          "reason"
+        ]
+      },
       "CreateRefundDto": {
         "type": "object",
         "properties": {
@@ -69298,6 +69365,13 @@
             "example": "0.00",
             "pattern": "^-?\\d+\\.\\d{2}$"
           },
+          "currency": {
+            "type": "string",
+            "description": "Canonical ISO-4217 currency of newBalance",
+            "minLength": 3,
+            "maxLength": 3,
+            "example": "KES"
+          },
           "creditNoteStatus": {
             "type": "string",
             "enum": [
@@ -69313,6 +69387,7 @@
           "success",
           "applicationId",
           "newBalance",
+          "currency",
           "creditNoteStatus",
           "replayed"
         ]

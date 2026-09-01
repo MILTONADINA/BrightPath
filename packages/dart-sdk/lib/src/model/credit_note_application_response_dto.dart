@@ -15,6 +15,7 @@ part 'credit_note_application_response_dto.g.dart';
 /// * [success]
 /// * [applicationId]
 /// * [newBalance]
+/// * [currency] - Canonical ISO-4217 currency of newBalance
 /// * [creditNoteStatus]
 /// * [replayed]
 @BuiltValue()
@@ -32,6 +33,10 @@ abstract class CreditNoteApplicationResponseDto
 
   @BuiltValueField(wireName: r'newBalance')
   String get newBalance;
+
+  /// Canonical ISO-4217 currency of newBalance
+  @BuiltValueField(wireName: r'currency')
+  String get currency;
 
   @BuiltValueField(wireName: r'creditNoteStatus')
   CreditNoteApplicationResponseDtoCreditNoteStatusEnum get creditNoteStatus;
@@ -83,6 +88,11 @@ class _$CreditNoteApplicationResponseDtoSerializer
     yield r'newBalance';
     yield serializers.serialize(
       object.newBalance,
+      specifiedType: const FullType(String),
+    );
+    yield r'currency';
+    yield serializers.serialize(
+      object.currency,
       specifiedType: const FullType(String),
     );
     yield r'creditNoteStatus';
@@ -150,6 +160,15 @@ class _$CreditNoteApplicationResponseDtoSerializer
                   )
                   as String;
           result.newBalance = valueDes;
+          break;
+        case r'currency':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(String),
+                  )
+                  as String;
+          result.currency = valueDes;
           break;
         case r'creditNoteStatus':
           final valueDes =

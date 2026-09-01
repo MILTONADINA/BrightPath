@@ -2,6 +2,7 @@ import { Injectable, Inject, forwardRef } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { CreateRefundDto } from './dto/create-refund.dto';
+import { CreateFullRefundDto } from './dto/create-full-refund.dto';
 import { RefundsQueryService } from './refunds-query.service';
 import { RefundsWorkflowService } from './refunds-workflow.service';
 import { softDeleteRefund } from './refund-row-lock.helper';
@@ -37,6 +38,22 @@ export class RefundsService {
     tenantId: string,
     requestedBy: string,
     dto: CreateRefundDto,
+    actorScope?: ActorOrganizationScope,
+  ) {
+    return createManualRefundRequest(
+      this.prisma,
+      tenantId,
+      requestedBy,
+      dto,
+      actorScope,
+    );
+  }
+
+  /** Create a full refund using locked, current reversal headroom. */
+  async createFull(
+    tenantId: string,
+    requestedBy: string,
+    dto: CreateFullRefundDto,
     actorScope?: ActorOrganizationScope,
   ) {
     return createManualRefundRequest(

@@ -161,6 +161,27 @@ describe('evaluatePermissionCheck', () => {
       },
     );
 
+    it('allows org_admin school-management preflights without granting unrelated resources', () => {
+      expect(
+        evaluatePermissionCheck(['org_admin'], {
+          action: 'create',
+          entityType: 'school',
+        }),
+      ).toBe(true);
+      expect(
+        evaluatePermissionCheck(['org_admin'], {
+          action: 'update',
+          entityType: 'school',
+        }),
+      ).toBe(true);
+      expect(
+        evaluatePermissionCheck(['org_admin'], {
+          action: 'delete',
+          entityType: 'students',
+        }),
+      ).toBe(false);
+    });
+
     it('keeps specialist grants resource- and action-specific', () => {
       expect(
         evaluatePermissionCheck(['nurse'], {

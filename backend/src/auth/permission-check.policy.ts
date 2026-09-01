@@ -84,6 +84,12 @@ const SPECIALIST_GRANTS: Readonly<
     grades: ['read', 'update'],
     report_cards: ['create'],
   },
+  // Organization admins are scoped to the organizations represented by their
+  // role rows. The destination school routes still enforce that same scope;
+  // this grant only keeps the portal's preflight aligned with those routes.
+  org_admin: {
+    school: ['read', 'create', 'update'],
+  },
 };
 
 /**

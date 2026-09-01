@@ -12,10 +12,13 @@ import {
   getMpesaAccessToken,
 } from './financial-mpesa-daraja.helper';
 import {
-  lockAndAssertInvoiceRelations,
   lockAndAssertPaymentRelations,
 } from '../finance/finance-exact-relation-guard.helper';
 import { FinanceRelationIntegrityException } from '../finance/finance-relation-integrity-preflight.helper';
+import {
+  isValidMpesaCharge,
+  resolveLockedChargeContext,
+} from '../finance/finance-gateway-invoice.helper';
 
 export type MpesaInitiationAttempt = {
   id: string;
@@ -24,8 +27,9 @@ export type MpesaInitiationAttempt = {
 
 type AttemptArgs = {
   tenantId: string;
-  studentId: string;
-  organizationId: string | null;
+  /** Deprecated compatibility fields; the locked invoice is authoritative. */
+  studentId?: string;
+  organizationId?: string | null;
   invoiceId: string;
   userId: string;
   amount: Prisma.Decimal.Value;
@@ -143,18 +147,28 @@ export async function createMpesaInitiationAttempt(
   const provisionalReference = `provider-outcome-unknown:${args.reservationToken}`;
   const paymentDate = await currentPaymentDateForWrite(prisma, args.tenantId);
   return prisma.$transaction(async (tx) => {
-    await lockAndAssertInvoiceRelations(tx, {
-      tenantId: args.tenantId,
-      invoiceId: args.invoiceId,
-      context: 'M-Pesa initiation invoice',
-    });
+    // The detached gateway lookup is only an authorization preflight. A
+    // concurrent payment can change the invoice balance or relation graph
+    // before this write transaction begins, so derive every payment identity
+    // again while the invoice lock is held. Never trust student/organization
+    // values carried across that race window.
+    const context = await resolveLockedChargeContext(
+      tx,
+      args.tenantId,
+      args.invoiceId,
+    );
+    if (!context || !isValidMpesaCharge(args.amount, context)) {
+      throw new ConflictException(
+        'Invoice balance or currency changed before M-Pesa initiation',
+      );
+    }
     const row = await createPaymentWithReceiptRetry(
       tx.payments,
       'MPE',
       {
         tenant_id: args.tenantId,
-        student_id: args.studentId,
-        organization_id: args.organizationId,
+        student_id: context.studentId,
+        organization_id: context.organizationId,
         invoice_id: args.invoiceId,
         processed_by: args.userId,
         amount: args.amount,

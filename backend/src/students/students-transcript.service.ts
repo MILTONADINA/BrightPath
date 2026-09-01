@@ -55,6 +55,13 @@ export class StudentsTranscriptService {
           where: {
             status: { in: ENROLLED_STATUSES },
             deleted_at: null,
+            tenant_id: tenantId,
+            class_sections: {
+              is: {
+                tenant_id: tenantId,
+                classes: { is: { tenant_id: tenantId } },
+              },
+            },
           },
           orderBy: { created_at: 'desc' },
           take: 1,
@@ -98,7 +105,15 @@ export class StudentsTranscriptService {
     }
 
     return this.prisma.grades.findMany({
-      where: { student_id: studentId, tenant_id: tenantId, deleted_at: null },
+      where: {
+        student_id: studentId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        students: { is: { tenant_id: tenantId, deleted_at: null } },
+        subjects: { is: { tenant_id: tenantId } },
+        terms: { is: { tenant_id: tenantId } },
+        class_sections: { is: { tenant_id: tenantId } },
+      },
       select: {
         id: true,
         marks_obtained: true,

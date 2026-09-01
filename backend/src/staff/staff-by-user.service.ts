@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { staffTenantRelationWhere } from './staff-organization-scope.helper';
 
 /**
  * StaffByUserService — resolves the staff record for an authenticated user id.
@@ -19,6 +20,7 @@ export class StaffByUserService {
       where: {
         tenant_id: callerTenantId,
         deleted_at: null,
+        ...staffTenantRelationWhere(callerTenantId),
         OR: [{ user_id: userId }, { profile_id: userId }],
       },
       // PII clamp: never project salary / national_id / bank_* / tax_pin /
@@ -70,7 +72,13 @@ export class StaffByUserService {
       where: {
         tenant_id: tenantId,
         deleted_at: null,
-        users: { subject_assignments: { some: { tenant_id: tenantId } } },
+        ...staffTenantRelationWhere(tenantId),
+        users: {
+          is: {
+            tenant_id: tenantId,
+            subject_assignments: { some: { tenant_id: tenantId } },
+          },
+        },
       },
       take: 100,
       select: {

@@ -9,6 +9,7 @@ import { STAFF_RECORD_INCLUDE } from './staff-record-include';
 import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
   NO_STAFF_ORGANIZATION_SCOPE,
+  staffTenantRelationWhere,
   staffOrganizationScopeWhere,
 } from './staff-organization-scope.helper';
 import { updateActiveStaffAtomically } from './staff-atomic-update.helper';
@@ -29,7 +30,10 @@ export class StaffCoreCrudService {
     const where: Prisma.staffWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
-      ...staffOrganizationScopeWhere(organizationScope, organizationId),
+      ...staffTenantRelationWhere(
+        tenantId,
+        staffOrganizationScopeWhere(organizationScope, organizationId),
+      ),
     };
 
     // "Teaching" = the linked user has a subject_assignments row (what the
@@ -47,10 +51,15 @@ export class StaffCoreCrudService {
           where: { ...where, employment_status: 'on_leave' },
         }),
         this.prisma.staff.count({
-          where: {
-            ...where,
-            users: { subject_assignments: { some: { tenant_id: tenantId } } },
+        where: {
+          ...where,
+          users: {
+            is: {
+              tenant_id: tenantId,
+              subject_assignments: { some: { tenant_id: tenantId } },
+            },
           },
+        },
         }),
         this.prisma.staff.count({
           where: { ...where, employee_type: 'full_time' },
@@ -102,7 +111,10 @@ export class StaffCoreCrudService {
     const where: Prisma.staffWhereInput = {
       tenant_id: tenantId,
       deleted_at: null,
-      ...staffOrganizationScopeWhere(organizationScope, organizationId),
+      ...staffTenantRelationWhere(
+        tenantId,
+        staffOrganizationScopeWhere(organizationScope, organizationId),
+      ),
     };
 
     if (employmentType) where.employee_type = employmentType;
@@ -114,9 +126,14 @@ export class StaffCoreCrudService {
     // reported total reflect the full population — a capped distinct-id list
     // truncated tenants with >N teachers.
     if (isTeachingStaff !== undefined) {
-      where.users = isTeachingStaff
-        ? { subject_assignments: { some: { tenant_id: tenantId } } }
-        : { subject_assignments: { none: { tenant_id: tenantId } } };
+      where.users = {
+        is: {
+          tenant_id: tenantId,
+          subject_assignments: isTeachingStaff
+            ? { some: { tenant_id: tenantId } }
+            : { none: { tenant_id: tenantId } },
+        },
+      };
     }
     if (search) {
       where.OR = [
@@ -151,7 +168,10 @@ export class StaffCoreCrudService {
         id,
         tenant_id: tenantId,
         deleted_at: null,
-        ...staffOrganizationScopeWhere(organizationScope),
+        ...staffTenantRelationWhere(
+          tenantId,
+          staffOrganizationScopeWhere(organizationScope),
+        ),
       },
       include: STAFF_RECORD_INCLUDE,
     });

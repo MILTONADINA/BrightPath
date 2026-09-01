@@ -18,7 +18,11 @@ export class StudentsProfileService {
 
   async getCertificates(studentId: string, tenantId: string) {
     return this.prisma.student_certificates.findMany({
-      where: { student_id: studentId, tenant_id: tenantId },
+      where: {
+        student_id: studentId,
+        tenant_id: tenantId,
+        students: { is: { tenant_id: tenantId } },
+      },
       include: {
         students: {
           select: { first_name: true, last_name: true, admission_number: true },
@@ -31,7 +35,11 @@ export class StudentsProfileService {
 
   async getAchievements(studentId: string, tenantId: string) {
     return this.prisma.student_achievements.findMany({
-      where: { student_id: studentId, tenant_id: tenantId },
+      where: {
+        student_id: studentId,
+        tenant_id: tenantId,
+        students: { is: { tenant_id: tenantId } },
+      },
       include: {
         students: {
           select: { first_name: true, last_name: true, admission_number: true },
@@ -47,7 +55,15 @@ export class StudentsProfileService {
     studentId?: string,
     counselorId?: string,
   ) {
-    const where: Prisma.counseling_sessionsWhereInput = { tenant_id: tenantId };
+    const where: Prisma.counseling_sessionsWhereInput = {
+      tenant_id: tenantId,
+      students: { is: { tenant_id: tenantId } },
+      // counselor_id is nullable for unassigned sessions; when present, the
+      // staff row must independently belong to this tenant before its name is
+      // projected.  This prevents a legacy cross-tenant FK from becoming a
+      // staff identity oracle.
+      OR: [{ counselor_id: null }, { staff: { is: { tenant_id: tenantId } } }],
+    };
     if (studentId) where.student_id = studentId;
     if (counselorId) where.counselor_id = counselorId;
 
@@ -110,7 +126,12 @@ export class StudentsProfileService {
     });
     if (!enrollment?.class_sections?.id) return { count: 0 };
     const count = await this.prisma.class_subjects.count({
-      where: { class_section_id: enrollment.class_section_id },
+      where: {
+        class_section_id: enrollment.class_section_id,
+        tenant_id: tenantId,
+        class_sections: { is: { tenant_id: tenantId } },
+        subjects: { is: { tenant_id: tenantId } },
+      },
     });
     return { count };
   }
@@ -127,6 +148,14 @@ export class StudentsProfileService {
           where: {
             status: { in: ENROLLED_STATUSES },
             deleted_at: null,
+            tenant_id: tenantId,
+            class_sections: {
+              is: {
+                tenant_id: tenantId,
+                classes: { is: { tenant_id: tenantId } },
+                grade_levels: { is: { tenant_id: tenantId } },
+              },
+            },
           },
           include: {
             class_sections: { include: { classes: true, grade_levels: true } },
@@ -147,7 +176,18 @@ export class StudentsProfileService {
       where: { profile_id: profileId, deleted_at: null, tenant_id: tenantId },
       include: {
         student_enrollments: {
-          where: { deleted_at: null },
+          where: {
+            deleted_at: null,
+            tenant_id: tenantId,
+            class_sections: {
+              is: {
+                tenant_id: tenantId,
+                classes: { is: { tenant_id: tenantId } },
+                grade_levels: { is: { tenant_id: tenantId } },
+              },
+            },
+            academic_years: { is: { tenant_id: tenantId } },
+          },
           include: {
             class_sections: { include: { classes: true, grade_levels: true } },
             academic_years: true,

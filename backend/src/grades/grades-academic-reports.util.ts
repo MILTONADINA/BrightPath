@@ -53,7 +53,7 @@ export async function buildAssessmentCoverage(
   const subjects = await prisma.subjects.findMany({
     // prisma-scan-allow-unbounded: bounded by the in:subjectIds set (the distinct
     // subject ids of the grouped assessment set — a handful per tenant)
-    where: { id: { in: subjectIds } },
+    where: { tenant_id: tenantId, id: { in: subjectIds } },
     select: { id: true, name: true },
   });
   const nameById = new Map(subjects.map((s) => [s.id, s.name]));

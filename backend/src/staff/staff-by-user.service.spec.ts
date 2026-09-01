@@ -48,11 +48,12 @@ describe('StaffByUserService', () => {
     const result = await service.findByUserId('u-1', 't-1');
     expect(result).toEqual({ id: 'staff-1' });
     expect(prisma.staff.findFirst).toHaveBeenCalledWith({
-      where: {
+      where: expect.objectContaining({
         tenant_id: 't-1',
         deleted_at: null,
+        users: { is: { tenant_id: 't-1' } },
         OR: [{ user_id: 'u-1' }, { profile_id: 'u-1' }],
-      },
+      }),
       select: expect.objectContaining({
         id: true,
         staff_number: true,
@@ -108,13 +109,19 @@ describe('StaffByUserService', () => {
       await service.listTeachers('t-1');
       expect(prisma.subject_assignments.findMany).not.toHaveBeenCalled();
       const arg = prisma.staff.findMany.mock.calls[0][0];
-      expect(arg.where).toEqual({
-        tenant_id: 't-1',
-        deleted_at: null,
-        users: {
-          subject_assignments: { some: { tenant_id: 't-1' } },
-        },
-      });
+      expect(arg.where).toEqual(
+        expect.objectContaining({
+          tenant_id: 't-1',
+          deleted_at: null,
+          users: {
+            is: {
+              tenant_id: 't-1',
+              subject_assignments: { some: { tenant_id: 't-1' } },
+            },
+          },
+        }),
+      );
+      expect(arg.where.AND).toBeDefined();
       expect(arg.take).toBe(100);
     });
 

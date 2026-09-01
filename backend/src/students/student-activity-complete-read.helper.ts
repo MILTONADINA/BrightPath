@@ -61,7 +61,13 @@ export async function loadCompleteStudentActivitySources(
       (page) =>
         prisma.grades.findMany({
           // prisma-scan-allow-unbounded: `...page` supplies take:50 + id cursor.
-          where: { ...scope, deleted_at: null },
+          where: {
+            ...scope,
+            deleted_at: null,
+            // Prisma runs with service_role, so a legacy FK pointing at a
+            // subject from another tenant must not become a name oracle.
+            subjects: { is: { tenant_id: scope.tenant_id } },
+          },
           select: {
             id: true,
             marks_obtained: true,

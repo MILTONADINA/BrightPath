@@ -108,6 +108,10 @@ export class GradesAcademicReportsService {
               where: {
                 tenant_id: tenantId,
                 program_id: { in: programs.map((program) => program.id) },
+                // program_courses has a nullable legacy tenant_id.  Require
+                // both the link row and its course to belong to this tenant;
+                // service_role does not provide RLS protection for either.
+                courses: { is: { tenant_id: tenantId } },
               },
               select: {
                 id: true,

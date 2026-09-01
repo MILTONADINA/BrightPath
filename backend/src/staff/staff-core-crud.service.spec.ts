@@ -146,11 +146,13 @@ describe('StaffCoreCrudService', () => {
 
       expect(prisma.staff.updateMany).toHaveBeenCalledTimes(1);
       const arg = prisma.staff.updateMany.mock.calls[0][0];
-      expect(arg.where).toEqual({
-        id: 'staff-1',
-        tenant_id: 't-1',
-        deleted_at: null,
-      });
+      expect(arg.where).toEqual(
+        expect.objectContaining({
+          id: 'staff-1',
+          tenant_id: 't-1',
+          deleted_at: null,
+        }),
+      );
       expect(arg.data.deleted_at).toBeInstanceOf(Date);
     });
 
@@ -356,11 +358,22 @@ describe('StaffCoreCrudService', () => {
       await service.findOne('staff-1', 't-1', tenantWideScope);
 
       const arg = prisma.staff.findFirst.mock.calls[0][0];
-      expect(arg.where).toEqual({
-        id: 'staff-1',
-        tenant_id: 't-1',
-        deleted_at: null,
-      });
+      expect(arg.where).toEqual(
+        expect.objectContaining({
+          id: 'staff-1',
+          tenant_id: 't-1',
+          deleted_at: null,
+          users: { is: { tenant_id: 't-1' } },
+        }),
+      );
+      expect(arg.where.AND).toEqual([
+        {
+          OR: [
+            { profile_id: null },
+            { profiles: { is: { tenant_id: 't-1' } } },
+          ],
+        },
+      ]);
       // The users relation must be a secret-stripped SELECT, never a raw include.
       expect(arg.include.users.select).toBeDefined();
       expect(arg.include.users.select.password_hash).toBeUndefined();
@@ -525,7 +538,14 @@ describe('StaffCoreCrudService', () => {
       });
 
       const where = prisma.staff.findMany.mock.calls[0][0].where;
-      expect(where).toEqual({ tenant_id: 't-1', deleted_at: null });
+      expect(where).toEqual(
+        expect.objectContaining({
+          tenant_id: 't-1',
+          deleted_at: null,
+          users: { is: { tenant_id: 't-1' } },
+        }),
+      );
+      expect(where.AND).toBeDefined();
       expect(where.organization_id).toBeUndefined();
       expect(where.employee_type).toBeUndefined();
       expect(where.employment_status).toBeUndefined();
@@ -580,7 +600,10 @@ describe('StaffCoreCrudService', () => {
       expect(prisma.subject_assignments.findMany).not.toHaveBeenCalled();
       const where = prisma.staff.findMany.mock.calls[0][0].where;
       expect(where.users).toEqual({
-        subject_assignments: { some: { tenant_id: 't-1' } },
+        is: {
+          tenant_id: 't-1',
+          subject_assignments: { some: { tenant_id: 't-1' } },
+        },
       });
       expect(where.user_id).toBeUndefined();
       // The identical where object drives the reported total, so the page and
@@ -594,7 +617,10 @@ describe('StaffCoreCrudService', () => {
       expect(prisma.subject_assignments.findMany).not.toHaveBeenCalled();
       const where = prisma.staff.findMany.mock.calls[0][0].where;
       expect(where.users).toEqual({
-        subject_assignments: { none: { tenant_id: 't-1' } },
+        is: {
+          tenant_id: 't-1',
+          subject_assignments: { none: { tenant_id: 't-1' } },
+        },
       });
       expect(where.user_id).toBeUndefined();
       expect(prisma.staff.count.mock.calls[0][0].where).toBe(where);
@@ -605,7 +631,7 @@ describe('StaffCoreCrudService', () => {
 
       expect(prisma.subject_assignments.findMany).not.toHaveBeenCalled();
       const where = prisma.staff.findMany.mock.calls[0][0].where;
-      expect(where.users).toBeUndefined();
+      expect(where.users).toEqual({ is: { tenant_id: 't-1' } });
       expect(where.user_id).toBeUndefined();
     });
 
@@ -664,7 +690,12 @@ describe('StaffCoreCrudService', () => {
       expect(teachingWhere).toMatchObject({
         tenant_id: 't-1',
         deleted_at: null,
-        users: { subject_assignments: { some: { tenant_id: 't-1' } } },
+        users: {
+          is: {
+            tenant_id: 't-1',
+            subject_assignments: { some: { tenant_id: 't-1' } },
+          },
+        },
       });
       // No user_id { in: [...] } cap drives the figure.
       expect(teachingWhere.user_id).toBeUndefined();
@@ -685,7 +716,12 @@ describe('StaffCoreCrudService', () => {
         });
       }
       expect(prisma.staff.count.mock.calls[3][0].where).toMatchObject({
-        users: { subject_assignments: { some: { tenant_id: 't-1' } } },
+        users: {
+          is: {
+            tenant_id: 't-1',
+            subject_assignments: { some: { tenant_id: 't-1' } },
+          },
+        },
       });
     });
 

@@ -100,7 +100,14 @@ describe('StudentsTranscriptService', () => {
     expect(res).toEqual([{ id: 'g-1' }]);
     expect(mockPrisma.grades.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { student_id: 's-3', tenant_id: 't-1', deleted_at: null },
+        where: expect.objectContaining({
+          student_id: 's-3',
+          tenant_id: 't-1',
+          deleted_at: null,
+          subjects: { is: { tenant_id: 't-1' } },
+          terms: { is: { tenant_id: 't-1' } },
+          class_sections: { is: { tenant_id: 't-1' } },
+        }),
       }),
     );
   });

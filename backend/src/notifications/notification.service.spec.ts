@@ -177,7 +177,8 @@ describe('NotificationService', () => {
     // the existing branch fixtures, which configure the legacy findUnique
     // mock, while the assertions below lock the production query shape.
     mockPrismaService.notification_preferences.findFirst.mockImplementation(
-      (args: unknown) => mockPrismaService.notification_preferences.findUnique(args),
+      (args: unknown) =>
+        mockPrismaService.notification_preferences.findUnique(args),
     );
   });
 

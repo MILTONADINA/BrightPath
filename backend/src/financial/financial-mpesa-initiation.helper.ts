@@ -11,9 +11,7 @@ import {
   generateMpesaPassword,
   getMpesaAccessToken,
 } from './financial-mpesa-daraja.helper';
-import {
-  lockAndAssertPaymentRelations,
-} from '../finance/finance-exact-relation-guard.helper';
+import { lockAndAssertPaymentRelations } from '../finance/finance-exact-relation-guard.helper';
 import { FinanceRelationIntegrityException } from '../finance/finance-relation-integrity-preflight.helper';
 import {
   isValidMpesaCharge,

@@ -108,7 +108,13 @@ describe('AttendanceMarkableClassesService', () => {
         ),
     );
 
-    const result = await service.findPage('teacher-a', 'tenant-a', ['teacher'], 1, 2);
+    const result = await service.findPage(
+      'teacher-a',
+      'tenant-a',
+      ['teacher'],
+      1,
+      2,
+    );
 
     expect(result).toEqual({
       data: [{ id: 'class-valid-a' }, { id: 'class-valid-b' }],

@@ -102,7 +102,9 @@ describe('NotificationPreferencesService', () => {
       await expect(service.getPreferences('u-1', 't-1')).rejects.toThrow(
         'Notification preferences could not be tenant-bound',
       );
-      expect(prisma.notification_preferences.findFirst).toHaveBeenCalledTimes(2);
+      expect(prisma.notification_preferences.findFirst).toHaveBeenCalledTimes(
+        2,
+      );
     });
 
     it('returns the concurrently claimed row after losing the legacy claim race', async () => {

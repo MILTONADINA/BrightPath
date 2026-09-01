@@ -5,7 +5,7 @@ export type ProviderStatus = 'completed' | 'failed' | 'pending' | 'unknown';
 
 export type CompletedProviderObservation = {
   status: 'completed';
-  provider: 'mtn' | 'airtel' | 'stripe';
+  provider: 'mpesa' | 'mtn' | 'airtel' | 'stripe';
   provider_reference: string;
   provider_amount: string;
   provider_currency: string;

@@ -9,6 +9,10 @@ import {
   enforceParentChildAccess,
   CallerContext,
 } from './students-profile-access.helper';
+import {
+  getStudentAchievements,
+  getStudentCertificates,
+} from './students-profile-records.helper';
 
 export type { CallerContext } from './students-profile-access.helper';
 
@@ -17,37 +21,11 @@ export class StudentsProfileService {
   constructor(private prisma: PrismaService) {}
 
   async getCertificates(studentId: string, tenantId: string) {
-    return this.prisma.student_certificates.findMany({
-      where: {
-        student_id: studentId,
-        tenant_id: tenantId,
-        students: { is: { tenant_id: tenantId } },
-      },
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-      orderBy: { issued_date: 'desc' },
-      take: 100,
-    });
+    return getStudentCertificates(this.prisma, studentId, tenantId);
   }
 
   async getAchievements(studentId: string, tenantId: string) {
-    return this.prisma.student_achievements.findMany({
-      where: {
-        student_id: studentId,
-        tenant_id: tenantId,
-        students: { is: { tenant_id: tenantId } },
-      },
-      include: {
-        students: {
-          select: { first_name: true, last_name: true, admission_number: true },
-        },
-      },
-      orderBy: { achievement_date: 'desc' },
-      take: 100,
-    });
+    return getStudentAchievements(this.prisma, studentId, tenantId);
   }
 
   async getCounselingSessions(

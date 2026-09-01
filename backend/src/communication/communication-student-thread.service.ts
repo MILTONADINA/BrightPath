@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
-import { ROLE_HIERARCHY } from '../auth/app-roles';
 import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 import {
   CreatedAtCursor,
@@ -31,6 +30,13 @@ type ThreadRow = {
   message_recipients: { read_at: Date | null }[];
 };
 
+const STUDENT_THREAD_STAFF_ROLES = new Set([
+  'admin',
+  'principal',
+  'teacher',
+  'hod',
+]);
+
 /**
  * Read-side of the parent↔school communication channel for a single child.
  *
@@ -51,10 +57,9 @@ export class CommunicationStudentThreadService {
     studentId: string,
     parentRoles: string[] = ['parent'],
   ): Promise<StudentCommunicationMessage[]> {
-    const staffRoles = parentRoles.filter((role) => {
-      const level = ROLE_HIERARCHY[role];
-      return level !== undefined && level < 80;
-    });
+    const staffRoles = parentRoles.filter((role) =>
+      STUDENT_THREAD_STAFF_ROLES.has(String(role).toLowerCase()),
+    );
     const staffScope = staffRoles.length
       ? await resolveActorCapabilityOrganizationScope(
           this.prisma,
@@ -99,13 +104,13 @@ export class CommunicationStudentThreadService {
     const participantOr = [
       { sender_id: userId },
       {
-            message_recipients: {
-              some: {
-                recipient_id: userId,
-                tenant_id: tenantId,
-                deleted_at: null,
-                users: { tenant_id: tenantId },
-              },
+        message_recipients: {
+          some: {
+            recipient_id: userId,
+            tenant_id: tenantId,
+            deleted_at: null,
+            users: { tenant_id: tenantId },
+          },
         },
       },
     ];

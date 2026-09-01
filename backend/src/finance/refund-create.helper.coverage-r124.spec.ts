@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  NotFoundException,
-} from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { createManualRefundRequest } from './refund-create.helper';
 import { lockAndAssertPaymentRelations } from './finance-exact-relation-guard.helper';
 import { readStripeReversalHeadroom } from './stripe-reversal-headroom.helper';
@@ -148,28 +144,28 @@ describe('manual refund reservation boundary [R124 coverage]', () => {
     expect(tx.refunds.create).not.toHaveBeenCalled();
   });
 
-  it.each([
-    null,
-    { __manualRefundReservation: true, payment_id: PAYMENT },
-  ])('rejects an invalid prior reservation response (%j)', async (response) => {
-    const { prisma, tx } = makeDb();
-    tx.idempotency_keys.findUnique.mockResolvedValue({
-      tenant_id: TENANT,
-      path: '/finance/refunds',
-      response,
-    });
+  it.each([null, { __manualRefundReservation: true, payment_id: PAYMENT }])(
+    'rejects an invalid prior reservation response (%j)',
+    async (response) => {
+      const { prisma, tx } = makeDb();
+      tx.idempotency_keys.findUnique.mockResolvedValue({
+        tenant_id: TENANT,
+        path: '/finance/refunds',
+        response,
+      });
 
-    await expect(
-      createManualRefundRequest(
-        prisma as never,
-        TENANT,
-        'actor-r124',
-        dto(),
-        undefined,
-        'refund-operation-r124',
-      ),
-    ).rejects.toBeInstanceOf(ConflictException);
-  });
+      await expect(
+        createManualRefundRequest(
+          prisma as never,
+          TENANT,
+          'actor-r124',
+          dto(),
+          undefined,
+          'refund-operation-r124',
+        ),
+      ).rejects.toBeInstanceOf(ConflictException);
+    },
+  );
 
   it('rejects a reservation whose durable refund row disappeared', async () => {
     const { prisma, tx, created } = makeDb();
@@ -267,12 +263,7 @@ describe('manual refund reservation boundary [R124 coverage]', () => {
     tx.refunds.findFirst.mockResolvedValue(duplicate);
 
     await expect(
-      createManualRefundRequest(
-        prisma as never,
-        TENANT,
-        'actor-r124',
-        dto(),
-      ),
+      createManualRefundRequest(prisma as never, TENANT, 'actor-r124', dto()),
     ).resolves.toBe(duplicate);
     expect(tx.refunds.create).not.toHaveBeenCalled();
 

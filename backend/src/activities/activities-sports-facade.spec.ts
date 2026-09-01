@@ -216,9 +216,7 @@ describe('ActivitiesSportsFacadeService', () => {
 
       await expect(
         facade.findHouses('tenant-1', undefined, 'user-1'),
-      ).rejects.toBeInstanceOf(
-        BadRequestException,
-      );
+      ).rejects.toBeInstanceOf(BadRequestException);
       expect(mockPrismaService.houses.findMany).not.toHaveBeenCalled();
     });
   });

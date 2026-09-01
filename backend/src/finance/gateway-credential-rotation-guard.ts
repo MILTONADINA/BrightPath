@@ -47,17 +47,18 @@ export async function assertProviderCredentialRotationSafe(args: {
   // unit-test doubles that exercise settings merge logic honest and isolated.
   const gateway = args.gateway.trim().toLowerCase();
   const methods = GATEWAY_METHODS[gateway] ?? [gateway];
-  const activePayments = typeof payments?.count === 'function'
-    ? await payments.count({
-        where: {
-          tenant_id: args.tenantId,
-          deleted_at: null,
-          payment_method: { in: [...methods] },
-          payment_reference: { not: null },
-          status: { notIn: [...TERMINAL_STATUSES] },
-        },
-      })
-    : 0;
+  const activePayments =
+    typeof payments?.count === 'function'
+      ? await payments.count({
+          where: {
+            tenant_id: args.tenantId,
+            deleted_at: null,
+            payment_method: { in: [...methods] },
+            payment_reference: { not: null },
+            status: { notIn: [...TERMINAL_STATUSES] },
+          },
+        })
+      : 0;
   // Platform subscription charges live in a separate ledger with no
   // deleted_at column. They still hold provider identities that must remain
   // tied to the credential set that created them.

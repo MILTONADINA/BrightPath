@@ -32,9 +32,9 @@ describe('GradesAcademicReportsService', () => {
       },
       program_courses: { findMany: jest.fn().mockResolvedValue([]) },
       user_roles: {
-        findMany: jest.fn().mockResolvedValue([
-          { role: 'admin', organization_id: null },
-        ]),
+        findMany: jest
+          .fn()
+          .mockResolvedValue([{ role: 'admin', organization_id: null }]),
       },
     };
     const module: TestingModule = await Test.createTestingModule({

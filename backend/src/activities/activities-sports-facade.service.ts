@@ -1,9 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import {
-  ActivitiesHousesService,
-  HouseCreateInput,
-} from './activities-houses.service';
+import { ActivitiesHousesService } from './activities-houses.service';
+import type { HouseCreateInput } from './activities-houses-write.helper';
 import { ActivitiesHousePointsService } from './activities-house-points.service';
 import { ActivitiesSportsService } from './activities-sports.service';
 

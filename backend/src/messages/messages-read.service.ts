@@ -73,8 +73,12 @@ export class MessagesReadService {
           take: 1,
           include: {
             users: {
-              include: {
-                profiles: { where: { tenant_id: tenantId } },
+              select: {
+                id: true,
+                profiles: {
+                  where: { tenant_id: tenantId },
+                  select: { full_name: true },
+                },
               },
             },
           },

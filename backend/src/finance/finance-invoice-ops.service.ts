@@ -128,7 +128,8 @@ export class FinanceInvoiceOpsService {
       // The unit travels with every exported row. Without it a spreadsheet
       // opened away from the UI holds bare numbers, and its Total row sums
       // across denominations into a figure in no currency at all.
-      currency: i.currency ??
+      currency:
+        i.currency ??
         (() => {
           throw new UnprocessableEntityException(
             `Invoice ${i.invoice_number} has no authoritative currency`,

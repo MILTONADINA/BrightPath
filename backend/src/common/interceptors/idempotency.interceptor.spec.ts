@@ -451,7 +451,10 @@ describe('IdempotencyInterceptor', () => {
       expect(create).toHaveBeenCalledTimes(2);
     });
 
-    it.each([pending({ userId: 'other-actor' }), indeterminate({ userId: 'other-actor' })])(
+    it.each([
+      pending({ userId: 'other-actor' }),
+      indeterminate({ userId: 'other-actor' }),
+    ])(
       'rejects a versioned %s marker bound to a different principal',
       async (response) => {
         create.mockRejectedValueOnce(P2002);

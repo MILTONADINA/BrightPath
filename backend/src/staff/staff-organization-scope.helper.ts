@@ -23,8 +23,8 @@ export function staffTenantRelationWhere(
   organizationWhere: Record<string, unknown> = {},
 ): Prisma.staffWhereInput {
   const existingAnd = organizationWhere.AND;
-  const andTerms = Array.isArray(existingAnd)
-    ? existingAnd
+  const andTerms: Prisma.staffWhereInput[] = Array.isArray(existingAnd)
+    ? existingAnd.map((term) => term as Prisma.staffWhereInput)
     : existingAnd
       ? [existingAnd]
       : [];
@@ -40,7 +40,7 @@ export function staffTenantRelationWhere(
         ],
       },
     ],
-  } as Prisma.staffWhereInput;
+  };
 }
 
 /** Pair staff rows to the organization rows that authorized this route. */

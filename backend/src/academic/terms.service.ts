@@ -60,7 +60,10 @@ export class TermsService {
       data.is_current !== true
     ) {
       await this.findOne(id, tenantId);
-      return this.prisma.terms.update({ where: { id, tenant_id: tenantId }, data });
+      return this.prisma.terms.update({
+        where: { id, tenant_id: tenantId },
+        data,
+      });
     }
     return updateTermSafely(this.prisma, id, tenantId, data);
   }

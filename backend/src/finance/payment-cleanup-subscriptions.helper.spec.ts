@@ -58,7 +58,10 @@ describe('reconcileStaleSubscriptionPayments fairness', () => {
     const tx = { subscription_payments: { updateMany: jest.fn() } };
     const prisma = {
       subscription_payments: {
-        findMany: jest.fn().mockResolvedValueOnce([payment]).mockResolvedValueOnce([]),
+        findMany: jest
+          .fn()
+          .mockResolvedValueOnce([payment])
+          .mockResolvedValueOnce([]),
         updateMany: jest.fn(),
       },
       $transaction: jest.fn((work: (client: unknown) => unknown) => work(tx)),

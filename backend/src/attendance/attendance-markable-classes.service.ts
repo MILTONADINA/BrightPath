@@ -49,9 +49,13 @@ export class AttendanceMarkableClassesService {
       exhausted = candidates.length < batchSize;
       for (const candidate of candidates) {
         try {
-          await assertCanMarkClass(this.prisma, userId, candidate.id, tenantId, [
-            ...roles,
-          ]);
+          await assertCanMarkClass(
+            this.prisma,
+            userId,
+            candidate.id,
+            tenantId,
+            [...roles],
+          );
           authorized.push(candidate);
         } catch (error) {
           if (!(error instanceof ForbiddenException)) throw error;

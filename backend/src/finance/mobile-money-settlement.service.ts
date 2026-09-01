@@ -30,7 +30,10 @@ export class MobileMoneySettlementService {
     // invoked by cleanup/replay code and tests.  Keep the authoritative writer
     // closed to unsupported or non-canonical denominations in every path.
     const currency = normalizeCurrencyCode(dto.provider_currency);
-    if (currency !== dto.provider_currency || !isSupportedCurrencyCode(currency)) {
+    if (
+      currency !== dto.provider_currency ||
+      !isSupportedCurrencyCode(currency)
+    ) {
       throw new BadRequestException(
         'provider_currency must be a supported canonical ISO 4217 code',
       );

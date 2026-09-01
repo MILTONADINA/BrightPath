@@ -13,15 +13,7 @@ import {
   organizationRecordScopeWhere,
   resolveActorCapabilityOrganizationScope,
 } from '../common/organization-scope.helper';
-
-const PROGRAM_READ_ROLES = [
-  'admin',
-  'principal',
-  'teacher',
-  'hod',
-  'student',
-  'owner',
-] as const;
+import { PROGRAM_READ_ROLES } from './programs-policy.roles';
 
 @Injectable()
 export class ProgramsService {

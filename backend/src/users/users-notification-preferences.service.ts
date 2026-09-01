@@ -139,7 +139,9 @@ export class UsersNotificationPreferencesService {
           });
         } else {
           try {
-            prefs = await tx.notification_preferences.create({ data: createData });
+            prefs = await tx.notification_preferences.create({
+              data: createData,
+            });
           } catch (error) {
             if (
               error instanceof Prisma.PrismaClientKnownRequestError &&

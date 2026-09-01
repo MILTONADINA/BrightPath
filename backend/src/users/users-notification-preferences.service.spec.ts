@@ -52,11 +52,9 @@ describe('UsersNotificationPreferencesService', () => {
 
     const result = await service.getForUser('user-1', 'tenant-1');
 
-    expect(mockPrisma.notification_preferences.findFirst).toHaveBeenCalledWith(
-      {
-        where: { user_id: 'user-1', tenant_id: 'tenant-1' },
-      },
-    );
+    expect(mockPrisma.notification_preferences.findFirst).toHaveBeenCalledWith({
+      where: { user_id: 'user-1', tenant_id: 'tenant-1' },
+    });
     expect(result).toEqual({
       user_id: 'user-1',
       tenant_id: 'tenant-1',
@@ -181,11 +179,7 @@ describe('UsersNotificationPreferencesService', () => {
       id: 'owned-prefs',
     });
 
-    await service.upsert(
-      'user-1',
-      { sms_enabled: true },
-      'tenant-1',
-    );
+    await service.upsert('user-1', { sms_enabled: true }, 'tenant-1');
 
     expect(mockPrisma.notification_preferences.update).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -17,20 +17,12 @@ import { SupabaseService } from '../supabase/supabase.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
-import { ENROLLED_STATUSES } from '../students/enrollment-status';
 import { fetchAllPages } from './export-students-paging.helper';
+import { flattenStudentExportRow } from './export-students-row.helper';
 import {
   FeatureEntitlementGuard,
   RequireEntitlement,
 } from '../entitlements/feature-entitlement.guard';
-
-function asString(value: unknown, fallback = ''): string {
-  if (value === null || value === undefined) return fallback;
-  if (typeof value === 'string') return value;
-  if (typeof value === 'number' || typeof value === 'boolean')
-    return String(value);
-  return fallback;
-}
 
 @ApiTags('Export')
 @ApiBearerAuth('supabase-jwt')
@@ -103,50 +95,8 @@ export class ExportStudentsController {
       throw new InternalServerErrorException('Failed to export students');
     }
 
-    const flattenedStudents = (students || []).map(
-      (s: Record<string, unknown>) => {
-        const enrollments = s.student_enrollments as
-          | Array<Record<string, unknown>>
-          | undefined;
-        const tenantEnrollments = enrollments?.filter((e) => {
-          const classSection = e.class_sections as Record<string, unknown> | undefined;
-          const gradeLevel = e.grade_levels as Record<string, unknown> | undefined;
-          return (
-            (!e.tenant_id || e.tenant_id === tenantId) &&
-            (!classSection?.tenant_id || classSection.tenant_id === tenantId) &&
-            (!gradeLevel?.tenant_id || gradeLevel.tenant_id === tenantId)
-          );
-        });
-        // Skip soft-deleted enrollments: DELETE /enrollments/:id sets deleted_at
-        // but leaves status unchanged, so a tombstoned row still matches
-        // ENROLLED_STATUSES — without this the export would take grade_level /
-        // enrollment_date from an un-enrolled (deleted) enrollment.
-        const enrollment = tenantEnrollments?.find(
-          (e: Record<string, unknown>) =>
-            !e.deleted_at && ENROLLED_STATUSES.includes(e.status as string),
-        );
-        const profiles = s.profiles as Record<string, unknown> | undefined;
-        const profileName =
-          !profiles?.tenant_id || profiles.tenant_id === tenantId
-            ? asString(profiles?.full_name)
-            : '';
-        const gradeLevels = enrollment?.grade_levels as
-          Record<string, unknown> | undefined;
-        return {
-          admission_number: s.admission_number,
-          first_name:
-            asString(s.first_name) ||
-            profileName.split(' ')[0] ||
-            '',
-          last_name:
-            asString(s.last_name) ||
-            profileName.split(' ').slice(1).join(' ') ||
-            '',
-          grade_level: asString(gradeLevels?.name, 'N/A'),
-          current_status: s.current_status,
-          enrollment_date: enrollment?.enrollment_date || null,
-        };
-      },
+    const flattenedStudents = (students || []).map((student) =>
+      flattenStudentExportRow(student, tenantId),
     );
 
     const { data, mimeType, extension } =

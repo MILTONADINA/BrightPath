@@ -91,9 +91,7 @@ export async function createManualRefundRequest(
     }
 
     const requestedIdentity =
-      'amount' in dto && dto.amount !== undefined
-        ? String(dto.amount)
-        : 'full';
+      'amount' in dto && dto.amount !== undefined ? String(dto.amount) : 'full';
     if (operationKey) {
       const prior = await tx.idempotency_keys.findUnique({
         where: { key: operationKey },
@@ -237,7 +235,7 @@ export async function createManualRefundRequest(
           tenant_id: tenantId,
           method: 'POST',
           path: MANUAL_REFUND_RESERVATION_PATH,
-          response: reservation as unknown as Prisma.InputJsonValue,
+          response: reservation,
           status_code: 102,
           expires_at: expiresAt,
         },
@@ -268,7 +266,7 @@ export async function createManualRefundRequest(
           response: {
             ...reservation,
             refund_id: created.id,
-          } as unknown as Prisma.InputJsonValue,
+          },
           status_code: 201,
         },
       });

@@ -13,6 +13,7 @@ import {
   staffOrganizationScopeWhere,
 } from './staff-organization-scope.helper';
 import { updateActiveStaffAtomically } from './staff-atomic-update.helper';
+import { getStaffStats } from './staff-stats.helper';
 
 /** findAll/findOne/update/remove/getStats split from StaffCoreService. */
 @Injectable()
@@ -27,61 +28,12 @@ export class StaffCoreCrudService {
     organizationId?: string,
     organizationScope: ActorOrganizationScope = NO_STAFF_ORGANIZATION_SCOPE,
   ) {
-    const where: Prisma.staffWhereInput = {
-      tenant_id: tenantId,
-      deleted_at: null,
-      ...staffTenantRelationWhere(
-        tenantId,
-        staffOrganizationScopeWhere(organizationScope, organizationId),
-      ),
-    };
-
-    // "Teaching" = the linked user has a subject_assignments row (what the
-    // writer populates; teacher_user_id → staff.user_id). Counted DB-side over
-    // the FULL set via the users→subject_assignments relation filter — a capped
-    // distinct-id materialization undercounts teaching for tenants with >N
-    // distinct teachers (university / multi-school). nonTeaching stays total - teaching.
-    const [total, active, onLeave, teaching, fullTime, partTime, contract] =
-      await Promise.all([
-        this.prisma.staff.count({ where }),
-        this.prisma.staff.count({
-          where: { ...where, employment_status: 'active' },
-        }),
-        this.prisma.staff.count({
-          where: { ...where, employment_status: 'on_leave' },
-        }),
-        this.prisma.staff.count({
-        where: {
-          ...where,
-          users: {
-            is: {
-              tenant_id: tenantId,
-              subject_assignments: { some: { tenant_id: tenantId } },
-            },
-          },
-        },
-        }),
-        this.prisma.staff.count({
-          where: { ...where, employee_type: 'full_time' },
-        }),
-        this.prisma.staff.count({
-          where: { ...where, employee_type: 'part_time' },
-        }),
-        this.prisma.staff.count({
-          where: { ...where, employee_type: 'contract' },
-        }),
-      ]);
-
-    return {
-      total,
-      active,
-      onLeave,
-      teaching,
-      nonTeaching: total - teaching,
-      fullTime,
-      partTime,
-      contract,
-    };
+    return getStaffStats(
+      this.prisma,
+      tenantId,
+      organizationId,
+      organizationScope,
+    );
   }
 
   async findAll(params: {

@@ -5,26 +5,18 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '@prisma/client';
-import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { ACTIVITIES_HOUSE_WRITE_ROLES } from './activities-house-policy.roles';
 import {
   assertHouseScope,
   assertHouseStudentScope,
   resolveHouseScope,
 } from './activities-house-scope.helper';
-import {
-  ACTIVITIES_HOUSE_READ_ROLES,
-} from './activities-house-policy.roles';
+import { ACTIVITIES_HOUSE_READ_ROLES } from './activities-house-policy.roles';
 import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
-
-export interface HouseCreateInput {
-  tenant_id: string;
-  actor_user_id: string;
-  name: string;
-  color?: string;
-  motto?: string;
-  house_master_id?: string;
-}
+import {
+  createHouse as createHouseInScope,
+  HouseCreateInput,
+} from './activities-houses-write.helper';
 
 @Injectable()
 export class ActivitiesHousesService {
@@ -99,34 +91,7 @@ export class ActivitiesHousesService {
   // the missing organization_id and the phantom patron_id column, so every
   // createHouse 500'd. Mirrors the round-51 createActivity fix.
   async createHouse(data: HouseCreateInput) {
-    const organizationId = await resolveActorCapabilityOrganizationId(
-      this.prisma,
-      data.tenant_id,
-      data.actor_user_id,
-      ACTIVITIES_HOUSE_WRITE_ROLES,
-    );
-    if (data.house_master_id) {
-      const staff = await this.prisma.staff.findFirst({
-        where: {
-          id: data.house_master_id,
-          tenant_id: data.tenant_id,
-          organization_id: organizationId,
-          deleted_at: null,
-        },
-        select: { id: true },
-      });
-      if (!staff) throw new NotFoundException('House master not found');
-    }
-    return this.prisma.houses.create({
-      data: {
-        tenant_id: data.tenant_id,
-        organization_id: organizationId,
-        name: data.name,
-        color: data.color ?? null,
-        motto: data.motto ?? null,
-        house_master_id: data.house_master_id ?? null,
-      },
-    });
+    return createHouseInScope(this.prisma, data);
   }
 
   async updateHouse(

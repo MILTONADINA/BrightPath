@@ -158,7 +158,8 @@ describe('NotificationService', () => {
     // legacy tests that stub findUnique (the old query shape) wired to the
     // production call while allowing focused tests to override findFirst.
     mockPrismaService.notification_preferences.findFirst.mockImplementation(
-      (args: unknown) => mockPrismaService.notification_preferences.findUnique(args),
+      (args: unknown) =>
+        mockPrismaService.notification_preferences.findUnique(args),
     );
   });
 

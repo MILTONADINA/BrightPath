@@ -9,6 +9,7 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { COMM_SENDER_ROLES } from './comm-admin.access';
+import { commTenantOrThrow } from './comm-admin.access';
 import { CommunicationTemplatesReadService } from './communication-templates-read.service';
 import { CommunicationListQueryDto } from './dto/communication-list-query.dto';
 
@@ -31,6 +32,6 @@ export class CommunicationTemplatesReadController {
     @Request() req: AuthenticatedRequest,
     @Query() query: CommunicationListQueryDto,
   ) {
-    return this.service.list(req.user.sub, query);
+    return this.service.list(req.user.sub, query, commTenantOrThrow(req));
   }
 }

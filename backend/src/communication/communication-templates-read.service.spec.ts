@@ -51,6 +51,15 @@ describe('CommunicationTemplatesReadService', () => {
     });
   });
 
+  it('uses the authenticated tenant snapshot without re-reading a mutable profile', async () => {
+    const res = await service.list('u-1', {}, 'snapshot-tenant');
+    expect(res.data).toEqual([]);
+    expect(prisma.profiles.findUnique).not.toHaveBeenCalled();
+    expect(prisma.communication_templates.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tenant_id: 'snapshot-tenant' } }),
+    );
+  });
+
   it('honours offset page/limit and reconciles the total', async () => {
     prisma.communication_templates.findMany.mockResolvedValueOnce([
       {

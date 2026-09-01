@@ -24,9 +24,10 @@ export interface CommunicationTemplateResponse {
 
 /**
  * Read side for communication templates. Resolves the caller's tenant from the
- * JWT subject (sub -> profiles.tenant_id) and returns templates scoped to that
- * tenant in the shape the portal expects. Returns an empty list when the caller
- * has no templates yet.
+ * JWT tenant snapshot and returns templates scoped to that tenant in the shape
+ * the portal expects. The optional snapshot argument is supplied by the
+ * controller from the already-verified request; falling back to a mutable
+ * profile lookup is retained only for direct legacy service callers.
  */
 @Injectable()
 export class CommunicationTemplatesReadService {
@@ -43,8 +44,13 @@ export class CommunicationTemplatesReadService {
     return profile.tenant_id;
   }
 
-  async list(userId: string, query: CommunicationPageQuery = {}) {
-    const tenantId = await this.resolveTenant(userId);
+  async list(
+    userId: string,
+    query: CommunicationPageQuery = {},
+    tenantSnapshot?: string,
+  ) {
+    const tenantId = tenantSnapshot || (await this.resolveTenant(userId));
+    if (!tenantId) throw new ForbiddenException('Missing tenant context');
     const page = await listCommunicationTemplatePage(
       this.prisma,
       tenantId,

@@ -9,6 +9,7 @@ describe('CommunicationStudentThreadService', () => {
     students: { findFirst: jest.Mock };
     guardians: { findFirst: jest.Mock };
     messages: { findMany: jest.Mock };
+    user_roles: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -22,6 +23,7 @@ describe('CommunicationStudentThreadService', () => {
         }),
       },
       guardians: { findFirst: jest.fn().mockResolvedValue({ id: 'g-1' }) },
+      user_roles: { findMany: jest.fn() },
       messages: {
         findMany: jest.fn().mockResolvedValue([
           {
@@ -76,6 +78,7 @@ describe('CommunicationStudentThreadService', () => {
                 recipient_id: 'parent-1',
                 tenant_id: 't-1',
                 deleted_at: null,
+                users: { tenant_id: 't-1' },
               },
             },
           },
@@ -90,11 +93,12 @@ describe('CommunicationStudentThreadService', () => {
               { sender_id: 'parent-1' },
               {
                 message_recipients: {
-                  some: {
-                    recipient_id: 'parent-1',
-                    tenant_id: 't-1',
-                    deleted_at: null,
-                  },
+              some: {
+                recipient_id: 'parent-1',
+                tenant_id: 't-1',
+                deleted_at: null,
+                users: { tenant_id: 't-1' },
+              },
                 },
               },
             ],
@@ -133,6 +137,30 @@ describe('CommunicationStudentThreadService', () => {
 
     expect(res).toEqual([]);
     expect(prisma.messages.findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('limits staff readers to the schools granted by their role row', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: 'school-a' },
+    ]);
+    prisma.students.findFirst.mockImplementation((args) => {
+      if (args?.where?.organization_id) return Promise.resolve(null);
+      return Promise.resolve({ first_name: 'Ada', last_name: 'Lovelace' });
+    });
+
+    await expect(
+      service.studentThread('t-1', 'teacher-1', 's-in-school-b', ['teacher']),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.students.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 's-in-school-b',
+        tenant_id: 't-1',
+        deleted_at: null,
+        organization_id: { in: ['school-a'] },
+      },
+      select: { first_name: true, last_name: true },
+    });
+    expect(prisma.messages.findMany).not.toHaveBeenCalled();
   });
 
   it('404s a student outside the caller tenant', async () => {

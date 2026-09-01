@@ -53,7 +53,7 @@ describe('CommunicationTemplatesReadController', () => {
     const req = { user: { sub: 'u-1', tenant_id: 't-1' } };
     const query = { page: 2, limit: 10 };
     const res = await controller.list(req as never, query);
-    expect(service.list).toHaveBeenCalledWith('u-1', query);
+    expect(service.list).toHaveBeenCalledWith('u-1', query, 't-1');
     expect(res).toEqual([{ id: 'tpl-1' }]);
   });
 });

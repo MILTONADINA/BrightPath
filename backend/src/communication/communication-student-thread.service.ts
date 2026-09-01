@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
+import { ROLE_HIERARCHY } from '../auth/app-roles';
+import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 import {
   CreatedAtCursor,
   createdAtCursorArgs,
@@ -49,8 +51,29 @@ export class CommunicationStudentThreadService {
     studentId: string,
     parentRoles: string[] = ['parent'],
   ): Promise<StudentCommunicationMessage[]> {
+    const staffRoles = parentRoles.filter((role) => {
+      const level = ROLE_HIERARCHY[role];
+      return level !== undefined && level < 80;
+    });
+    const staffScope = staffRoles.length
+      ? await resolveActorCapabilityOrganizationScope(
+          this.prisma,
+          tenantId,
+          userId,
+          ['admin', 'principal', 'teacher', 'hod'],
+        )
+      : undefined;
     const student = await this.prisma.students.findFirst({
-      where: { id: studentId, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id: studentId,
+        tenant_id: tenantId,
+        deleted_at: null,
+        ...(staffScope?.tenantWide
+          ? {}
+          : staffScope
+            ? { organization_id: { in: staffScope.organizationIds } }
+            : {}),
+      },
       select: { first_name: true, last_name: true },
     });
     if (!student) {
@@ -76,12 +99,13 @@ export class CommunicationStudentThreadService {
     const participantOr = [
       { sender_id: userId },
       {
-        message_recipients: {
-          some: {
-            recipient_id: userId,
-            tenant_id: tenantId,
-            deleted_at: null,
-          },
+            message_recipients: {
+              some: {
+                recipient_id: userId,
+                tenant_id: tenantId,
+                deleted_at: null,
+                users: { tenant_id: tenantId },
+              },
         },
       },
     ];

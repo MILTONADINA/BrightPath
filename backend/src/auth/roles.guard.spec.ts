@@ -265,22 +265,24 @@ describe('RolesGuard', () => {
       );
     });
 
-    it('should throw tenant-specific error when user has roles in other tenant', async () => {
+    it('should not query another tenant to shape the denial', async () => {
       jest.spyOn(reflector, 'getAllAndOverride').mockImplementation((key) => {
         if (key === SKIP_ROLES_KEY) return undefined;
         return [APP_ROLES.ADMIN];
       });
 
       mockPrismaService.user_roles.findMany.mockResolvedValue([]);
-      mockPrismaService.user_roles.findFirst.mockResolvedValue({
-        tenant_id: 'other-tenant',
-      });
+      mockPrismaService.user_roles.findFirst.mockResolvedValue(null);
 
       const context = createMockExecutionContext({ sub: 'user-1' });
 
       await expect(guard.canActivate(context)).rejects.toThrow(
-        'do not have permission',
+        'No roles assigned',
       );
+      expect(mockPrismaService.user_roles.findFirst).toHaveBeenCalledWith({
+        where: { user_id: 'user-1', tenant_id: null },
+        select: { tenant_id: true },
+      });
     });
   });
 

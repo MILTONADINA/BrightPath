@@ -203,7 +203,10 @@ export class RolesGuard implements CanActivate {
     if (userRoles.length === 0) {
       // Check if user exists but has no roles in this tenant
       const anyRoles = await this.prisma.user_roles.findFirst({
-        where: { user_id: userId },
+        // Error shaping must not become a cross-tenant existence oracle. The
+        // Prisma client uses service_role, so even this diagnostic lookup is
+        // explicitly bound to the authenticated tenant.
+        where: { user_id: userId, tenant_id: tenantId ?? null },
         select: { tenant_id: true },
       });
 

@@ -67,7 +67,7 @@ export class StatsDashboardService {
              COUNT(DISTINCT g.student_id)::int AS student_count
       FROM grades g
       JOIN students st ON st.id = g.student_id AND st.tenant_id = g.tenant_id
-      LEFT JOIN subjects s ON s.id = g.subject_id
+      LEFT JOIN subjects s ON s.id = g.subject_id AND s.tenant_id = g.tenant_id
       WHERE g.tenant_id = ${tenantId} AND g.deleted_at IS NULL AND g.subject_id IS NOT NULL
         ${termFilter}
         ${organizationFilter}

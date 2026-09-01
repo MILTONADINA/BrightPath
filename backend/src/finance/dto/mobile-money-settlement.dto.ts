@@ -16,6 +16,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { IsExactMoney } from '../../common/exact-money.decorator';
+import { IsCanonicalCurrencyCode } from '../../common/canonical-currency.decorator';
 
 export enum MobileMoneySettlementKind {
   FEE = 'fee',
@@ -99,7 +100,7 @@ export class MobileMoneySettlementDto {
   provider_amount!: string;
 
   /** Provider-observed ISO-4217 unit, normalized before this boundary. */
-  @Matches(/^[A-Z]{3}$/)
+  @IsCanonicalCurrencyCode()
   provider_currency!: string;
 
   @ValidateIf(

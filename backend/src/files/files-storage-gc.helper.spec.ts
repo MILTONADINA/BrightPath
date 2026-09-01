@@ -172,7 +172,7 @@ describe('files-storage-gc.helper', () => {
     });
 
     expect(update).toHaveBeenCalledWith({
-      where: { id: 'f1' },
+      where: { id: 'f1', tenant_id: TENANT },
       data: { deleted_at: expect.any(Date) },
     });
     // The user-facing delete must stay RECOVERABLE: destroying the bytes here

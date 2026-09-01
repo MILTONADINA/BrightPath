@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -11,6 +11,10 @@ import {
   settleSubscriptionPaymentInTransaction,
 } from './mobile-money-settlement.queries';
 import { SubscriptionCacheService } from '../subscriptions/subscription-cache.service';
+import {
+  isSupportedCurrencyCode,
+  normalizeCurrencyCode,
+} from '../common/iso-currency';
 
 @Injectable()
 export class MobileMoneySettlementService {
@@ -22,6 +26,15 @@ export class MobileMoneySettlementService {
   async settle(dto: MobileMoneySettlementDto): Promise<{
     state: MobileMoneySettlementState;
   }> {
+    // DTO validation runs at the HTTP boundary, but this service is also
+    // invoked by cleanup/replay code and tests.  Keep the authoritative writer
+    // closed to unsupported or non-canonical denominations in every path.
+    const currency = normalizeCurrencyCode(dto.provider_currency);
+    if (currency !== dto.provider_currency || !isSupportedCurrencyCode(currency)) {
+      throw new BadRequestException(
+        'provider_currency must be a supported canonical ISO 4217 code',
+      );
+    }
     const result = await this.prisma.$transaction(
       async (tx) => ({
         state:

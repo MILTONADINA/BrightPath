@@ -53,8 +53,16 @@ export class OrganizationService {
   }
 
   // ── Onboarding State ─────────────────────────────────────────────────
-  async getUserOnboardingState(userId: string, persona = 'school_admin') {
-    return this.onboardingReadService.getUserOnboardingState(userId, persona);
+  async getUserOnboardingState(
+    userId: string,
+    persona = 'school_admin',
+    tenantId?: string,
+  ) {
+    return this.onboardingReadService.getUserOnboardingState(
+      userId,
+      persona,
+      tenantId,
+    );
   }
 
   async getOrCreateOnboardingState(
@@ -77,8 +85,12 @@ export class OrganizationService {
     return this.onboardingService.updateOnboardingState(userId, data, tenantId);
   }
 
-  async completeOnboarding(userId: string, persona = 'school_admin') {
-    return this.onboardingService.completeOnboarding(userId, persona);
+  async completeOnboarding(
+    userId: string,
+    persona = 'school_admin',
+    tenantId?: string,
+  ) {
+    return this.onboardingService.completeOnboarding(userId, persona, tenantId);
   }
 
   async trackOnboardingEvent(caller: OnboardingCaller, event: OnboardingEvent) {

@@ -152,6 +152,7 @@ describe('AnalyticsListsService', () => {
       prisma.profiles.findUnique.mockResolvedValue({
         organization_id: null,
         school_id: 'org2',
+        tenant_id: 'tenant-1',
       });
       prisma.policy_templates.findMany.mockResolvedValue([
         {
@@ -165,7 +166,11 @@ describe('AnalyticsListsService', () => {
       const out = await service.policyTemplates('u1', 'attendance');
       expect(prisma.policy_templates.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { organization_id: 'org2', policy_type: 'attendance' },
+          where: {
+            organizations: { is: { tenant_id: 'tenant-1' } },
+            organization_id: 'org2',
+            policy_type: 'attendance',
+          },
           take: 1000,
         }),
       );
@@ -182,6 +187,7 @@ describe('AnalyticsListsService', () => {
       prisma.profiles.findUnique.mockResolvedValue({
         organization_id: 'org1',
         school_id: null,
+        tenant_id: 'tenant-1',
       });
       prisma.policy_templates.findMany.mockResolvedValue([
         {

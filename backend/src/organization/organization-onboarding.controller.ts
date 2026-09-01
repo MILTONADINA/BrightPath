@@ -59,7 +59,13 @@ export class OrganizationOnboardingController {
     description: 'Onboarding state returned successfully',
   })
   async getUserOnboardingState(@CurrentUser() user: AuthenticatedUser) {
-    return this.organizationService.getUserOnboardingState(user.sub);
+    return user.tenant_id
+      ? this.organizationService.getUserOnboardingState(
+          user.sub,
+          'school_admin',
+          user.tenant_id,
+        )
+      : this.organizationService.getUserOnboardingState(user.sub);
   }
 
   @SkipRoles()
@@ -85,7 +91,13 @@ export class OrganizationOnboardingController {
   @ApiOperation({ summary: 'Mark onboarding as complete' })
   @ApiResponse({ status: 201, description: 'Onboarding marked as complete' })
   async completeOnboarding(@CurrentUser() user: AuthenticatedUser) {
-    return this.organizationService.completeOnboarding(user.sub);
+    return user.tenant_id
+      ? this.organizationService.completeOnboarding(
+          user.sub,
+          'school_admin',
+          user.tenant_id,
+        )
+      : this.organizationService.completeOnboarding(user.sub);
   }
 
   @SkipRoles()

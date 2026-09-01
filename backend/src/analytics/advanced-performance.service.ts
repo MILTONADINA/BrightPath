@@ -64,8 +64,8 @@ export class AdvancedPerformanceService {
              AVG(g.marks_obtained) AS avg_marks
       FROM grades g
       JOIN students st ON st.id = g.student_id AND st.tenant_id = g.tenant_id
-      JOIN assessments a ON a.id = g.assessment_id
-      LEFT JOIN courses c ON c.id = a.course_id
+      JOIN assessments a ON a.id = g.assessment_id AND a.tenant_id = g.tenant_id
+      LEFT JOIN courses c ON c.id = a.course_id AND c.tenant_id = g.tenant_id
       WHERE g.tenant_id = ${user.tenant_id}::uuid
         AND g.deleted_at IS NULL
         AND a.course_id IS NOT NULL

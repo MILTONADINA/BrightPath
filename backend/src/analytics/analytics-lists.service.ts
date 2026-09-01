@@ -114,10 +114,11 @@ export class AnalyticsListsService {
       ? null
       : await this.prisma.profiles.findUnique({
           where: { id: userId },
-          select: { organization_id: true, school_id: true },
+          select: { organization_id: true, school_id: true, tenant_id: true },
         });
     const profileOrgId = profile?.organization_id ?? profile?.school_id ?? null;
-    if (!context && !profileOrgId) return [];
+    const profileTenantId = profile?.tenant_id ?? null;
+    if (!context && (!profileOrgId || !profileTenantId)) return [];
     if (
       context &&
       !context.organizationScope.tenantWide &&
@@ -127,6 +128,9 @@ export class AnalyticsListsService {
     }
     const rows = await this.prisma.policy_templates.findMany({
       where: {
+        organizations: {
+          is: { tenant_id: context?.tenantId ?? profileTenantId! },
+        },
         ...(context
           ? context.organizationScope.tenantWide
             ? {}

@@ -37,7 +37,20 @@ RECONCILIATION_TRANSITION_VERSION = 1
 TRANSITION_FINDINGS_VERSION = 2
 CANDIDATE_INVENTORY_VERSION = 1
 ORIGIN_CORRECTION_VERSION = 1
-MAX_TASK_FILES = 40
+
+
+def _configured_task_file_cap() -> int:
+    """Return the bounded work-unit size, never exceeding the invariant cap."""
+    raw = os.environ.get("MASTERPIECE_MAX_TASK_FILES", "40")
+    if not re.fullmatch(r"[0-9]+", raw):
+        raise ValueError("MASTERPIECE_MAX_TASK_FILES must be an integer from 1 through 40")
+    value = int(raw)
+    if not 1 <= value <= 40:
+        raise ValueError("MASTERPIECE_MAX_TASK_FILES must be an integer from 1 through 40")
+    return value
+
+
+MAX_TASK_FILES = _configured_task_file_cap()
 PARTITION_PLAN_VERSION = 3
 MATRIX_CONTRACT_VERSION = 1
 FLEET_IMPORT_VERSION = 1

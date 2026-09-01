@@ -91,6 +91,35 @@ class LoopLearningTests(unittest.TestCase):
             )
             self.assertEqual(Path(result.stdout.strip()), checkout.resolve())
 
+    def test_snapshot_binds_explicit_ignored_generated_input(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory) / "checkout"
+            checkout.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=checkout, check=True)
+            subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=checkout, check=True)
+            subprocess.run(["git", "config", "user.name", "test"], cwd=checkout, check=True)
+            (checkout / ".gitignore").write_text("generated/*.dart\n", encoding="utf-8")
+            (checkout / "tracked.txt").write_text("source\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=checkout, check=True)
+            subprocess.run(["git", "commit", "-qm", "fixture"], cwd=checkout, check=True)
+            generated = checkout / "generated" / "runtime.dart"
+            generated.parent.mkdir()
+            generated.write_text("generated source\n", encoding="utf-8")
+
+            tracked = loop.current_source_snapshot(checkout)
+            bound = loop.current_source_snapshot(
+                checkout, extra_paths=["generated/runtime.dart"])
+            self.assertNotIn("generated/runtime.dart", {
+                item["path"] for item in tracked["manifest"]})
+            bound_entry = next(
+                item for item in bound["manifest"]
+                if item["path"] == "generated/runtime.dart")
+            self.assertEqual(
+                bound_entry["sha256"],
+                __import__("hashlib").sha256(generated.read_bytes()).hexdigest(),
+            )
+            self.assertTrue(bound["clean"])
+
     def test_wave_reports_are_bound_to_the_current_round(self):
         with tempfile.TemporaryDirectory() as directory:
             round_dir = Path(directory) / "r122"

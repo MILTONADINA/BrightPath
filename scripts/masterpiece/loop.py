@@ -788,18 +788,27 @@ def _git(root, *args):
     return result.stdout
 
 
-def current_source_snapshot(root=None):
-    """Fingerprint every tracked byte in a clean checkout.
+def current_source_snapshot(root=None, extra_paths=None):
+    """Fingerprint tracked bytes plus explicitly bound generated inputs.
 
     The index need not be separately trusted: a porcelain-clean checkout means
     HEAD, index and worktree agree, while the manifest binds every tracked path
-    and byte. Non-ignored untracked files make ``clean`` false.
+    and byte.  A frozen audit matrix may also bind an ignored generated runtime
+    input; those paths are added explicitly so collection hashes the same
+    source set that dispatch hashed.  Non-ignored untracked files make
+    ``clean`` false.
     """
     root = Path(root or ROOT).resolve()
     status = _git(root, "status", "--porcelain=v1", "--untracked-files=all")
     head = _git(root, "rev-parse", "HEAD").decode().strip()
     names = _git(root, "ls-files", "-z").decode(errors="surrogateescape")
-    paths = sorted(item for item in names.split("\0") if item)
+    paths = {item for item in names.split("\0") if item}
+    for relative in extra_paths or ():
+        try:
+            paths.add(safe_relative_path(relative, "explicit source path"))
+        except ValueError as error:
+            raise ValueError(str(error)) from error
+    paths = sorted(paths)
     files = []
     for relative in paths:
         digest = file_digest(root / relative)
@@ -992,7 +1001,9 @@ def collect_round_artifacts(round_dir, root=None):
     if source.get("repo_root") != str(root):
         reasons.append("source.repo_root does not match the audited checkout")
     try:
-        current = current_source_snapshot(root)
+        # run-round.sh includes explicitly assigned ignored generated inputs
+        # in the immutable source manifest; collect against that same set.
+        current = current_source_snapshot(root, extra_paths=source_paths)
         if not current["clean"]:
             reasons.append("qualifying source is not git-clean")
         if current["head"] != head:

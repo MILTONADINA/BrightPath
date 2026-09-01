@@ -413,7 +413,11 @@ describe('ActivitiesController', () => {
     it('should call service.findHouses with tenant', () => {
       mockActivitiesService.findHouses.mockResolvedValue([]);
       const result = controller.findHouses(mockReq);
-      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith('tenant-1');
+      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+        'user-1',
+      );
       return expect(result).resolves.toEqual([]);
     });
   });
@@ -920,7 +924,11 @@ describe('ActivitiesController', () => {
     // findHouses — tenant_id ?? ''
     it('findHouses with missing tenant_id', () => {
       controller.findHouses(reqNoTenant);
-      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith('');
+      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith(
+        '',
+        undefined,
+        'u1',
+      );
     });
 
     // updateHouse — tenant_id ?? ''
@@ -1366,7 +1374,11 @@ describe('ActivitiesController', () => {
 
     it('findHouses with tenant present', () => {
       controller.findHouses(mockReq);
-      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith('tenant-1');
+      expect(mockActivitiesService.findHouses).toHaveBeenCalledWith(
+        'tenant-1',
+        undefined,
+        'user-1',
+      );
     });
 
     it('createHouse with tenant present', () => {

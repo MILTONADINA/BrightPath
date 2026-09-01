@@ -16,8 +16,12 @@ export class ActivitiesSportsFacadeService {
   ) {}
 
   // ── Houses ───────────────────────────────────────────────────────────
-  findHouses(tenantId: string, organizationId?: string) {
-    return this.housesService.findHouses(tenantId, organizationId);
+  findHouses(
+    tenantId: string,
+    organizationId: string | undefined,
+    actorUserId: string,
+  ) {
+    return this.housesService.findHouses(tenantId, organizationId, actorUserId);
   }
 
   createHouse(data: HouseCreateInput) {

@@ -50,8 +50,16 @@ export class ActivitiesHousesController {
   findHouses(@Req() req: Request, @Query() query: ListHousesQueryDto = {}) {
     const tenantId = req.user?.tenant_id ?? '';
     return query.organization_id
-      ? this.activitiesService.findHouses(tenantId, query.organization_id)
-      : this.activitiesService.findHouses(tenantId);
+      ? this.activitiesService.findHouses(
+          tenantId,
+          query.organization_id,
+          req.user?.sub ?? '',
+        )
+      : this.activitiesService.findHouses(
+          tenantId,
+          undefined,
+          req.user?.sub ?? '',
+        );
   }
 
   @Post('houses')

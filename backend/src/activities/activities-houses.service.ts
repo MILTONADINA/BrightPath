@@ -10,7 +10,12 @@ import { ACTIVITIES_HOUSE_WRITE_ROLES } from './activities-house-policy.roles';
 import {
   assertHouseScope,
   assertHouseStudentScope,
+  resolveHouseScope,
 } from './activities-house-scope.helper';
+import {
+  ACTIVITIES_HOUSE_READ_ROLES,
+} from './activities-house-policy.roles';
+import { assertScopeCoversOrganization } from '../common/organization-scope.helper';
 
 export interface HouseCreateInput {
   tenant_id: string;
@@ -26,14 +31,29 @@ export class ActivitiesHousesService {
   constructor(private prisma: PrismaService) {}
 
   // ── Houses ────────────────────────────────────────────────────────────
-  async findHouses(tenantId: string, requestedOrganizationId?: string) {
+  async findHouses(
+    tenantId: string,
+    requestedOrganizationId: string | undefined,
+    actorUserId: string,
+  ) {
+    const scope = await resolveHouseScope(
+      this.prisma,
+      tenantId,
+      actorUserId,
+      ACTIVITIES_HOUSE_READ_ROLES,
+    );
     let organizationId = requestedOrganizationId;
+    if (organizationId) {
+      assertScopeCoversOrganization(scope, organizationId, 'that school');
+    }
     if (!organizationId) {
-      const organizations = await this.prisma.organizations.findMany({
-        where: { tenant_id: tenantId },
-        select: { id: true },
-        take: 2,
-      });
+      const organizations = scope.tenantWide
+        ? await this.prisma.organizations.findMany({
+            where: { tenant_id: tenantId },
+            select: { id: true },
+            take: 2,
+          })
+        : scope.organizationIds.map((id) => ({ id }));
       if (organizations.length !== 1) {
         throw new BadRequestException(
           'organization_id is required when listing houses for a multi-school tenant',

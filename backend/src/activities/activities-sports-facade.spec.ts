@@ -198,7 +198,7 @@ describe('ActivitiesSportsFacadeService', () => {
         { id: 'h1', name: 'Red' },
       ]);
 
-      const result = await facade.findHouses('tenant-1', 'org-1');
+      const result = await facade.findHouses('tenant-1', 'org-1', 'user-1');
 
       expect(result).toHaveLength(1);
       expect(mockPrismaService.houses.findMany).toHaveBeenCalledWith(
@@ -214,7 +214,9 @@ describe('ActivitiesSportsFacadeService', () => {
         { id: 'org-2' },
       ]);
 
-      await expect(facade.findHouses('tenant-1')).rejects.toBeInstanceOf(
+      await expect(
+        facade.findHouses('tenant-1', undefined, 'user-1'),
+      ).rejects.toBeInstanceOf(
         BadRequestException,
       );
       expect(mockPrismaService.houses.findMany).not.toHaveBeenCalled();

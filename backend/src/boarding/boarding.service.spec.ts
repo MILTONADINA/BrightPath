@@ -1076,7 +1076,9 @@ describe('BoardingService', () => {
       await service.findMessBills('tenant-1');
 
       expect(mockPrismaService.mess_bills.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { tenant_id: 'tenant-1' } }),
+        expect.objectContaining({
+          where: expect.objectContaining({ tenant_id: 'tenant-1' }),
+        }),
       );
     });
 
@@ -1266,7 +1268,10 @@ describe('BoardingService', () => {
       // child's PII does not resurface on the boarding list.
       expect(mockPrismaService.bed_allocations.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { tenant_id: 'tenant-1', students: { deleted_at: null } },
+          where: expect.objectContaining({
+            tenant_id: 'tenant-1',
+            students: { deleted_at: null, tenant_id: 'tenant-1' },
+          }),
         }),
       );
     });

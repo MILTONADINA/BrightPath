@@ -121,6 +121,7 @@ async function completeOne(
     );
   }
   const provider = {
+    mpesa: MobileMoneySettlementProvider.MPESA,
     mtn: MobileMoneySettlementProvider.MTN,
     airtel: MobileMoneySettlementProvider.AIRTEL,
     stripe: MobileMoneySettlementProvider.STRIPE,

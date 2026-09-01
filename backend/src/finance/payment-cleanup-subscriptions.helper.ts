@@ -218,7 +218,9 @@ async function settleObservedSubscriptionPayment(
   const provider =
     observation.provider === 'mtn'
       ? MobileMoneySettlementProvider.MTN
-      : MobileMoneySettlementProvider.AIRTEL;
+      : observation.provider === 'mpesa'
+        ? MobileMoneySettlementProvider.MPESA
+        : MobileMoneySettlementProvider.AIRTEL;
   const dto: MobileMoneySettlementDto = {
     kind: MobileMoneySettlementKind.SUBSCRIPTION,
     provider,

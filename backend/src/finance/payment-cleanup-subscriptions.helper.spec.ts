@@ -1,12 +1,17 @@
 import { Logger } from '@nestjs/common';
 import { reconcileStaleSubscriptionPayments } from './payment-cleanup-subscriptions.helper';
 import { reconcileStripeSubscriptionInTransaction } from './stripe-settlement.queries';
+import { settleSubscriptionPaymentInTransaction } from './mobile-money-settlement.queries';
 
 jest.mock('./stripe-settlement.queries', () => ({
   reconcileStripeSubscriptionInTransaction: jest.fn(),
 }));
+jest.mock('./mobile-money-settlement.queries', () => ({
+  settleSubscriptionPaymentInTransaction: jest.fn(),
+}));
 
 const reconcileStripe = reconcileStripeSubscriptionInTransaction as jest.Mock;
+const settleMobileMoney = settleSubscriptionPaymentInTransaction as jest.Mock;
 const stripeCompleted = (
   reference: string,
   amount = '25.00',
@@ -29,6 +34,7 @@ const stripeFailed = (reference: string) => ({
 
 beforeEach(() => {
   reconcileStripe.mockReset();
+  settleMobileMoney.mockReset().mockResolvedValue('settled');
   reconcileStripe.mockResolvedValue({
     applied: true,
     payment_status: 'completed',
@@ -39,6 +45,53 @@ beforeEach(() => {
 });
 
 describe('reconcileStaleSubscriptionPayments fairness', () => {
+  it('maps a completed M-Pesa observation to the M-Pesa settlement provider', async () => {
+    const payment = {
+      id: 'mpesa-payment',
+      tenant_id: 'tenant-1',
+      invoice_id: null,
+      amount: 25,
+      currency: 'KES',
+      payment_method: 'mpesa',
+      payment_reference: 'mpesa-ref',
+    };
+    const tx = { subscription_payments: { updateMany: jest.fn() } };
+    const prisma = {
+      subscription_payments: {
+        findMany: jest.fn().mockResolvedValueOnce([payment]).mockResolvedValueOnce([]),
+        updateMany: jest.fn(),
+      },
+      $transaction: jest.fn((work: (client: unknown) => unknown) => work(tx)),
+    };
+    const providerQuery = {
+      queryProviderStatus: jest.fn().mockResolvedValue({
+        status: 'completed',
+        provider: 'mpesa',
+        provider_reference: 'mpesa-ref',
+        provider_amount: '25.00',
+        provider_currency: 'KES',
+        observed_at: '2026-08-27T12:00:00.000Z',
+      }),
+    };
+
+    await reconcileStaleSubscriptionPayments(
+      prisma as never,
+      providerQuery as never,
+      new Logger('test'),
+      new Date('2026-08-10T00:00:00.000Z'),
+    );
+
+    expect(settleMobileMoney).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        kind: 'subscription',
+        provider: 'mpesa',
+        payment_id: 'mpesa-payment',
+        tenant_id: 'tenant-1',
+      }),
+    );
+  });
+
   it('reaches a completed payment after 1000 unresolved older rows', async () => {
     const oldRows = Array.from({ length: 1000 }, (_, index) => ({
       id: `old-${index}`,

@@ -38,20 +38,41 @@ export async function assertProviderCredentialRotationSafe(args: {
       payments?: { count?: (input: unknown) => Promise<number> };
     }
   ).payments;
+  const subscriptionPayments = (
+    args.prisma as unknown as {
+      subscription_payments?: { count?: (input: unknown) => Promise<number> };
+    }
+  ).subscription_payments;
   // Production Prisma always exposes this delegate. The guard keeps narrow
   // unit-test doubles that exercise settings merge logic honest and isolated.
-  if (typeof payments?.count !== 'function') return;
   const gateway = args.gateway.trim().toLowerCase();
   const methods = GATEWAY_METHODS[gateway] ?? [gateway];
-  const active = await payments.count({
-    where: {
-      tenant_id: args.tenantId,
-      deleted_at: null,
-      payment_method: { in: [...methods] },
-      payment_reference: { not: null },
-      status: { notIn: [...TERMINAL_STATUSES] },
-    },
-  });
+  const activePayments = typeof payments?.count === 'function'
+    ? await payments.count({
+        where: {
+          tenant_id: args.tenantId,
+          deleted_at: null,
+          payment_method: { in: [...methods] },
+          payment_reference: { not: null },
+          status: { notIn: [...TERMINAL_STATUSES] },
+        },
+      })
+    : 0;
+  // Platform subscription charges live in a separate ledger with no
+  // deleted_at column. They still hold provider identities that must remain
+  // tied to the credential set that created them.
+  const activeSubscriptionPayments =
+    typeof subscriptionPayments?.count === 'function'
+      ? await subscriptionPayments.count({
+          where: {
+            tenant_id: args.tenantId,
+            payment_method: { in: [...methods] },
+            payment_reference: { not: null },
+            status: { notIn: [...TERMINAL_STATUSES] },
+          },
+        })
+      : 0;
+  const active = activePayments + activeSubscriptionPayments;
   if (active > 0) {
     throw new ConflictException(
       `Cannot replace ${args.gateway} credentials while ${active} provider payment(s) are still in flight; wait for terminal reconciliation`,

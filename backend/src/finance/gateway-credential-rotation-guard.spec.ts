@@ -59,4 +59,25 @@ describe('assertProviderCredentialRotationSafe', () => {
       }),
     });
   });
+
+  it('blocks rotation when a subscription payment still owns a provider reference', async () => {
+    const subscriptionCount = jest.fn().mockResolvedValue(1);
+    await expect(
+      assertProviderCredentialRotationSafe({
+        ...base,
+        prisma: {
+          payments: { count: jest.fn().mockResolvedValue(0) },
+          subscription_payments: { count: subscriptionCount },
+        } as never,
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(subscriptionCount).toHaveBeenCalledWith({
+      where: expect.objectContaining({
+        tenant_id: 'tenant-1',
+        payment_method: { in: ['stripe', 'card', 'online'] },
+        payment_reference: { not: null },
+        status: { notIn: expect.arrayContaining(['completed', 'failed']) },
+      }),
+    });
+  });
 });

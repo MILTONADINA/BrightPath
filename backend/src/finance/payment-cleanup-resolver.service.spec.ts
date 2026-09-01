@@ -256,6 +256,29 @@ describe('PaymentCleanupResolverService', () => {
       );
     });
 
+    it('maps a completed M-Pesa observation to the M-Pesa settlement provider', async () => {
+      const payment = makePayment({ payment_method: 'mpesa' });
+      const baseEntry = completedEntry(payment);
+      await service.applyResolutions(
+        [
+          {
+            ...baseEntry,
+            providerObservation: {
+              ...baseEntry.providerObservation,
+              provider: 'mpesa' as const,
+            },
+          },
+        ],
+        [],
+        [],
+      );
+
+      expect(settleFeePayment).toHaveBeenCalledWith(
+        mockTx,
+        expect.objectContaining({ provider: 'mpesa', payment_id: payment.id }),
+      );
+    });
+
     it('R4-19: leaves a partly-paid invoice as partial (status recomputed, not stuck)', async () => {
       mockTx.payments.updateMany.mockResolvedValue({ count: 1 });
       // invoice had 100 of 500 paid; a 200 cleanup credit → POST-increment 300/500
@@ -760,14 +783,14 @@ describe('PaymentCleanupResolverService', () => {
       expect(mockPrismaService.payment_history.create).not.toHaveBeenCalled();
     });
 
-    it('rejects a noncanonical provider-completion observation', async () => {
+    it('rejects an unsupported provider-completion observation', async () => {
       await service.applyResolutions(
         [
           {
             ...completedEntry(),
             providerObservation: {
               ...completedEntry().providerObservation,
-              provider: 'mpesa',
+              provider: 'unsupported' as never,
             },
           } as never,
         ],

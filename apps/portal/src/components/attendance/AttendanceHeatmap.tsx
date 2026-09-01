@@ -17,6 +17,7 @@ import { useMemo } from "react";
 import { dbDateLabel, localDateLabel } from "@/lib/db-calendar-date";
 import { useTenantConfig } from "@/hooks/useTenantConfig";
 import { tenantTodayAsLocalDate } from "@/lib/date/calendar-day-value";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface AttendanceHeatmapProps {
   studentId?: string;
@@ -32,7 +33,7 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
   // `data: attendanceRecords` was permanently undefined and this heatmap
   // returned [] on every render — twelve weeks of "no attendance recorded" for
   // a class whose register had been marked every day.
-  const { attendanceRecords, isLoading } = useAttendance({
+  const { attendanceRecords, isLoading, error, refetch } = useAttendance({
     classId,
   });
 
@@ -144,6 +145,8 @@ export function AttendanceHeatmap({ studentId, classId }: AttendanceHeatmapProps
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', py: 4 }}>
             <CircularProgress size={24} sx={{ color: 'text.secondary' }} />
           </Box>
+        ) : error ? (
+          <ErrorState error={error} title="Attendance heatmap unavailable" retry={() => void refetch()} />
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
             {/* Legend */}

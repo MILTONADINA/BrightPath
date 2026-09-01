@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface GradesTableProps {
   searchQuery: string;
@@ -56,7 +57,7 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
     navigate(`/teacher/grade-entry?gradeId=${gradeId}`);
   };
 
-  const { data: grades, isLoading } = useQuery({
+  const { data: grades, isLoading, error, refetch } = useQuery({
     queryKey: ["grades", searchQuery],
     queryFn: async () => {
       // Define the expected return type to avoid "Type instantiation is excessively deep" error
@@ -94,6 +95,9 @@ export default function GradesTable({ searchQuery }: GradesTableProps) {
 
   if (isLoading) {
     return <Box sx={{ textAlign: 'center', py: 4 }}>Loading grades...</Box>;
+  }
+  if (error) {
+    return <ErrorState error={error} title="Grades unavailable" retry={() => void refetch()} />;
   }
 
   return (

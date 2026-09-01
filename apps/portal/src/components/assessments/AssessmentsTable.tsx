@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/useToast";
 import { formatDbDate } from "@/lib/db-calendar-date";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 interface AssessmentsTableProps {
   searchQuery: string;
@@ -30,7 +31,7 @@ export function AssessmentsTable({
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { data: assessments, isLoading } = useQuery({
+  const { data: assessments, isLoading, error, refetch } = useQuery({
     queryKey: ["assessments", searchQuery],
     queryFn: async () => {
       return fetchAssessmentsWithRelations(searchQuery?.trim() || undefined);
@@ -72,6 +73,9 @@ export function AssessmentsTable({
 
   if (isLoading) {
     return <Box sx={{ textAlign: 'center', py: 4 }}>Loading assessments...</Box>;
+  }
+  if (error) {
+    return <ErrorState error={error} title="Assessments unavailable" retry={() => void refetch()} />;
   }
 
   return (

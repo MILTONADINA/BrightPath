@@ -27,14 +27,30 @@ import { useClassEnrollments } from "@/hooks/useEnrollments";
 import { Progress } from "@/components/ui/progress";
 import { exportToExcel } from "@/lib/excel-utils";
 import type { ClassSectionWithProgram } from "@/types/database";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 export function AttendanceReportsTab() {
   const [selectedClass, setSelectedClass] = useState<string>("");
   const [isExporting, setIsExporting] = useState<boolean>(false);
 
   const { data: classSections } = useClassSections();
-  const { data: classStats } = useClassAttendanceStats(selectedClass);
-  const { data: enrollments } = useClassEnrollments(selectedClass);
+  const {
+    data: classStats,
+    error: classStatsError,
+    refetch: refetchClassStats,
+  } = useClassAttendanceStats(selectedClass);
+  const {
+    data: enrollments,
+    error: enrollmentsError,
+    refetch: refetchEnrollments,
+  } = useClassEnrollments(selectedClass);
+
+  if (selectedClass && classStatsError) {
+    return <ErrorState error={classStatsError} title="Class attendance unavailable" retry={() => void refetchClassStats()} />;
+  }
+  if (selectedClass && enrollmentsError) {
+    return <ErrorState error={enrollmentsError} title="Class roster unavailable" retry={() => void refetchEnrollments()} />;
+  }
 
   const handleExport = async () => {
     if (!selectedClass || !classStats) {

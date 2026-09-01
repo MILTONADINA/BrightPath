@@ -47,6 +47,7 @@ import {
   createAttendanceSession,
   type ClassSectionItem,
 } from "@/lib/api/attendance";
+import { ErrorState } from "@/components/shared/ErrorState";
 
 const sessionSchema = z.object({
   class_section_id: z.string().min(1, "Class is required"),
@@ -68,7 +69,7 @@ export function CreateSessionDialog({
   const queryClient = useQueryClient();
   const { locale } = useTenantConfig();
 
-  const { data: classes } = useQuery({
+  const { data: classes, error: classesError, refetch: refetchClasses } = useQuery({
     queryKey: ["class-sections-list"],
     queryFn: () => fetchClassSectionsForAttendance(),
     enabled: open,
@@ -147,20 +148,24 @@ export function CreateSessionDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Class</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select class" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {classes?.map((cls: ClassSectionItem) => (
-                        <SelectItem key={cls.id} value={cls.id}>
-                          {cls.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  {classesError ? (
+                    <ErrorState error={classesError} title="Classes unavailable" retry={() => void refetchClasses()} />
+                  ) : (
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select class" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {classes?.map((cls: ClassSectionItem) => (
+                          <SelectItem key={cls.id} value={cls.id}>
+                            {cls.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                   <FormMessage />
                 </FormItem>
               )}

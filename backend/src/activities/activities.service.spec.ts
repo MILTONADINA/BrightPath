@@ -580,7 +580,7 @@ describe('ActivitiesService', () => {
         mockPrismaService.extra_curricular_activities.update,
       ).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: 'a1' },
+          where: { id: 'a1', tenant_id: 'tenant-1' },
           data: expect.objectContaining({ activity_name: 'Chess Club' }),
         }),
       );

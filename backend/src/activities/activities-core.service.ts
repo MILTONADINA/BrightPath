@@ -96,8 +96,10 @@ export class ActivitiesCoreService {
         include: {
           _count: {
             select: {
-              activity_participation: { where: { status: 'active' } },
-              activity_sessions: true,
+              activity_participation: {
+                where: { tenant_id: tenantId, status: 'active' },
+              },
+              activity_sessions: { where: { tenant_id: tenantId } },
             },
           },
         },
@@ -119,13 +121,18 @@ export class ActivitiesCoreService {
       where: { id, tenant_id: tenantId },
       include: {
         activity_participation: {
-          where: { status: 'active' },
+          where: {
+            tenant_id: tenantId,
+            status: 'active',
+            students: { tenant_id: tenantId },
+          },
           // PII clamp: participant list renders name/admission only — never
           // date_of_birth/national_id/guardian_*/address (STUDENT-reachable).
           include: { students: { select: STUDENT_IDENTITY_SELECT } },
         },
         activity_sessions: {
           select: APPLIED_ACTIVITY_SESSION_SELECT,
+          where: { tenant_id: tenantId },
           orderBy: { session_date: 'desc' },
           take: 10,
         },
@@ -154,7 +161,7 @@ export class ActivitiesCoreService {
       if (!staff) throw new NotFoundException('Coordinator not found');
     }
     return this.prisma.extra_curricular_activities.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { ...data, updated_at: new Date() },
     });
   }

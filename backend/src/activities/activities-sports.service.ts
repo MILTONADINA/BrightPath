@@ -27,7 +27,10 @@ export class ActivitiesSportsService {
     return this.prisma.sports_teams.findMany({
       where: { tenant_id: tenantId },
       include: {
-        sports_team_members: { select: { id: true, status: true } },
+        sports_team_members: {
+          where: { tenant_id: tenantId },
+          select: { id: true, status: true },
+        },
         staff: { select: { id: true } },
         students: { select: { id: true, first_name: true, last_name: true } },
       },
@@ -132,7 +135,7 @@ export class ActivitiesSportsService {
     });
     if (!event) throw new NotFoundException('Sports event not found');
     return this.prisma.sports_events.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: { result: data.result, score: data.score, updated_at: new Date() },
     });
   }

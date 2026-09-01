@@ -1,5 +1,7 @@
 import {
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -74,8 +76,8 @@ export class BillingRateLimitService {
   }
 
   async recordUsage(tenantId: string | undefined, data: RecordUsageDto) {
-    // SG-29/BDB-12: missing tenant context is a 403, not 200+success:false
-    // (portal recordUsage treats any failure as non-critical and swallows it).
+    // Usage is reserved before the billable effect. Missing tenant context is
+    // a 403, never a successful no-op.
     if (!tenantId) throw new ForbiddenException('No tenant context');
 
     try {
@@ -83,15 +85,33 @@ export class BillingRateLimitService {
         this.prisma,
         tenantId,
       );
-      await this.prisma.$executeRaw`
-        INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
-        VALUES (${tenantId}, ${data.operation}, ${data.count},
-                ${periodStart}, ${periodEnd})
-        ON CONFLICT (tenant_id, counter_key, period_start)
-        DO UPDATE SET current_value = usage_counters.current_value + ${data.count}
-      `;
+      const limit = this.limits[data.operation];
+      const result = limit === undefined
+        ? await this.prisma.$executeRaw`
+            INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
+            VALUES (${tenantId}, ${data.operation}, ${data.count},
+                    ${periodStart}, ${periodEnd})
+            ON CONFLICT (tenant_id, counter_key, period_start)
+            DO UPDATE SET current_value = usage_counters.current_value + ${data.count}
+          `
+        : await this.prisma.$executeRaw`
+            INSERT INTO usage_counters (tenant_id, counter_key, current_value, period_start, period_end)
+            SELECT ${tenantId}, ${data.operation}, ${data.count},
+                   ${periodStart}, ${periodEnd}
+            WHERE ${data.count} <= ${limit}
+            ON CONFLICT (tenant_id, counter_key, period_start)
+            DO UPDATE SET current_value = usage_counters.current_value + ${data.count}
+              WHERE usage_counters.current_value + ${data.count} <= ${limit}
+          `;
+      if (limit !== undefined && result === 0) {
+        throw new HttpException(
+          `Quota exceeded for ${data.operation}. Limit: ${limit} per month.`,
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
       return { success: true };
     } catch (error) {
+      if (error instanceof HttpException) throw error;
       this.logger.error(
         'recordUsage failed',
         (error as Error)?.message || error,

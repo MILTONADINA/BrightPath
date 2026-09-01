@@ -55,7 +55,7 @@ export class BillingRateLimitController {
 
   @Post('usage/record')
   @Roles(UserRole.ADMIN, UserRole.OWNER)
-  @ApiOperation({ summary: 'Record usage after completing an operation' })
+  @ApiOperation({ summary: 'Reserve usage before a billable operation' })
   @ApiResponse({ status: 201, description: 'Usage recorded' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async recordUsage(

@@ -135,6 +135,21 @@ describe('usePayments hooks', () => {
       await waitFor(() => expect(result.current.isLoading).toBe(false));
       expect(result.current.data).toEqual({ total: 10000, collected: 8000 });
     });
+
+    it('passes Date values and the tenant timezone without converting to UTC strings', async () => {
+      const start = new Date('2026-03-01T00:30:00Z');
+      const end = new Date('2026-03-31T18:00:00Z');
+      const { result } = renderHook(
+        () => usePaymentStats(start, end, 'Africa/Nairobi'),
+        { wrapper },
+      );
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+      expect(financialApi.getPaymentStats).toHaveBeenCalledWith(
+        start,
+        end,
+        'Africa/Nairobi',
+      );
+    });
   });
 
   describe('useRecordPayment', () => {

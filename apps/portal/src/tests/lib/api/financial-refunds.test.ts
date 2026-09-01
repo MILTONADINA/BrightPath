@@ -365,10 +365,42 @@ describe('api/financial/refunds', () => {
   });
 
   it('getPaymentStats hits the analytics endpoint', async () => {
-    mockGet.mockResolvedValue({ data: { total_collected: '1000.00' } });
+    mockGet.mockResolvedValue({
+      data: {
+        currency: 'KES',
+        total_collected: '1000.00',
+        total_pending: '0.00',
+        total_overdue: '0.00',
+        collection_rate: 100,
+        avg_payment_time_days: 0,
+        payment_method_breakdown: [{ method: 'cash', amount: '1000.00', count: 1 }],
+      },
+    });
     const stats = await getPaymentStats();
-    expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments');
+    expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments', { params: {} });
     expect(stats.total_collected).toBe('1000.00');
+  });
+
+  it('getPaymentStats forwards a tenant-calendar reporting window', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        currency: 'KES',
+        total_collected: '0.00',
+        total_pending: '0.00',
+        total_overdue: '0.00',
+        collection_rate: 0,
+        avg_payment_time_days: 0,
+        payment_method_breakdown: [],
+      },
+    });
+    await getPaymentStats(
+      new Date('2026-03-01T00:30:00Z'),
+      new Date('2026-03-31T18:00:00Z'),
+      'Africa/Nairobi',
+    );
+    expect(mockGet).toHaveBeenCalledWith('/finance/analytics/payments', {
+      params: { from: '2026-03-01', to: '2026-03-31' },
+    });
   });
 
   it('fetchTenantPayments returns the payments list', async () => {

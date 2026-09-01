@@ -29,8 +29,13 @@ export function useOverduePayments() {
   return useQuery({ queryKey: ['overdue-payments'], queryFn: financialApi.fetchOverduePayments });
 }
 
-export function usePaymentStats(startDate?: Date, endDate?: Date) {
-  return useQuery({ queryKey: ['payment-stats', startDate, endDate], queryFn: () => financialApi.getPaymentStats(startDate?.toISOString(), endDate?.toISOString()) });
+export function usePaymentStats(startDate?: Date, endDate?: Date, timezone?: string) {
+  const hasWindow = Boolean(startDate || endDate);
+  return useQuery({
+    queryKey: ['payment-stats', startDate?.toISOString(), endDate?.toISOString(), timezone],
+    enabled: !hasWindow || Boolean(timezone),
+    queryFn: () => financialApi.getPaymentStats(startDate, endDate, timezone),
+  });
 }
 
 // Mutations

@@ -18,6 +18,7 @@ import {
 } from './refund-page-validation';
 import { fetchAllPaymentExportRows } from './payment-export-pages';
 import { fetchAllPaymentRows } from './payment-pages';
+import { fetchPaymentAnalytics, type PaymentAnalytics } from './payment-analytics';
 
 // ---------------------------------------------------------------------------
 // UI-facing shapes
@@ -64,19 +65,9 @@ export interface PaymentHistoryRow {
   created_at: string;
 }
 
-// Aggregate payment statistics (GET /finance/analytics/payments).
-export interface PaymentStats {
-  total_collected: string;
-  total_pending: string;
-  total_overdue: string;
-  collection_rate: number;
-  avg_payment_time_days: number;
-  payment_method_breakdown: Array<{
-    method: string;
-    amount: string;
-    count: number;
-  }>;
-}
+// Legacy alias retained for callers of the older stats name. The analytics
+// contract carries the currency unit alongside every aggregate.
+export type PaymentStats = PaymentAnalytics;
 
 // ---------------------------------------------------------------------------
 // Refunds
@@ -191,13 +182,14 @@ export async function fetchOverduePayments(): Promise<unknown> {
 
 /** Aggregate payment statistics (GET /finance/analytics/payments). */
 export async function getPaymentStats(
-  _startDate?: string,
-  _endDate?: string,
+  startDate?: Date,
+  endDate?: Date,
+  timezone?: string,
 ): Promise<PaymentStats> {
-  const { data } = await backendApi.get<PaymentStats>(
-    '/finance/analytics/payments',
-  );
-  return data;
+  // Keep this legacy export on the same canonical path as the newer analytics
+  // helper. In particular, never accept dates and then silently omit them from
+  // the request; @db.Date fields require tenant-calendar conversion.
+  return fetchPaymentAnalytics(startDate, endDate, timezone);
 }
 
 /** All payments for the current tenant (GET /finance/payments). */

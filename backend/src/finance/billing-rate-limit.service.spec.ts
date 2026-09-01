@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   ForbiddenException,
+  HttpException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { BillingRateLimitService } from './billing-rate-limit.service';
@@ -155,6 +156,19 @@ describe('BillingRateLimitService', () => {
           count: 1,
         } as any),
       ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    });
+
+    it('rejects an atomic reservation that would exceed the configured quota', async () => {
+      prisma.$executeRaw.mockResolvedValue(0);
+      await expect(
+        service.recordUsage('t1', {
+          operation: 'message_send',
+          count: 1,
+        } as any),
+      ).rejects.toMatchObject({
+        response: expect.stringContaining('Quota exceeded'),
+        status: 429,
+      } as HttpException);
     });
 
     it('handles a non-Error rejection', async () => {

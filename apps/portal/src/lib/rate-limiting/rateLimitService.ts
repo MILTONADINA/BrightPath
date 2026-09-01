@@ -12,7 +12,7 @@ export interface RateLimitCheck {
   limit?: number;
   resetAt?: Date;
   message?: string;
-  /** True when the quota could not be verified and the check allowed open. */
+  /** True when the quota could not be verified; unavailable checks deny. */
   degraded?: boolean;
 }
 
@@ -47,7 +47,11 @@ export async function checkRateLimit(
     });
 
     if (!data) {
-      return { allowed: true }; // No limit configured
+      return {
+        allowed: false,
+        degraded: true,
+        message: 'Unable to verify your usage quota. Please try again.',
+      };
     }
 
     return {
@@ -60,8 +64,12 @@ export async function checkRateLimit(
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Rate limit check error:', error);
-    // Fail open, but mark it: an unverified allow is not an under-quota allow
-    return { allowed: true, degraded: true };
+    // A billable effect must never proceed on an unverified reservation check.
+    return {
+      allowed: false,
+      degraded: true,
+      message: 'Unable to verify your usage quota. Please try again.',
+    };
   }
 }
 
@@ -70,20 +78,32 @@ export async function checkRateLimit(
  */
 export async function recordUsage(
   operation: 'bulk_import' | 'invite_send' | 'export' | 'message_send',
-  count: number = 1
+  count: number = 1,
+  idempotencyKey?: string,
 ): Promise<void> {
   try {
     const user = await getAuthenticatedUser();
-    if (!user) return;
+    if (!user) throw new Error('Not authenticated');
 
-    await backendApi.post('/billing/usage/record', {
+    const response = await backendApi.post<{ success?: boolean }>(
+      '/billing/usage/record',
+      {
       operation,
-      count
-    });
+        count,
+      },
+      ...(idempotencyKey
+        ? [{ headers: { 'idempotency-key': idempotencyKey } }]
+        : []),
+    );
+    if (response?.data?.success !== true) {
+      throw new Error('Usage reservation was not recorded');
+    }
   } catch (error) {
     const { prodConsole } = await import("@/lib/production-logger");
     prodConsole.error('Failed to record usage:', error);
-    // Non-critical: don't block operation
+    // The caller must not acknowledge an effect whose tracking reservation
+    // failed. Re-throw so the workflow remains visibly indeterminate.
+    throw error;
   }
 }
 

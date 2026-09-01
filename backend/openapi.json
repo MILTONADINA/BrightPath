@@ -8850,7 +8850,7 @@
             "supabase-jwt": []
           }
         ],
-        "summary": "Record usage after completing an operation",
+        "summary": "Reserve usage before a billable operation",
         "tags": [
           "Finance - Billing"
         ]

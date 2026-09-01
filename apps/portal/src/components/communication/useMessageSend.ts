@@ -71,17 +71,6 @@ export function useMessageSend() {
       }
     }
 
-    // Check rate limit first
-    const estimatedRecipients = recipientType === "all" ? 100 : recipients.length || 1;
-    const rateLimit = await checkRateLimit("message_send", estimatedRecipients);
-    if (!rateLimit.allowed) {
-      toast.error(
-        rateLimit.message ||
-          "You have reached your messaging limit. Please try again later or contact support to upgrade your plan."
-      );
-      return false;
-    }
-
     // Get recipients based on type
     let recipientIds: string[] = [];
 
@@ -106,6 +95,25 @@ export function useMessageSend() {
       recipientIds = recipients;
     }
 
+    if (recipientIds.length === 0) {
+      toast.error("No recipients found to send this message to.");
+      return false;
+    }
+
+    // Resolve the exact recipient count before reserving quota. The reservation
+    // is durable and idempotent, and MUST complete before any provider or
+    // notification effect is attempted.
+    const rateLimit = await checkRateLimit("message_send", recipientIds.length);
+    if (!rateLimit.allowed) {
+      toast.error(
+        rateLimit.message ||
+          "You have reached your messaging limit. Please try again later or contact support to upgrade your plan."
+      );
+      return false;
+    }
+    const reservationKey = `message-send:${crypto.randomUUID()}`;
+    await recordUsage("message_send", recipientIds.length, reservationKey);
+
     // Send messages based on channel
     if (channel === "sms") {
       await sendSmsMessages(recipientIds, body);
@@ -115,8 +123,6 @@ export function useMessageSend() {
       await sendEmailMessages(recipientIds, subject, body);
     }
 
-    // Record usage
-    await recordUsage("message_send", recipientIds.length);
     return true;
   };
 

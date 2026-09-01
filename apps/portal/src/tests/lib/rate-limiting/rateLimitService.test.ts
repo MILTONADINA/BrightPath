@@ -67,24 +67,24 @@ describe('rateLimitService', () => {
       expect(result.message).toBe('Limit reached');
     });
 
-    it('returns allowed:true when no limit configured (null data)', async () => {
+    it('denies when the backend returns no reservation result', async () => {
       mockGetUser.mockResolvedValue(AUTHED_USER);
       mockPost.mockResolvedValue({ data: null });
       const result = await checkRateLimit('message_send');
-      expect(result.allowed).toBe(true);
+      expect(result).toMatchObject({ allowed: false, degraded: true });
     });
 
-    it('fails open on backend error', async () => {
+    it('fails closed on backend error', async () => {
       mockGetUser.mockResolvedValue(AUTHED_USER);
       mockPost.mockRejectedValue(new Error('Network error'));
       const result = await checkRateLimit('export');
-      expect(result.allowed).toBe(true);
+      expect(result).toMatchObject({ allowed: false, degraded: true });
     });
 
     it('marks a resolved auth error as a degraded check, not logged-out proof', async () => {
       mockGetUser.mockResolvedValue(AUTH_ERROR);
       const result = await checkRateLimit('export');
-      expect(result).toEqual({ allowed: true, degraded: true });
+      expect(result).toMatchObject({ allowed: false, degraded: true });
       expect(prodConsole.error).toHaveBeenCalled();
     });
 
@@ -102,15 +102,15 @@ describe('rateLimitService', () => {
   // ── recordUsage ───────────────────────────────────────────────────────────
 
   describe('recordUsage', () => {
-    it('does nothing when user is not authenticated', async () => {
+    it('fails when user is not authenticated', async () => {
       mockGetUser.mockResolvedValue(NO_USER);
-      await recordUsage('export');
+      await expect(recordUsage('export')).rejects.toThrow('Not authenticated');
       expect(mockPost).not.toHaveBeenCalled();
     });
 
     it('posts to the usage record endpoint', async () => {
       mockGetUser.mockResolvedValue(AUTHED_USER);
-      mockPost.mockResolvedValue({});
+      mockPost.mockResolvedValue({ data: { success: true } });
       await recordUsage('bulk_import', 5);
       expect(mockPost).toHaveBeenCalledWith('/billing/usage/record', {
         operation: 'bulk_import',
@@ -118,15 +118,15 @@ describe('rateLimitService', () => {
       });
     });
 
-    it('does not throw on backend error', async () => {
+    it('propagates a backend error so the effect cannot be acknowledged', async () => {
       mockGetUser.mockResolvedValue(AUTHED_USER);
       mockPost.mockRejectedValue(new Error('fail'));
-      await expect(recordUsage('invite_send')).resolves.toBeUndefined();
+      await expect(recordUsage('invite_send')).rejects.toThrow('fail');
     });
 
     it('observes and logs a resolved auth error instead of silently undercounting', async () => {
       mockGetUser.mockResolvedValue(AUTH_ERROR);
-      await expect(recordUsage('export')).resolves.toBeUndefined();
+      await expect(recordUsage('export')).rejects.toThrow('Auth unavailable');
       expect(mockPost).not.toHaveBeenCalled();
       expect(prodConsole.error).toHaveBeenCalledWith(
         'Failed to record usage:',

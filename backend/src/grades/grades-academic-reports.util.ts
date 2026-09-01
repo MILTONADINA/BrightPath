@@ -1,5 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
 import type { AssessmentCoverageRow } from './grades-academic-reports.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 /**
  * Full-set per-subject assessment coverage.
@@ -15,11 +16,22 @@ export async function buildAssessmentCoverage(
   prisma: PrismaService,
   tenantId: string,
   classId?: string,
+  organizationScope?: ActorOrganizationScope,
 ): Promise<AssessmentCoverageRow[]> {
   const where = {
     tenant_id: tenantId,
     subject_id: { not: null },
     ...(classId ? { class_section_id: classId } : {}),
+    ...(organizationScope && !organizationScope.tenantWide
+      ? {
+          class_sections: {
+            is: {
+              tenant_id: tenantId,
+              organization_id: { in: organizationScope.organizationIds },
+            },
+          },
+        }
+      : {}),
   };
   const totalGroups = await prisma.assessments.groupBy({
     by: ['subject_id'],

@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { buildAssessmentCoverage } from './grades-academic-reports.util';
 import { learnerGradeVisibilityWhere } from './grades-learner-visibility.helper';
 import { exhaustIdCursorPages } from './grades-complete-read.helper';
+import { resolveActorCapabilityOrganizationScope } from '../common/organization-scope.helper';
 
 /** Shape consumed by apps/portal grades/reports.ts `AssessmentCoverage`. */
 export interface AssessmentCoverageRow {
@@ -66,7 +67,18 @@ export class GradesAcademicReportsService {
   ): Promise<AssessmentCoverageRow[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
-    return buildAssessmentCoverage(this.prisma, tenantId, classId);
+    const organizationScope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      userId,
+      ['teacher', 'admin', 'principal', 'hod', 'registrar', 'director_of_studies'],
+    );
+    return buildAssessmentCoverage(
+      this.prisma,
+      tenantId,
+      classId,
+      organizationScope,
+    );
   }
 
   /** Derives a requirement row per tenant program from program_courses. */
@@ -76,11 +88,20 @@ export class GradesAcademicReportsService {
   ): Promise<ProgramRequirementRow[]> {
     const tenantId = await this.tenant(userId);
     if (!tenantId) return [];
+    const organizationScope = await resolveActorCapabilityOrganizationScope(
+      this.prisma,
+      tenantId,
+      userId,
+      ['teacher', 'admin', 'principal', 'hod', 'registrar', 'director_of_studies'],
+    );
+    const programOrganizationWhere = organizationScope.tenantWide
+      ? {}
+      : { organization_id: { in: organizationScope.organizationIds } };
     // Best-effort filter: apply programId only when it is a real tenant program.
     const filterId =
       programId &&
       (await this.prisma.programs.findFirst({
-        where: { id: programId, tenant_id: tenantId },
+        where: { id: programId, tenant_id: tenantId, ...programOrganizationWhere },
         select: { id: true },
       }))
         ? programId
@@ -90,7 +111,11 @@ export class GradesAcademicReportsService {
     const programs = await exhaustIdCursorPages((page) =>
       this.prisma.programs.findMany({
         // prisma-scan-allow-unbounded: page always supplies take:500 + id cursor.
-        where: { tenant_id: tenantId, ...(filterId ? { id: filterId } : {}) },
+        where: {
+          tenant_id: tenantId,
+          ...programOrganizationWhere,
+          ...(filterId ? { id: filterId } : {}),
+        },
         select: {
           id: true,
           program_name: true,
@@ -111,6 +136,12 @@ export class GradesAcademicReportsService {
                 // program_courses has a nullable legacy tenant_id.  Require
                 // both the link row and its course to belong to this tenant;
                 // service_role does not provide RLS protection for either.
+                programs: {
+                  is: {
+                    tenant_id: tenantId,
+                    ...programOrganizationWhere,
+                  },
+                },
                 courses: { is: { tenant_id: tenantId } },
               },
               select: {

@@ -14,6 +14,7 @@ describe('GradesAcademicReportsService', () => {
     grades: { groupBy: jest.Mock; findMany: jest.Mock };
     programs: { findFirst: jest.Mock; findMany: jest.Mock };
     program_courses: { findMany: jest.Mock };
+    user_roles: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
@@ -30,6 +31,11 @@ describe('GradesAcademicReportsService', () => {
         findMany: jest.fn().mockResolvedValue([]),
       },
       program_courses: { findMany: jest.fn().mockResolvedValue([]) },
+      user_roles: {
+        findMany: jest.fn().mockResolvedValue([
+          { role: 'admin', organization_id: null },
+        ]),
+      },
     };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -50,6 +56,25 @@ describe('GradesAcademicReportsService', () => {
 
   it('assessmentCoverage returns [] when no assessments exist', async () => {
     expect(await service.assessmentCoverage(U)).toEqual([]);
+  });
+
+  it('scopes assessment coverage to the caller schools', async () => {
+    prisma.user_roles.findMany.mockResolvedValue([
+      { role: 'teacher', organization_id: 'school-a' },
+    ]);
+    await service.assessmentCoverage(U);
+    expect(prisma.assessments.groupBy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          class_sections: {
+            is: {
+              tenant_id: T,
+              organization_id: { in: ['school-a'] },
+            },
+          },
+        }),
+      }),
+    );
   });
 
   it('assessmentCoverage aggregates per subject, computes coverage, filters by class', async () => {

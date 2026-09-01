@@ -69,7 +69,10 @@ export class TvetAttachmentsCrudHelper {
       },
       include: {
         students: { select: STUDENT_IDENTITY_SELECT },
-        attachment_logbooks: { orderBy: { entry_date: 'desc' } },
+        attachment_logbooks: {
+          where: { tenant_id: tenantId },
+          orderBy: { entry_date: 'desc' },
+        },
       },
     });
     if (!attachment) throw new NotFoundException('Attachment not found');
@@ -94,7 +97,7 @@ export class TvetAttachmentsCrudHelper {
     if (data.end_date !== undefined)
       updateData.end_date = new Date(data.end_date);
     return this.prisma.industry_attachments.update({
-      where: { id },
+      where: { id, tenant_id: tenantId },
       data: updateData,
     });
   }

@@ -181,10 +181,54 @@ PY
 
 QUALIFICATION_ELIGIBLE=false
 if [ "$MODE" = "repeat_sweep" ] && [ "$RECOVERY" = "0" ] && [ "$BOUNDED_MODE" = false ]; then QUALIFICATION_ELIGIBLE=true; fi
+
+# The audit ledger is mutable loop control state, not product source. It may be
+# rewritten by calibration/learning while the audited source identity remains
+# fixed. Every other tracked or untracked path still makes a run ineligible or
+# INDETERMINATE.
+source_tree_is_clean(){
+  python3 -B - "$ROOT" <<'PY'
+import subprocess, sys
+root = sys.argv[1]
+mutable = {
+    "scripts/masterpiece/state.json",
+    "scripts/masterpiece/state.json.bak",
+    "scripts/masterpiece/audited_files.json",
+}
+raw = subprocess.run(
+    ["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"],
+    cwd=root, check=True, stdout=subprocess.PIPE,
+).stdout
+fields = raw.split(b"\0")
+index = 0
+dirty = False
+while index < len(fields):
+    record = fields[index]
+    if not record:
+        index += 1
+        continue
+    path_field = record[3:] if len(record) >= 3 and record[2:3] == b" " else record
+    paths = [path_field.decode("utf-8", "surrogateescape")]
+    has_original = (
+        len(record) >= 2
+        and (record[:1] in {b"R", b"C"} or record[1:2] in {b"R", b"C"})
+        and index + 1 < len(fields)
+        and fields[index + 1]
+    )
+    if has_original:
+        paths.append(fields[index + 1].decode("utf-8", "surrogateescape"))
+    if any(path not in mutable for path in paths):
+        dirty = True
+        break
+    index += 2 if has_original else 1
+sys.exit(1 if dirty else 0)
+PY
+}
+
 if [ "$QUALIFICATION_ELIGIBLE" = true ]; then
   [ "$ACTIVE_WRITERS" = "0" ] || die "qualifying repeat sweep requires MASTERPIECE_ACTIVE_WRITERS=0"
   [ -z "$RETIRED" ] || die "qualifying repeat sweep forbids retirement; the declared matrix cannot shrink (retired:$RETIRED)"
-  [ -z "$(git status --porcelain=v1 --untracked-files=all)" ] || die "qualifying repeat sweep requires a clean audited source tree; use MASTERPIECE_RECOVERY=1 only for repair recovery"
+  source_tree_is_clean || die "qualifying repeat sweep requires a clean audited source tree; use MASTERPIECE_RECOVERY=1 only for repair recovery"
 fi
 
 mkdir -p "$HOME_DIR" || die "cannot create rounds root $HOME_DIR"
@@ -207,19 +251,29 @@ case "$RD/" in "$ROOT/"*) [ "$QUALIFICATION_ELIGIBLE" = false ] || die "qualifyi
 
 QUOTA_BLOCK="$RD/_quota-block.json"
 
-# sha256(canonical JSON {head,files:[{path,sha256}]}); the manifest is exactly
-# git ls-files. Porcelain is hashed separately so untracked/mode movement also
-# makes the run INDETERMINATE.
+# sha256(canonical JSON {head,files:[{path,sha256}]}); the manifest includes
+# every tracked audit input except mutable loop-control outputs. Porcelain is
+# hashed separately so all other untracked/mode movement makes the run
+# INDETERMINATE.
 snapshot_source(){
   local out=$1
   python3 -B - "$ROOT" "$out" "$MATRIX_MANIFEST" "$FROZEN_MATRIX_MODE" <<'PY'
 import hashlib, json, os, pathlib, subprocess, sys, tempfile
 root, out, matrix_path = map(pathlib.Path, sys.argv[1:4])
 frozen_matrix = sys.argv[4] == "true"
+mutable = {
+    "scripts/masterpiece/state.json",
+    "scripts/masterpiece/state.json.bak",
+    "scripts/masterpiece/audited_files.json",
+}
 def git(*args): return subprocess.run(["git", *args], cwd=root, check=True, stdout=subprocess.PIPE).stdout
 head = git("rev-parse", "HEAD").decode().strip(); base_tree = git("rev-parse", "HEAD^{tree}").decode().strip()
 raw = git("ls-files", "-z")
-paths = set(x.decode("utf-8", "surrogateescape") for x in raw.split(b"\0") if x)
+paths = set(
+    x.decode("utf-8", "surrogateescape")
+    for x in raw.split(b"\0")
+    if x and x.decode("utf-8", "surrogateescape") not in mutable
+)
 explicit_paths = set()
 if frozen_matrix:
     matrix = json.load(open(matrix_path))
@@ -237,8 +291,9 @@ if frozen_matrix:
                 or candidate.as_posix() != relative
             ):
                 raise SystemExit(f"unsafe frozen source path: {relative!r}")
-            paths.add(relative)
-            explicit_paths.add(relative)
+            if relative not in mutable:
+                paths.add(relative)
+                explicit_paths.add(relative)
 paths = sorted(paths)
 files = []
 for rel in paths:
@@ -250,7 +305,31 @@ for rel in paths:
         payload = b"MISSING\0" + os.fsencode(rel)
     files.append({"path": rel, "sha256": hashlib.sha256(payload).hexdigest()})
 canonical = json.dumps({"head": head, "files": files}, sort_keys=True, separators=(",", ":")).encode()
-status = git("status", "--porcelain=v1", "-z", "--untracked-files=all")
+raw_status = git("status", "--porcelain=v1", "-z", "--untracked-files=all")
+fields = raw_status.split(b"\0")
+status_fields = []
+index = 0
+while index < len(fields):
+    record = fields[index]
+    if not record:
+        index += 1
+        continue
+    path_field = record[3:] if len(record) >= 3 and record[2:3] == b" " else record
+    status_paths = [path_field.decode("utf-8", "surrogateescape")]
+    has_original = (
+        len(record) >= 2
+        and (record[:1] in {b"R", b"C"} or record[1:2] in {b"R", b"C"})
+        and index + 1 < len(fields)
+        and fields[index + 1]
+    )
+    if has_original:
+        status_paths.append(fields[index + 1].decode("utf-8", "surrogateescape"))
+    if any(path not in mutable for path in status_paths):
+        status_fields.append(record)
+        if has_original:
+            status_fields.append(fields[index + 1])
+    index += 2 if has_original else 1
+status = b"\0".join(status_fields) + (b"\0" if status_fields else b"")
 data = {"head":head, "base_tree":base_tree, "manifest":files,
         "fingerprint":hashlib.sha256(canonical).hexdigest(), "clean":not bool(status),
         "status_sha256":hashlib.sha256(status).hexdigest()}

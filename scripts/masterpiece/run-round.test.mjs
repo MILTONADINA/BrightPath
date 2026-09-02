@@ -219,7 +219,13 @@ function makeFixture({ tasks = 4, mode = 'repeat_sweep_plus_self_review', retire
 function enableAnchor(fixture) {
   const prompt = 'FROZEN ROUND-INDEPENDENT QUESTION\nExact repeats reuse these bytes.\n';
   const pinnedRef = command('git', ['rev-parse', 'HEAD'], fixture.root);
-  const tracked = command('git', ['ls-files'], fixture.root).split('\n').filter(Boolean).sort();
+  const mutableControlOutputs = new Set([
+    'scripts/masterpiece/state.json',
+    'scripts/masterpiece/state.json.bak',
+    'scripts/masterpiece/audited_files.json',
+  ]);
+  const tracked = command('git', ['ls-files'], fixture.root).split('\n').filter(Boolean)
+    .filter((file) => !mutableControlOutputs.has(file)).sort();
   const mandatorySurfaces = MANDATORY_SURFACES.map(([id, patterns]) => {
     const paths = tracked.filter((file) => patterns.some((pattern) => matchesPattern(file, pattern)));
     return { id, patterns, paths, count: paths.length, paths_sha256: sha256(canonical(paths)) };
@@ -460,6 +466,7 @@ function auditInputFingerprint(root) {
   assert.equal(listed.status, 0, listed.stderr?.toString() || 'git ls-files failed');
   const mutableControlOutputs = new Set([
     'scripts/masterpiece/state.json',
+    'scripts/masterpiece/state.json.bak',
     'scripts/masterpiece/audited_files.json',
   ]);
   const files = listed.stdout.toString().split('\0').filter(Boolean)
@@ -969,6 +976,20 @@ test('dirty audited source cannot start a qualifying run', () => {
   assert.equal(result.status, 2);
   assert.match(result.out, /requires a clean audited source tree/);
   assert.deepEqual(calls(fixture), []);
+});
+
+test('mutable audit-ledger writes do not dirty a qualifying source binding', () => {
+  const fixture = makeFixture();
+  writeState(fixture.root);
+  writeFileSync(path.join(fixture.root, 'scripts', 'masterpiece', 'state.json.bak'), '{"round":900}\n');
+  writeFileSync(path.join(fixture.root, 'scripts', 'masterpiece', 'audited_files.json'), '{"audited":{}}\n');
+  const result = run(fixture);
+  assert.equal(result.status, 0, result.out);
+  const record = dispatch(fixture);
+  assert.equal(record.qualification.eligible, true);
+  assert.equal(record.qualification.clean_source, true);
+  assert.equal(record.source.manifest.some((item) => item.path.endsWith('state.json')), false);
+  assert.equal(record.source.manifest.some((item) => item.path.endsWith('audited_files.json')), false);
 });
 
 test('qualification requires explicit zero active-writer attestation', () => {

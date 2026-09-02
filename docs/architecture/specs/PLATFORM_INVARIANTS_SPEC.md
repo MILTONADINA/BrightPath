@@ -5288,6 +5288,34 @@ repair, stalling the self-improving loop at the verification handoff.
 
 **Enforced by:** `scripts/masterpiece/test_loop_learning.py` (gate `[48]`).
 
+### INV-VERIFY-041 — Mutable audit-ledger writes MUST NOT invalidate source evidence
+
+**Applies to:** the masterpiece runner, control plane, and learning ledger
+
+**Normative:** Source-bound audit evidence MUST hash and compare the tracked
+product and harness inputs that were assigned to the sweep, while excluding only
+the exact mutable loop-control outputs (`scripts/masterpiece/state.json`, its
+`.bak`, and `scripts/masterpiece/audited_files.json`). Calibration, learning,
+and control transitions MAY rewrite those ledger paths without changing the
+source fingerprint or effective cleanliness of an in-flight round. Any other
+tracked or untracked path change MUST remain visible and make the run stale or
+ineligible. Frozen assigned inputs MUST never be silently excluded unless they
+are one of those exact ledger paths.
+
+**Falsified by:** a calibration write to `state.json` making a complete dispatch
+stale, or a source snapshot that ignores an unrelated product edit because it
+shares a directory with the ledger.
+
+**Why:** Calibration necessarily records its sample and seed in the tracked
+ledger. Treating that bookkeeping as audited product drift invalidated the
+completed source-bound dispatch before calibration ingest, causing the loop to
+stall at every handoff.
+
+**Enforced by:** the mutable-ledger and product-drift mutation proof in
+`scripts/masterpiece/test_loop_learning.py`, the source snapshot and partition
+matrix checks in `scripts/masterpiece/test_control_plane.py`, and the runner
+source-binding tests in `scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

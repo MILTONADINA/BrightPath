@@ -120,6 +120,47 @@ class LoopLearningTests(unittest.TestCase):
             )
             self.assertTrue(bound["clean"])
 
+    def test_snapshot_ignores_mutable_audit_ledger_but_not_product_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory) / "checkout"
+            checkout.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=checkout, check=True)
+            subprocess.run(
+                ["git", "config", "user.email", "test@example.invalid"],
+                cwd=checkout,
+                check=True,
+            )
+            subprocess.run(
+                ["git", "config", "user.name", "test"], cwd=checkout, check=True
+            )
+            (checkout / "product.txt").write_text("source\n", encoding="utf-8")
+            ledger = checkout / "scripts" / "masterpiece"
+            ledger.mkdir(parents=True)
+            for name in ("state.json", "state.json.bak", "audited_files.json"):
+                (ledger / name).write_text("{}\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=checkout, check=True)
+            subprocess.run(["git", "commit", "-qm", "fixture"], cwd=checkout, check=True)
+
+            for name in ("state.json", "state.json.bak", "audited_files.json"):
+                (ledger / name).write_text(f"{{\"changed\": \"{name}\"}}\n", encoding="utf-8")
+            snapshot = loop.current_source_snapshot(checkout)
+            self.assertTrue(snapshot["clean"])
+            self.assertNotIn(
+                "scripts/masterpiece/state.json",
+                {item["path"] for item in snapshot["manifest"]},
+            )
+            self.assertNotIn(
+                "scripts/masterpiece/state.json.bak",
+                {item["path"] for item in snapshot["manifest"]},
+            )
+            self.assertNotIn(
+                "scripts/masterpiece/audited_files.json",
+                {item["path"] for item in snapshot["manifest"]},
+            )
+
+            (checkout / "product.txt").write_text("product drift\n", encoding="utf-8")
+            self.assertFalse(loop.current_source_snapshot(checkout)["clean"])
+
     def test_verifier_command_preserves_prompt_as_one_argument(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

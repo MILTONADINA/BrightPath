@@ -726,6 +726,21 @@ class ControlPlaneTests(unittest.TestCase):
         control.MANDATORY_ARTIFACT_PATHS = self.original_artifact_paths
         shutil.rmtree(self.base)
 
+    def test_source_snapshot_ignores_only_mutable_audit_ledger_outputs(self) -> None:
+        root = init_repo(self.base)
+        for name in ("state.json", "state.json.bak", "audited_files.json"):
+            path = root / "scripts" / "masterpiece" / name
+            path.write_text('{"changed": true}\n', encoding="utf-8")
+        snapshot = control.source_snapshot(root)
+        self.assertTrue(snapshot["clean"])
+        manifest_paths = {item["path"] for item in snapshot["manifest"]}
+        self.assertTrue(
+            control.MUTABLE_CONTROL_OUTPUTS.isdisjoint(manifest_paths)
+        )
+
+        (root / "src/file-0.txt").write_text("substantive source drift\n")
+        self.assertFalse(control.source_snapshot(root)["clean"])
+
     def test_durable_lane_schema_is_strict_and_matches_runtime_version(self) -> None:
         schema = json.loads((HERE / "lane-receipt.schema.json").read_text())
         self.assertFalse(schema["additionalProperties"])
@@ -1248,7 +1263,7 @@ class ControlPlaneTests(unittest.TestCase):
         validated = control.validate_partition_plan(plan_path, fixture.root)
         sweep = [task for task in validated["tasks"] if task["kind"] == "sweep"]
         reviews = [task for task in validated["tasks"] if task["kind"] == "self_review"]
-        self.assertEqual([len(task["assigned_paths"]) for task in sweep], [40, 40, 18])
+        self.assertEqual([len(task["assigned_paths"]) for task in sweep], [40, 40, 16])
         self.assertGreaterEqual(len(reviews), 1)
         self.assertTrue(all(len(task["assigned_paths"]) <= 40 for task in plan["tasks"]))
         self.assertEqual(
@@ -1373,16 +1388,14 @@ class ControlPlaneTests(unittest.TestCase):
             control.compare_repeat(fixture.dispatch_path, fixture.anchor)
         (fixture.round_dir / "_common.txt").write_text(fixture.prompt_text)
 
-        # The atomic state transition is allowed between consecutive rounds,
-        # but any audited source/input movement resets the frozen comparison.
+        # The atomic state transition is deliberately outside the frozen
+        # product-source manifest, so changing its bytes cannot reset the
+        # frozen comparison.
         control_only = copy.deepcopy(dispatch)
-        state_binding = next(
-            item
-            for item in control_only["source"]["manifest"]
-            if item["path"] == "scripts/masterpiece/state.json"
+        self.assertNotIn(
+            "scripts/masterpiece/state.json",
+            {item["path"] for item in control_only["source"]["manifest"]},
         )
-        state_binding["sha256"] = "e" * 64
-        write_json(fixture.dispatch_path, control_only)
         control.compare_repeat(fixture.dispatch_path, fixture.anchor)
 
         moved_source = copy.deepcopy(control_only)

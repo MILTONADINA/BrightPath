@@ -49,6 +49,13 @@ MASTERPIECE = ROOT / "scripts/masterpiece"
 STATE = MASTERPIECE / "state.json"
 REACHABLE_FILES = MASTERPIECE / "reachable_files.json"
 AUDITED_FILES = MASTERPIECE / "audited_files.json"
+MUTABLE_CONTROL_OUTPUTS = frozenset(
+    {
+        "scripts/masterpiece/state.json",
+        "scripts/masterpiece/state.json.bak",
+        "scripts/masterpiece/audited_files.json",
+    }
+)
 DISPATCH_RECORD = "_dispatch.json"
 QUALIFICATION_RECORD = "_qualification.json"
 ANGLE_COUNT = int(os.environ.get("MASTERPIECE_ANGLE_COUNT") or 10)
@@ -787,6 +794,34 @@ def source_fingerprint(head, files):
     return canonical_sha256({"head": head, "files": canonical})
 
 
+def _status_without_mutable_outputs(raw):
+    """Remove only audit-ledger status records from a NUL-delimited status."""
+    fields = raw.split(b"\0")
+    kept = []
+    index = 0
+    while index < len(fields):
+        record = fields[index]
+        if not record:
+            index += 1
+            continue
+        path_field = record[3:] if len(record) >= 3 and record[2:3] == b" " else record
+        paths = [path_field.decode("utf-8", "surrogateescape")]
+        has_original = (
+            len(record) >= 2
+            and (record[:1] in {b"R", b"C"} or record[1:2] in {b"R", b"C"})
+            and index + 1 < len(fields)
+            and fields[index + 1]
+        )
+        if has_original:
+            paths.append(fields[index + 1].decode("utf-8", "surrogateescape"))
+        if any(path not in MUTABLE_CONTROL_OUTPUTS for path in paths):
+            kept.append(record)
+            if has_original:
+                kept.append(fields[index + 1])
+        index += 2 if has_original else 1
+    return b"\0".join(kept) + (b"\0" if kept else b"")
+
+
 def _git(root, *args):
     result = subprocess.run(
         ["git", "-C", str(root), *args], capture_output=True)
@@ -807,13 +842,20 @@ def current_source_snapshot(root=None, extra_paths=None):
     ``clean`` false.
     """
     root = Path(root or ROOT).resolve()
-    status = _git(root, "status", "--porcelain=v1", "--untracked-files=all")
+    status = _status_without_mutable_outputs(
+        _git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+    )
     head = _git(root, "rev-parse", "HEAD").decode().strip()
     names = _git(root, "ls-files", "-z").decode(errors="surrogateescape")
-    paths = {item for item in names.split("\0") if item}
+    paths = {
+        item for item in names.split("\0")
+        if item and item not in MUTABLE_CONTROL_OUTPUTS
+    }
     for relative in extra_paths or ():
         try:
-            paths.add(safe_relative_path(relative, "explicit source path"))
+            normalized = safe_relative_path(relative, "explicit source path")
+            if normalized not in MUTABLE_CONTROL_OUTPUTS:
+                paths.add(normalized)
         except ValueError as error:
             raise ValueError(str(error)) from error
     paths = sorted(paths)

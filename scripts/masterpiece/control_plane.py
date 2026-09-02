@@ -63,6 +63,7 @@ SHA256_LENGTH = 64
 MUTABLE_CONTROL_OUTPUTS = frozenset(
     {
         "scripts/masterpiece/state.json",
+        "scripts/masterpiece/state.json.bak",
         "scripts/masterpiece/audited_files.json",
     }
 )
@@ -294,6 +295,34 @@ def git_output(root: Path, *arguments: str) -> bytes:
         raise ContractError(f"git {' '.join(arguments)} failed: {message}") from error
 
 
+def _status_without_mutable_outputs(raw: bytes) -> bytes:
+    """Remove only audit-ledger status records from a NUL-delimited status."""
+    fields = raw.split(b"\0")
+    kept: list[bytes] = []
+    index = 0
+    while index < len(fields):
+        record = fields[index]
+        if not record:
+            index += 1
+            continue
+        path_field = record[3:] if len(record) >= 3 and record[2:3] == b" " else record
+        paths = [path_field.decode("utf-8", "surrogateescape")]
+        has_original = (
+            len(record) >= 2
+            and (record[:1] in {b"R", b"C"} or record[1:2] in {b"R", b"C"})
+            and index + 1 < len(fields)
+            and fields[index + 1]
+        )
+        if has_original:
+            paths.append(fields[index + 1].decode("utf-8", "surrogateescape"))
+        if any(path not in MUTABLE_CONTROL_OUTPUTS for path in paths):
+            kept.append(record)
+            if has_original:
+                kept.append(fields[index + 1])
+        index += 2 if has_original else 1
+    return b"\0".join(kept) + (b"\0" if kept else b"")
+
+
 def source_snapshot(
     root: Path | str, *, explicit_paths: Iterable[str] = ()
 ) -> dict[str, Any]:
@@ -306,11 +335,12 @@ def source_snapshot(
     tracked_paths = {
         part.decode("utf-8", "surrogateescape")
         for part in git_output(root, "ls-files", "-z").split(b"\0")
-        if part
+        if part and part.decode("utf-8", "surrogateescape") not in MUTABLE_CONTROL_OUTPUTS
     }
     declared_paths = {
         safe_relative(path, f"explicit source path {index}")
         for index, path in enumerate(explicit_paths)
+        if safe_relative(path, f"explicit source path {index}") not in MUTABLE_CONTROL_OUTPUTS
     }
     paths = sorted(tracked_paths | declared_paths)
     manifest = []
@@ -321,7 +351,9 @@ def source_snapshot(
         except OSError as error:
             raise ContractError(f"tracked source is unreadable: {relative}: {error}") from error
         manifest.append({"path": relative, "sha256": sha256_bytes(payload)})
-    status = git_output(root, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+    status = _status_without_mutable_outputs(
+        git_output(root, "status", "--porcelain=v1", "-z", "--untracked-files=all")
+    )
     fingerprint = sha256_value({"head": head, "files": manifest})
     return {
         "head": head,

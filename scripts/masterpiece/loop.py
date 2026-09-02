@@ -15,6 +15,7 @@ Self-improvement is the point. Each round mutates its own inputs:
                                     remedies in every later brief.
 """
 import argparse
+import base64
 import glob
 import hashlib
 import json
@@ -293,9 +294,16 @@ def count_by(records, key):
 def verifier_command(sample_path, verdict_path):
     sample_path = Path(sample_path).resolve()
     verdict_path = Path(verdict_path).resolve()
+    # Keep the entire verifier brief as one shell argument even when it grows
+    # apostrophes, quotes, or other shell-significant text. Embedding
+    # shlex.quote(brief) inside the surrounding double-quoted command
+    # substitution can terminate that outer argument before Codex receives it.
+    brief_b64 = base64.b64encode(VERIFIER_BRIEF.encode("utf-8")).decode("ascii")
     return (
         f"codex exec --sandbox read-only -o {shlex.quote(str(verdict_path))} \"$(\n"
-        f"  printf '%s\\n\\n' {shlex.quote(VERIFIER_BRIEF)}\n"
+        "  python3 -c 'import base64,sys;sys.stdout.buffer.write(base64.b64decode(sys.argv[1]))' "
+        f"{brief_b64}\n"
+        "  printf '\\n\\n'\n"
         f"  cat {shlex.quote(str(sample_path))}\n"
         ")\" < /dev/null"
     )

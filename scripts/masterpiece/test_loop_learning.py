@@ -120,6 +120,51 @@ class LoopLearningTests(unittest.TestCase):
             )
             self.assertTrue(bound["clean"])
 
+    def test_verifier_command_preserves_prompt_as_one_argument(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            sample = root / "sample.json"
+            verdict = root / "verdict.json"
+            sample.write_text('{"sample":[{"quoted":"a \'single\' and \\\"double\\\" quote"}]}\n', encoding="utf-8")
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            fake = bin_dir / "codex"
+            fake.write_text(
+                """#!/bin/sh
+out=
+prompt=
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -o) out=$2; shift 2 ;;
+    exec|--sandbox|read-only) shift ;;
+    *) prompt=$1; shift ;;
+  esac
+done
+printf '%s' "$prompt" > "$CAPTURE"
+: > "$out"
+""",
+                encoding="utf-8",
+            )
+            fake.chmod(0o755)
+            capture = root / "captured.txt"
+            environment = os.environ.copy()
+            environment["CAPTURE"] = str(capture)
+            environment["PATH"] = f"{bin_dir}:{environment['PATH']}"
+            result = subprocess.run(
+                ["bash", "-lc", loop.verifier_command(sample, verdict)],
+                cwd=MODULE_PATH.parents[2],
+                env=environment,
+                check=False,
+                text=True,
+                capture_output=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(
+                capture.read_text(encoding="utf-8"),
+                (loop.VERIFIER_BRIEF + "\n\n" + sample.read_text(encoding="utf-8")).rstrip("\n"),
+            )
+            self.assertTrue(verdict.exists())
+
     def test_wave_reports_are_bound_to_the_current_round(self):
         with tempfile.TemporaryDirectory() as directory:
             round_dir = Path(directory) / "r122"

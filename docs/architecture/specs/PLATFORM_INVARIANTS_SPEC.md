@@ -5268,6 +5268,26 @@ stalled the sweep at c64, and left the remaining 317 tasks unmeasured.
 **Enforced by:** the false-positive and true-diagnostic cases in
 `scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
 
+### INV-VERIFY-040 — Calibration verifier commands preserve one prompt argument
+
+**Applies to:** the calibration command emitted by `scripts/masterpiece/loop.py`
+
+**Normative:** A generated ready-to-run verifier command MUST pass the verifier
+brief and sampled findings to Codex as one positional prompt argument,
+regardless of apostrophes, quotes, newlines, or other shell-significant text in
+the brief or sample. The command builder MUST use a quoting or encoding
+strategy covered by an executable regression test; shell interpolation that can
+split or truncate the prompt is non-conforming.
+
+**Falsified by:** the brief's `auditor's` text causing the generated command to
+terminate its outer quoted argument and Codex receiving an unexpected or
+truncated prompt during R124 calibration.
+
+**Why:** Calibration could not be run from its emitted command without manual
+repair, stalling the self-improving loop at the verification handoff.
+
+**Enforced by:** `scripts/masterpiece/test_loop_learning.py` (gate `[48]`).
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

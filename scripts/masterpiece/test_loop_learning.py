@@ -224,6 +224,24 @@ printf '%s' "$prompt" > "$CAPTURE"
             ],
         )
 
+        verifier_wording = [
+            {"verdict": "refuted", "why":
+             "No bypassing production caller was found for the cross-tenant request."},
+            {"verdict": "refuted", "why":
+             "The later chronological production migration removes the broad policy; no subsequent migration recreates it."},
+            {"verdict": "refuted", "why":
+             "These generated files are not the operative contract-verification battery; canonical gates regenerate and explicitly execute the real suite."},
+            {"verdict": "refuted", "why":
+             "The exact foreign-ID trigger is rejected by the mandatory tenant-scoped lookup before the ID-only update; no production invocation bypassing it was found."},
+        ]
+        self.assertEqual(
+            loop.diagnose_refutations(verifier_wording),
+            [
+                ("guarded-elsewhere", 3),
+                ("no-production-reachability", 1),
+            ],
+        )
+
     def test_wave_reports_are_bound_to_the_current_round(self):
         with tempfile.TemporaryDirectory() as directory:
             round_dir = Path(directory) / "r122"

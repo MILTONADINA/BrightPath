@@ -73,6 +73,7 @@ CAUSE_RULES = {
         "unreferenced", "no import or caller", "not production-wired",
         "not production wired", "no production wiring", "no role owning",
         "cannot occur through the production", "cannot occur through production",
+        "no bypassing production caller",
     ),
     "guarded-elsewhere": (
         "guarded elsewhere", "already guarded", "upstream guard",
@@ -81,6 +82,11 @@ CAUSE_RULES = {
         "globally registered", "global filter", "safe 409", "http 409",
         "returns http 409", "unique constraint still arbitrates",
         "fails closed", "already catches", "already converts to a conflict",
+        "later chronological production migration", "no subsequent migration recreates",
+        "replaces the unrestricted", "platform-admin-only select policy",
+        "not the operative contract-verification battery", "canonical gates regenerate",
+        "explicitly execute", "trigger is rejected by", "mandatory tenant-scoped lookup",
+        "before the id-only update", "no production invocation bypassing",
     ),
     "intended-behaviour": (
         "intended behaviour", "intended behavior", "by design",

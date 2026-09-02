@@ -206,6 +206,24 @@ printf '%s' "$prompt" > "$CAPTURE"
             )
             self.assertTrue(verdict.exists())
 
+    def test_calibration_refutations_classify_known_causes(self):
+        verdicts = [
+            {"verdict": "refuted", "why":
+             "The component is not routed and has no production caller."},
+            {"verdict": "refuted", "why":
+             "The globally registered filter returns HTTP 409; the race is already guarded."},
+            {"verdict": "refuted", "why":
+             "The physical production schema has the unique index from an applied migration."},
+        ]
+        self.assertEqual(
+            loop.diagnose_refutations(verdicts),
+            [
+                ("guarded-elsewhere", 1),
+                ("no-production-reachability", 1),
+                ("wrong-model-or-column", 1),
+            ],
+        )
+
     def test_wave_reports_are_bound_to_the_current_round(self):
         with tempfile.TemporaryDirectory() as directory:
             round_dir = Path(directory) / "r122"

@@ -5316,6 +5316,32 @@ stall at every handoff.
 matrix checks in `scripts/masterpiece/test_control_plane.py`, and the runner
 source-binding tests in `scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
 
+### INV-VERIFY-042 — Calibration refutations MUST retain known cause classes
+
+**Applies to:** the refutation diagnosis in `scripts/masterpiece/loop.py`
+
+**Normative:** When an independent calibration explanation contains explicit
+production-reachability, effective-guard, or applied-schema-enforcement
+evidence, `diagnose_refutations` MUST classify it as the corresponding known
+cause (`no-production-reachability`, `guarded-elsewhere`, or
+`wrong-model-or-column`) rather than discarding the lesson as `other`. Phrase
+matching MUST cover the evidence vocabulary used by the verifier and remain
+covered by executable regression tests; genuinely novel explanations may still
+remain `other` until a new cause is specified.
+
+**Falsified by:** a refutation that says a component is “not routed”, a global
+filter returns HTTP 409, or an applied unique index exists being recorded as
+`other`, leaving the self-improving brief without the remedy that the evidence
+supports.
+
+**Why:** R124 calibration produced seven `other` refutations whose quoted
+evidence directly identified existing reachability, guard, and schema causes.
+Because the classifier missed those phrases, the loop appended no remedy and
+would repeat the same false-positive bias on the next sweep.
+
+**Enforced by:** the representative-cause regression in
+`scripts/masterpiece/test_loop_learning.py` (gate `[48]`).
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

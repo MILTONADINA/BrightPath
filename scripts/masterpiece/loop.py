@@ -69,12 +69,18 @@ CAUSE_RULES = {
         "no production caller", "no production call", "unreachable route",
         "not production reachable", "cannot be reached", "cannot reach",
         "no active capability", "no capability can", "not mounted",
-        "never mounted", "no route exposes", "no live caller",
+        "never mounted", "no route exposes", "no live caller", "not routed",
+        "unreferenced", "no import or caller", "not production-wired",
+        "not production wired", "no production wiring", "no role owning",
+        "cannot occur through the production", "cannot occur through production",
     ),
     "guarded-elsewhere": (
         "guarded elsewhere", "already guarded", "upstream guard",
         "service layer guard", "controller guard", "mandatory guard",
         "authorization is enforced", "authorisation is enforced",
+        "globally registered", "global filter", "safe 409", "http 409",
+        "returns http 409", "unique constraint still arbitrates",
+        "fails closed", "already catches", "already converts to a conflict",
     ),
     "intended-behaviour": (
         "intended behaviour", "intended behavior", "by design",
@@ -94,7 +100,9 @@ CAUSE_RULES = {
     "wrong-model-or-column": (
         "wrong model", "wrong column", "different model", "different column",
         "same-named column", "same named column", "actual column type",
-        "column belongs to", "model does not have",
+        "column belongs to", "model does not have", "physical production schema",
+        "physical schema", "unique index", "applied migration",
+        "schema.prisma omits",
     ),
 }
 

@@ -204,13 +204,14 @@ async function governSmsDraft(
     orderBy: { id: 'asc' },
     take: SAVED_SMS_RECIPIENT_LIMIT + 1,
   });
-  if (recipients.length === 0) {
-    throw new BadRequestException('SMS communication has no recipients');
-  }
-  if (recipients.length > SAVED_SMS_RECIPIENT_LIMIT) {
+  if (recipients.length >= SAVED_SMS_RECIPIENT_LIMIT + 1) {
     throw new BadRequestException(
       `SMS communications cannot exceed ${SAVED_SMS_RECIPIENT_LIMIT} recipients`,
     );
+  }
+  const recipientCount = recipients.length;
+  if (recipientCount === 0) {
+    throw new BadRequestException('SMS communication has no recipients');
   }
   if (recipients.some((recipient) => recipient.delivery_status !== 'pending')) {
     throw new ConflictException(
@@ -241,7 +242,7 @@ async function governSmsDraft(
     // prisma-scan-allow-unbounded: every matrix row participates in the
     // fail-open-per-unconfigured-role permission semantics.
   });
-  const audience = recipients.length > 1 ? 'broadcast' : 'send';
+  const audience = recipientCount > 1 ? 'broadcast' : 'send';
   const dailyLimit = await resolveSmsRecipientPolicy(
     tx,
     tenantId,
@@ -257,7 +258,7 @@ async function governSmsDraft(
       userId: actor.userId,
       channel: 'sms',
       limit: dailyLimit,
-      slotCount: recipients.length,
+      slotCount: recipientCount,
     });
   } catch {
     throw new ServiceUnavailableException(
@@ -285,7 +286,7 @@ async function governSmsDraft(
     reservation = await reserveSmsDispatch(
       tx,
       tenantId,
-      recipients.length,
+      recipientCount,
       context,
     );
   } catch {
@@ -293,7 +294,7 @@ async function governSmsDraft(
       'Unable to verify SMS entitlement and quota',
     );
   }
-  if (reservation.allowed) return recipients.length;
+  if (reservation.allowed) return recipientCount;
   if (reservation.reason === 'SMS_NOT_ENTITLED') {
     throw new ForbiddenException('SMS is not included in this tenant plan');
   }

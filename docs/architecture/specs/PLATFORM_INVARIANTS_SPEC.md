@@ -5569,6 +5569,123 @@ would repeat the same false-positive bias on the next sweep.
 **Enforced by:** the representative-cause regression in
 `scripts/masterpiece/test_loop_learning.py` (gate `[48]`).
 
+### INV-VERIFY-043 — Delegated prompts MUST be admissible before fan-out
+
+**Applies to:** every masterpiece audit or transition dispatcher that generates
+prompts for delegated child processes
+
+**Normative:** Before creating an attempt/result namespace or launching any
+child, a dispatcher MUST deterministically render and admit the complete prompt
+for every pending task. Each rendered prompt MUST satisfy a positive fixed
+character ceiling and UTF-8 byte ceiling that are strictly below the downstream
+provider's accepted input limit. A bounded partition MUST preserve source
+boundaries and exact order while satisfying both its semantic item-count limit
+and the rendered-prompt limit; it MUST bind the limit, exact character/byte
+counts, and prompt digest so validation can independently rederive them. Every
+source candidate MUST occur exactly once. If even one candidate cannot fit, the
+entire partition or dispatch MUST refuse before partial publication or fan-out.
+It MUST NOT truncate evidence, omit a candidate, hide an oversized workload
+behind an unbounded file read, or treat an input-limit rejection as a completed
+task.
+
+**Falsified by:** partitioning only by forty candidates when one rendered slice
+is 5,878,127 characters and the provider accepts at most 1,048,576; discovering
+an oversized later slice only after earlier children have started; retrying the
+same inadmissible index; or replacing the embedded payload with a path while
+leaving the delegated inspection workload unbounded.
+
+**Why:** The first exact-final-head R123/R124 discovery run passed its count and
+concurrency preflights but one child was rejected before inspection because its
+prompt was more than five times the provider limit. Five additional slices were
+also deterministically too large. Count-only batching therefore left a formally
+complete index that could never produce a complete result set, recreating the
+same stalled-loop shape that the bounded dispatcher was meant to prevent.
+
+**Enforced by:** `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires an exact rendered-envelope
+inventory, pre-fan-out admission proof, and hostile boundary/omission mutations
+for every new or repaired delegated dispatcher before its evidence may close a
+round.
+
+### INV-VERIFY-044 — Sealed evidence publication MUST be atomic no-clobber
+
+**Applies to:** every immutable, new-only artifact promoted into a shared or
+resumable namespace by an audit adjudication builder/dispatcher or by the
+control-plane import, anchor, reconciliation, or qualification boundary. This
+includes shared JSON, text, byte, and directory writers and slice, index,
+proof-set, ledger, receipt, roll-forward, and result publication.
+
+**Exact exclusion:** the three mutable control outputs
+`scripts/masterpiece/state.json`, `scripts/masterpiece/state.json.bak`, and
+`scripts/masterpiece/audited_files.json` retain the locked, validated atomic-
+replacement contract in `INV-VERIFY-026` and `INV-VERIFY-041`. No other path is
+excluded by analogy. Private staging/attempt artifacts and files created inside
+a namespace whose ownership was already atomically claimed under the exact
+workflow lock are not separate shared-path promotions; the namespace's commit
+point remains subject to this clause.
+
+**Normative:** A publisher MUST strictly validate an artifact while it is still
+private, then publish it exactly once with a same-filesystem atomic no-replace
+operation. This rule applies to the shared JSON, text, byte, and directory
+primitives as well as every higher-level slice, index, proof-set, ledger,
+receipt, roll-forward, and result publisher.
+Publication MUST fail if the destination exists at the linearization point,
+even when an earlier existence check observed it missing; the publisher MUST
+preserve the competing bytes and MUST NOT report the artifact complete. Resume
+MAY reuse only a destination that independently validates against its exact
+source, schema, and workflow bindings. Every later validation, replay, or
+resumable consumer MUST preserve the literal published root and leaf identities:
+it MUST require real regular files/directories before whole-path resolution and
+reject a symlink or special node at the wrapper, result, or relative evidence
+component. A directory consumer MUST rederive the exact recursive names, entry
+types, and regular-file bytes from the sealed artifact bindings and reject every
+missing or additional entry, including an otherwise invisible empty directory.
+A check followed by an overwriting rename is not atomic no-clobber, and identical
+content is not permission to overwrite an existing evidence path. Collision
+cleanup MUST remove only the publisher's private artifact; it MUST NOT delete or
+mutate the competing destination. Path canonicalization MUST resolve the
+destination parent without dereferencing the final component: a regular file,
+directory, symlink, or dangling symlink at that component is an existing
+competing destination and MUST be preserved. Private directory validation MUST
+bind the exact recursive entry set, entry types, and regular-file bytes; empty or
+nested directories MUST NOT be invisible to the tree manifest. Its expected tree
+MUST be derived from the intended artifact bindings, not by snapshotting the
+already-populated staging tree and declaring whatever was found to be expected.
+
+**Falsified by:** checking `destination.exists()` and then calling
+`os.replace(last_message, destination)`, or using that same sequence in shared
+`write_new`, `write_text_new`, or `write_bytes_new` helpers; a concurrent writer
+can create the destination between those operations and have its evidence
+silently replaced while the publisher returns success. It is also falsified by
+replacing an empty competing directory or deleting a non-empty competing
+directory from a collision exception handler, or by calling `Path.resolve()` on
+the final destination and writing through a dangling symlink to its absent
+target. It is also falsified by hashing only regular files and therefore
+publishing an injected empty directory that the expected tree never declared,
+or by capturing the entire staged tree after an undeclared file/directory was
+inserted and then comparing that self-snapshot to itself. Replay is falsified by
+moving a valid evidence tree and replacing its published root with a symlink,
+accepting a valid result through a symlink leaf, or reducing a directory to a
+resolved-file set that ignores an extra empty directory. The exact control
+exclusion is falsified when `prepare-fresh` accepts an arbitrary JSON path and
+replaces it without proving that it is the intended checkout's canonical
+`scripts/masterpiece/state.json`.
+
+**Why:** The exact-final-head dispatcher promised that existing results were
+never overwritten, but its publication path and all three shared evidence
+writers used that check-then-replace sequence, while directory publishers could
+replace an empty collision or delete a non-empty one during cleanup. Hostile
+races therefore made evidence ownership and resume history ambiguous across
+every artifact class.
+
+**Enforced by:** `scripts/masterpiece/test_control_plane.py` (gate `[48]`) for
+the repository control-plane boundaries; and `PROCESS` —
+`.claude/agents/verification-gatekeeper.md` requires deterministic competing-
+publisher races for shared JSON, text, and byte writers, delegated-result
+promotion, and file, empty/non-empty directory, symlink, and dangling-symlink
+collisions before accepting any versioned external or newly repaired evidence
+publisher.
+
 ## Enforcement debt
 
 Clauses marked `UNENFORCED` are found by detection agents each round rather than

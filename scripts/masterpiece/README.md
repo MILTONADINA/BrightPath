@@ -238,7 +238,7 @@ remain valid.
    declared R124 plan without hand-editing `state.json`:
 
        python3 scripts/masterpiece/control_plane.py prepare-fresh \
-         --state scripts/masterpiece/state.json --round 124
+         --root . --state scripts/masterpiece/state.json --round 124
 
    Commit this control transition before generating a clean-source partition.
    The runner rejects an unsupported mode or a `COMPLETE` next-round plan before

@@ -44,6 +44,51 @@ negative/fractional value is accepted, or an unsafe JSON-number projection is
 emitted, verdict REOPEN. Search for the same flow shape across all surfaces
 before accepting the class fix.
 
+DELEGATED-PROMPT ADMISSION CONTROL (INV-VERIFY-043): before accepting evidence
+from a new or repaired audit dispatcher, independently render every pending
+child prompt and prove that both its character count and UTF-8 byte count are at
+or below the fixed reviewed ceiling and strictly below the provider limit. Prove
+that count/size partitioning preserves source boundaries, order, and every
+candidate exactly once, and that the index binds the ceiling, counts, and prompt
+digests. Mutation-test the exact limit, one unit over, a later oversized task,
+a singleton that cannot fit, a widened bound, and an omitted candidate. Any
+attempt/result directory or child launch before the whole pending set passes
+admission, any silent truncation or path indirection that leaves the inspection
+workload unbounded, or any input-limit rejection counted as terminal is REOPEN.
+
+EVIDENCE PUBLICATION CONTROL (INV-VERIFY-044): before accepting a repaired
+immutable new-only publisher at an audit-adjudication or control-plane import,
+anchor, reconciliation, or qualification boundary, race each shared JSON, text,
+byte, and directory writer and delegated-result promotion against a writer that
+creates the exact destination after any precheck but before publication. Test
+regular-file, empty/non-empty directory, symlink, and dangling-symlink
+collisions. Require destination canonicalization that never dereferences the
+final component, same-filesystem atomic no-replace, a failing publisher verdict
+on collision, and byte-identical preservation of the competing artifact without
+creating a dangling symlink's target. Collision cleanup may remove only the
+private artifact. For directory publication, inject empty and nested directory
+entries and prove the private manifest binds the exact recursive names, types,
+and file bytes before promotion. Require the expected manifest to come from
+intended artifact bindings; a post-population self-snapshot is not validation.
+Inject undeclared entries both before and after expected-manifest construction.
+Reusing a pre-existing artifact is allowed only after exact
+source/schema/workflow validation. Replay every published wrapper, result, and
+relative evidence component after substituting a symlink to byte-identical valid
+content; acceptance is REOPEN. For every directory product, replay after a root
+symlink substitution and after adding a file, symlink, or empty/nested directory;
+the consumer must rederive and require the literal exact names, entry types, and
+bytes from sealed bindings rather than compare only resolved regular files.
+Files inside an already atomically claimed, exact-lock-owned private/attempt
+namespace are not separate publication points; its commit point remains covered.
+A check-then-overwriting-rename sequence, overwriting even identical bytes,
+deleting the competing destination during cleanup, or counting a collided or
+redirected publication as complete is REOPEN.
+The only replacement exception is the exact three mutable controls named by
+INV-VERIFY-026/041 (`state.json`, `state.json.bak`, and `audited_files.json`)
+under their locked and validated atomic-replacement contract. Prove every
+overwrite-capable entry point rejects an arbitrary lookalike path outside the
+intended checkout; do not extend the exception to another path by analogy.
+
 DEFINITION OF DONE: walk every checkbox in the engagement's §7 list; each gets
 PASS / FAIL / BLOCKED-EXTERNAL with evidence. Any FAIL ⇒ the engagement is not
 done — say so plainly.

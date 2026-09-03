@@ -10,6 +10,8 @@ fixtures; none of them dispatches agents, commits, deploys, or applies data.
 from __future__ import annotations
 
 import argparse
+import ctypes
+import errno
 import fnmatch
 import hashlib
 import json
@@ -23,7 +25,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 
 LANE_RECEIPT_VERSION = 1
@@ -271,6 +273,7 @@ def atomic_json(path: Path | str, value: Any) -> None:
 
 
 def atomic_bytes(path: Path | str, value: bytes) -> None:
+    """Replace a mutable control or private staging file atomically."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     original_mode = stat.S_IMODE(path.stat().st_mode) if path.exists() else None
@@ -298,6 +301,203 @@ def atomic_bytes(path: Path | str, value: bytes) -> None:
         except OSError:
             pass
         raise
+
+
+def immutable_destination(path: Path | str) -> Path:
+    """Canonicalize a destination's parent without following its leaf.
+
+    ``Path.resolve()`` on the whole destination follows a dangling final
+    symlink and can redirect a supposedly new publication into an attacker-
+    selected target.  Immutable publication resolves only the parent; the leaf
+    is handed unchanged to the kernel's no-replace operation.
+    """
+    path = Path(path).expanduser()
+    if not path.name:
+        raise ContractError("immutable destination must name a leaf path")
+    return path.parent.resolve() / path.name
+
+
+def _rename_no_replace(source: Path, destination: Path) -> None:
+    """Atomically publish one same-filesystem path without replacing a peer.
+
+    Python's portable rename APIs may replace an existing file, and an
+    existence check followed by rename has a race.  The masterpiece evidence
+    plane therefore uses the host kernel's exclusive rename primitive and
+    fails closed on hosts that cannot provide one.
+    """
+    source = Path(source)
+    destination = immutable_destination(destination)
+    libc = ctypes.CDLL(None, use_errno=True)
+    source_bytes = os.fsencode(source)
+    destination_bytes = os.fsencode(destination)
+    if sys.platform.startswith("linux"):
+        renameat2 = getattr(libc, "renameat2", None)
+        if renameat2 is None:
+            raise ContractError("Linux renameat2(RENAME_NOREPLACE) is unavailable")
+        renameat2.argtypes = [
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_int,
+            ctypes.c_char_p,
+            ctypes.c_uint,
+        ]
+        renameat2.restype = ctypes.c_int
+        result = renameat2(
+            -100, source_bytes, -100, destination_bytes, 1  # AT_FDCWD / RENAME_NOREPLACE
+        )
+    elif sys.platform == "darwin":
+        renamex_np = getattr(libc, "renamex_np", None)
+        if renamex_np is None:
+            raise ContractError("Darwin renamex_np(RENAME_EXCL) is unavailable")
+        renamex_np.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
+        renamex_np.restype = ctypes.c_int
+        result = renamex_np(source_bytes, destination_bytes, 0x00000004)  # RENAME_EXCL
+    else:
+        raise ContractError(
+            f"atomic no-replace publication is unsupported on {sys.platform}"
+        )
+    if result != 0:
+        error_number = ctypes.get_errno()
+        if error_number in {errno.EEXIST, errno.ENOTEMPTY}:
+            raise ContractError(f"immutable destination already exists: {destination}")
+        raise ContractError(
+            f"cannot atomically publish {destination}: {os.strerror(error_number)}"
+        )
+    directory = os.open(destination.parent, os.O_RDONLY)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
+
+
+def _staged_directory_manifest(staging: Path | str) -> dict[str, dict[str, str]]:
+    """Bind exact directory topology and file bytes; reject links/special nodes."""
+    staging = Path(staging)
+    try:
+        staging_mode = staging.lstat().st_mode
+    except OSError as error:
+        raise ContractError(f"cannot inspect staged directory {staging}: {error}") from error
+    if not stat.S_ISDIR(staging_mode) or stat.S_ISLNK(staging_mode):
+        raise ContractError(f"staged publication is not a real directory: {staging}")
+    manifest: dict[str, dict[str, str]] = {}
+    for candidate in sorted(staging.rglob("*")):
+        relative = candidate.relative_to(staging).as_posix()
+        mode = candidate.lstat().st_mode
+        if stat.S_ISLNK(mode) or not (stat.S_ISDIR(mode) or stat.S_ISREG(mode)):
+            raise ContractError(
+                f"staged directory contains a link or special node: {relative}"
+            )
+        if stat.S_ISDIR(mode):
+            manifest[relative] = {"type": "directory"}
+        else:
+            manifest[relative] = {
+                "type": "file",
+                "sha256": sha256_file(candidate),
+            }
+    if not manifest:
+        raise ContractError(f"staged directory contains no files: {staging}")
+    return manifest
+
+
+def _intended_directory_manifest(files: dict[str, str]) -> dict[str, dict[str, str]]:
+    """Derive an exact tree solely from caller-declared file bindings."""
+    if not files:
+        raise ContractError("intended directory manifest must declare at least one file")
+    manifest: dict[str, dict[str, str]] = {}
+    for raw_path, digest in files.items():
+        relative = safe_relative(raw_path, "intended directory file")
+        if not is_sha256(digest):
+            raise ContractError(f"intended directory file digest is invalid: {relative}")
+        parts = Path(relative).parts
+        for depth in range(1, len(parts)):
+            directory_path = Path(*parts[:depth]).as_posix()
+            existing = manifest.get(directory_path)
+            if existing is not None and existing != {"type": "directory"}:
+                raise ContractError(
+                    f"intended directory path collides with a file: {directory_path}"
+                )
+            manifest[directory_path] = {"type": "directory"}
+        existing = manifest.get(relative)
+        if existing is not None:
+            raise ContractError(f"intended directory file is duplicated: {relative}")
+        manifest[relative] = {"type": "file", "sha256": digest}
+    return dict(sorted(manifest.items()))
+
+
+def _add_intended_binding(
+    files: dict[str, str], binding: Any, label: str
+) -> None:
+    """Add one explicit relative path/SHA binding without consulting staging."""
+    binding = require_object(binding, label)
+    require_exact_keys(binding, {"path", "sha256"}, label)
+    relative = safe_relative(binding["path"], f"{label}.path")
+    digest = binding["sha256"]
+    if not is_sha256(digest):
+        raise ContractError(f"{label}.sha256 must be a SHA-256 digest")
+    if relative in files:
+        raise ContractError(f"intended directory file is duplicated: {relative}")
+    files[relative] = digest
+
+
+def publish_directory_new(
+    staging: Path | str,
+    destination: Path | str,
+    expected_manifest: dict[str, dict[str, str]],
+) -> None:
+    """Publish a validated private directory with atomic no-clobber semantics."""
+    staging = Path(staging)
+    destination = immutable_destination(destination)
+    actual_manifest = _staged_directory_manifest(staging)
+    if actual_manifest != expected_manifest:
+        raise ContractError(f"staged directory failed exact manifest validation: {staging}")
+    if staging.parent.resolve() != destination.parent.resolve():
+        raise ContractError("immutable directory staging must share its destination parent")
+    _rename_no_replace(staging, destination)
+
+
+def atomic_bytes_new(path: Path | str, value: bytes) -> None:
+    """Validate and atomically publish a new immutable file without clobbering."""
+    path = immutable_destination(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    staging_dir = Path(
+        tempfile.mkdtemp(prefix=f".{path.name}.publish.", dir=path.parent)
+    )
+    staged = staging_dir / path.name
+    try:
+        atomic_bytes(staged, value)
+        if not staged.is_file() or staged.read_bytes() != value:
+            raise ContractError(f"staged immutable file failed validation: {path}")
+        _rename_no_replace(staged, path)
+    finally:
+        shutil.rmtree(staging_dir, ignore_errors=True)
+
+
+def atomic_json_new(
+    path: Path | str,
+    value: Any,
+    validator: Callable[[Path], Any] | None = None,
+) -> None:
+    """Validate and atomically publish canonical JSON at a new immutable path."""
+    path = immutable_destination(path)
+    payload = canonical_bytes(value) + b"\n"
+
+    def validate_staged(staged: Path) -> None:
+        if read_json(staged) != value or staged.read_bytes() != payload:
+            raise ContractError(f"staged immutable JSON failed validation: {path}")
+        if validator is not None:
+            validator(staged)
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    staging_dir = Path(
+        tempfile.mkdtemp(prefix=f".{path.name}.publish.", dir=path.parent)
+    )
+    staged = staging_dir / path.name
+    try:
+        atomic_bytes(staged, payload)
+        validate_staged(staged)
+        _rename_no_replace(staged, path)
+    finally:
+        shutil.rmtree(staging_dir, ignore_errors=True)
 
 
 def require_object(value: Any, label: str) -> dict[str, Any]:
@@ -341,6 +541,61 @@ def safe_relative(value: Any, label: str) -> str:
     return text
 
 
+def require_real_file(path: Path | str, label: str) -> Path:
+    """Require a regular leaf without following a final-component symlink."""
+    path = immutable_destination(path)
+    try:
+        mode = path.lstat().st_mode
+    except OSError as error:
+        raise ContractError(f"{label} is missing or unreadable: {error}") from error
+    if stat.S_ISLNK(mode) or not stat.S_ISREG(mode):
+        raise ContractError(f"{label} is not a real regular file")
+    return path
+
+
+def require_real_directory(path: Path | str, label: str) -> Path:
+    """Require a directory leaf without following a final-component symlink."""
+    path = immutable_destination(path)
+    try:
+        mode = path.lstat().st_mode
+    except OSError as error:
+        raise ContractError(f"{label} is missing or unreadable: {error}") from error
+    if stat.S_ISLNK(mode) or not stat.S_ISDIR(mode):
+        raise ContractError(f"{label} is not a real directory")
+    return path
+
+
+def _real_relative_file(base: Path, relative: str, label: str) -> Path:
+    """Walk a safe relative path with lstat, rejecting every linked component."""
+    base = require_real_directory(base, f"{label} evidence root")
+    current = base
+    parts = Path(relative).parts
+    for index, component in enumerate(parts):
+        current = current / component
+        try:
+            mode = current.lstat().st_mode
+        except OSError as error:
+            raise ContractError(f"{label} is missing: {relative}") from error
+        final = index == len(parts) - 1
+        if stat.S_ISLNK(mode) or (final and not stat.S_ISREG(mode)) or (
+            not final and not stat.S_ISDIR(mode)
+        ):
+            raise ContractError(f"{label} contains a linked or special path: {relative}")
+    return current
+
+
+def _validate_exact_evidence_tree(
+    evidence_root: Path,
+    intended_files: dict[str, str],
+    label: str,
+) -> None:
+    evidence_root = require_real_directory(evidence_root, label)
+    intended = _intended_directory_manifest(intended_files)
+    actual = _staged_directory_manifest(evidence_root)
+    if actual != intended:
+        raise ContractError(f"{label} differs from its exact intended manifest")
+
+
 def bound_file(
     base: Path, item: Any, label: str, *, require_nonempty: bool = False
 ) -> dict[str, str]:
@@ -350,13 +605,7 @@ def bound_file(
     digest = item["sha256"]
     if not is_sha256(digest):
         raise ContractError(f"{label}.sha256 is not a lowercase SHA-256")
-    path = (base / relative).resolve()
-    try:
-        path.relative_to(base.resolve())
-    except ValueError as error:
-        raise ContractError(f"{label}.path escapes its evidence root") from error
-    if not path.is_file():
-        raise ContractError(f"{label} is missing: {relative}")
+    path = _real_relative_file(base, relative, label)
     if require_nonempty and path.stat().st_size == 0:
         raise ContractError(f"{label} is empty: {relative}")
     if sha256_file(path) != digest:
@@ -680,7 +929,8 @@ def import_lane_drafts(
     ``source``, evidence, test and mutation fields, so neither ``validate-lane``
     nor ``reduce-lanes`` can mistake import for adjudication.
     """
-    inputs_dir, drafts_dir = Path(inputs_dir).resolve(), Path(drafts_dir).resolve()
+    inputs_dir = require_real_directory(inputs_dir, "lane import inputs directory")
+    drafts_dir = immutable_destination(drafts_dir)
     found_inputs = {path.name for path in inputs_dir.glob("lane_L*.json")}
     expected_inputs = {f"lane_{lane_id}.json" for lane_id in LANE_IDS}
     if found_inputs != expected_inputs:
@@ -695,9 +945,12 @@ def import_lane_drafts(
         tempfile.mkdtemp(prefix=f".{drafts_dir.name}.", dir=drafts_dir.parent)
     )
     inventory = []
+    intended_files: dict[str, str] = {}
     try:
         for lane_id in LANE_IDS:
-            input_path = inputs_dir / f"lane_{lane_id}.json"
+            input_path = require_real_file(
+                inputs_dir / f"lane_{lane_id}.json", f"lane import input {lane_id}"
+            )
             candidate = require_object(read_json(input_path), f"lane input {lane_id}")
             items = candidate.get("items")
             if not isinstance(items, list) or not items:
@@ -734,6 +987,9 @@ def import_lane_drafts(
             }
             draft_path = staging / f"lane_{lane_id}.draft.json"
             atomic_json(draft_path, draft)
+            intended_files[draft_path.name] = sha256_bytes(
+                canonical_bytes(draft) + b"\n"
+            )
             inventory.append(
                 {
                     "lane_id": lane_id,
@@ -756,7 +1012,11 @@ def import_lane_drafts(
             "next_command": "complete explicit lane receipts, then run reduce-lanes",
         }
         atomic_json(staging / "_import.json", manifest)
-        os.replace(staging, drafts_dir)
+        intended_files["_import.json"] = sha256_bytes(
+            canonical_bytes(manifest) + b"\n"
+        )
+        intended_manifest = _intended_directory_manifest(intended_files)
+        publish_directory_new(staging, drafts_dir, intended_manifest)
         return manifest
     except Exception:
         shutil.rmtree(staging, ignore_errors=True)
@@ -775,7 +1035,8 @@ def import_fleet_candidates(
     round_number: int = 122,
 ) -> dict[str, Any]:
     """Recover only terminal fleet findings; prompt-only transcripts are not evidence."""
-    outputs_dir, output = Path(outputs_dir).resolve(), Path(output)
+    outputs_dir = require_real_directory(outputs_dir, "fleet outputs directory")
+    output = immutable_destination(output)
     if output.name != R122_FLEET_INPUT_FILENAME:
         raise ContractError(
             f"fleet candidate output must be named {R122_FLEET_INPUT_FILENAME}"
@@ -789,6 +1050,9 @@ def import_fleet_candidates(
         raise ContractError(
             f"R122 fleet output inventory must be exactly {R122_FLEET_OUTPUTS} transcripts"
         )
+    files = [
+        require_real_file(path, f"fleet transcript {path.name}") for path in files
+    ]
     inventory = []
     candidates = []
     completed = 0
@@ -891,11 +1155,16 @@ def import_fleet_candidates(
         "items": candidates,
         "candidates_fingerprint": sha256_value(candidates),
     }
-    atomic_json(output, result)
+    atomic_json_new(
+        output,
+        result,
+        lambda staged: validate_fleet_input(staged, expected_round=round_number),
+    )
     return result
 
 
 def validate_fleet_input(path: Path | str, *, expected_round: int = 122) -> dict[str, Any]:
+    path = require_real_file(path, "R122 fleet candidate input")
     if Path(path).name != R122_FLEET_INPUT_FILENAME:
         raise ContractError(
             f"fleet candidate input must be named {R122_FLEET_INPUT_FILENAME}"
@@ -1047,7 +1316,9 @@ def validate_lane_receipt(
     expected_lane_id: str | None = None,
 ) -> dict[str, Any]:
     """Validate one lane receipt against every exact candidate item."""
-    input_path, receipt_path, root = Path(input_path), Path(receipt_path), Path(root).resolve()
+    input_path = require_real_file(input_path, "lane input")
+    receipt_path = require_real_file(receipt_path, "lane receipt")
+    root = Path(root).resolve()
     lane_id = expected_lane_id or _lane_id_from_path(input_path)
     candidate = require_object(read_json(input_path), f"lane input {lane_id}")
     items = candidate.get("items")
@@ -1221,7 +1492,15 @@ def reduce_lanes(
     round_number: int = 122,
 ) -> dict[str, Any]:
     """Atomically reduce L00..L50 plus all terminal killed-fleet findings."""
-    inputs_dir, receipts_dir = Path(inputs_dir), Path(receipts_dir)
+    inputs_dir = require_real_directory(inputs_dir, "lane inputs directory")
+    receipts_dir = require_real_directory(receipts_dir, "lane receipts directory")
+    supplemental_input = require_real_file(
+        supplemental_input, "supplemental candidate input"
+    )
+    supplemental_receipt = require_real_file(
+        supplemental_receipt, "supplemental candidate receipt"
+    )
+    output = immutable_destination(output)
     found_inputs = {path.name for path in inputs_dir.glob("lane_L*.json")}
     expected_inputs = {f"lane_{lane_id}.json" for lane_id in LANE_IDS}
     if found_inputs != expected_inputs:
@@ -1324,7 +1603,11 @@ def reduce_lanes(
         "lanes": lanes,
         "supplemental_candidate_sets": [fleet],
     }
-    atomic_json(output, summary)
+    atomic_json_new(
+        output,
+        summary,
+        lambda staged: _validate_v2_reconciliation(staged, root),
+    )
     return summary
 
 
@@ -1740,6 +2023,10 @@ def create_partition_plan(
 ) -> dict[str, Any]:
     """Create a bounded shard for every declared angle without pretending it is an anchor."""
     root = _require_repository_root(root)
+    output = immutable_destination(output)
+    frozen_prompt_path = require_real_file(
+        frozen_prompt_path, "bounded partition frozen prompt"
+    )
     validate_canonical_state(root)
     reachable_path = _require_canonical_reachable_path(
         root, reachable_path, "bounded partition creation"
@@ -1781,11 +2068,12 @@ def create_partition_plan(
         "tasks": tasks,
     }
     plan["matrix_id"] = sha256_value({key: value for key, value in plan.items() if key != "matrix_id"})
-    atomic_json(output, plan)
+    atomic_json_new(output, plan, lambda staged: validate_partition_plan(staged, root))
     return plan
 
 
 def validate_partition_plan(path: Path | str, root: Path | str) -> dict[str, Any]:
+    path = require_real_file(path, "bounded partition plan")
     plan = require_object(read_json(path), "bounded partition plan")
     require_exact_keys(
         plan,
@@ -2205,8 +2493,10 @@ def _validate_bootstrap_dispatch_contract(
             or not is_sha256(task["prompt_sha256"])
         ):
             raise ContractError(f"partition task {task['id']} terminal schema is invalid")
-        status_path = artifact_root / task["status_file"]
-        if not status_path.is_file() or status_path.read_bytes() != b"exit 0\n":
+        status_path = require_real_file(
+            artifact_root / task["status_file"], f"partition task {task['id']} status"
+        )
+        if status_path.read_bytes() != b"exit 0\n":
             raise ContractError(f"partition task {task['id']} status is missing or nonzero")
         normalized_tasks.append(
             {
@@ -2262,10 +2552,11 @@ def _validate_bootstrap_dispatch_contract(
     )
     if (
         not plan_path.is_absolute()
-        or not plan_path.is_file()
         or not is_sha256(plan_binding["sha256"])
-        or sha256_file(plan_path) != plan_binding["sha256"]
     ):
+        raise ContractError("partition dispatch bounded-plan binding is missing or stale")
+    plan_path = require_real_file(plan_path, "partition dispatch bounded plan")
+    if sha256_file(plan_path) != plan_binding["sha256"]:
         raise ContractError("partition dispatch bounded-plan binding is missing or stale")
     plan = require_object(read_json(plan_path), "partition dispatch bounded plan")
     require_exact_keys(
@@ -2331,7 +2622,9 @@ def _validate_bootstrap_dispatch_contract(
         != frozen_prompt.get("sha256")
     ):
         raise ContractError("partition dispatch bounded plan is stale or inconsistent")
-    common_path = artifact_root / "_common.txt"
+    common_path = require_real_file(
+        artifact_root / "_common.txt", "partition common prompt"
+    )
     if (
         not common_path.is_file()
         or sha256_file(common_path) != frozen_prompt["sha256"]
@@ -2350,7 +2643,7 @@ def validate_partition_dispatch(
     reachable_path = _require_canonical_reachable_path(
         intended_root, reachable_path, "partition dispatch validation"
     )
-    dispatch_path = Path(dispatch_path)
+    dispatch_path = require_real_file(dispatch_path, "partition dispatch")
     dispatch = require_object(read_json(dispatch_path), "dispatch")
     if dispatch.get("outcome") != "COMPLETE" or dispatch.get("complete") is not True:
         raise ContractError("partition dispatch is not COMPLETE")
@@ -2405,7 +2698,9 @@ def validate_partition_dispatch(
     validated_tasks = []
     finding_count = 0
     task_ids: set[str] = set()
-    artifact_root = Path(round_dir or dispatch_path.parent).resolve()
+    artifact_root = require_real_directory(
+        round_dir or dispatch_path.parent, "partition round directory"
+    )
     if dispatch.get("round_dir") != str(artifact_root):
         raise ContractError("partition dispatch round_dir differs from its artifact root")
     for position, raw in enumerate(tasks):
@@ -2436,7 +2731,9 @@ def validate_partition_dispatch(
             for path in paths:
                 sweep_owners.setdefault(path, []).append(task_id)
         artifact_relative = safe_relative(task.get("artifact_path"), f"task {task_id}.artifact_path")
-        artifact_path = artifact_root / artifact_relative
+        artifact_path = require_real_file(
+            artifact_root / artifact_relative, f"partition task {task_id} artifact"
+        )
         if not artifact_path.is_file() or sha256_file(artifact_path) != task.get("artifact_sha256"):
             raise ContractError(f"task {task_id} artifact is missing or stale")
         result = require_object(read_json(artifact_path), f"task {task_id} artifact")
@@ -2867,14 +3164,15 @@ def _validate_historical_bootstrap_dispatch(
         raise ContractError("ledger bootstrap dispatch path must be absolute and resolved")
     if not is_sha256(binding["sha256"]):
         raise ContractError("ledger bootstrap dispatch digest is invalid")
-    if not dispatch_path.is_file() or sha256_file(dispatch_path) != binding["sha256"]:
+    dispatch_path = require_real_file(dispatch_path, "ledger bootstrap dispatch")
+    if sha256_file(dispatch_path) != binding["sha256"]:
         raise ContractError("ledger bootstrap dispatch evidence is missing or stale")
     dispatch = require_object(read_json(dispatch_path), "ledger bootstrap dispatch")
-    artifact_root = Path(
+    artifact_root = require_real_directory(Path(
         require_nonempty_string(
             dispatch.get("round_dir"), "ledger bootstrap dispatch.round_dir"
         )
-    ).resolve()
+    ), "ledger bootstrap round directory")
     if artifact_root != dispatch_path.parent:
         raise ContractError("ledger bootstrap dispatch is outside its round directory")
 
@@ -2943,9 +3241,10 @@ def _validate_historical_bootstrap_dispatch(
         artifact_root,
         expected_root,
     )
-    plan = require_object(
-        read_json(dispatch["manifest"]["path"]), "ledger bootstrap bounded plan"
+    historical_plan = require_real_file(
+        dispatch["manifest"]["path"], "ledger bootstrap bounded plan"
     )
+    plan = require_object(read_json(historical_plan), "ledger bootstrap bounded plan")
     plan_reachable = require_object(
         plan.get("reachable"), "ledger bootstrap bounded plan.reachable"
     )
@@ -2979,11 +3278,10 @@ def _validate_historical_bootstrap_dispatch(
         artifact_relative = safe_relative(
             task["artifact_path"], f"ledger bootstrap task {task['id']} artifact"
         )
-        artifact_path = (artifact_root / artifact_relative).resolve()
-        try:
-            artifact_path.relative_to(artifact_root)
-        except ValueError as error:
-            raise ContractError("ledger bootstrap task artifact escapes its round") from error
+        artifact_path = require_real_file(
+            artifact_root / artifact_relative,
+            f"ledger bootstrap task {task['id']} artifact",
+        )
         if (
             not artifact_path.is_file()
             or sha256_file(artifact_path) != task["artifact_sha256"]
@@ -3512,12 +3810,16 @@ def freeze_anchor(
     round_dir: Path | str | None = None,
 ) -> dict[str, Any]:
     intended_root = _require_repository_root(expected_root)
+    frozen_prompt_path = require_real_file(frozen_prompt_path, "frozen anchor prompt")
+    verification_plan_path = require_real_file(
+        verification_plan_path, "anchor verification plan"
+    )
     reachable_path = _require_canonical_reachable_path(
         intended_root, reachable_path, "anchor freeze"
     )
     validate_current_audit_coverage(intended_root)
-    output = Path(output).resolve()
-    evidence_root = Path(f"{output}.evidence")
+    output = immutable_destination(output)
+    evidence_root = immutable_destination(Path(f"{output}.evidence"))
     if output.exists() or evidence_root.exists():
         raise ContractError("anchor and its durable evidence directory must be new")
     validated = validate_partition_dispatch(
@@ -3557,10 +3859,14 @@ def freeze_anchor(
         validated["tasks"],
         validated["matrix_contract"],
     )
-    dispatch_path = Path(dispatch_path).resolve()
-    source_round_dir = Path(round_dir or dispatch_path.parent).resolve()
-    common_path = source_round_dir / "_common.txt"
-    if not common_path.is_file() or common_path.read_bytes() != prompt:
+    dispatch_path = require_real_file(dispatch_path, "fresh anchor dispatch")
+    source_round_dir = require_real_directory(
+        round_dir or dispatch_path.parent, "fresh anchor round directory"
+    )
+    common_path = require_real_file(
+        source_round_dir / "_common.txt", "fresh anchor common prompt"
+    )
+    if common_path.read_bytes() != prompt:
         raise ContractError("fresh dispatch common prompt differs from the frozen prompt")
     evidence_root.parent.mkdir(parents=True, exist_ok=True)
     temporary = Path(
@@ -3569,30 +3875,35 @@ def freeze_anchor(
     try:
         atomic_bytes(temporary / "_dispatch.json", dispatch_path.read_bytes())
         atomic_bytes(temporary / "_common.txt", common_path.read_bytes())
+        intended_files = {
+            "_dispatch.json": validated["dispatch_sha256"],
+            "_common.txt": sha256_bytes(prompt),
+        }
         task_artifacts = []
         for task in dispatch["tasks"]:
             task_id = safe_identifier(task.get("id"), "fresh anchor task id")
             artifact_relative = safe_relative(
                 task.get("artifact_path"), f"fresh anchor task {task_id}.artifact_path"
             )
-            source_artifact = source_round_dir / artifact_relative
+            source_artifact = require_real_file(
+                source_round_dir / artifact_relative,
+                f"fresh anchor task {task_id} artifact",
+            )
             stored_relative = f"tasks/{task_id}.json"
             atomic_bytes(temporary / stored_relative, source_artifact.read_bytes())
+            stored_sha256 = sha256_file(temporary / stored_relative)
+            intended_files[stored_relative] = stored_sha256
             task_artifacts.append(
                 {
                     "task_id": task_id,
                     "file": {
                         "path": stored_relative,
-                        "sha256": sha256_file(temporary / stored_relative),
+                        "sha256": stored_sha256,
                     },
                 }
             )
-        os.replace(temporary, evidence_root)
-        directory = os.open(evidence_root.parent, os.O_RDONLY)
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)
+        intended_manifest = _intended_directory_manifest(intended_files)
+        publish_directory_new(temporary, evidence_root, intended_manifest)
     finally:
         if temporary.exists():
             shutil.rmtree(temporary, ignore_errors=True)
@@ -3633,18 +3944,12 @@ def freeze_anchor(
         },
     }
     anchor["anchor_id"] = sha256_value({key: value for key, value in anchor.items() if key != "anchor_id"})
-    try:
-        atomic_json(output, anchor)
-        validate_anchor(output)
-        return anchor
-    except Exception:
-        if output.exists():
-            output.unlink()
-        shutil.rmtree(evidence_root, ignore_errors=True)
-        raise
+    atomic_json_new(output, anchor, validate_anchor)
+    return anchor
 
 
 def validate_anchor(path: Path | str) -> dict[str, Any]:
+    path = require_real_file(path, "anchor")
     anchor = require_object(read_json(path), "anchor")
     require_exact_keys(
         anchor,
@@ -3770,16 +4075,22 @@ def validate_anchor(path: Path | str) -> dict[str, Any]:
     evidence_root = Path(
         require_nonempty_string(origin["evidence_root"], "anchor origin evidence_root")
     )
-    if not evidence_root.is_absolute() or not evidence_root.is_dir():
+    if not evidence_root.is_absolute():
         raise ContractError("anchor origin evidence_root is not a durable absolute directory")
+    evidence_root = require_real_directory(evidence_root, "anchor origin evidence_root")
+    intended_evidence: dict[str, str] = {}
     dispatch_binding = bound_file(
         evidence_root, origin["dispatch"], "anchor origin dispatch", require_nonempty=True
     )
+    _add_intended_binding(intended_evidence, dispatch_binding, "anchor origin dispatch")
     common_binding = bound_file(
         evidence_root,
         origin["common_prompt"],
         "anchor origin common prompt",
         require_nonempty=True,
+    )
+    _add_intended_binding(
+        intended_evidence, common_binding, "anchor origin common prompt"
     )
     if common_binding["sha256"] != prompt["sha256"]:
         raise ContractError("anchor durable common prompt differs from frozen prompt")
@@ -3879,6 +4190,11 @@ def validate_anchor(path: Path | str) -> dict[str, Any]:
             f"anchor durable task artifact {declared['task_id']}",
             require_nonempty=True,
         )
+        _add_intended_binding(
+            intended_evidence,
+            binding,
+            f"anchor durable task artifact {declared['task_id']}",
+        )
         if binding["sha256"] != frozen_task.get("artifact_sha256"):
             raise ContractError("anchor durable task artifact differs from its dispatch")
         result = require_object(
@@ -3895,11 +4211,15 @@ def validate_anchor(path: Path | str) -> dict[str, Any]:
             actual_question_tasks[index]["assigned_paths"],
             f"anchor durable task result {declared['task_id']}",
         )
+    _validate_exact_evidence_tree(
+        evidence_root, intended_evidence, "anchor origin evidence root"
+    )
     return anchor
 
 
 def compare_repeat(dispatch_path: Path | str, anchor_path: Path | str) -> dict[str, Any]:
-    dispatch_path, anchor_path = Path(dispatch_path), Path(anchor_path)
+    dispatch_path = require_real_file(dispatch_path, "repeat dispatch")
+    anchor_path = require_real_file(anchor_path, "repeat anchor")
     dispatch = require_object(read_json(dispatch_path), "dispatch")
     anchor = validate_anchor(anchor_path)
     if dispatch.get("outcome") != "COMPLETE" or dispatch.get("complete") is not True:
@@ -3911,8 +4231,10 @@ def compare_repeat(dispatch_path: Path | str, anchor_path: Path | str) -> dict[s
         or dispatch.get("question_fingerprint") != anchor["question_fingerprint"]
     ):
         raise ContractError("repeat dispatch is not bound to the frozen anchor identity")
-    common_path = dispatch_path.parent / "_common.txt"
-    if not common_path.is_file() or sha256_file(common_path) != anchor["frozen_prompt"]["sha256"]:
+    common_path = require_real_file(
+        dispatch_path.parent / "_common.txt", "repeat common prompt"
+    )
+    if sha256_file(common_path) != anchor["frozen_prompt"]["sha256"]:
         raise ContractError("repeat common prompt is not the frozen anchor prompt")
     source = require_object(dispatch.get("source"), "repeat dispatch.source")
     manifest = source.get("manifest")
@@ -3977,6 +4299,7 @@ def _validate_v2_reconciliation(
     *,
     source_override: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    path = require_real_file(path, "R122 reconciliation")
     receipt = require_object(read_json(path), "R122 reconciliation")
     require_exact_keys(
         receipt,
@@ -4072,8 +4395,14 @@ def _validate_v2_reconciliation(
         snapshot = source_override or lane_source_snapshot(root)
         if receipt.get("source", {}).get("fingerprint") != snapshot.get("fingerprint"):
             raise ContractError("R122 reconciliation is stale for the current clean source")
-        inputs_dir = Path(require_nonempty_string(receipt.get("inputs_dir"), "R122 inputs_dir"))
-        receipts_dir = Path(require_nonempty_string(receipt.get("receipts_dir"), "R122 receipts_dir"))
+        inputs_dir = require_real_directory(
+            require_nonempty_string(receipt.get("inputs_dir"), "R122 inputs_dir"),
+            "R122 inputs directory",
+        )
+        receipts_dir = require_real_directory(
+            require_nonempty_string(receipt.get("receipts_dir"), "R122 receipts_dir"),
+            "R122 receipts directory",
+        )
         derived = []
         for lane_id in LANE_IDS:
             derived.append(
@@ -4160,12 +4489,14 @@ def _validate_v2_reconciliation(
 
 
 def _r122_receipt_sources(receipt: dict[str, Any]) -> list[dict[str, Any]]:
-    receipts_dir = Path(
+    receipts_dir = require_real_directory(Path(
         require_nonempty_string(receipt.get("receipts_dir"), "R122 receipts_dir")
-    )
+    ), "R122 receipts directory")
     rows: list[dict[str, Any]] = []
     for lane_id in LANE_IDS:
-        path = receipts_dir / f"lane_{lane_id}.receipt.json"
+        path = require_real_file(
+            receipts_dir / f"lane_{lane_id}.receipt.json", f"R122 receipt {lane_id}"
+        )
         lane = require_object(read_json(path), f"R122 receipt source {lane_id}")
         rows.append(
             {
@@ -4174,11 +4505,11 @@ def _r122_receipt_sources(receipt: dict[str, Any]) -> list[dict[str, Any]]:
                 "source": lane.get("source"),
             }
         )
-    fleet_path = Path(
+    fleet_path = require_real_file(Path(
         require_nonempty_string(
             receipt.get("supplemental_receipt"), "R122 supplemental_receipt"
         )
-    )
+    ), "R122 supplemental receipt")
     fleet = require_object(read_json(fleet_path), "R122 fleet receipt source")
     rows.append(
         {
@@ -4233,16 +4564,21 @@ def _origin_correction_payload(
 def create_origin_correction(
     reconciliation_path: Path | str, root: Path | str, output: Path | str
 ) -> dict[str, Any]:
-    reconciliation_path = Path(reconciliation_path).resolve()
-    output = Path(output).resolve()
+    reconciliation_path = require_real_file(
+        reconciliation_path, "R122 reconciliation"
+    )
+    output = immutable_destination(output)
     if output.exists():
         raise ContractError("origin correction output must be new")
     correction = _origin_correction_payload(reconciliation_path, Path(root).resolve())
     correction["correction_id"] = sha256_value(
         {key: value for key, value in correction.items() if key != "correction_id"}
     )
-    atomic_json(output, correction)
-    validate_origin_correction(output, reconciliation_path, root)
+    atomic_json_new(
+        output,
+        correction,
+        lambda staged: validate_origin_correction(staged, reconciliation_path, root),
+    )
     return correction
 
 
@@ -4251,8 +4587,10 @@ def validate_origin_correction(
     reconciliation_path: Path | str,
     root: Path | str,
 ) -> dict[str, Any]:
-    correction_path = Path(correction_path).resolve()
-    reconciliation_path = Path(reconciliation_path).resolve()
+    correction_path = require_real_file(correction_path, "R122 origin correction")
+    reconciliation_path = require_real_file(
+        reconciliation_path, "R122 reconciliation"
+    )
     value = require_object(read_json(correction_path), "R122 origin correction")
     require_exact_keys(
         value,
@@ -4355,8 +4693,9 @@ def _absolute_file_binding(value: Any, label: str) -> tuple[Path, dict[str, str]
     value = require_object(value, label)
     require_exact_keys(value, {"path", "sha256"}, label)
     file_path = Path(require_nonempty_string(value["path"], f"{label}.path"))
-    if not file_path.is_absolute() or not file_path.is_file():
+    if not file_path.is_absolute():
         raise ContractError(f"{label}.path must be an existing absolute file")
+    file_path = require_real_file(file_path, f"{label}.path")
     if not is_sha256(value["sha256"]) or sha256_file(file_path) != value["sha256"]:
         raise ContractError(f"{label} digest is stale")
     return file_path, {"path": str(file_path), "sha256": value["sha256"]}
@@ -4462,22 +4801,23 @@ def create_candidate_inventory(
     clause_recovery_path: Path | str,
     output: Path | str,
 ) -> dict[str, Any]:
-    r123_path = Path(r123_path).resolve()
-    clause_recovery_path = Path(clause_recovery_path).resolve()
-    output = Path(output).resolve()
+    r123_path = require_real_file(r123_path, "R123 candidate index")
+    clause_recovery_path = require_real_file(
+        clause_recovery_path, "R124 clause recovery"
+    )
+    output = immutable_destination(output)
     if output.exists():
         raise ContractError("candidate inventory output must be new")
     inventory = _candidate_inventory_payload(r123_path, clause_recovery_path)
     inventory["inventory_id"] = sha256_value(
         {key: value for key, value in inventory.items() if key != "inventory_id"}
     )
-    atomic_json(output, inventory)
-    validate_candidate_inventory(output)
+    atomic_json_new(output, inventory, validate_candidate_inventory)
     return inventory
 
 
 def validate_candidate_inventory(path: Path | str) -> dict[str, Any]:
-    path = Path(path).resolve()
+    path = require_real_file(path, "takeover candidate inventory")
     value = require_object(read_json(path), "takeover candidate inventory")
     require_exact_keys(
         value,
@@ -4755,19 +5095,27 @@ def _validate_reconciliation_transition(
     evidence_root = Path(
         require_nonempty_string(transition["evidence_root"], "transition.evidence_root")
     )
-    if not evidence_root.is_absolute() or not evidence_root.is_dir():
+    if not evidence_root.is_absolute():
         raise ContractError("transition.evidence_root must be an existing absolute directory")
+    evidence_root = require_real_directory(evidence_root, "transition evidence root")
+    intended_evidence: dict[str, str] = {}
     finding_binding = bound_file(
         evidence_root,
         transition["finding_inventory"],
         "transition finding inventory",
         require_nonempty=True,
     )
+    _add_intended_binding(
+        intended_evidence, finding_binding, "transition finding inventory"
+    )
     plan_binding = bound_file(
         evidence_root,
         transition["verification_plan"],
         "transition verification plan",
         require_nonempty=True,
+    )
+    _add_intended_binding(
+        intended_evidence, plan_binding, "transition verification plan"
     )
     finding_inventory = validate_transition_finding_inventory(
         read_json(evidence_root / finding_binding["path"]),
@@ -4826,13 +5174,18 @@ def _validate_reconciliation_transition(
             or result["exit_code"] != 0
         ):
             raise ContractError(f"transition central result {declared['id']} is stale or failing")
-        _transition_log(
+        log_binding = _transition_log(
             evidence_root,
             result["log"],
             expected_context,
             f"central:{declared['id']}",
             declared["argv"],
             seen_evidence_paths,
+        )
+        _add_intended_binding(
+            intended_evidence,
+            log_binding,
+            f"transition central {declared['id']} log",
         )
 
     power_results = transition["power_results"]
@@ -4895,13 +5248,19 @@ def _validate_reconciliation_transition(
                     or (not should_fail and command["exit_code"] != 0)
                 ):
                     raise ContractError("transition mutation did not prove fail then restore-pass")
-                _transition_log(
+                log_binding = _transition_log(
                     evidence_root,
                     command["log"],
                     expected_context,
                     f"power:{declared_cluster['name']}:{declared['id']}:{phase}",
                     declared["argv"],
                     seen_evidence_paths,
+                )
+                _add_intended_binding(
+                    intended_evidence,
+                    log_binding,
+                    f"transition power {declared_cluster['name']} "
+                    f"{declared['id']} {phase} log",
                 )
 
     artifacts = transition["artifacts"]
@@ -4919,6 +5278,9 @@ def _validate_reconciliation_transition(
         if binding["path"] in seen_evidence_paths:
             raise ContractError("transition evidence reuses an artifact path")
         seen_evidence_paths.add(binding["path"])
+        _add_intended_binding(
+            intended_evidence, binding, f"transition artifact {index}"
+        )
 
     lock = require_object(transition["finalization_lock"], "transition.finalization_lock")
     require_exact_keys(
@@ -4934,6 +5296,9 @@ def _validate_reconciliation_transition(
         raise ContractError("transition lacks exclusive lock identity")
     if transition["transition_id"] != sha256_value(_transition_identity_payload(transition)):
         raise ContractError("reconciliation transition identity is stale")
+    _validate_exact_evidence_tree(
+        evidence_root, intended_evidence, "transition evidence root"
+    )
     return {"head": successor["head"], "fingerprint": successor["fingerprint"]}
 
 
@@ -4943,7 +5308,8 @@ def _validate_roll_forward_reconciliation(
     *,
     allow_pending_transition: bool = False,
 ) -> dict[str, Any]:
-    path, root = Path(path).resolve(), Path(root).resolve()
+    path = require_real_file(path, "reconciliation roll-forward")
+    root = Path(root).resolve()
     wrapper = require_object(read_json(path), "reconciliation roll-forward")
     require_exact_keys(
         wrapper,
@@ -5022,6 +5388,7 @@ def _validate_roll_forward_reconciliation(
 def validate_reconciliation(
     path: Path | str, root: Path | str | None = None
 ) -> dict[str, Any]:
+    path = require_real_file(path, "reconciliation")
     receipt = require_object(read_json(path), "reconciliation")
     if receipt.get("kind") == RECONCILIATION_ROLL_FORWARD_KIND:
         if root is None:
@@ -5119,12 +5486,8 @@ def _run_power_mutation(
     root = Path(root).resolve()
     mutation_id = mutation["id"]
     relative = safe_relative(mutation["target"], "power mutation target")
-    target = (root / relative).resolve()
-    try:
-        target.relative_to(root)
-    except ValueError as error:
-        raise ContractError("power mutation target escapes the repository") from error
-    if not target.is_file() or sha256_file(target) != mutation["target_sha256"]:
+    target = _real_relative_file(root, relative, "power mutation target")
+    if sha256_file(target) != mutation["target_sha256"]:
         raise ContractError(f"power mutation target is missing/stale: {relative}")
     original = target.read_bytes()
     old = mutation["old"].encode()
@@ -5193,11 +5556,17 @@ def write_reconciliation_transition(
 ) -> dict[str, Any]:
     """Advance immutable recovery evidence through one verified clean commit range."""
     root = Path(root).resolve()
-    reconciliation_path = Path(reconciliation_path).resolve()
-    finding_inventory_path = Path(finding_inventory_path).resolve()
-    verification_plan_path = Path(verification_plan_path).resolve()
-    evidence_dir = Path(evidence_dir).resolve()
-    output_path = Path(output_path).resolve()
+    reconciliation_path = require_real_file(
+        reconciliation_path, "input reconciliation"
+    )
+    finding_inventory_path = require_real_file(
+        finding_inventory_path, "transition finding inventory"
+    )
+    verification_plan_path = require_real_file(
+        verification_plan_path, "transition verification plan"
+    )
+    evidence_dir = immutable_destination(evidence_dir)
+    output_path = immutable_destination(output_path)
     if output_path.exists() or evidence_dir.exists():
         raise ContractError("roll-forward output and evidence directory must be new")
     try:
@@ -5219,7 +5588,7 @@ def write_reconciliation_transition(
         predecessor = incoming["endpoint"]
     else:
         correction_path = (
-            Path(origin_correction_path).resolve()
+            require_real_file(origin_correction_path, "R122 origin correction")
             if origin_correction_path is not None
             else None
         )
@@ -5274,7 +5643,6 @@ def write_reconciliation_transition(
     temporary = Path(
         tempfile.mkdtemp(prefix=f".{evidence_dir.name}.", dir=evidence_dir.parent)
     )
-    evidence_published = False
     try:
         atomic_bytes(temporary / "finding-inventory.json", finding_inventory_path.read_bytes())
         atomic_bytes(temporary / "verification-plan.json", verification_plan_path.read_bytes())
@@ -5314,12 +5682,8 @@ def write_reconciliation_transition(
             artifacts = []
             for index, artifact in enumerate(verification_plan["artifacts"]):
                 relative = safe_relative(artifact["path"], f"transition artifact {index}")
-                source = (root / relative).resolve()
-                try:
-                    source.relative_to(root)
-                except ValueError as error:
-                    raise ContractError("transition artifact escapes repository") from error
-                if not source.is_file() or source.stat().st_size == 0:
+                source = _real_relative_file(root, relative, "transition artifact")
+                if source.stat().st_size == 0:
                     raise ContractError(f"transition artifact is missing/empty: {relative}")
                 stored_name = f"artifact-{index:03d}.bin"
                 atomic_bytes(temporary / stored_name, source.read_bytes())
@@ -5336,13 +5700,32 @@ def write_reconciliation_transition(
             if post["head"] != pre["head"] or post["fingerprint"] != pre["fingerprint"]:
                 raise ContractError("source moved during transition verification")
 
-        os.replace(temporary, evidence_dir)
-        evidence_published = True
-        directory = os.open(evidence_dir.parent, os.O_RDONLY)
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)
+        intended_files = {
+            "finding-inventory.json": finding_digest,
+            "verification-plan.json": plan_digest,
+        }
+        for result in central_results:
+            _add_intended_binding(
+                intended_files,
+                result["log"],
+                f"transition central {result['id']} log",
+            )
+        for cluster in power_results:
+            for mutation in cluster["mutations"]:
+                for phase in ("fail", "restore"):
+                    _add_intended_binding(
+                        intended_files,
+                        mutation[phase]["log"],
+                        f"transition power {cluster['name']} {mutation['id']} {phase} log",
+                    )
+        for index, artifact in enumerate(artifacts):
+            _add_intended_binding(
+                intended_files,
+                artifact["file"],
+                f"transition artifact {index}",
+            )
+        intended_manifest = _intended_directory_manifest(intended_files)
+        publish_directory_new(temporary, evidence_dir, intended_manifest)
         transition = {
             "schema_version": RECONCILIATION_TRANSITION_VERSION,
             "transition_id": "",
@@ -5377,15 +5760,12 @@ def write_reconciliation_transition(
             "endpoint": successor,
             "chain_sha256": sha256_value(all_transitions),
         }
-        atomic_json(output_path, wrapper)
-        _validate_roll_forward_reconciliation(output_path, root)
+        atomic_json_new(
+            output_path,
+            wrapper,
+            lambda staged: _validate_roll_forward_reconciliation(staged, root),
+        )
         return wrapper
-    except Exception:
-        if output_path.exists():
-            output_path.unlink()
-        if evidence_published:
-            shutil.rmtree(evidence_dir, ignore_errors=True)
-        raise
     finally:
         if temporary.exists():
             shutil.rmtree(temporary, ignore_errors=True)
@@ -5395,12 +5775,20 @@ def _dispatch_zero(dispatch: dict[str, Any]) -> None:
     tasks = dispatch.get("tasks")
     if not isinstance(tasks, list) or not tasks:
         raise ContractError("dispatch has no completed task matrix")
+    round_root = require_real_directory(dispatch.get("round_dir"), "dispatch round directory")
     for task in tasks:
+        task_id = safe_identifier(task.get("id"), "dispatch task id")
         result_path = safe_relative(task.get("artifact_path"), "task artifact_path")
-        result = require_object(read_json(Path(dispatch["round_dir"]) / result_path), "task artifact")
+        artifact = require_real_file(
+            round_root / result_path, f"task {task_id} artifact"
+        )
+        if sha256_file(artifact) != task.get("artifact_sha256"):
+            raise ContractError(f"task {task_id} artifact digest is stale")
+        result = require_object(read_json(artifact), "task artifact")
+        require_exact_keys(result, PARTITION_ARTIFACT_KEYS, f"task {task_id} artifact")
         assigned_paths = _task_assigned_paths(task, f"task {task.get('id')}")
         _validate_task_coverage(result, assigned_paths, f"task {task.get('id')} artifact")
-        if result.get("findings") != []:
+        if result.get("angle") != task_id or result.get("findings") != []:
             raise ContractError("qualification requires exactly zero findings")
 
 
@@ -5437,16 +5825,20 @@ def write_qualification(
     """Run the canonical battery and publish durable schema-v3 evidence."""
     root = _require_repository_root(root)
     validate_current_audit_coverage(root)
-    round_dir = Path(round_dir).resolve()
-    dispatch_path = round_dir / "_dispatch.json"
-    anchor_path = Path(anchor_path).resolve()
-    reconciliation_path = Path(reconciliation_path).resolve()
+    round_dir = require_real_directory(round_dir, "qualification round directory")
+    dispatch_path = require_real_file(
+        round_dir / "_dispatch.json", "qualification dispatch"
+    )
+    anchor_path = require_real_file(anchor_path, "qualification anchor")
+    reconciliation_path = require_real_file(
+        reconciliation_path, "qualification reconciliation"
+    )
     state_path = _require_canonical_state_path(
         root, state_path, "qualification"
     )
     validate_canonical_state(root, state_path)
-    receipt_path = round_dir / "_qualification.json"
-    evidence_dir = round_dir / "_qualification-evidence"
+    receipt_path = immutable_destination(round_dir / "_qualification.json")
+    evidence_dir = immutable_destination(round_dir / "_qualification-evidence")
     if receipt_path.exists() or evidence_dir.exists():
         raise ContractError("qualification receipt and evidence directory must be new")
     expected_lock = (round_dir.parent / ".run-round.lock").resolve()
@@ -5455,7 +5847,6 @@ def write_qualification(
     temporary = Path(
         tempfile.mkdtemp(prefix="._qualification-evidence.", dir=round_dir)
     )
-    published = False
     try:
         with ExclusiveLock(expected_lock) as lock:
             state = require_object(read_json(state_path), "state")
@@ -5580,12 +5971,10 @@ def write_qualification(
             artifacts = []
             for index, declaration in enumerate(anchor["verification"]["artifacts"]):
                 relative = safe_relative(declaration["path"], f"artifact {index}")
-                source_path = (root / relative).resolve()
-                try:
-                    source_path.relative_to(root)
-                except ValueError as error:
-                    raise ContractError("verification artifact escapes repository") from error
-                if not source_path.is_file() or source_path.stat().st_size == 0:
+                source_path = _real_relative_file(
+                    root, relative, "qualification artifact"
+                )
+                if source_path.stat().st_size == 0:
                     raise ContractError(
                         f"required verification artifact is missing/empty: {relative}"
                     )
@@ -5604,8 +5993,30 @@ def write_qualification(
             post = require_clean_snapshot(root, explicit_paths=explicit_paths)
             if pre != post:
                 raise ContractError("source moved during central qualification")
-            os.replace(temporary, evidence_dir)
-            published = True
+            intended_files: dict[str, str] = {}
+            for result in central_results:
+                _add_intended_binding(
+                    intended_files,
+                    result["log"],
+                    f"qualification central {result['id']} log",
+                )
+            for cluster in power_results:
+                for mutation in cluster["mutations"]:
+                    for phase in ("fail", "restore"):
+                        _add_intended_binding(
+                            intended_files,
+                            mutation[phase]["log"],
+                            f"qualification power {cluster['name']} "
+                            f"{mutation['id']} {phase} log",
+                        )
+            for index, artifact in enumerate(artifacts):
+                _add_intended_binding(
+                    intended_files,
+                    artifact["file"],
+                    f"qualification artifact {index}",
+                )
+            intended_manifest = _intended_directory_manifest(intended_files)
+            publish_directory_new(temporary, evidence_dir, intended_manifest)
             receipt = {
                 "schema_version": QUALIFICATION_VERSION,
                 "outcome": "QUALIFIED",
@@ -5639,14 +6050,18 @@ def write_qualification(
                 "verification_plan_sha256": plan_digest,
                 "confirmed_findings": 0,
             }
-            atomic_json(receipt_path, receipt)
+            atomic_json_new(
+                receipt_path,
+                receipt,
+                lambda staged: validate_historical_qualification_receipt(
+                    round_dir,
+                    anchor_path,
+                    reconciliation_path,
+                    receipt_path=staged,
+                    evidence_root=evidence_dir,
+                ),
+            )
             return receipt
-    except Exception:
-        if receipt_path.exists():
-            receipt_path.unlink()
-        if published:
-            shutil.rmtree(evidence_dir, ignore_errors=True)
-        raise
     finally:
         if temporary.exists():
             shutil.rmtree(temporary, ignore_errors=True)
@@ -5656,14 +6071,22 @@ def validate_historical_qualification_receipt(
     round_dir: Path | str,
     anchor_path: Path | str,
     reconciliation_path: Path | str,
+    *,
+    receipt_path: Path | str | None = None,
+    evidence_root: Path | str | None = None,
 ) -> dict[str, Any]:
     """Replay durable qualification evidence without requiring its old HEAD now."""
-    round_dir = Path(round_dir).resolve()
-    anchor_path = Path(anchor_path).resolve()
-    reconciliation_path = Path(reconciliation_path).resolve()
-    receipt = require_object(
-        read_json(round_dir / "_qualification.json"), "qualification"
+    round_dir = require_real_directory(
+        round_dir, "qualification round directory"
     )
+    anchor_path = require_real_file(anchor_path, "qualification anchor")
+    reconciliation_path = require_real_file(
+        reconciliation_path, "qualification reconciliation"
+    )
+    receipt_path = require_real_file(
+        receipt_path or round_dir / "_qualification.json", "qualification receipt"
+    )
+    receipt = require_object(read_json(receipt_path), "qualification")
     require_exact_keys(
         receipt,
         {
@@ -5694,7 +6117,9 @@ def validate_historical_qualification_receipt(
         or receipt["confirmed_findings"] != 0
     ):
         raise ContractError("qualification is not a schema-v3 exact-zero receipt")
-    dispatch_path = round_dir / "_dispatch.json"
+    dispatch_path = require_real_file(
+        round_dir / "_dispatch.json", "qualification dispatch"
+    )
     dispatch = require_object(read_json(dispatch_path), "qualification dispatch")
     if dispatch.get("round_dir") != str(round_dir):
         raise ContractError("qualification dispatch round_dir is stale")
@@ -5800,7 +6225,13 @@ def validate_historical_qualification_receipt(
     )
     if execution["context_sha256"] != expected_context:
         raise ContractError("qualification execution context is stale")
-    evidence_root = round_dir / "_qualification-evidence"
+    evidence_root = Path(
+        evidence_root or round_dir / "_qualification-evidence"
+    )
+    evidence_root = require_real_directory(
+        evidence_root, "qualification evidence root"
+    )
+    intended_evidence: dict[str, str] = {}
     seen_paths: set[str] = set()
     central = receipt["central"]
     if not isinstance(central, list) or len(central) != len(anchor["verification"]["central"]):
@@ -5818,13 +6249,18 @@ def validate_historical_qualification_receipt(
             or result["exit_code"] != 0
         ):
             raise ContractError(f"central result is not bound/passing: {declared['id']}")
-        _qualification_log(
+        log_binding = _qualification_log(
             evidence_root,
             result["log"],
             expected_context,
             f"central:{declared['id']}",
             declared["argv"],
             seen_paths,
+        )
+        _add_intended_binding(
+            intended_evidence,
+            log_binding,
+            f"qualification central {declared['id']} log",
         )
     power = receipt["power"]
     if not isinstance(power, list) or len(power) != len(anchor["verification"]["power"]):
@@ -5869,13 +6305,19 @@ def validate_historical_qualification_receipt(
                     raise ContractError(
                         f"power mutation did not fail then restore: {declared_cluster['name']}/{declared['id']}"
                     )
-                _qualification_log(
+                log_binding = _qualification_log(
                     evidence_root,
                     command["log"],
                     expected_context,
                     f"power:{declared_cluster['name']}:{declared['id']}:{phase}",
                     declared["argv"],
                     seen_paths,
+                )
+                _add_intended_binding(
+                    intended_evidence,
+                    log_binding,
+                    f"qualification power {declared_cluster['name']} "
+                    f"{declared['id']} {phase} log",
                 )
     artifacts = receipt["artifacts"]
     if not isinstance(artifacts, list) or len(artifacts) != len(anchor["verification"]["artifacts"]):
@@ -5893,6 +6335,9 @@ def validate_historical_qualification_receipt(
         ):
             raise ContractError("qualification durable artifact binding is stale")
         seen_paths.add(binding["path"])
+        _add_intended_binding(
+            intended_evidence, binding, f"qualification artifact {index}"
+        )
     lock = require_object(receipt["finalization_lock"], "qualification.finalization_lock")
     require_exact_keys(
         lock, {"path", "owner", "token", "acquired_exclusively"},
@@ -5909,6 +6354,9 @@ def validate_historical_qualification_receipt(
         or lock["token"] == detection_lock.get("token")
     ):
         raise ContractError("qualification lacks an independent exclusive lock identity")
+    _validate_exact_evidence_tree(
+        evidence_root, intended_evidence, "qualification evidence root"
+    )
     _dispatch_zero(dispatch)
     return receipt
 
@@ -5958,10 +6406,14 @@ def validate_qualification_receipt(
 
 
 def prepare_fresh_state(
-    state_path: Path | str, *, round_number: int | None = None
+    state_path: Path | str,
+    root: Path | str,
+    *,
+    round_number: int | None = None,
 ) -> dict[str, Any]:
     """Atomically normalize a legacy/deadlocked plan into a supported fresh sweep."""
-    state_path = Path(state_path).resolve()
+    root = _require_repository_root(root)
+    state_path = _require_canonical_state_path(root, state_path, "fresh preparation")
     state = require_object(read_json(state_path), "state")
     current = state.get("round")
     if isinstance(current, bool) or not isinstance(current, int) or current < 1:
@@ -6081,8 +6533,12 @@ def advance_round(
     validate_current_audit_coverage(root)
     state_path = _require_canonical_state_path(root, state_path, "round advancement")
     validate_canonical_state(root, state_path)
-    round_dir, anchor_path = Path(round_dir), Path(anchor_path)
-    expected_lock = (round_dir.resolve().parent / ".run-round.lock").resolve()
+    round_dir = require_real_directory(round_dir, "round advancement directory")
+    anchor_path = require_real_file(anchor_path, "round advancement anchor")
+    reconciliation_path = require_real_file(
+        reconciliation_path, "round advancement reconciliation"
+    )
+    expected_lock = (round_dir.parent / ".run-round.lock").resolve()
     if Path(lock_dir).resolve() != expected_lock:
         raise ContractError(f"round advancement must use the finalize lock {expected_lock}")
     with ExclusiveLock(expected_lock):
@@ -6246,9 +6702,9 @@ def validate_masterpiece_state(
             f"masterpiece repeat {index}",
         )
         expected_round = first_round + index
-        round_dir = Path(
+        round_dir = require_real_directory(Path(
             require_nonempty_string(entry["round_dir"], f"masterpiece repeat {index}.round_dir")
-        ).resolve()
+        ), f"masterpiece repeat {index} round directory")
         historical = validate_historical_qualification_receipt(
             round_dir, anchor_path, reconciliation_path
         )
@@ -6476,6 +6932,7 @@ def build_parser() -> argparse.ArgumentParser:
         "prepare-fresh", help="atomically normalize state to a supported fresh sweep"
     )
     prepare.add_argument("--state", required=True)
+    prepare.add_argument("--root", required=True)
     prepare.add_argument("--round", type=int)
 
     advance = commands.add_parser("advance-round")
@@ -6595,7 +7052,9 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "activate-anchor":
             result = activate_anchor(args.state, args.anchor, args.reconciliation, args.root)
         elif args.command == "prepare-fresh":
-            result = prepare_fresh_state(args.state, round_number=args.round)
+            result = prepare_fresh_state(
+                args.state, args.root, round_number=args.round
+            )
         elif args.command == "advance-round":
             result = advance_round(
                 args.state,

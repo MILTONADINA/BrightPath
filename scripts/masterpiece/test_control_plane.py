@@ -7,6 +7,7 @@ Run with: python3 -m unittest scripts/masterpiece/test_control_plane.py
 from __future__ import annotations
 
 import copy
+import inspect
 import json
 import shutil
 import subprocess
@@ -947,6 +948,636 @@ class PartitionFixture:
 
 
 class ControlPlaneTests(unittest.TestCase):
+    def test_bound_file_rejects_leaf_and_intermediate_symlinks(self) -> None:
+        base = self.base / "bound-root"
+        base.mkdir()
+        target = self.base / "target.log"
+        target.write_text("bound bytes\n")
+        binding = {"path": "leaf.log", "sha256": control.sha256_file(target)}
+        (base / "leaf.log").symlink_to(target)
+        with self.assertRaisesRegex(control.ContractError, "linked or special"):
+            control.bound_file(base, binding, "leaf binding")
+
+        (base / "leaf.log").unlink()
+        external = self.base / "external-directory"
+        external.mkdir()
+        (external / "nested.log").write_text("bound bytes\n")
+        (base / "linked").symlink_to(external, target_is_directory=True)
+        binding = {
+            "path": "linked/nested.log",
+            "sha256": control.sha256_file(external / "nested.log"),
+        }
+        with self.assertRaisesRegex(control.ContractError, "linked or special"):
+            control.bound_file(base, binding, "intermediate binding")
+
+    def test_replay_rejects_symlinked_anchor_transition_and_qualification_roots(self) -> None:
+        anchor_case = self.base / "anchor-root-link"
+        anchor_case.mkdir()
+        partition = PartitionFixture(anchor_case)
+        anchor_root = Path(f"{partition.anchor}.evidence")
+        real_anchor_root = anchor_case / "moved-anchor-evidence"
+        anchor_root.rename(real_anchor_root)
+        anchor_root.symlink_to(real_anchor_root, target_is_directory=True)
+        with self.assertRaisesRegex(control.ContractError, "not a real directory"):
+            control.validate_anchor(partition.anchor)
+
+        transition_case = self.base / "transition-root-link"
+        transition_case.mkdir()
+        transition = TransitionFixture(transition_case)
+        transition.roll_forward()
+        real_transition_root = transition_case / "moved-transition-evidence"
+        transition.evidence_dir.rename(real_transition_root)
+        transition.evidence_dir.symlink_to(
+            real_transition_root, target_is_directory=True
+        )
+        with self.assertRaisesRegex(control.ContractError, "not a real directory"):
+            control.validate_reconciliation(transition.wrapper, transition.root)
+
+        qualification_case = self.base / "qualification-root-link"
+        qualification_case.mkdir()
+        prior_base = self.base
+        self.base = qualification_case
+        try:
+            qualified, reconciliation, state, lock = self._qualification_fixture()
+            control.write_qualification(
+                qualified.root,
+                qualified.round_dir,
+                qualified.anchor,
+                reconciliation,
+                state,
+                lock,
+            )
+            dispatch_path = qualified.round_dir / "_dispatch.json"
+            real_dispatch = qualification_case / "moved-qualification-dispatch.json"
+            dispatch_path.rename(real_dispatch)
+            dispatch_path.symlink_to(real_dispatch)
+            with self.assertRaisesRegex(control.ContractError, "not a real regular file"):
+                control.validate_historical_qualification_receipt(
+                    qualified.round_dir, qualified.anchor, reconciliation
+                )
+            dispatch_path.unlink()
+            real_dispatch.rename(dispatch_path)
+            qualification_root = qualified.round_dir / "_qualification-evidence"
+            real_qualification_root = qualification_case / "moved-qualification-evidence"
+            qualification_root.rename(real_qualification_root)
+            qualification_root.symlink_to(
+                real_qualification_root, target_is_directory=True
+            )
+            with self.assertRaisesRegex(control.ContractError, "not a real directory"):
+                control.validate_historical_qualification_receipt(
+                    qualified.round_dir, qualified.anchor, reconciliation
+                )
+        finally:
+            self.base = prior_base
+
+    def test_anchor_replay_rejects_undeclared_file_and_empty_directory(self) -> None:
+        for mutation in ("extra-file", "empty-directory"):
+            with self.subTest(mutation=mutation):
+                case = self.base / mutation
+                case.mkdir()
+                fixture = PartitionFixture(case)
+                evidence_root = Path(f"{fixture.anchor}.evidence")
+                if mutation == "extra-file":
+                    (evidence_root / "undeclared.log").write_text("extra\n")
+                else:
+                    (evidence_root / "undeclared" / "nested-empty").mkdir(
+                        parents=True
+                    )
+                with self.assertRaisesRegex(
+                    control.ContractError, "exact intended manifest"
+                ):
+                    control.validate_anchor(fixture.anchor)
+
+    def test_all_immutable_replay_boundaries_require_real_top_level_files(self) -> None:
+        validators = (
+            control.validate_fleet_input,
+            control._validate_v2_reconciliation,
+            control.validate_partition_plan,
+            control.validate_anchor,
+            control.validate_origin_correction,
+            control.validate_candidate_inventory,
+            control._validate_roll_forward_reconciliation,
+            control.validate_historical_qualification_receipt,
+        )
+        for validator in validators:
+            self.assertIn("require_real_file(", inspect.getsource(validator))
+
+    def test_entrypoints_reject_substituted_immutable_input_leaves(self) -> None:
+        candidate_case = self.base / "candidate-input-link"
+        candidate_case.mkdir()
+        r123 = candidate_case / "r123.json"
+        write_json(
+            r123,
+            {
+                "schema_version": 1,
+                "candidates": [
+                    {
+                        "candidate_id": "c1",
+                        "finding": {
+                            "file": "src/file-0.txt",
+                            "line": 1,
+                            "severity": "HIGH",
+                            "mechanism": "linked immutable input",
+                            "trigger": "candidate inventory creation",
+                        },
+                    }
+                ],
+            },
+        )
+        recovery = candidate_case / "recovery.json"
+        write_json(
+            recovery,
+            {
+                "schema_version": 1,
+                "clauses": [
+                    {"clause": "INV-VERIFY-044", "sweep": {"candidates": []}}
+                ],
+            },
+        )
+        real_r123 = candidate_case / "moved-r123.json"
+        r123.rename(real_r123)
+        r123.symlink_to(real_r123)
+        with self.assertRaisesRegex(control.ContractError, "not a real regular file"):
+            control.create_candidate_inventory(
+                r123, recovery, candidate_case / "inventory.json"
+            )
+        self.assertFalse((candidate_case / "inventory.json").exists())
+
+        transition_case = self.base / "transition-input-link"
+        transition_case.mkdir()
+        transition = TransitionFixture(transition_case)
+        real_plan = transition_case / "moved-transition-plan.json"
+        transition.plan.rename(real_plan)
+        transition.plan.symlink_to(real_plan)
+        with self.assertRaisesRegex(control.ContractError, "not a real regular file"):
+            transition.roll_forward()
+        self.assertFalse(transition.evidence_dir.exists())
+        self.assertFalse(transition.wrapper.exists())
+
+        qualification_case = self.base / "qualification-round-link"
+        qualification_case.mkdir()
+        prior_base = self.base
+        self.base = qualification_case
+        try:
+            qualified, reconciliation, state, lock = self._qualification_fixture()
+            linked_round = qualification_case / "linked-round"
+            linked_round.symlink_to(qualified.round_dir, target_is_directory=True)
+            with self.assertRaisesRegex(control.ContractError, "not a real directory"):
+                control.write_qualification(
+                    qualified.root,
+                    linked_round,
+                    qualified.anchor,
+                    reconciliation,
+                    state,
+                    lock,
+                )
+            self.assertFalse(lock.exists())
+        finally:
+            self.base = prior_base
+
+    def test_identity_entrypoint_matrix_rejects_same_byte_symlink_substitution(self) -> None:
+        lane_case = self.base / "lane-identity-link"
+        lane_case.mkdir()
+        lanes = LaneFixture(lane_case)
+        lane_input = lanes.inputs / "lane_L00.json"
+        real_lane_input = lane_case / "moved-lane-L00.json"
+        lane_input.rename(real_lane_input)
+        lane_input.symlink_to(real_lane_input)
+        with self.assertRaisesRegex(control.ContractError, "not a real regular file"):
+            control.validate_lane_receipt(
+                lane_input,
+                lanes.receipts / "lane_L00.receipt.json",
+                lanes.root,
+            )
+
+        partition_case = self.base / "dispatch-result-link"
+        partition_case.mkdir()
+        partition = PartitionFixture(partition_case)
+        dispatch = json.loads(partition.dispatch_path.read_text())
+        task = dispatch["tasks"][0]
+        artifact = partition.round_dir / task["artifact_path"]
+        real_artifact = partition_case / "moved-task-result.json"
+        artifact.rename(real_artifact)
+        artifact.symlink_to(real_artifact)
+        with self.assertRaisesRegex(control.ContractError, "not a real regular file"):
+            control._dispatch_zero(dispatch)
+
+        target = lanes.root / "proof.txt"
+        real_target = lane_case / "moved-proof.txt"
+        target.rename(real_target)
+        target.symlink_to(real_target)
+        mutation = {
+            "id": "linked-target",
+            "argv": [sys.executable, "-c", "raise SystemExit(1)"],
+            "target": "proof.txt",
+            "target_sha256": control.sha256_file(real_target),
+            "old": "central artifact",
+            "new": "MUTANT linked target",
+        }
+        with self.assertRaisesRegex(control.ContractError, "linked or special"):
+            control._run_power_mutation(
+                lanes.root, "identity", mutation, lane_case / "mutation-evidence"
+            )
+        self.assertEqual(real_target.read_text(), "central artifact\n")
+
+    def test_success_first_prompt_common_and_reconciliation_roots_reject_links(self) -> None:
+        partition = PartitionFixture(self.base)
+        common = partition.round_dir / "_common.txt"
+        real_common = self.base / "moved-common.txt"
+        common.rename(real_common)
+        common.symlink_to(real_common)
+        with self.assertRaisesRegex(control.ContractError, "not a real regular file"):
+            control.compare_repeat(partition.dispatch_path, partition.anchor)
+
+        prompt = partition.prompt
+        real_prompt = self.base / "moved-prompt.txt"
+        prompt.rename(real_prompt)
+        prompt.symlink_to(real_prompt)
+        with self.assertRaisesRegex(control.ContractError, "not a real regular file"):
+            control.create_partition_plan(
+                partition.root,
+                partition.reachable,
+                "scripts/masterpiece/angles/manifest.json",
+                partition.self_review_ref,
+                prompt,
+                self.base / "linked-prompt-plan.json",
+            )
+
+        lane_case = self.base / "reconciliation-root-link"
+        lane_case.mkdir()
+        lanes = LaneFixture(lane_case)
+        reconciliation = lane_case / "reconciliation.json"
+        reduce_fixture(lanes, reconciliation)
+        real_inputs = lane_case / "moved-lane-inputs"
+        lanes.inputs.rename(real_inputs)
+        lanes.inputs.symlink_to(real_inputs, target_is_directory=True)
+        with self.assertRaisesRegex(control.ContractError, "not a real directory"):
+            control.validate_reconciliation(reconciliation, lanes.root)
+
+    def test_immutable_file_publication_fails_closed_on_raced_collision(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            destination = base / "receipt.json"
+            sentinel = b"competing immutable receipt\n"
+
+            def race(staged: Path) -> None:
+                self.assertEqual(json.loads(staged.read_text()), {"ours": True})
+                destination.write_bytes(sentinel)
+
+            with self.assertRaisesRegex(
+                control.ContractError, "immutable destination already exists"
+            ):
+                control.atomic_json_new(destination, {"ours": True}, race)
+            self.assertEqual(destination.read_bytes(), sentinel)
+            self.assertEqual(
+                list(base.glob(f".{destination.name}.publish.*")), []
+            )
+
+    def test_immutable_byte_publication_preserves_existing_file(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "artifact.bin"
+            destination.write_bytes(b"competing bytes")
+            with self.assertRaisesRegex(
+                control.ContractError, "immutable destination already exists"
+            ):
+                control.atomic_bytes_new(destination, b"our bytes")
+            self.assertEqual(destination.read_bytes(), b"competing bytes")
+
+    def test_immutable_primitives_do_not_follow_dangling_leaf_symlinks(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            file_target = base / "attacker-file-target.json"
+            file_destination = base / "receipt.json"
+            file_destination.symlink_to(file_target)
+            with self.assertRaisesRegex(
+                control.ContractError, "immutable destination already exists"
+            ):
+                control.atomic_json_new(file_destination, {"ours": True})
+            self.assertTrue(file_destination.is_symlink())
+            self.assertEqual(file_destination.readlink(), file_target)
+            self.assertFalse(file_target.exists())
+
+            staging = base / ".evidence.staging"
+            staging.mkdir()
+            (staging / "ours.log").write_text("our evidence\n")
+            directory_target = base / "attacker-directory-target"
+            directory_destination = base / "evidence"
+            directory_destination.symlink_to(directory_target, target_is_directory=True)
+            expected = control._intended_directory_manifest(
+                {"ours.log": control.sha256_file(staging / "ours.log")}
+            )
+            with self.assertRaisesRegex(
+                control.ContractError, "immutable destination already exists"
+            ):
+                control.publish_directory_new(
+                    staging, directory_destination, expected
+                )
+            self.assertTrue(directory_destination.is_symlink())
+            self.assertEqual(directory_destination.readlink(), directory_target)
+            self.assertFalse(directory_target.exists())
+            self.assertEqual((staging / "ours.log").read_text(), "our evidence\n")
+
+    def test_high_level_immutable_outputs_do_not_follow_dangling_symlinks(self) -> None:
+        r123 = self.base / "r123-candidates.json"
+        write_json(
+            r123,
+            {
+                "schema_version": 1,
+                "candidates": [
+                    {
+                        "candidate_id": "candidate:1",
+                        "finding": {
+                            "file": "src/file-0.txt",
+                            "line": 1,
+                            "severity": "HIGH",
+                            "mechanism": "a dangling output symlink redirects publication",
+                            "trigger": "publish the immutable candidate inventory",
+                        },
+                    }
+                ],
+            },
+        )
+        recovery = self.base / "clause-recovery.json"
+        write_json(
+            recovery,
+            {
+                "schema_version": 1,
+                "clauses": [
+                    {"clause": "INV-VERIFY-044", "sweep": {"candidates": []}}
+                ],
+            },
+        )
+        attacker_file = self.base / "attacker-inventory.json"
+        inventory = self.base / "candidate-inventory.json"
+        inventory.symlink_to(attacker_file)
+        with self.assertRaisesRegex(
+            control.ContractError, "immutable destination already exists"
+        ):
+            control.create_candidate_inventory(r123, recovery, inventory)
+        self.assertTrue(inventory.is_symlink())
+        self.assertEqual(inventory.readlink(), attacker_file)
+        self.assertFalse(attacker_file.exists())
+
+        lane_case = self.base / "lane-symlink-case"
+        lane_case.mkdir()
+        lanes = LaneFixture(lane_case)
+        attacker_directory = lane_case / "attacker-drafts"
+        drafts = lane_case / "drafts"
+        drafts.symlink_to(attacker_directory, target_is_directory=True)
+        with self.assertRaisesRegex(
+            control.ContractError, "immutable destination already exists"
+        ):
+            control.import_lane_drafts(lanes.inputs, drafts)
+        self.assertTrue(drafts.is_symlink())
+        self.assertEqual(drafts.readlink(), attacker_directory)
+        self.assertFalse(attacker_directory.exists())
+
+    def test_immutable_directory_publication_preserves_every_collision_kind(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            for collision in ("empty-directory", "nonempty-directory", "file", "symlink"):
+                with self.subTest(collision=collision):
+                    case = base / collision
+                    case.mkdir()
+                    staging = case / ".evidence.staging"
+                    staging.mkdir()
+                    (staging / "ours.txt").write_text("our evidence\n")
+                    destination = case / "evidence"
+                    if collision == "empty-directory":
+                        destination.mkdir()
+                    elif collision == "nonempty-directory":
+                        destination.mkdir()
+                        (destination / "sentinel.txt").write_text("competing evidence\n")
+                    elif collision == "file":
+                        destination.write_text("competing file\n")
+                    else:
+                        target = case / "symlink-target"
+                        target.mkdir()
+                        (target / "sentinel.txt").write_text("competing symlink target\n")
+                        destination.symlink_to(target, target_is_directory=True)
+                    destination_mode = destination.lstat().st_mode
+                    destination_bytes = (
+                        destination.read_bytes() if stat.S_ISREG(destination_mode) else None
+                    )
+                    destination_link = (
+                        destination.readlink() if stat.S_ISLNK(destination_mode) else None
+                    )
+                    intended = control._intended_directory_manifest(
+                        {"ours.txt": control.sha256_file(staging / "ours.txt")}
+                    )
+                    with self.assertRaisesRegex(
+                        control.ContractError, "immutable destination already exists"
+                    ):
+                        control.publish_directory_new(staging, destination, intended)
+                    self.assertEqual((staging / "ours.txt").read_text(), "our evidence\n")
+                    self.assertEqual(destination.lstat().st_mode, destination_mode)
+                    if collision == "nonempty-directory":
+                        self.assertEqual(
+                            (destination / "sentinel.txt").read_text(),
+                            "competing evidence\n",
+                        )
+                    elif collision == "file":
+                        self.assertEqual(destination.read_bytes(), destination_bytes)
+                    elif collision == "symlink":
+                        self.assertEqual(destination.readlink(), destination_link)
+                        self.assertEqual(
+                            (destination / "sentinel.txt").read_text(),
+                            "competing symlink target\n",
+                        )
+
+    def test_paired_second_publication_collision_preserves_both_artifacts(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            staging = base / ".qualification-evidence.staging"
+            staging.mkdir()
+            (staging / "ours.log").write_text("our durable evidence\n")
+            evidence = base / "qualification-evidence"
+            receipt = base / "qualification.json"
+            competitor = b'{"competitor":true}\n'
+
+            intended = control._intended_directory_manifest(
+                {"ours.log": control.sha256_file(staging / "ours.log")}
+            )
+            control.publish_directory_new(staging, evidence, intended)
+            receipt.write_bytes(competitor)
+            with self.assertRaisesRegex(
+                control.ContractError, "immutable destination already exists"
+            ):
+                control.atomic_json_new(receipt, {"ours": True})
+            self.assertEqual(
+                (evidence / "ours.log").read_text(), "our durable evidence\n"
+            )
+            self.assertEqual(receipt.read_bytes(), competitor)
+
+    def test_directory_publication_requires_caller_intended_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            staging = base / ".evidence.staging"
+            staging.mkdir()
+            (staging / "valid.log").write_text("valid but undeclared\n")
+            destination = base / "evidence"
+            with self.assertRaises(TypeError):
+                control.publish_directory_new(staging, destination)  # type: ignore[call-arg]
+            self.assertFalse(destination.exists())
+            self.assertEqual(
+                (staging / "valid.log").read_text(), "valid but undeclared\n"
+            )
+
+    def test_anchor_second_publication_race_preserves_published_evidence(self) -> None:
+        fixture = PartitionFixture(self.base)
+        competitor = b'{"competitor":"anchor"}\n'
+        original_atomic_json_new = control.atomic_json_new
+
+        def race_anchor(
+            path: Path | str,
+            value: object,
+            validator: object = None,
+        ) -> None:
+            destination = Path(path)
+            if destination.resolve() == fixture.anchor.resolve():
+                destination.write_bytes(competitor)
+            original_atomic_json_new(destination, value, validator)  # type: ignore[arg-type]
+
+        with mock.patch.object(control, "atomic_json_new", side_effect=race_anchor):
+            with self.assertRaisesRegex(
+                control.ContractError, "immutable destination already exists"
+            ):
+                fixture.refreeze_anchor()
+        evidence_root = Path(f"{fixture.anchor}.evidence")
+        self.assertTrue((evidence_root / "_dispatch.json").is_file())
+        self.assertTrue((evidence_root / "_common.txt").is_file())
+        self.assertEqual(fixture.anchor.read_bytes(), competitor)
+
+    def test_immutable_json_validation_precedes_publication(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            destination = Path(temporary) / "invalid.json"
+
+            def reject(_staged: Path) -> None:
+                raise control.ContractError("hostile staged validation failure")
+
+            with self.assertRaisesRegex(
+                control.ContractError, "hostile staged validation failure"
+            ):
+                control.atomic_json_new(destination, {"complete": True}, reject)
+            self.assertFalse(destination.exists())
+
+    def test_immutable_directory_manifest_validation_precedes_publication(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            staging = base / ".evidence.staging"
+            staging.mkdir()
+            artifact = staging / "proof.log"
+            artifact.write_text("validated bytes\n")
+            expected = control._staged_directory_manifest(staging)
+            artifact.write_text("raced bytes\n")
+            destination = base / "evidence"
+            with self.assertRaisesRegex(
+                control.ContractError, "failed exact manifest validation"
+            ):
+                control.publish_directory_new(staging, destination, expected)
+            self.assertFalse(destination.exists())
+            self.assertEqual(artifact.read_text(), "raced bytes\n")
+
+    def test_immutable_directory_manifest_rejects_injected_empty_topology(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            staging = base / ".evidence.staging"
+            staging.mkdir()
+            (staging / "proof.log").write_text("validated bytes\n")
+            expected = control._intended_directory_manifest(
+                {"proof.log": control.sha256_file(staging / "proof.log")}
+            )
+            (staging / "undeclared.log").write_text("undeclared bytes\n")
+            (staging / "injected" / "nested-empty").mkdir(parents=True)
+            destination = base / "evidence"
+            with self.assertRaisesRegex(
+                control.ContractError, "failed exact manifest validation"
+            ):
+                control.publish_directory_new(staging, destination, expected)
+            self.assertFalse(destination.exists())
+            self.assertTrue((staging / "undeclared.log").is_file())
+            self.assertTrue((staging / "injected" / "nested-empty").is_dir())
+
+    def test_lane_draft_publication_rejects_preexisting_undeclared_tree(self) -> None:
+        lanes = LaneFixture(self.base)
+        drafts = self.base / "drafts-with-injected-tree"
+        original_atomic_json = control.atomic_json
+
+        def inject_before_manifest(path: Path | str, value: object) -> None:
+            destination = Path(path)
+            original_atomic_json(destination, value)
+            if destination.name == "_import.json":
+                (destination.parent / "undeclared.json").write_text("{}\n")
+                (destination.parent / "injected" / "nested-empty").mkdir(
+                    parents=True
+                )
+
+        with mock.patch.object(
+            control, "atomic_json", side_effect=inject_before_manifest
+        ):
+            with self.assertRaisesRegex(
+                control.ContractError, "failed exact manifest validation"
+            ):
+                control.import_lane_drafts(lanes.inputs, drafts)
+        self.assertFalse(drafts.exists())
+
+    def test_publication_source_policy_has_exact_control_separation(self) -> None:
+        source = Path(control.__file__).read_text()
+        self.assertEqual(
+            control.MUTABLE_CONTROL_OUTPUTS,
+            {
+                "scripts/masterpiece/state.json",
+                "scripts/masterpiece/state.json.bak",
+                "scripts/masterpiece/audited_files.json",
+            },
+        )
+        self.assertEqual(source.count("atomic_json_new("), 9)
+        self.assertEqual(source.count("publish_directory_new("), 5)
+        self.assertEqual(source.count("os.replace("), 1)
+        immutable_file_publishers = (
+            control.import_fleet_candidates,
+            control.reduce_lanes,
+            control.create_partition_plan,
+            control.freeze_anchor,
+            control.create_origin_correction,
+            control.create_candidate_inventory,
+            control.write_reconciliation_transition,
+            control.write_qualification,
+        )
+        for publisher in immutable_file_publishers:
+            publisher_source = inspect.getsource(publisher)
+            self.assertIn("atomic_json_new(", publisher_source)
+            self.assertIn("immutable_destination(", publisher_source)
+        immutable_directory_publishers = (
+            control.import_lane_drafts,
+            control.freeze_anchor,
+            control.write_reconciliation_transition,
+            control.write_qualification,
+        )
+        for publisher in immutable_directory_publishers:
+            publisher_source = inspect.getsource(publisher)
+            self.assertIn("publish_directory_new(", publisher_source)
+            self.assertIn("immutable_destination(", publisher_source)
+            self.assertIn("_intended_directory_manifest(", publisher_source)
+            self.assertNotIn("os.replace(", publisher_source)
+        for publisher in (
+            control.freeze_anchor,
+            control.write_reconciliation_transition,
+            control.write_qualification,
+        ):
+            publisher_source = inspect.getsource(publisher)
+            self.assertNotIn("rmtree(evidence", publisher_source)
+            self.assertNotIn("output_path.unlink", publisher_source)
+            self.assertNotIn("receipt_path.unlink", publisher_source)
+        mutable_publishers = (
+            control.bootstrap_ledger,
+            control.prepare_fresh_state,
+            control.activate_anchor,
+            control.advance_round,
+        )
+        for publisher in mutable_publishers:
+            self.assertIn("atomic_json(", inspect.getsource(publisher))
+
     def setUp(self) -> None:
         self.base = Path(tempfile.mkdtemp(prefix="masterpiece-control-"))
         self.original_central_commands = control.MANDATORY_CENTRAL_COMMANDS
@@ -1395,6 +2026,27 @@ class ControlPlaneTests(unittest.TestCase):
         self.assertEqual(imported["prompt_only_or_failed_outputs"], 49)
         self.assertEqual(imported["candidate_count"], 66)
         self.assertEqual(control.validate_fleet_input(fleet_input), imported)
+        real_outputs = self.base / "moved-fleet-out"
+        outputs_dir.rename(real_outputs)
+        outputs_dir.symlink_to(real_outputs, target_is_directory=True)
+        wrapper_case = self.base / "linked-wrapper-output"
+        wrapper_case.mkdir()
+        with self.assertRaisesRegex(control.ContractError, "not a real directory"):
+            control.import_fleet_candidates(
+                outputs_dir, wrapper_case / "r122-fleet-candidates.json"
+            )
+        outputs_dir.unlink()
+        real_outputs.rename(outputs_dir)
+        transcript = outputs_dir / "T000A.txt"
+        real_transcript = self.base / "moved-T000A.txt"
+        transcript.rename(real_transcript)
+        transcript.symlink_to(real_transcript)
+        leaf_case = self.base / "linked-leaf-output"
+        leaf_case.mkdir()
+        with self.assertRaisesRegex(control.ContractError, "not a real regular file"):
+            control.import_fleet_candidates(
+                outputs_dir, leaf_case / "r122-fleet-candidates.json"
+            )
 
     def test_reducer_rejects_dropped_supplemental_fleet_candidate(self) -> None:
         fixture = LaneFixture(self.base)
@@ -2219,7 +2871,7 @@ class ControlPlaneTests(unittest.TestCase):
 
     def test_partition_plan_generator_is_complete_bounded_and_mutation_sensitive(self) -> None:
         fixture = PartitionFixture(self.base, file_count=85)
-        plan_path = self.base / "bounded-plan.json"
+        plan_path = self.base / "generated-bounded-plan.json"
         plan = control.create_partition_plan(
             fixture.root,
             fixture.reachable,
@@ -2389,7 +3041,7 @@ class ControlPlaneTests(unittest.TestCase):
         state = fixture.root / "scripts" / "masterpiece" / "state.json"
         write_json(state, {"round": 900, "known_open": []})
         publish_control_state(fixture.root, "prepare ignored-input activation")
-        control.prepare_fresh_state(state)
+        control.prepare_fresh_state(state, fixture.root)
         publish_control_state(fixture.root, "publish ignored-input fresh state")
         (fixture.root / "src/generated.g.dart").write_text("regenerated after freeze\n")
         with self.assertRaisesRegex(
@@ -2854,7 +3506,8 @@ class ControlPlaneTests(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(target.stat().st_mode), 0o755)
 
     def test_prepare_fresh_consumes_successor_without_hand_edit_or_mode_loss(self) -> None:
-        state = self.base / "legacy-state.json"
+        root = init_repo(self.base)
+        state = root / "scripts" / "masterpiece" / "state.json"
         write_json(
             state,
             {
@@ -2868,7 +3521,7 @@ class ControlPlaneTests(unittest.TestCase):
             },
         )
         state.chmod(0o644)
-        prepared = control.prepare_fresh_state(state)
+        prepared = control.prepare_fresh_state(state, root)
         self.assertEqual(
             prepared["next_round_plan"],
             {"round": 124, "mode": "fresh_sweep", "status": "READY"},
@@ -2876,6 +3529,17 @@ class ControlPlaneTests(unittest.TestCase):
         self.assertEqual(prepared["round"], 123)
         self.assertEqual(prepared["consecutive_zero_rounds"], 0)
         self.assertEqual(stat.S_IMODE(state.stat().st_mode), 0o644)
+
+    def test_prepare_fresh_rejects_arbitrary_mutable_output(self) -> None:
+        root = init_repo(self.base)
+        state = self.base / "not-one-of-three.json"
+        original = b'{"round":123,"sentinel":"preserve me"}\n'
+        state.write_bytes(original)
+        with self.assertRaisesRegex(
+            control.ContractError, "canonical state path|intended checkout"
+        ):
+            control.prepare_fresh_state(state, root)
+        self.assertEqual(state.read_bytes(), original)
 
     def _qualification_fixture(self) -> tuple[PartitionFixture, Path, Path, Path]:
         partition = PartitionFixture(self.base)
@@ -2889,7 +3553,7 @@ class ControlPlaneTests(unittest.TestCase):
         state = partition.root / "scripts" / "masterpiece" / "state.json"
         write_json(state, {"round": 900, "consecutive_zero_rounds": 0, "known_open": []})
         publish_control_state(partition.root, "prepare qualification state")
-        control.prepare_fresh_state(state)
+        control.prepare_fresh_state(state, partition.root)
         publish_control_state(partition.root, "publish fresh state")
         lock = self.base / "rounds" / ".run-round.lock"
         control.activate_anchor(state, partition.anchor, reconciliation, partition.root)
@@ -3017,7 +3681,7 @@ class ControlPlaneTests(unittest.TestCase):
             state = fixture.root / "scripts" / "masterpiece" / "state.json"
             write_json(state, {"round": 900, "known_open": []})
             publish_control_state(fixture.root, f"prepare {mutation} state")
-            control.prepare_fresh_state(state)
+            control.prepare_fresh_state(state, fixture.root)
             publish_control_state(fixture.root, f"publish {mutation} fresh state")
             anchor = json.loads(fixture.anchor.read_text())
             if mutation == "central":
@@ -3078,7 +3742,7 @@ class ControlPlaneTests(unittest.TestCase):
         # Restore the repository and anchor, qualify, then mutate dispatch.
         git(fixture.root, "checkout", "--", "src/file-0.txt")
         control.MANDATORY_CENTRAL_COMMANDS = FIXTURE_CENTRAL_COMMANDS
-        control.prepare_fresh_state(state)
+        control.prepare_fresh_state(state, fixture.root)
         publish_control_state(fixture.root, "restore fresh state after source movement")
         fixture.rebind_dispatch_to_current_source()
         fixture.refreeze_anchor()

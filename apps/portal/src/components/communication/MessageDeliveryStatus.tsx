@@ -1,19 +1,16 @@
 /**
  * Message Delivery Status Component
  * Shows per-recipient delivery tracking for SMS/WhatsApp messages
- * Matches specification: Per-recipient status display with retry functionality
+ * Matches specification: truthful, read-only per-recipient status display.
  */
 
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import CancelIcon from "@mui/icons-material/Cancel";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import ErrorIcon from "@mui/icons-material/Error";
 import RefreshIcon from "@mui/icons-material/Refresh";
-import {
-  fetchMessageDeliveryRecipients,
-  retryFailedDelivery,
-} from "@/lib/api/communication";
+import { fetchMessageDeliveryRecipients } from "@/lib/api/communication";
 import {
   Card,
   CardContent,
@@ -33,7 +30,6 @@ import {
 } from "@/components/ui/table";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { format } from "date-fns";
-import { useToast } from "@/hooks/useToast";
 import { useMessage } from "@/hooks/useMessages";
 import { Box } from "@mui/material";
 
@@ -59,9 +55,6 @@ export function MessageDeliveryStatus({
   messageId,
   channel,
 }: MessageDeliveryStatusProps) {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-
   // Internal messages logic
   const internalQuery = useMessage(
     channel === "internal" ? messageId : undefined
@@ -99,30 +92,6 @@ export function MessageDeliveryStatus({
   const isLoading = channel === "internal" ? isInternalLoading : isLegacyLoading;
   const readError = channel === "internal" ? internalQuery.error : legacyQuery.error;
   const retryRead = channel === "internal" ? internalQuery.refetch : legacyQuery.refetch;
-
-
-  const retryFailed = useMutation({
-    mutationFn: async (notificationId: string) => {
-      await retryFailedDelivery(notificationId);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({
-        queryKey: ["message-delivery", messageId],
-      });
-      toast({
-        title: "Retry initiated",
-        description: "The message is being resent to the recipient.",
-      });
-    },
-    onError: (error: Error) => {
-      toast({
-        title: "Retry failed",
-        description: error.message,
-        variant: "destructive",
-      });
-    },
-  });
-
   const getStatusIcon = (status: RecipientStatus["status"]) => {
     switch (status) {
       case "delivered":
@@ -237,7 +206,7 @@ export function MessageDeliveryStatus({
               <TableHead>Status</TableHead>
               <TableHead>Sent</TableHead>
               <TableHead>Delivered</TableHead>
-              <TableHead sx={{ textAlign: 'right' }}>Actions</TableHead>
+              <TableHead sx={{ textAlign: 'right' }}>Error</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -268,18 +237,6 @@ export function MessageDeliveryStatus({
                       : "—"}
                 </TableCell>
                 <TableCell sx={{ textAlign: 'right' }}>
-                  {recipient.status === "failed" && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => retryFailed.mutate(recipient.id)}
-                      disabled={retryFailed.isPending}
-                      sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
-                    >
-                      <RefreshIcon sx={{ height: 12, width: 12 }} />
-                      Retry
-                    </Button>
-                  )}
                   {recipient.error_message && (
                     <Box sx={{ fontSize: '0.75rem', color: 'error.main', mt: 0.5 }}>
                       {recipient.error_message}

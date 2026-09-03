@@ -23,10 +23,18 @@ function allocationTransaction(capacity: number, occupied: number) {
         dormitory_id: 'dorm-W011',
         capacity,
         is_active: true,
-        dormitories: { gender_restriction: 'mixed' },
+        dormitories: {
+          gender_restriction: 'mixed',
+          organization_id: 'organization-W011',
+        },
       }),
     },
-    students: { findFirst: jest.fn() },
+    students: {
+      findFirst: jest.fn().mockResolvedValue({
+        gender: 'female',
+        organization_id: 'organization-W011',
+      }),
+    },
     bed_allocations: {
       findFirst: jest.fn().mockResolvedValue(null),
       count: jest.fn().mockResolvedValue(occupied),

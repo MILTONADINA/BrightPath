@@ -184,13 +184,6 @@ export async function createBulkNotificationRecords(
   return data;
 }
 
-export async function updateNotificationStatuses(
-  ids: string[],
-  statusData: Record<string, unknown>
-): Promise<void> {
-  await backendApi.post('/communication/notifications/update-statuses', { ids, statusData });
-}
-
 // ============================================================================
 // RECIPIENTS LIST
 // ============================================================================
@@ -241,10 +234,6 @@ export async function fetchMessageDeliveryRecipients(
     params: { channel },
   });
   return data;
-}
-
-export async function retryFailedDelivery(notificationId: string): Promise<void> {
-  await backendApi.post(`/communication/delivery/${notificationId}/retry`);
 }
 
 // ============================================================================

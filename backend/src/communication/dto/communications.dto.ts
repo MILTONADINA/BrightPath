@@ -3,7 +3,6 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
-  IsEmail,
   IsEnum,
   IsOptional,
   IsString,
@@ -70,9 +69,16 @@ export class AddRecipientsDto {
  * which is fail-closed when RESEND_API_KEY is missing.
  */
 export class SendEmailDto {
-  @ApiProperty({ format: 'email', description: 'Primary recipient' })
-  @IsEmail()
-  to!: string;
+  @ApiProperty({
+    format: 'uuid',
+    description: 'Authoritative recipient profile',
+  })
+  @IsUUID()
+  recipient_id!: string;
+
+  @ApiProperty({ enum: RecipientType })
+  @IsEnum(RecipientType)
+  recipient_type!: RecipientType;
 
   @ApiProperty({ description: 'Email subject' })
   @IsString()
@@ -89,23 +95,4 @@ export class SendEmailDto {
   @IsString()
   @MaxLength(100000)
   textContent?: string;
-
-  @ApiPropertyOptional({ type: [String], format: 'email', maxItems: 50 })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsEmail({}, { each: true })
-  cc?: string[];
-
-  @ApiPropertyOptional({ type: [String], format: 'email', maxItems: 50 })
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(50)
-  @IsEmail({}, { each: true })
-  bcc?: string[];
-
-  @ApiPropertyOptional({ format: 'email', description: 'Reply-To address' })
-  @IsOptional()
-  @IsEmail()
-  replyTo?: string;
 }

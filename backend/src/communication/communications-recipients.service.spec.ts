@@ -11,6 +11,10 @@ import { RecipientType } from './dto/communications.dto';
 const TENANT = 't-1';
 const SCHOOL_A = '11111111-1111-4111-8111-111111111111';
 const SCHOOL_B = '22222222-2222-4222-8222-222222222222';
+const ACTOR = {
+  userId: 'sender-a',
+  organizationScope: { tenantWide: false, organizationIds: [SCHOOL_A] },
+};
 
 describe('CommunicationsRecipientsService', () => {
   let service: CommunicationsRecipientsService;
@@ -18,10 +22,12 @@ describe('CommunicationsRecipientsService', () => {
     students: { findMany: jest.Mock };
     guardians: { findMany: jest.Mock };
     staff: { findMany: jest.Mock };
-    profiles: { findMany: jest.Mock };
+    profiles: { findMany: jest.Mock; findFirst: jest.Mock };
     communications: { findFirst: jest.Mock };
     communication_recipients: { createMany: jest.Mock };
     organizations: { findMany: jest.Mock };
+    $queryRaw: jest.Mock;
+    $transaction: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -63,16 +69,24 @@ describe('CommunicationsRecipientsService', () => {
         findMany: jest
           .fn()
           .mockResolvedValue([{ id: 'p-2', full_name: 'Mr Teacher' }]),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ email: 'teacher@school.test' }),
       },
       communications: { findFirst: jest.fn().mockResolvedValue({ id: 'c-1' }) },
       communication_recipients: {
-        createMany: jest.fn().mockResolvedValue({ count: 2 }),
+        createMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       // A single-school tenant: tenant_id IS the school scope.
       organizations: {
         findMany: jest.fn().mockResolvedValue([{ id: SCHOOL_A }]),
       },
+      $queryRaw: jest.fn().mockResolvedValue([{ id: 'c-1' }]),
+      $transaction: jest.fn(),
     };
+    prisma.$transaction.mockImplementation((work: (tx: unknown) => unknown) =>
+      work(prisma),
+    );
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CommunicationsRecipientsService,
@@ -126,29 +140,45 @@ describe('CommunicationsRecipientsService', () => {
     expect(await service.candidates(TENANT, 'aliens')).toEqual([]);
   });
 
-  it('attach stores valid profile ids and nulls the rest', async () => {
+  it('rejects the entire attachment when any recipient is unavailable', async () => {
     prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'p-1' }]); // only p-1 is a profile
-    const res = await service.attach(TENANT, 'c-1', [
-      { recipient_id: 'p-1', recipient_type: RecipientType.PARENT },
-      { recipient_id: 'not-a-profile', recipient_type: RecipientType.STUDENT },
-    ]);
+    await expect(
+      service.attach(
+        TENANT,
+        'c-1',
+        [
+          { recipient_id: 'p-1', recipient_type: RecipientType.PARENT },
+          {
+            recipient_id: 'not-a-profile',
+            recipient_type: RecipientType.STUDENT,
+          },
+        ],
+        ACTOR,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.communication_recipients.createMany).not.toHaveBeenCalled();
+    expect(prisma.profiles.findMany.mock.calls[0][0].where).toEqual({
+      id: { in: ['p-1', 'not-a-profile'] },
+      tenant_id: TENANT,
+    });
+  });
+
+  it('attaches only authoritative profile ids without null substitution', async () => {
+    prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'p-1' }]);
+    const res = await service.attach(
+      TENANT,
+      'c-1',
+      [{ recipient_id: 'p-1', recipient_type: RecipientType.PARENT }],
+      ACTOR,
+    );
     const data =
       prisma.communication_recipients.createMany.mock.calls[0][0].data;
     expect(data[0]).toMatchObject({
       recipient_id: 'p-1',
       recipient_type: 'parent',
     });
-    expect(data[1]).toMatchObject({
-      recipient_id: null,
-      recipient_type: 'student',
-    });
-    expect(res).toEqual({ added: 2 });
-    // The profile-validation query must be tenant-scoped so a foreign profile
-    // id can never be accepted as a recipient.
-    expect(prisma.profiles.findMany.mock.calls[0][0].where).toEqual({
-      id: { in: ['p-1', 'not-a-profile'] },
-      tenant_id: TENANT,
-    });
+    expect(data[0].recipient_id).not.toBeNull();
+    expect(res).toEqual({ added: 1 });
   });
 
   describe('school scope (INV-TENANCY-003)', () => {
@@ -240,17 +270,85 @@ describe('CommunicationsRecipientsService', () => {
   });
 
   it('attach is a no-op for an empty recipient list', async () => {
-    const res = await service.attach(TENANT, 'c-1', []);
+    const res = await service.attach(TENANT, 'c-1', [], ACTOR);
     expect(res).toEqual({ added: 0 });
     expect(prisma.communication_recipients.createMany).not.toHaveBeenCalled();
   });
 
   it('attach throws NotFound when the communication is absent', async () => {
-    prisma.communications.findFirst.mockResolvedValueOnce(null);
+    prisma.$queryRaw.mockResolvedValueOnce([]);
     await expect(
-      service.attach(TENANT, 'x', [
-        { recipient_id: 'p-1', recipient_type: RecipientType.PARENT },
-      ]),
+      service.attach(
+        TENANT,
+        'x',
+        [{ recipient_id: 'p-1', recipient_type: RecipientType.PARENT }],
+        ACTOR,
+      ),
     ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('cannot attach recipients to another sender draft', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([]);
+    await expect(
+      service.attach(TENANT, 'other-draft', [], ACTOR),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.communication_recipients.createMany).not.toHaveBeenCalled();
+  });
+
+  it('does not attach a profile outside the sender school', async () => {
+    prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'school-b-user' }]);
+    prisma.staff.findMany.mockResolvedValueOnce([]);
+    await expect(
+      service.attach(
+        TENANT,
+        'c-1',
+        [
+          {
+            recipient_id: 'school-b-user',
+            recipient_type: RecipientType.STAFF,
+          },
+        ],
+        ACTOR,
+      ),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.communication_recipients.createMany).not.toHaveBeenCalled();
+    expect(prisma.staff.findMany.mock.calls[0][0].where).toMatchObject({
+      tenant_id: TENANT,
+      organization_id: { in: [SCHOOL_A] },
+    });
+  });
+
+  it('resolves email only through an authorized tenant recipient relation', async () => {
+    prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'p-1' }]);
+    prisma.profiles.findFirst.mockResolvedValueOnce({
+      email: 'canonical@school.test',
+    });
+    await expect(
+      service.resolveAuthorizedEmail(
+        TENANT,
+        { recipient_id: 'p-1', recipient_type: RecipientType.PARENT },
+        ACTOR,
+      ),
+    ).resolves.toBe('canonical@school.test');
+    expect(prisma.profiles.findFirst).toHaveBeenCalledWith({
+      where: { id: 'p-1', tenant_id: TENANT },
+      select: { email: true },
+    });
+  });
+
+  it('uses the same generic absence for unauthorized or undeliverable recipients', async () => {
+    prisma.profiles.findMany.mockResolvedValueOnce([{ id: 'outside-school' }]);
+    prisma.guardians.findMany.mockResolvedValueOnce([]);
+    await expect(
+      service.resolveAuthorizedEmail(
+        TENANT,
+        {
+          recipient_id: 'outside-school',
+          recipient_type: RecipientType.PARENT,
+        },
+        ACTOR,
+      ),
+    ).rejects.toThrow('Communication recipient not found');
+    expect(prisma.profiles.findFirst).not.toHaveBeenCalled();
   });
 });

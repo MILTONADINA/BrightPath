@@ -75,11 +75,27 @@
   },
   "brief_amendments": [
     {
-      "active": true,
+      "active": false,
       "cause": "no-production-reachability",
       "refutations": 7,
       "remedy": "REMEDY \u2014 PROVE PRODUCTION REACHABILITY BEFORE REPORTING: Name the production entry point, route/screen/job, caller chain, and active role or capability that lets a real user execute the exact branch. A mounted component is still unreachable when no active capability can open it. If this proof fails, classify dead/config code accurately; do not report a user-facing defect. This requirement moved an independent sample from 31% to 88% confirmed.",
       "source_round": "cov"
+    },
+    {
+      "cause": "no-production-reachability",
+      "remedy": "REMEDY \u2014 PROVE PRODUCTION REACHABILITY BEFORE REPORTING: Name the production entry point, route/screen/job, caller chain, and active role or capability that lets a real user execute the exact branch. A mounted component is still unreachable when no active capability can open it. If this proof fails, classify dead/config code accurately; do not report a user-facing defect. This requirement moved an independent sample from 31% to 88% confirmed.",
+      "source_round": 124,
+      "refutations": 3,
+      "timestamp": "2026-09-02T01:45:00-05:00",
+      "active": true
+    },
+    {
+      "cause": "wrong-model-or-column",
+      "remedy": "REMEDY \u2014 RESOLVE THE EXACT RUNTIME MODEL AND COLUMN: Trace the call site to the canonical schema field and quote its type, units, and nullability. A same-named field on another model is not evidence.",
+      "source_round": 124,
+      "refutations": 2,
+      "timestamp": "2026-09-03T02:02:59Z",
+      "active": true
     }
   ],
   "calibration": {
@@ -88,7 +104,12 @@
     "remedy_threshold": 2,
     "round_seeds": {
       "/Users/milto/.claude/projects/-Users-milto-Projects-BrightPath/cov2": 11390333918961897172,
-      "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260901-84eff-cap40c/rounds/r124": 12855856883297277033
+      "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260901-84eff-cap40c/rounds/r124": 12855856883297277033,
+      "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260901-68b0-cap40c/rounds/r124": 5440369164466604197,
+      "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260901-0408813f-cap40c/rounds/r124": 1745345401385557674,
+      "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260902-0408813f-reachability-cap40c/rounds/r124": 7930395101841505749,
+      "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260902-946cc-proactive-cap40c/rounds/r124": 12433821810577770892,
+      "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260902-cecc-cap40c/rounds/r124": 11319929881335928265
     }
   },
   "calibration_history": [
@@ -113,6 +134,154 @@
       "seed": 11390333918961897172,
       "threshold": 0.7,
       "timestamp": "2026-08-16T00:00:00Z"
+    },
+    {
+      "round": 124,
+      "round_dir": "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260901-0408813f-cap40c/rounds/r124",
+      "n": 16,
+      "counts": {
+        "confirmed": 7,
+        "refuted": 9,
+        "uncertain": 0
+      },
+      "rates": {
+        "confirmed": 0.4375,
+        "refuted": 0.5625,
+        "uncertain": 0.0
+      },
+      "confirm_rate": 0.4375,
+      "passed": false,
+      "threshold": 0.7,
+      "seed": 1745345401385557674,
+      "sample_sha256": "400b7fd26492addb5ddec5e5a8ccc064aa9b53dfe6f8803d42443d71fa9ff275",
+      "dispatch_sha256": "ce39e2279d0fde62c0b55bddcd7332b4677d613bd5489d7ebe136aa179b724d5",
+      "source_fingerprint": "8066f11c66e9102d6d3232bf3a4515a0ca0278ca6a54261262241b273838760c",
+      "matrix_fingerprint": "b63b609feef5dc115340abb09d70d73395db8653c9a58642411585282155d603",
+      "timestamp": "2026-09-02T01:45:00-05:00",
+      "causes": [
+        {
+          "cause": "other",
+          "count": 6
+        },
+        {
+          "cause": "no-production-reachability",
+          "count": 3
+        }
+      ],
+      "amendments_added": [
+        "no-production-reachability"
+      ]
+    },
+    {
+      "round": 124,
+      "round_dir": "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260902-0408813f-reachability-cap40c/rounds/r124",
+      "n": 16,
+      "counts": {
+        "confirmed": 8,
+        "refuted": 8,
+        "uncertain": 0
+      },
+      "rates": {
+        "confirmed": 0.5,
+        "refuted": 0.5,
+        "uncertain": 0.0
+      },
+      "confirm_rate": 0.5,
+      "passed": false,
+      "threshold": 0.7,
+      "seed": 7930395101841505749,
+      "sample_sha256": "8e8f03f852258adbf709a77f6ed67dc2868904ddf3725199ec1dbff21a810ec6",
+      "dispatch_sha256": "648ab3a808ce8635779c7a942d65a68e37eac35f2c18b3306f433403c26cd3d9",
+      "source_fingerprint": "8066f11c66e9102d6d3232bf3a4515a0ca0278ca6a54261262241b273838760c",
+      "matrix_fingerprint": "311818d4fb96bbf8dcb531348d19641125f31d25e02f4592ae1a8e7daeceef1a",
+      "timestamp": "2026-09-02T09:31:00-05:00",
+      "causes": [
+        {
+          "cause": "other",
+          "count": 7
+        },
+        {
+          "cause": "no-production-reachability",
+          "count": 1
+        }
+      ],
+      "amendments_added": []
+    },
+    {
+      "round": 124,
+      "round_dir": "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260902-946cc-proactive-cap40c/rounds/r124",
+      "n": 16,
+      "counts": {
+        "confirmed": 11,
+        "refuted": 5,
+        "uncertain": 0
+      },
+      "rates": {
+        "confirmed": 0.6875,
+        "refuted": 0.3125,
+        "uncertain": 0.0
+      },
+      "confirm_rate": 0.6875,
+      "passed": false,
+      "threshold": 0.7,
+      "seed": 12433821810577770892,
+      "sample_sha256": "05c3ccb25f3e2e8535219b2197d9ce339187f8e5249cc9cbe2d5fcfb94db58af",
+      "dispatch_sha256": "d45230894ea3a70b134d5fef909396f161165505157ea3ecd630a13d7e471f7a",
+      "source_fingerprint": "b912de23796cb2b525b9d55abb2a08288e82b2a4815e95593b2de6d495487784",
+      "matrix_fingerprint": "4820e0328eb64b338237678a3af111a503820dd675994f542853f54285c51b54",
+      "timestamp": "2026-09-02T23:02:55Z",
+      "causes": [
+        {
+          "cause": "other",
+          "count": 3
+        },
+        {
+          "cause": "guarded-elsewhere",
+          "count": 1
+        },
+        {
+          "cause": "no-production-reachability",
+          "count": 1
+        }
+      ],
+      "amendments_added": []
+    },
+    {
+      "round": 124,
+      "round_dir": "/Users/milto/.Codex/projects/-Users-milto-Projects-BrightPath/masterpiece/r124-current-20260902-cecc-cap40c/rounds/r124",
+      "n": 16,
+      "counts": {
+        "confirmed": 10,
+        "refuted": 6,
+        "uncertain": 0
+      },
+      "rates": {
+        "confirmed": 0.625,
+        "refuted": 0.375,
+        "uncertain": 0.0
+      },
+      "confirm_rate": 0.625,
+      "passed": false,
+      "threshold": 0.7,
+      "seed": 11319929881335928265,
+      "sample_sha256": "8eb743a0ab1de35cccdbd699498598e26281f4ac12ce8cef2c4c5ddef092a26c",
+      "dispatch_sha256": "7c7eeae6080a50fceb4eb094bb404a9f6408964cc707e3f3a70934f6e4a6e956",
+      "source_fingerprint": "216c6cceaa1d532d0542104c08e89e3bccedccf35dc9a8ca185cae30d9007900",
+      "matrix_fingerprint": "800b78d8e6efb695305c3eae75b458176930634bad03640c78b9dfad16ebc742",
+      "timestamp": "2026-09-03T02:02:59Z",
+      "causes": [
+        {
+          "cause": "other",
+          "count": 4
+        },
+        {
+          "cause": "wrong-model-or-column",
+          "count": 2
+        }
+      ],
+      "amendments_added": [
+        "wrong-model-or-column"
+      ]
     }
   ],
   "completion_boundary": {

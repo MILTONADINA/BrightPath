@@ -12,7 +12,10 @@ import { PrismaService } from '../prisma/prisma.service';
 describe('BoardingWardenService (R5-05)', () => {
   let service: BoardingWardenService;
   const queryRaw = jest.fn();
-  const mockPrisma = { $queryRaw: queryRaw };
+  const transaction = jest.fn((callback: (tx: unknown) => unknown) =>
+    callback({ $queryRaw: queryRaw }),
+  );
+  const mockPrisma = { $queryRaw: queryRaw, $transaction: transaction };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -74,30 +77,30 @@ describe('BoardingWardenService (R5-05)', () => {
     expect(values).toContain(100);
   });
 
-  it('markAttendance validates the student tenant then binds the insert (R8-28)', async () => {
-    // $queryRaw order = (1) student tenant-scope SELECT, (2) atomic UPSERT.
+  it('markAttendance locks the scoped live student and upserts in one transaction', async () => {
     queryRaw
-      .mockResolvedValueOnce([{ id: 'stu-1' }])
+      .mockResolvedValueOnce([{ id: 'stu-1', organization_id: 'org-1' }])
       .mockResolvedValueOnce([{ id: 'h1' }]);
     await service.markAttendance('tenant-4', {
       student_id: 'stu-1',
       date: '2026-06-12',
       status: 'present',
     });
+    expect(transaction).toHaveBeenCalledTimes(1);
     expect(queryRaw).toHaveBeenCalledTimes(2);
-    // The guard SELECT scopes the student to the caller's tenant.
     const guardValues = queryRaw.mock.calls[0][0].values as unknown[];
     expect(guardValues).toContain('tenant-4');
     expect(guardValues).toContain('stu-1');
-    // The UPSERT stamps the JWT tenant and the validated student id.
+    expect(queryRaw.mock.calls[0][0].sql as string).toContain('FOR UPDATE');
     const insertValues = queryRaw.mock.calls[1][0].values as unknown[];
     expect(insertValues).toContain('tenant-4');
     expect(insertValues).toContain('stu-1');
+    expect(insertValues).toContain('org-1');
   });
 
   it('markAttendance is an atomic natural-key upsert (INV-CONC-001)', async () => {
     queryRaw
-      .mockResolvedValueOnce([{ id: 'stu-1' }])
+      .mockResolvedValueOnce([{ id: 'stu-1', organization_id: 'org-1' }])
       .mockResolvedValueOnce([{ id: 'existing-att', status: 'absent' }]);
     await service.markAttendance('tenant-4', {
       student_id: 'stu-1',
@@ -123,5 +126,37 @@ describe('BoardingWardenService (R5-05)', () => {
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('rechecks after a soft-delete interleaving and performs no write (INV-CONC-030)', async () => {
+    const txQueryRaw = jest.fn().mockResolvedValueOnce([]);
+    transaction.mockImplementationOnce((callback: (tx: unknown) => unknown) =>
+      callback({ $queryRaw: txQueryRaw }),
+    );
+
+    await expect(
+      service.markAttendance('tenant-A', {
+        student_id: 'student-deleted-before-lock',
+        date: '2026-09-02',
+        status: 'present',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(transaction).toHaveBeenCalledTimes(1);
+    expect(txQueryRaw).toHaveBeenCalledTimes(1);
+    expect(txQueryRaw.mock.calls[0][0].sql as string).toMatch(
+      /deleted_at IS NULL[\s\S]*FOR UPDATE/,
+    );
+    // A mutation that moves the INSERT outside the locked transaction becomes
+    // observable here: the outer client must never receive a raw write.
+    expect(queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('maps a missing ownership column to the exact pending migration 503', async () => {
+    queryRaw.mockRejectedValueOnce({ code: '42703' });
+    await expect(service.listHouses('tenant-1')).rejects.toMatchObject({
+      status: 503,
+      migration: '20260902090000_boarding_organization_ownership.sql',
+    });
   });
 });

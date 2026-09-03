@@ -343,7 +343,7 @@ export async function tenantLocalMonthBounds(
  * precision guesses creates a gap for higher-precision database instants.
  */
 export async function tenantLocalMonthInstantBounds(
-  prisma: PrismaService,
+  prisma: TenantTimezoneReader,
   tenantId: string,
   at: Date = new Date(),
 ): Promise<{ periodStart: Date; periodEnd: Date; nextPeriodStart: Date }> {

@@ -106,17 +106,17 @@ export const EMAIL_TEMPLATES = {
     }),
 };
 
-export async function sendWelcomeEmail(parentEmail: string, parentName: string, studentName: string, schoolName: string): Promise<void> {
+export async function sendWelcomeEmail(parentProfileId: string, parentName: string, studentName: string, schoolName: string): Promise<void> {
     const template = EMAIL_TEMPLATES.WELCOME(studentName, parentName, schoolName);
-    await sendEmail({ to: parentEmail, subject: template.subject, htmlContent: template.html });
+    await sendEmail({ recipientId: parentProfileId, recipientType: 'parent', subject: template.subject, htmlContent: template.html });
 }
 
-export async function sendFeeInvoiceEmail(parentEmail: string, parentName: string, studentName: string, invoiceNumber: string, amount: unknown, currency: string, dueDate: string): Promise<void> {
+export async function sendFeeInvoiceEmail(parentProfileId: string, parentName: string, studentName: string, invoiceNumber: string, amount: unknown, currency: string, dueDate: string): Promise<void> {
     const template = EMAIL_TEMPLATES.FEE_INVOICE(parentName, studentName, invoiceNumber, amount, currency, dueDate);
-    await sendEmail({ to: parentEmail, subject: template.subject, htmlContent: template.html });
+    await sendEmail({ recipientId: parentProfileId, recipientType: 'parent', subject: template.subject, htmlContent: template.html });
 }
 
-export async function sendPaymentReceiptEmail(parentEmail: string, parentName: string, studentName: string, receiptNumber: string, amount: unknown, currency: string, paymentDate: string): Promise<void> {
+export async function sendPaymentReceiptEmail(parentProfileId: string, parentName: string, studentName: string, receiptNumber: string, amount: unknown, currency: string, paymentDate: string): Promise<void> {
     const template = EMAIL_TEMPLATES.PAYMENT_RECEIPT(parentName, studentName, receiptNumber, amount, currency, paymentDate);
-    await sendEmail({ to: parentEmail, subject: template.subject, htmlContent: template.html });
+    await sendEmail({ recipientId: parentProfileId, recipientType: 'parent', subject: template.subject, htmlContent: template.html });
 }

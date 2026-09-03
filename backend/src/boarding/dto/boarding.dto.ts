@@ -20,10 +20,9 @@ import { IsExactMoney } from '../../common/exact-money.decorator';
 // PostgreSQL INTEGER (int4). Explicit domain caps turn overflow into DTO 400s.
 
 export class CreateDormitoryDto {
-  // organization_id is a NOT-NULL FK the client must NOT be trusted to supply —
-  // the controller stamps it from the caller's tenant (resolveTenantOrganizationId),
-  // mirroring the tenant_id pattern. When a value IS supplied the service's
-  // assertOrganizationInTenant validates it belongs to the caller's tenant.
+  // organization_id is a NOT-NULL FK. When omitted, the controller resolves it
+  // from the caller's route-authorizing role rows; when supplied, the guard and
+  // service both prove that the same capability covers the named organization.
   @ApiPropertyOptional({ description: 'Organization ID', format: 'uuid' })
   @IsOptional()
   @IsUUID()

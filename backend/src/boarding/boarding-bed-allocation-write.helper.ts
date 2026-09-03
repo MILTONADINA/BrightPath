@@ -7,6 +7,14 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { lockCurrentBoardingAcademicYear } from './boarding-academic-year-lock.helper';
 import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  assertSameBoardingOrganization,
+  boardingBedAllocationWhere,
+  boardingOrganizationScopeSql,
+  boardingStudentWhere,
+  TENANT_WIDE_BOARDING_SCOPE,
+} from './boarding-organization-scope.helper';
 
 export interface BedAllocationInput {
   studentId: string;
@@ -14,6 +22,7 @@ export interface BedAllocationInput {
   bedNumber: string;
   startDate: Date;
   tenantId: string;
+  organizationScope?: ActorOrganizationScope;
 }
 
 const SERIALIZABLE_ATTEMPTS = 3;
@@ -32,6 +41,7 @@ export async function allocateBedAtomic(
   data: BedAllocationInput,
   currentYear: { id: string },
 ) {
+  const scope = data.organizationScope ?? TENANT_WIDE_BOARDING_SCOPE;
   let attempts = 0;
   for (;;) {
     try {
@@ -56,6 +66,7 @@ export async function allocateBedAtomic(
               JOIN public.dormitories d ON d.id = r.dormitory_id
               WHERE r.id = ${data.roomId}::uuid
                 AND d.tenant_id = ${data.tenantId}::uuid
+                ${boardingOrganizationScopeSql(Prisma.sql`d.organization_id`, scope)}
               FOR UPDATE OF r, d
             `,
           );
@@ -66,26 +77,35 @@ export async function allocateBedAtomic(
               dormitories: { tenant_id: data.tenantId },
             },
             include: {
-              dormitories: { select: { gender_restriction: true } },
+              dormitories: {
+                select: {
+                  gender_restriction: true,
+                  organization_id: true,
+                },
+              },
             },
           });
           if (!room) throw new NotFoundException('Room not found');
           if (room.is_active === false) {
             throw new BadRequestException('Room is not active');
           }
-          const required = room.dormitories?.gender_restriction
+          const student = await tx.students.findFirst({
+            where: {
+              id: data.studentId,
+              ...boardingStudentWhere(data.tenantId, scope),
+            },
+            select: { gender: true, organization_id: true },
+          });
+          if (!student) throw new NotFoundException('Student not found');
+          assertSameBoardingOrganization(
+            student.organization_id,
+            room.dormitories.organization_id,
+          );
+          const required = room.dormitories.gender_restriction
             ?.trim()
             .toLowerCase();
           if (required && required !== 'mixed') {
-            const student = await tx.students.findFirst({
-              where: {
-                id: data.studentId,
-                tenant_id: data.tenantId,
-                deleted_at: null,
-              },
-              select: { gender: true },
-            });
-            if ((student?.gender ?? '').trim().toLowerCase() !== required) {
+            if ((student.gender ?? '').trim().toLowerCase() !== required) {
               throw new BadRequestException(
                 `Dormitory is restricted to ${required} students`,
               );
@@ -98,7 +118,7 @@ export async function allocateBedAtomic(
             where: {
               student_id: data.studentId,
               status: 'occupied',
-              tenant_id: data.tenantId,
+              ...boardingBedAllocationWhere(data.tenantId, scope),
             },
             select: { id: true },
           });
@@ -110,8 +130,8 @@ export async function allocateBedAtomic(
           const occupied = await tx.bed_allocations.count({
             where: {
               dormitory_room_id: data.roomId,
-              tenant_id: data.tenantId,
               status: 'occupied',
+              ...boardingBedAllocationWhere(data.tenantId, scope),
             },
           });
           if (occupied >= (room.capacity ?? 0)) {

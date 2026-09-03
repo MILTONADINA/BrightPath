@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 MODULE_PATH = Path(__file__).with_name("loop.py")
@@ -45,6 +46,365 @@ def complete_collection():
 
 
 class LoopLearningTests(unittest.TestCase):
+    def _bounded_finding_round(self, fixture, base, *, fake_matrix=False):
+        import scripts.masterpiece.test_control_plane as fixtures
+
+        control = fixtures.control
+        round_dir = base / "rounds" / "r901"
+        shutil.copytree(fixture.round_dir, round_dir)
+        dispatch_path = round_dir / "_dispatch.json"
+        dispatch = json.loads(dispatch_path.read_text())
+        reachable = control.load_reachable(fixture.reachable)
+        snapshot = control.require_clean_snapshot(
+            fixture.root, explicit_paths=reachable
+        )
+        source_digests = {
+            item["path"]: item["sha256"] for item in snapshot["manifest"]
+        }
+        plan = json.loads(fixture.plan_path.read_text())
+        plan["source"] = {
+            "head": snapshot["head"],
+            "fingerprint": snapshot["fingerprint"],
+        }
+        dispatch["round"] = 901
+        dispatch["round_dir"] = str(round_dir.resolve())
+        dispatch["source"]["head"] = snapshot["head"]
+        dispatch["source"]["base_tree"] = subprocess.run(
+            ["git", "rev-parse", "HEAD^{tree}"],
+            cwd=fixture.root,
+            check=True,
+            text=True,
+            capture_output=True,
+        ).stdout.strip()
+        dispatch["source"]["pre_tree_fingerprint"] = snapshot["fingerprint"]
+        dispatch["source"]["post_tree_fingerprint"] = snapshot["fingerprint"]
+        dispatch["source"]["manifest"] = snapshot["manifest"]
+        for task in dispatch["tasks"]:
+            task["source_fingerprint"] = snapshot["fingerprint"]
+            for item in task["assigned_files"]:
+                item["sha256"] = source_digests[item["path"]]
+        for item in dispatch["assigned_files"]:
+            item["sha256"] = source_digests[item["path"]]
+        task = dispatch["tasks"][0]
+        artifact_path = round_dir / task["artifact_path"]
+        artifact = json.loads(artifact_path.read_text())
+        artifact["findings"] = [
+            {
+                "title": "Bounded finding",
+                "severity": "high",
+                "file": "src/file-0.txt:1",
+                "trigger": "learn the bounded finding round",
+                "wrong_outcome": "the finding is not recorded in learning state",
+                "evidence": "the exact bounded artifact reports this finding",
+                "ruled_out": "the dispatch and source remain complete and current",
+                "fix_sketch": "record learning without changing bootstrap coverage",
+            }
+        ]
+        loop.write_json_atomic(artifact_path, artifact)
+        task["artifact_sha256"] = loop.file_digest(artifact_path)
+        if fake_matrix:
+            contract = json.loads(json.dumps(dispatch["matrix_contract"]))
+            sweep = next(
+                angle for angle in contract["angles"] if angle["kind"] == "sweep"
+            )
+            sweep["include"] = ["fabricated-scope/**"]
+            dispatch["matrix_contract"] = contract
+            plan["matrix_contract"] = contract
+        plan["matrix_id"] = control.sha256_value(
+            {key: value for key, value in plan.items() if key != "matrix_id"}
+        )
+        plan_path = base / "bounded-plan-r901.json"
+        fixtures.write_json(plan_path, plan)
+        dispatch["question_fingerprint"] = plan["matrix_id"]
+        dispatch["manifest"] = {
+            "path": str(plan_path.resolve()),
+            "sha256": control.sha256_file(plan_path),
+        }
+        dispatch["matrix_fingerprint"] = loop.expected_matrix_fingerprint(dispatch)
+        loop.write_json_atomic(dispatch_path, dispatch)
+        return round_dir, dispatch
+
+    def test_legacy_ledger_projection_refuses_missing_or_provenance_free_origin(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.txt"
+            source.write_text("audited source\n", encoding="utf-8")
+            digest = loop.file_digest(source)
+            collection = {
+                "outcome": "COMPLETE",
+                "source_fingerprint": "1" * 64,
+                "artifacts": [
+                    {
+                        "task": {"id": "c1"},
+                        "assigned_files": {"source.txt": digest},
+                        "data": {"findings": [{"title": "still open"}]},
+                    }
+                ],
+            }
+            missing = root / "missing-ledger.json"
+            with self.assertRaises(FileNotFoundError):
+                loop.projected_audit_ledger(
+                    collection, missing, 900, root=root
+                )
+
+            empty = root / "empty-ledger.json"
+            loop.write_json_atomic(empty, {"version": 2, "audited": {}})
+            with self.assertRaisesRegex(ValueError, "zero-bootstrap provenance"):
+                loop.projected_audit_ledger(
+                    collection, empty, 900, root=root
+                )
+
+    def test_legacy_learn_cannot_publish_nonzero_round_without_bootstrap_origin(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "source.txt"
+            source.write_text("audited source\n", encoding="utf-8")
+            digest = loop.file_digest(source)
+            finding = {
+                "title": "Still open",
+                "severity": "high",
+            }
+            collection = {
+                "outcome": "COMPLETE",
+                "dispatch": {"round": 900},
+                "source_fingerprint": "1" * 64,
+                "matrix_fingerprint": "2" * 64,
+                "artifacts": [
+                    {
+                        "task": {"id": "c1"},
+                        "assigned_files": {"source.txt": digest},
+                        "data": {"findings": [finding]},
+                    }
+                ],
+            }
+            learned = loop.ensure_state_defaults(
+                {
+                    "round": 900,
+                    "consecutive_zero_rounds": 1,
+                    "history": [],
+                    "calibration_history": [],
+                }
+            )
+            state_path = root / "state.json"
+            ledger_path = root / "audited.json"
+            reachable_path = root / "reachable.json"
+            loop.write_json_atomic(reachable_path, ["source.txt"])
+            with mock.patch.object(
+                loop, "collect_round_artifacts", return_value=collection
+            ):
+                result = loop.learn_round(
+                    learned,
+                    root / "r900",
+                    state_path,
+                    reachable_path,
+                    ledger_path,
+                    wave_reports=[],
+                    emit=False,
+                    root=root,
+                )
+            self.assertFalse(result["advanced"])
+            self.assertTrue(
+                any(
+                    "coverage unavailable" in reason
+                    for reason in result["refusal_reasons"]
+                )
+            )
+            self.assertFalse(ledger_path.exists())
+
+    def test_legacy_projection_preserves_exact_immutable_bootstrap_ledger(self):
+        import scripts.masterpiece.test_control_plane as fixtures
+
+        control = fixtures.control
+        original_commands = control.MANDATORY_CENTRAL_COMMANDS
+        original_artifacts = control.MANDATORY_ARTIFACT_PATHS
+        control.MANDATORY_CENTRAL_COMMANDS = fixtures.FIXTURE_CENTRAL_COMMANDS
+        control.MANDATORY_ARTIFACT_PATHS = fixtures.FIXTURE_ARTIFACT_PATHS
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                base = Path(directory)
+                fixture = fixtures.PartitionFixture(base, bind_repeat=False)
+                ledger_path = fixture.ledger_path
+                original = control.bootstrap_ledger(
+                    fixture.dispatch_path,
+                    fixture.reachable,
+                    ledger_path,
+                    expected_root=fixture.root,
+                )
+                fixtures.publish_bootstrap_ledger(fixture.root)
+                relative = json.loads(fixture.reachable.read_text())[0]
+                digest = loop.file_digest(fixture.root / relative)
+                collection = {
+                    "outcome": "COMPLETE",
+                    "source_fingerprint": "3" * 64,
+                    "artifacts": [
+                        {
+                            "task": {"id": "c-next"},
+                            "assigned_files": {relative: digest},
+                            "data": {"findings": [{"title": "new finding"}]},
+                        }
+                    ],
+                }
+                projected, added = loop.projected_audit_ledger(
+                    collection,
+                    ledger_path,
+                    901,
+                    root=fixture.root,
+                )
+                self.assertEqual(added, 0)
+                self.assertEqual(projected, original)
+                self.assertEqual(projected["audited"][relative]["round"], 900)
+        finally:
+            control.MANDATORY_CENTRAL_COMMANDS = original_commands
+            control.MANDATORY_ARTIFACT_PATHS = original_artifacts
+
+    def test_bounded_finding_learning_keeps_bootstrap_ledger_byte_stable(self):
+        import scripts.masterpiece.test_control_plane as fixtures
+
+        control = fixtures.control
+        original_commands = control.MANDATORY_CENTRAL_COMMANDS
+        original_artifacts = control.MANDATORY_ARTIFACT_PATHS
+        control.MANDATORY_CENTRAL_COMMANDS = fixtures.FIXTURE_CENTRAL_COMMANDS
+        control.MANDATORY_ARTIFACT_PATHS = fixtures.FIXTURE_ARTIFACT_PATHS
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                base = Path(directory)
+                fixture = fixtures.PartitionFixture(base, bind_repeat=False)
+                control.bootstrap_ledger(
+                    fixture.dispatch_path,
+                    fixture.reachable,
+                    fixture.ledger_path,
+                    expected_root=fixture.root,
+                )
+                fixtures.publish_bootstrap_ledger(fixture.root)
+                round_dir, dispatch = self._bounded_finding_round(fixture, base)
+                original_ledger = fixture.ledger_path.read_bytes()
+                state_value = state()
+                state_value.update({
+                    "round": 901,
+                    "consecutive_zero_rounds": 0,
+                    "history": [],
+                    "calibration_history": [
+                        {
+                            "round": 901,
+                            "round_dir": str(round_dir.resolve()),
+                            "n": 1,
+                            "counts": {
+                                "confirmed": 1,
+                                "refuted": 0,
+                                "uncertain": 0,
+                            },
+                            "timestamp": "2026-09-03T00:00:00Z",
+                            "sample_sha256": "a" * 64,
+                            "dispatch_sha256": loop.file_digest(
+                                round_dir / "_dispatch.json"
+                            ),
+                            "source_fingerprint": dispatch["source"][
+                                "pre_tree_fingerprint"
+                            ],
+                            "matrix_fingerprint": dispatch["matrix_fingerprint"],
+                            "confirm_rate": 1.0,
+                            "passed": True,
+                        }
+                    ],
+                })
+                state_value = loop.ensure_state_defaults(state_value)
+                state_path = base / "state.json"
+                loop.save(state_value, state_path)
+                result = loop.learn_round(
+                    state_value,
+                    round_dir,
+                    state_path,
+                    fixture.reachable,
+                    fixture.ledger_path,
+                    wave_reports=[],
+                    emit=False,
+                    root=fixture.root,
+                )
+                self.assertTrue(result["advanced"])
+                self.assertEqual(state_value["round"], 902)
+                self.assertEqual(fixture.ledger_path.read_bytes(), original_ledger)
+        finally:
+            control.MANDATORY_CENTRAL_COMMANDS = original_commands
+            control.MANDATORY_ARTIFACT_PATHS = original_artifacts
+
+    def test_fake_bounded_matrix_cannot_advance_legacy_learning(self):
+        import scripts.masterpiece.test_control_plane as fixtures
+
+        control = fixtures.control
+        original_commands = control.MANDATORY_CENTRAL_COMMANDS
+        original_artifacts = control.MANDATORY_ARTIFACT_PATHS
+        control.MANDATORY_CENTRAL_COMMANDS = fixtures.FIXTURE_CENTRAL_COMMANDS
+        control.MANDATORY_ARTIFACT_PATHS = fixtures.FIXTURE_ARTIFACT_PATHS
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                base = Path(directory)
+                fixture = fixtures.PartitionFixture(base, bind_repeat=False)
+                control.bootstrap_ledger(
+                    fixture.dispatch_path,
+                    fixture.reachable,
+                    fixture.ledger_path,
+                    expected_root=fixture.root,
+                )
+                fixtures.publish_bootstrap_ledger(fixture.root)
+                round_dir, dispatch = self._bounded_finding_round(
+                    fixture, base, fake_matrix=True
+                )
+                original_ledger = fixture.ledger_path.read_bytes()
+                state_value = state()
+                state_value.update({
+                    "round": 901,
+                    "consecutive_zero_rounds": 0,
+                    "history": [],
+                    "calibration_history": [
+                        {
+                            "round": 901,
+                            "round_dir": str(round_dir.resolve()),
+                            "n": 1,
+                            "counts": {
+                                "confirmed": 1,
+                                "refuted": 0,
+                                "uncertain": 0,
+                            },
+                            "timestamp": "2026-09-03T00:00:00Z",
+                            "sample_sha256": "a" * 64,
+                            "dispatch_sha256": loop.file_digest(
+                                round_dir / "_dispatch.json"
+                            ),
+                            "source_fingerprint": dispatch["source"][
+                                "pre_tree_fingerprint"
+                            ],
+                            "matrix_fingerprint": dispatch["matrix_fingerprint"],
+                            "confirm_rate": 1.0,
+                            "passed": True,
+                        }
+                    ],
+                })
+                state_value = loop.ensure_state_defaults(state_value)
+                state_path = base / "state.json"
+                loop.save(state_value, state_path)
+                result = loop.learn_round(
+                    state_value,
+                    round_dir,
+                    state_path,
+                    fixture.reachable,
+                    fixture.ledger_path,
+                    wave_reports=[],
+                    emit=False,
+                    root=fixture.root,
+                )
+                self.assertFalse(result["advanced"])
+                self.assertEqual(state_value["round"], 901)
+                self.assertTrue(
+                    any(
+                        "bounded dispatch is invalid" in reason
+                        for reason in result["refusal_reasons"]
+                    )
+                )
+                self.assertEqual(fixture.ledger_path.read_bytes(), original_ledger)
+        finally:
+            control.MANDATORY_CENTRAL_COMMANDS = original_commands
+            control.MANDATORY_ARTIFACT_PATHS = original_artifacts
+
     def test_checked_in_plan_must_be_executable_by_the_runner(self):
         valid = {
             "round": 124,
@@ -90,6 +450,39 @@ class LoopLearningTests(unittest.TestCase):
                 capture_output=True,
             )
             self.assertEqual(Path(result.stdout.strip()), checkout.resolve())
+
+    def test_status_coverage_replay_uses_the_explicit_checkout_root(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory) / "alternate-checkout"
+            checkout.mkdir()
+            reachable = checkout / "scripts/masterpiece/reachable_files.json"
+            audited = checkout / "scripts/masterpiece/audited_files.json"
+            status_state = loop.ensure_state_defaults(
+                {
+                    "round": 1,
+                    "consecutive_zero_rounds": 0,
+                    "next_round_plan": {"round": 1, "mode": "fresh_sweep"},
+                }
+            )
+            coverage = {
+                "percent": 100.0,
+                "audited_reachable": 1,
+                "total_reachable": 1,
+            }
+            with mock.patch.object(
+                loop, "coverage_stats", return_value=coverage
+            ) as coverage_stats:
+                rendered = loop.status_metrics(
+                    status_state,
+                    reachable_path=reachable,
+                    audited_path=audited,
+                    root=checkout,
+                )
+
+            coverage_stats.assert_called_once_with(
+                reachable, audited, root=checkout.resolve()
+            )
+            self.assertIn("coverage: 100.00%", rendered)
 
     def test_snapshot_binds_explicit_ignored_generated_input(self):
         with tempfile.TemporaryDirectory() as directory:

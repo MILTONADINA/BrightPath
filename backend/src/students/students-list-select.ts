@@ -54,3 +54,11 @@ export const STUDENTS_LIST_SELECT = {
     },
   },
 } satisfies Prisma.studentsSelect;
+
+/** Identity-only projection used by boarding WARDEN discovery. */
+export const WARDEN_STUDENT_IDENTITY_SELECT = {
+  id: true,
+  admission_number: true,
+  first_name: true,
+  last_name: true,
+} satisfies Prisma.studentsSelect;

@@ -5,33 +5,38 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma } from '@prisma/client';
-import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { startOfTenantLocalDay } from '../common/tenant-timezone.util';
+import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import {
   allocateBedAtomic,
   BedAllocationInput,
 } from './boarding-bed-allocation-write.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 import {
-  boardingPage,
-  boardingPageArgs,
-} from './boarding-list-pagination.helper';
+  boardingBedAllocationWhere,
+  boardingStudentWhere,
+  TENANT_WIDE_BOARDING_SCOPE,
+} from './boarding-organization-scope.helper';
+import {
+  type BedAllocationListQuery,
+  listBedAllocations,
+} from './boarding-operational-list.helper';
 
 @Injectable()
 export class BoardingAllocationsService {
   constructor(private prisma: PrismaService) {}
 
   async allocateBed(data: BedAllocationInput) {
+    const scope = data.organizationScope ?? TENANT_WIDE_BOARDING_SCOPE;
     // R9-04: tenant guard on the client-supplied studentId (service_role
     // bypasses RLS; the FK alone would let a tenant-A admin bind a tenant-B
     // student and leak PII via findBedAllocations). 404 on miss BEFORE any write.
     const student = await this.prisma.students.findFirst({
       where: {
         id: data.studentId,
-        tenant_id: data.tenantId,
-        deleted_at: null,
+        ...boardingStudentWhere(data.tenantId, scope),
       },
-      select: { id: true },
+      select: { id: true, organization_id: true },
     });
     if (!student) throw new NotFoundException('Student not found');
 
@@ -39,7 +44,7 @@ export class BoardingAllocationsService {
       where: {
         student_id: data.studentId,
         status: 'occupied',
-        tenant_id: data.tenantId,
+        ...boardingBedAllocationWhere(data.tenantId, scope),
       },
     });
     if (existing)
@@ -55,7 +60,11 @@ export class BoardingAllocationsService {
         'No current academic year found for tenant',
       );
 
-    return allocateBedAtomic(this.prisma, data, currentYear);
+    return allocateBedAtomic(
+      this.prisma,
+      { ...data, organizationScope: scope },
+      currentYear,
+    );
   }
 
   // Warden Approve/Reject on a pending allocation (pending -> active|rejected),
@@ -64,12 +73,17 @@ export class BoardingAllocationsService {
     allocationId: string,
     tenantId: string,
     target: 'active' | 'rejected',
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
     // Atomic tenant-scoped compare-and-set on status='pending' — concurrent
     // approvals cannot both win. allocation_date is @db.Date → local day.
     const allocationDate = await startOfTenantLocalDay(this.prisma, tenantId);
     const { count } = await this.prisma.bed_allocations.updateMany({
-      where: { id: allocationId, tenant_id: tenantId, status: 'pending' },
+      where: {
+        id: allocationId,
+        status: 'pending',
+        ...boardingBedAllocationWhere(tenantId, scope),
+      },
       data: {
         status: target,
         ...(target === 'active' ? { allocation_date: allocationDate } : {}),
@@ -79,7 +93,10 @@ export class BoardingAllocationsService {
     if (count === 0) {
       // 404 (not in tenant) vs 409 (no longer pending) for the warden UI.
       const existing = await this.prisma.bed_allocations.findFirst({
-        where: { id: allocationId, tenant_id: tenantId },
+        where: {
+          id: allocationId,
+          ...boardingBedAllocationWhere(tenantId, scope),
+        },
         select: { id: true },
       });
       if (!existing) throw new NotFoundException('Allocation not found');
@@ -89,13 +106,7 @@ export class BoardingAllocationsService {
     const updated = await this.prisma.bed_allocations.findFirst({
       where: {
         id: allocationId,
-        tenant_id: tenantId,
-        students: { tenant_id: tenantId, deleted_at: null },
-        dormitories: { tenant_id: tenantId },
-        dormitory_rooms: {
-          tenant_id: tenantId,
-          dormitories: { tenant_id: tenantId },
-        },
+        ...boardingBedAllocationWhere(tenantId, scope),
       },
       include: {
         students: { select: STUDENT_IDENTITY_SELECT },
@@ -109,14 +120,15 @@ export class BoardingAllocationsService {
     allocationId: string,
     tenantId: string,
     endDate: Date,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
     const { count } = await this.prisma.bed_allocations.updateMany({
       where: {
         id: allocationId,
-        tenant_id: tenantId,
         status: 'occupied',
         deallocation_date: null,
         allocation_date: { lte: endDate },
+        ...boardingBedAllocationWhere(tenantId, scope),
       },
       data: {
         deallocation_date: endDate,
@@ -126,11 +138,17 @@ export class BoardingAllocationsService {
     });
     if (count === 1) {
       return this.prisma.bed_allocations.findFirst({
-        where: { id: allocationId, tenant_id: tenantId },
+        where: {
+          id: allocationId,
+          ...boardingBedAllocationWhere(tenantId, scope),
+        },
       });
     }
     const allocation = await this.prisma.bed_allocations.findFirst({
-      where: { id: allocationId, tenant_id: tenantId },
+      where: {
+        id: allocationId,
+        ...boardingBedAllocationWhere(tenantId, scope),
+      },
       select: { allocation_date: true, status: true },
     });
     if (!allocation) throw new NotFoundException('Allocation not found');
@@ -144,54 +162,9 @@ export class BoardingAllocationsService {
 
   async findBedAllocations(
     tenantId: string,
-    filters?: {
-      roomId?: string;
-      studentId?: string;
-      status?: string;
-      search?: string;
-      limit?: number;
-      after?: string;
-    },
+    filters?: BedAllocationListQuery,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    const where: Prisma.bed_allocationsWhereInput = { tenant_id: tenantId };
-    if (filters?.roomId) where.dormitory_room_id = filters.roomId;
-    if (filters?.studentId) where.student_id = filters.studentId;
-    if (filters?.status) where.status = filters.status;
-
-    // R67: always exclude soft-deleted students (no resurfaced roster PII).
-    const studentFilter: Prisma.studentsWhereInput = { deleted_at: null };
-
-    // Matron search on the students relation (take cap can't truncate matches).
-    const search = filters?.search?.trim();
-    if (search) {
-      studentFilter.OR = [
-        { first_name: { contains: search, mode: 'insensitive' } },
-        { last_name: { contains: search, mode: 'insensitive' } },
-        { admission_number: { contains: search, mode: 'insensitive' } },
-      ];
-    }
-    where.students = { ...studentFilter, tenant_id: tenantId };
-    where.dormitories = { tenant_id: tenantId };
-    where.dormitory_rooms = {
-      tenant_id: tenantId,
-      dormitories: { tenant_id: tenantId },
-    };
-
-    const { limit, cursor, skip } = boardingPageArgs(filters, 20);
-    const [rows, total] = await Promise.all([
-      this.prisma.bed_allocations.findMany({
-        where,
-        include: {
-          // PII clamp: identity fields only — never `students:true`.
-          students: { select: STUDENT_IDENTITY_SELECT },
-          dormitory_rooms: { include: { dormitories: true } },
-        },
-        orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
-        ...(cursor ? { cursor: { id: cursor.id }, skip } : {}),
-        take: limit + 1,
-      }),
-      this.prisma.bed_allocations.count({ where }),
-    ]);
-    return boardingPage(rows, limit, total);
+    return listBedAllocations(this.prisma, tenantId, filters, scope);
   }
 }

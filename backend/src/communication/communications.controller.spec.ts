@@ -3,7 +3,6 @@ import {
   ForbiddenException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { Request } from 'express';
 import { CommunicationsController } from './communications.controller';
 import { CommunicationsComposeService } from './communications-compose.service';
 import { CommunicationsRecipientsService } from './communications-recipients.service';
@@ -15,7 +14,16 @@ import { RecipientType } from './dto/communications.dto';
 import { CommSendPermissionGuard } from './comm-send-permission.guard';
 
 const req = (over: Record<string, unknown> = {}) =>
-  ({ user: { tenant_id: 't-1', sub: 'u-1' }, ...over }) as unknown as Request;
+  ({
+    user: { tenant_id: 't-1', sub: 'u-1' },
+    organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
+    ...over,
+  }) as never;
+
+const ACTOR = {
+  userId: 'u-1',
+  organizationScope: { tenantWide: false, organizationIds: ['school-1'] },
+};
 
 describe('CommunicationsController', () => {
   let controller: CommunicationsController;
@@ -34,6 +42,9 @@ describe('CommunicationsController', () => {
     recipients = {
       candidates: jest.fn().mockResolvedValue([]),
       attach: jest.fn().mockResolvedValue({ added: 1 }),
+      resolveAuthorizedEmail: jest
+        .fn()
+        .mockResolvedValue('canonical@school.test'),
     } as unknown as jest.Mocked<CommunicationsRecipientsService>;
     audit = { log: jest.fn() };
     email = {
@@ -65,11 +76,11 @@ describe('CommunicationsController', () => {
 
   it('list parses limit (defaults to 20 on NaN)', async () => {
     await controller.list(req(), '5');
-    expect(compose.list).toHaveBeenCalledWith('t-1', 5);
+    expect(compose.list).toHaveBeenCalledWith('t-1', ACTOR, 5);
     await controller.list(req(), 'abc');
-    expect(compose.list).toHaveBeenCalledWith('t-1', 20);
+    expect(compose.list).toHaveBeenCalledWith('t-1', ACTOR, 20);
     await controller.list(req());
-    expect(compose.list).toHaveBeenCalledWith('t-1', 20);
+    expect(compose.list).toHaveBeenCalledWith('t-1', ACTOR, 20);
   });
 
   it('createDraft delegates with caller as sender + audits', async () => {
@@ -106,16 +117,23 @@ describe('CommunicationsController', () => {
       },
       req(),
     );
-    expect(recipients.attach).toHaveBeenCalledWith('t-1', 'c-1', [
-      { recipient_id: 'p-1', recipient_type: RecipientType.PARENT },
-    ]);
-    await controller.send('c-1', req());
-    expect(compose.send).toHaveBeenCalledWith('t-1', 'c-1');
+    expect(recipients.attach).toHaveBeenCalledWith(
+      't-1',
+      'c-1',
+      [{ recipient_id: 'p-1', recipient_type: RecipientType.PARENT }],
+      ACTOR,
+    );
+    const paidRoleSnapshot = [{ role: 'admin', organization_id: 'school-1' }];
+    await controller.send('c-1', req({ authorizedRoleRows: paidRoleSnapshot }));
+    expect(compose.send).toHaveBeenCalledWith('t-1', 'c-1', {
+      ...ACTOR,
+      authorizedRoleRows: paidRoleSnapshot,
+    });
   });
 
   it('remove soft-deletes the communication tenant-scoped + audits', async () => {
     await controller.remove('c-1', req());
-    expect(compose.softDelete).toHaveBeenCalledWith('t-1', 'c-1');
+    expect(compose.softDelete).toHaveBeenCalledWith('t-1', 'c-1', ACTOR);
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceType: 'Communication',
@@ -132,26 +150,29 @@ describe('CommunicationsController', () => {
 
   describe('sendEmail (server-side relay, F-036)', () => {
     const dto = {
-      to: 'parent@example.com',
+      recipient_id: '11111111-1111-4111-8111-111111111111',
+      recipient_type: RecipientType.PARENT,
       subject: 'Hi',
       htmlContent: '<p>Hello</p>',
       textContent: 'Hello',
-      cc: ['cc@example.com'],
-      bcc: ['bcc@example.com'],
-      replyTo: 'noreply@example.com',
     };
 
     it('relays to EmailService, tenant-scoped, audits, returns the messageId', async () => {
       const res = await controller.sendEmail(dto, req());
       expect(res).toEqual({ success: true, messageId: 'm-1' });
+      expect(recipients.resolveAuthorizedEmail).toHaveBeenCalledWith(
+        't-1',
+        {
+          recipient_id: '11111111-1111-4111-8111-111111111111',
+          recipient_type: RecipientType.PARENT,
+        },
+        ACTOR,
+      );
       expect(email.sendEmail).toHaveBeenCalledWith({
-        to: 'parent@example.com',
+        to: 'canonical@school.test',
         subject: 'Hi',
         html: '<p>Hello</p>',
         text: 'Hello',
-        cc: ['cc@example.com'],
-        bcc: ['bcc@example.com'],
-        replyTo: 'noreply@example.com',
       });
       expect(audit.log).toHaveBeenCalledWith(
         expect.objectContaining({ resourceType: 'Email' }),

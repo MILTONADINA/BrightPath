@@ -39,6 +39,9 @@ STATE="$ROOT/scripts/masterpiece/state.json"
 ANGLE_DIR="$ROOT/scripts/masterpiece/angles"
 MATRIX_MANIFEST=${MASTERPIECE_MATRIX_MANIFEST:-}
 [ -s "$STATE" ] || die "missing state: $STATE"
+python3 -B scripts/masterpiece/control_plane.py validate-state \
+  --root "$ROOT" >/dev/null \
+  || die "canonical state is not committed and exact; refusing to trust its round plan"
 
 STATE_FIELDS=$(python3 -B - "$STATE" <<'PY'
 import json, sys
@@ -105,6 +108,11 @@ if [ "$ANCHOR_MODE" = false ] && [ -n "${MASTERPIECE_MATRIX_MANIFEST:-}" ]; then
   if python3 scripts/masterpiece/control_plane.py validate-partition --plan "$MATRIX_MANIFEST" --root "$ROOT" >/dev/null; then
     BOUNDED_MODE=true
   fi
+fi
+if [ "$ANCHOR_MODE" = true ]; then
+  python3 scripts/masterpiece/control_plane.py validate-control-inputs \
+    --root "$ROOT" >/dev/null \
+    || die "frozen-anchor control inputs are not committed, current, and complete"
 fi
 FROZEN_MATRIX_MODE=false
 if [ "$ANCHOR_MODE" = true ] || [ "$BOUNDED_MODE" = true ]; then FROZEN_MATRIX_MODE=true; fi
@@ -182,10 +190,10 @@ PY
 QUALIFICATION_ELIGIBLE=false
 if [ "$MODE" = "repeat_sweep" ] && [ "$RECOVERY" = "0" ] && [ "$BOUNDED_MODE" = false ]; then QUALIFICATION_ELIGIBLE=true; fi
 
-# The audit ledger is mutable loop control state, not product source. It may be
-# rewritten by calibration/learning while the audited source identity remains
-# fixed. Every other tracked or untracked path still makes a run ineligible or
-# INDETERMINATE.
+# The loop state may be rewritten by calibration/learning, while the audit
+# ledger changes only through replayable control-plane transitions. Both are
+# mutable control outputs rather than product source. Every other tracked or
+# untracked path still makes a run ineligible or INDETERMINATE.
 source_tree_is_clean(){
   python3 -B - "$ROOT" <<'PY'
 import subprocess, sys

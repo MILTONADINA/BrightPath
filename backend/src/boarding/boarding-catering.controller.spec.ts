@@ -6,12 +6,18 @@ import {
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import request = require('supertest');
-import { Request } from 'express';
 import { BoardingCateringController } from './boarding-catering.controller';
 import { BoardingCateringService } from './boarding-catering.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { CreateMealPlanDto } from './dto/catering.dto';
+import type { BoardingRequest } from './boarding-request-scope.helper';
+
+const SCHOOL_A_SCOPE = {
+  tenantWide: false,
+  organizationIds: ['school-a'],
+};
+const EMPTY_SCOPE = { tenantWide: false, organizationIds: [] };
 
 /**
  * Mirrors the real service surface: a renamed/removed method breaks the type,
@@ -53,13 +59,14 @@ const validMealPlan = {
 const reqWithTenant = (tenantId = 'tenant-1', query: unknown = {}) =>
   ({
     user: { sub: 'user-1', userId: 'user-1', tenant_id: tenantId },
+    organizationScope: SCHOOL_A_SCOPE,
     query,
-  }) as unknown as Request;
+  }) as unknown as BoardingRequest;
 /** Authenticated, but the JWT carries no tenant claim. */
 const reqWithoutTenant = () =>
-  ({ user: { sub: 'user-1', userId: 'user-1' } }) as unknown as Request;
+  ({ user: { sub: 'user-1', userId: 'user-1' } }) as unknown as BoardingRequest;
 /** No user at all (exercises the `req.user?.` optional chain). */
-const reqWithoutUser = () => ({}) as unknown as Request;
+const reqWithoutUser = () => ({}) as unknown as BoardingRequest;
 
 describe('BoardingCateringController', () => {
   let controller: BoardingCateringController;
@@ -87,20 +94,20 @@ describe('BoardingCateringController', () => {
         STATS,
       );
       expect(service.getStats).toHaveBeenCalledTimes(1);
-      expect(service.getStats).toHaveBeenCalledWith('tenant-1');
+      expect(service.getStats).toHaveBeenCalledWith('tenant-1', SCHOOL_A_SCOPE);
     });
 
     it('scopes to the JWT tenant, not one supplied by the caller', async () => {
       await controller.getStats(
         reqWithTenant('tenant-1', { tenant_id: 'tenant-victim' }),
       );
-      expect(service.getStats).toHaveBeenCalledWith('tenant-1');
+      expect(service.getStats).toHaveBeenCalledWith('tenant-1', SCHOOL_A_SCOPE);
       expect(service.getStats).not.toHaveBeenCalledWith('tenant-victim');
     });
 
     it('falls back to an empty tenant when the JWT has no tenant claim', async () => {
       await controller.getStats(reqWithoutTenant());
-      expect(service.getStats).toHaveBeenCalledWith('');
+      expect(service.getStats).toHaveBeenCalledWith('', EMPTY_SCOPE);
       // undefined would reach the raw query as an unbound parameter; '' is
       // rejected by the ::uuid cast instead of matching another tenant.
       expect(service.getStats).not.toHaveBeenCalledWith(undefined);
@@ -108,7 +115,14 @@ describe('BoardingCateringController', () => {
 
     it('falls back to an empty tenant when there is no user on the request', async () => {
       await controller.getStats(reqWithoutUser());
-      expect(service.getStats).toHaveBeenCalledWith('');
+      expect(service.getStats).toHaveBeenCalledWith('', EMPTY_SCOPE);
+    });
+
+    it('fails closed when RolesGuard did not attach organization scope', async () => {
+      await controller.getStats({
+        user: { sub: 'user-1', tenant_id: 'tenant-1' },
+      } as BoardingRequest);
+      expect(service.getStats).toHaveBeenCalledWith('tenant-1', EMPTY_SCOPE);
     });
 
     it('propagates a service failure instead of reporting an empty dashboard', async () => {
@@ -124,7 +138,11 @@ describe('BoardingCateringController', () => {
       await expect(
         controller.listMealPlans(reqWithTenant(), 7),
       ).resolves.toEqual(MEAL_PLANS);
-      expect(service.listMealPlans).toHaveBeenCalledWith('tenant-1', 7);
+      expect(service.listMealPlans).toHaveBeenCalledWith(
+        'tenant-1',
+        7,
+        SCHOOL_A_SCOPE,
+      );
     });
 
     it('ignores a limit smuggled through the query object', async () => {
@@ -134,17 +152,21 @@ describe('BoardingCateringController', () => {
         reqWithTenant('tenant-1', { limit: '999' }),
         5,
       );
-      expect(service.listMealPlans).toHaveBeenCalledWith('tenant-1', 5);
+      expect(service.listMealPlans).toHaveBeenCalledWith(
+        'tenant-1',
+        5,
+        SCHOOL_A_SCOPE,
+      );
     });
 
     it('falls back to an empty tenant when the JWT has no tenant claim', async () => {
       await controller.listMealPlans(reqWithoutTenant(), 14);
-      expect(service.listMealPlans).toHaveBeenCalledWith('', 14);
+      expect(service.listMealPlans).toHaveBeenCalledWith('', 14, EMPTY_SCOPE);
     });
 
     it('falls back to an empty tenant when there is no user on the request', async () => {
       await controller.listMealPlans(reqWithoutUser(), 14);
-      expect(service.listMealPlans).toHaveBeenCalledWith('', 14);
+      expect(service.listMealPlans).toHaveBeenCalledWith('', 14, EMPTY_SCOPE);
     });
 
     it('propagates a service failure instead of returning an empty list', async () => {
@@ -163,7 +185,11 @@ describe('BoardingCateringController', () => {
       await expect(
         controller.createMealPlan(dto, reqWithTenant()),
       ).resolves.toEqual(CREATED);
-      expect(service.createMealPlan).toHaveBeenCalledWith('tenant-1', dto);
+      expect(service.createMealPlan).toHaveBeenCalledWith(
+        'tenant-1',
+        dto,
+        SCHOOL_A_SCOPE,
+      );
     });
 
     it('ignores a tenant_id smuggled into the body', async () => {
@@ -218,18 +244,21 @@ describe('BoardingCateringController', () => {
       await expect(controller.listInventory(reqWithTenant())).resolves.toEqual(
         INVENTORY,
       );
-      expect(service.listInventory).toHaveBeenCalledWith('tenant-1');
+      expect(service.listInventory).toHaveBeenCalledWith(
+        'tenant-1',
+        SCHOOL_A_SCOPE,
+      );
     });
 
     it('falls back to an empty tenant when the JWT has no tenant claim', async () => {
       await controller.listInventory(reqWithoutTenant());
-      expect(service.listInventory).toHaveBeenCalledWith('');
+      expect(service.listInventory).toHaveBeenCalledWith('', EMPTY_SCOPE);
       expect(service.listInventory).not.toHaveBeenCalledWith(undefined);
     });
 
     it('falls back to an empty tenant when there is no user on the request', async () => {
       await controller.listInventory(reqWithoutUser());
-      expect(service.listInventory).toHaveBeenCalledWith('');
+      expect(service.listInventory).toHaveBeenCalledWith('', EMPTY_SCOPE);
     });
 
     it('propagates a service failure instead of returning an empty list', async () => {
@@ -247,17 +276,26 @@ describe('BoardingCateringController', () => {
       await expect(
         controller.listDietaryRequirements(reqWithTenant()),
       ).resolves.toEqual(DIETARY);
-      expect(service.listDietaryRequirements).toHaveBeenCalledWith('tenant-1');
+      expect(service.listDietaryRequirements).toHaveBeenCalledWith(
+        'tenant-1',
+        SCHOOL_A_SCOPE,
+      );
     });
 
     it('falls back to an empty tenant when the JWT has no tenant claim', async () => {
       await controller.listDietaryRequirements(reqWithoutTenant());
-      expect(service.listDietaryRequirements).toHaveBeenCalledWith('');
+      expect(service.listDietaryRequirements).toHaveBeenCalledWith(
+        '',
+        EMPTY_SCOPE,
+      );
     });
 
     it('falls back to an empty tenant when there is no user on the request', async () => {
       await controller.listDietaryRequirements(reqWithoutUser());
-      expect(service.listDietaryRequirements).toHaveBeenCalledWith('');
+      expect(service.listDietaryRequirements).toHaveBeenCalledWith(
+        '',
+        EMPTY_SCOPE,
+      );
     });
 
     it('propagates a service failure instead of returning an empty list', async () => {
@@ -291,11 +329,15 @@ describe('BoardingCateringController HTTP contract', () => {
       .useValue({
         // Stand in for the JWT strategy: attach the authenticated tenant.
         canActivate: (ctx: ExecutionContext) => {
-          ctx.switchToHttp().getRequest<Request>().user = {
+          const scopedRequest = ctx
+            .switchToHttp()
+            .getRequest<BoardingRequest>();
+          scopedRequest.user = {
             sub: 'user-1',
             userId: 'user-1',
             tenant_id: HTTP_TENANT,
           };
+          scopedRequest.organizationScope = SCHOOL_A_SCOPE;
           return true;
         },
       })
@@ -343,9 +385,15 @@ describe('BoardingCateringController HTTP contract', () => {
       .expect(200);
     expect(dietary.body).toEqual(DIETARY);
 
-    expect(service.getStats).toHaveBeenCalledWith(HTTP_TENANT);
-    expect(service.listInventory).toHaveBeenCalledWith(HTTP_TENANT);
-    expect(service.listDietaryRequirements).toHaveBeenCalledWith(HTTP_TENANT);
+    expect(service.getStats).toHaveBeenCalledWith(HTTP_TENANT, SCHOOL_A_SCOPE);
+    expect(service.listInventory).toHaveBeenCalledWith(
+      HTTP_TENANT,
+      SCHOOL_A_SCOPE,
+    );
+    expect(service.listDietaryRequirements).toHaveBeenCalledWith(
+      HTTP_TENANT,
+      SCHOOL_A_SCOPE,
+    );
   });
 
   it('defaults limit to 14 when the query param is absent', async () => {
@@ -353,7 +401,11 @@ describe('BoardingCateringController HTTP contract', () => {
       .get('/boarding/catering/meal-plans')
       .expect(200);
     expect(response.body).toEqual(MEAL_PLANS);
-    expect(service.listMealPlans).toHaveBeenCalledWith(HTTP_TENANT, 14);
+    expect(service.listMealPlans).toHaveBeenCalledWith(
+      HTTP_TENANT,
+      14,
+      SCHOOL_A_SCOPE,
+    );
   });
 
   it('parses limit into a number, not the raw query string', async () => {
@@ -409,6 +461,7 @@ describe('BoardingCateringController HTTP contract', () => {
         main_course: validMealPlan.main_course,
         sides: 'Chapati',
       }),
+      SCHOOL_A_SCOPE,
     );
     // The tenant can only come from the JWT, so it must not appear in the
     // payload the service receives.
@@ -460,11 +513,15 @@ describe('BoardingCateringController declared query pipes', () => {
       .overrideGuard(SupabaseGuard)
       .useValue({
         canActivate: (ctx: ExecutionContext) => {
-          ctx.switchToHttp().getRequest<Request>().user = {
+          const scopedRequest = ctx
+            .switchToHttp()
+            .getRequest<BoardingRequest>();
+          scopedRequest.user = {
             sub: 'user-1',
             userId: 'user-1',
             tenant_id: 'tenant-pipes',
           };
+          scopedRequest.organizationScope = SCHOOL_A_SCOPE;
           return true;
         },
       })
@@ -496,13 +553,21 @@ describe('BoardingCateringController declared query pipes', () => {
     await request(app.getHttpServer())
       .get('/boarding/catering/meal-plans?limit=7')
       .expect(200);
-    expect(service.listMealPlans).toHaveBeenCalledWith('tenant-pipes', 7);
+    expect(service.listMealPlans).toHaveBeenCalledWith(
+      'tenant-pipes',
+      7,
+      SCHOOL_A_SCOPE,
+    );
   });
 
   it('applies the default of 14 when limit is absent', async () => {
     await request(app.getHttpServer())
       .get('/boarding/catering/meal-plans')
       .expect(200);
-    expect(service.listMealPlans).toHaveBeenCalledWith('tenant-pipes', 14);
+    expect(service.listMealPlans).toHaveBeenCalledWith(
+      'tenant-pipes',
+      14,
+      SCHOOL_A_SCOPE,
+    );
   });
 });

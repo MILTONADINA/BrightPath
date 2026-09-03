@@ -12,19 +12,21 @@ part 'send_email_dto.g.dart';
 /// SendEmailDto
 ///
 /// Properties:
-/// * [to] - Primary recipient
+/// * [recipientId] - Authoritative recipient profile
+/// * [recipientType]
 /// * [subject] - Email subject
 /// * [htmlContent] - HTML body
 /// * [textContent] - Plain-text body
-/// * [cc]
-/// * [bcc]
-/// * [replyTo] - Reply-To address
 @BuiltValue()
 abstract class SendEmailDto
     implements Built<SendEmailDto, SendEmailDtoBuilder> {
-  /// Primary recipient
-  @BuiltValueField(wireName: r'to')
-  String get to;
+  /// Authoritative recipient profile
+  @BuiltValueField(wireName: r'recipient_id')
+  String get recipientId;
+
+  @BuiltValueField(wireName: r'recipient_type')
+  SendEmailDtoRecipientTypeEnum get recipientType;
+  // enum recipientTypeEnum {  student,  parent,  staff,  };
 
   /// Email subject
   @BuiltValueField(wireName: r'subject')
@@ -37,16 +39,6 @@ abstract class SendEmailDto
   /// Plain-text body
   @BuiltValueField(wireName: r'textContent')
   String? get textContent;
-
-  @BuiltValueField(wireName: r'cc')
-  BuiltList<String>? get cc;
-
-  @BuiltValueField(wireName: r'bcc')
-  BuiltList<String>? get bcc;
-
-  /// Reply-To address
-  @BuiltValueField(wireName: r'replyTo')
-  String? get replyTo;
 
   SendEmailDto._();
 
@@ -71,10 +63,15 @@ class _$SendEmailDtoSerializer implements PrimitiveSerializer<SendEmailDto> {
     SendEmailDto object, {
     FullType specifiedType = FullType.unspecified,
   }) sync* {
-    yield r'to';
+    yield r'recipient_id';
     yield serializers.serialize(
-      object.to,
+      object.recipientId,
       specifiedType: const FullType(String),
+    );
+    yield r'recipient_type';
+    yield serializers.serialize(
+      object.recipientType,
+      specifiedType: const FullType(SendEmailDtoRecipientTypeEnum),
     );
     yield r'subject';
     yield serializers.serialize(
@@ -90,27 +87,6 @@ class _$SendEmailDtoSerializer implements PrimitiveSerializer<SendEmailDto> {
       yield r'textContent';
       yield serializers.serialize(
         object.textContent,
-        specifiedType: const FullType(String),
-      );
-    }
-    if (object.cc != null) {
-      yield r'cc';
-      yield serializers.serialize(
-        object.cc,
-        specifiedType: const FullType(BuiltList, [FullType(String)]),
-      );
-    }
-    if (object.bcc != null) {
-      yield r'bcc';
-      yield serializers.serialize(
-        object.bcc,
-        specifiedType: const FullType(BuiltList, [FullType(String)]),
-      );
-    }
-    if (object.replyTo != null) {
-      yield r'replyTo';
-      yield serializers.serialize(
-        object.replyTo,
         specifiedType: const FullType(String),
       );
     }
@@ -141,14 +117,25 @@ class _$SendEmailDtoSerializer implements PrimitiveSerializer<SendEmailDto> {
       final key = serializedList[i] as String;
       final value = serializedList[i + 1];
       switch (key) {
-        case r'to':
+        case r'recipient_id':
           final valueDes =
               serializers.deserialize(
                     value,
                     specifiedType: const FullType(String),
                   )
                   as String;
-          result.to = valueDes;
+          result.recipientId = valueDes;
+          break;
+        case r'recipient_type':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(
+                      SendEmailDtoRecipientTypeEnum,
+                    ),
+                  )
+                  as SendEmailDtoRecipientTypeEnum;
+          result.recipientType = valueDes;
           break;
         case r'subject':
           final valueDes =
@@ -177,37 +164,6 @@ class _$SendEmailDtoSerializer implements PrimitiveSerializer<SendEmailDto> {
                   as String;
           result.textContent = valueDes;
           break;
-        case r'cc':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
-          result.cc.replace(valueDes);
-          break;
-        case r'bcc':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(BuiltList, [
-                      FullType(String),
-                    ]),
-                  )
-                  as BuiltList<String>;
-          result.bcc.replace(valueDes);
-          break;
-        case r'replyTo':
-          final valueDes =
-              serializers.deserialize(
-                    value,
-                    specifiedType: const FullType(String),
-                  )
-                  as String;
-          result.replyTo = valueDes;
-          break;
         default:
           unhandled.add(key);
           unhandled.add(value);
@@ -235,4 +191,26 @@ class _$SendEmailDtoSerializer implements PrimitiveSerializer<SendEmailDto> {
     );
     return result.build();
   }
+}
+
+class SendEmailDtoRecipientTypeEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'student')
+  static const SendEmailDtoRecipientTypeEnum student =
+      _$sendEmailDtoRecipientTypeEnum_student;
+  @BuiltValueEnumConst(wireName: r'parent')
+  static const SendEmailDtoRecipientTypeEnum parent =
+      _$sendEmailDtoRecipientTypeEnum_parent;
+  @BuiltValueEnumConst(wireName: r'staff')
+  static const SendEmailDtoRecipientTypeEnum staff =
+      _$sendEmailDtoRecipientTypeEnum_staff;
+
+  static Serializer<SendEmailDtoRecipientTypeEnum> get serializer =>
+      _$sendEmailDtoRecipientTypeEnumSerializer;
+
+  const SendEmailDtoRecipientTypeEnum._(String name) : super(name);
+
+  static BuiltSet<SendEmailDtoRecipientTypeEnum> get values =>
+      _$sendEmailDtoRecipientTypeEnumValues;
+  static SendEmailDtoRecipientTypeEnum valueOf(String name) =>
+      _$sendEmailDtoRecipientTypeEnumValueOf(name);
 }

@@ -17,6 +17,7 @@ import {
   resolveCommPermissionChannel,
 } from './comm-send-permission-channel.helper';
 import { claimCommDailySlot } from './comm-send-governance.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
 
 /**
  * Enforcement point for the `communication_role_permissions` matrix
@@ -96,6 +97,7 @@ interface CommSendRequest {
   tenantId?: string;
   userRoles?: string[];
   authorizedRoles?: string[];
+  organizationScope?: ActorOrganizationScope;
   body?: Record<string, unknown>;
   params?: Record<string, unknown>;
 }
@@ -199,6 +201,16 @@ export class CommSendPermissionGuard implements CanActivate {
     // The target service owns the tenant-scoped 404; do not turn a missing
     // draft into a misleading permission denial on the default channel.
     if (!channel) return true;
+    if (
+      spec.communicationIdParam &&
+      (channel === 'sms' || channel === 'whatsapp')
+    ) {
+      // INV-AUTHZ-020: the guard cannot know the durable recipient count and
+      // therefore cannot classify send versus broadcast or reserve exact cost.
+      // The compose service repeats this policy inside the owned-DRAFT lock and
+      // supplies the one-use authority required at the provider boundary.
+      return true;
+    }
     const rows = await this.prisma.communication_role_permissions.findMany({
       // INV-TRUTH-004: the permission verdict must use the complete channel
       // matrix; a cap consumed by unrelated roles could hide a configured deny

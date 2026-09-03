@@ -1,6 +1,14 @@
 import { Prisma } from '@prisma/client';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  boardingBedAllocationWhere,
+  boardingDormitoryWhere,
+  boardingRecordOrganizationWhere,
+  boardingStudentWhere,
+  TENANT_WIDE_BOARDING_SCOPE,
+} from './boarding-organization-scope.helper';
 import {
   BoardingPageQuery,
   boardingPage,
@@ -14,14 +22,70 @@ export interface ExeatListQuery extends BoardingPageQuery {
   toDate?: Date;
 }
 
+export interface BedAllocationListQuery extends BoardingPageQuery {
+  roomId?: string;
+  studentId?: string;
+  status?: string;
+  search?: string;
+}
+
+export async function listBedAllocations(
+  prisma: PrismaService,
+  tenantId: string,
+  query: BedAllocationListQuery = {},
+  scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+) {
+  const where = boardingBedAllocationWhere(tenantId, scope);
+  if (query.roomId) where.dormitory_room_id = query.roomId;
+  if (query.studentId) where.student_id = query.studentId;
+  if (query.status) where.status = query.status;
+
+  const studentFilter = boardingStudentWhere(tenantId, scope);
+  const search = query.search?.trim();
+  if (search) {
+    studentFilter.OR = [
+      { first_name: { contains: search, mode: 'insensitive' } },
+      { last_name: { contains: search, mode: 'insensitive' } },
+      { admission_number: { contains: search, mode: 'insensitive' } },
+    ];
+  }
+  where.students = studentFilter;
+  where.dormitories = boardingDormitoryWhere(tenantId, scope);
+  where.dormitory_rooms = {
+    tenant_id: tenantId,
+    dormitories: boardingDormitoryWhere(tenantId, scope),
+  };
+
+  const { limit, cursor, skip } = boardingPageArgs(query, 20);
+  const [rows, total] = await Promise.all([
+    prisma.bed_allocations.findMany({
+      where,
+      include: {
+        students: { select: STUDENT_IDENTITY_SELECT },
+        dormitory_rooms: { include: { dormitories: true } },
+      },
+      orderBy: [{ created_at: 'desc' }, { id: 'desc' }],
+      ...(cursor ? { cursor: { id: cursor.id }, skip } : {}),
+      take: limit + 1,
+    }),
+    prisma.bed_allocations.count({ where }),
+  ]);
+  return boardingPage(rows, limit, total);
+}
+
 export async function listExeatRequests(
   prisma: PrismaService,
   tenantId: string,
   query: ExeatListQuery = {},
+  scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
 ) {
   const where: Prisma.exeat_requestsWhereInput = {
     tenant_id: tenantId,
-    students: { deleted_at: null },
+    students: {
+      tenant_id: tenantId,
+      ...boardingRecordOrganizationWhere(scope),
+      deleted_at: null,
+    },
   };
   if (query.studentId) where.student_id = query.studentId;
   if (query.status) where.status = query.status;
@@ -53,14 +117,24 @@ export async function listMessBills(
   prisma: PrismaService,
   tenantId: string,
   query: MessBillListQuery = {},
+  scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
 ) {
   const where: Prisma.mess_billsWhereInput = {
     tenant_id: tenantId,
     hostel_allocations: {
       tenant_id: tenantId,
+      hostel_rooms: {
+        university_hostels: {
+          tenant_id: tenantId,
+          ...boardingRecordOrganizationWhere(scope),
+        },
+      },
       student_program_enrollments: {
         tenant_id: tenantId,
-        students: { tenant_id: tenantId },
+        students: {
+          tenant_id: tenantId,
+          ...boardingRecordOrganizationWhere(scope),
+        },
       },
     },
   };
@@ -110,8 +184,12 @@ export async function listDormitories(
   prisma: PrismaService,
   tenantId: string,
   query: DormitoryListQuery = {},
+  scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
 ) {
-  const where: Prisma.dormitoriesWhereInput = { tenant_id: tenantId };
+  const where: Prisma.dormitoriesWhereInput = {
+    tenant_id: tenantId,
+    ...boardingRecordOrganizationWhere(scope),
+  };
   if (query.type) where.gender_restriction = query.type;
   if (query.isActive !== undefined) where.is_active = query.isActive;
   const { limit, cursor, skip } = boardingPageArgs(query);
@@ -121,7 +199,14 @@ export async function listDormitories(
       include: {
         dormitory_rooms: true,
         _count: {
-          select: { bed_allocations: { where: { status: 'occupied' } } },
+          select: {
+            bed_allocations: {
+              where: {
+                status: 'occupied',
+                ...boardingBedAllocationWhere(tenantId, scope),
+              },
+            },
+          },
         },
       },
       orderBy: [{ name: 'asc' }, { id: 'asc' }],
@@ -138,9 +223,13 @@ export async function listDormitoryRooms(
   tenantId: string,
   dormitoryId?: string,
   query: BoardingPageQuery = {},
+  scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
 ) {
   const where: Prisma.dormitory_roomsWhereInput = {
-    dormitories: { tenant_id: tenantId },
+    dormitories: {
+      tenant_id: tenantId,
+      ...boardingRecordOrganizationWhere(scope),
+    },
   };
   if (dormitoryId) where.dormitory_id = dormitoryId;
   const { limit, cursor, skip } = boardingPageArgs(query);
@@ -150,7 +239,14 @@ export async function listDormitoryRooms(
       include: {
         dormitories: true,
         _count: {
-          select: { bed_allocations: { where: { status: 'occupied' } } },
+          select: {
+            bed_allocations: {
+              where: {
+                status: 'occupied',
+                ...boardingBedAllocationWhere(tenantId, scope),
+              },
+            },
+          },
         },
       },
       orderBy: [{ room_number: 'asc' }, { id: 'asc' }],

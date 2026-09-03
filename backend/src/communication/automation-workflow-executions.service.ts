@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { AutomationWorkflowsService } from './automation-workflows.service';
+import type { TenantWideWorkflowAuthority } from './automation-workflow-authority.helper';
 
 export interface WorkflowExecutionResponse {
   id: string;
@@ -25,11 +26,11 @@ export class AutomationWorkflowExecutionsService {
   ) {}
 
   async list(
-    userId: string,
+    authority: TenantWideWorkflowAuthority,
     workflowId: string,
     limit = 50,
   ): Promise<WorkflowExecutionResponse[]> {
-    const tenantId = await this.workflows.resolveTenantFor(userId);
+    const { tenantId } = authority;
     await this.workflows.requireWorkflow(tenantId, workflowId);
     const rows = await this.prisma.workflow_executions.findMany({
       where: { workflow_id: workflowId, tenant_id: tenantId },

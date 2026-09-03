@@ -49,6 +49,8 @@ export const PENDING_MIGRATION = {
     '20260817032000_w011_medical_encryption_envelopes.sql',
   SCHEDULE_PRINCIPAL_TRANSFERS:
     '20260817013000_schedule_principal_transfers.sql',
+  BOARDING_ORGANIZATION_OWNERSHIP:
+    '20260902090000_boarding_organization_ownership.sql',
 } as const;
 
 /**

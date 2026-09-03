@@ -39,7 +39,10 @@ const MIN_BOUND_DECORATORS = 1400;
 const MIN_PRISMA_MODELS = 280;
 // INV-VERIFY-001/013 ratchet: R121 resolved the previously invisible aliases,
 // conditional destinations, controller-local DTO and int4/BigInt writers.
-const MIN_BINDINGS = 89;
+// The live floor moved from 89 to 86 only when the three client-authored
+// broadcast-counter fields and their write route were removed together; stale
+// bindings to deleted contracts are failures, not useful coverage.
+const MIN_BINDINGS = 86;
 
 const tracedBinding = (
   dto,
@@ -221,9 +224,6 @@ const BINDINGS = [
   tracedBinding('backend/src/classes/dto/update-class.dto.ts', 'UpdateClassDto', 'capacity', 'Max', 'classes', 'capacity'),
   tracedBinding('backend/src/classes/dto/update-class.dto.ts', 'CreateGradeLevelDto', 'level', 'Max', 'grade_levels', 'level'),
   tracedBinding('backend/src/classes/dto/update-class.dto.ts', 'UpdateGradeLevelDto', 'level', 'Max', 'grade_levels', 'level'),
-  tracedBinding('backend/src/communication/dto/comm-delivery.dto.ts', 'UpdateBroadcastDto', 'sentCount', 'Max', 'broadcast_logs', 'sent_count'),
-  tracedBinding('backend/src/communication/dto/comm-delivery.dto.ts', 'UpdateBroadcastDto', 'deliveredCount', 'Max', 'broadcast_logs', 'delivered_count'),
-  tracedBinding('backend/src/communication/dto/comm-delivery.dto.ts', 'UpdateBroadcastDto', 'failedCount', 'Max', 'broadcast_logs', 'failed_count'),
   tracedBinding('backend/src/finance/dto/fee-reminder-rule.dto.ts', 'CreateFeeReminderRuleDto', 'days_offset', 'Max', 'fee_reminder_rules', 'days_before_due'),
   tracedBinding('backend/src/finance/dto/fee-reminder-rule.dto.ts', 'CreateFeeReminderRuleDto', 'days_offset', 'Max', 'fee_reminder_rules', 'days_after_due'),
   tracedBinding('backend/src/finance/dto/fee-reminder-rule.dto.ts', 'UpdateFeeReminderRuleDto', 'days_offset', 'Max', 'fee_reminder_rules', 'days_before_due'),

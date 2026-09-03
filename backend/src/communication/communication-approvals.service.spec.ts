@@ -1,16 +1,37 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { CommunicationApprovalsService } from './communication-approvals.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ApprovalDecision } from './dto/comm-approval.dto';
+import type { ApprovalRouteAuthority } from './communication-approval-scope.helper';
 
-const TENANT = 't-1';
+const TENANT = '00000000-0000-4000-8000-000000000001';
+const SCHOOL_A = '00000000-0000-4000-8000-00000000000a';
+const SCHOOL_B = '00000000-0000-4000-8000-00000000000b';
+const APPROVAL = '00000000-0000-4000-8000-000000000101';
+const TEMPLATE = '00000000-0000-4000-8000-000000000201';
+const REQUESTER = '00000000-0000-4000-8000-000000000301';
+const REVIEWER = '00000000-0000-4000-8000-000000000302';
+const SCHOOL_SCOPE = { tenantWide: false, organizationIds: [SCHOOL_A] };
+const TENANT_WIDE = { tenantWide: true, organizationIds: [] };
+const AUTHORITY: ApprovalRouteAuthority = {
+  userId: REVIEWER,
+  organizationScope: SCHOOL_SCOPE,
+  authorizedRoleRows: [{ role: 'principal', organization_id: SCHOOL_A }],
+  authorizedRoles: ['principal'],
+};
+const CREATE_AUTHORITY: ApprovalRouteAuthority = {
+  ...AUTHORITY,
+  userId: REQUESTER,
+};
+
 const approval = (over: Record<string, unknown> = {}) => ({
-  id: 'a-1',
+  id: APPROVAL,
   tenant_id: TENANT,
-  message_id: 'tpl-1',
-  requested_by: 'user-1',
-  reviewer_role: null,
+  message_id: TEMPLATE,
+  requested_by: REQUESTER,
+  reviewer_role: 'principal',
   reviewer_id: null,
   status: 'pending',
   rejection_reason: null,
@@ -22,49 +43,38 @@ const approval = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
+function sqlText(sql: Prisma.Sql): string {
+  return sql.strings.join('?').replace(/\s+/g, ' ').trim();
+}
+
 describe('CommunicationApprovalsService', () => {
   let service: CommunicationApprovalsService;
   let prisma: {
-    message_approvals: {
-      findMany: jest.Mock;
-      count: jest.Mock;
-      findFirst: jest.Mock;
-      update: jest.Mock;
-      updateMany: jest.Mock;
-      create: jest.Mock;
-    };
-    communication_templates: { findMany: jest.Mock; findFirst: jest.Mock };
+    $queryRaw: jest.Mock;
     profiles: { findMany: jest.Mock };
   };
 
   beforeEach(async () => {
     prisma = {
-      message_approvals: {
-        findMany: jest.fn().mockResolvedValue([approval()]),
-        count: jest.fn().mockResolvedValue(1),
-        // 1st call = existence read; 2nd call = post-claim re-read.
-        findFirst: jest
-          .fn()
-          .mockResolvedValueOnce({ id: 'a-1' })
-          .mockResolvedValueOnce(
-            approval({ status: 'approved', reviewed_by: 'rev-1' }),
-          ),
-        update: jest.fn(),
-        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
-        create: jest.fn().mockResolvedValue(approval()),
-      },
-      communication_templates: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'tpl-1' }),
-        findMany: jest
-          .fn()
-          .mockResolvedValue([
-            { id: 'tpl-1', body_template: 'Hello', template_name: 'Welcome' },
-          ]),
-      },
+      $queryRaw: jest.fn().mockImplementation((sql: Prisma.Sql) => {
+        const text = sqlText(sql);
+        if (text.includes('COUNT(*)')) return [{ total: 1n }];
+        if (text.startsWith('INSERT')) return [approval()];
+        if (text.startsWith('UPDATE')) {
+          return [approval({ status: 'approved', reviewed_by: REVIEWER })];
+        }
+        if (text.startsWith('SELECT approval.id')) return [{ id: APPROVAL }];
+        return [
+          approval({
+            _template_body: 'Hello',
+            _template_subject: 'Welcome',
+          }),
+        ];
+      }),
       profiles: {
         findMany: jest
           .fn()
-          .mockResolvedValue([{ id: 'user-1', full_name: 'Jane Doe' }]),
+          .mockResolvedValue([{ id: REQUESTER, full_name: 'Jane Doe' }]),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -78,138 +88,171 @@ describe('CommunicationApprovalsService', () => {
 
   afterEach(() => jest.clearAllMocks());
 
-  it('returns [] when there are no approvals (no joins issued)', async () => {
-    prisma.message_approvals.findMany.mockResolvedValueOnce([]);
-    prisma.message_approvals.count.mockResolvedValueOnce(0);
-    expect(await service.list(TENANT)).toEqual({
+  it('returns an empty scoped page without issuing requester joins', async () => {
+    prisma.$queryRaw.mockImplementation((sql: Prisma.Sql) =>
+      sqlText(sql).includes('COUNT(*)') ? [{ total: 0n }] : [],
+    );
+
+    await expect(service.list(TENANT, SCHOOL_SCOPE)).resolves.toEqual({
       data: [],
-      meta: {
-        total: 0,
-        limit: 100,
-        hasMore: false,
-        nextCursor: null,
-      },
+      meta: { total: 0, limit: 100, hasMore: false, nextCursor: null },
     });
-    expect(prisma.communication_templates.findMany).not.toHaveBeenCalled();
+    expect(prisma.profiles.findMany).not.toHaveBeenCalled();
   });
 
-  it('queries pending rows by default and honours an explicit status + limit', async () => {
-    await service.list(TENANT);
-    expect(prisma.message_approvals.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        where: { tenant_id: TENANT, status: 'pending' },
-        take: 101,
-      }),
-    );
+  it('filters before pagination by the template school and tenant', async () => {
+    await service.list(TENANT, SCHOOL_SCOPE);
 
-    await service.list(TENANT, { status: 'approved', page: 2, limit: 7 });
-    expect(prisma.message_approvals.findMany).toHaveBeenLastCalledWith(
-      expect.objectContaining({
-        where: { tenant_id: TENANT, status: 'approved' },
-        skip: 7,
-        take: 7,
-      }),
+    const listSql = prisma.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+    expect(sqlText(listSql)).toContain(
+      'template.organization_id IN (?) ORDER BY approval.created_at',
+    );
+    expect(listSql.values).toEqual(
+      expect.arrayContaining([TENANT, 'pending', SCHOOL_A, 101]),
+    );
+    expect(listSql.values).not.toContain(SCHOOL_B);
+    const countSql = prisma.$queryRaw.mock.calls[1][0] as Prisma.Sql;
+    expect(sqlText(countSql)).toContain('template.organization_id IN (?)');
+    expect(countSql.values).toEqual(
+      expect.arrayContaining([TENANT, 'pending', SCHOOL_A]),
     );
   });
 
-  it('composes template body + requester name + zero recipients', async () => {
-    const [item] = (await service.list(TENANT)).data;
-    expect(item.communication.body).toBe('Hello');
-    expect(item.communication.subject).toBe('Welcome');
-    expect(item.communication.recipients).toEqual([{ count: 0 }]);
+  it('requires a cursor row to belong to the same tenant, status, and school scope', async () => {
+    const after = Buffer.from(
+      JSON.stringify({ version: 3, id: APPROVAL, position: 'at' }),
+    ).toString('base64url');
+
+    await service.list(TENANT, SCHOOL_SCOPE, { after, limit: 20 });
+
+    const sql = prisma.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+    const text = sqlText(sql);
+    expect(text).toContain('cursor_row.tenant_id = ?::uuid');
+    expect(text).toContain('cursor_row.status = ?');
+    expect(text).toContain('cursor_template.organization_id IN (?)');
+    expect(sql.values.filter((value) => value === SCHOOL_A)).toHaveLength(2);
+    expect(sql.values.filter((value) => value === TENANT)).toHaveLength(4);
+  });
+
+  it('retains tenant-wide access and honours explicit status + page limits', async () => {
+    await service.list(TENANT, TENANT_WIDE, {
+      status: 'approved',
+      page: 2,
+      limit: 7,
+    });
+
+    const listSql = prisma.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+    expect(sqlText(listSql)).not.toContain('template.organization_id IN');
+    expect(sqlText(listSql)).toContain('OFFSET ? LIMIT ?');
+    expect(listSql.values).toEqual(
+      expect.arrayContaining([TENANT, 'approved', 7, 7]),
+    );
+  });
+
+  it('composes the joined template preview and tenant-scoped requester', async () => {
+    const [item] = (await service.list(TENANT, SCHOOL_SCOPE)).data;
+
+    expect(item.communication).toEqual({
+      body: 'Hello',
+      subject: 'Welcome',
+      recipients: [{ count: 0 }],
+    });
     expect(item.requested_by_profile.full_name).toBe('Jane Doe');
     expect(item.created_at).toBe('2026-06-05T10:00:00.000Z');
+    expect(item).not.toHaveProperty('_template_body');
     expect(prisma.profiles.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { id: { in: ['user-1'] }, tenant_id: TENANT },
+        where: { id: { in: [REQUESTER] }, tenant_id: TENANT },
       }),
     );
   });
 
-  it('tolerates approvals with no message_id / requester', async () => {
-    prisma.message_approvals.findMany.mockResolvedValueOnce([
-      approval({ message_id: null, requested_by: null }),
-    ]);
-    const [item] = (await service.list(TENANT)).data;
-    expect(item.communication.body).toBe('');
-    expect(item.requested_by_profile.full_name).toBeNull();
-  });
-
-  it('review stamps status + reviewer + reviewed_at (compare-and-set)', async () => {
-    const res = await service.review(TENANT, 'a-1', 'rev-1', {
+  it('atomically reviews and returns the winning terminal verdict', async () => {
+    const result = await service.review(TENANT, APPROVAL, AUTHORITY, {
       status: ApprovalDecision.APPROVED,
     });
-    const call = prisma.message_approvals.updateMany.mock.calls[0][0];
-    expect(call.where).toEqual({
-      id: 'a-1',
-      tenant_id: TENANT,
-      status: 'pending',
-    });
-    expect(call.data.status).toBe('approved');
-    expect(call.data.reviewed_by).toBe('rev-1');
-    expect(call.data.reviewed_at).toBeInstanceOf(Date);
-    expect(res.status).toBe('approved');
+
+    expect(result.status).toBe('approved');
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(sqlText(prisma.$queryRaw.mock.calls[0][0])).toContain(
+      'UPDATE public.message_approvals AS approval SET status = ?',
+    );
   });
 
-  it('review throws 409 when already reviewed concurrently', async () => {
-    prisma.message_approvals.findFirst.mockReset();
-    prisma.message_approvals.findFirst.mockResolvedValue({ id: 'a-1' });
-    prisma.message_approvals.updateMany.mockResolvedValueOnce({ count: 0 });
-    await expect(
-      service.review(TENANT, 'a-1', 'rev-1', {
+  it('allows exactly one winner when two reviewers race the same pending row', async () => {
+    let claimed = false;
+    prisma.$queryRaw.mockImplementation((sql: Prisma.Sql) => {
+      const text = sqlText(sql);
+      if (text.startsWith('UPDATE')) {
+        if (claimed) return [];
+        claimed = true;
+        return [approval({ status: 'approved', reviewed_by: REVIEWER })];
+      }
+      if (text.startsWith('SELECT approval.id')) return [{ id: APPROVAL }];
+      return [];
+    });
+
+    const decisions = await Promise.allSettled([
+      service.review(TENANT, APPROVAL, AUTHORITY, {
         status: ApprovalDecision.APPROVED,
       }),
-    ).rejects.toBeInstanceOf(ConflictException);
+      service.review(TENANT, APPROVAL, AUTHORITY, {
+        status: ApprovalDecision.REJECTED,
+        rejectionReason: 'late',
+      }),
+    ]);
+
+    expect(
+      decisions.filter(({ status }) => status === 'fulfilled'),
+    ).toHaveLength(1);
+    const rejected = decisions.find(({ status }) => status === 'rejected');
+    expect(rejected).toMatchObject({ reason: expect.any(ConflictException) });
   });
 
-  it('review throws NotFound when absent', async () => {
-    prisma.message_approvals.findFirst.mockReset();
-    prisma.message_approvals.findFirst.mockResolvedValueOnce(null);
+  it('404s when the approval is absent from the route-authorized school', async () => {
+    prisma.$queryRaw.mockResolvedValue([]);
+
     await expect(
-      service.review(TENANT, 'x', 'rev-1', {
+      service.review(TENANT, APPROVAL, AUTHORITY, {
         status: ApprovalDecision.REJECTED,
-        rejectionReason: 'no',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
   });
 
-  it('create stamps the caller tenant + requester, status pending', async () => {
-    await service.create(TENANT, 'user-9', {
-      messageId: 'tpl-1',
+  it('creates from a template in the caller school in one INSERT SELECT', async () => {
+    const expiresAt = '2026-07-01T00:00:00.000Z';
+    const result = await service.create(TENANT, CREATE_AUTHORITY, {
+      messageId: TEMPLATE,
       reviewerRole: 'principal',
-      expiresAt: '2026-07-01T00:00:00.000Z',
+      expiresAt,
     });
-    const data = prisma.message_approvals.create.mock.calls[0][0].data;
-    expect(data.tenant_id).toBe(TENANT);
-    expect(data.requested_by).toBe('user-9');
-    expect(data.reviewer_role).toBe('principal');
-    expect(data.status).toBe('pending');
-    expect(data.expires_at).toBeInstanceOf(Date);
+
+    expect(result.created_at).toBe('2026-06-05T10:00:00.000Z');
+    const sql = prisma.$queryRaw.mock.calls[0][0] as Prisma.Sql;
+    expect(sqlText(sql)).toContain(
+      'INSERT INTO public.message_approvals AS approval',
+    );
+    expect(sqlText(sql)).toContain('template.organization_id IN (?)');
+    expect(sql.values).toEqual(
+      expect.arrayContaining([
+        TENANT,
+        REQUESTER,
+        'principal',
+        new Date(expiresAt),
+        TEMPLATE,
+        SCHOOL_A,
+      ]),
+    );
   });
 
-  it('rejects a template outside the caller tenant before creating approval', async () => {
-    prisma.communication_templates.findFirst.mockResolvedValueOnce(null);
+  it('rejects a missing or out-of-school template without inserting', async () => {
+    prisma.$queryRaw.mockResolvedValueOnce([]);
 
     await expect(
-      service.create(TENANT, 'user-9', {
-        messageId: 'foreign-template',
+      service.create(TENANT, CREATE_AUTHORITY, {
+        messageId: TEMPLATE,
         reviewerRole: 'principal',
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(prisma.communication_templates.findFirst).toHaveBeenCalledWith({
-      where: { id: 'foreign-template', tenant_id: TENANT },
-      select: { id: true },
-    });
-    expect(prisma.message_approvals.create).not.toHaveBeenCalled();
-  });
-
-  it('create defaults expires_at to null when omitted', async () => {
-    await service.create(TENANT, 'user-9', {
-      messageId: 'tpl-1',
-      reviewerRole: 'principal',
-    });
-    expect(
-      prisma.message_approvals.create.mock.calls[0][0].data.expires_at,
-    ).toBeNull();
   });
 });

@@ -26,7 +26,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { type RoleScopedRequest, RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { ParentChildGuard } from '../common/guards/parent-child.guard';
-import { STUDENT_LIST_ROLES, STUDENT_STATS_ROLES } from './students-read.roles';
+import {
+  requiresWardenStudentIdentity,
+  STUDENT_LIST_ROLES,
+  STUDENT_STATS_ROLES,
+} from './students-read.roles';
 import { NO_STUDENT_ORGANIZATION_SCOPE } from './student-atomic-update.helper';
 
 @ApiTags('Students')
@@ -53,7 +57,7 @@ export class StudentsController {
   @ApiOperation({ summary: 'List all students with optional filters' })
   @ApiResponse({ status: 200, description: 'Paginated list of students' })
   async findAll(
-    @Request() req: { user: { sub: string } },
+    @Request() req: RoleScopedRequest,
     @Query() query: ListStudentsQueryDto,
   ) {
     const { search, status, class_id } = query;
@@ -64,11 +68,9 @@ export class StudentsController {
       classId: class_id,
       page: query.page ?? 1,
       limit: query.limit ?? 25,
+      organizationScope: req.organizationScope ?? NO_STUDENT_ORGANIZATION_SCOPE,
+      identityOnly: requiresWardenStudentIdentity(req.authorizedRoles),
     });
-    // F-043: return a single envelope (data = bare array, meta lifted to
-    // envelope level) instead of { data, meta } nested INSIDE the interceptor's
-    // data — the global ResponseInterceptor passes through any object that
-    // already has `success`, so this avoids the data.data double-nesting.
     return { success: true, data: result.data, meta: result.meta };
   }
 
@@ -79,7 +81,6 @@ export class StudentsController {
     return this.studentsService.getStats(req.user.sub);
   }
 
-  // Declared BEFORE :id so the static 'count' segment isn't captured as an id.
   @Get('count')
   @Roles(UserRole.ADMIN, UserRole.TEACHER, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Count students (optionally by enrollment status)' })
@@ -108,7 +109,6 @@ export class StudentsController {
   }
 
   @Patch(':id')
-  // R79 RBAC: registrar/admin op — drop TEACHER (no teacher↔student binding).
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update a student record' })
   update(
@@ -125,7 +125,6 @@ export class StudentsController {
   }
 
   @Patch(':id/status')
-  // R79 RBAC: status flip is a registrar op (cf. ADMIN-only enrollment lifecycle).
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Update a student status' })
   updateStatus(

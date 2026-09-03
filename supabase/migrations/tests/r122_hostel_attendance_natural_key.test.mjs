@@ -61,7 +61,16 @@ test('migration fails closed instead of silently deleting legacy conflicts', asy
 
 test('service uses the matching atomic ON CONFLICT target', async () => {
   const source = await readFile(
-    join(here, '..', '..', '..', 'backend', 'src', 'boarding', 'boarding-warden.service.ts'),
+    join(
+      here,
+      '..',
+      '..',
+      '..',
+      'backend',
+      'src',
+      'boarding',
+      'boarding-warden-dashboard.helper.ts',
+    ),
     'utf8',
   );
   assert.match(source, /ON CONFLICT \(tenant_id, student_id, date\)/);

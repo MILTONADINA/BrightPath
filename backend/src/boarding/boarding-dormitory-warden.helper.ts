@@ -28,7 +28,7 @@ export async function assertDormitoryWardensInTenant(
   prisma: WardenValidationClient,
   tenantId: string,
   fields: DormitoryWardenFields,
-  options: { lockStaffRows?: boolean } = {},
+  options: { lockStaffRows?: boolean; organizationId?: string } = {},
 ): Promise<void> {
   const assignments = [
     {
@@ -47,7 +47,12 @@ export async function assertDormitoryWardensInTenant(
   }: (typeof assignments)[number]) => {
     if (id === null || id === undefined) return;
     const staff = await prisma.staff.findFirst({
-      where: { id, tenant_id: tenantId, deleted_at: null },
+      where: {
+        id,
+        tenant_id: tenantId,
+        organization_id: options.organizationId,
+        deleted_at: null,
+      },
       select: { id: true },
     });
     if (!staff) throw new NotFoundException(missingMessage);
@@ -61,6 +66,7 @@ export async function assertDormitoryWardensInTenant(
             FROM public.staff
             WHERE id = ${id}::uuid
               AND tenant_id = ${tenantId}::uuid
+              ${options.organizationId ? Prisma.sql`AND organization_id = ${options.organizationId}::uuid` : Prisma.empty}
               AND deleted_at IS NULL
             FOR UPDATE
           `,

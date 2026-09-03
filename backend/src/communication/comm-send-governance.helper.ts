@@ -2,9 +2,10 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
 const DAY_SECONDS = 24 * 60 * 60;
+type CommDailySlotClient = Pick<PrismaService, '$queryRaw'>;
 
 /**
- * Atomically claim one UTC-day communication slot.
+ * Atomically claim an exact number of UTC-day communication slots.
  *
  * The conditional ON CONFLICT update is the concurrency control: once the row
  * reaches `limit`, competing requests update zero rows and RETURNING is empty.
@@ -12,16 +13,26 @@ const DAY_SECONDS = 24 * 60 * 60;
  * across Render instances and could exceed a paid channel cap.
  */
 export async function claimCommDailySlot(
-  prisma: PrismaService,
+  prisma: CommDailySlotClient,
   args: {
     tenantId: string;
     userId: string;
     channel: string;
     limit: number;
+    /** Billable/effect count. Defaults to one for single-message callers. */
+    cost?: number;
     nowMs?: number;
   },
 ): Promise<boolean> {
-  if (args.limit <= 0) return false;
+  const cost = args.cost ?? 1;
+  if (
+    args.limit <= 0 ||
+    !Number.isSafeInteger(cost) ||
+    cost <= 0 ||
+    cost > args.limit
+  ) {
+    return false;
+  }
 
   const nowSec = Math.floor((args.nowMs ?? Date.now()) / 1000);
   const windowStart = Math.floor(nowSec / DAY_SECONDS);
@@ -32,10 +43,10 @@ export async function claimCommDailySlot(
 
   const rows = await prisma.$queryRaw<Array<{ count: number }>>(Prisma.sql`
     INSERT INTO public.rate_limit (identifier, window_start, count, expires_at)
-    VALUES (${identifier}, ${windowStart}, 1, ${expiresAt})
+    VALUES (${identifier}, ${windowStart}, ${cost}, ${expiresAt})
     ON CONFLICT (identifier, window_start)
-    DO UPDATE SET count = public.rate_limit.count + 1
-    WHERE public.rate_limit.count < ${args.limit}
+    DO UPDATE SET count = public.rate_limit.count + ${cost}
+    WHERE public.rate_limit.count + ${cost} <= ${args.limit}
     RETURNING count
   `);
   return rows.length === 1;

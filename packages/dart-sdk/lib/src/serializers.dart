@@ -734,7 +734,6 @@ import 'package:brightpath_api/src/model/toggle_automation_workflow_dto.dart';
 import 'package:brightpath_api/src/model/toggle_feature_flag_dto.dart';
 import 'package:brightpath_api/src/model/toggle_fee_reminder_rule_dto.dart';
 import 'package:brightpath_api/src/model/toggle_gateway_dto.dart';
-import 'package:brightpath_api/src/model/track_delivery_dto.dart';
 import 'package:brightpath_api/src/model/track_material_progress_dto.dart';
 import 'package:brightpath_api/src/model/track_onboarding_event_dto.dart';
 import 'package:brightpath_api/src/model/transfer_assets_dto.dart';
@@ -768,7 +767,6 @@ import 'package:brightpath_api/src/model/update_automation_workflow_dto.dart';
 import 'package:brightpath_api/src/model/update_bank_account_dto.dart';
 import 'package:brightpath_api/src/model/update_boarding_allocation_status_dto.dart';
 import 'package:brightpath_api/src/model/update_book_dto.dart';
-import 'package:brightpath_api/src/model/update_broadcast_dto.dart';
 import 'package:brightpath_api/src/model/update_calendar_event_dto.dart';
 import 'package:brightpath_api/src/model/update_calendar_settings_dto.dart';
 import 'package:brightpath_api/src/model/update_chair_section_dto.dart';
@@ -824,7 +822,6 @@ import 'package:brightpath_api/src/model/update_medical_record_dto.dart';
 import 'package:brightpath_api/src/model/update_mess_bill_dto.dart';
 import 'package:brightpath_api/src/model/update_message_template_dto.dart';
 import 'package:brightpath_api/src/model/update_notification_preferences_dto.dart';
-import 'package:brightpath_api/src/model/update_notification_statuses_dto.dart';
 import 'package:brightpath_api/src/model/update_onboarding_state_dto.dart';
 import 'package:brightpath_api/src/model/update_opt_in_dto.dart';
 import 'package:brightpath_api/src/model/update_org_school_dto.dart';
@@ -1639,7 +1636,6 @@ part 'serializers.g.dart';
   ToggleFeatureFlagDto,
   ToggleFeeReminderRuleDto,
   ToggleGatewayDto,
-  TrackDeliveryDto,
   TrackMaterialProgressDto,
   TrackOnboardingEventDto,
   TransferAssetsDto,
@@ -1673,7 +1669,6 @@ part 'serializers.g.dart';
   UpdateBankAccountDto,
   UpdateBoardingAllocationStatusDto,
   UpdateBookDto,
-  UpdateBroadcastDto,
   UpdateCalendarEventDto,
   UpdateCalendarSettingsDto,
   UpdateChairSectionDto,
@@ -1729,7 +1724,6 @@ part 'serializers.g.dart';
   UpdateMessBillDto,
   UpdateMessageTemplateDto,
   UpdateNotificationPreferencesDto,
-  UpdateNotificationStatusesDto,
   UpdateOnboardingStateDto,
   UpdateOptInDto,
   UpdateOrgSchoolDto,

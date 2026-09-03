@@ -21,7 +21,6 @@ import {
   ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -30,6 +29,10 @@ import { CreateDormitoryDto, UpdateDormitoryDto } from './dto/boarding.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { resolveActorCapabilityOrganizationId } from '../common/organization-tenant-guard';
 import { BOARDING_WELFARE_READ_ROLES } from './boarding-welfare.access';
+import {
+  type BoardingRequest,
+  boardingRequestScope,
+} from './boarding-request-scope.helper';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -40,18 +43,17 @@ export class BoardingController {
     private readonly boardingService: BoardingService,
     private readonly prisma: PrismaService,
   ) {}
-
-  // ========== DORMITORIES ==========
   @Post('dormitories')
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a new dormitory' })
   @ApiResponse({ status: 201, description: 'Dormitory created' })
   @ApiResponse({ status: 400, description: 'Validation failed' })
-  async createDormitory(@Body() data: CreateDormitoryDto, @Req() req: Request) {
+  async createDormitory(
+    @Body() data: CreateDormitoryDto,
+    @Req() req: BoardingRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    // Derive an unambiguous actor school when omitted; the service validates an
-    // explicit school against both the tenant and the actor's role scope.
     const organizationId =
       data.organization_id ??
       (await resolveActorCapabilityOrganizationId(
@@ -63,6 +65,7 @@ export class BoardingController {
     return this.boardingService.createDormitory(
       { ...data, organization_id: organizationId, tenant_id: tenantId },
       req.user?.sub ?? '',
+      boardingRequestScope(req),
     );
   }
 
@@ -75,20 +78,23 @@ export class BoardingController {
   @ApiQuery({ name: 'after', required: false })
   @ApiResponse({ status: 200, description: 'List of dormitories' })
   findAllDormitories(
-    @Req() req: Request,
+    @Req() req: BoardingRequest,
     @Query('type') type?: string,
     @Query('isActive') isActive?: string,
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
     @Query('after') after?: string,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.findAllDormitories(tenantId, {
-      type,
-      isActive:
-        isActive === 'true' ? true : isActive === 'false' ? false : undefined,
-      ...(limit !== undefined ? { limit } : {}),
-      ...(after ? { after } : {}),
-    });
+    return this.boardingService.findAllDormitories(
+      req.user?.tenant_id ?? '',
+      {
+        type,
+        isActive:
+          isActive === 'true' ? true : isActive === 'false' ? false : undefined,
+        ...(limit !== undefined ? { limit } : {}),
+        ...(after ? { after } : {}),
+      },
+      boardingRequestScope(req),
+    );
   }
 
   @Get('dormitories/:id')
@@ -97,9 +103,15 @@ export class BoardingController {
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Dormitory details' })
   @ApiResponse({ status: 404, description: 'Dormitory not found' })
-  findDormitory(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.findDormitoryById(id, tenantId);
+  findDormitory(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: BoardingRequest,
+  ) {
+    return this.boardingService.findDormitoryById(
+      id,
+      req.user?.tenant_id ?? '',
+      boardingRequestScope(req),
+    );
   }
 
   @Patch('dormitories/:id')
@@ -110,10 +122,14 @@ export class BoardingController {
   updateDormitory(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateDormitoryDto,
-    @Req() req: Request,
+    @Req() req: BoardingRequest,
   ) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.updateDormitory(id, tenantId, data);
+    return this.boardingService.updateDormitory(
+      id,
+      req.user?.tenant_id ?? '',
+      data,
+      boardingRequestScope(req),
+    );
   }
 
   @Delete('dormitories/:id')
@@ -121,8 +137,14 @@ export class BoardingController {
   @ApiOperation({ summary: 'Delete a dormitory' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Dormitory deleted' })
-  deleteDormitory(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
-    const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.deleteDormitory(id, tenantId);
+  deleteDormitory(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: BoardingRequest,
+  ) {
+    return this.boardingService.deleteDormitory(
+      id,
+      req.user?.tenant_id ?? '',
+      boardingRequestScope(req),
+    );
   }
 }

@@ -30,6 +30,7 @@ LANE_RECEIPT_VERSION = 1
 LANE_DRAFT_VERSION = 1
 LANE_REDUCER_VERSION = 2
 AUDIT_LEDGER_VERSION = 2
+AUDIT_LEDGER_BOOTSTRAP_VERSION = 1
 ANCHOR_VERSION = 3
 QUALIFICATION_VERSION = 3
 RECONCILIATION_ROLL_FORWARD_VERSION = 2
@@ -71,6 +72,88 @@ RECONCILIATION_ROLL_FORWARD_KIND = "RECONCILIATION_ROLL_FORWARD"
 ORIGIN_CORRECTION_KIND = "R122_ORIGIN_FINGERPRINT_CORRECTION"
 CANDIDATE_INVENTORY_KIND = "R123_R124_TAKEOVER_CANDIDATES"
 PLATFORM_INVARIANTS_PATH = "docs/architecture/specs/PLATFORM_INVARIANTS_SPEC.md"
+CANONICAL_REACHABLE_PATH = "scripts/masterpiece/reachable_files.json"
+CANONICAL_ANGLES_MANIFEST_PATH = "scripts/masterpiece/angles/manifest.json"
+
+PARTITION_TASK_KEYS = {
+    "id",
+    "angle_id",
+    "shard",
+    "angle_scope_sha256",
+    "kind",
+    "pinned_ref",
+    "brief_path",
+    "brief_sha256",
+    "prompt_sha256",
+    "assigned_files",
+    "source_fingerprint",
+    "status",
+    "exit_code",
+    "artifact_path",
+    "artifact_sha256",
+    "artifact_valid",
+    "artifact_error",
+    "status_file",
+    "resumed",
+}
+PARTITION_ARTIFACT_KEYS = {"angle", "examined", "coverage", "findings"}
+PARTITION_DISPATCH_KEYS = {
+    "schema_version",
+    "outcome",
+    "complete",
+    "round",
+    "round_dir",
+    "raw_mode",
+    "mode",
+    "bounded_partition",
+    "matrix_fingerprint",
+    "matrix_contract",
+    "anchor_id",
+    "question_fingerprint",
+    "qualification",
+    "expected_tasks",
+    "completed_tasks",
+    "incomplete_tasks",
+    "task_count",
+    "assigned_files",
+    "source",
+    "manifest",
+    "tasks",
+    "quota_block",
+    "phase",
+}
+PARTITION_QUALIFICATION_KEYS = {
+    "eligible",
+    "recovery",
+    "preconditions_met",
+    "clean_source",
+    "anchor_eligible",
+    "anchor_preconditions_met",
+    "anchor_reasons",
+    "active_writers_declared",
+    "exclusive_lock",
+    "retirement_forbidden",
+    "reasons",
+}
+PARTITION_SOURCE_KEYS = {
+    "repo_root",
+    "head",
+    "base_tree",
+    "pre_tree_fingerprint",
+    "post_tree_fingerprint",
+    "moved",
+    "manifest",
+}
+PARTITION_FINDING_KEYS = {
+    "title",
+    "severity",
+    "file",
+    "trigger",
+    "wrong_outcome",
+    "evidence",
+    "ruled_out",
+    "fix_sketch",
+}
 
 # INV-VERIFY-030: the canonical battery is policy, not caller-selected prose.
 # These commands are deliberately exact and ordered: Docker viability precedes
@@ -1313,9 +1396,16 @@ def _build_partition_matrix(
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Resolve every declared angle independently and shard it at 40 files."""
     manifest_path = safe_relative(angles_manifest, "angles manifest")
-    if source_digests.get(manifest_path) is None or not (root / manifest_path).is_file():
+    manifest_file = root / manifest_path
+    if (
+        source_digests.get(manifest_path) is None
+        or manifest_file.is_symlink()
+        or not manifest_file.is_file()
+    ):
         raise ContractError(f"angles manifest is not a tracked source file: {manifest_path}")
-    manifest = require_object(read_json(root / manifest_path), "angles manifest")
+    if sha256_file(manifest_file) != source_digests[manifest_path]:
+        raise ContractError("angles manifest bytes differ from the source binding")
+    manifest = require_object(read_json(manifest_file), "angles manifest")
     require_exact_keys(manifest, {"schema_version", "tasks"}, "angles manifest")
     if manifest["schema_version"] != 1:
         raise ContractError("unsupported angles manifest schema")
@@ -1361,6 +1451,13 @@ def _build_partition_matrix(
             require_nonempty_string(
                 angle.get("pinned_ref"), f"self-review angle {angle_id}.pinned_ref"
             )
+            manifest_pinned, manifest_changed = _pinned_changed_paths(
+                root, angle["pinned_ref"], source_paths
+            )
+            if manifest_pinned != pinned or manifest_changed != changed:
+                raise ContractError(
+                    "requested self-review ref differs from the tracked angles manifest"
+                )
             assignment = "pinned_diff"
             pinned_ref = pinned
             candidates = changed
@@ -1370,13 +1467,19 @@ def _build_partition_matrix(
 
         brief_name = safe_relative(angle.get("brief"), f"angle {angle_id}.brief")
         brief_path = (manifest_parent / brief_name).as_posix()
+        brief_file = root / brief_path
         if (
             source_digests.get(brief_path) is None
-            or not (root / brief_path).is_file()
-            or (root / brief_path).stat().st_size == 0
+            or brief_file.is_symlink()
+            or not brief_file.is_file()
+            or brief_file.stat().st_size == 0
         ):
             raise ContractError(
                 f"angle {angle_id} brief is not a non-empty tracked file: {brief_path}"
+            )
+        if sha256_file(brief_file) != source_digests[brief_path]:
+            raise ContractError(
+                f"angle {angle_id} brief bytes differ from the source binding"
             )
         includes = angle.get("include")
         if (
@@ -1636,7 +1739,16 @@ def create_partition_plan(
     output: Path | str,
 ) -> dict[str, Any]:
     """Create a bounded shard for every declared angle without pretending it is an anchor."""
-    root = Path(root).resolve()
+    root = _require_repository_root(root)
+    validate_canonical_state(root)
+    reachable_path = _require_canonical_reachable_path(
+        root, reachable_path, "bounded partition creation"
+    )
+    angles_manifest = safe_relative(angles_manifest, "angles manifest")
+    if angles_manifest != CANONICAL_ANGLES_MANIFEST_PATH:
+        raise ContractError(
+            "bounded partition creation requires the canonical tracked angles manifest"
+        )
     reachable = load_reachable(reachable_path)
     snapshot = require_clean_snapshot(root, explicit_paths=reachable)
     source_digests = {item["path"]: item["sha256"] for item in snapshot["manifest"]}
@@ -1697,7 +1809,8 @@ def validate_partition_plan(path: Path | str, root: Path | str) -> dict[str, Any
     expected_id = sha256_value({key: value for key, value in plan.items() if key != "matrix_id"})
     if plan["matrix_id"] != expected_id:
         raise ContractError("bounded partition matrix_id is stale")
-    root = Path(root).resolve()
+    root = _require_repository_root(root)
+    validate_canonical_state(root)
     prompt = require_object(plan["frozen_prompt"], "bounded partition frozen_prompt")
     require_exact_keys(prompt, {"sha256", "text"}, "bounded partition frozen_prompt")
     if not isinstance(prompt["text"], str) or not prompt["text"].strip() or sha256_bytes(prompt["text"].encode()) != prompt["sha256"]:
@@ -1708,7 +1821,21 @@ def validate_partition_plan(path: Path | str, root: Path | str) -> dict[str, Any
         {"inventory_path", "inventory_sha256", "count", "paths_sha256"},
         "bounded partition reachable",
     )
-    inventory_path = Path(require_nonempty_string(reachable_block["inventory_path"], "reachable inventory_path"))
+    raw_inventory_path = Path(
+        require_nonempty_string(
+            reachable_block["inventory_path"], "reachable inventory_path"
+        )
+    )
+    if (
+        not raw_inventory_path.is_absolute()
+        or raw_inventory_path.resolve() != raw_inventory_path
+    ):
+        raise ContractError(
+            "bounded partition requires an absolute canonical reachable inventory"
+        )
+    inventory_path = _require_canonical_reachable_path(
+        root, raw_inventory_path, "bounded partition validation"
+    )
     reachable = load_reachable(inventory_path)
     if (
         reachable_block["inventory_sha256"] != sha256_file(inventory_path)
@@ -1770,12 +1897,16 @@ def validate_partition_plan(path: Path | str, root: Path | str) -> dict[str, Any
                 raise ContractError(f"bounded self-review {task['id']} has invalid pinned ref")
     if self_reviews == 0:
         raise ContractError("bounded partition omits hostile self-review")
-    _validate_matrix_contract(
+    contract = _validate_matrix_contract(
         plan["matrix_contract"],
         tasks,
         source_paths=source_digests,
         reachable=reachable,
     )
+    if contract["angle_manifest"]["path"] != CANONICAL_ANGLES_MANIFEST_PATH:
+        raise ContractError(
+            "bounded partition validation requires the canonical tracked angles manifest"
+        )
     self_review = next(
         angle
         for angle in plan["matrix_contract"]["angles"]
@@ -1830,6 +1961,10 @@ def _validate_task_coverage(
     )
     if coverage["limit_hit"] is not False:
         raise ContractError(f"{label} hit a detector limit")
+    for key in ("assigned_file_count", "reviewed_file_count"):
+        count = coverage[key]
+        if isinstance(count, bool) or not isinstance(count, int):
+            raise ContractError(f"{label}.{key} must be an integer")
     if (
         coverage["assigned_file_count"] != len(assigned_paths)
         or coverage["reviewed_file_count"] != len(assigned_paths)
@@ -1893,9 +2028,328 @@ def _validate_anchor_readiness_receipt(
     return expected
 
 
+def _validate_partition_finding(value: Any, label: str) -> dict[str, str]:
+    finding = require_object(value, label)
+    require_exact_keys(finding, PARTITION_FINDING_KEYS, label)
+    for key in PARTITION_FINDING_KEYS:
+        require_nonempty_string(finding[key], f"{label}.{key}")
+    if finding["severity"].lower() not in {"critical", "high", "medium", "low"}:
+        raise ContractError(f"{label}.severity is invalid")
+    return finding
+
+
+def _partition_matrix_fingerprint(dispatch: dict[str, Any]) -> str:
+    descriptors = [
+        {
+            key: task[key]
+            for key in (
+                "id",
+                "angle_id",
+                "shard",
+                "angle_scope_sha256",
+                "kind",
+                "pinned_ref",
+                "brief_path",
+                "brief_sha256",
+                "prompt_sha256",
+                "assigned_files",
+            )
+        }
+        for task in sorted(dispatch["tasks"], key=lambda task: task["id"])
+    ]
+    return sha256_value(
+        {
+            "mode": dispatch["mode"],
+            "matrix_contract": dispatch["matrix_contract"],
+            "tasks": descriptors,
+        }
+    )
+
+
+def _validate_bootstrap_dispatch_contract(
+    validated: dict[str, Any], artifact_root: Path, expected_root: Path
+) -> None:
+    """Require the exact terminal fresh-partition contract before publication."""
+    dispatch = validated["dispatch"]
+    require_exact_keys(dispatch, PARTITION_DISPATCH_KEYS, "partition dispatch")
+    round_number = dispatch.get("round")
+    if isinstance(round_number, bool) or not isinstance(round_number, int) or round_number < 1:
+        raise ContractError("partition dispatch round must be a positive integer")
+    if (
+        dispatch.get("schema_version") != 2
+        or dispatch.get("outcome") != "COMPLETE"
+        or dispatch.get("complete") is not True
+        or dispatch.get("mode") != "fresh_sweep"
+        or dispatch.get("raw_mode") != "fresh_sweep"
+        or dispatch.get("bounded_partition") is not True
+        or dispatch.get("anchor_id") is not None
+        or dispatch.get("phase") != "terminal"
+        or dispatch.get("quota_block") is not None
+        or dispatch.get("round_dir") != str(artifact_root.resolve())
+    ):
+        raise ContractError("ledger bootstrap requires a terminal bounded fresh_sweep dispatch")
+    qualification = require_object(
+        dispatch.get("qualification"), "partition dispatch.qualification"
+    )
+    require_exact_keys(
+        qualification,
+        PARTITION_QUALIFICATION_KEYS,
+        "partition dispatch.qualification",
+    )
+    lock = require_object(
+        qualification["exclusive_lock"],
+        "partition dispatch.qualification.exclusive_lock",
+    )
+    require_exact_keys(
+        lock,
+        {"held", "owner", "token", "path"},
+        "partition dispatch.qualification.exclusive_lock",
+    )
+    active_writers = qualification.get("active_writers_declared")
+    if (
+        qualification.get("eligible") is not False
+        or qualification.get("preconditions_met") is not False
+        or qualification.get("clean_source") is not True
+        or isinstance(active_writers, bool)
+        or not isinstance(active_writers, int)
+        or active_writers != 0
+        or qualification.get("recovery") is not False
+        or qualification.get("retirement_forbidden") is not False
+        or qualification.get("reasons")
+        != [
+            "bounded partition establishes an anchor; it is not a repeat qualification",
+            "mode fresh_sweep does not count",
+        ]
+        or lock.get("held") is not True
+        or not isinstance(lock.get("owner"), str)
+        or not lock["owner"].strip()
+        or not isinstance(lock.get("token"), str)
+        or not lock["token"].strip()
+        or not isinstance(lock.get("path"), str)
+        or not Path(lock["path"]).is_absolute()
+        or validated["anchor_readiness"]
+        != {
+            "anchor_eligible": True,
+            "anchor_preconditions_met": True,
+            "anchor_reasons": [],
+        }
+    ):
+        raise ContractError("ledger bootstrap requires an anchor-ready fresh partition")
+
+    tasks = dispatch["tasks"]
+    if not isinstance(tasks, list) or not tasks:
+        raise ContractError("partition dispatch tasks must be a non-empty array")
+    if any(not isinstance(task, dict) for task in tasks):
+        raise ContractError("partition dispatch tasks must contain only objects")
+    task_ids = [task.get("id") for task in tasks]
+    expected_ids = [f"c{number}" for number in range(1, len(tasks) + 1)]
+    if (
+        task_ids != expected_ids
+        or isinstance(dispatch.get("task_count"), bool)
+        or dispatch.get("task_count") != len(tasks)
+        or dispatch.get("expected_tasks") != task_ids
+        or dispatch.get("completed_tasks") != task_ids
+        or dispatch.get("incomplete_tasks") != []
+    ):
+        raise ContractError("partition dispatch terminal task aggregates are inconsistent")
+
+    source = require_object(dispatch["source"], "partition dispatch.source")
+    require_exact_keys(source, PARTITION_SOURCE_KEYS, "partition dispatch.source")
+    source_digests = validated["source_digests"]
+    assignment_union: dict[str, dict[str, Any]] = {}
+    normalized_tasks = []
+    for index, task in enumerate(tasks):
+        task = require_object(task, f"partition task {index}")
+        require_exact_keys(task, PARTITION_TASK_KEYS, f"partition task {index}")
+        task_id = safe_identifier(task["id"], f"partition task {index}.id")
+        paths = _task_assigned_paths(task, f"partition task {task_id}")
+        kind = task["kind"]
+        if kind not in {"sweep", "self_review"}:
+            raise ContractError(f"partition task {task_id} kind is invalid")
+        if (
+            isinstance(task["shard"], bool)
+            or not isinstance(task["shard"], int)
+            or task["shard"] < 1
+            or not is_sha256(task["angle_scope_sha256"])
+        ):
+            raise ContractError(f"partition task {task_id} shard/scope is invalid")
+        brief_path = safe_relative(
+            task["brief_path"], f"partition task {task_id}.brief_path"
+        )
+        if source_digests.get(brief_path) != task["brief_sha256"]:
+            raise ContractError(f"partition task {task_id} brief is not source-bound")
+        for item in task["assigned_files"]:
+            require_exact_keys(
+                item, {"path", "sha256"}, f"partition task {task_id} assignment"
+            )
+            if source_digests.get(item["path"]) != item["sha256"]:
+                raise ContractError(
+                    f"partition task {task_id} assignment is not source-bound"
+                )
+        pinned = task["pinned_ref"]
+        if kind == "sweep" and pinned is not None:
+            raise ContractError(f"partition sweep {task_id} carries a pinned ref")
+        if kind == "self_review" and not is_git_oid(pinned):
+            raise ContractError(f"partition self-review {task_id} ref is invalid")
+        if (
+            task["source_fingerprint"]
+            != source["pre_tree_fingerprint"]
+            or task["status"] != "completed"
+            or isinstance(task["exit_code"], bool)
+            or task["exit_code"] != 0
+            or task["artifact_valid"] is not True
+            or task["artifact_error"] is not None
+            or not isinstance(task["resumed"], bool)
+            or task["status_file"] != f"{task['id']}.status"
+            or task["artifact_path"] != f"{task['id']}.json"
+            or not is_sha256(task["prompt_sha256"])
+        ):
+            raise ContractError(f"partition task {task['id']} terminal schema is invalid")
+        status_path = artifact_root / task["status_file"]
+        if not status_path.is_file() or status_path.read_bytes() != b"exit 0\n":
+            raise ContractError(f"partition task {task['id']} status is missing or nonzero")
+        normalized_tasks.append(
+            {
+                "id": task_id,
+                "angle_id": safe_identifier(
+                    task["angle_id"], f"partition task {task_id}.angle_id"
+                ),
+                "shard": task["shard"],
+                "angle_scope_sha256": task["angle_scope_sha256"],
+                "kind": kind,
+                "pinned_ref": pinned,
+                "brief_path": brief_path,
+                "brief_sha256": task["brief_sha256"],
+                "assigned_paths": paths,
+            }
+        )
+        for item in task["assigned_files"]:
+            record = assignment_union.setdefault(
+                item["path"],
+                {"path": item["path"], "sha256": item["sha256"], "tasks": []},
+            )
+            if record["sha256"] != item["sha256"]:
+                raise ContractError("partition task assignment digests disagree")
+            record["tasks"].append(task["id"])
+    expected_assignments = []
+    for path in sorted(assignment_union):
+        assignment_union[path]["tasks"].sort()
+        expected_assignments.append(assignment_union[path])
+    if dispatch.get("assigned_files") != expected_assignments:
+        raise ContractError("partition dispatch assigned_files aggregate is inconsistent")
+    contract = _validate_matrix_contract(
+        dispatch["matrix_contract"],
+        normalized_tasks,
+        source_paths=source_digests,
+        reachable=validated["reachable"],
+    )
+    manifest_binding = contract["angle_manifest"]
+    if manifest_binding["path"] != CANONICAL_ANGLES_MANIFEST_PATH:
+        raise ContractError(
+            "ledger bootstrap requires the canonical tracked angles manifest"
+        )
+    if source_digests.get(manifest_binding["path"]) != manifest_binding["sha256"]:
+        raise ContractError("partition dispatch angle manifest is not source-bound")
+    if (
+        not is_sha256(dispatch.get("matrix_fingerprint"))
+        or dispatch["matrix_fingerprint"] != _partition_matrix_fingerprint(dispatch)
+    ):
+        raise ContractError("partition dispatch matrix_fingerprint is stale")
+    plan_binding = require_object(dispatch["manifest"], "partition dispatch.manifest")
+    require_exact_keys(plan_binding, {"path", "sha256"}, "partition dispatch.manifest")
+    plan_path = Path(
+        require_nonempty_string(plan_binding["path"], "partition dispatch.manifest.path")
+    )
+    if (
+        not plan_path.is_absolute()
+        or not plan_path.is_file()
+        or not is_sha256(plan_binding["sha256"])
+        or sha256_file(plan_path) != plan_binding["sha256"]
+    ):
+        raise ContractError("partition dispatch bounded-plan binding is missing or stale")
+    plan = require_object(read_json(plan_path), "partition dispatch bounded plan")
+    require_exact_keys(
+        plan,
+        {
+            "schema_version",
+            "kind",
+            "matrix_id",
+            "source",
+            "frozen_prompt",
+            "reachable",
+            "matrix_contract",
+            "tasks",
+        },
+        "partition dispatch bounded plan",
+    )
+    expected_matrix_id = sha256_value(
+        {key: value for key, value in plan.items() if key != "matrix_id"}
+    )
+    plan_source = require_object(plan["source"], "partition bounded plan.source")
+    require_exact_keys(
+        plan_source, {"head", "fingerprint"}, "partition bounded plan.source"
+    )
+    plan_reachable = require_object(
+        plan["reachable"], "partition bounded plan.reachable"
+    )
+    require_exact_keys(
+        plan_reachable,
+        {"inventory_path", "inventory_sha256", "count", "paths_sha256"},
+        "partition bounded plan.reachable",
+    )
+    frozen_prompt = require_object(
+        plan["frozen_prompt"], "partition bounded plan.frozen_prompt"
+    )
+    require_exact_keys(
+        frozen_prompt, {"sha256", "text"}, "partition bounded plan.frozen_prompt"
+    )
+    inventory_path = Path(
+        require_nonempty_string(
+            plan_reachable["inventory_path"],
+            "partition bounded plan.reachable.inventory_path",
+        )
+    )
+    if (
+        plan["schema_version"] != PARTITION_PLAN_VERSION
+        or plan["kind"] != "bounded_partition"
+        or plan["matrix_id"] != expected_matrix_id
+        or dispatch.get("question_fingerprint") != plan["matrix_id"]
+        or plan_source
+        != {"head": source["head"], "fingerprint": source["pre_tree_fingerprint"]}
+        or plan["matrix_contract"] != contract
+        or plan["tasks"] != normalized_tasks
+        or plan_reachable.get("count") != len(validated["reachable"])
+        or plan_reachable.get("paths_sha256")
+        != sha256_value(validated["reachable"])
+        or not inventory_path.is_absolute()
+        or inventory_path.resolve() != inventory_path
+        or inventory_path != _canonical_reachable_path(expected_root)
+        or not is_sha256(plan_reachable.get("inventory_sha256"))
+        or not isinstance(frozen_prompt.get("text"), str)
+        or not frozen_prompt["text"].strip()
+        or sha256_bytes(frozen_prompt["text"].encode())
+        != frozen_prompt.get("sha256")
+    ):
+        raise ContractError("partition dispatch bounded plan is stale or inconsistent")
+    common_path = artifact_root / "_common.txt"
+    if (
+        not common_path.is_file()
+        or sha256_file(common_path) != frozen_prompt["sha256"]
+    ):
+        raise ContractError("partition dispatch common prompt is missing or stale")
+
+
 def validate_partition_dispatch(
-    dispatch_path: Path | str, reachable_path: Path | str, round_dir: Path | str | None = None
+    dispatch_path: Path | str,
+    reachable_path: Path | str,
+    round_dir: Path | str | None = None,
+    *,
+    expected_root: Path | str,
 ) -> dict[str, Any]:
+    intended_root = _require_repository_root(expected_root)
+    reachable_path = _require_canonical_reachable_path(
+        intended_root, reachable_path, "partition dispatch validation"
+    )
     dispatch_path = Path(dispatch_path)
     dispatch = require_object(read_json(dispatch_path), "dispatch")
     if dispatch.get("outcome") != "COMPLETE" or dispatch.get("complete") is not True:
@@ -1916,11 +2370,16 @@ def validate_partition_dispatch(
         if not isinstance(path, str) or not is_sha256(digest) or path in source_digests:
             raise ContractError("source manifest has an invalid/duplicate entry")
         source_digests[path] = digest
-    repo_root = Path(
-        require_nonempty_string(source.get("repo_root"), "dispatch.source.repo_root")
-    ).resolve()
+    repo_root_text = require_nonempty_string(
+        source.get("repo_root"), "dispatch.source.repo_root"
+    )
+    repo_root = Path(repo_root_text).resolve()
     if not repo_root.is_dir():
         raise ContractError("dispatch source repository root is missing")
+    if repo_root_text != str(repo_root) or repo_root != intended_root:
+        raise ContractError(
+            "partition dispatch source repository is not the intended checkout"
+        )
     reachable = load_reachable(reachable_path)
     current_source = require_clean_snapshot(repo_root, explicit_paths=reachable)
     if (
@@ -1929,10 +2388,7 @@ def validate_partition_dispatch(
         or source_manifest != current_source["manifest"]
     ):
         raise ContractError("partition dispatch is stale for the current clean source")
-    state = require_object(
-        read_json(repo_root / "scripts/masterpiece/state.json"),
-        "partition source state",
-    )
+    state = validate_canonical_state(intended_root)
     retired = state.get("retired_angles") or []
     if not isinstance(retired, list) or any(not isinstance(item, str) for item in retired):
         raise ContractError("partition source retired_angles must be a string array")
@@ -1947,6 +2403,7 @@ def validate_partition_dispatch(
         raise ContractError("partition dispatch task ids must be contiguous and ordered")
     sweep_owners: dict[str, list[str]] = {}
     validated_tasks = []
+    finding_count = 0
     task_ids: set[str] = set()
     artifact_root = Path(round_dir or dispatch_path.parent).resolve()
     if dispatch.get("round_dir") != str(artifact_root):
@@ -1983,11 +2440,20 @@ def validate_partition_dispatch(
         if not artifact_path.is_file() or sha256_file(artifact_path) != task.get("artifact_sha256"):
             raise ContractError(f"task {task_id} artifact is missing or stale")
         result = require_object(read_json(artifact_path), f"task {task_id} artifact")
+        require_exact_keys(
+            result, PARTITION_ARTIFACT_KEYS, f"task {task_id} artifact"
+        )
         if result.get("angle") != task_id:
             raise ContractError(f"task {task_id} artifact is not an exact partition receipt")
         _validate_task_coverage(result, paths, f"task {task_id} artifact")
-        if not isinstance(result.get("findings"), list):
+        findings = result.get("findings")
+        if not isinstance(findings, list):
             raise ContractError(f"task {task_id} artifact findings are invalid")
+        for index, finding in enumerate(findings):
+            _validate_partition_finding(
+                finding, f"task {task_id} artifact.findings[{index}]"
+            )
+        finding_count += len(findings)
         validated_tasks.append(
             {
                 "id": task_id,
@@ -2015,6 +2481,10 @@ def validate_partition_dispatch(
         reachable=reachable,
     )
     manifest_binding = contract["angle_manifest"]
+    if manifest_binding["path"] != CANONICAL_ANGLES_MANIFEST_PATH:
+        raise ContractError(
+            "partition dispatch requires the canonical tracked angles manifest"
+        )
     if source_digests.get(manifest_binding["path"]) != manifest_binding["sha256"]:
         raise ContractError("dispatch angle manifest is not source-bound")
     self_review = next(
@@ -2038,7 +2508,810 @@ def validate_partition_dispatch(
         "sweep_owners": sweep_owners,
         "matrix_contract": contract,
         "tasks": validated_tasks,
+        "finding_count": finding_count,
         "anchor_readiness": anchor_readiness,
+        "artifact_root": artifact_root,
+    }
+
+
+def _bootstrap_artifact_inventory(dispatch: dict[str, Any]) -> list[dict[str, str]]:
+    return [
+        {"task_id": task["id"], "sha256": task["artifact_sha256"]}
+        for task in dispatch["tasks"]
+    ]
+
+
+def _require_repository_root(value: Path | str) -> Path:
+    """Resolve one explicit checkout identity and prove it is a Git root."""
+    root = Path(value).expanduser().resolve()
+    if not root.is_dir():
+        raise ContractError(f"intended repository root is missing: {root}")
+    git_root = Path(
+        git_output(root, "rev-parse", "--show-toplevel").decode().strip()
+    ).resolve()
+    if git_root != root:
+        raise ContractError(
+            f"intended root must be the repository root ({git_root})"
+        )
+    return root
+
+
+def _canonical_audit_ledger_path(root: Path) -> Path:
+    return root / "scripts/masterpiece/audited_files.json"
+
+
+def _canonical_state_path(root: Path) -> Path:
+    return root / "scripts/masterpiece/state.json"
+
+
+def _canonical_reachable_path(root: Path) -> Path:
+    return root / CANONICAL_REACHABLE_PATH
+
+
+def _require_canonical_reachable_path(
+    root: Path, value: Path | str, action: str
+) -> Path:
+    """Resolve one denominator and bind it to the intended checkout."""
+    reachable_path = Path(value).expanduser().resolve()
+    if reachable_path != _canonical_reachable_path(root):
+        raise ContractError(
+            f"{action} requires the canonical reachable inventory "
+            "in the intended checkout"
+        )
+    return reachable_path
+
+
+def _require_canonical_state_path(
+    root: Path, value: Path | str, action: str
+) -> Path:
+    state_path = Path(value).expanduser().resolve()
+    if state_path != _canonical_state_path(root):
+        raise ContractError(
+            f"{action} requires the canonical state in the intended checkout"
+        )
+    return state_path
+
+
+def _require_exact_committed_regular_file(
+    root: Path, relative: str, label: str
+) -> bytes:
+    """Require identical regular-file identity in HEAD, index, and worktree."""
+    path = root / relative
+    if path.is_symlink() or not path.is_file():
+        raise ContractError(f"{label} is missing or not a regular file")
+    head_entry = git_output(root, "ls-tree", "HEAD", "--", relative).decode().strip()
+    index_entry = git_output(root, "ls-files", "--stage", "--", relative).decode().strip()
+    head_fields = head_entry.split(maxsplit=3)
+    index_fields = index_entry.split(maxsplit=3)
+    if (
+        len(head_entry.splitlines()) != 1
+        or len(index_entry.splitlines()) != 1
+        or len(head_fields) != 4
+        or len(index_fields) != 4
+        or head_fields[0] not in {"100644", "100755"}
+        or head_fields[1] != "blob"
+        or index_fields[0] != head_fields[0]
+        or index_fields[1] != head_fields[2]
+        or index_fields[2] != "0"
+    ):
+        raise ContractError(
+            f"{label} differs in mode/blob identity between HEAD and index"
+        )
+    executable = bool(
+        path.stat().st_mode & (stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    )
+    if executable != (head_fields[0] == "100755"):
+        raise ContractError(f"{label} working-tree mode differs from HEAD")
+    status = git_output(
+        root,
+        "status",
+        "--porcelain=v1",
+        "-z",
+        "--untracked-files=all",
+        "--",
+        relative,
+    )
+    head_bytes = git_output(root, "show", f"HEAD:{relative}")
+    index_bytes = git_output(root, "show", f":{relative}")
+    working_bytes = path.read_bytes()
+    if status or head_bytes != index_bytes or index_bytes != working_bytes:
+        raise ContractError(
+            f"{label} differs between HEAD, index, and working tree"
+        )
+    return working_bytes
+
+
+def validate_canonical_state(
+    expected_root: Path | str, state_path: Path | str | None = None
+) -> dict[str, Any]:
+    """Require one regular tracked state blob, identical in HEAD/index/worktree."""
+    root = _require_repository_root(expected_root)
+    canonical = _canonical_state_path(root)
+    if state_path is not None:
+        _require_canonical_state_path(root, state_path, "state validation")
+    relative = "scripts/masterpiece/state.json"
+    _require_exact_committed_regular_file(root, relative, "canonical state")
+    return require_object(read_json(canonical), "canonical state")
+
+
+def _derived_bootstrap_audited(
+    dispatch: dict[str, Any],
+    reachable: list[str],
+    source_digests: dict[str, str],
+    dispatch_sha256: str,
+) -> dict[str, dict[str, Any]]:
+    """Reconstruct the one immutable audited map established by bootstrap."""
+    sweep_owners: dict[str, list[str]] = {}
+    for task in dispatch["tasks"]:
+        if task["kind"] != "sweep":
+            continue
+        for item in task["assigned_files"]:
+            sweep_owners.setdefault(item["path"], []).append(task["id"])
+    missing = sorted(set(reachable) - set(sweep_owners))
+    if missing:
+        raise ContractError(
+            f"bootstrap dispatch omits reachable sweep ownership: {missing[:5]}"
+        )
+    return {
+        path: {
+            "digest": source_digests[path],
+            "round": dispatch["round"],
+            "task": sweep_owners[path][0],
+            "tasks": sweep_owners[path],
+            "source_fingerprint": dispatch["source"]["pre_tree_fingerprint"],
+            "dispatch_sha256": dispatch_sha256,
+        }
+        for path in reachable
+    }
+
+
+def _checked_historical_worktree_cleanup(
+    repo_root: Path,
+    checkout: Path,
+    temporary_parent: Path,
+    *,
+    added: bool,
+    label: str,
+) -> list[str]:
+    """Remove only our detached worktree and report every cleanup failure."""
+    errors: list[str] = []
+    # `git worktree add` can register/create the target and still report a
+    # nonzero status.  Treat either observable footprint as requiring an exact
+    # targeted removal; `added` alone is not a reliable cleanup guard.
+    registered = added or checkout.exists()
+    try:
+        listed = subprocess.run(
+            ["git", "worktree", "list", "--porcelain"],
+            cwd=repo_root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+    except OSError as error:
+        errors.append(f"cannot inspect {label} worktree registration: {error}")
+    else:
+        if listed.returncode != 0:
+            errors.append(
+                f"cannot inspect {label} worktree registration: "
+                + listed.stderr.decode(errors="replace").strip()
+            )
+        else:
+            registered_paths = {
+                Path(line[len(b"worktree ") :].decode(errors="surrogateescape")).resolve()
+                for line in listed.stdout.splitlines()
+                if line.startswith(b"worktree ")
+            }
+            registered = registered or checkout.resolve() in registered_paths
+    if registered:
+        try:
+            result = subprocess.run(
+                ["git", "worktree", "remove", "--force", str(checkout)],
+                cwd=repo_root,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except OSError as error:
+            errors.append(f"cannot remove {label} worktree: {error}")
+        else:
+            if result.returncode != 0:
+                errors.append(
+                    f"cannot remove {label} worktree: "
+                    + result.stderr.decode(errors="replace").strip()
+                )
+    if not errors and temporary_parent.exists():
+        try:
+            shutil.rmtree(temporary_parent)
+        except OSError as error:
+            errors.append(f"cannot remove {label} temporary directory: {error}")
+    return errors
+
+
+def _rebuild_bootstrap_matrix_at_commit(
+    repo_root: Path,
+    commit: str,
+    source_digests: dict[str, str],
+    reachable: list[str],
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Re-derive a historical matrix from tracked bytes, never the live tree."""
+    temporary_parent = Path(tempfile.mkdtemp(prefix="masterpiece-bootstrap-origin-"))
+    checkout = temporary_parent / "repo"
+    added = False
+    rebuilt: tuple[dict[str, Any], list[dict[str, Any]]] | None = None
+    primary_error: Exception | None = None
+    try:
+        result = subprocess.run(
+            ["git", "worktree", "add", "--detach", str(checkout), commit],
+            cwd=repo_root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        if result.returncode != 0:
+            raise ContractError(
+                "cannot create historical bootstrap worktree: "
+                + result.stderr.decode(errors="replace").strip()
+            )
+        added = True
+        reachable_path = checkout / CANONICAL_REACHABLE_PATH
+        if reachable_path.is_symlink() or not reachable_path.is_file():
+            raise ContractError(
+                "historical bootstrap reachable inventory is not a tracked regular file"
+            )
+        if (
+            source_digests.get(CANONICAL_REACHABLE_PATH) is None
+            or sha256_file(reachable_path)
+            != source_digests[CANONICAL_REACHABLE_PATH]
+        ):
+            raise ContractError(
+                "historical bootstrap reachable bytes differ from the source binding"
+            )
+        historical_reachable = load_reachable(reachable_path)
+        if historical_reachable != reachable:
+            raise ContractError(
+                "ledger bootstrap reachable paths differ from the historical inventory"
+            )
+        angles_manifest = require_object(
+            read_json(checkout / CANONICAL_ANGLES_MANIFEST_PATH),
+            "historical angles manifest",
+        )
+        declared_self_reviews = [
+            item
+            for item in angles_manifest.get("tasks", [])
+            if isinstance(item, dict) and item.get("kind") == "self_review"
+        ]
+        if len(declared_self_reviews) != 1:
+            raise ContractError(
+                "historical angles manifest must declare one hostile self-review"
+            )
+        declared_ref = require_nonempty_string(
+            declared_self_reviews[0].get("pinned_ref"),
+            "historical angles manifest self-review pinned_ref",
+        )
+        rebuilt = _build_partition_matrix(
+            checkout,
+            source_digests,
+            historical_reachable,
+            CANONICAL_ANGLES_MANIFEST_PATH,
+            declared_ref,
+        )
+    except Exception as error:
+        primary_error = error
+    cleanup_errors = _checked_historical_worktree_cleanup(
+        repo_root,
+        checkout,
+        temporary_parent,
+        added=added,
+        label="historical bootstrap",
+    )
+    if cleanup_errors:
+        cleanup_detail = "; ".join(cleanup_errors)
+        if primary_error is not None:
+            raise ContractError(
+                f"{primary_error}; historical bootstrap cleanup also failed: "
+                f"{cleanup_detail}"
+            ) from primary_error
+        raise ContractError(
+            f"historical bootstrap cleanup failed: {cleanup_detail}"
+        )
+    if primary_error is not None:
+        raise primary_error
+    if rebuilt is None:
+        raise ContractError("historical bootstrap matrix replay produced no result")
+    return rebuilt
+
+
+def _build_audit_ledger_bootstrap(
+    validated: dict[str, Any],
+    dispatch_path: Path | str,
+    reachable_path: Path | str,
+    audited: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    dispatch = validated["dispatch"]
+    payload: dict[str, Any] = {
+        "schema_version": AUDIT_LEDGER_BOOTSTRAP_VERSION,
+        "complete_partition": True,
+        "zero_findings": True,
+        "round": dispatch["round"],
+        "source_fingerprint": dispatch["source"]["pre_tree_fingerprint"],
+        "audit_input_fingerprint": audit_input_fingerprint(
+            validated["source_digests"]
+        ),
+        "matrix_fingerprint": dispatch["matrix_fingerprint"],
+        "reachable_count": len(validated["reachable"]),
+        "reachable_paths": validated["reachable"],
+        "reachable_sha256": sha256_file(reachable_path),
+        "reachable_paths_sha256": sha256_value(validated["reachable"]),
+        "max_task_files": max(
+            len(task["assigned_files"]) for task in dispatch["tasks"]
+        ),
+        "artifact_inventory_sha256": sha256_value(
+            _bootstrap_artifact_inventory(dispatch)
+        ),
+        "audited_sha256": sha256_value(audited),
+        "dispatch": {
+            "path": str(Path(dispatch_path).resolve()),
+            "sha256": validated["dispatch_sha256"],
+        },
+    }
+    payload["provenance_sha256"] = sha256_value(payload)
+    return payload
+
+
+def _validate_historical_bootstrap_dispatch(
+    bootstrap: dict[str, Any], expected_root: Path
+) -> dict[str, Any]:
+    binding = require_object(bootstrap["dispatch"], "ledger bootstrap.dispatch")
+    require_exact_keys(binding, {"path", "sha256"}, "ledger bootstrap.dispatch")
+    dispatch_path = Path(
+        require_nonempty_string(binding["path"], "ledger bootstrap.dispatch.path")
+    )
+    if not dispatch_path.is_absolute() or dispatch_path.resolve() != dispatch_path:
+        raise ContractError("ledger bootstrap dispatch path must be absolute and resolved")
+    if not is_sha256(binding["sha256"]):
+        raise ContractError("ledger bootstrap dispatch digest is invalid")
+    if not dispatch_path.is_file() or sha256_file(dispatch_path) != binding["sha256"]:
+        raise ContractError("ledger bootstrap dispatch evidence is missing or stale")
+    dispatch = require_object(read_json(dispatch_path), "ledger bootstrap dispatch")
+    artifact_root = Path(
+        require_nonempty_string(
+            dispatch.get("round_dir"), "ledger bootstrap dispatch.round_dir"
+        )
+    ).resolve()
+    if artifact_root != dispatch_path.parent:
+        raise ContractError("ledger bootstrap dispatch is outside its round directory")
+
+    source = require_object(dispatch.get("source"), "ledger bootstrap dispatch.source")
+    manifest = source.get("manifest")
+    if not isinstance(manifest, list) or not manifest:
+        raise ContractError("ledger bootstrap source manifest is missing")
+    source_digests: dict[str, str] = {}
+    for index, raw in enumerate(manifest):
+        item = require_object(raw, f"ledger bootstrap source.manifest[{index}]")
+        require_exact_keys(
+            item, {"path", "sha256"}, f"ledger bootstrap source.manifest[{index}]"
+        )
+        relative = safe_relative(
+            item["path"], f"ledger bootstrap source.manifest[{index}].path"
+        )
+        if relative in source_digests or not is_sha256(item["sha256"]):
+            raise ContractError("ledger bootstrap source manifest is invalid")
+        source_digests[relative] = item["sha256"]
+    if list(source_digests) != sorted(source_digests):
+        raise ContractError("ledger bootstrap source manifest is not ordered")
+    if (
+        source.get("pre_tree_fingerprint")
+        != sha256_value({"head": source.get("head"), "files": manifest})
+        or source.get("post_tree_fingerprint") != source.get("pre_tree_fingerprint")
+        or source.get("moved") is not False
+    ):
+        raise ContractError("ledger bootstrap source identity is stale")
+    repo_root_text = require_nonempty_string(
+        source.get("repo_root"), "ledger bootstrap repo_root"
+    )
+    repo_root = Path(repo_root_text).resolve()
+    if repo_root_text != str(repo_root) or repo_root != expected_root:
+        raise ContractError(
+            "ledger bootstrap source repository is not the intended checkout"
+        )
+    historical = lane_source_at_commit(repo_root, source.get("head"))
+    historical_digests = {
+        item["path"]: item["sha256"] for item in historical["manifest"]
+    }
+    for path, digest in historical_digests.items():
+        if source_digests.get(path) != digest:
+            raise ContractError(
+                f"ledger bootstrap source differs from its historical commit: {path}"
+            )
+    extra_paths = sorted(set(source_digests) - set(historical_digests))
+    expected_tree = git_output(repo_root, "rev-parse", f"{source['head']}^{{tree}}")
+    if source.get("base_tree") != expected_tree.decode().strip():
+        raise ContractError("ledger bootstrap source base tree is stale")
+
+    qualification = require_object(
+        dispatch.get("qualification"), "ledger bootstrap dispatch.qualification"
+    )
+    actual_readiness = {
+        "anchor_eligible": qualification.get("anchor_eligible"),
+        "anchor_preconditions_met": qualification.get("anchor_preconditions_met"),
+        "anchor_reasons": qualification.get("anchor_reasons"),
+    }
+    _validate_bootstrap_dispatch_contract(
+        {
+            "dispatch": dispatch,
+            "anchor_readiness": actual_readiness,
+            "source_digests": source_digests,
+            "reachable": bootstrap["reachable_paths"],
+        },
+        artifact_root,
+        expected_root,
+    )
+    plan = require_object(
+        read_json(dispatch["manifest"]["path"]), "ledger bootstrap bounded plan"
+    )
+    plan_reachable = require_object(
+        plan.get("reachable"), "ledger bootstrap bounded plan.reachable"
+    )
+    if (
+        bootstrap["reachable_count"] != plan_reachable.get("count")
+        or bootstrap["reachable_sha256"]
+        != plan_reachable.get("inventory_sha256")
+        or bootstrap["reachable_paths_sha256"]
+        != plan_reachable.get("paths_sha256")
+    ):
+        raise ContractError("ledger bootstrap reachable provenance is stale")
+    rebuilt_contract, rebuilt_tasks = _rebuild_bootstrap_matrix_at_commit(
+        repo_root,
+        historical["head"],
+        source_digests,
+        bootstrap["reachable_paths"],
+    )
+    if not set(extra_paths).issubset(bootstrap["reachable_paths"]):
+        raise ContractError(
+            "ledger bootstrap source contains an unbound non-Git path"
+        )
+    if (
+        dispatch["matrix_contract"] != rebuilt_contract
+        or plan.get("tasks") != rebuilt_tasks
+    ):
+        raise ContractError(
+            "ledger bootstrap matrix is not derived from its historical source"
+        )
+
+    for task in dispatch["tasks"]:
+        artifact_relative = safe_relative(
+            task["artifact_path"], f"ledger bootstrap task {task['id']} artifact"
+        )
+        artifact_path = (artifact_root / artifact_relative).resolve()
+        try:
+            artifact_path.relative_to(artifact_root)
+        except ValueError as error:
+            raise ContractError("ledger bootstrap task artifact escapes its round") from error
+        if (
+            not artifact_path.is_file()
+            or sha256_file(artifact_path) != task["artifact_sha256"]
+        ):
+            raise ContractError(
+                f"ledger bootstrap task {task['id']} artifact is missing or stale"
+            )
+        result = require_object(
+            read_json(artifact_path), f"ledger bootstrap task {task['id']} artifact"
+        )
+        require_exact_keys(
+            result,
+            PARTITION_ARTIFACT_KEYS,
+            f"ledger bootstrap task {task['id']} artifact",
+        )
+        if result["angle"] != task["id"] or result["findings"] != []:
+            raise ContractError("ledger bootstrap requires exact zero task artifacts")
+        _validate_task_coverage(
+            result,
+            [item["path"] for item in task["assigned_files"]],
+            f"ledger bootstrap task {task['id']} artifact",
+        )
+    return {
+        "dispatch": dispatch,
+        "dispatch_sha256": binding["sha256"],
+        "source_digests": source_digests,
+        "artifact_inventory": _bootstrap_artifact_inventory(dispatch),
+    }
+
+
+def _validate_audit_ledger_bootstrap_contents(
+    value: Any, *, expected_root: Path | str
+) -> dict[str, Any]:
+    """Validate a candidate before publication or replay, without trusting Git output."""
+    intended_root = _require_repository_root(expected_root)
+    ledger = require_object(value, "audit ledger")
+    require_exact_keys(ledger, {"version", "audited", "bootstrap"}, "audit ledger")
+    if ledger["version"] != AUDIT_LEDGER_VERSION:
+        raise ContractError("audit ledger version is unsupported")
+    audited = require_object(ledger["audited"], "audit ledger.audited")
+    if not audited:
+        raise ContractError("audit ledger has no zero-bootstrap coverage")
+    for path, raw in audited.items():
+        safe_relative(path, "audit ledger audited path")
+        record = require_object(raw, f"audit ledger audited entry {path}")
+        if not is_sha256(record.get("digest")):
+            raise ContractError(f"audit ledger audited entry {path} has no valid digest")
+
+    bootstrap = require_object(ledger["bootstrap"], "audit ledger.bootstrap")
+    expected_keys = {
+        "schema_version",
+        "complete_partition",
+        "zero_findings",
+        "round",
+        "source_fingerprint",
+        "audit_input_fingerprint",
+        "matrix_fingerprint",
+        "reachable_count",
+        "reachable_paths",
+        "reachable_sha256",
+        "reachable_paths_sha256",
+        "max_task_files",
+        "artifact_inventory_sha256",
+        "audited_sha256",
+        "dispatch",
+        "provenance_sha256",
+    }
+    require_exact_keys(bootstrap, expected_keys, "audit ledger.bootstrap")
+    round_number = bootstrap["round"]
+    reachable_count = bootstrap["reachable_count"]
+    reachable_paths = bootstrap["reachable_paths"]
+    max_task_files = bootstrap["max_task_files"]
+    if (
+        bootstrap["schema_version"] != AUDIT_LEDGER_BOOTSTRAP_VERSION
+        or bootstrap["complete_partition"] is not True
+        or bootstrap["zero_findings"] is not True
+        or isinstance(round_number, bool)
+        or not isinstance(round_number, int)
+        or round_number < 1
+        or isinstance(reachable_count, bool)
+        or not isinstance(reachable_count, int)
+        or reachable_count < 1
+        or not isinstance(reachable_paths, list)
+        or any(not isinstance(path, str) for path in reachable_paths)
+        or reachable_paths != sorted(reachable_paths)
+        or len(reachable_paths) != len(set(reachable_paths))
+        or reachable_count != len(reachable_paths)
+        or len(audited) < reachable_count
+        or isinstance(max_task_files, bool)
+        or not isinstance(max_task_files, int)
+        or not 1 <= max_task_files <= 40
+    ):
+        raise ContractError("audit ledger bootstrap counters/claims are invalid")
+    for path in reachable_paths:
+        safe_relative(path, "audit ledger bootstrap reachable path")
+        if path not in audited:
+            raise ContractError(
+                f"audit ledger omits zero-bootstrap reachable path {path}"
+            )
+    for key in (
+        "source_fingerprint",
+        "audit_input_fingerprint",
+        "matrix_fingerprint",
+        "reachable_sha256",
+        "reachable_paths_sha256",
+        "artifact_inventory_sha256",
+        "audited_sha256",
+        "provenance_sha256",
+    ):
+        if not is_sha256(bootstrap[key]):
+            raise ContractError(f"audit ledger bootstrap {key} is invalid")
+    expected_provenance = sha256_value(
+        {key: value for key, value in bootstrap.items() if key != "provenance_sha256"}
+    )
+    if bootstrap["provenance_sha256"] != expected_provenance:
+        raise ContractError("audit ledger bootstrap provenance digest is stale")
+    if bootstrap["reachable_paths_sha256"] != sha256_value(reachable_paths):
+        raise ContractError("audit ledger bootstrap reachable path digest is stale")
+
+    replayed = _validate_historical_bootstrap_dispatch(bootstrap, intended_root)
+    dispatch = replayed["dispatch"]
+    expected_audited = _derived_bootstrap_audited(
+        dispatch,
+        reachable_paths,
+        replayed["source_digests"],
+        replayed["dispatch_sha256"],
+    )
+    if (
+        bootstrap["round"] != dispatch["round"]
+        or bootstrap["source_fingerprint"]
+        != dispatch["source"]["pre_tree_fingerprint"]
+        or bootstrap["audit_input_fingerprint"]
+        != audit_input_fingerprint(replayed["source_digests"])
+        or bootstrap["matrix_fingerprint"] != dispatch["matrix_fingerprint"]
+        or bootstrap["artifact_inventory_sha256"]
+        != sha256_value(replayed["artifact_inventory"])
+        or bootstrap["audited_sha256"] != sha256_value(expected_audited)
+        or bootstrap["max_task_files"]
+        != max(len(task["assigned_files"]) for task in dispatch["tasks"])
+    ):
+        raise ContractError("audit ledger bootstrap provenance differs from its dispatch")
+    if audited != expected_audited:
+        raise ContractError(
+            "audit ledger audited map differs from its immutable bootstrap coverage"
+        )
+    return ledger
+
+
+def _validate_audit_ledger_publication(
+    ledger: dict[str, Any], intended_root: Path
+) -> None:
+    """Bind replay to the first immutable, ledger-only publication commit."""
+    relative = _canonical_audit_ledger_path(intended_root).relative_to(
+        intended_root
+    ).as_posix()
+    working_bytes = _require_exact_committed_regular_file(
+        intended_root, relative, "canonical audit ledger"
+    )
+    history = git_output(
+        intended_root,
+        "rev-list",
+        "--first-parent",
+        "--reverse",
+        "HEAD",
+        "--",
+        relative,
+    ).decode().splitlines()
+    publication: str | None = None
+    publication_bytes: bytes | None = None
+    publication_index: int | None = None
+    for index, commit in enumerate(history):
+        try:
+            blob = git_output(intended_root, "show", f"{commit}:{relative}")
+        except ContractError:
+            continue
+        try:
+            candidate = json.loads(blob, object_pairs_hook=_reject_duplicate_keys)
+        except (UnicodeDecodeError, json.JSONDecodeError, ContractError):
+            continue
+        if isinstance(candidate, dict) and "bootstrap" in candidate:
+            publication = commit
+            publication_bytes = blob
+            publication_index = index
+            break
+    if (
+        publication is None
+        or publication_bytes is None
+        or publication_index is None
+    ):
+        raise ContractError(
+            "audit ledger bootstrap has not been published in Git history"
+        )
+    if publication_index != len(history) - 1:
+        raise ContractError(
+            "audit ledger changed after its first immutable Git publication"
+        )
+
+    dispatch_path = Path(ledger["bootstrap"]["dispatch"]["path"])
+    dispatch = require_object(read_json(dispatch_path), "ledger bootstrap dispatch")
+    source = require_object(dispatch.get("source"), "ledger bootstrap dispatch.source")
+    origin = _resolve_exact_commit(
+        intended_root, source.get("head"), "ledger bootstrap source commit"
+    )
+    ancestry = git_output(
+        intended_root, "rev-list", "--parents", "-n", "1", publication
+    ).decode().split()
+    if len(ancestry) != 2 or ancestry[1] != origin:
+        raise ContractError(
+            "first audit-ledger bootstrap publication is not the immediate "
+            "child of its audited source commit"
+        )
+    changed = git_output(
+        intended_root,
+        "diff-tree",
+        "--no-commit-id",
+        "--name-only",
+        "-r",
+        publication,
+    ).decode().splitlines()
+    if changed != [relative]:
+        raise ContractError(
+            "first audit-ledger bootstrap publication is not a ledger-only commit"
+        )
+
+    expected_bytes = canonical_bytes(ledger) + b"\n"
+    current_head_bytes = git_output(intended_root, "show", f"HEAD:{relative}")
+    index_bytes = git_output(intended_root, "show", f":{relative}")
+    if (
+        publication_bytes != expected_bytes
+        or current_head_bytes != publication_bytes
+        or index_bytes != publication_bytes
+        or working_bytes != publication_bytes
+    ):
+        raise ContractError(
+            "audit ledger differs from its first immutable Git publication"
+        )
+
+
+def validate_audit_ledger_bootstrap(
+    value: Any, *, expected_root: Path | str
+) -> dict[str, Any]:
+    """Replay the zero origin and require its exact first Git publication."""
+    intended_root = _require_repository_root(expected_root)
+    ledger = _validate_audit_ledger_bootstrap_contents(
+        value, expected_root=intended_root
+    )
+    _validate_audit_ledger_publication(ledger, intended_root)
+    return ledger
+
+
+def validate_canonical_audit_ledger(expected_root: Path | str) -> dict[str, Any]:
+    """Replay the exact published ledger required by supported convergence."""
+    intended_root = _require_repository_root(expected_root)
+    ledger_path = _canonical_audit_ledger_path(intended_root)
+    if ledger_path.is_symlink() or not ledger_path.is_file():
+        raise ContractError("canonical audit ledger is missing or not a regular file")
+    return validate_audit_ledger_bootstrap(
+        read_json(ledger_path), expected_root=intended_root
+    )
+
+
+def validate_current_audit_coverage(expected_root: Path | str) -> dict[str, Any]:
+    """Require canonical zero coverage to match every current reachable byte."""
+    root = _require_repository_root(expected_root)
+    ledger = validate_canonical_audit_ledger(root)
+    reachable_path = _canonical_reachable_path(root)
+    _require_exact_committed_regular_file(
+        root, CANONICAL_REACHABLE_PATH, "canonical reachable inventory"
+    )
+    reachable = load_reachable(reachable_path)
+    if reachable != ledger["bootstrap"]["reachable_paths"]:
+        raise ContractError(
+            "current canonical reachable inventory differs from bootstrap coverage"
+        )
+    snapshot = require_clean_snapshot(root, explicit_paths=reachable)
+    source_digests = {
+        item["path"]: item["sha256"] for item in snapshot["manifest"]
+    }
+    bootstrap_dispatch = require_object(
+        read_json(Path(ledger["bootstrap"]["dispatch"]["path"])),
+        "ledger bootstrap dispatch",
+    )
+    bootstrap_source = require_object(
+        bootstrap_dispatch.get("source"), "ledger bootstrap dispatch.source"
+    )
+    require_lane_origin(
+        root,
+        require_nonempty_string(
+            bootstrap_source.get("head"), "ledger bootstrap dispatch.source.head"
+        ),
+        snapshot,
+    )
+    if (
+        ledger["bootstrap"]["audit_input_fingerprint"]
+        != audit_input_fingerprint(source_digests)
+    ):
+        raise ContractError(
+            "current audit-input fingerprint differs from immutable bootstrap coverage"
+        )
+    stale = [
+        path
+        for path in reachable
+        if ledger["audited"][path]["digest"] != source_digests.get(path)
+    ]
+    if stale:
+        raise ContractError(
+            "current reachable source differs from immutable bootstrap coverage: "
+            f"{stale[:5]}"
+        )
+    return {
+        "ledger": ledger,
+        "reachable": reachable,
+        "source_digests": source_digests,
+        "source": snapshot,
+    }
+
+
+def validate_control_inputs(expected_root: Path | str) -> dict[str, Any]:
+    """Fail-fast preflight for repeat fan-out's committed control inputs."""
+    root = _require_repository_root(expected_root)
+    state = validate_canonical_state(root)
+    coverage = validate_current_audit_coverage(root)
+    return {
+        "root": str(root),
+        "state_sha256": sha256_file(_canonical_state_path(root)),
+        "ledger_sha256": sha256_file(_canonical_audit_ledger_path(root)),
+        "reachable_count": len(coverage["reachable"]),
+        "round": state.get("round"),
     }
 
 
@@ -2047,31 +3320,49 @@ def bootstrap_ledger(
     reachable_path: Path | str,
     output: Path | str,
     *,
+    expected_root: Path | str,
     round_dir: Path | str | None = None,
 ) -> dict[str, Any]:
-    validated = validate_partition_dispatch(dispatch_path, reachable_path, round_dir)
+    intended_root = _require_repository_root(expected_root)
+    reachable_path = Path(reachable_path).expanduser().resolve()
+    if reachable_path != _canonical_reachable_path(intended_root):
+        raise ContractError(
+            "ledger bootstrap requires the canonical reachable inventory "
+            "in the intended checkout"
+        )
+    output = Path(output).expanduser().resolve()
+    if output != _canonical_audit_ledger_path(intended_root):
+        raise ContractError(
+            "audit ledger output must be the canonical path in the intended checkout"
+        )
+    validated = validate_partition_dispatch(
+        dispatch_path,
+        reachable_path,
+        round_dir,
+        expected_root=intended_root,
+    )
     dispatch = validated["dispatch"]
-    audited = {
-        path: {
-            "digest": validated["source_digests"][path],
-            "round": dispatch.get("round"),
-            "task": validated["sweep_owner"][path],
-            "tasks": validated["sweep_owners"][path],
-            "source_fingerprint": dispatch["source"]["pre_tree_fingerprint"],
-            "dispatch_sha256": validated["dispatch_sha256"],
-        }
-        for path in validated["reachable"]
-    }
-    ledger = {
+    _validate_bootstrap_dispatch_contract(
+        validated, validated["artifact_root"], intended_root
+    )
+    if validated["finding_count"] != 0:
+        raise ContractError("digest ledger bootstrap requires exactly zero findings")
+    audited = _derived_bootstrap_audited(
+        dispatch,
+        validated["reachable"],
+        validated["source_digests"],
+        validated["dispatch_sha256"],
+    )
+    ledger: dict[str, Any] = {
         "version": AUDIT_LEDGER_VERSION,
         "audited": audited,
-        "bootstrap": {
-            "complete_partition": True,
-            "max_task_files": MAX_TASK_FILES,
-            "reachable_sha256": sha256_file(reachable_path),
-            "dispatch_sha256": validated["dispatch_sha256"],
-        },
+        "bootstrap": _build_audit_ledger_bootstrap(
+            validated, dispatch_path, reachable_path, audited
+        ),
     }
+    _validate_audit_ledger_bootstrap_contents(
+        ledger, expected_root=intended_root
+    )
     atomic_json(output, ledger)
     return ledger
 
@@ -2217,13 +3508,24 @@ def freeze_anchor(
     verification_plan_path: Path | str,
     output: Path | str,
     *,
+    expected_root: Path | str,
     round_dir: Path | str | None = None,
 ) -> dict[str, Any]:
+    intended_root = _require_repository_root(expected_root)
+    reachable_path = _require_canonical_reachable_path(
+        intended_root, reachable_path, "anchor freeze"
+    )
+    validate_current_audit_coverage(intended_root)
     output = Path(output).resolve()
     evidence_root = Path(f"{output}.evidence")
     if output.exists() or evidence_root.exists():
         raise ContractError("anchor and its durable evidence directory must be new")
-    validated = validate_partition_dispatch(dispatch_path, reachable_path, round_dir)
+    validated = validate_partition_dispatch(
+        dispatch_path,
+        reachable_path,
+        round_dir,
+        expected_root=intended_root,
+    )
     dispatch = validated["dispatch"]
     if dispatch.get("mode") != "fresh_sweep":
         raise ContractError("a new anchor must come from a fresh_sweep dispatch")
@@ -3005,6 +4307,8 @@ def _validate_v2_at_historical_origin(
     temporary_parent = Path(tempfile.mkdtemp(prefix="masterpiece-r122-origin-"))
     checkout = temporary_parent / "repo"
     added = False
+    validated: dict[str, Any] | None = None
+    primary_error: Exception | None = None
     try:
         result = subprocess.run(
             ["git", "worktree", "add", "--detach", str(checkout), origin],
@@ -3018,24 +4322,33 @@ def _validate_v2_at_historical_origin(
                 + result.stderr.decode(errors="replace").strip()
             )
         added = True
-        return _validate_v2_reconciliation(
+        validated = _validate_v2_reconciliation(
             reconciliation_path, checkout, source_override=source_override
         )
-    finally:
-        if added:
-            subprocess.run(
-                ["git", "worktree", "remove", "--force", str(checkout)],
-                cwd=root,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-            )
-        shutil.rmtree(temporary_parent, ignore_errors=True)
-        subprocess.run(
-            ["git", "worktree", "prune"],
-            cwd=root,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
+    except Exception as error:
+        primary_error = error
+    cleanup_errors = _checked_historical_worktree_cleanup(
+        root,
+        checkout,
+        temporary_parent,
+        added=added,
+        label="historical reconciliation",
+    )
+    if cleanup_errors:
+        cleanup_detail = "; ".join(cleanup_errors)
+        if primary_error is not None:
+            raise ContractError(
+                f"{primary_error}; historical reconciliation cleanup also failed: "
+                f"{cleanup_detail}"
+            ) from primary_error
+        raise ContractError(
+            f"historical reconciliation cleanup failed: {cleanup_detail}"
         )
+    if primary_error is not None:
+        raise primary_error
+    if validated is None:
+        raise ContractError("historical reconciliation replay produced no result")
+    return validated
 
 
 def _absolute_file_binding(value: Any, label: str) -> tuple[Path, dict[str, str]]:
@@ -4122,11 +5435,16 @@ def write_qualification(
     lock_dir: Path | str,
 ) -> dict[str, Any]:
     """Run the canonical battery and publish durable schema-v3 evidence."""
-    root, round_dir = Path(root).resolve(), Path(round_dir).resolve()
+    root = _require_repository_root(root)
+    validate_current_audit_coverage(root)
+    round_dir = Path(round_dir).resolve()
     dispatch_path = round_dir / "_dispatch.json"
     anchor_path = Path(anchor_path).resolve()
     reconciliation_path = Path(reconciliation_path).resolve()
-    state_path = Path(state_path).resolve()
+    state_path = _require_canonical_state_path(
+        root, state_path, "qualification"
+    )
+    validate_canonical_state(root, state_path)
     receipt_path = round_dir / "_qualification.json"
     evidence_dir = round_dir / "_qualification-evidence"
     if receipt_path.exists() or evidence_dir.exists():
@@ -4602,7 +5920,12 @@ def validate_qualification_receipt(
     reconciliation_path: Path | str,
     state_path: Path | str,
 ) -> dict[str, Any]:
-    root = Path(root).resolve()
+    root = _require_repository_root(root)
+    validate_current_audit_coverage(root)
+    state_path = _require_canonical_state_path(
+        root, state_path, "qualification validation"
+    )
+    validate_canonical_state(root, state_path)
     receipt = validate_historical_qualification_receipt(
         round_dir, anchor_path, reconciliation_path
     )
@@ -4674,6 +5997,10 @@ def activate_anchor(
     root: Path | str,
 ) -> dict[str, Any]:
     state_path, anchor_path = Path(state_path), Path(anchor_path)
+    root = _require_repository_root(root)
+    validate_current_audit_coverage(root)
+    state_path = _require_canonical_state_path(root, state_path, "anchor activation")
+    validate_canonical_state(root, state_path)
     state = require_object(read_json(state_path), "state")
     if blocking_known_open(state):
         raise ContractError("known_open blocks anchor activation")
@@ -4750,7 +6077,11 @@ def advance_round(
     lock_dir: Path | str,
 ) -> dict[str, Any]:
     """Validate, append one exact repeat, and atomically publish the next plan."""
-    state_path, round_dir, anchor_path = Path(state_path), Path(round_dir), Path(anchor_path)
+    root = _require_repository_root(root)
+    validate_current_audit_coverage(root)
+    state_path = _require_canonical_state_path(root, state_path, "round advancement")
+    validate_canonical_state(root, state_path)
+    round_dir, anchor_path = Path(round_dir), Path(anchor_path)
     expected_lock = (round_dir.resolve().parent / ".run-round.lock").resolve()
     if Path(lock_dir).resolve() != expected_lock:
         raise ContractError(f"round advancement must use the finalize lock {expected_lock}")
@@ -4850,8 +6181,12 @@ def validate_masterpiece_state(
     require_complete: bool = True,
 ) -> dict[str, Any]:
     """Revalidate the anchor, reconciliation, and every durable repeat receipt."""
-    state_path = Path(state_path).resolve()
-    root = Path(root).resolve()
+    root = _require_repository_root(root)
+    validate_current_audit_coverage(root)
+    state_path = _require_canonical_state_path(
+        root, state_path, "masterpiece validation"
+    )
+    validate_canonical_state(root, state_path)
     state = require_object(read_json(state_path), "state")
     if blocking_known_open(state):
         raise ContractError("known_open blocks masterpiece validation")
@@ -5090,13 +6425,27 @@ def build_parser() -> argparse.ArgumentParser:
     check_partition.add_argument("--plan", required=True)
     check_partition.add_argument("--root", required=True)
 
+    check_state = commands.add_parser(
+        "validate-state",
+        help="validate committed canonical state before trusting its round plan",
+    )
+    check_state.add_argument("--root", required=True)
+
+    check_control = commands.add_parser(
+        "validate-control-inputs",
+        help="validate committed canonical state, ledger, and current coverage",
+    )
+    check_control.add_argument("--root", required=True)
+
     ledger = commands.add_parser("bootstrap-ledger", help="write a v2 ledger from an exact <=40-file partition")
+    ledger.add_argument("--root", required=True)
     ledger.add_argument("--dispatch", required=True)
     ledger.add_argument("--reachable", required=True)
     ledger.add_argument("--output", required=True)
     ledger.add_argument("--round-dir")
 
     anchor = commands.add_parser("freeze-anchor", help="freeze a round-independent prompt/task/verification anchor")
+    anchor.add_argument("--root", required=True)
     anchor.add_argument("--dispatch", required=True)
     anchor.add_argument("--reachable", required=True)
     anchor.add_argument("--prompt", required=True)
@@ -5204,8 +6553,18 @@ def main(argv: list[str] | None = None) -> int:
             )
         elif args.command == "validate-partition":
             result = validate_partition_plan(args.plan, args.root)
+        elif args.command == "validate-state":
+            result = validate_canonical_state(args.root)
+        elif args.command == "validate-control-inputs":
+            result = validate_control_inputs(args.root)
         elif args.command == "bootstrap-ledger":
-            result = bootstrap_ledger(args.dispatch, args.reachable, args.output, round_dir=args.round_dir)
+            result = bootstrap_ledger(
+                args.dispatch,
+                args.reachable,
+                args.output,
+                expected_root=args.root,
+                round_dir=args.round_dir,
+            )
         elif args.command == "freeze-anchor":
             result = freeze_anchor(
                 args.dispatch,
@@ -5213,6 +6572,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.prompt,
                 args.verification_plan,
                 args.output,
+                expected_root=args.root,
                 round_dir=args.round_dir,
             )
         elif args.command == "validate-anchor":

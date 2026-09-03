@@ -220,18 +220,6 @@ export async function createBroadcastLog(
   return data;
 }
 
-export async function updateBroadcastLog(
-  id: string,
-  _tenantId: string,
-  updates: {
-    sentCount?: number;
-    deliveredCount?: number;
-    failedCount?: number;
-  }
-): Promise<void> {
-  await backendApi.patch(`/communication/broadcasts/${id}`, updates);
-}
-
 // ============================================================================
 // DELIVERY TRACKING
 // ============================================================================
@@ -250,11 +238,6 @@ export async function getDeliveryStatus(messageId: string): Promise<DeliveryStat
   const { data } = await backendApi.get<DeliveryStatus>(
     `/communication/delivery/${messageId}`
   );
-  return data;
-}
-
-export async function updateDeliveryTracking(update: Partial<DeliveryStatus>) {
-  const { data } = await backendApi.post('/communication/delivery/track', update);
   return data;
 }
 

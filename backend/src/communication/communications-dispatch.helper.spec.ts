@@ -2,6 +2,7 @@ import {
   dispatchCommunicationRecipients,
   type DispatchCommunication,
 } from './communications-dispatch.helper';
+import * as paidGovernance from './communication-paid-dispatch-governance.helper';
 
 const TENANT = 't-tagged';
 
@@ -34,19 +35,38 @@ describe('dispatchCommunicationRecipients', () => {
   let invoke: jest.Mock;
   let supabase: any;
 
-  const run = (communication = comm()) =>
+  const run = (
+    communication = comm(),
+    permit?: paidGovernance.PaidCommunicationDispatchPermit,
+  ) =>
     dispatchCommunicationRecipients(
       prisma,
       email as any,
       supabase,
       TENANT,
       communication,
+      permit,
     );
+
+  const paidPermit = (
+    recipientCount = 1,
+  ): paidGovernance.PaidCommunicationDispatchPermit => {
+    jest
+      .spyOn(paidGovernance, 'consumePaidCommunicationDispatchPermit')
+      .mockReturnValue(true);
+    return {
+      tenantId: TENANT,
+      communicationId: 'c-tagged',
+      channel: 'sms',
+      recipientCount,
+    };
+  };
 
   beforeEach(() => {
     prisma = {
       communication_recipients: {
         findMany: jest.fn(),
+        count: jest.fn().mockResolvedValue(1),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       profiles: {
@@ -62,6 +82,8 @@ describe('dispatchCommunicationRecipients', () => {
       .mockResolvedValue({ error: null, data: { success: true } });
     supabase = { getClient: () => ({ functions: { invoke } }) };
   });
+
+  afterEach(() => jest.restoreAllMocks());
 
   it('advances the keyset cursor past a full page instead of re-sending it', async () => {
     const firstPage = Array.from({ length: 100 }, (_, index) =>
@@ -157,7 +179,7 @@ describe('dispatchCommunicationRecipients', () => {
     ]);
     invoke.mockRejectedValueOnce(new Error('edge-down-tag'));
 
-    const result = await run(comm({ type: 'sms' }));
+    const result = await run(comm({ type: 'sms' }), paidPermit());
 
     expect(result).toEqual({ sent: 0, total: 1 });
     expect(invoke.mock.calls[0][0]).toBe('send-sms');
@@ -172,22 +194,15 @@ describe('dispatchCommunicationRecipients', () => {
     expect(finalWrite.data.delivered_at).toBeNull();
   });
 
-  it('does not report a simulated whatsapp send as delivered', async () => {
+  it('refuses an ungoverned WhatsApp alias before provider invocation', async () => {
     prisma.communication_recipients.findMany.mockResolvedValueOnce([
       pending('r-1'),
     ]);
-    invoke.mockResolvedValueOnce({
-      error: null,
-      data: { success: true, simulation: true },
-    });
-
-    const result = await run(comm({ type: 'whatsapp' }));
-
-    expect(result).toEqual({ sent: 0, total: 1 });
-    expect(invoke.mock.calls[0][0]).toBe('send-whatsapp');
-    expect(
-      prisma.communication_recipients.updateMany.mock.calls[1][0].data,
-    ).toMatchObject({ delivery_status: 'failed', delivered_at: null });
+    await expect(run(comm({ type: 'whatsapp' }))).rejects.toThrow(
+      'Paid communication dispatch is not authorized',
+    );
+    expect(invoke).not.toHaveBeenCalled();
+    expect(prisma.communication_recipients.findMany).not.toHaveBeenCalled();
   });
 
   it('treats an edge-function error envelope as failed', async () => {
@@ -199,7 +214,7 @@ describe('dispatchCommunicationRecipients', () => {
       data: null,
     });
 
-    const result = await run(comm({ type: 'sms' }));
+    const result = await run(comm({ type: 'sms' }), paidPermit());
 
     expect(result).toEqual({ sent: 0, total: 1 });
     expect(
@@ -217,7 +232,7 @@ describe('dispatchCommunicationRecipients', () => {
       phone: null,
     });
 
-    const result = await run(comm({ type: 'sms' }));
+    const result = await run(comm({ type: 'sms' }), paidPermit());
 
     expect(result).toEqual({ sent: 0, total: 1 });
     expect(invoke).not.toHaveBeenCalled();
@@ -247,5 +262,24 @@ describe('dispatchCommunicationRecipients', () => {
     await expect(run()).resolves.toEqual({ sent: 0, total: 0 });
     expect(email.sendEmail).not.toHaveBeenCalled();
     expect(prisma.communication_recipients.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('refuses an ungoverned SMS alias before reading or invoking recipients', async () => {
+    await expect(run(comm({ type: 'sms' }))).rejects.toThrow(
+      'Paid communication dispatch is not authorized',
+    );
+    expect(prisma.communication_recipients.count).not.toHaveBeenCalled();
+    expect(prisma.communication_recipients.findMany).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('fails closed if the recipient set differs from the reserved count', async () => {
+    prisma.communication_recipients.count.mockResolvedValueOnce(2);
+
+    await expect(run(comm({ type: 'sms' }), paidPermit(1))).rejects.toThrow(
+      'Paid communication recipient set changed',
+    );
+    expect(prisma.communication_recipients.findMany).not.toHaveBeenCalled();
+    expect(invoke).not.toHaveBeenCalled();
   });
 });

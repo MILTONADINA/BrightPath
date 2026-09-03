@@ -35,16 +35,14 @@ export function emailFailureCode(providerError?: string): string {
 
 export async function relayCommunicationEmail(
   email: EmailService,
+  recipientEmail: string,
   dto: SendEmailDto,
 ) {
   const result = await email.sendEmail({
-    to: dto.to,
+    to: recipientEmail,
     subject: dto.subject,
     html: dto.htmlContent,
     text: dto.textContent,
-    cc: dto.cc,
-    bcc: dto.bcc,
-    replyTo: dto.replyTo,
   });
   if (!result.success) {
     throw new ServiceUnavailableException({

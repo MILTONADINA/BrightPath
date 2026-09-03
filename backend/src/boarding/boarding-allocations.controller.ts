@@ -19,7 +19,6 @@ import {
   ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
@@ -30,6 +29,10 @@ import {
   UpdateAllocationStatusDto,
 } from './dto/boarding.dto';
 import { BOARDING_WELFARE_READ_ROLES } from './boarding-welfare.access';
+import {
+  type BoardingRequest,
+  boardingRequestScope,
+} from './boarding-request-scope.helper';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -42,12 +45,13 @@ export class BoardingAllocationsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL, UserRole.WARDEN, UserRole.MATRON)
   @ApiOperation({ summary: 'Allocate a bed to a student' })
   @ApiResponse({ status: 201, description: 'Bed allocated' })
-  allocateBed(@Body() data: AllocateBedDto, @Req() req: Request) {
+  allocateBed(@Body() data: AllocateBedDto, @Req() req: BoardingRequest) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.boardingService.allocateBed({
       ...data,
       startDate: new Date(data.startDate),
       tenantId,
+      organizationScope: boardingRequestScope(req),
     });
   }
 
@@ -59,13 +63,14 @@ export class BoardingAllocationsController {
   endAllocation(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: EndAllocationDto,
-    @Req() req: Request,
+    @Req() req: BoardingRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.boardingService.endBedAllocation(
       id,
       tenantId,
       new Date(data.endDate),
+      boardingRequestScope(req),
     );
   }
 
@@ -79,13 +84,14 @@ export class BoardingAllocationsController {
   updateAllocationStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateAllocationStatusDto,
-    @Req() req: Request,
+    @Req() req: BoardingRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
     return this.boardingService.transitionAllocationStatus(
       id,
       tenantId,
       data.status,
+      boardingRequestScope(req),
     );
   }
 
@@ -100,7 +106,7 @@ export class BoardingAllocationsController {
   @ApiQuery({ name: 'after', required: false })
   @ApiResponse({ status: 200, description: 'List of bed allocations' })
   findAllocations(
-    @Req() req: Request,
+    @Req() req: BoardingRequest,
     @Query('roomId') roomId?: string,
     @Query('studentId') studentId?: string,
     @Query('status') status?: string,
@@ -109,13 +115,10 @@ export class BoardingAllocationsController {
     @Query('after') after?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.findBedAllocations(tenantId, {
-      roomId,
-      studentId,
-      status,
-      search,
-      limit,
-      after,
-    });
+    return this.boardingService.findBedAllocations(
+      tenantId,
+      { roomId, studentId, status, search, limit, after },
+      boardingRequestScope(req),
+    );
   }
 }

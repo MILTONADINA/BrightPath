@@ -12,11 +12,13 @@ import type { ActorOrganizationScope } from '../common/organization-scope.helper
 
 interface FindAllOptions {
   userId: string;
+  organizationScope?: ActorOrganizationScope;
   search?: string;
   status?: string;
   classId?: string;
   page?: number;
   limit?: number;
+  identityOnly?: boolean;
 }
 
 @Injectable()

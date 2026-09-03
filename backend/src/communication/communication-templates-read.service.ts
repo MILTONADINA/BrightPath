@@ -1,6 +1,10 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  organizationRecordScopeWhere,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
+import {
   CommunicationPageQuery,
   listCommunicationTemplatePage,
 } from './communication-list-pagination.helper';
@@ -48,13 +52,20 @@ export class CommunicationTemplatesReadService {
     userId: string,
     query: CommunicationPageQuery = {},
     tenantSnapshot?: string,
+    organizationScope?: ActorOrganizationScope,
   ) {
     const tenantId = tenantSnapshot || (await this.resolveTenant(userId));
     if (!tenantId) throw new ForbiddenException('Missing tenant context');
+    if (!organizationScope) {
+      throw new ForbiddenException('Communication template scope is required');
+    }
     const page = await listCommunicationTemplatePage(
       this.prisma,
       tenantId,
       query,
+      organizationScope.tenantWide
+        ? undefined
+        : organizationRecordScopeWhere(organizationScope),
     );
     return { ...page, data: page.data.map((row) => this.toResponse(row)) };
   }

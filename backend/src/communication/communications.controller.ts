@@ -19,7 +19,6 @@ import {
   ApiParam,
   ApiQuery,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { CommunicationsComposeService } from './communications-compose.service';
 import { CommunicationsRecipientsService } from './communications-recipients.service';
 import {
@@ -41,8 +40,9 @@ import {
   CommSendPermission,
   CommSendPermissionGuard,
 } from './comm-send-permission.guard';
-import { relayCommunicationEmail } from './communications-email-relay.helper';
-import { attachCommunicationRecipients } from './communications-controller.helper';
+import * as actions from './communications-controller.helper';
+
+type CommReq = Parameters<typeof actions.actorFor>[0];
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -52,7 +52,7 @@ export class CommunicationsController {
   constructor(
     private readonly compose: CommunicationsComposeService,
     private readonly recipients: CommunicationsRecipientsService,
-    private readonly auditService: AuditService,
+    private readonly audit: AuditService,
     private readonly email: EmailService,
   ) {}
 
@@ -62,18 +62,21 @@ export class CommunicationsController {
     summary: 'List communications with sender + recipient counts',
   })
   @ApiQuery({ name: 'limit', required: false })
-  list(@Req() req: Request, @Query('limit') limit?: string) {
+  list(@Req() req: CommReq, @Query('limit') limit?: string) {
     const n = limit ? parseInt(limit, 10) : 20;
-    return this.compose.list(commTenantOrThrow(req), Number.isNaN(n) ? 20 : n);
+    const take = Number.isNaN(n) ? 20 : n;
+    const actor = actions.actorFor(req);
+    return this.compose.list(commTenantOrThrow(req), actor, take);
   }
 
   @Post()
   @Roles(...COMM_SENDER_ROLES)
   @ApiOperation({ summary: 'Create a communication draft' })
-  createDraft(@Body() dto: CreateDraftDto, @Req() req: Request) {
+  createDraft(@Body() dto: CreateDraftDto, @Req() req: CommReq) {
     const tenantId = commTenantOrThrow(req);
-    auditComm(this.auditService, req, 'CREATE', 'Communication', 'draft');
-    return this.compose.createDraft(tenantId, req.user?.sub ?? '', dto);
+    const senderId = actions.actorFor(req).userId;
+    auditComm(this.audit, req, 'CREATE', 'Communication', 'draft');
+    return this.compose.createDraft(tenantId, senderId, dto);
   }
 
   @Get('recipients/:type')
@@ -100,10 +103,10 @@ export class CommunicationsController {
   @Post('recipients')
   @Roles(...COMM_SENDER_ROLES)
   @ApiOperation({ summary: 'Attach recipients to a communication' })
-  attach(@Body() dto: AddRecipientsDto, @Req() req: Request) {
-    return attachCommunicationRecipients(
+  attach(@Body() dto: AddRecipientsDto, @Req() req: CommReq) {
+    return actions.attachCommunicationRecipients(
       this.recipients,
-      this.auditService,
+      this.audit,
       req,
       dto,
     );
@@ -115,34 +118,29 @@ export class CommunicationsController {
   @Roles(...COMM_SENDER_ROLES)
   @ApiOperation({ summary: 'Send a communication' })
   @ApiParam({ name: 'id', description: 'Communication UUID' })
-  send(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  send(@Param('id', ParseUUIDPipe) id: string, @Req() req: CommReq) {
     const tenantId = commTenantOrThrow(req);
-    auditComm(this.auditService, req, 'UPDATE', 'Communication', 'send', id);
-    return this.compose.send(tenantId, id);
+    auditComm(this.audit, req, 'UPDATE', 'Communication', 'send', id);
+    return this.compose.send(tenantId, id, actions.actorFor(req));
   }
 
   @Delete(':id')
   @Roles(...COMM_SENDER_ROLES)
   @ApiOperation({ summary: 'Soft-delete a communication' })
   @ApiParam({ name: 'id', description: 'Communication UUID' })
-  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  remove(@Param('id', ParseUUIDPipe) id: string, @Req() req: CommReq) {
     const tenantId = commTenantOrThrow(req);
-    auditComm(this.auditService, req, 'DELETE', 'Communication', 'delete', id);
-    return this.compose.softDelete(tenantId, id);
+    auditComm(this.audit, req, 'DELETE', 'Communication', 'delete', id);
+    return this.compose.softDelete(tenantId, id, actions.actorFor(req));
   }
 
-  // Server-side email relay (portal F-036). Tenant-scoped + role-gated to
-  // sender staff. Relays via EmailService (fail-closed: 503 when RESEND_API_KEY
-  // is missing, never a fabricated success).
   @Post('email')
   @UseGuards(CommSendPermissionGuard)
   @CommSendPermission({ kind: 'send', channel: 'email' })
   @HttpCode(HttpStatus.OK)
   @Roles(...COMM_SENDER_ROLES)
   @ApiOperation({ summary: 'Relay a transactional email server-side' })
-  async sendEmail(@Body() dto: SendEmailDto, @Req() req: Request) {
-    commTenantOrThrow(req); // auth/tenant guard; relay itself is tenant-agnostic
-    auditComm(this.auditService, req, 'CREATE', 'Email', 'relay');
-    return relayCommunicationEmail(this.email, dto);
+  sendEmail(@Body() dto: SendEmailDto, @Req() req: CommReq) {
+    return actions.sendEmail(this.recipients, this.email, this.audit, req, dto);
   }
 }

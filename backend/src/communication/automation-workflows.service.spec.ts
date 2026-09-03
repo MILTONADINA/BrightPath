@@ -1,13 +1,12 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { NotFoundException } from '@nestjs/common';
 import { AutomationWorkflowsService } from './automation-workflows.service';
 
 type PrismaMock = {
-  profiles: { findUnique: jest.Mock };
   automation_workflows: {
     findMany: jest.Mock;
     findFirst: jest.Mock;
     create: jest.Mock;
-    update: jest.Mock;
+    updateMany: jest.Mock;
     deleteMany: jest.Mock;
   };
   workflow_executions: { updateMany: jest.Mock };
@@ -17,6 +16,7 @@ type PrismaMock = {
 const TENANT = '11111111-1111-1111-1111-111111111111';
 const USER = '22222222-2222-2222-2222-222222222222';
 const WF = '33333333-3333-3333-3333-333333333333';
+const AUTHORITY = { tenantId: TENANT, userId: USER };
 
 function makeRow(over: Record<string, unknown> = {}) {
   return {
@@ -40,18 +40,16 @@ describe('AutomationWorkflowsService', () => {
 
   beforeEach(() => {
     prisma = {
-      profiles: { findUnique: jest.fn() },
       automation_workflows: {
         findMany: jest.fn(),
         findFirst: jest.fn(),
         create: jest.fn(),
-        update: jest.fn(),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         deleteMany: jest.fn(),
       },
       workflow_executions: { updateMany: jest.fn() },
       $transaction: jest.fn((ops: unknown[]) => Promise.resolve(ops)),
     };
-    prisma.profiles.findUnique.mockResolvedValue({ tenant_id: TENANT });
     service = new AutomationWorkflowsService(prisma as never);
   });
 
@@ -63,7 +61,7 @@ describe('AutomationWorkflowsService', () => {
         last_run_at: new Date('2026-02-03T04:05:06Z'),
       }),
     ]);
-    const result = await service.list(USER);
+    const result = await service.list(AUTHORITY);
     expect(prisma.automation_workflows.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { tenant_id: TENANT },
@@ -75,14 +73,9 @@ describe('AutomationWorkflowsService', () => {
     expect(result[0].last_executed_at).toBe('2026-02-03T04:05:06.000Z');
   });
 
-  it('throws Forbidden when the caller has no tenant', async () => {
-    prisma.profiles.findUnique.mockResolvedValue(null);
-    await expect(service.list(USER)).rejects.toBeInstanceOf(ForbiddenException);
-  });
-
   it('creates with tenant from JWT, never from input', async () => {
     prisma.automation_workflows.create.mockResolvedValue(makeRow());
-    await service.create(USER, {
+    await service.create(AUTHORITY, {
       name: 'Welcome',
       trigger_type: 'event' as never,
       is_enabled: true,
@@ -94,12 +87,11 @@ describe('AutomationWorkflowsService', () => {
   });
 
   it('update maps every supplied field after verifying the workflow', async () => {
-    prisma.automation_workflows.findFirst.mockResolvedValue({ id: WF });
-    prisma.automation_workflows.update.mockResolvedValue(
+    prisma.automation_workflows.findFirst.mockResolvedValue(
       makeRow({ name: 'Renamed', is_active: true }),
     );
 
-    const result = await service.update(USER, WF, {
+    const result = await service.update(AUTHORITY, WF, {
       name: 'Renamed',
       description: 'desc',
       trigger_type: 'schedule' as never,
@@ -108,7 +100,7 @@ describe('AutomationWorkflowsService', () => {
       is_enabled: true,
     });
 
-    const data = prisma.automation_workflows.update.mock.calls[0][0].data;
+    const data = prisma.automation_workflows.updateMany.mock.calls[0][0].data;
     expect(data.name).toBe('Renamed');
     expect(data.description).toBe('desc');
     expect(data.trigger_type).toBe('schedule');
@@ -119,12 +111,11 @@ describe('AutomationWorkflowsService', () => {
   });
 
   it('update with an empty dto only stamps updated_at', async () => {
-    prisma.automation_workflows.findFirst.mockResolvedValue({ id: WF });
-    prisma.automation_workflows.update.mockResolvedValue(makeRow());
+    prisma.automation_workflows.findFirst.mockResolvedValue(makeRow());
 
-    await service.update(USER, WF, {});
+    await service.update(AUTHORITY, WF, {});
 
-    const data = prisma.automation_workflows.update.mock.calls[0][0].data;
+    const data = prisma.automation_workflows.updateMany.mock.calls[0][0].data;
     expect(data.name).toBeUndefined();
     expect(data.trigger_type).toBeUndefined();
     expect(data.is_active).toBeUndefined();
@@ -132,15 +123,11 @@ describe('AutomationWorkflowsService', () => {
   });
 
   it('update throws NotFound for another tenant workflow', async () => {
-    prisma.automation_workflows.findFirst.mockResolvedValue(null);
+    prisma.automation_workflows.updateMany.mockResolvedValueOnce({ count: 0 });
     await expect(
-      service.update(USER, WF, { name: 'x' }),
+      service.update(AUTHORITY, WF, { name: 'x' }),
     ).rejects.toBeInstanceOf(NotFoundException);
-    expect(prisma.automation_workflows.update).not.toHaveBeenCalled();
-  });
-
-  it('resolveTenantFor exposes the resolved tenant for the caller', async () => {
-    await expect(service.resolveTenantFor(USER)).resolves.toBe(TENANT);
+    expect(prisma.automation_workflows.findFirst).not.toHaveBeenCalled();
   });
 
   it('toResponse defaults missing actions/config/timestamps safely', async () => {
@@ -159,7 +146,7 @@ describe('AutomationWorkflowsService', () => {
       },
     ]);
 
-    const [row] = await service.list(USER);
+    const [row] = await service.list(AUTHORITY);
 
     expect(row.description).toBeNull();
     expect(row.trigger_config).toEqual({});
@@ -174,29 +161,25 @@ describe('AutomationWorkflowsService', () => {
   });
 
   it('toggle flips is_active after verifying the workflow exists', async () => {
-    prisma.automation_workflows.findFirst.mockResolvedValue({ id: WF });
-    prisma.automation_workflows.update.mockResolvedValue(makeRow());
-    await service.toggle(USER, WF, true);
-    expect(prisma.automation_workflows.findFirst).toHaveBeenCalledWith(
+    await service.toggle(AUTHORITY, WF, true);
+    expect(prisma.automation_workflows.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: WF, tenant_id: TENANT },
+        data: expect.objectContaining({ is_active: true }),
       }),
-    );
-    expect(prisma.automation_workflows.update.mock.calls[0][0].data).toEqual(
-      expect.objectContaining({ is_active: true }),
     );
   });
 
   it('toggle throws NotFound for another tenant workflow', async () => {
-    prisma.automation_workflows.findFirst.mockResolvedValue(null);
-    await expect(service.toggle(USER, WF, true)).rejects.toBeInstanceOf(
+    prisma.automation_workflows.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(service.toggle(AUTHORITY, WF, true)).rejects.toBeInstanceOf(
       NotFoundException,
     );
   });
 
   it('remove hard-deletes the workflow and cancels pending executions in a transaction', async () => {
     prisma.automation_workflows.findFirst.mockResolvedValue({ id: WF });
-    await service.remove(USER, WF);
+    await service.remove(AUTHORITY, WF);
     expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.workflow_executions.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({

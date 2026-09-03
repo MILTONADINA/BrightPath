@@ -69,11 +69,16 @@ it is never called deployed or `CLOSED` merely to finish the code loop.
     python3 scripts/masterpiece/loop.py calibrate-ingest <round_dir> <verdict.json> --stamp <caller_timestamp>
     python3 scripts/masterpiece/loop.py learn <round_dir>   # finding rounds only; zero transitions are refused
     python3 scripts/masterpiece/loop.py --self-test # real cov2/r103 calibration fixtures
+    python3 scripts/masterpiece/control_plane.py validate-control-inputs --root "$PWD"
     bash scripts/masterpiece/run-round.sh           # launch a round (resumable)
 
 `calibrate-ingest` exits nonzero below a 70% confirmation rate. The legacy
-`loop.py learn` path can record calibrated finding rounds, but it **cannot**
-count a zero. Zero transitions have one supported writer/validator:
+`loop.py learn` path can update detector-learning state for calibrated findings
+only from an exact control-plane bounded dispatch and after replaying the
+ledger's durable, checkout-bound zero-bootstrap provenance. It cannot create,
+populate, or change the ledger's exact bootstrap-derived audited map, and it
+**cannot** count a zero. Persistent coverage and zero transitions have one
+supported writer/validator:
 `control_plane.py qualify` followed by `control_plane.py advance-round`.
 
 ## R122 takeover receipts
@@ -236,6 +241,8 @@ remain valid.
          --state scripts/masterpiece/state.json --round 124
 
    Commit this control transition before generating a clean-source partition.
+   The runner rejects an unsupported mode or a `COMPLETE` next-round plan before
+   launching any detector; `prepare-fresh` is the only supported normalization.
 
 1. Generate the first clean-source matrix from every declared manifest angle.
    Each angle retains its own brief and independently resolved scope, then is
@@ -243,6 +250,16 @@ remain valid.
    cover the complete reachable inventory plus migrations, workflows, scripts,
    packages, and Flutter native release configuration. The pinned hostile review
    remains separately bounded; intentional cross-angle overlap is preserved.
+   The `--self-review-ref` argument must resolve to the same commit as the
+   `pinned_ref` declared by the tracked angles manifest; it cannot replace that
+   source-of-truth choice.
+   The production commands accept only the canonical reachable inventory and
+   tracked angle manifest inside the explicitly named `--root` checkout. They
+   also require canonical `state.json` to be a regular file with identical
+   mode, blob, and bytes in `HEAD`, the index, and the working tree. Both plan
+   creation and runner validation perform this check before any detector
+   fan-out; an external/subset inventory or an uncommitted state is not a
+   supported fixture mode.
    An explicitly reachable ignored generated runtime file is hashed into the
    source manifest too, so regeneration or disappearance invalidates the matrix.
    Missing/untracked inputs, empty patterns/surfaces, or an empty review diff
@@ -266,18 +283,45 @@ remain valid.
          MASTERPIECE_MAX_PARALLEL=4 \
          MASTERPIECE_ACTIVE_WRITERS=0 bash scripts/masterpiece/run-round.sh
 
-   Bootstrap the v2 digest ledger only from that complete dispatch:
+   Bootstrap the v2 digest ledger only from that complete, zero-finding
+   dispatch. Any non-empty/non-canonical task artifact, malformed counter, or
+   inconsistent terminal aggregate blocks publication. The resulting ledger
+   binds the dispatch, zero-artifact inventory, intended Git checkout, and exact
+   bootstrap-derived audited map by digest. The writer output is an unpublished
+   candidate until it is committed as the sole changed path in the immediate
+   child of the dispatch source commit. Every normal replay selects the first
+   bootstrap-shaped ledger on the first-parent history, rejects every later
+   ledger-touching commit, and requires the index, committed `HEAD`, and working
+   ledger bytes to remain exactly that first publication. This single
+   publication anchor fixes the external prompt/dispatch choices and ignored
+   generated-input digests against later rehashing. Historical replay verifies
+   each checked-out tracked manifest/brief/inventory byte against its Git-bound
+   digest and treats failure to remove its exact temporary worktree as a
+   validation failure; it never relies on repository-local clean/smudge filters
+   or a best-effort global prune. The v1 bootstrap invariant is
+   deliberately immutable: this schema has no persistent coverage-advancement
+   receipt, so the current audited map must always equal the replay-derived
+   bootstrap map. Keep that external round directory durable because every later
+   coverage read or legacy finding-round learning step replays the bootstrap
+   evidence; legacy learning never mutates this map:
 
        python3 scripts/masterpiece/control_plane.py bootstrap-ledger \
+         --root "$PWD" \
          --dispatch /external/round/_dispatch.json \
          --reachable scripts/masterpiece/reachable_files.json \
          --output scripts/masterpiece/audited_files.json
 
-   `audited_files.json` is a tracked atomic control output. Commit that
-   bootstrap, then create and run one fresh bounded partition on the new clean
-   HEAD before freezing the anchor in step 2. The pre-bootstrap dispatch proves
+   `audited_files.json` is a tracked atomic control output. Commit only that
+   bootstrap immediately after its source commit, then create and run one fresh
+   bounded partition on the new clean HEAD before freezing the anchor in step 2.
+   The pre-bootstrap dispatch proves
    the ledger's provenance, but its HEAD binding is intentionally stale after
-   the ledger commit and must never be reused as the anchor dispatch.
+   the ledger commit and must never be reused as the anchor dispatch. Schema v1
+   permits no later non-control source commit: supported freeze, activation,
+   qualification, advancement, and final validation require the current
+   reachable set/digests and complete audit-input fingerprint to equal the
+   immutable bootstrap coverage, and require the current commit to differ from
+   the bootstrap source only in the three declared mutable control outputs.
 
 2. Freeze the complete, anchor-ready but repeat-ineligible **zero-finding
    fresh-sweep** task matrix,
@@ -289,6 +333,7 @@ remain valid.
    must include at least one bounded `self_review` task:
 
        python3 scripts/masterpiece/control_plane.py freeze-anchor \
+         --root "$PWD" \
          --dispatch /external/anchor-round/_dispatch.json \
          --reachable scripts/masterpiece/reachable_files.json \
          --prompt /external/frozen-common-prompt.txt \
@@ -297,6 +342,11 @@ remain valid.
 
    Freeze rejects a fresh dispatch that claims repeat eligibility or whose
    derived anchor-readiness receipt is stale, false, or carries any reason.
+   It first replays the canonical published ledger and requires both the ledger
+   and canonical state to be clean regular stage-0 files whose `HEAD`/index
+   modes and blob identities, working-tree raw bytes, and executable bits agree.
+   Anchor-mode `run-round.sh` repeats that root-bound control-input and current-coverage
+   preflight before launching any detector.
    It writes `/absolute/frozen-anchor.json.evidence/` with durable copies of
    `_dispatch.json`, `_common.txt`, and every zero task artifact; deleting or
    changing any copy invalidates the anchor. The verification plan has exact

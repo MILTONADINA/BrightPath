@@ -162,6 +162,10 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
   const baseRequest = () => ({
     user: { sub: 'u-1', tenant_id: 'tenant-1' },
     userRoles: ['teacher'],
+    organizationScope: {
+      tenantWide: false,
+      organizationIds: ['school-a'],
+    },
     body: {},
   });
 
@@ -413,12 +417,49 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
 
     await expect(guard.canActivate(makeContext(request))).resolves.toBe(true);
     expect(prisma.communications.findFirst).toHaveBeenCalledWith({
-      where: { id: 'missing-communication', tenant_id: 'tenant-1' },
+      where: {
+        id: 'missing-communication',
+        tenant_id: 'tenant-1',
+        NOT: { status: 'deleted' },
+        sender_id: 'u-1',
+      },
       select: { type: true },
     });
     expect(
       prisma.communication_role_permissions.findMany,
     ).not.toHaveBeenCalled();
+  });
+
+  it('INV-AUTHZ-025: a foreign or deleted draft cannot select a channel-specific guard response', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      communicationIdParam: 'id',
+    });
+    // The scoped lookup returns null for another sender or a deleted draft. The
+    // service then owns the same generic 404 used for a nonexistent ID.
+    prisma.communications.findFirst.mockResolvedValue(null);
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ role: 'teacher', can_send: false }),
+    ]);
+    const request = {
+      ...baseRequest(),
+      params: { id: 'opaque-communication' },
+    };
+
+    await expect(guard.canActivate(makeContext(request))).resolves.toBe(true);
+    expect(prisma.communications.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'opaque-communication',
+        tenant_id: 'tenant-1',
+        NOT: { status: 'deleted' },
+        sender_id: 'u-1',
+      },
+      select: { type: true },
+    });
+    expect(
+      prisma.communication_role_permissions.findMany,
+    ).not.toHaveBeenCalled();
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
   });
 
   it('reads the channel from the DTO when bodyChannelField is declared', async () => {
@@ -449,7 +490,7 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
     expect(arg.where.channel).toEqual({ equals: 'email', mode: 'insensitive' });
   });
 
-  it('resolves a draft channel through the tenant-scoped communication row', async () => {
+  it('defers all saved-SMS policy and reservation to the locked exact-count claim', async () => {
     reflector.getAllAndOverride.mockReturnValue({
       kind: 'send',
       communicationIdParam: 'id',
@@ -463,17 +504,66 @@ describe('CommSendPermissionGuard (CanActivate)', () => {
       params: { id: 'communication-1' },
     };
 
-    await expect(
-      guard.canActivate(makeContext(request)),
-    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(guard.canActivate(makeContext(request))).resolves.toBe(true);
     expect(prisma.communications.findFirst).toHaveBeenCalledWith({
-      where: { id: 'communication-1', tenant_id: 'tenant-1' },
+      where: {
+        id: 'communication-1',
+        tenant_id: 'tenant-1',
+        NOT: { status: 'deleted' },
+        sender_id: 'u-1',
+      },
       select: { type: true },
     });
     expect(
+      prisma.communication_role_permissions.findMany,
+    ).not.toHaveBeenCalled();
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('preserves saved-email matrix enforcement in the request guard', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      communicationIdParam: 'id',
+    });
+    prisma.communications.findFirst.mockResolvedValue({ type: 'email' });
+    prisma.communication_role_permissions.findMany.mockResolvedValue([
+      matrixRow({ role: 'teacher', can_send: false }),
+    ]);
+    const request = {
+      ...baseRequest(),
+      params: { id: 'email-communication' },
+    };
+
+    await expect(
+      guard.canActivate(makeContext(request)),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    expect(
       prisma.communication_role_permissions.findMany.mock.calls[0][0].where
         .channel,
-    ).toEqual({ equals: 'sms', mode: 'insensitive' });
+    ).toEqual({ equals: 'email', mode: 'insensitive' });
+  });
+
+  it('preserves tenant-wide authority over a saved communication owned by another sender', async () => {
+    reflector.getAllAndOverride.mockReturnValue({
+      kind: 'send',
+      communicationIdParam: 'id',
+    });
+    prisma.communications.findFirst.mockResolvedValue({ type: 'email' });
+    const request = {
+      ...baseRequest(),
+      organizationScope: { tenantWide: true, organizationIds: [] },
+      params: { id: 'tenant-wide-communication' },
+    };
+
+    await expect(guard.canActivate(makeContext(request))).resolves.toBe(true);
+    expect(prisma.communications.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: 'tenant-wide-communication',
+        tenant_id: 'tenant-1',
+        NOT: { status: 'deleted' },
+      },
+      select: { type: true },
+    });
   });
 
   it('falls back to a tenant-scoped user_roles lookup when RolesGuard did not attach userRoles', async () => {

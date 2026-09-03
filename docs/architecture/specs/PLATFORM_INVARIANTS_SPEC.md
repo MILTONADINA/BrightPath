@@ -164,7 +164,10 @@ captured by a control and read by nothing.
 box, a platform revenue range selector that filtered nothing, an attendance Undo
 with an empty callback.
 
-**Enforced by:** `UNENFORCED` — detection only.
+**Enforced by:** `PARTIALLY ENFORCED` — removal of a delivery “Retry” control
+whose endpoint only changed local status without scheduling delivery is covered
+by `apps/portal/src/tests/components/communication/MessageDeliveryStatus.test.tsx`.
+Repository-wide control-to-effect coverage remains detection-only.
 
 ### INV-TRUTH-004 — A capped response MUST NOT be read as complete
 
@@ -1428,8 +1431,14 @@ finance relation predicates are covered by
 `backend/src/finance/finance-organization-scope.helper.spec.ts`,
 `backend/src/finance/finance-student-record.guard.spec.ts`,
 `backend/src/finance/net-payment-analytics.helper.spec.ts`, and
-`backend/src/finance/payment-analytics.helper.spec.ts`; Edge reminder dispatch
-role-row pairing is covered by
+`backend/src/finance/payment-analytics.helper.spec.ts`; boarding role-scope
+propagation, two-school reads/writes, raw-SQL scope binding, and tenant-wide
+preservation are covered by
+`backend/src/boarding/boarding-organization-scope.spec.ts` and
+`backend/src/boarding/boarding-catering.service.spec.ts`, while raw warden
+ownership and organization-aware catering natural keys are covered by
+`supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs`.
+Edge reminder dispatch role-row pairing is covered by
 `supabase/functions/send-payment-reminder/role-gate_test.ts`. Repository-wide
 coverage remains detection-only.
 
@@ -1452,8 +1461,12 @@ query filtered only by `tenant_id` behind a "school-wide" label.
 `schoolId` argument was silently dropped, so a two-school tenant saw the other
 school's attendance in its own figure.
 
-**Enforced by:** `UNENFORCED` — detection
-only.
+**Enforced by:** `PARTIALLY ENFORCED` — boarding list/detail/write/statistic
+scope, including nullable tenant-wide catering content, is covered by
+`backend/src/boarding/boarding-organization-scope.spec.ts`,
+`backend/src/boarding/boarding-catering.service.spec.ts`, and
+`supabase/migrations/tests/r123_boarding_organization_ownership.test.mjs`.
+Repository-wide school-labelled figure coverage remains detection-only.
 
 ### INV-TENANCY-004 — Every privileged relation in a join MUST prove tenant ownership
 
@@ -1562,6 +1575,42 @@ to name attempts in different tenants.
 **Enforced by:** behavioral and mutation coverage in
 `supabase/functions/mtn-webhook/notification-delivery_test.ts`.
 
+### INV-TENANCY-008 — A global default MUST yield to the scoped override
+
+**Applies to:** backend reads and statistics over nullable organization-owned
+configuration
+
+**Normative:** A row with `organization_id IS NULL` is a tenant-wide default,
+not a second effective value. For a school-scoped read, a row owned by that
+school MUST replace the global row with the same tenant-scoped natural key,
+independently of which row was created first. Multi-school reads MUST resolve
+the default independently for each authorized school. When one physical default
+is materialized for multiple schools, every effective row MUST expose a stable,
+school-distinct effective identity while retaining its physical source identity
+and default/override provenance. Client render identity MUST use that effective
+identity; any future mutation MUST instead identify the physical source by
+source kind, source id, and organization scope. A genuinely tenant-wide
+administrative view MAY retain both physical rows only when their ownership is
+explicit in the response.
+
+**Falsified by:** counting or listing both a global lunch plan and school A's
+lunch plan for the same date in school A's dashboard; dropping the global plan
+for school B merely because school A overrides it; or returning both rows to an
+owner without `organization_id`/default provenance; or returning two
+school-effective copies of one global row with the same client identity.
+
+**Why:** The R124 takeover audit found boarding catering reads treating nullable
+global meal plans as additive rows. Once school-specific natural keys were
+enabled, the same meal could be double-counted and displayed twice, with
+insertion order determining which policy users thought applied.
+
+**Enforced by:** mutation-sensitive SQL coverage in
+`backend/src/boarding/boarding-catering.service.spec.ts` and
+`apps/portal/src/tests/lib/api/catering.test.ts`; both database creation orders
+are pinned and executed by gate `[17]`
+(`scripts/run-migration-regression-gate.sh`) in the R123 boarding ownership
+suite.
+
 ---
 
 ## INV-AUTHZ — who may do what
@@ -1611,8 +1660,11 @@ controllers; `instructor` could not reach the TVET dashboard.
 **Enforced by:** `PARTIALLY ENFORCED` — backend controller reachability is
 enumerated by `backend/src/auth/assignable-role-reachability.spec.ts`, and the
 Edge reminder finance aliases are exercised by
-`supabase/functions/send-payment-reminder/role-gate_test.ts`. Core-workflow
-reachability across every assignable role and surface remains detection-only.
+`supabase/functions/send-payment-reminder/role-gate_test.ts`. Standalone WARDEN
+student-picker reachability and organization scoping are covered by
+`backend/src/students/students.controller.spec.ts` and
+`backend/src/students/students.service.spec.ts`. Core-workflow reachability
+across every assignable role and surface remains detection-only.
 
 ### INV-AUTHZ-003 — A GRANT outranks an RLS policy
 
@@ -1903,7 +1955,11 @@ toggles, and the parent-teacher relationship enforced by the canonical path.
 **Enforced by:** behavioral and mutation coverage in
 `backend/src/messages/conversation-send-policy.service.spec.ts`,
 `backend/src/messages/messages-send.service.spec.ts`, and
-`backend/src/messages/conversations-crud.service.spec.ts`.
+`backend/src/messages/conversations-crud.service.spec.ts`. The generic email
+relay's authoritative tenant/organization recipient resolution and its rejection
+of client-authored addresses are covered by
+`backend/src/communication/communications-email-relay.helper.spec.ts` and
+`backend/src/communication/communications-recipients.service.spec.ts`.
 
 ### INV-AUTHZ-015 — Payer self-service MUST use payer-authorized routes end to end
 
@@ -2044,8 +2100,9 @@ recipients and invoke the paid SMS relay without the dedicated SMS controller's
 entitlement, audience, rate, or usage controls.
 
 **Enforced by:**
-`backend/src/communication/comm-send-governance.helper.spec.ts`,
+`backend/src/communication/communication-paid-dispatch-governance.helper.spec.ts`,
 `backend/src/communication/communications-dispatch.helper.spec.ts`,
+`backend/src/communication/communications-compose.service.spec.ts`,
 `backend/src/communication/communications.controller.spec.ts`, and
 `backend/src/communication/sms/sms.controller.spec.ts`.
 
@@ -2121,6 +2178,60 @@ of terminal rows, leaving every pre-approval shortcut open at the backend.
 **Enforced by:** behavioral and mutation coverage in
 `backend/src/finance/finance-procurement.service.spec.ts`.
 
+### INV-AUTHZ-024 — A role-specific discovery route MUST expose only its required identity
+
+**Applies to:** backend list and picker routes shared by roles with different
+data needs
+
+**Normative:** Adding a role to a shared discovery endpoint MUST select the
+least representation that role's workflow requires. A narrow role MUST NOT
+inherit relations or contact fields needed only by broader roles. The
+role-specific projection and every root row MUST consume the organization scope
+produced by the route-authorizing role rows. If one database projection serves
+a combined scope authorized by both narrow and broader role rows, the whole
+response MUST use the narrowest authorized projection unless rows are
+partitioned and projected independently by the authority applicable to each
+row.
+
+**Falsified by:** admitting WARDEN to a generic student list and returning
+guardian phone numbers, enrollment/class relations, or students outside the
+warden's school when boarding only needs student identity; or letting
+TEACHER@school-A widen the representation returned for students reached only
+through WARDEN@school-B.
+
+**Why:** The R124 takeover audit found the WARDEN boarding picker made reachable
+by widening the generic student-list allowlist without narrowing its
+finance/teaching-oriented projection.
+
+**Enforced by:** `backend/src/students/students.controller.spec.ts` covers the
+mixed-role request-wide clamp and broader-role-only preservation;
+`backend/src/students/students.service.spec.ts` covers the identity projection
+and organization-scoped rows.
+
+### INV-AUTHZ-025 — Pre-service policy reads MUST preserve resource opacity
+
+**Applies to:** backend guarded resource routes
+
+**Normative:** A guard or policy resolver that reads a protected resource before
+the owning service may branch on that resource only after applying the same
+server-derived principal, tenant, organization, lifecycle, and ownership
+predicate as the service operation. A missing, deleted, or unauthorized target
+MUST remain indistinguishable at the guard boundary and defer to the service's
+generic absence response; its hidden fields MUST NOT select a policy denial,
+reserve quota, or otherwise produce target-specific behavior.
+
+**Falsified by:** resolving a saved communication's channel by tenant and ID
+alone, then returning an SMS-specific permission denial for another sender's
+draft while a nonexistent ID reaches the service's generic 404.
+
+**Why:** The R124 takeover audit found the saved-communication send guard
+reading the hidden channel before the newly owner-scoped service. That made the
+guard itself an existence-and-type oracle and could reserve daily quota for a
+target the caller could not send.
+
+**Enforced by:** behavioral and mutation coverage in
+`backend/src/communication/comm-send-permission.guard.spec.ts`.
+
 ---
 
 ## INV-CONTRACT — agreement between two surfaces
@@ -2195,7 +2306,11 @@ runtime decoding and malformed-success rejection are covered by
 `apps/portal/src/tests/lib/api/financial-credit-notes.test.ts`, and
 `apps/portal/src/tests/lib/api/financial-analytics-boundaries.test.ts`,
 `apps/portal/src/tests/lib/api/payment-pages.test.ts`, and
-`apps/portal/src/tests/lib/api/term-report-boundaries.test.ts`. The
+`apps/portal/src/tests/lib/api/term-report-boundaries.test.ts`. Communication
+delivery channel semantics are covered across the parent communication and
+recipient rows by
+`backend/src/communication/communication-delivery-extended.service.spec.ts` and
+`apps/portal/src/tests/lib/api/communication.test.ts`. The
 portal typecheck ratchet at gate `[9]` narrows the remaining surface, but
 repository-wide runtime response decoding remains detection-only.
 
@@ -2238,7 +2353,11 @@ single-source rule derivation remains detection-only.
 **Normative:** A DTO's `@Max`, `@MaxLength` or regex
 bound MUST be no wider than the database column it ultimately writes. A value
 that passes validation and then overflows the column turns a 400 the caller
-could act on into a 500 it cannot.
+could act on into a 500 it cannot. The gate's explicit traced-binding set MUST
+describe live DTO-to-write paths: deleting a write contract MUST remove its
+binding and adjust the non-vacuity floor in the same verified change rather
+than retaining an unresolvable entry or silently weakening coverage of a live
+writer.
 
 **Falsified by:** a bound wider than its
 column's precision, scale or length; a regex that bounds the decimal places of a
@@ -2295,7 +2414,9 @@ import, and unguarded sibling shapes; their missing-function-to-named-503
 behavior is executed by `backend/src/common/common-edge-coverage.spec.ts` and
 `supabase/functions/_shared/pending-schema_test.ts`. Gate `[43]` audits
 post-migration fixtures against the deployment catalog even when their
-production caller is safely guarded.
+production caller is safely guarded. Pending raw-warden ownership reads and
+writes, including the exact migration named by their 503, are covered by
+`backend/src/boarding/boarding-warden.service.spec.ts`.
 
 ### INV-CONTRACT-009 — Published query filters MUST survive runtime validation
 
@@ -2823,6 +2944,34 @@ route-specific contract and behavior tests in
 generation-bound export proof in
 `backend/src/finance/payments-export-generation.helper.spec.ts`.
 
+### INV-CONTRACT-026 — An expand migration MUST preserve the deployed writer contract
+
+**Applies to:** database migrations used in rolling deployments
+
+**Normative:** An additive/expand migration MUST leave the previously deployed
+application's reads, inserts, updates, and explicit conflict targets valid
+until a later contract migration can prove those instances have drained. New
+ownership columns MAY remain nullable during that window only when a database
+trigger derives and validates every legacy write, so no new unowned row can be
+committed. A new uniqueness model MUST use compatible storage or another
+staged shape when dropping the old unique object would invalidate deployed
+`ON CONFLICT` SQL.
+
+**Falsified by:** dropping a unique index still named by an old application's
+`ON CONFLICT (columns)` statement; setting a new ownership column `NOT NULL`
+before old inserts supply it; or keeping it nullable without a fail-closed
+derivation trigger.
+
+**Why:** The R124 takeover audit found the first boarding ownership migration
+both made legacy warden inserts omit a required organization and dropped the
+exact meal-plan conflict target used by deployed catering instances. Either
+migration-first ordering would create an outage or unscoped data window.
+
+**Enforced by:** legacy-write, trigger, nullable-expansion, and exact
+`ON CONFLICT` compatibility coverage in the R123 boarding ownership suite,
+which is pinned and executed by gate `[17]`
+(`scripts/run-migration-regression-gate.sh`).
+
 ---
 
 ## INV-CONC — two writers, one truth
@@ -2852,7 +3001,10 @@ settlement RPC is exercised on two independent connections by
 the self-provisioning PostgreSQL 17 runner collected by gate `[17]`. That
 runner's full-schema production call-graph suite additionally races manual
 payment replay and canonical M-Pesa settlement, asserts one durable effect, and
-proves a late multi-invoice conflict rolls the enclosing transaction back.
+proves a late multi-invoice conflict rolls the enclosing transaction back. A
+communication-recipient attachment is serialized against send/delete by a
+tenant- and sender-scoped parent-row lock, with an interleaving proof in
+`backend/src/communication/communication-recipient-attach.helper.spec.ts`.
 Repository-wide check-then-act coverage remains detection-only.
 
 ### INV-CONC-002 — An idempotency marker MUST precede the effect it guards
@@ -3484,7 +3636,11 @@ had been soft-deleted.
 
 **Enforced by:** `backend/src/entitlements/tenant-seat-quota.helper.spec.ts`,
 `backend/src/students/students.service.spec.ts`, and behavioral and mutation
-coverage in `backend/src/guardians/guardian-import.service.spec.ts`.
+coverage in `backend/src/guardians/guardian-import.service.spec.ts` and
+`backend/src/boarding/boarding-warden.service.spec.ts`. Migration-first legacy
+boarding writes are covered by the stale-preflight and trigger-lock proof in
+gate `[17]`'s required R123 boarding ownership suite
+(`scripts/run-migration-regression-gate.sh`), with a non-vacuity floor.
 
 ### INV-CONC-031 — Relationship imports MUST serialize and reuse canonical principal identity
 
@@ -4837,7 +4993,46 @@ merely copies historical logs. Requiring the current tree to remain
 byte-identical to the recovery commit when a valid transition chain exists is
 also non-conformant, because it makes any later legitimate fix impossible to
 qualify. An audit ledger may be bootstrapped only from a complete reachable-file
-partition whose individual task assignments contain at most 40 files. If that
+partition whose individual task assignments contain at most 40 files and whose
+digest-bound task artifacts each contain exactly zero findings. The bootstrap
+MUST reject malformed task/result schemas, non-integral counters, an invalid
+round, or dispatch aggregates that do not exactly describe the terminal task
+matrix. It MUST publish content-addressed bootstrap provenance that remains
+bound to the explicitly intended Git checkout and canonical ledger output. A
+later replay MUST rederive the exact matrix from the bootstrap commit's tracked
+angle manifest, not from mutable live-tree bytes or a self-consistent dispatch.
+Production partition creation, partition-plan validation, dispatch validation,
+and anchor freeze MUST receive the explicit intended repository root and accept
+only `<root>/scripts/masterpiece/reachable_files.json` and
+`<root>/scripts/masterpiece/angles/manifest.json`; even byte-identical external
+or alternate-checkout copies MUST fail. They MUST reject before detector fan-out
+unless canonical state is a regular file with identical mode, blob, and bytes in
+`HEAD`, the index, and the working tree. Historical replay MUST verify the
+checked-out canonical inventory, angle manifest, and every angle brief byte
+against their commit-derived source bindings before parsing them, so local
+clean/smudge filters cannot change the reconstructed contract. It MUST remove
+only its exact detached worktree, MUST treat any inspection/removal failure as a
+validation failure (including when `git worktree add` registered a target before
+returning nonzero), and MUST NOT silently substitute a global prune. When replay
+and cleanup both fail, the diagnostic MUST preserve both failures.
+The caller-selected hostile self-review ref MUST resolve to the same commit as
+the tracked manifest's declared `pinned_ref`; historical replay MUST derive that
+choice from the tracked manifest. The writer's pre-commit output is not yet
+replayable provenance. Its first bootstrap-shaped Git publication MUST be an
+immediate child of the audited source commit that changes only the canonical
+ledger. No later commit may touch that schema-v1 ledger, and the publication
+blob, index blob, current `HEAD` blob, and working ledger MUST remain
+byte-identical with the same regular-file mode/type. This first-publication
+binding is the immutable authority for every otherwise external bootstrap
+choice, including ignored generated-input digests.
+The audited map MUST remain exactly the map derived from that zero dispatch,
+including every path, digest, round, sweep owner, source fingerprint, and
+dispatch digest. Bootstrap schema v1 defines no persistent coverage-advancement
+receipt: under this schema the audited map is permanently the replay-derived
+bootstrap map. Legacy finding-round learning MAY update detector-learning state
+after exact bounded-dispatch validation, but MUST NOT add, replace, or remove
+persistent audited entries; no alternate writer may synthesize or populate a
+provenance-free or forged v2 ledger. If that
 bootstrap changes the tracked ledger, the ledger MUST be committed and a fresh
 clean-source partition MUST complete before anchor freeze; the pre-bootstrap
 dispatch MUST NOT be reused after its HEAD binding becomes stale. Before a zero
@@ -4850,13 +5045,35 @@ source, dispatch, matrix, anchor, verification plan, logs, required non-empty
 artifacts, and power mutations. Any unresolved `known_open` entry blocks
 qualification. Advancing the round and publishing its next exact-repeat plan
 MUST be an atomic state replacement; handwritten legacy qualification JSON MUST
-NOT advance the zero streak.
+NOT advance the zero streak. Freeze, activation, qualification, advancement,
+and final validation MUST each replay the canonical published ledger and require
+its exact reachable set/digests and full audit-input fingerprint to match the
+current canonical source. They MUST also prove the current commit differs from
+the immutable bootstrap source only in the three declared mutable control
+outputs, so a committed mode/type-only or content change to any other tracked
+input cannot preserve apparent coverage. Anchor-mode runner preflight MUST make
+the same root-bound committed-state, ledger, and current-coverage checks before
+launching a detector.
 
 **Falsified by:** setting `completed_lanes: 51`
 from dispatch count while one lane has no receipt; accepting two decisions for
 one candidate and none for another; bootstrapping a path-only audit list;
-assigning 41 files to one bounded task; changing the common prompt or matrix
-between R123 and R124; running gates after the detector releases exclusivity
+assigning 41 files to one bounded task; bootstrapping the digest ledger from a
+complete task artifact that reports a finding, hides findings in a non-canonical
+field, uses boolean/float counters, or contradicts its completed-task inventory;
+seeding the canonical ledger from another Git checkout; rehashing a fabricated
+matrix that was not derived from the committed angle manifest; supplying an
+external/subset reachable inventory; parsing smudge-transformed historical
+manifest or brief bytes; accepting a replay whose exact worktree cleanup failed;
+launching a bounded or anchor sweep with uncommitted canonical state; forging an
+audited entry to the current digest after its source changed; rebinding the
+hostile self-review to a later commit; accepting an unpublished or later
+replacement ledger (or a staged/mode-changed copy of it) instead of its first
+ledger-only Git publication; accepting a later non-control commit solely because
+its bytes hash the same despite a mode/type change; letting `loop.py
+learn` populate or mutate a missing, provenance-free, or bootstrap-derived
+ledger from a calibrated nonzero or unbounded round; changing the common prompt or
+matrix between R123 and R124; running gates after the detector releases exclusivity
 without reacquiring the global lock; accepting a zero with an open owner action
 or a stale artifact; incrementing the round before its qualification receipt
 revalidates; rebinding an R122 receipt to a later tree; rejecting every later
@@ -4879,8 +5096,9 @@ evidence or stop fixing findings. A contiguous verified roll-forward preserves
 both historical truth and forward progress.
 
 **Enforced by:** the control plane's
-historical-origin and contiguous-transition validators, with their mutation
-proofs in `scripts/masterpiece/test_control_plane.py` (gate `[48]`),
+zero-finding ledger-bootstrap guard, first-publication and historical-origin validators, and
+contiguous-transition validator, with their mutation proofs in
+`scripts/masterpiece/test_control_plane.py` (gate `[48]`),
 `scripts/masterpiece/run-round.test.mjs`, and the fail-closed archived-workflow
 reducer `scripts/masterpiece/recover-clause-workflow.mjs` with its
 mutation-sensitive proof `scripts/masterpiece/recover-clause-workflow.test.mjs`
@@ -5106,21 +5324,24 @@ and final-history mutations in
 **Normative:** Atomic byte replacement MUST preserve an existing target's Unix
 mode, including executable bits, across mutation and restoration. Legacy or
 unsupported next-round modes MUST be normalized only through the supported
-atomic `prepare-fresh` transition. Anchor activation MUST consume its planned
+atomic `prepare-fresh` transition. The runner MUST reject an unknown/legacy mode
+and a `next_round_plan.status` of `COMPLETE` before launching any detector.
+Anchor activation MUST consume its planned
 fresh round (including an immediate successor) rather than rewind to the prior
 state round, and advancement MUST consume only the exact READY repeat plan.
 
 **Falsified by:** replacing an executable test target with mode `0600`, treating
 a permission error as a successful red mutation, hand-editing
-`clause_complete_sweep`, activating an R124 anchor as R123, or advancing a
-COMPLETE/replayed plan again.
+`clause_complete_sweep`, launching an unknown-mode or third `COMPLETE` sweep,
+activating an R124 anchor as R123, or advancing a COMPLETE/replayed plan again.
 
 **Why:** Temporary-file defaults can change what a mutation test executes, and
 the legacy unsupported plan created a deadlock that the runner could neither
 execute nor repair through a documented command.
 
 **Enforced by:** the executable-mode and supported state-transition mutations in
-`scripts/masterpiece/test_control_plane.py` (gate `[48]`).
+`scripts/masterpiece/test_control_plane.py` and the before-fan-out cases in
+`scripts/masterpiece/run-round.test.mjs` (gate `[48]`).
 
 ### INV-VERIFY-035 — Deployment smoke evidence MUST bind the exact deployed surface
 

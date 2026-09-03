@@ -189,6 +189,13 @@ function makeFixture({ tasks = 4, mode = 'repeat_sweep_plus_self_review', retire
     schema_version: 1,
     tasks: manifestTasks,
   }));
+  writeFileSync(
+    path.join(masterpiece, 'reachable_files.json'),
+    `${JSON.stringify(Array.from(
+      { length: tasks - 1 },
+      (_, index) => `fixtures/c${index + 1}.txt`,
+    ))}\n`,
+  );
 
   const codex = path.join(outer, 'bin', 'codex');
   writeFileSync(codex, FAKE_CODEX);
@@ -200,6 +207,18 @@ function makeFixture({ tasks = 4, mode = 'repeat_sweep_plus_self_review', retire
   writeFileSync(path.join(root, 'fixtures', `c${tasks}.txt`), `assigned source ${tasks}\nself-review change\n`);
   command('git', ['add', '.'], root);
   command('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'fix wave'], root);
+  const reviewRef = command('git', ['rev-parse', 'HEAD'], root);
+  const manifestPath = path.join(anglesDir, 'manifest.json');
+  const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const selfReviewTasks = manifest.tasks.filter((task) => task.kind === 'self_review');
+  assert.equal(selfReviewTasks.length, 1);
+  selfReviewTasks[0].pinned_ref = reviewRef;
+  writeFileSync(manifestPath, JSON.stringify(manifest));
+  command('git', ['add', manifestPath], root);
+  command('git', [
+    '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+    'commit', '-qm', 'pin self review',
+  ], root);
 
   return {
     outer,
@@ -217,6 +236,22 @@ function makeFixture({ tasks = 4, mode = 'repeat_sweep_plus_self_review', retire
 }
 
 function enableAnchor(fixture) {
+  writeState(fixture.root, { mode: 'fresh_sweep', retired: [] });
+  command('git', ['add', 'scripts/masterpiece/state.json'], fixture.root);
+  command('git', [
+    '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+    'commit', '-qm', 'prepare fresh bootstrap state',
+  ], fixture.root);
+  let bootstrap = createBoundedPlan(fixture, {
+    outputName: 'anchor-bootstrap-plan.json',
+  });
+  const zero = run(fixture, {
+    matrixManifest: bootstrap.plan,
+    angleCount: String(bootstrap.declared.tasks.length),
+  });
+  assert.equal(zero.status, 0, zero.out);
+  bootstrap = publishLedgerAndRefreshPartition(fixture, bootstrap);
+
   const prompt = 'FROZEN ROUND-INDEPENDENT QUESTION\nExact repeats reuse these bytes.\n';
   const pinnedRef = command('git', ['rev-parse', 'HEAD'], fixture.root);
   const mutableControlOutputs = new Set([
@@ -403,6 +438,7 @@ function enableAnchor(fixture) {
   }));
   command('git', ['add', '.'], fixture.root);
   command('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.invalid', 'commit', '-qm', 'freeze anchor'], fixture.root);
+  resetCalls(fixture);
   return { anchor, path: anchorPath, prompt };
 }
 
@@ -475,16 +511,32 @@ function auditInputFingerprint(root) {
   return sha256(canonical({ files }));
 }
 
-function createBoundedPlan(fixture, { bulkFiles = 0, ignoredDerived = false } = {}) {
-  let selfReviewRef = 'HEAD';
+function createBoundedPlan(
+  fixture,
+  { bulkFiles = 0, ignoredDerived = false, outputName = 'bounded-plan.json' } = {},
+) {
+  const initialManifest = JSON.parse(
+    readFileSync(path.join(fixture.anglesDir, 'manifest.json'), 'utf8'),
+  );
+  const initialSelfReviews = initialManifest.tasks.filter(
+    (task) => task.kind === 'self_review',
+  );
+  assert.equal(initialSelfReviews.length, 1);
+  let selfReviewRef = initialSelfReviews[0].pinned_ref;
   const reachablePaths = Array.from(
     { length: fixture.tasks - 1 },
     (_, index) => `fixtures/c${index + 1}.txt`,
   );
   if (bulkFiles > 0 || ignoredDerived) {
-    selfReviewRef = command('git', ['rev-parse', 'HEAD'], fixture.root);
     const manifestPath = path.join(fixture.anglesDir, 'manifest.json');
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    const selfReviewTasks = manifest.tasks.filter((task) => task.kind === 'self_review');
+    assert.equal(selfReviewTasks.length, 1, 'fixture must declare exactly one self-review task');
+    assert.equal(
+      selfReviewTasks[0].pinned_ref,
+      selfReviewRef,
+      'fixture caller ref must remain identical to the tracked manifest pin',
+    );
     if (bulkFiles > 0) manifest.tasks[0].include.push('bulk/**');
     if (ignoredDerived) manifest.tasks[0].include.push('derived/**');
     writeFileSync(manifestPath, JSON.stringify(manifest));
@@ -503,16 +555,21 @@ function createBoundedPlan(fixture, { bulkFiles = 0, ignoredDerived = false } = 
       writeFileSync(target, 'ignored derived runtime source\n');
       reachablePaths.push(relative);
     }
+    writeFileSync(
+      path.join(fixture.root, 'scripts', 'masterpiece', 'reachable_files.json'),
+      `${JSON.stringify(reachablePaths)}\n`,
+    );
     command('git', ['add', '.'], fixture.root);
     command('git', [
       '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
       'commit', '-qm', 'expand bounded fixture',
     ], fixture.root);
   }
-  const reachable = path.join(fixture.outer, 'reachable.json');
+  const reachable = path.join(
+    fixture.root, 'scripts', 'masterpiece', 'reachable_files.json',
+  );
   const prompt = path.join(fixture.outer, 'bootstrap-prompt.txt');
-  const plan = path.join(fixture.outer, 'bounded-plan.json');
-  writeFileSync(reachable, `${JSON.stringify(reachablePaths)}\n`);
+  const plan = path.join(fixture.outer, outputName);
   writeFileSync(prompt, 'FROZEN BOOTSTRAP QUESTION\n');
   command('python3', [
     path.join(fixture.root, 'scripts', 'masterpiece', 'control_plane.py'),
@@ -523,6 +580,45 @@ function createBoundedPlan(fixture, { bulkFiles = 0, ignoredDerived = false } = 
   return {
     plan, prompt, reachable, declared: JSON.parse(readFileSync(plan, 'utf8')),
   };
+}
+
+function publishLedgerAndRefreshPartition(fixture, bounded) {
+  const bootstrapDir = path.join(fixture.outer, 'bootstrap-origin');
+  cpSync(fixture.roundDir, bootstrapDir, { recursive: true });
+  const bootstrapPlan = path.join(fixture.outer, 'bootstrap-plan.json');
+  cpSync(bounded.plan, bootstrapPlan);
+  const bootstrapDispatchPath = path.join(bootstrapDir, '_dispatch.json');
+  const bootstrapDispatch = JSON.parse(readFileSync(bootstrapDispatchPath, 'utf8'));
+  bootstrapDispatch.round_dir = realpathSync(bootstrapDir);
+  bootstrapDispatch.manifest = {
+    path: realpathSync(bootstrapPlan),
+    sha256: sha256(readFileSync(bootstrapPlan)),
+  };
+  writeFileSync(bootstrapDispatchPath, `${JSON.stringify(bootstrapDispatch)}\n`);
+  const ledgerPath = path.join(
+    fixture.root, 'scripts', 'masterpiece', 'audited_files.json',
+  );
+  command('python3', [
+    path.join(fixture.root, 'scripts', 'masterpiece', 'control_plane.py'),
+    'bootstrap-ledger', '--root', fixture.root,
+    '--dispatch', bootstrapDispatchPath, '--round-dir', bootstrapDir,
+    '--reachable', bounded.reachable, '--output', ledgerPath,
+  ], fixture.root);
+  command('git', ['add', 'scripts/masterpiece/audited_files.json'], fixture.root);
+  command('git', [
+    '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+    'commit', '-qm', 'publish immutable audit ledger',
+  ], fixture.root);
+
+  const refreshed = createBoundedPlan(fixture, {
+    outputName: 'post-bootstrap-bounded-plan.json',
+  });
+  const rerun = run(fixture, {
+    matrixManifest: refreshed.plan,
+    angleCount: String(refreshed.declared.tasks.length),
+  });
+  assert.equal(rerun.status, 0, rerun.out);
+  return refreshed;
 }
 
 function createVerificationPlan(fixture) {
@@ -562,7 +658,8 @@ function createVerificationPlan(fixture) {
 function freezeRunnerDispatch(fixture, { reachable, prompt }, output) {
   return spawnSync('python3', [
     path.join(fixture.root, 'scripts', 'masterpiece', 'control_plane.py'),
-    'freeze-anchor', '--dispatch', path.join(fixture.roundDir, '_dispatch.json'),
+    'freeze-anchor', '--root', fixture.root,
+    '--dispatch', path.join(fixture.roundDir, '_dispatch.json'),
     '--reachable', reachable, '--prompt', prompt,
     '--verification-plan', createVerificationPlan(fixture), '--output', output,
   ], { cwd: fixture.root, encoding: 'utf8' });
@@ -581,6 +678,37 @@ test('repository carries an authoritative ten-task manifest and every brief', ()
   assert.match(selfReview.pinned_ref, /^[0-9a-f]{9}$/);
   assert.deepEqual(readdirSync(REPO_ANGLES).filter((name) => /^c\d+\.txt$/.test(name)).sort(),
     ['c1.txt', 'c10.txt', 'c2.txt', 'c3.txt', 'c4.txt', 'c5.txt', 'c6.txt', 'c7.txt', 'c8.txt', 'c9.txt']);
+});
+
+test('partition creation rejects a caller self-review ref that differs from the tracked manifest', () => {
+  const fixture = makeFixture();
+  const requestedRef = command('git', ['rev-parse', 'HEAD'], fixture.root);
+  writeFileSync(path.join(fixture.root, 'fixtures', 'c1.txt'), 'later source change\n');
+  command('git', ['add', '.'], fixture.root);
+  command('git', [
+    '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+    'commit', '-qm', 'move manifest HEAD without moving requested ref',
+  ], fixture.root);
+
+  const reachable = path.join(
+    fixture.root, 'scripts', 'masterpiece', 'reachable_files.json',
+  );
+  const prompt = path.join(fixture.outer, 'mismatch-prompt.txt');
+  const plan = path.join(fixture.outer, 'mismatch-plan.json');
+  writeFileSync(prompt, 'FROZEN MISMATCH QUESTION\n');
+  const result = spawnSync('python3', [
+    path.join(fixture.root, 'scripts', 'masterpiece', 'control_plane.py'),
+    'create-partition', '--root', fixture.root, '--reachable', reachable,
+    '--angles-manifest', 'scripts/masterpiece/angles/manifest.json',
+    '--self-review-ref', requestedRef, '--prompt', prompt, '--output', plan,
+  ], { cwd: fixture.root, encoding: 'utf8' });
+
+  assert.equal(result.status, 2, `${result.stdout || ''}${result.stderr || ''}`);
+  assert.match(
+    `${result.stdout || ''}${result.stderr || ''}`,
+    /requested self-review ref differs from the tracked angles manifest/,
+  );
+  assert.equal(existsSync(plan), false);
 });
 
 test('the shared brief derives its backend count from a current canonical receipt', () => {
@@ -703,7 +831,7 @@ test('pre-anchor partition plan runs exact <=40-file chunks but cannot qualify',
 
 test('runner-generated fresh bounded zero is anchor-ready but repeat-ineligible and freezes', () => {
   const fixture = makeFixture({ mode: 'fresh_sweep' });
-  const bounded = createBoundedPlan(fixture);
+  let bounded = createBoundedPlan(fixture);
   const result = run(fixture, {
     matrixManifest: bounded.plan,
     angleCount: String(bounded.declared.tasks.length),
@@ -716,6 +844,7 @@ test('runner-generated fresh bounded zero is anchor-ready but repeat-ineligible 
   assert.equal(record.qualification.anchor_preconditions_met, true);
   assert.deepEqual(record.qualification.anchor_reasons, []);
 
+  bounded = publishLedgerAndRefreshPartition(fixture, bounded);
   const anchor = path.join(fixture.outer, 'runner-frozen-anchor.json');
   const frozen = freezeRunnerDispatch(fixture, bounded, anchor);
   assert.equal(frozen.status, 0, `${frozen.stdout || ''}${frozen.stderr || ''}`);
@@ -728,11 +857,12 @@ test('runner-generated fresh bounded zero is anchor-ready but repeat-ineligible 
 test('fresh anchor readiness fails closed for forged fields, active writers, and retirement', () => {
   {
     const fixture = makeFixture({ mode: 'fresh_sweep' });
-    const bounded = createBoundedPlan(fixture);
+    let bounded = createBoundedPlan(fixture);
     assert.equal(run(fixture, {
       matrixManifest: bounded.plan,
       angleCount: String(bounded.declared.tasks.length),
     }).status, 0);
+    bounded = publishLedgerAndRefreshPartition(fixture, bounded);
     const dispatchPath = path.join(fixture.roundDir, '_dispatch.json');
     const forged = dispatch(fixture);
     forged.qualification.anchor_preconditions_met = false;
@@ -745,11 +875,27 @@ test('fresh anchor readiness fails closed for forged fields, active writers, and
   }
 
   for (const scenario of [
-    { name: 'active writers', fixture: { mode: 'fresh_sweep' }, run: { activeWriters: '1' }, reason: /zero active writers/ },
-    { name: 'retirement', fixture: { mode: 'fresh_sweep', retired: ['c1'] }, run: {}, reason: /forbids retired angles/ },
+    { name: 'active writers', run: { activeWriters: '1' }, reason: /zero active writers/ },
+    { name: 'retirement', run: {}, retired: ['c1'], reason: /forbids retired angles/ },
   ]) {
-    const fixture = makeFixture(scenario.fixture);
-    const bounded = createBoundedPlan(fixture);
+    const fixture = makeFixture({ mode: 'fresh_sweep' });
+    let bounded = createBoundedPlan(fixture);
+    assert.equal(run(fixture, {
+      matrixManifest: bounded.plan,
+      angleCount: String(bounded.declared.tasks.length),
+    }).status, 0);
+    bounded = publishLedgerAndRefreshPartition(fixture, bounded);
+    if (scenario.retired) {
+      writeState(fixture.root, { mode: 'fresh_sweep', retired: scenario.retired });
+      command('git', ['add', 'scripts/masterpiece/state.json'], fixture.root);
+      command('git', [
+        '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+        'commit', '-qm', 'publish retirement state',
+      ], fixture.root);
+      bounded = createBoundedPlan(fixture, {
+        outputName: 'retired-bounded-plan.json',
+      });
+    }
     const result = run(fixture, {
       ...scenario.run,
       matrixManifest: bounded.plan,
@@ -867,20 +1013,58 @@ test('anchor or state identity mutation aborts before dispatch', () => {
   writeFileSync(statePath, JSON.stringify(state));
   const invalidState = run(fixture, { recovery: true });
   assert.equal(invalidState.status, 2, invalidState.out);
-  assert.match(invalidState.out, /question fingerprint differs/);
+  assert.match(invalidState.out, /canonical state is not committed and exact/);
   assert.deepEqual(calls(fixture), []);
 });
 
-test('two-repeat COMPLETE state cannot launch an accidental third sweep', () => {
+test('dirty state cannot strip an activated anchor and bypass control preflight', () => {
+  const fixture = makeFixture();
+  enableAnchor(fixture);
+  const statePath = path.join(fixture.root, 'scripts', 'masterpiece', 'state.json');
+  const state = JSON.parse(readFileSync(statePath, 'utf8'));
+  state.next_round_plan = { round: 900, mode: 'repeat_sweep', status: 'READY' };
+  writeFileSync(statePath, JSON.stringify(state));
+  const result = run(fixture, { recovery: true });
+  assert.equal(result.status, 2, result.out);
+  assert.match(result.out, /canonical state is not committed and exact/);
+  assert.deepEqual(calls(fixture), []);
+});
+
+test('anchor repeat preflight rejects a changed canonical ledger before fan-out', () => {
+  const fixture = makeFixture();
+  enableAnchor(fixture);
+  const ledger = path.join(
+    fixture.root, 'scripts', 'masterpiece', 'audited_files.json',
+  );
+  writeFileSync(ledger, `${readFileSync(ledger, 'utf8')} `);
+  const result = run(fixture, { recovery: true });
+  assert.equal(result.status, 2, result.out);
+  assert.match(result.out, /control inputs are not committed, current, and complete/);
+  assert.deepEqual(calls(fixture), []);
+});
+
+test('dirty downgrade of two-repeat COMPLETE state cannot launch an accidental third sweep', () => {
   const fixture = makeFixture();
   enableAnchor(fixture);
   const statePath = path.join(fixture.root, 'scripts', 'masterpiece', 'state.json');
   const state = JSON.parse(readFileSync(statePath, 'utf8'));
   state.next_round_plan.status = 'COMPLETE';
   writeFileSync(statePath, JSON.stringify(state));
+  command('git', ['add', 'scripts/masterpiece/state.json'], fixture.root);
+  command('git', [
+    '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+    'commit', '-qm', 'publish complete state',
+  ], fixture.root);
+  const complete = run(fixture, { recovery: true });
+  assert.equal(complete.status, 2, complete.out);
+  assert.match(complete.out, /already has two qualified repeat sweeps/);
+  assert.deepEqual(calls(fixture), []);
+
+  state.next_round_plan = { round: 902, mode: 'repeat_sweep', status: 'READY' };
+  writeFileSync(statePath, JSON.stringify(state));
   const result = run(fixture, { recovery: true });
   assert.equal(result.status, 2, result.out);
-  assert.match(result.out, /already has two qualified repeat sweeps/);
+  assert.match(result.out, /canonical state is not committed and exact/);
   assert.deepEqual(calls(fixture), []);
 });
 
@@ -937,6 +1121,11 @@ test('missing brief aborts before any fake agent dispatch', () => {
 test('unknown mode aborts instead of silently becoming non-qualifying', () => {
   const fixture = makeFixture();
   writeState(fixture.root, { mode: 'looks_like_repeat' });
+  command('git', ['add', 'scripts/masterpiece/state.json'], fixture.root);
+  command('git', [
+    '-c', 'user.name=Test', '-c', 'user.email=test@example.invalid',
+    'commit', '-qm', 'publish malformed round plan',
+  ], fixture.root);
   const result = run(fixture);
   assert.equal(result.status, 2);
   assert.match(result.out, /unsupported round mode/);

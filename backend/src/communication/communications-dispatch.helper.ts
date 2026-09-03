@@ -1,6 +1,12 @@
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { SupabaseService } from '../supabase/supabase.service';
 import { EmailService } from './email/email.service';
+import {
+  consumePaidCommunicationDispatchPermit,
+  isPaidCommunicationChannel,
+  type PaidCommunicationDispatchPermit,
+} from './communication-paid-dispatch-governance.helper';
 
 export type DispatchCommunication = {
   id: string;
@@ -21,7 +27,30 @@ export async function dispatchCommunicationRecipients(
   supabase: SupabaseService,
   tenantId: string,
   communication: DispatchCommunication,
+  paidPermit?: PaidCommunicationDispatchPermit,
 ): Promise<{ sent: number; total: number }> {
+  if (isPaidCommunicationChannel(communication.type)) {
+    if (
+      !consumePaidCommunicationDispatchPermit(
+        paidPermit,
+        tenantId,
+        communication,
+      )
+    ) {
+      throw new ForbiddenException(
+        'Paid communication dispatch is not authorized',
+      );
+    }
+    const recipientCount = await prisma.communication_recipients.count({
+      where: { tenant_id: tenantId, communication_id: communication.id },
+    });
+    if (recipientCount !== paidPermit.recipientCount) {
+      throw new ConflictException(
+        'Paid communication recipient set changed before dispatch',
+      );
+    }
+  }
+
   let cursor: string | undefined;
   let sent = 0;
   let total = 0;
@@ -88,10 +117,7 @@ async function dispatchCommunicationRecipient(
         text: communication.body ?? '',
       });
       outcome = result.success ? 'sent' : 'failed';
-    } else if (
-      (communication.type === 'sms' || communication.type === 'whatsapp') &&
-      profile?.phone
-    ) {
+    } else if (communication.type === 'sms' && profile?.phone) {
       outcome = await dispatchPhone(
         supabase,
         tenantId,
@@ -123,25 +149,16 @@ async function dispatchPhone(
   phone: string,
 ): Promise<'sent' | 'failed'> {
   try {
-    const whatsapp = communication.type === 'whatsapp';
-    const result = await supabase
-      .getClient()
-      .functions.invoke(whatsapp ? 'send-whatsapp' : 'send-sms', {
-        body: whatsapp
-          ? {
-              tenant_id: tenantId,
-              to: phone,
-              message: communication.body ?? '',
-            }
-          : {
-              tenant_id: tenantId,
-              phone_number: phone,
-              message: communication.body ?? '',
-            },
-        headers: {
-          'x-idempotency-key': `communication:${communication.id}:${recipientId}`,
-        },
-      });
+    const result = await supabase.getClient().functions.invoke('send-sms', {
+      body: {
+        tenant_id: tenantId,
+        phone_number: phone,
+        message: communication.body ?? '',
+      },
+      headers: {
+        'x-idempotency-key': `communication:${communication.id}:${recipientId}`,
+      },
+    });
     const body = result.data as {
       success?: unknown;
       simulation?: unknown;

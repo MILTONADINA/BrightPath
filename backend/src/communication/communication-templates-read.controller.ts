@@ -12,10 +12,10 @@ import { COMM_SENDER_ROLES } from './comm-admin.access';
 import { commTenantOrThrow } from './comm-admin.access';
 import { CommunicationTemplatesReadService } from './communication-templates-read.service';
 import { CommunicationListQueryDto } from './dto/communication-list-query.dto';
-
-interface AuthenticatedRequest {
-  user: { sub: string; tenant_id?: string };
-}
+import {
+  communicationActorFromRequest,
+  type CommunicationScopedRequest,
+} from './communication-actor-scope.helper';
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -29,9 +29,14 @@ export class CommunicationTemplatesReadController {
   @ApiOperation({ summary: 'List communication templates for the caller' })
   @ApiResponse({ status: 200, description: 'Communication template list' })
   async list(
-    @Request() req: AuthenticatedRequest,
+    @Request() req: CommunicationScopedRequest,
     @Query() query: CommunicationListQueryDto,
   ) {
-    return this.service.list(req.user.sub, query, commTenantOrThrow(req));
+    return this.service.list(
+      communicationActorFromRequest(req).userId,
+      query,
+      commTenantOrThrow(req),
+      req.organizationScope,
+    );
   }
 }

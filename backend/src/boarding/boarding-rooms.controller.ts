@@ -20,12 +20,15 @@ import {
   ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateRoomDto, UpdateRoomDto } from './dto/boarding.dto';
+import {
+  type BoardingRequest,
+  boardingRequestScope,
+} from './boarding-request-scope.helper';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -39,9 +42,13 @@ export class BoardingRoomsController {
   @Roles(UserRole.ADMIN, UserRole.PRINCIPAL)
   @ApiOperation({ summary: 'Create a new room in a dormitory' })
   @ApiResponse({ status: 201, description: 'Room created' })
-  createRoom(@Body() data: CreateRoomDto, @Req() req: Request) {
+  createRoom(@Body() data: CreateRoomDto, @Req() req: BoardingRequest) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.createRoom(tenantId, data);
+    return this.boardingService.createRoom(
+      tenantId,
+      data,
+      boardingRequestScope(req),
+    );
   }
 
   @Get('rooms')
@@ -52,16 +59,18 @@ export class BoardingRoomsController {
   @ApiQuery({ name: 'after', required: false })
   @ApiResponse({ status: 200, description: 'List of rooms' })
   findAllRooms(
-    @Req() req: Request,
+    @Req() req: BoardingRequest,
     @Query('dormitoryId') dormitoryId?: string,
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
     @Query('after') after?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.findAllRooms(tenantId, dormitoryId, {
-      limit,
-      after,
-    });
+    return this.boardingService.findAllRooms(
+      tenantId,
+      dormitoryId,
+      { limit, after },
+      boardingRequestScope(req),
+    );
   }
 
   @Patch('rooms/:id')
@@ -72,10 +81,15 @@ export class BoardingRoomsController {
   updateRoom(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateRoomDto,
-    @Req() req: Request,
+    @Req() req: BoardingRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.updateRoom(id, tenantId, data);
+    return this.boardingService.updateRoom(
+      id,
+      tenantId,
+      data,
+      boardingRequestScope(req),
+    );
   }
 
   @Delete('rooms/:id')
@@ -83,8 +97,15 @@ export class BoardingRoomsController {
   @ApiOperation({ summary: 'Delete a room' })
   @ApiParam({ name: 'id', format: 'uuid' })
   @ApiResponse({ status: 200, description: 'Room deleted' })
-  deleteRoom(@Param('id', ParseUUIDPipe) id: string, @Req() req: Request) {
+  deleteRoom(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Req() req: BoardingRequest,
+  ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.deleteRoom(id, tenantId);
+    return this.boardingService.deleteRoom(
+      id,
+      tenantId,
+      boardingRequestScope(req),
+    );
   }
 }

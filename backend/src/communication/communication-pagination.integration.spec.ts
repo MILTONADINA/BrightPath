@@ -4,6 +4,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import { Prisma } from '@prisma/client';
 import request = require('supertest');
 import { AuditService } from '../audit/audit.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
@@ -68,6 +69,39 @@ function sliceAtCursor<T extends { id: string }>(
 }
 
 const prisma = {
+  $queryRaw: jest.fn().mockImplementation((sql: Prisma.Sql) => {
+    const text = sql.strings.join(' ');
+    const status = sql.values.find(
+      (value) => value === 'pending' || value === 'approved',
+    ) as string | undefined;
+    const filtered = approvals.filter(
+      (row) => !status || row.status === status,
+    );
+    if (text.includes('COUNT(*)')) return [{ total: BigInt(filtered.length) }];
+    const take = sql.values.at(-1) as number;
+    const offsetMarker = text.includes('OFFSET');
+    const cursorId = sql.values.find(
+      (value) =>
+        typeof value === 'string' &&
+        (value.startsWith('pending-') || value.startsWith('reviewed-')),
+    ) as string | undefined;
+    const start = offsetMarker
+      ? ((sql.values.at(-2) as number) ?? 0)
+      : cursorId
+        ? Math.max(
+            0,
+            filtered.findIndex(({ id }) => id === cursorId),
+          )
+        : 0;
+    return filtered.slice(start, start + take).map((approval) => {
+      const template = templates.find(({ id }) => id === approval.message_id);
+      return {
+        ...approval,
+        _template_body: template?.body_template ?? null,
+        _template_subject: template?.template_name ?? null,
+      };
+    });
+  }),
   profiles: {
     findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
     findMany: jest
@@ -127,7 +161,17 @@ describe('communication aggregate pagination contracts', () => {
         },
       })
       .overrideGuard(RolesGuard)
-      .useValue({ canActivate: () => true })
+      .useValue({
+        canActivate: (context: ExecutionContext) => {
+          const req = context.switchToHttp().getRequest();
+          req.organizationScope = { tenantWide: true, organizationIds: [] };
+          req.authorizedRoleRows = [
+            { role: 'principal', organization_id: null },
+          ];
+          req.authorizedRoles = ['principal'];
+          return true;
+        },
+      })
       .compile();
 
     app = moduleRef.createNestApplication();

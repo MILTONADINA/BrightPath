@@ -4,12 +4,18 @@ import { PrismaService } from '../prisma/prisma.service';
 import { validateParentChildAccess } from '../common/guards/parent-child.guard';
 import { assertExeatDateRange } from './boarding-range-validation';
 import { lockLiveBoardingStudent } from './boarding-student-lock.helper';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import {
+  boardingStudentWhere,
+  TENANT_WIDE_BOARDING_SCOPE,
+} from './boarding-organization-scope.helper';
 
 export async function createExeatRequest(
   prisma: PrismaService,
   data: Prisma.exeat_requestsUncheckedCreateInput,
   callerSub?: string,
   callerRoles?: string[],
+  scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
 ) {
   assertExeatDateRange(data.leave_start, data.leave_end);
   // Tenant guard: this route is PARENT/TEACHER-callable and Prisma bypasses
@@ -22,8 +28,7 @@ export async function createExeatRequest(
   const student = await prisma.students.findFirst({
     where: {
       id: data.student_id,
-      tenant_id: data.tenant_id,
-      deleted_at: null,
+      ...boardingStudentWhere(data.tenant_id, scope),
     },
     select: { id: true },
   });
@@ -56,6 +61,14 @@ export async function createExeatRequest(
       Prisma.sql`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`,
     );
     await lockLiveBoardingStudent(tx, data.student_id, data.tenant_id);
+    const scopedStudent = await tx.students.findFirst({
+      where: {
+        id: data.student_id,
+        ...boardingStudentWhere(data.tenant_id, scope),
+      },
+      select: { id: true },
+    });
+    if (!scopedStudent) throw new NotFoundException('Student not found');
     if (callerSub) {
       await validateParentChildAccess(
         tx,
@@ -71,6 +84,7 @@ export async function createExeatRequest(
         student_id: data.student_id,
         leave_start: data.leave_start,
         status: 'pending',
+        students: boardingStudentWhere(data.tenant_id, scope),
       },
     });
     if (dup) return dup;

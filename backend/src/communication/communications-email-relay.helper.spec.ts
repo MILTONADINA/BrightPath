@@ -15,10 +15,12 @@ import { SendEmailDto } from './dto/communications.dto';
  */
 describe('relayCommunicationEmail failure code', () => {
   const dto = {
-    to: 'parent@example.com',
+    recipient_id: '11111111-1111-4111-8111-111111111111',
+    recipient_type: 'parent',
     subject: 'Hi',
     htmlContent: '<p>Hello</p>',
   } as SendEmailDto;
+  const recipientEmail = 'canonical@school.test';
 
   const emailWith = (result: unknown) =>
     ({
@@ -30,9 +32,11 @@ describe('relayCommunicationEmail failure code', () => {
       'API key is invalid for account acct_9F2 (domain brightpath.school not verified)';
     const email = emailWith({ success: false, error: providerText });
 
-    const thrown = (await relayCommunicationEmail(email, dto).catch(
-      (e: unknown) => e,
-    )) as ServiceUnavailableException;
+    const thrown = (await relayCommunicationEmail(
+      email,
+      recipientEmail,
+      dto,
+    ).catch((e: unknown) => e)) as ServiceUnavailableException;
 
     expect(thrown).toBeInstanceOf(ServiceUnavailableException);
     const body = thrown.getResponse() as { code: string; message: string };
@@ -49,6 +53,7 @@ describe('relayCommunicationEmail failure code', () => {
     ]) {
       const thrown = (await relayCommunicationEmail(
         emailWith({ success: false, error: code }),
+        recipientEmail,
         dto,
       ).catch((e: unknown) => e)) as ServiceUnavailableException;
       expect((thrown.getResponse() as { code: string }).code).toBe(code);
@@ -65,8 +70,20 @@ describe('relayCommunicationEmail failure code', () => {
     await expect(
       relayCommunicationEmail(
         emailWith({ success: true, messageId: 'm-1' }),
+        recipientEmail,
         dto,
       ),
     ).resolves.toEqual({ success: true, messageId: 'm-1' });
+  });
+
+  it('sends only to the server-resolved address', async () => {
+    const email = emailWith({ success: true, messageId: 'm-2' });
+    await relayCommunicationEmail(email, recipientEmail, dto);
+    expect(email.sendEmail).toHaveBeenCalledWith({
+      to: recipientEmail,
+      subject: 'Hi',
+      html: '<p>Hello</p>',
+      text: undefined,
+    });
   });
 });

@@ -7,7 +7,8 @@ import { claimCommDailySlot } from '../comm-send-governance.helper';
 /** The paid feature and authoritative usage meter for every SMS effect. */
 export const SMS_FEATURE_KEY = 'sms_notifications';
 export const SMS_USAGE_COUNTER = 'sms_sent';
-const SMS_SYSTEM_DAILY_LIMIT = 1000;
+export const SMS_SYSTEM_DAILY_LIMIT = 1000;
+type SmsDispatchGovernanceClient = Pick<PrismaService, '$queryRaw' | 'tenants'>;
 
 /**
  * Context carried from the route or durable queue job to the final provider
@@ -67,7 +68,7 @@ export interface SmsDispatchAuthorization {
  * Development simulation and tests intentionally retain their existing path.
  */
 export async function authorizeSmsDispatch(
-  prisma: PrismaService,
+  prisma: SmsDispatchGovernanceClient,
   tenantId: string | undefined,
   recipientCount: number,
   context: SmsDispatchContext | undefined,
@@ -105,7 +106,7 @@ export async function authorizeSmsDispatch(
  * corresponding at-most-once effect boundary for queued sends.
  */
 export async function reserveSmsDispatch(
-  prisma: PrismaService,
+  prisma: SmsDispatchGovernanceClient,
   tenantId: string,
   recipientCount: number,
   context: SmsDispatchContext,
@@ -151,6 +152,7 @@ export async function reserveSmsDispatch(
         userId: context.actorId,
         channel: context.channel,
         limit: SMS_SYSTEM_DAILY_LIMIT,
+        cost: recipientCount,
       });
       if (!claimed) {
         return {

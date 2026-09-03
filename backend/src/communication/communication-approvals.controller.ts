@@ -19,7 +19,7 @@ import { Request } from 'express';
 import { CommunicationApprovalsService } from './communication-approvals.service';
 import { ReviewApprovalDto, CreateApprovalDto } from './dto/comm-approval.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { AuditService } from '../audit/audit.service';
 import {
@@ -29,6 +29,9 @@ import {
   auditComm,
 } from './comm-admin.access';
 import { ApprovalListQueryDto } from './dto/communication-list-query.dto';
+import { approvalAuthorityFromRequest } from './communication-approval-scope.helper';
+
+type CommunicationApprovalRequest = Request & RoleScopedRequest;
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -43,20 +46,27 @@ export class CommunicationApprovalsController {
   @Get()
   @Roles(...COMM_ADMIN_ROLES)
   @ApiOperation({ summary: 'List message approvals (with preview + counts)' })
-  list(@Req() req: Request, @Query() query: ApprovalListQueryDto) {
+  list(
+    @Req() req: CommunicationApprovalRequest,
+    @Query() query: ApprovalListQueryDto,
+  ) {
     const tenantId = commTenantOrThrow(req);
+    const authority = approvalAuthorityFromRequest(req);
     auditComm(this.auditService, req, 'READ', 'MessageApproval', 'list');
-    return this.service.list(tenantId, query);
+    return this.service.list(tenantId, authority.organizationScope, query);
   }
 
   @Post()
   @Roles(...COMM_SENDER_ROLES)
   @ApiOperation({ summary: 'Request approval for a message' })
-  create(@Body() dto: CreateApprovalDto, @Req() req: Request) {
+  create(
+    @Body() dto: CreateApprovalDto,
+    @Req() req: CommunicationApprovalRequest,
+  ) {
     const tenantId = commTenantOrThrow(req);
-    const requestedBy = req.user?.sub ?? '';
+    const authority = approvalAuthorityFromRequest(req);
     auditComm(this.auditService, req, 'CREATE', 'MessageApproval', 'request');
-    return this.service.create(tenantId, requestedBy, dto);
+    return this.service.create(tenantId, authority, dto);
   }
 
   @Post(':id/review')
@@ -66,10 +76,10 @@ export class CommunicationApprovalsController {
   review(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ReviewApprovalDto,
-    @Req() req: Request,
+    @Req() req: CommunicationApprovalRequest,
   ) {
     const tenantId = commTenantOrThrow(req);
-    const reviewerId = req.user?.sub ?? '';
+    const authority = approvalAuthorityFromRequest(req);
     auditComm(
       this.auditService,
       req,
@@ -78,6 +88,6 @@ export class CommunicationApprovalsController {
       dto.status,
       id,
     );
-    return this.service.review(tenantId, id, reviewerId, dto);
+    return this.service.review(tenantId, id, authority, dto);
   }
 }

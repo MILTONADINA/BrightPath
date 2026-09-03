@@ -20,9 +20,8 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { SupabaseGuard } from '../auth/supabase.guard';
-import { RolesGuard } from '../auth/roles.guard';
+import { RolesGuard, type RoleScopedRequest } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
 import { COMM_ADMIN_ROLES } from './comm-admin.access';
 import {
@@ -38,10 +37,11 @@ import {
   UpdateAutomationWorkflowDto,
   ToggleAutomationWorkflowDto,
 } from './dto/automation-workflow.dto';
+import { tenantWideWorkflowActor } from './automation-workflow-authority.helper';
 
 /**
- * Communication automation-workflow endpoints. Tenant is taken from the caller
- * JWT inside the service; only communication admins may manage workflows.
+ * Tenant-global automation workflows require a NULL-organization admin grant;
+ * the authenticated tenant snapshot is carried into every service operation.
  */
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -56,17 +56,17 @@ export class AutomationWorkflowsController {
 
   @Get()
   @ApiOperation({ summary: 'List automation workflows for the caller tenant' })
-  list(@Req() req: Request): Promise<AutomationWorkflowResponse[]> {
-    return this.service.list(req.user?.sub ?? '');
+  list(@Req() req: RoleScopedRequest): Promise<AutomationWorkflowResponse[]> {
+    return this.service.list(tenantWideWorkflowActor(req));
   }
 
   @Post()
   @ApiOperation({ summary: 'Create an automation workflow' })
   create(
     @Body() dto: CreateAutomationWorkflowDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ): Promise<AutomationWorkflowResponse> {
-    return this.service.create(req.user?.sub ?? '', dto);
+    return this.service.create(tenantWideWorkflowActor(req), dto);
   }
 
   @Get(':workflowId/executions')
@@ -76,11 +76,11 @@ export class AutomationWorkflowsController {
   listExecutions(
     @Param('workflowId', ParseUUIDPipe) workflowId: string,
     @Query('limit') limit: string | undefined,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ): Promise<WorkflowExecutionResponse[]> {
     const parsed = limit ? Number.parseInt(limit, 10) : 50;
     return this.executions.list(
-      req.user?.sub ?? '',
+      tenantWideWorkflowActor(req),
       workflowId,
       Number.isFinite(parsed) ? parsed : 50,
     );
@@ -92,9 +92,9 @@ export class AutomationWorkflowsController {
   update(
     @Param('workflowId', ParseUUIDPipe) workflowId: string,
     @Body() dto: UpdateAutomationWorkflowDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ): Promise<AutomationWorkflowResponse> {
-    return this.service.update(req.user?.sub ?? '', workflowId, dto);
+    return this.service.update(tenantWideWorkflowActor(req), workflowId, dto);
   }
 
   @Post(':workflowId/toggle')
@@ -104,9 +104,13 @@ export class AutomationWorkflowsController {
   async toggle(
     @Param('workflowId', ParseUUIDPipe) workflowId: string,
     @Body() dto: ToggleAutomationWorkflowDto,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ): Promise<void> {
-    await this.service.toggle(req.user?.sub ?? '', workflowId, dto.enabled);
+    await this.service.toggle(
+      tenantWideWorkflowActor(req),
+      workflowId,
+      dto.enabled,
+    );
   }
 
   @Delete(':workflowId')
@@ -115,8 +119,8 @@ export class AutomationWorkflowsController {
   @ApiParam({ name: 'workflowId', format: 'uuid' })
   async remove(
     @Param('workflowId', ParseUUIDPipe) workflowId: string,
-    @Req() req: Request,
+    @Req() req: RoleScopedRequest,
   ): Promise<void> {
-    await this.service.remove(req.user?.sub ?? '', workflowId);
+    await this.service.remove(tenantWideWorkflowActor(req), workflowId);
   }
 }

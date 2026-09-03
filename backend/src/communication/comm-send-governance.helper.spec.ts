@@ -23,9 +23,22 @@ describe('claimCommDailySlot', () => {
     const text = sql.strings.join('');
     expect(text).toContain('INSERT INTO public.rate_limit');
     expect(text).toContain('ON CONFLICT (identifier, window_start)');
-    expect(text).toContain('WHERE public.rate_limit.count <');
+    expect(text).toContain('WHERE public.rate_limit.count +');
+    expect(text).toContain('<=');
     expect(sql.values[0]).toBe('comm:daily:tenant-1:user-1:sms');
     expect(sql.values).toContain(1);
+  });
+
+  it('reserves the exact recipient cost under the same atomic cap', async () => {
+    queryRaw.mockResolvedValue([{ count: 10 }]);
+
+    await expect(
+      claimCommDailySlot(prisma, { ...args, limit: 10, cost: 4 }),
+    ).resolves.toBe(true);
+
+    const sql = queryRaw.mock.calls[0][0];
+    expect(sql.values.filter((value: unknown) => value === 4)).toHaveLength(3);
+    expect(sql.values).toContain(10);
   });
 
   it('reports exhaustion when the conditional upsert returns no row', async () => {
@@ -36,6 +49,13 @@ describe('claimCommDailySlot', () => {
   it('treats an explicit zero cap as no permitted sends without writing', async () => {
     await expect(
       claimCommDailySlot(prisma, { ...args, limit: 0 }),
+    ).resolves.toBe(false);
+    expect(queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('does not insert an initial batch larger than the cap', async () => {
+    await expect(
+      claimCommDailySlot(prisma, { ...args, limit: 3, cost: 4 }),
     ).resolves.toBe(false);
     expect(queryRaw).not.toHaveBeenCalled();
   });

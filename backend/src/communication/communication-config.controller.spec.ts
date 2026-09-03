@@ -11,7 +11,11 @@ import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 
 const req = (over: Record<string, unknown> = {}) =>
-  ({ user: { tenant_id: 't-1', sub: 'u-1' }, ...over }) as unknown as Request;
+  ({
+    user: { tenant_id: 't-1', sub: 'u-1' },
+    organizationScope: { tenantWide: true, organizationIds: [] },
+    ...over,
+  }) as unknown as Request;
 
 describe('CommunicationConfigController', () => {
   let controller: CommunicationConfigController;
@@ -27,8 +31,6 @@ describe('CommunicationConfigController', () => {
     } as unknown as jest.Mocked<CommunicationTemplatesService>;
     delivery = {
       getDeliveryStatus: jest.fn().mockResolvedValue({}),
-      track: jest.fn().mockResolvedValue({}),
-      patchBroadcast: jest.fn().mockResolvedValue({ success: true }),
     } as unknown as jest.Mocked<CommunicationDeliveryService>;
     permissions = {
       list: jest.fn().mockResolvedValue([]),
@@ -56,7 +58,7 @@ describe('CommunicationConfigController', () => {
 
   it('setupTemplates delegates with tenant + user + audits', async () => {
     await controller.setupTemplates({ templates: [] }, req());
-    expect(templates.setupDefaults).toHaveBeenCalledWith('t-1', 'u-1', {
+    expect(templates.setupDefaults).toHaveBeenCalledWith('t-1', 'u-1', null, {
       templates: [],
     });
     expect(audit.log).toHaveBeenCalledWith(
@@ -73,12 +75,36 @@ describe('CommunicationConfigController', () => {
     };
     const res = await controller.createTemplate(dto, req());
     expect(res).toEqual({ id: 'tpl-1' });
-    expect(templates.create).toHaveBeenCalledWith('t-1', 'u-1', dto);
+    expect(templates.create).toHaveBeenCalledWith('t-1', 'u-1', null, dto);
     expect(audit.log).toHaveBeenCalledWith(
       expect.objectContaining({
         resourceType: 'CommunicationTemplate',
         resourceId: 'tpl-1',
       }),
+    );
+  });
+
+  it('stamps the sole route-authorized school on a principal template', async () => {
+    const dto = {
+      template_name: 'School A notice',
+      template_type: 'notice',
+      body_template: 'School A only',
+      default_channels: ['email'],
+    };
+    await controller.createTemplate(
+      dto,
+      req({
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      }),
+    );
+    expect(templates.create).toHaveBeenCalledWith(
+      't-1',
+      'u-1',
+      'school-a',
+      dto,
     );
   });
 
@@ -113,23 +139,16 @@ describe('CommunicationConfigController', () => {
     ).not.toContain('userId');
   });
 
-  it('deliveryStatus + track delegate', async () => {
+  it('deliveryStatus delegates with sender authority', async () => {
     await controller.deliveryStatus('m-1', req());
-    expect(delivery.getDeliveryStatus).toHaveBeenCalledWith('t-1', 'm-1');
-    await controller.track({ messageId: 'm-1', status: 'sent' }, req());
-    expect(delivery.track).toHaveBeenCalledWith('t-1', {
-      messageId: 'm-1',
-      status: 'sent',
-    });
-  });
-
-  it('updateBroadcast delegates + audits', async () => {
-    await controller.updateBroadcast('b-1', { sentCount: 5 }, req());
-    expect(delivery.patchBroadcast).toHaveBeenCalledWith('t-1', 'b-1', {
-      sentCount: 5,
-    });
-    expect(audit.log).toHaveBeenCalledWith(
-      expect.objectContaining({ resourceType: 'Broadcast', resourceId: 'b-1' }),
+    const actor = {
+      userId: 'u-1',
+      organizationScope: { tenantWide: true, organizationIds: [] },
+    };
+    expect(delivery.getDeliveryStatus).toHaveBeenCalledWith(
+      't-1',
+      'm-1',
+      actor,
     );
   });
 
@@ -143,11 +162,5 @@ describe('CommunicationConfigController', () => {
     expect(() => controller.deliveryStatus('m-1', req({ user: {} }))).toThrow(
       ForbiddenException,
     );
-    expect(() =>
-      controller.track({ messageId: 'm-1' }, req({ user: {} })),
-    ).toThrow(ForbiddenException);
-    expect(() =>
-      controller.updateBroadcast('b-1', {}, req({ user: {} })),
-    ).toThrow(ForbiddenException);
   });
 });

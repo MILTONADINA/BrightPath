@@ -19,6 +19,14 @@ const messageRead = vi.hoisted(() => ({
   current: { data: null, isLoading: true, error: null as Error | null, refetch: vi.fn() },
 }));
 
+const deliveryApi = vi.hoisted(() => ({
+  fetchRecipients: vi.fn(),
+}));
+
+vi.mock('@/lib/api/communication', () => ({
+  fetchMessageDeliveryRecipients: deliveryApi.fetchRecipients,
+}));
+
 vi.mock('@/hooks/useMessages', () => ({
   useMessage: () => messageRead.current,
 }));
@@ -45,6 +53,9 @@ const wrap = (ui: React.ReactElement) => render(
 
 describe('MessageDeliveryStatus', () => {
   beforeEach(() => {
+    qc.clear();
+    vi.clearAllMocks();
+    deliveryApi.fetchRecipients.mockResolvedValue([]);
     messageRead.current = { data: null, isLoading: true, error: null, refetch: vi.fn() };
   });
 
@@ -68,5 +79,27 @@ describe('MessageDeliveryStatus', () => {
     expect(screen.queryByText(/No delivery information available/)).toBeNull();
     fireEvent.click(screen.getByText('Retry'));
     expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not offer a fake resend action for failed delivery rows', async () => {
+    deliveryApi.fetchRecipients.mockResolvedValueOnce([
+      {
+        id: 'delivery-1',
+        recipient_id: 'recipient-1',
+        recipient_name: 'Ada Parent',
+        status: 'failed',
+        sent_at: null,
+        delivered_at: null,
+        read_at: null,
+        error_message: 'Provider rejected the message',
+      },
+    ]);
+
+    wrap(<MessageDeliveryStatus messageId="message-1" channel="sms" />);
+
+    expect(await screen.findByText('FAILED')).toBeInTheDocument();
+    expect(screen.getByText('Provider rejected the message')).toBeInTheDocument();
+    expect(screen.queryByText('Retry')).toBeNull();
+    expect(screen.queryByText('Actions')).toBeNull();
   });
 });

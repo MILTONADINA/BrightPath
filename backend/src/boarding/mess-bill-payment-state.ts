@@ -1,6 +1,14 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { assertMessBillBounds } from './boarding-range-validation';
+import {
+  assertSameBoardingOrganization,
+  boardingHostelAllocationWhere,
+  boardingMessBillWhere,
+  TENANT_WIDE_BOARDING_SCOPE,
+} from './boarding-organization-scope.helper';
 
 export function deriveMessBillPaymentStatus(
   totalAmount: unknown,
@@ -28,18 +36,55 @@ export function isMessBillConstraintConflict(error: unknown): boolean {
   );
 }
 
+export async function createMessBillInScope(
+  prisma: PrismaService,
+  data: Prisma.mess_billsUncheckedCreateInput,
+  scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+) {
+  assertMessBillBounds(data);
+  const allocation = await prisma.hostel_allocations.findFirst({
+    where: {
+      id: data.hostel_allocation_id,
+      ...boardingHostelAllocationWhere(data.tenant_id, scope),
+    },
+    select: {
+      hostel_rooms: {
+        select: { university_hostels: { select: { organization_id: true } } },
+      },
+      student_program_enrollments: {
+        select: { students: { select: { organization_id: true } } },
+      },
+    },
+  });
+  if (!allocation) throw new NotFoundException('Hostel allocation not found');
+  assertSameBoardingOrganization(
+    allocation.hostel_rooms.university_hostels.organization_id,
+    allocation.student_program_enrollments.students.organization_id,
+  );
+  return prisma.mess_bills.create({
+    data: {
+      ...data,
+      payment_status: deriveMessBillPaymentStatus(
+        data.total_amount,
+        data.amount_paid,
+      ),
+    },
+  });
+}
+
 export async function updateMessBillWithDerivedState(
   prisma: PrismaService,
   id: string,
   tenantId: string,
   data: Prisma.mess_billsUncheckedUpdateInput,
   existing: { total_amount: unknown; amount_paid: unknown },
+  scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
 ) {
   const totalAmount = data.total_amount ?? existing.total_amount;
   const amountPaid = data.amount_paid ?? existing.amount_paid;
   try {
     const updated = await prisma.mess_bills.updateMany({
-      where: { id, tenant_id: tenantId },
+      where: { id, ...boardingMessBillWhere(tenantId, scope) },
       data: {
         ...data,
         payment_status: deriveMessBillPaymentStatus(totalAmount, amountPaid),
@@ -47,7 +92,9 @@ export async function updateMessBillWithDerivedState(
       },
     });
     if (updated.count !== 1) throw new NotFoundException('Mess bill not found');
-    return prisma.mess_bills.findFirst({ where: { id, tenant_id: tenantId } });
+    return prisma.mess_bills.findFirst({
+      where: { id, ...boardingMessBillWhere(tenantId, scope) },
+    });
   } catch (error) {
     if (isMessBillConstraintConflict(error)) {
       throw new ConflictException(

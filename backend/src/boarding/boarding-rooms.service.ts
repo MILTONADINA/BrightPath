@@ -1,24 +1,30 @@
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { deleteParentWithLockedGuard } from '../common/locked-parent-delete.helper';
 import { Prisma } from '@prisma/client';
 import { assertOrganizationInTenant } from '../common/organization-tenant-guard';
+import {
+  assertScopeCoversOrganization,
+  type ActorOrganizationScope,
+} from '../common/organization-scope.helper';
 import { STUDENT_IDENTITY_SELECT } from '../institution/services/student-identity-select';
 import {
   updateDormitoryWithLockedWardens,
   createDormitoryWithLockedWardens,
 } from './boarding-dormitory-write.helper';
-import { countDormitoryAssignments } from './boarding-model-less-children.helper';
 import { BoardingPageQuery } from './boarding-list-pagination.helper';
 import {
   DormitoryListQuery,
   listDormitories,
   listDormitoryRooms,
 } from './boarding-operational-list.helper';
+import {
+  boardingRecordOrganizationWhere,
+  TENANT_WIDE_BOARDING_SCOPE,
+} from './boarding-organization-scope.helper';
+import {
+  deleteScopedDormitory,
+  deleteScopedDormitoryRoom,
+} from './boarding-room-delete.helper';
 
 @Injectable()
 export class BoardingRoomsService {
@@ -26,6 +32,7 @@ export class BoardingRoomsService {
   async createDormitory(
     data: Prisma.dormitoriesUncheckedCreateInput,
     actorUserId: string,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
     await assertOrganizationInTenant(
       this.prisma,
@@ -34,20 +41,45 @@ export class BoardingRoomsService {
       actorUserId,
       ['admin', 'principal'],
     );
+    assertScopeCoversOrganization(
+      scope,
+      data.organization_id,
+      'the dormitory school',
+    );
     return createDormitoryWithLockedWardens(this.prisma, data);
   }
-  async findAllDormitories(tenantId: string, filters?: DormitoryListQuery) {
-    return listDormitories(this.prisma, tenantId, filters);
+  async findAllDormitories(
+    tenantId: string,
+    filters?: DormitoryListQuery,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+  ) {
+    return listDormitories(this.prisma, tenantId, filters, scope);
   }
-  async findDormitoryById(id: string, tenantId: string) {
+  async findDormitoryById(
+    id: string,
+    tenantId: string,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+  ) {
     const dormitory = await this.prisma.dormitories.findFirst({
-      where: { id, tenant_id: tenantId },
+      where: {
+        id,
+        tenant_id: tenantId,
+        ...boardingRecordOrganizationWhere(scope),
+      },
       include: {
         dormitory_rooms: {
           include: {
             bed_allocations: {
               // Canonical occupancy status written by allocateBed (see R7-15).
-              where: { status: 'occupied' },
+              where: {
+                tenant_id: tenantId,
+                status: 'occupied',
+                students: {
+                  tenant_id: tenantId,
+                  ...boardingRecordOrganizationWhere(scope),
+                  deleted_at: null,
+                },
+              },
               include: { students: { select: STUDENT_IDENTITY_SELECT } },
             },
           },
@@ -62,70 +94,39 @@ export class BoardingRoomsService {
     id: string,
     tenantId: string,
     data: Prisma.dormitoriesUncheckedUpdateInput,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    await this.findDormitoryById(id, tenantId);
-    return updateDormitoryWithLockedWardens(this.prisma, id, tenantId, data);
-  }
-
-  async deleteDormitory(id: string, tenantId: string) {
-    await this.findDormitoryById(id, tenantId);
-    // R28-sib: deleting a dormitory cascades through dormitory_rooms into
-    // bed_allocations (both onDelete: Cascade, neither has deleted_at).
-    // bed_allocations is the boarding analogue of transport_assignments — it
-    // ties STUDENTS to beds with allocation/deallocation dates and academic
-    // year, orthogonal data that survives the room/dorm. A bare deleteMany would
-    // permanently hard-wipe that student boarding state, so block when any
-    // bed allocations reference the dormitory. (dormitory_rooms are pure
-    // lifecycle children of the dorm and are NOT a blocker on their own.)
-    //
-    // dormitory_assignments is a THIRD cascade child
-    //   dormitory_assignments_dormitory_id_fkey ... ON DELETE CASCADE
-    //   (0_baseline/migration.sql:12021; applied-ddl.sql only ever adds RLS to
-    //   it, never a DROP TABLE) — and it has NO model in schema.prisma, so no
-    //   `tx.<table>.count()` delegate can ever see it. The guard was
-    //   structurally blind to it, not merely incomplete. It holds student-level
-    //   boarding state (student_id, room_number, bed_number, academic_year_id,
-    //   term_id, assigned_date, vacated_date, status) with no deleted_at, so
-    //   the delete answered 200 and erased it.
-    //
-    // A `justified: child FK is RESTRICT` comment used to sit here, directly
-    // contradicting the paragraph above it. The live DDL is unambiguous —
-    // bed_allocations_dormitory_id_fkey ... ON DELETE CASCADE — so the count
-    // and the delete must hold the dormitory locked, or an allocation made
-    // while an admin is deleting the dorm is uncounted and then erased.
-    return deleteParentWithLockedGuard(
+    const dormitory = await this.findDormitoryById(id, tenantId, scope);
+    return updateDormitoryWithLockedWardens(
       this.prisma,
-      'dormitories',
       id,
       tenantId,
-      () => new NotFoundException('Dormitory not found'),
-      async (tx) => {
-        const [allocations, assignments] = await Promise.all([
-          tx.bed_allocations.count({
-            where: { dormitory_id: id, tenant_id: tenantId },
-          }),
-          countDormitoryAssignments(tx, id, tenantId),
-        ]);
-        if (allocations + assignments > 0) {
-          throw new ConflictException(
-            `Cannot delete dormitory: ${allocations} student bed allocation(s) and ` +
-              `${assignments} dormitory assignment(s) reference it. Deallocate those first.`,
-          );
-        }
-        return tx.dormitories.deleteMany({
-          where: { id, tenant_id: tenantId },
-        });
-      },
+      data,
+      scope,
+      dormitory.organization_id,
     );
+  }
+
+  deleteDormitory(
+    id: string,
+    tenantId: string,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+  ) {
+    return deleteScopedDormitory(this.prisma, id, tenantId, scope);
   }
 
   // ========== ROOMS ==========
   async createRoom(
     tenantId: string,
     data: Prisma.dormitory_roomsUncheckedCreateInput,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
     const dormitory = await this.prisma.dormitories.findFirst({
-      where: { id: data.dormitory_id, tenant_id: tenantId },
+      where: {
+        id: data.dormitory_id,
+        tenant_id: tenantId,
+        ...boardingRecordOrganizationWhere(scope),
+      },
     });
     if (!dormitory) throw new NotFoundException('Dormitory not found');
     // Stamp the resolved tenant on the row so tenant-scoped reads/deletes match.
@@ -138,61 +139,54 @@ export class BoardingRoomsService {
     tenantId: string,
     dormitoryId?: string,
     query: BoardingPageQuery = {},
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
-    return listDormitoryRooms(this.prisma, tenantId, dormitoryId, query);
+    return listDormitoryRooms(this.prisma, tenantId, dormitoryId, query, scope);
   }
 
   async updateRoom(
     id: string,
     tenantId: string,
     data: Prisma.dormitory_roomsUncheckedUpdateInput,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
   ) {
     const room = await this.prisma.dormitory_rooms.findFirst({
-      where: { id, dormitories: { tenant_id: tenantId } },
+      where: {
+        id,
+        dormitories: {
+          tenant_id: tenantId,
+          ...boardingRecordOrganizationWhere(scope),
+        },
+      },
     });
     if (!room) throw new NotFoundException('Room not found');
-    return this.prisma.dormitory_rooms.update({
-      where: { id },
+    const updated = await this.prisma.dormitory_rooms.updateMany({
+      where: {
+        id,
+        dormitories: {
+          tenant_id: tenantId,
+          ...boardingRecordOrganizationWhere(scope),
+        },
+      },
       data: { ...data, updated_at: new Date() },
+    });
+    if (updated.count !== 1) throw new NotFoundException('Room not found');
+    return this.prisma.dormitory_rooms.findFirst({
+      where: {
+        id,
+        dormitories: {
+          tenant_id: tenantId,
+          ...boardingRecordOrganizationWhere(scope),
+        },
+      },
     });
   }
 
-  async deleteRoom(id: string, tenantId: string) {
-    // R28-sib: bed_allocations.dormitory_room_id is onDelete: Cascade (no
-    // deleted_at), so deleting a room hard-wipes every student bed allocation
-    // in it (which student sleeps where, allocation dates). Block when any
-    // exist — mirror the deleteDormitory guard at the room granularity.
-    //
-    // Deliberately NOT deleteParentWithLockedGuard: that helper locks on
-    // (id, tenant_id), and dormitory_rooms.tenant_id is null on legacy rows, so
-    // it would 404 exactly the rows this path has always been careful to serve.
-    // The lock is taken on the room id and tenancy is proven through the
-    // dormitory relation instead — the same predicate the delete uses.
-    return this.prisma.$transaction(async (tx) => {
-      const locked = await tx.$queryRaw<Array<{ id: string }>>(Prisma.sql`
-        SELECT room.id
-          FROM public.dormitory_rooms room
-          JOIN public.dormitories dorm ON dorm.id = room.dormitory_id
-         WHERE room.id = ${id}::uuid
-           AND dorm.tenant_id = ${tenantId}::uuid
-        FOR UPDATE OF room
-      `);
-      if (locked.length === 0) throw new NotFoundException('Room not found');
-
-      const allocations = await tx.bed_allocations.count({
-        where: { dormitory_room_id: id, tenant_id: tenantId },
-      });
-      if (allocations > 0) {
-        throw new ConflictException(
-          `Cannot delete room: ${allocations} student bed allocation(s) reference it. Deallocate those first.`,
-        );
-      }
-      // Scope the delete via the dormitory relation (same predicate as the lock)
-      // — dormitory_rooms.tenant_id can be null on legacy rows, so a direct
-      // tenant_id match would silently delete nothing.
-      return tx.dormitory_rooms.deleteMany({
-        where: { id, dormitories: { tenant_id: tenantId } },
-      });
-    });
+  deleteRoom(
+    id: string,
+    tenantId: string,
+    scope: ActorOrganizationScope = TENANT_WIDE_BOARDING_SCOPE,
+  ) {
+    return deleteScopedDormitoryRoom(this.prisma, id, tenantId, scope);
   }
 }

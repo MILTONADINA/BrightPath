@@ -16092,104 +16092,6 @@
         ]
       }
     },
-    "/api/v1/communication/delivery/track": {
-      "post": {
-        "operationId": "CommunicationConfigController_track",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TrackDeliveryDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Record a delivery status update",
-        "tags": [
-          "Communication"
-        ]
-      }
-    },
-    "/api/v1/communication/broadcasts/{id}": {
-      "patch": {
-        "operationId": "CommunicationConfigController_updateBroadcast",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "Broadcast UUID",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateBroadcastDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Update broadcast delivery counters",
-        "tags": [
-          "Communication"
-        ]
-      },
-      "get": {
-        "operationId": "CommunicationDeliveryExtendedController_getBroadcast",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Get a single broadcast log by ID",
-        "tags": [
-          "Communication"
-        ]
-      }
-    },
     "/api/v1/communication/messages/student/{studentId}": {
       "get": {
         "operationId": "CommunicationExtendedMessagesController_studentMessages",
@@ -16309,6 +16211,36 @@
         ]
       }
     },
+    "/api/v1/communication/broadcasts/{id}": {
+      "get": {
+        "operationId": "CommunicationDeliveryExtendedController_getBroadcast",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "supabase-jwt": []
+          }
+        ],
+        "summary": "Get a single broadcast log by ID",
+        "tags": [
+          "Communication"
+        ]
+      }
+    },
     "/api/v1/communication/delivery/{messageId}/recipients": {
       "get": {
         "operationId": "CommunicationDeliveryExtendedController_listRecipients",
@@ -16326,7 +16258,14 @@
             "name": "channel",
             "required": false,
             "in": "query",
-            "schema": {}
+            "schema": {
+              "type": "string",
+              "enum": [
+                "email",
+                "sms",
+                "whatsapp"
+              ]
+            }
           }
         ],
         "responses": {
@@ -16340,66 +16279,6 @@
           }
         ],
         "summary": "List per-recipient delivery state for a message",
-        "tags": [
-          "Communication"
-        ]
-      }
-    },
-    "/api/v1/communication/delivery/{notificationId}/retry": {
-      "post": {
-        "operationId": "CommunicationDeliveryExtendedController_retry",
-        "parameters": [
-          {
-            "name": "notificationId",
-            "required": true,
-            "in": "path",
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Retry a failed delivery (reset to pending)",
-        "tags": [
-          "Communication"
-        ]
-      }
-    },
-    "/api/v1/communication/notifications/update-statuses": {
-      "post": {
-        "operationId": "CommunicationDeliveryExtendedController_updateStatuses",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateNotificationStatusesDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Statuses updated"
-          }
-        },
-        "security": [
-          {
-            "supabase-jwt": []
-          }
-        ],
-        "summary": "Bulk-update notification delivery statuses",
         "tags": [
           "Communication"
         ]
@@ -70197,49 +70076,6 @@
           "default_channels"
         ]
       },
-      "TrackDeliveryDto": {
-        "type": "object",
-        "properties": {
-          "messageId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "channel": {
-            "type": "string"
-          },
-          "status": {
-            "type": "string"
-          },
-          "deliveredAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "readAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "errorMessage": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "messageId"
-        ]
-      },
-      "UpdateBroadcastDto": {
-        "type": "object",
-        "properties": {
-          "sentCount": {
-            "type": "number"
-          },
-          "deliveredCount": {
-            "type": "number"
-          },
-          "failedCount": {
-            "type": "number"
-          }
-        }
-      },
       "BroadcastMessageDto": {
         "type": "object",
         "properties": {
@@ -70288,26 +70124,6 @@
         "required": [
           "studentId",
           "body"
-        ]
-      },
-      "UpdateNotificationStatusesDto": {
-        "type": "object",
-        "properties": {
-          "ids": {
-            "description": "Notification IDs to update",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "statusData": {
-            "type": "object",
-            "description": "Status fields to merge into each notification (status, sent_at, …)"
-          }
-        },
-        "required": [
-          "ids",
-          "statusData"
         ]
       },
       "CreateDraftDto": {
@@ -70373,10 +70189,18 @@
       "SendEmailDto": {
         "type": "object",
         "properties": {
-          "to": {
+          "recipient_id": {
             "type": "string",
-            "format": "email",
-            "description": "Primary recipient"
+            "format": "uuid",
+            "description": "Authoritative recipient profile"
+          },
+          "recipient_type": {
+            "type": "string",
+            "enum": [
+              "student",
+              "parent",
+              "staff"
+            ]
           },
           "subject": {
             "type": "string",
@@ -70389,31 +70213,11 @@
           "textContent": {
             "type": "string",
             "description": "Plain-text body"
-          },
-          "cc": {
-            "maxItems": 50,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "email"
-            }
-          },
-          "bcc": {
-            "maxItems": 50,
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "email"
-            }
-          },
-          "replyTo": {
-            "type": "string",
-            "format": "email",
-            "description": "Reply-To address"
           }
         },
         "required": [
-          "to",
+          "recipient_id",
+          "recipient_type",
           "subject",
           "htmlContent"
         ]

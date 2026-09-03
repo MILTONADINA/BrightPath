@@ -24,7 +24,9 @@ import {
   createMealPlan,
   fetchKitchenInventory,
   fetchDietaryRequirements,
+  mealPlanRenderKey,
 } from '@/lib/api/catering';
+import type { MealPlan } from '@/lib/api/catering';
 
 describe('api/catering', () => {
   beforeEach(() => {
@@ -78,6 +80,35 @@ describe('api/catering', () => {
     mockGet.mockResolvedValue({ data: null });
     const result = await fetchMealPlans();
     expect(result).toEqual([]);
+  });
+
+  it('gives per-school views of one global source distinct render identities', () => {
+    const source = {
+      id: 'shared-source',
+      source_id: 'shared-source',
+      source_kind: 'global_default',
+      tenant_id: 'tenant-1',
+      organization_id: null,
+      is_global_default: true,
+      date: '2026-09-02',
+      meal_type: 'lunch',
+      main_course: 'Tenant menu',
+      created_at: '2026-09-01T00:00:00Z',
+      updated_at: '2026-09-01T00:00:00Z',
+    } satisfies Partial<MealPlan>;
+    const schoolA = {
+      ...source,
+      effective_organization_id: 'school-a',
+      effective_id: 'global_default:shared-source:school-a',
+    } as MealPlan;
+    const schoolB = {
+      ...source,
+      effective_organization_id: 'school-b',
+      effective_id: 'global_default:shared-source:school-b',
+    } as MealPlan;
+
+    expect(schoolA.id).toBe(schoolB.id);
+    expect(mealPlanRenderKey(schoolA)).not.toBe(mealPlanRenderKey(schoolB));
   });
 
   it('createMealPlan calls POST /boarding/catering/meal-plans', async () => {

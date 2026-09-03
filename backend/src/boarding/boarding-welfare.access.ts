@@ -19,3 +19,11 @@ export const BOARDING_EXEAT_REQUEST_ROLES = [
   ...BOARDING_WELFARE_READ_ROLES,
   UserRole.PARENT,
 ] as const;
+
+export const BOARDING_WARDEN_DASHBOARD_ROLES = [
+  UserRole.ADMIN,
+  UserRole.PRINCIPAL,
+  UserRole.WARDEN,
+  UserRole.MATRON,
+  UserRole.TEACHER,
+] as const;

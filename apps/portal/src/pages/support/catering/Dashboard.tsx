@@ -26,7 +26,7 @@ import {
   DietaryRequirement,
   CreateMealPlanInput,
 } from "@/hooks/useCatering";
-
+import { mealPlanRenderKey } from "@/lib/api/catering";
 import Box from "@mui/material/Box";
 import { alpha } from "@mui/material/styles";
 import { ErrorState } from "@/components/shared/ErrorState";
@@ -154,7 +154,7 @@ export default function CateringDashboard() {
               ) : mealPlans && mealPlans.length > 0 ? (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   {mealPlans.map((meal: MealPlan) => (
-                    <Box key={meal.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
+                    <Box key={mealPlanRenderKey(meal)} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, border: 1, borderColor: 'divider', borderRadius: '8px' }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                         <Box component="span" sx={{ fontSize: '1.5rem' }}>{getMealIcon(meal.meal_type)}</Box>
                         <div>

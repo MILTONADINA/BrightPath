@@ -14,6 +14,11 @@ import {
   fetchRecipientCounts,
   toCommunicationDetails,
 } from './communications.helpers';
+import {
+  communicationActorWhere,
+  type CommunicationActorContext,
+} from './communication-actor-scope.helper';
+import { claimCommunicationDispatch } from './communication-paid-dispatch-governance.helper';
 
 /**
  * Compose flow over the `communications` table — list, draft, send. Tenant-
@@ -30,13 +35,17 @@ export class CommunicationsComposeService {
     private readonly supabase: SupabaseService,
   ) {}
 
-  async list(tenantId: string, limit = 20) {
+  async list(tenantId: string, actor: CommunicationActorContext, limit = 20) {
     const take = Math.min(Math.max(limit, 1), 100);
     const rows = await this.prisma.communications.findMany({
       // Soft-deleted rows (status 'deleted') are excluded — the table has no
       // deleted_at column (migration is owner-gated), so deletion is modelled
       // on the existing status field.
-      where: { tenant_id: tenantId, NOT: { status: 'deleted' } },
+      where: {
+        tenant_id: tenantId,
+        NOT: { status: 'deleted' },
+        ...communicationActorWhere(actor),
+      },
       orderBy: { created_at: 'desc' },
       take,
     });
@@ -81,46 +90,54 @@ export class CommunicationsComposeService {
     });
   }
 
-  async send(tenantId: string, id: string) {
-    const found = await this.ensureExists(tenantId, id);
-    if (found.status !== 'draft') {
-      throw new ConflictException(
-        `Communication ${id} cannot be sent from status '${found.status}'`,
-      );
-    }
-    const claimed = await this.prisma.communications.updateMany({
-      where: { id, tenant_id: tenantId, status: 'draft' },
-      data: { status: 'queued', updated_at: new Date() },
-    });
-    if (claimed.count !== 1) {
-      throw new ConflictException('Communication state changed; retry safely');
-    }
+  async send(tenantId: string, id: string, actor: CommunicationActorContext) {
+    const { communication, paidPermit } = await claimCommunicationDispatch(
+      this.prisma,
+      tenantId,
+      id,
+      actor,
+    );
 
     const outcome = await dispatchCommunicationRecipients(
       this.prisma,
       this.email,
       this.supabase,
       tenantId,
-      found,
+      communication,
+      paidPermit,
     );
     const { sent, total } = outcome;
     const status =
       sent === total && sent > 0 ? 'sent' : sent ? 'partial' : 'failed';
     const now = new Date();
     await this.prisma.communications.updateMany({
-      where: { id, tenant_id: tenantId, status: 'queued' },
+      where: {
+        id,
+        tenant_id: tenantId,
+        status: 'queued',
+        ...communicationActorWhere(actor),
+      },
       data: { status, sent_at: sent ? now : null, updated_at: now },
     });
     return { id, status: 'accepted', queued: total };
   }
 
-  async softDelete(tenantId: string, id: string) {
-    const found = await this.ensureExists(tenantId, id);
+  async softDelete(
+    tenantId: string,
+    id: string,
+    actor: CommunicationActorContext,
+  ) {
+    const found = await this.ensureExists(tenantId, id, actor);
     if (found.status === 'queued') {
       throw new ConflictException('Communication delivery is already queued');
     }
     const deleted = await this.prisma.communications.updateMany({
-      where: { id, tenant_id: tenantId, status: found.status },
+      where: {
+        id,
+        tenant_id: tenantId,
+        status: found.status,
+        ...communicationActorWhere(actor),
+      },
       data: { status: 'deleted', updated_at: new Date() },
     });
     if (deleted.count !== 1) {
@@ -129,12 +146,21 @@ export class CommunicationsComposeService {
     return { id };
   }
 
-  private async ensureExists(tenantId: string, id: string) {
+  private async ensureExists(
+    tenantId: string,
+    id: string,
+    actor: CommunicationActorContext,
+  ) {
     const found = await this.prisma.communications.findFirst({
       // Soft-deleted rows (status 'deleted') are excluded so they 404 on both
       // the send and re-delete paths — a deleted communication cannot be
       // resurrected back into the visible list.
-      where: { id, tenant_id: tenantId, NOT: { status: 'deleted' } },
+      where: {
+        id,
+        tenant_id: tenantId,
+        NOT: { status: 'deleted' },
+        ...communicationActorWhere(actor),
+      },
       select: { id: true, status: true, type: true, subject: true, body: true },
     });
     if (!found) throw new NotFoundException(`Communication ${id} not found`);

@@ -161,6 +161,26 @@ describe('reserveSmsDispatch', () => {
     ).toContain('INSERT INTO public.rate_limit');
   });
 
+  it('charges the canonical daily throttle by exact recipient count', async () => {
+    const { prisma, queryRaw } = prismaWith({
+      entitled: true,
+      limit_value: null,
+      reserved: true,
+    });
+    queryRaw.mockResolvedValueOnce([{ count: 3 }]);
+
+    await expect(
+      reserveSmsDispatch(prisma, tenantId, 3, {
+        ...context,
+        audience: 'broadcast',
+        throttleClaimed: false,
+      }),
+    ).resolves.toMatchObject({ allowed: true });
+    const daily = queryRaw.mock.calls[0][0] as { values: unknown[] };
+    expect(daily.values.filter((value) => value === 3)).toHaveLength(3);
+    expect(daily.values).not.toContain(4);
+  });
+
   it('fails closed when the canonical throttle is exhausted or unavailable', async () => {
     const exhausted = prismaWith([]);
     exhausted.queryRaw.mockResolvedValueOnce([]);

@@ -1003,6 +1003,59 @@ describe('StudentsService', () => {
       expect(guardianSelect.email).toBeUndefined();
       expect(guardianSelect.national_id).toBeUndefined();
     });
+
+    it('keeps the WARDEN identity picker inside school A while preserving broader roles', async () => {
+      mockPrismaService.profiles = {
+        findUnique: jest.fn().mockResolvedValue({ tenant_id: 'tenant-1' }),
+      };
+      const sameTenantStudents = [
+        { id: 'student-a', organization_id: 'school-a' },
+        { id: 'student-b', organization_id: 'school-b' },
+      ];
+      const applyScope = (where: any) => {
+        const allowed = where.AND?.[0]?.OR?.[0]?.organization_id?.in;
+        return allowed
+          ? sameTenantStudents.filter((row) =>
+              allowed.includes(row.organization_id),
+            )
+          : sameTenantStudents;
+      };
+      mockPrismaService.students.findMany
+        .mockImplementationOnce(({ where }) => applyScope(where))
+        .mockImplementationOnce(({ where }) => applyScope(where));
+      mockPrismaService.students.count
+        .mockImplementationOnce(({ where }) => applyScope(where).length)
+        .mockImplementationOnce(({ where }) => applyScope(where).length);
+
+      const schoolA = await service.findAll({
+        userId: 'warden-1',
+        identityOnly: true,
+        organizationScope: {
+          tenantWide: false,
+          organizationIds: ['school-a'],
+        },
+      });
+      const tenantWide = await service.findAll({
+        userId: 'owner-1',
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      });
+
+      expect(schoolA.data.map((student) => student.id)).toEqual(['student-a']);
+      const wardenSelect =
+        mockPrismaService.students.findMany.mock.calls[0][0].select;
+      expect(Object.keys(wardenSelect)).toEqual([
+        'id',
+        'admission_number',
+        'first_name',
+        'last_name',
+      ]);
+      expect(wardenSelect.student_guardians).toBeUndefined();
+      expect(wardenSelect.student_enrollments).toBeUndefined();
+      expect(tenantWide.data.map((student) => student.id)).toEqual([
+        'student-a',
+        'student-b',
+      ]);
+    });
   });
 
   describe('findOne', () => {

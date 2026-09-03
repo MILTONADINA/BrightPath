@@ -19,6 +19,7 @@ export class CommunicationTemplatesService {
   async setupDefaults(
     tenantId: string,
     userId: string,
+    organizationId: string | null,
     dto: SetupDefaultTemplatesDto,
   ) {
     let created = 0;
@@ -26,15 +27,20 @@ export class CommunicationTemplatesService {
       const didCreate = await withNaturalKeyLock(
         this.prisma,
         'communication-template',
-        [tenantId, template.name],
+        [tenantId, organizationId ?? 'tenant-wide', template.name],
         async (tx) => {
           const existing = await tx.communication_templates.findFirst({
-            where: { tenant_id: tenantId, template_name: template.name },
+            where: {
+              tenant_id: tenantId,
+              organization_id: organizationId,
+              template_name: template.name,
+            },
             select: { id: true },
           });
           if (existing) return false;
           const data: Prisma.communication_templatesUncheckedCreateInput = {
             tenant_id: tenantId,
+            organization_id: organizationId,
             template_name: template.name,
             template_type: template.category,
             subject_template: template.subject ?? null,
@@ -62,15 +68,20 @@ export class CommunicationTemplatesService {
   async create(
     tenantId: string,
     userId: string,
+    organizationId: string | null,
     dto: CreateCommunicationTemplateDto,
   ) {
     return withNaturalKeyLock(
       this.prisma,
       'communication-template',
-      [tenantId, dto.template_name],
+      [tenantId, organizationId ?? 'tenant-wide', dto.template_name],
       async (tx) => {
         const clash = await tx.communication_templates.findFirst({
-          where: { tenant_id: tenantId, template_name: dto.template_name },
+          where: {
+            tenant_id: tenantId,
+            organization_id: organizationId,
+            template_name: dto.template_name,
+          },
           select: { id: true },
         });
         if (clash) {
@@ -80,6 +91,7 @@ export class CommunicationTemplatesService {
         }
         const data: Prisma.communication_templatesUncheckedCreateInput = {
           tenant_id: tenantId,
+          organization_id: organizationId,
           template_name: dto.template_name,
           template_type: dto.template_type,
           subject_template: dto.subject_template ?? null,

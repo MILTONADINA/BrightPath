@@ -2,7 +2,14 @@ import { createHash } from 'node:crypto';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ENROLLED_STATUSES } from './enrollment-status';
-import { STUDENTS_LIST_SELECT } from './students-list-select';
+import {
+  STUDENTS_LIST_SELECT,
+  WARDEN_STUDENT_IDENTITY_SELECT,
+} from './students-list-select';
+import {
+  type ActorOrganizationScope,
+  organizationRecordScopeWhere,
+} from '../common/organization-scope.helper';
 
 export interface StudentsListFilters {
   search?: string;
@@ -10,6 +17,7 @@ export interface StudentsListFilters {
   classId?: string;
   page?: number;
   limit?: number;
+  identityOnly?: boolean;
 }
 
 type StudentsListClient = Pick<PrismaService, 'students' | '$transaction'>;
@@ -23,11 +31,20 @@ export async function listStudentsPage(
   prisma: StudentsListClient,
   tenantId: string,
   filters: StudentsListFilters,
+  organizationScope: ActorOrganizationScope,
 ) {
-  const { search, status, classId, page = 1, limit = 20 } = filters;
+  const {
+    search,
+    status,
+    classId,
+    page = 1,
+    limit = 20,
+    identityOnly,
+  } = filters;
   const where: Prisma.studentsWhereInput = {
     tenant_id: tenantId,
     deleted_at: null,
+    ...organizationRecordScopeWhere(organizationScope),
   };
   if (search) {
     where.OR = [
@@ -53,7 +70,9 @@ export async function listStudentsPage(
         tx.students.findMany({
           where,
           // PII clamp: list callers receive only the explicit safe projection.
-          select: STUDENTS_LIST_SELECT,
+          select: identityOnly
+            ? WARDEN_STUDENT_IDENTITY_SELECT
+            : STUDENTS_LIST_SELECT,
           skip: (page - 1) * limit,
           take: limit,
           orderBy: [{ admission_number: 'asc' }, { id: 'asc' }],

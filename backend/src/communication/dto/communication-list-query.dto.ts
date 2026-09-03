@@ -8,7 +8,20 @@ export enum ApprovalListStatus {
   REJECTED = 'rejected',
 }
 
+export enum CommunicationDeliveryChannel {
+  EMAIL = 'email',
+  SMS = 'sms',
+  WHATSAPP = 'whatsapp',
+}
+
 export class CommunicationListQueryDto extends PaginationQueryDto {}
+
+export class DeliveryRecipientListQueryDto {
+  @ApiPropertyOptional({ enum: CommunicationDeliveryChannel })
+  @IsOptional()
+  @IsEnum(CommunicationDeliveryChannel)
+  channel?: CommunicationDeliveryChannel;
+}
 
 export class ApprovalListQueryDto extends PaginationQueryDto {
   @ApiPropertyOptional({

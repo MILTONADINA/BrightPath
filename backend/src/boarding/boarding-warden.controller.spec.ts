@@ -22,6 +22,11 @@ import {
 
 describe('BoardingWardenController', () => {
   let controller: BoardingWardenController;
+  const schoolAScope = {
+    tenantWide: false,
+    organizationIds: ['school-a'],
+  };
+  const emptyScope = { tenantWide: false, organizationIds: [] };
   // Rebuilt for every test so no stubbed resolution (or unconsumed `...Once`
   // queue entry) can leak between cases.
   let service: {
@@ -35,7 +40,10 @@ describe('BoardingWardenController', () => {
     create: jest.Mock;
     transition: jest.Mock;
   };
-  const req = { user: { tenant_id: 'tenant-1' } } as never;
+  const req = {
+    user: { tenant_id: 'tenant-1' },
+    organizationScope: schoolAScope,
+  } as never;
 
   beforeEach(async () => {
     service = {
@@ -113,12 +121,12 @@ describe('BoardingWardenController', () => {
 
   it('getStats uses the JWT tenant', async () => {
     await controller.getStats(req);
-    expect(service.getStats).toHaveBeenCalledWith('tenant-1');
+    expect(service.getStats).toHaveBeenCalledWith('tenant-1', schoolAScope);
   });
 
   it('getStats falls back to empty tenant when the JWT carries none', async () => {
     await controller.getStats({ user: {} } as never);
-    expect(service.getStats).toHaveBeenCalledWith('');
+    expect(service.getStats).toHaveBeenCalledWith('', emptyScope);
   });
 
   it('getStats returns the service payload unchanged', async () => {
@@ -134,7 +142,7 @@ describe('BoardingWardenController', () => {
 
   it('listHouses uses the JWT tenant', async () => {
     await controller.listHouses(req);
-    expect(service.listHouses).toHaveBeenCalledWith('tenant-1');
+    expect(service.listHouses).toHaveBeenCalledWith('tenant-1', schoolAScope);
   });
 
   it('listAttendance forwards the pipe-resolved limit (default 20)', async () => {
@@ -142,15 +150,27 @@ describe('BoardingWardenController', () => {
     // HTTP boundary; a direct unit call receives the already-resolved number and
     // the handler forwards it verbatim (20 mirrors the absent-param default).
     await controller.listAttendance(req, 15);
-    expect(service.listAttendance).toHaveBeenCalledWith('tenant-1', 15);
+    expect(service.listAttendance).toHaveBeenCalledWith(
+      'tenant-1',
+      15,
+      schoolAScope,
+    );
     await controller.listAttendance(req, 20);
-    expect(service.listAttendance).toHaveBeenLastCalledWith('tenant-1', 20);
+    expect(service.listAttendance).toHaveBeenLastCalledWith(
+      'tenant-1',
+      20,
+      schoolAScope,
+    );
   });
 
   it('markAttendance forwards the dto with the JWT tenant', async () => {
     const dto = { student_id: 's1', status: 'present' } as never;
     await controller.markAttendance(dto, req);
-    expect(service.markAttendance).toHaveBeenCalledWith('tenant-1', dto);
+    expect(service.markAttendance).toHaveBeenCalledWith(
+      'tenant-1',
+      dto,
+      schoolAScope,
+    );
   });
 
   it('markAttendance returns the recorded row so the app can confirm the save', async () => {
@@ -174,7 +194,10 @@ describe('BoardingWardenController', () => {
     // stamped straight into hostel_attendance as an unscoped row. The handler
     // must reject before the service is reached.
     const call = () =>
-      controller.markAttendance(dto, { user: { sub: 'u1' } } as never);
+      controller.markAttendance(dto, {
+        user: { sub: 'u1' },
+        organizationScope: emptyScope,
+      } as never);
     expect(call).toThrow(BadRequestException);
     expect(call).toThrow('Tenant ID is required');
     expect(service.markAttendance).not.toHaveBeenCalled();
@@ -182,26 +205,32 @@ describe('BoardingWardenController', () => {
 
   it('listAllocations uses the JWT tenant', async () => {
     await controller.listAllocations(req);
-    expect(allocations.listPending).toHaveBeenCalledWith('tenant-1', {
-      limit: undefined,
-      after: undefined,
-    });
+    expect(allocations.listPending).toHaveBeenCalledWith(
+      'tenant-1',
+      { limit: undefined, after: undefined },
+      schoolAScope,
+    );
   });
 
   it('listAllocations forwards the keyset cursor and limit verbatim', async () => {
     // `after` is the keyset cursor. Dropping it would make every "next page"
     // request re-serve page 1, so the warden could never reach older requests.
     await controller.listAllocations(req, 50, 'alloc-cursor-uuid');
-    expect(allocations.listPending).toHaveBeenCalledWith('tenant-1', {
-      limit: 50,
-      after: 'alloc-cursor-uuid',
-    });
+    expect(allocations.listPending).toHaveBeenCalledWith(
+      'tenant-1',
+      { limit: 50, after: 'alloc-cursor-uuid' },
+      schoolAScope,
+    );
   });
 
   it('createAllocation forwards the dto with the JWT tenant', async () => {
     const dto = { studentId: 's1', boardingHouseId: 'bh1' } as never;
     await controller.createAllocation(dto, req);
-    expect(allocations.create).toHaveBeenCalledWith('tenant-1', dto);
+    expect(allocations.create).toHaveBeenCalledWith(
+      'tenant-1',
+      dto,
+      schoolAScope,
+    );
   });
 
   it('createAllocation rejects when the JWT carries no tenant', async () => {
@@ -219,6 +248,7 @@ describe('BoardingWardenController', () => {
       'al1',
       'tenant-1',
       'active',
+      schoolAScope,
     );
   });
 
@@ -237,6 +267,7 @@ describe('BoardingWardenController', () => {
       'al1',
       'tenant-1',
       'rejected',
+      schoolAScope,
     );
   });
 
@@ -259,17 +290,18 @@ describe('BoardingWardenController', () => {
         query: { tenant_id: 'tenant-victim' },
         body: { tenant_id: 'tenant-victim' },
         params: { tenant_id: 'tenant-victim' },
+        organizationScope: emptyScope,
       }) as unknown as Request;
 
     it('listHouses ignores a client-supplied tenant hint', async () => {
       await controller.listHouses(spoofed());
-      expect(service.listHouses).toHaveBeenCalledWith('');
+      expect(service.listHouses).toHaveBeenCalledWith('', emptyScope);
       expect(service.listHouses).not.toHaveBeenCalledWith('tenant-victim');
     });
 
     it('listAttendance ignores a client-supplied tenant hint', async () => {
       await controller.listAttendance(spoofed(), 20);
-      expect(service.listAttendance).toHaveBeenCalledWith('', 20);
+      expect(service.listAttendance).toHaveBeenCalledWith('', 20, emptyScope);
       expect(service.listAttendance).not.toHaveBeenCalledWith(
         'tenant-victim',
         20,
@@ -278,10 +310,11 @@ describe('BoardingWardenController', () => {
 
     it('listAllocations ignores a client-supplied tenant hint', async () => {
       await controller.listAllocations(spoofed(), 10, 'cursor');
-      expect(allocations.listPending).toHaveBeenCalledWith('', {
-        limit: 10,
-        after: 'cursor',
-      });
+      expect(allocations.listPending).toHaveBeenCalledWith(
+        '',
+        { limit: 10, after: 'cursor' },
+        emptyScope,
+      );
       expect(allocations.listPending).not.toHaveBeenCalledWith(
         'tenant-victim',
         expect.anything(),
@@ -290,7 +323,7 @@ describe('BoardingWardenController', () => {
 
     it('getStats ignores a client-supplied tenant hint', async () => {
       await controller.getStats(spoofed());
-      expect(service.getStats).toHaveBeenCalledWith('');
+      expect(service.getStats).toHaveBeenCalledWith('', emptyScope);
       expect(service.getStats).not.toHaveBeenCalledWith('tenant-victim');
     });
   });
@@ -377,6 +410,10 @@ describe('BoardingWardenController', () => {
       id: 'al-9',
       status: 'pending',
     });
-    expect(allocations.create).toHaveBeenCalledWith('tenant-1', dto);
+    expect(allocations.create).toHaveBeenCalledWith(
+      'tenant-1',
+      dto,
+      schoolAScope,
+    );
   });
 });

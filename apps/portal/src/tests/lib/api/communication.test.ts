@@ -39,9 +39,7 @@ import {
   approveOrRejectMessage,
   fetchBroadcastLogs,
   createBroadcastLog,
-  updateBroadcastLog,
   getDeliveryStatus,
-  updateDeliveryTracking,
   setupDefaultTemplates,
   sendWhatsAppMessage,
   fetchWebhookEndpoints,
@@ -72,12 +70,10 @@ import {
   sendBroadcastByRecipientType,
   fetchBroadcastLogById,
   fetchMessageDeliveryRecipients,
-  retryFailedDelivery,
   fetchClassEnrollmentIds,
   fetchDepartmentStaffIds,
   fetchProfilePhoneNumbers,
   createBulkNotificationRecords,
-  updateNotificationStatuses,
   fetchAllRecipients,
   fetchMessageStats,
   fetchTenantInstitutionLevel,
@@ -438,16 +434,6 @@ describe('Communication API', () => {
     });
   });
 
-  describe('updateBroadcastLog', () => {
-    it('should patch broadcast log', async () => {
-      mockPatch.mockResolvedValue({ data: undefined });
-      await updateBroadcastLog('b1', 't1', { sentCount: 50, deliveredCount: 45 });
-      expect(mockPatch).toHaveBeenCalledWith('/communication/broadcasts/b1', {
-        sentCount: 50, deliveredCount: 45,
-      });
-    });
-  });
-
   // ============================================================================
   // DELIVERY TRACKING
   // ============================================================================
@@ -459,17 +445,6 @@ describe('Communication API', () => {
       const res = await getDeliveryStatus('m1');
       expect(mockGet).toHaveBeenCalledWith('/communication/delivery/m1');
       expect(res).toEqual(status);
-    });
-  });
-
-  describe('updateDeliveryTracking', () => {
-    it('should post delivery update', async () => {
-      mockPost.mockResolvedValue({ data: { id: 'd1' } });
-      const res = await updateDeliveryTracking({ messageId: 'm1', status: 'delivered' });
-      expect(mockPost).toHaveBeenCalledWith('/communication/delivery/track', {
-        messageId: 'm1', status: 'delivered',
-      });
-      expect(res).toEqual({ id: 'd1' });
     });
   });
 
@@ -820,14 +795,6 @@ describe('Communication API', () => {
     });
   });
 
-  describe('retryFailedDelivery', () => {
-    it('should retry delivery', async () => {
-      mockPost.mockResolvedValue({ data: undefined });
-      await retryFailedDelivery('n1');
-      expect(mockPost).toHaveBeenCalledWith('/communication/delivery/n1/retry');
-    });
-  });
-
   // ============================================================================
   // RECIPIENT RESOLUTION
   // ============================================================================
@@ -876,16 +843,6 @@ describe('Communication API', () => {
         notifications: [{ type: 'sms' }],
       });
       expect(res).toEqual([{ id: 'n1' }]);
-    });
-  });
-
-  describe('updateNotificationStatuses', () => {
-    it('should update statuses', async () => {
-      mockPost.mockResolvedValue({ data: undefined });
-      await updateNotificationStatuses(['n1', 'n2'], { status: 'delivered' });
-      expect(mockPost).toHaveBeenCalledWith('/communication/notifications/update-statuses', {
-        ids: ['n1', 'n2'], statusData: { status: 'delivered' },
-      });
     });
   });
 

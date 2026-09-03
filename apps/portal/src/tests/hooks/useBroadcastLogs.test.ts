@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 vi.mock('@/lib/api/communication', () => ({
   fetchBroadcastLogs: vi.fn().mockResolvedValue([]),
   createBroadcastLog: vi.fn().mockResolvedValue({ id: 'bl-1' }),
-  updateBroadcastLog: vi.fn().mockResolvedValue({ id: 'bl-1' }),
 }));
 
 vi.mock('@/contexts/AuthContext', () => ({
@@ -48,9 +47,7 @@ describe('useBroadcastLogs', () => {
     expect(result.current).toHaveProperty('isLoading');
     expect(result.current).toHaveProperty('error');
     expect(result.current).toHaveProperty('createBroadcast');
-    expect(result.current).toHaveProperty('updateBroadcast');
     expect(result.current).toHaveProperty('isCreating');
-    expect(result.current).toHaveProperty('isUpdating');
   });
 
   it('logs defaults to empty array', () => {
@@ -63,15 +60,9 @@ describe('useBroadcastLogs', () => {
     expect(typeof result.current.createBroadcast).toBe('function');
   });
 
-  it('updateBroadcast is a function', () => {
-    const { result } = renderHook(() => useBroadcastLogs(), { wrapper });
-    expect(typeof result.current.updateBroadcast).toBe('function');
-  });
-
-  it('isCreating and isUpdating are boolean', () => {
+  it('isCreating is boolean', () => {
     const { result } = renderHook(() => useBroadcastLogs(), { wrapper });
     expect(typeof result.current.isCreating).toBe('boolean');
-    expect(typeof result.current.isUpdating).toBe('boolean');
   });
 
   it('isLoading is boolean', () => {

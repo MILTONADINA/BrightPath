@@ -1288,8 +1288,9 @@ def read_audit_ledger(path):
         raise ValueError(
             f"{path} is a provenance-free list of {len(data)} paths: it records "
             "no content digest, so it cannot say whether those files are still "
-            "the files that were audited. Rebuild it from round evidence "
-            "(`loop.py learn <round_dir>` records every angle's examined list).")
+            "the files that were audited. Rebuild it only with "
+            "`control_plane.py bootstrap-ledger` from a complete bounded "
+            "zero-finding dispatch.")
     if not isinstance(data, dict):
         raise ValueError(f"{path} must be an audit ledger object")
     if data.get("version") != AUDIT_LEDGER_VERSION:
@@ -1303,6 +1304,60 @@ def read_audit_ledger(path):
         if not isinstance(value, dict) or not isinstance(value.get("digest"), str):
             raise ValueError(f"{path}: audited entry {key!r} has no digest")
     return data
+
+
+def validate_ledger_bootstrap_provenance(ledger, root=None):
+    """Replay the one supported zero origin in this exact checkout."""
+    try:
+        from scripts.masterpiece import control_plane
+    except ImportError:
+        try:
+            import control_plane
+        except ImportError as error:
+            raise ValueError(
+                "cannot load the shared audit-ledger bootstrap contract"
+            ) from error
+    try:
+        return control_plane.validate_audit_ledger_bootstrap(
+            ledger, expected_root=Path(root or ROOT).resolve()
+        )
+    except control_plane.ContractError as error:
+        raise ValueError(f"audit ledger has no valid zero-bootstrap provenance: {error}") from error
+
+
+def validate_learnable_dispatch(round_dir, reachable_path, root=None):
+    """Require the shared exact bounded-matrix contract before learning."""
+    root = Path(root or ROOT).resolve()
+    round_dir = Path(round_dir).expanduser().resolve()
+    canonical_reachable = root / "scripts/masterpiece/reachable_files.json"
+    if Path(reachable_path).expanduser().resolve() != canonical_reachable:
+        return ["learn requires the canonical reachable inventory in the audited checkout"]
+    try:
+        dispatch = read_strict_json(round_dir / DISPATCH_RECORD)
+    except (OSError, ValueError) as error:
+        return [f"learnable dispatch is unavailable: {error}"]
+    if not isinstance(dispatch, dict) or dispatch.get("bounded_partition") is not True:
+        return [
+            "legacy unbounded dispatches cannot advance learning; rerun the exact "
+            "control-plane bounded partition"
+        ]
+    try:
+        from scripts.masterpiece import control_plane
+    except ImportError:
+        try:
+            import control_plane
+        except ImportError as error:
+            return [f"cannot load the shared partition contract: {error}"]
+    try:
+        control_plane.validate_partition_dispatch(
+            round_dir / DISPATCH_RECORD,
+            canonical_reachable,
+            round_dir,
+            expected_root=root,
+        )
+    except control_plane.ContractError as error:
+        return [f"learnable bounded dispatch is invalid: {error}"]
+    return []
 
 
 def normalise_examined(entry, root=None):
@@ -1327,21 +1382,17 @@ def normalise_examined(entry, root=None):
 
 def projected_audit_ledger(collection, audited_path, round_number, root=None,
                            ledger=None):
-    """Return a v2 ledger advanced only by validated runner assignments.
+    """Validate a completed legacy round without advancing durable coverage.
 
-    Agent-written ``examined`` prose is checked for completeness above, but it
-    never supplies a digest. Coverage authority is the runner's assignment
-    manifest, bound to the clean source fingerprint and re-hashed here.
+    The v2 ledger is the exact, replay-derived zero-bootstrap map. Legacy
+    finding rounds may still update detector-learning state, but cannot replace
+    or add audited digests without durable, replayable advancement receipts.
     """
     root = Path(root or ROOT)
     if ledger is None:
-        try:
-            ledger = read_audit_ledger(audited_path)
-        except FileNotFoundError:
-            ledger = {"version": AUDIT_LEDGER_VERSION, "audited": {}}
+        ledger = read_audit_ledger(audited_path)
+    validate_ledger_bootstrap_provenance(ledger, root=root)
     ledger = json.loads(json.dumps(ledger))
-    audited = ledger.setdefault("audited", {})
-    added = 0
     if collection.get("outcome") != "COMPLETE":
         raise ValueError("INDETERMINATE round cannot advance audited coverage")
     for artifact in collection["artifacts"]:
@@ -1349,24 +1400,15 @@ def projected_audit_ledger(collection, audited_path, round_number, root=None,
             digest = file_digest(root / relative)
             if digest != assigned_digest:
                 raise ValueError(f"assigned file moved before ledger update: {relative}")
-            audited[relative] = {
-                "digest": digest,
-                "round": round_number,
-                "task": artifact["task"]["id"],
-                "source_fingerprint": collection["source_fingerprint"],
-            }
-            added += 1
-    ledger["version"] = AUDIT_LEDGER_VERSION
-    return ledger, added
+    return ledger, 0
 
 
 def record_audited(round_dir, audited_path, round_number, root=None,
                    ledger=None, collection=None):
-    """Fold one strictly completed round into the digest ledger atomically."""
+    """Validate one legacy round; persistent ledger advancement is retired."""
     collection = collection or collect_round_artifacts(round_dir, root=root)
     ledger, added = projected_audit_ledger(
         collection, audited_path, round_number, root=root, ledger=ledger)
-    write_json_atomic(audited_path, ledger)
     return added
 
 
@@ -1381,6 +1423,7 @@ def coverage_stats(reachable_path=REACHABLE_FILES, audited_path=AUDITED_FILES,
     root = Path(root or ROOT)
     reachable = read_path_set(reachable_path)
     ledger = ledger if ledger is not None else read_audit_ledger(audited_path)
+    validate_ledger_bootstrap_provenance(ledger, root=root)
     audited = ledger.get("audited", {})
     vanished = sorted(item for item in reachable if not (root / item).exists())
     if vanished:
@@ -1747,6 +1790,7 @@ def validate_state_plan(state):
 
 def status_metrics(state, reachable_path=REACHABLE_FILES,
                    audited_path=AUDITED_FILES, state_path=STATE, root=ROOT):
+    root = Path(root).resolve()
     validate_state_plan(state)
     if state.get("masterpiece_control") is not None:
         # INV-VERIFY-033 — status is a claim about durable receipts, not the
@@ -1764,7 +1808,7 @@ def status_metrics(state, reachable_path=REACHABLE_FILES,
             root,
             require_complete=(state.get("next_round_plan", {}).get("status") == "COMPLETE"),
         )
-    coverage = coverage_stats(reachable_path, audited_path)
+    coverage = coverage_stats(reachable_path, audited_path, root=root)
     history = state.get("calibration_history", [])
     latest = history[-1] if history else {}
     confirm_rate = latest.get(
@@ -1824,6 +1868,10 @@ def learn_round(state, round_dir, state_path=STATE,
     if dispatch.get("round") != state.get("round"):
         refusal_reasons.append(
             "dispatch round does not match the current state round")
+    if collection["outcome"] == "COMPLETE":
+        refusal_reasons.extend(
+            validate_learnable_dispatch(round_dir, reachable_path, root=root)
+        )
     findings = (findings_from_collection(collection)
                 if collection["outcome"] == "COMPLETE" else [])
     zero = collection["outcome"] == "COMPLETE" and len(findings) == 0
@@ -1933,7 +1981,8 @@ def learn_round(state, round_dir, state_path=STATE,
         state["consecutive_zero_rounds"] = 0
     if projected_ledger is None:
         raise AssertionError("accepted round has no projected audit ledger")
-    write_json_atomic(audited_path, projected_ledger)
+    # Persistent coverage changes require replayable control-plane receipts.
+    # The legacy learner deliberately leaves the bootstrap ledger byte-stable.
     state.setdefault("history", []).append({
         "round": state["round"],
         "findings": len(findings),
@@ -2000,6 +2049,169 @@ def _fixture_inventory(base, paths):
     return {"fingerprint": manifest_fingerprint(files), "files": files}
 
 
+def _write_fixture_bootstrap_ledger(case, root, audited):
+    """Exercise the production bootstrap writer for legacy-loop self-tests."""
+    try:
+        from scripts.masterpiece import control_plane
+    except ImportError:
+        import control_plane
+
+    reachable_path = root / "scripts/masterpiece/reachable_files.json"
+    prompt_path = case / "bootstrap-prompt.txt"
+    prompt_path.write_text("FROZEN FIXTURE QUESTION\n")
+    plan_path = case / "bootstrap-plan.json"
+    plan = control_plane.create_partition_plan(
+        root,
+        reachable_path,
+        "scripts/masterpiece/angles/manifest.json",
+        "HEAD",
+        prompt_path,
+        plan_path,
+    )
+    evidence = case / "bootstrap" / "r899"
+    evidence.mkdir(parents=True)
+    (evidence / "_common.txt").write_bytes(prompt_path.read_bytes())
+    reachable = control_plane.load_reachable(reachable_path)
+    snapshot = control_plane.require_clean_snapshot(root, explicit_paths=reachable)
+    source_digests = {item["path"]: item["sha256"] for item in snapshot["manifest"]}
+    tasks = []
+    for declared in plan["tasks"]:
+        task_id = declared["id"]
+        assigned_files = [
+            {"path": path, "sha256": source_digests[path]}
+            for path in declared["assigned_paths"]
+        ]
+        artifact = {
+            "angle": task_id,
+            "examined": declared["assigned_paths"],
+            "coverage": {
+                "assigned_file_count": len(assigned_files),
+                "reviewed_file_count": len(assigned_files),
+                "limit_hit": False,
+            },
+            "findings": [],
+        }
+        artifact_path = evidence / f"{task_id}.json"
+        write_json_atomic(artifact_path, artifact)
+        (evidence / f"{task_id}.status").write_text("exit 0\n")
+        task = {
+            **{
+                key: declared[key]
+                for key in (
+                    "id", "angle_id", "shard", "angle_scope_sha256", "kind",
+                    "pinned_ref", "brief_path", "brief_sha256",
+                )
+            },
+            "prompt_sha256": hashlib.sha256(
+                f"fixture prompt {task_id}".encode()
+            ).hexdigest(),
+            "assigned_files": assigned_files,
+            "source_fingerprint": snapshot["fingerprint"],
+            "status": "completed",
+            "exit_code": 0,
+            "artifact_path": f"{task_id}.json",
+            "artifact_sha256": file_digest(artifact_path),
+            "artifact_valid": True,
+            "artifact_error": None,
+            "status_file": f"{task_id}.status",
+            "resumed": False,
+        }
+        tasks.append(task)
+    assignments = {}
+    for task in tasks:
+        for item in task["assigned_files"]:
+            record = assignments.setdefault(
+                item["path"], {**item, "tasks": []}
+            )
+            record["tasks"].append(task["id"])
+    dispatch = {
+        "schema_version": DISPATCH_SCHEMA_VERSION,
+        "outcome": "COMPLETE",
+        "complete": True,
+        "round": 899,
+        "round_dir": str(evidence.resolve()),
+        "raw_mode": "fresh_sweep",
+        "mode": "fresh_sweep",
+        "bounded_partition": True,
+        "matrix_fingerprint": None,
+        "matrix_contract": plan["matrix_contract"],
+        "anchor_id": None,
+        "question_fingerprint": plan["matrix_id"],
+        "qualification": {
+            "eligible": False,
+            "recovery": False,
+            "preconditions_met": False,
+            "clean_source": True,
+            "anchor_eligible": True,
+            "anchor_preconditions_met": True,
+            "anchor_reasons": [],
+            "active_writers_declared": 0,
+            "exclusive_lock": {
+                "held": True,
+                "owner": "fixture:899",
+                "token": "fixture-bootstrap-token",
+                "path": str((evidence.parent / ".run-round.lock").resolve()),
+            },
+            "retirement_forbidden": False,
+            "reasons": [
+                "bounded partition establishes an anchor; it is not a repeat qualification",
+                "mode fresh_sweep does not count",
+            ],
+        },
+        "expected_tasks": [task["id"] for task in tasks],
+        "completed_tasks": [task["id"] for task in tasks],
+        "incomplete_tasks": [],
+        "task_count": len(tasks),
+        "assigned_files": [assignments[path] for path in sorted(assignments)],
+        "source": {
+            "repo_root": str(root.resolve()),
+            "head": snapshot["head"],
+            "base_tree": subprocess.run(
+                ["git", "rev-parse", "HEAD^{tree}"], cwd=root, check=True,
+                text=True, capture_output=True,
+            ).stdout.strip(),
+            "pre_tree_fingerprint": snapshot["fingerprint"],
+            "post_tree_fingerprint": snapshot["fingerprint"],
+            "moved": False,
+            "manifest": snapshot["manifest"],
+        },
+        "manifest": {
+            "path": str(plan_path.resolve()),
+            "sha256": file_digest(plan_path),
+        },
+        "tasks": tasks,
+        "quota_block": None,
+        "phase": "terminal",
+    }
+    dispatch["matrix_fingerprint"] = control_plane._partition_matrix_fingerprint(
+        dispatch
+    )
+    dispatch_path = evidence / DISPATCH_RECORD
+    write_json_atomic(dispatch_path, dispatch)
+    control_plane.bootstrap_ledger(
+        dispatch_path,
+        reachable_path,
+        audited,
+        expected_root=root,
+    )
+    subprocess.run(
+        ["git", "add", "scripts/masterpiece/audited_files.json"],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        [
+            "git", "-c", "user.name=Loop Test",
+            "-c", "user.email=test@example.com",
+            "commit", "-qm", "publish immutable audit ledger",
+        ],
+        cwd=root,
+        check=True,
+        capture_output=True,
+    )
+
+
 def _qualification_fixture(parent, mode="repeat_sweep", findings=None):
     case = Path(tempfile.mkdtemp(prefix="case-", dir=parent))
     root = case / "repo"
@@ -2014,8 +2226,29 @@ def _qualification_fixture(parent, mode="repeat_sweep", findings=None):
             json.dumps(["src/a.py", "src/b.py"]) + "\n",
         "scripts/masterpiece/angles/c1.txt": "sweep a\n",
         "scripts/masterpiece/angles/c2.txt": "review b\n",
+        "scripts/masterpiece/angles/manifest.json": json.dumps({
+            "schema_version": 1,
+            "tasks": [
+                {
+                    "id": "c1", "kind": "sweep", "brief": "c1.txt",
+                    "include": ["**"],
+                },
+                {
+                    "id": "c2", "kind": "self_review", "brief": "c2.txt",
+                    "pinned_ref": "HEAD", "assignment": "pinned_diff",
+                    "include": ["**"],
+                },
+            ],
+        }) + "\n",
         "scripts/ci-local-gates.sh": "#!/bin/sh\n",
         "scripts/canonical-backend-verification.mjs": "// verify\n",
+        "supabase/migrations/001_fixture.sql": "select 1;\n",
+        ".github/workflows/ci.yml": "name: fixture\n",
+        "packages/shared/index.ts": "export const fixture = true;\n",
+        "apps/flutter/pubspec.yaml": "name: fixture\n",
+        "apps/flutter/pubspec.lock": "packages: {}\n",
+        "apps/flutter/android/build.gradle.kts": "// android fixture\n",
+        "apps/flutter/ios/Runner/Info.plist": "<plist/>\n",
         "src/a.py": "A = 1\n",
         "src/b.py": "B = 2\n",
     }
@@ -2031,6 +2264,19 @@ def _qualification_fixture(parent, mode="repeat_sweep", findings=None):
         ["git", "-C", str(root), "commit", "-q", "-m", "fixture"],
     ):
         subprocess.run(command, check=True, capture_output=True)
+    (root / "src/review.py").write_text("REVIEW = True\n")
+    subprocess.run(["git", "-C", str(root), "add", "src/review.py"], check=True)
+    subprocess.run(
+        ["git", "-C", str(root), "commit", "-qm", "review target"],
+        check=True,
+    )
+    write_json_atomic(
+        root / "scripts/masterpiece/state.json",
+        {"round": 899, "retired_angles": []},
+    )
+    reachable = root / "scripts/masterpiece/reachable_files.json"
+    audited = root / "scripts/masterpiece/audited_files.json"
+    _write_fixture_bootstrap_ledger(case, root, audited)
     snapshot = current_source_snapshot(root)
     by_path = {item["path"]: item["sha256"] for item in snapshot["manifest"]}
     finding_list = findings or []
@@ -2112,9 +2358,6 @@ def _qualification_fixture(parent, mode="repeat_sweep", findings=None):
     }
     dispatch["matrix_fingerprint"] = expected_matrix_fingerprint(dispatch)
     write_json_atomic(round_dir / DISPATCH_RECORD, dispatch)
-    reachable = root / "scripts/masterpiece/reachable_files.json"
-    audited = case / "audited_files.json"
-    write_json_atomic(audited, {"version": AUDIT_LEDGER_VERSION, "audited": {}})
     collection = collect_round_artifacts(round_dir, root=root)
     if collection["outcome"] == "COMPLETE":
         ledger, _ = projected_audit_ledger(
@@ -2304,13 +2547,15 @@ def run_self_test():
                 valid["round_dir"], root=valid["root"])
             check(collection["outcome"] == "COMPLETE",
                   "; ".join(collection["reasons"]))
+            original_ledger = read_audit_ledger(valid["audited"])
             ledger, added = projected_audit_ledger(
                 collection, valid["audited"], 900, root=valid["root"])
             coverage = coverage_stats(
                 valid["reachable"], valid["audited"], root=valid["root"],
                 ledger=ledger)
-            check(added == 2 and coverage["complete"],
-                  "v2 runner-assigned digest coverage did not advance to 100%")
+            check(added == 0 and ledger == original_ledger and coverage["complete"],
+                  "legacy projection changed the immutable bootstrap ledger")
+            print("PASS immutable ledger: bounded learning preserves bootstrap coverage")
             original_receipt = read_strict_json(
                 valid["round_dir"] / QUALIFICATION_RECORD)
             for missing_key, expected in (
@@ -2346,6 +2591,7 @@ def run_self_test():
             state = _test_state(streak=0)
             state_path = valid["case"] / "state.json"
             save(state, state_path)
+            original_ledger = read_audit_ledger(valid["audited"])
             qualified = learn_round(
                 state, valid["round_dir"], state_path, valid["reachable"],
                 valid["audited"], wave_reports=[], emit=False,
@@ -2356,7 +2602,7 @@ def run_self_test():
                           for reason in qualified["refusal_reasons"]),
                   "legacy handwritten qualification advanced the streak")
             recorded = read_audit_ledger(valid["audited"])
-            check(recorded["audited"] == {},
+            check(recorded == original_ledger,
                   "refused legacy qualification changed the audit ledger")
             print("PASS legacy zero: diagnosed but refused; schema-v3 finalizer required")
 
@@ -2366,7 +2612,7 @@ def run_self_test():
                 "wrong_outcome": "A corrupts data", "evidence": "A = 1",
                 "ruled_out": "Production caller proven", "fix_sketch": "Fix A",
             }
-            for rate, accepted in ((0.69, False), (0.70, True)):
+            for rate in (0.69, 0.70):
                 finding_case = _qualification_fixture(
                     temp, findings=[finding])
                 finding_collection = collect_round_artifacts(
@@ -2393,12 +2639,14 @@ def run_self_test():
                     state, finding_case["round_dir"], state_path,
                     finding_case["reachable"], finding_case["audited"],
                     wave_reports=[], emit=False, root=finding_case["root"])
-                check(learned["advanced"] is accepted
-                      and state["consecutive_zero_rounds"] == 0,
-                      f"finding calibration boundary {rate:.0%} was wrong")
-            print("PASS finding calibration: 69% refused, 70% accepted, streak reset")
+                check(not learned["advanced"]
+                      and state["consecutive_zero_rounds"] == 0
+                      and any("unbounded" in reason
+                              for reason in learned["refusal_reasons"]),
+                      f"legacy unbounded finding round {rate:.0%} advanced")
+            print("PASS legacy findings: calibrated unbounded rounds cannot advance")
 
-        print("SELF-TEST PASS: 9 qualification/ledger checks")
+        print("SELF-TEST PASS: 10 qualification/ledger checks")
         return True
     except Exception as error:
         print(f"SELF-TEST FAIL: {error}")

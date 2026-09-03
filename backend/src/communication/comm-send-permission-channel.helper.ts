@@ -1,4 +1,6 @@
 import { PrismaService } from '../prisma/prisma.service';
+import type { ActorOrganizationScope } from '../common/organization-scope.helper';
+import { communicationActorWhere } from './communication-actor-scope.helper';
 
 export interface CommChannelSpec {
   channel?: string;
@@ -7,6 +9,8 @@ export interface CommChannelSpec {
 }
 
 export interface CommChannelRequest {
+  user?: { sub?: string; userId?: string };
+  organizationScope?: ActorOrganizationScope;
   body?: Record<string, unknown>;
   params?: Record<string, unknown>;
 }
@@ -32,8 +36,21 @@ export async function resolveCommPermissionChannel(
   if (spec.communicationIdParam) {
     const id = request.params?.[spec.communicationIdParam];
     if (typeof id !== 'string' || !id) return null;
+    const userId = request.user?.sub ?? request.user?.userId;
+    if (!userId || !request.organizationScope) return null;
     const communication = await prisma.communications.findFirst({
-      where: { id, tenant_id: tenantId },
+      // INV-AUTHZ-025: this policy read happens before the owning service. It
+      // must use the service's exact visibility predicate so a hidden row cannot
+      // select a channel-specific denial or consume a daily-limit reservation.
+      where: {
+        id,
+        tenant_id: tenantId,
+        NOT: { status: 'deleted' },
+        ...communicationActorWhere({
+          userId,
+          organizationScope: request.organizationScope,
+        }),
+      },
       select: { type: true },
     });
     return communication?.type ? normalizeChannel(communication.type) : null;

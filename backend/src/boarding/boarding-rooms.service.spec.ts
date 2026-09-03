@@ -22,6 +22,7 @@ describe('BoardingRoomsService', () => {
       findMany: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       deleteMany: jest.fn(),
       count: jest.fn().mockResolvedValue(0),
     },
@@ -30,6 +31,7 @@ describe('BoardingRoomsService', () => {
       findMany: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      updateMany: jest.fn(),
       deleteMany: jest.fn(),
       count: jest.fn().mockResolvedValue(0),
     },
@@ -107,6 +109,7 @@ describe('BoardingRoomsService', () => {
           where: {
             id: 'staff-foreign',
             tenant_id: 'tenant-1',
+            organization_id: 'org-1',
             deleted_at: null,
           },
           select: { id: true },
@@ -133,6 +136,7 @@ describe('BoardingRoomsService', () => {
         where: {
           id: 'warden-1',
           tenant_id: 'tenant-1',
+          organization_id: 'org-1',
           deleted_at: null,
         },
         select: { id: true },
@@ -141,6 +145,7 @@ describe('BoardingRoomsService', () => {
         where: {
           id: 'assistant-1',
           tenant_id: 'tenant-1',
+          organization_id: 'org-1',
           deleted_at: null,
         },
         select: { id: true },
@@ -191,20 +196,26 @@ describe('BoardingRoomsService', () => {
     });
 
     it('updateDormitory stamps updated_at after the ownership check', async () => {
-      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
-      mockPrismaService.dormitories.update.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({
+        id: 'd1',
+        organization_id: 'org-1',
+      });
+      mockPrismaService.dormitories.updateMany.mockResolvedValue({ count: 1 });
       await service.updateDormitory('d1', 'tenant-1', { name: 'X' } as never);
-      const arg = mockPrismaService.dormitories.update.mock.calls[0][0];
+      const arg = mockPrismaService.dormitories.updateMany.mock.calls[0][0];
       expect(arg.data.updated_at).toBeInstanceOf(Date);
     });
 
     it('locks replacement wardens and the dormitory before updating', async () => {
-      mockPrismaService.dormitories.findFirst.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.dormitories.findFirst.mockResolvedValue({
+        id: 'd1',
+        organization_id: 'org-1',
+      });
       mockPrismaService.staff.findFirst.mockResolvedValue({ id: 'staff-live' });
       mockPrismaService.$queryRaw
         .mockResolvedValueOnce([{ id: 'staff-live' }])
         .mockResolvedValueOnce([{ id: 'd1' }]);
-      mockPrismaService.dormitories.update.mockResolvedValue({ id: 'd1' });
+      mockPrismaService.dormitories.updateMany.mockResolvedValue({ count: 1 });
 
       await service.updateDormitory('d1', 'tenant-1', {
         warden_id: 'staff-live',
@@ -232,6 +243,7 @@ describe('BoardingRoomsService', () => {
       async (field) => {
         mockPrismaService.dormitories.findFirst.mockResolvedValueOnce({
           id: 'd1',
+          organization_id: 'org-1',
         });
         mockPrismaService.staff.findFirst.mockResolvedValueOnce(null);
 
@@ -245,6 +257,7 @@ describe('BoardingRoomsService', () => {
           where: {
             id: 'staff-foreign',
             tenant_id: 'tenant-1',
+            organization_id: 'org-1',
             deleted_at: null,
           },
           select: { id: true },
@@ -256,8 +269,11 @@ describe('BoardingRoomsService', () => {
     it('updateDormitory preserves explicit null clearing without a staff lookup', async () => {
       mockPrismaService.dormitories.findFirst.mockResolvedValueOnce({
         id: 'd1',
+        organization_id: 'org-1',
       });
-      mockPrismaService.dormitories.update.mockResolvedValueOnce({ id: 'd1' });
+      mockPrismaService.dormitories.updateMany.mockResolvedValueOnce({
+        count: 1,
+      });
 
       await service.updateDormitory('d1', 'tenant-1', {
         warden_id: null,
@@ -265,13 +281,15 @@ describe('BoardingRoomsService', () => {
       } as never);
 
       expect(mockPrismaService.staff.findFirst).not.toHaveBeenCalled();
-      expect(mockPrismaService.dormitories.update).toHaveBeenCalledWith({
-        where: { id: 'd1' },
-        data: expect.objectContaining({
-          warden_id: null,
-          assistant_warden_id: null,
+      expect(mockPrismaService.dormitories.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ id: 'd1', tenant_id: 'tenant-1' }),
+          data: expect.objectContaining({
+            warden_id: null,
+            assistant_warden_id: null,
+          }),
         }),
-      });
+      );
     });
 
     it('REGRESSION: holds the dormitory locked across the allocation count', async () => {
@@ -325,6 +343,7 @@ describe('BoardingRoomsService', () => {
 
     it('deleteDormitory propagates the 404 from the ownership check', async () => {
       mockPrismaService.dormitories.findFirst.mockResolvedValue(null);
+      mockPrismaService.$queryRaw.mockResolvedValueOnce([]);
       await expect(
         service.deleteDormitory('d1', 'tenant-1'),
       ).rejects.toBeInstanceOf(NotFoundException);
@@ -393,10 +412,15 @@ describe('BoardingRoomsService', () => {
       mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue({
         id: 'r1',
       });
-      mockPrismaService.dormitory_rooms.update.mockResolvedValue({ id: 'r1' });
+      mockPrismaService.dormitory_rooms.updateMany.mockResolvedValue({
+        count: 1,
+      });
       await service.updateRoom('r1', 'tenant-1', { capacity: 6 } as never);
-      const arg = mockPrismaService.dormitory_rooms.update.mock.calls[0][0];
-      expect(arg.where).toEqual({ id: 'r1' });
+      const arg = mockPrismaService.dormitory_rooms.updateMany.mock.calls[0][0];
+      expect(arg.where).toEqual({
+        id: 'r1',
+        dormitories: { tenant_id: 'tenant-1' },
+      });
       expect(arg.data.updated_at).toBeInstanceOf(Date);
     });
 

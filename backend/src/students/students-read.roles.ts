@@ -13,7 +13,10 @@ import { APP_ROLES, type AppRole } from '../auth/app-roles';
  * already admits UserRole.LIBRARIAN. Without the read, the librarian's
  * student dropdown 403s and renders permanently empty while the mutation
  * behind it would have succeeded — the same reason NURSE and COUNSELOR are
- * here.
+ * here. WARDEN needs only identity for boarding allocation. Because Prisma
+ * selects one projection for the whole response, any request authorized by a
+ * WARDEN row is clamped to that identity projection; otherwise a TEACHER@A +
+ * WARDEN@B actor would receive teacher-only relations for school B.
  *
  * Lives outside the controller so the allowlist can carry its rationale
  * without pushing students.controller.ts past the 150-line controller cap.
@@ -31,6 +34,13 @@ export const STUDENT_LIST_ROLES: AppRole[] = [
   APP_ROLES.SENIOR_MASTER,
   APP_ROLES.DISCIPLINE_MASTER,
 ];
+
+/** Clamp the shared response whenever any route-authorizing row is WARDEN. */
+export function requiresWardenStudentIdentity(
+  authorizedRoles?: readonly AppRole[],
+): boolean {
+  return authorizedRoles?.includes(APP_ROLES.WARDEN) ?? false;
+}
 
 /** Roles whose mounted /students page makes the aggregate stats call. */
 export const STUDENT_STATS_ROLES: AppRole[] = [

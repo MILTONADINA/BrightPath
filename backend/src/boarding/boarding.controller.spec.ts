@@ -9,6 +9,11 @@ import { Request } from 'express';
 
 describe('BoardingController', () => {
   let controller: BoardingController;
+  const schoolAScope = {
+    tenantWide: false,
+    organizationIds: ['school-a'],
+  };
+  const emptyScope = { tenantWide: false, organizationIds: [] };
 
   const mockBoardingService = {
     createDormitory: jest.fn(),
@@ -34,6 +39,7 @@ describe('BoardingController', () => {
   ) =>
     ({
       user: { tenant_id: 'tenant-1', sub: 'user-1', ...overrides },
+      organizationScope: schoolAScope,
     }) as unknown as Request;
 
   beforeEach(async () => {
@@ -74,6 +80,7 @@ describe('BoardingController', () => {
           tenant_id: 'tenant-1',
         }),
         'user-1',
+        schoolAScope,
       );
     });
 
@@ -84,11 +91,15 @@ describe('BoardingController', () => {
       expect(mockBoardingService.createDormitory).toHaveBeenCalledWith(
         expect.objectContaining({ organization_id: 'org-x' }),
         'user-1',
+        schoolAScope,
       );
     });
 
     it('should throw BadRequestException when tenant_id is empty', async () => {
-      const req = { user: { tenant_id: '', sub: 'u1' } } as unknown as Request;
+      const req = {
+        user: { tenant_id: '', sub: 'u1' },
+        organizationScope: emptyScope,
+      } as unknown as Request;
       await expect(controller.createDormitory({} as any, req)).rejects.toThrow(
         BadRequestException,
       );
@@ -101,6 +112,7 @@ describe('BoardingController', () => {
       expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith(
         'tenant-1',
         { type: 'male', isActive: true },
+        schoolAScope,
       );
     });
 
@@ -109,6 +121,7 @@ describe('BoardingController', () => {
       expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith(
         'tenant-1',
         { type: undefined, isActive: false },
+        schoolAScope,
       );
     });
 
@@ -117,6 +130,7 @@ describe('BoardingController', () => {
       expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith(
         'tenant-1',
         { type: undefined, isActive: undefined },
+        schoolAScope,
       );
     });
   });
@@ -127,6 +141,7 @@ describe('BoardingController', () => {
       expect(mockBoardingService.findDormitoryById).toHaveBeenCalledWith(
         'd1',
         'tenant-1',
+        schoolAScope,
       );
     });
   });
@@ -139,6 +154,7 @@ describe('BoardingController', () => {
         'd1',
         'tenant-1',
         expect.anything(),
+        schoolAScope,
       );
     });
   });
@@ -149,13 +165,18 @@ describe('BoardingController', () => {
       expect(mockBoardingService.deleteDormitory).toHaveBeenCalledWith(
         'd1',
         'tenant-1',
+        schoolAScope,
       );
     });
   });
 
   // ========== Branch coverage ==========
   describe('branch coverage — missing tenant_id', () => {
-    const reqNoTenant = () => ({ user: { sub: 'u1' } }) as unknown as Request;
+    const reqNoTenant = () =>
+      ({
+        user: { sub: 'u1' },
+        organizationScope: emptyScope,
+      }) as unknown as Request;
 
     it('createDormitory with missing tenant_id should throw', async () => {
       await expect(
@@ -164,16 +185,18 @@ describe('BoardingController', () => {
     });
     it('findAllDormitories with missing tenant_id', () => {
       controller.findAllDormitories(reqNoTenant());
-      expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith('', {
-        type: undefined,
-        isActive: undefined,
-      });
+      expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith(
+        '',
+        { type: undefined, isActive: undefined },
+        emptyScope,
+      );
     });
     it('findAllDormitories with isActive=true', () => {
       controller.findAllDormitories(mockReq(), undefined, 'true');
       expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith(
         'tenant-1',
         { type: undefined, isActive: true },
+        schoolAScope,
       );
     });
     it('findAllDormitories with isActive=false', () => {
@@ -181,6 +204,7 @@ describe('BoardingController', () => {
       expect(mockBoardingService.findAllDormitories).toHaveBeenCalledWith(
         'tenant-1',
         { type: undefined, isActive: false },
+        schoolAScope,
       );
     });
     it('findDormitory with missing tenant_id', () => {
@@ -188,6 +212,7 @@ describe('BoardingController', () => {
       expect(mockBoardingService.findDormitoryById).toHaveBeenCalledWith(
         'd1',
         '',
+        emptyScope,
       );
     });
     it('updateDormitory with missing tenant_id', () => {
@@ -196,6 +221,7 @@ describe('BoardingController', () => {
         'd1',
         '',
         expect.anything(),
+        emptyScope,
       );
     });
     it('deleteDormitory with missing tenant_id', () => {
@@ -203,6 +229,7 @@ describe('BoardingController', () => {
       expect(mockBoardingService.deleteDormitory).toHaveBeenCalledWith(
         'd1',
         '',
+        emptyScope,
       );
     });
   });

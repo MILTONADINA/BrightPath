@@ -19,6 +19,7 @@ import {
 
 interface FindAllOptions extends StudentsListFilters {
   userId: string;
+  organizationScope?: ActorOrganizationScope;
 }
 
 @Injectable()
@@ -35,8 +36,17 @@ export class StudentsCoreService {
         ErrorCode.TENANT_NOT_FOUND,
         'User tenant not found',
       );
-    const { userId: _ignoredUserId, ...filters } = options ?? { userId: '' };
-    return listStudentsPage(this.prisma, user.tenant_id, filters);
+    const {
+      userId: _ignoredUserId,
+      organizationScope = NO_STUDENT_ORGANIZATION_SCOPE,
+      ...filters
+    } = options ?? { userId: '' };
+    return listStudentsPage(
+      this.prisma,
+      user.tenant_id,
+      filters,
+      organizationScope,
+    );
   }
 
   async findOne(id: string, userId: string) {

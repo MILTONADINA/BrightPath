@@ -20,13 +20,16 @@ import {
   ApiQuery,
   ApiBearerAuth,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { BoardingService } from './boarding.service';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles, UserRole } from '../auth/roles.decorator';
 import { CreateMessBillDto, UpdateMessBillDto } from './dto/boarding.dto';
 import { BOARDING_WELFARE_MANAGE_ROLES } from './boarding-welfare.access';
+import {
+  type BoardingRequest,
+  boardingRequestScope,
+} from './boarding-request-scope.helper';
 
 @ApiTags('Boarding')
 @ApiBearerAuth('supabase-jwt')
@@ -39,13 +42,13 @@ export class BoardingMessController {
   @Roles(UserRole.ADMIN, UserRole.FINANCE)
   @ApiOperation({ summary: 'Create a new mess bill' })
   @ApiResponse({ status: 201, description: 'Mess bill created' })
-  createMessBill(@Body() data: CreateMessBillDto, @Req() req: Request) {
+  createMessBill(@Body() data: CreateMessBillDto, @Req() req: BoardingRequest) {
     const tenantId = req.user?.tenant_id ?? '';
     if (!tenantId) throw new BadRequestException('Tenant ID is required');
-    return this.boardingService.createMessBill({
-      ...data,
-      tenant_id: tenantId,
-    });
+    return this.boardingService.createMessBill(
+      { ...data, tenant_id: tenantId },
+      boardingRequestScope(req),
+    );
   }
 
   @Get('mess-bills')
@@ -57,7 +60,7 @@ export class BoardingMessController {
   @ApiQuery({ name: 'after', required: false })
   @ApiResponse({ status: 200, description: 'List of mess bills' })
   findMessBills(
-    @Req() req: Request,
+    @Req() req: BoardingRequest,
     @Query('hostelAllocationId', new ParseUUIDPipe({ optional: true }))
     hostelAllocationId?: string,
     @Query('status') status?: string,
@@ -65,12 +68,16 @@ export class BoardingMessController {
     @Query('after') after?: string,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.findMessBills(tenantId, {
-      hostelAllocationId,
-      status,
-      ...(limit !== undefined ? { limit } : {}),
-      ...(after ? { after } : {}),
-    });
+    return this.boardingService.findMessBills(
+      tenantId,
+      {
+        hostelAllocationId,
+        status,
+        ...(limit !== undefined ? { limit } : {}),
+        ...(after ? { after } : {}),
+      },
+      boardingRequestScope(req),
+    );
   }
 
   @Patch('mess-bills/:id')
@@ -81,18 +88,26 @@ export class BoardingMessController {
   updateMessBill(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() data: UpdateMessBillDto,
-    @Req() req: Request,
+    @Req() req: BoardingRequest,
   ) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.updateMessBill(id, data, tenantId);
+    return this.boardingService.updateMessBill(
+      id,
+      data,
+      tenantId,
+      boardingRequestScope(req),
+    );
   }
 
   @Get('stats')
   @Roles(...BOARDING_WELFARE_MANAGE_ROLES)
   @ApiOperation({ summary: 'Get boarding statistics' })
   @ApiResponse({ status: 200, description: 'Boarding statistics' })
-  getStats(@Req() req: Request) {
+  getStats(@Req() req: BoardingRequest) {
     const tenantId = req.user?.tenant_id ?? '';
-    return this.boardingService.getBoardingStats(tenantId);
+    return this.boardingService.getBoardingStats(
+      tenantId,
+      boardingRequestScope(req),
+    );
   }
 }

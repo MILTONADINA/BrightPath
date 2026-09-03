@@ -15,7 +15,6 @@ import {
   UpdateClassDto,
   UpdateGradeLevelDto,
 } from '../../classes/dto/update-class.dto';
-import { UpdateBroadcastDto } from '../../communication/dto/comm-delivery.dto';
 import {
   CreateFeeReminderRuleDto,
   UpdateFeeReminderRuleDto,
@@ -79,9 +78,6 @@ const INT4_WRITERS: ReadonlyArray<readonly [string, DtoConstructor, string]> = [
   ['UpdateClassDto.capacity', UpdateClassDto, 'capacity'],
   ['CreateGradeLevelDto.level', CreateGradeLevelDto, 'level'],
   ['UpdateGradeLevelDto.level', UpdateGradeLevelDto, 'level'],
-  ['UpdateBroadcastDto.sentCount', UpdateBroadcastDto, 'sentCount'],
-  ['UpdateBroadcastDto.deliveredCount', UpdateBroadcastDto, 'deliveredCount'],
-  ['UpdateBroadcastDto.failedCount', UpdateBroadcastDto, 'failedCount'],
   [
     'CreateFeeReminderRuleDto.days_offset',
     CreateFeeReminderRuleDto,

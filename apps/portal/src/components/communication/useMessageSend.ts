@@ -3,7 +3,6 @@ import {
   fetchClassEnrollmentIds,
   fetchProfilePhoneNumbers,
   createBulkNotificationRecords,
-  updateNotificationStatuses,
 } from "@/lib/api/communication";
 import { toast } from "sonner";
 import {
@@ -191,24 +190,15 @@ export function useMessageSend() {
 
     const insertedNotifications = await createBulkNotificationRecords(notifications);
 
-    const result = await sendWhatsAppAsync({
+    await sendWhatsAppAsync({
       tenant_id: profile?.tenant_id || "",
       to: phoneNumbers,
       message: body,
       notification_id: insertedNotifications?.[0]?.id,
     });
 
-    if (result?.success && insertedNotifications) {
-      await updateNotificationStatuses(
-        insertedNotifications.map((n) => n.id),
-        {
-          sender_id: profile?.id,
-          status: "sent",
-          original_channel: "whatsapp",
-          sent_at: new Date().toISOString(),
-        }
-      );
-    }
+    // Provider delivery state is persisted only by the trusted dispatch/webhook
+    // path. A browser sender must not author recipient notification status.
 
     toast.success(
       `WhatsApp message sent successfully to ${phoneNumbers.length} recipient${phoneNumbers.length !== 1 ? "s" : ""}`

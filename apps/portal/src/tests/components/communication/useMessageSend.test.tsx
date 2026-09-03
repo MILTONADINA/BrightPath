@@ -12,7 +12,6 @@ vi.mock('@/lib/api/communication', () => ({
   fetchClassEnrollmentIds: vi.fn().mockResolvedValue([]),
   fetchProfilePhoneNumbers: vi.fn().mockResolvedValue([]),
   createBulkNotificationRecords: vi.fn().mockResolvedValue([]),
-  updateNotificationStatuses: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn(), info: vi.fn() } }));

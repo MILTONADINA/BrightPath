@@ -2,7 +2,6 @@ import {
   Controller,
   Get,
   Post,
-  Patch,
   Body,
   Param,
   Req,
@@ -15,7 +14,6 @@ import {
   ApiBearerAuth,
   ApiParam,
 } from '@nestjs/swagger';
-import { Request } from 'express';
 import { CommunicationTemplatesService } from './communication-templates.service';
 import { CommunicationDeliveryService } from './communication-delivery.service';
 import { CommunicationRolePermissionsService } from './communication-role-permissions.service';
@@ -23,7 +21,6 @@ import {
   CreateCommunicationTemplateDto,
   SetupDefaultTemplatesDto,
 } from './dto/comm-templates.dto';
-import { TrackDeliveryDto, UpdateBroadcastDto } from './dto/comm-delivery.dto';
 import { SupabaseGuard } from '../auth/supabase.guard';
 import { RolesGuard } from '../auth/roles.guard';
 import { Roles } from '../auth/roles.decorator';
@@ -34,6 +31,10 @@ import {
   commTenantOrThrow,
   auditComm,
 } from './comm-admin.access';
+import type { CommunicationScopedRequest } from './communication-actor-scope.helper';
+import * as configActions from './communication-config-actions.helper';
+
+type CommReq = CommunicationScopedRequest;
 
 @ApiTags('Communication')
 @ApiBearerAuth('supabase-jwt')
@@ -52,8 +53,8 @@ export class CommunicationConfigController {
   @ApiOperation({
     summary: 'Seed default communication templates (idempotent)',
   })
-  setupTemplates(@Body() dto: SetupDefaultTemplatesDto, @Req() req: Request) {
-    const tenantId = commTenantOrThrow(req);
+  setupTemplates(@Body() dto: SetupDefaultTemplatesDto, @Req() req: CommReq) {
+    commTenantOrThrow(req);
     auditComm(
       this.auditService,
       req,
@@ -61,7 +62,7 @@ export class CommunicationConfigController {
       'CommunicationTemplate',
       'defaults',
     );
-    return this.templates.setupDefaults(tenantId, req.user?.sub ?? '', dto);
+    return configActions.setupTemplates(this.templates, req, dto);
   }
 
   @Post('templates')
@@ -69,12 +70,11 @@ export class CommunicationConfigController {
   @ApiOperation({ summary: 'Create a single communication template' })
   async createTemplate(
     @Body() dto: CreateCommunicationTemplateDto,
-    @Req() req: Request,
+    @Req() req: CommReq,
   ) {
-    const tenantId = commTenantOrThrow(req);
-    const created = await this.templates.create(
-      tenantId,
-      req.user?.sub ?? '',
+    const created = await configActions.createTemplate(
+      this.templates,
+      req,
       dto,
     );
     auditComm(
@@ -93,7 +93,7 @@ export class CommunicationConfigController {
   @ApiOperation({
     summary: 'Role-permission records for the audience selector',
   })
-  allowedRecipients(@Req() req: Request) {
+  allowedRecipients(@Req() req: CommReq) {
     return this.permissions.list(commTenantOrThrow(req));
   }
 
@@ -103,29 +103,8 @@ export class CommunicationConfigController {
   @ApiParam({ name: 'messageId', description: 'Message (communication) UUID' })
   deliveryStatus(
     @Param('messageId', ParseUUIDPipe) messageId: string,
-    @Req() req: Request,
+    @Req() req: CommReq,
   ) {
-    return this.delivery.getDeliveryStatus(commTenantOrThrow(req), messageId);
-  }
-
-  @Post('delivery/track')
-  @Roles(...COMM_SENDER_ROLES)
-  @ApiOperation({ summary: 'Record a delivery status update' })
-  track(@Body() dto: TrackDeliveryDto, @Req() req: Request) {
-    return this.delivery.track(commTenantOrThrow(req), dto);
-  }
-
-  @Patch('broadcasts/:id')
-  @Roles(...COMM_ADMIN_ROLES)
-  @ApiOperation({ summary: 'Update broadcast delivery counters' })
-  @ApiParam({ name: 'id', description: 'Broadcast UUID' })
-  updateBroadcast(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateBroadcastDto,
-    @Req() req: Request,
-  ) {
-    const tenantId = commTenantOrThrow(req);
-    auditComm(this.auditService, req, 'UPDATE', 'Broadcast', 'counters', id);
-    return this.delivery.patchBroadcast(tenantId, id, dto);
+    return configActions.deliveryStatus(this.delivery, req, messageId);
   }
 }

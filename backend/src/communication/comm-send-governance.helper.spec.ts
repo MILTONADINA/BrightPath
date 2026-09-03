@@ -29,11 +29,11 @@ describe('claimCommDailySlot', () => {
     expect(sql.values).toContain(1);
   });
 
-  it('reserves the exact recipient cost under the same atomic cap', async () => {
+  it('reserves the exact recipient count under the same atomic cap', async () => {
     queryRaw.mockResolvedValue([{ count: 10 }]);
 
     await expect(
-      claimCommDailySlot(prisma, { ...args, limit: 10, cost: 4 }),
+      claimCommDailySlot(prisma, { ...args, limit: 10, slotCount: 4 }),
     ).resolves.toBe(true);
 
     const sql = queryRaw.mock.calls[0][0];
@@ -55,7 +55,7 @@ describe('claimCommDailySlot', () => {
 
   it('does not insert an initial batch larger than the cap', async () => {
     await expect(
-      claimCommDailySlot(prisma, { ...args, limit: 3, cost: 4 }),
+      claimCommDailySlot(prisma, { ...args, limit: 3, slotCount: 4 }),
     ).resolves.toBe(false);
     expect(queryRaw).not.toHaveBeenCalled();
   });

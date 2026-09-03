@@ -225,6 +225,8 @@ async function governSmsDraft(
     );
   }
   const matrixRows = await tx.communication_role_permissions.findMany({
+    // INV-TRUTH-004: the permission verdict requires the complete tenant/channel
+    // configuration matrix; truncation could hide the caller's configured row.
     where: {
       tenant_id: tenantId,
       channel: { equals: 'sms', mode: 'insensitive' },
@@ -236,6 +238,8 @@ async function governSmsDraft(
       requires_approval: true,
       daily_limit: true,
     },
+    // prisma-scan-allow-unbounded: every matrix row participates in the
+    // fail-open-per-unconfigured-role permission semantics.
   });
   const audience = recipients.length > 1 ? 'broadcast' : 'send';
   const dailyLimit = await resolveSmsRecipientPolicy(
@@ -253,7 +257,7 @@ async function governSmsDraft(
       userId: actor.userId,
       channel: 'sms',
       limit: dailyLimit,
-      cost: recipients.length,
+      slotCount: recipients.length,
     });
   } catch {
     throw new ServiceUnavailableException(

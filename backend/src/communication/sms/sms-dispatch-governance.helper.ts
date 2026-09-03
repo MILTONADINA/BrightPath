@@ -152,7 +152,7 @@ export async function reserveSmsDispatch(
         userId: context.actorId,
         channel: context.channel,
         limit: SMS_SYSTEM_DAILY_LIMIT,
-        cost: recipientCount,
+        slotCount: recipientCount,
       });
       if (!claimed) {
         return {

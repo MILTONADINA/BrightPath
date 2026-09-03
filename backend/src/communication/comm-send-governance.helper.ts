@@ -19,17 +19,17 @@ export async function claimCommDailySlot(
     userId: string;
     channel: string;
     limit: number;
-    /** Billable/effect count. Defaults to one for single-message callers. */
-    cost?: number;
+    /** Number of effects to claim. Defaults to one for single-message callers. */
+    slotCount?: number;
     nowMs?: number;
   },
 ): Promise<boolean> {
-  const cost = args.cost ?? 1;
+  const slotCount = args.slotCount ?? 1;
   if (
     args.limit <= 0 ||
-    !Number.isSafeInteger(cost) ||
-    cost <= 0 ||
-    cost > args.limit
+    !Number.isSafeInteger(slotCount) ||
+    slotCount <= 0 ||
+    slotCount > args.limit
   ) {
     return false;
   }
@@ -43,10 +43,10 @@ export async function claimCommDailySlot(
 
   const rows = await prisma.$queryRaw<Array<{ count: number }>>(Prisma.sql`
     INSERT INTO public.rate_limit (identifier, window_start, count, expires_at)
-    VALUES (${identifier}, ${windowStart}, ${cost}, ${expiresAt})
+    VALUES (${identifier}, ${windowStart}, ${slotCount}, ${expiresAt})
     ON CONFLICT (identifier, window_start)
-    DO UPDATE SET count = public.rate_limit.count + ${cost}
-    WHERE public.rate_limit.count + ${cost} <= ${args.limit}
+    DO UPDATE SET count = public.rate_limit.count + ${slotCount}
+    WHERE public.rate_limit.count + ${slotCount} <= ${args.limit}
     RETURNING count
   `);
   return rows.length === 1;

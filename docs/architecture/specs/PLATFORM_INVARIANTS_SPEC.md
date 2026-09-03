@@ -5032,7 +5032,10 @@ receipt: under this schema the audited map is permanently the replay-derived
 bootstrap map. Legacy finding-round learning MAY update detector-learning state
 after exact bounded-dispatch validation, but MUST NOT add, replace, or remove
 persistent audited entries; no alternate writer may synthesize or populate a
-provenance-free or forged v2 ledger. If that
+provenance-free or forged v2 ledger. Before publication, an observational status
+command MAY render the exact empty legacy-migration marker as `0%` with explicit
+`PREBOOTSTRAP_NO_EVIDENCE` provenance; that marker MUST NOT satisfy coverage,
+learning, freeze, qualification, advancement, or final validation. If that
 bootstrap changes the tracked ledger, the ledger MUST be committed and a fresh
 clean-source partition MUST complete before anchor freeze; the pre-bootstrap
 dispatch MUST NOT be reused after its HEAD binding becomes stale. Before a zero

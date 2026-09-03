@@ -484,6 +484,57 @@ class LoopLearningTests(unittest.TestCase):
             )
             self.assertIn("coverage: 100.00%", rendered)
 
+    def test_status_reports_exact_prebootstrap_marker_as_zero_evidence_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            checkout = Path(directory) / "checkout"
+            reachable = checkout / "scripts/masterpiece/reachable_files.json"
+            audited = checkout / "scripts/masterpiece/audited_files.json"
+            source = checkout / "src/a.py"
+            source.parent.mkdir(parents=True)
+            reachable.parent.mkdir(parents=True)
+            source.write_text("A = 1\n", encoding="utf-8")
+            reachable.write_text('["src/a.py"]\n', encoding="utf-8")
+            loop.write_json_atomic(audited, {
+                "version": 2,
+                "audited": {},
+                "migration": {
+                    "from": "legacy_provenance_free_path_list",
+                    "legacy_sha256": "1" * 64,
+                    "reason": "Coverage is intentionally reset until bootstrap.",
+                },
+            })
+            status_state = loop.ensure_state_defaults({
+                "round": 123,
+                "consecutive_zero_rounds": 0,
+                "next_round_plan": {
+                    "round": 124,
+                    "mode": "fresh_sweep",
+                    "status": "READY",
+                },
+            })
+
+            with self.assertRaisesRegex(ValueError, "zero-bootstrap provenance"):
+                loop.coverage_stats(reachable, audited, root=checkout)
+            rendered = loop.status_metrics(
+                status_state,
+                reachable_path=reachable,
+                audited_path=audited,
+                root=checkout,
+            )
+            self.assertIn("coverage: 0.00% (0/1 reachable files audited)", rendered)
+            self.assertIn("coverage_provenance: PREBOOTSTRAP_NO_EVIDENCE", rendered)
+
+            marker = json.loads(audited.read_text())
+            marker["audited"]["src/a.py"] = {"digest": loop.file_digest(source)}
+            loop.write_json_atomic(audited, marker)
+            with self.assertRaisesRegex(ValueError, "marker"):
+                loop.status_metrics(
+                    status_state,
+                    reachable_path=reachable,
+                    audited_path=audited,
+                    root=checkout,
+                )
+
     def test_snapshot_binds_explicit_ignored_generated_input(self):
         with tempfile.TemporaryDirectory() as directory:
             checkout = Path(directory) / "checkout"

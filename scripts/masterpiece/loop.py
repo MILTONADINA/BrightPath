@@ -1449,6 +1449,52 @@ def coverage_stats(reachable_path=REACHABLE_FILES, audited_path=AUDITED_FILES,
         "changed_since_audit": restale,
         "percent": percent,
         "complete": bool(reachable) and len(covered) == len(reachable),
+        "provenance": "IMMUTABLE_ZERO_BOOTSTRAP",
+    }
+
+
+def prebootstrap_status_coverage(state, reachable_path=REACHABLE_FILES,
+                                 audited_path=AUDITED_FILES, root=None):
+    """Render an exact empty migration marker as zero evidence, never coverage."""
+    root = Path(root or ROOT).resolve()
+    reachable_path = Path(reachable_path).expanduser().resolve()
+    audited_path = Path(audited_path).expanduser().resolve()
+    if (reachable_path != root / "scripts/masterpiece/reachable_files.json"
+            or audited_path != root / "scripts/masterpiece/audited_files.json"):
+        raise ValueError("pre-bootstrap status requires canonical checkout inputs")
+    plan = state.get("next_round_plan") or {}
+    if (state.get("masterpiece_control") is not None
+            or state.get("consecutive_zero_rounds") != 0
+            or plan.get("mode") != "fresh_sweep"
+            or plan.get("status") != "READY"
+            or any(plan.get(key) for key in (
+                "anchor_path", "anchor_id", "question_fingerprint"))):
+        raise ValueError("pre-bootstrap status is incompatible with the current state")
+    ledger = read_strict_json(audited_path)
+    if not isinstance(ledger, dict) or set(ledger) != {"version", "audited", "migration"}:
+        raise ValueError("pre-bootstrap audit ledger marker is not exact")
+    migration = ledger.get("migration")
+    if (ledger.get("version") != AUDIT_LEDGER_VERSION
+            or ledger.get("audited") != {}
+            or not isinstance(migration, dict)
+            or set(migration) != {"from", "legacy_sha256", "reason"}
+            or migration.get("from") != "legacy_provenance_free_path_list"
+            or not is_sha256(migration.get("legacy_sha256"))
+            or not isinstance(migration.get("reason"), str)
+            or not migration["reason"].strip()):
+        raise ValueError("pre-bootstrap audit ledger marker is malformed")
+    reachable = read_path_set(reachable_path)
+    vanished = sorted(item for item in reachable if not (root / item).exists())
+    if vanished:
+        raise ValueError(
+            f"{reachable_path} is stale before bootstrap: {vanished[0]} is missing")
+    return {
+        "audited_reachable": 0,
+        "total_reachable": len(reachable),
+        "changed_since_audit": 0,
+        "percent": 0.0,
+        "complete": False,
+        "provenance": "PREBOOTSTRAP_NO_EVIDENCE",
     }
 
 
@@ -1808,7 +1854,13 @@ def status_metrics(state, reachable_path=REACHABLE_FILES,
             root,
             require_complete=(state.get("next_round_plan", {}).get("status") == "COMPLETE"),
         )
-    coverage = coverage_stats(reachable_path, audited_path, root=root)
+    try:
+        coverage = coverage_stats(reachable_path, audited_path, root=root)
+    except ValueError as error:
+        if "zero-bootstrap provenance" not in str(error):
+            raise
+        coverage = prebootstrap_status_coverage(
+            state, reachable_path, audited_path, root=root)
     history = state.get("calibration_history", [])
     latest = history[-1] if history else {}
     confirm_rate = latest.get(
@@ -1817,6 +1869,7 @@ def status_metrics(state, reachable_path=REACHABLE_FILES,
     return (
         f"coverage: {coverage['percent']:.2f}% "
         f"({coverage['audited_reachable']}/{coverage['total_reachable']} reachable files audited)\n"
+        f"coverage_provenance: {coverage.get('provenance', 'UNKNOWN')}\n"
         f"last_confirm_rate: {last_rate}\n"
         f"active_amendments: {len(active_amendments(state))}\n"
         f"consecutive_zero_rounds: {state['consecutive_zero_rounds']}"
@@ -2057,6 +2110,12 @@ def _write_fixture_bootstrap_ledger(case, root, audited):
         import control_plane
 
     reachable_path = root / "scripts/masterpiece/reachable_files.json"
+    angles_manifest = root / "scripts/masterpiece/angles/manifest.json"
+    manifest = read_strict_json(angles_manifest)
+    self_review_ref = next(
+        task["pinned_ref"] for task in manifest["tasks"]
+        if task.get("kind") == "self_review"
+    )
     prompt_path = case / "bootstrap-prompt.txt"
     prompt_path.write_text("FROZEN FIXTURE QUESTION\n")
     plan_path = case / "bootstrap-plan.json"
@@ -2064,7 +2123,7 @@ def _write_fixture_bootstrap_ledger(case, root, audited):
         root,
         reachable_path,
         "scripts/masterpiece/angles/manifest.json",
-        "HEAD",
+        self_review_ref,
         prompt_path,
         plan_path,
     )
@@ -2270,9 +2329,37 @@ def _qualification_fixture(parent, mode="repeat_sweep", findings=None):
         ["git", "-C", str(root), "commit", "-qm", "review target"],
         check=True,
     )
+    review_ref = subprocess.run(
+        ["git", "-C", str(root), "rev-parse", "HEAD"],
+        check=True,
+        text=True,
+        capture_output=True,
+    ).stdout.strip()
+    manifest_path = root / "scripts/masterpiece/angles/manifest.json"
+    manifest = read_strict_json(manifest_path)
+    next(task for task in manifest["tasks"]
+         if task.get("kind") == "self_review")["pinned_ref"] = review_ref
+    write_json_atomic(manifest_path, manifest)
     write_json_atomic(
         root / "scripts/masterpiece/state.json",
         {"round": 899, "retired_angles": []},
+    )
+    subprocess.run(
+        [
+            "git", "-C", str(root), "add",
+            "scripts/masterpiece/state.json",
+            "scripts/masterpiece/angles/manifest.json",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    subprocess.run(
+        [
+            "git", "-C", str(root), "commit", "-qm",
+            "publish pre-bootstrap state",
+        ],
+        check=True,
+        capture_output=True,
     )
     reachable = root / "scripts/masterpiece/reachable_files.json"
     audited = root / "scripts/masterpiece/audited_files.json"

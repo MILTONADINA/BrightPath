@@ -74,6 +74,10 @@ CAUSE_RULES = {
         "not production wired", "no production wiring", "no role owning",
         "cannot occur through the production", "cannot occur through production",
         "no bypassing production caller",
+        "not reachable from a production route", "hard-disabled", "hard disabled",
+        "unrouted", "no production importer", "has no production importer",
+        "no backend network resource exists", "unconditionally returns an empty array",
+        "never renders",
     ),
     "guarded-elsewhere": (
         "guarded elsewhere", "already guarded", "upstream guard",
@@ -87,6 +91,10 @@ CAUSE_RULES = {
         "not the operative contract-verification battery", "canonical gates regenerate",
         "explicitly execute", "trigger is rejected by", "mandatory tenant-scoped lookup",
         "before the id-only update", "no production invocation bypassing",
+        "later applied migration", "revokes authenticated execution",
+        "function was dropped", "never recreated", "cannot execute",
+        "authenticated callers cannot execute", "current generated",
+        "serializer/deserializer includes", "callers can construct and serialize",
     ),
     "intended-behaviour": (
         "intended behaviour", "intended behavior", "by design",

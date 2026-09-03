@@ -242,6 +242,26 @@ printf '%s' "$prompt" > "$CAPTURE"
             ],
         )
 
+        verifier_wording_round_two = [
+            {"verdict": "refuted", "why":
+             "The component is not reachable from a production route and its control is hard-disabled."},
+            {"verdict": "refuted", "why":
+             "A later applied migration revokes authenticated execution; the function was dropped and never recreated."},
+            {"verdict": "refuted", "why":
+             "The feature has no production importer and the live route never renders it."},
+            {"verdict": "refuted", "why":
+             "The implementation unconditionally returns an empty array because no backend network resource exists."},
+            {"verdict": "refuted", "why":
+             "The current generated model includes the fields and its serializer/deserializer includes them; callers can construct and serialize the DTO."},
+        ]
+        self.assertEqual(
+            loop.diagnose_refutations(verifier_wording_round_two),
+            [
+                ("no-production-reachability", 3),
+                ("guarded-elsewhere", 2),
+            ],
+        )
+
     def test_wave_reports_are_bound_to_the_current_round(self):
         with tempfile.TemporaryDirectory() as directory:
             round_dir = Path(directory) / "r122"

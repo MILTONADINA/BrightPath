@@ -4817,12 +4817,15 @@ pretend to be a class-wide scanner.
 **Normative:** A recovery round MUST be reduced from one durable receipt for
 every declared lane and one disposition for every content-addressed candidate;
 missing, duplicate, stale, unbound, or owner-action items MUST block completion.
-Lane receipts MUST bind every tracked audit input except the two atomic control
-outputs (`state.json` and `audited_files.json`), which MUST remain clean and are
-validated independently by version, identity, digest, known-open, and atomic
-transition checks; changing any other tracked file MUST invalidate the lane
-reconciliation. A completed recovery reconciliation is immutable historical
-evidence. Later repair commits MUST NOT rewrite or rebind it to bytes it never
+Lane receipts MUST bind every tracked audit input except the exact mutable
+loop-control outputs (`scripts/masterpiece/state.json`, its `.bak`, and
+`scripts/masterpiece/audited_files.json`). Those paths MAY change only through
+documented atomic loop/control transitions without invalidating in-flight source
+evidence; authoritative state and ledger identities, digests, known-open state,
+and transitions MUST be validated independently, and all tracked control outputs
+MUST be committed before the final claim. Changing any other tracked file MUST
+invalidate the lane reconciliation. A completed recovery reconciliation is
+immutable historical evidence. Later repair commits MUST NOT rewrite or rebind it to bytes it never
 verified. Instead, every subsequent audit-input change up to the frozen anchor
 MUST be covered by a contiguous source-transition chain: each transition binds
 its exact predecessor and successor commits/fingerprints, the complete

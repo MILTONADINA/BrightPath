@@ -140,14 +140,15 @@ extra, duplicate, stale, or unresolved inputs leave no output; it never derives
 66 supplemental fleet decisions is missing. Qualification later re-derives all
 51 lane receipts plus the fleet receipt, so editing either candidate set after
 reduction invalidates the summary.
-The lane source fingerprint covers every tracked file except exactly the two
-atomic control outputs `scripts/masterpiece/state.json` and
+The lane source fingerprint covers every tracked file except exactly these three
+mutable loop-control outputs: `scripts/masterpiece/state.json`,
+`scripts/masterpiece/state.json.bak`, and
 `scripts/masterpiece/audited_files.json`. This permits the documented ledger
-bootstrap and state transitions after lane adjudication without making 51
-honest receipts stale. Both files must still be committed and the whole tree
-must be clean; their versions, identities, hashes, known-open state, and atomic
-transitions are validated independently. Any other tracked-file change makes
-the reconciliation stale.
+bootstrap, backup, and state transitions after lane adjudication without making
+51 honest receipts stale. They may change only through the documented atomic
+loop/control transitions; the authoritative state and ledger are validated
+independently. Before the final claim, all tracked control outputs must be
+committed. Any other tracked-file change makes the reconciliation stale.
 
 ### Immutable reconciliation roll-forward
 
@@ -222,7 +223,8 @@ To append another repair transition, use the preceding wrapper as
 replays the immutable v2 origin and the complete chain. A gap, fork, stale
 endpoint or changed-path manifest, missing/duplicated disposition, copied log,
 green-only mutation, or later non-control commit fails closed. Later commits
-that change only `state.json` and/or `audited_files.json` remain valid.
+that change only `state.json`, `state.json.bak`, and/or `audited_files.json`
+remain valid.
 
 ## Frozen-anchor and exact-repeat sequence
 
@@ -281,9 +283,9 @@ that change only `state.json` and/or `audited_files.json` remain valid.
    fresh-sweep** task matrix,
    round-number-independent common
    prompt, immutable audit-input fingerprint, and committed verification plan.
-   The audit-input fingerprint excludes only the two atomic control outputs
-   named above, so the required state publication cannot disguise any code,
-   brief, test, manifest, or other source change between repeats. The dispatch
+   The audit-input fingerprint excludes only the three mutable loop-control
+   outputs named above, so the required state publication cannot disguise any
+   code, brief, test, manifest, or other source change between repeats. The dispatch
    must include at least one bounded `self_review` task:
 
        python3 scripts/masterpiece/control_plane.py freeze-anchor \

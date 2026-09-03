@@ -1,6 +1,9 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
+  HttpException,
+  NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -10,6 +13,7 @@ import {
   SAVED_SMS_MESSAGE_LIMIT,
   SAVED_SMS_RECIPIENT_LIMIT,
 } from './communication-paid-dispatch-governance.helper';
+import * as smsGovernance from './sms/sms-dispatch-governance.helper';
 import { SMS_SYSTEM_DAILY_LIMIT } from './sms/sms-dispatch-governance.helper';
 
 const TENANT = '11111111-1111-4111-8111-111111111111';
@@ -43,6 +47,8 @@ function harness(
     entitled?: boolean;
     reserved?: boolean;
     dailyClaimed?: boolean;
+    dailyFailure?: boolean;
+    reservationFailure?: boolean;
   } = {},
 ) {
   const recipientRows = options.recipientRows ?? recipients(3);
@@ -63,11 +69,17 @@ function harness(
         ]);
       }
       if (text.includes('INSERT INTO public.rate_limit')) {
+        if (options.dailyFailure) {
+          return Promise.reject(new Error('daily ledger unavailable'));
+        }
         return Promise.resolve(
           options.dailyClaimed === false ? [] : [{ count: 1 }],
         );
       }
       if (text.includes('INSERT INTO public.usage_counters')) {
+        if (options.reservationFailure) {
+          return Promise.reject(new Error('usage ledger unavailable'));
+        }
         return Promise.resolve([
           {
             entitled: options.entitled ?? true,
@@ -460,6 +472,151 @@ describe('claimCommunicationDispatch (INV-AUTHZ-020)', () => {
       ),
     ).toBe(false);
     expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects an SMS draft with no durable recipients', async () => {
+    const { prisma, tx } = harness({ recipientRows: [] });
+
+    await expect(
+      claimCommunicationDispatch(prisma, TENANT, COMMUNICATION, ACTOR),
+    ).rejects.toThrow('SMS communication has no recipients');
+    expect(tx.communication_role_permissions.findMany).not.toHaveBeenCalled();
+    expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects recipients that have already left the pending state', async () => {
+    const recipientRows = recipients(1);
+    recipientRows[0].delivery_status = 'sent';
+    const { prisma, tx } = harness({ recipientRows });
+
+    await expect(
+      claimCommunicationDispatch(prisma, TENANT, COMMUNICATION, ACTOR),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(tx.communication_role_permissions.findMany).not.toHaveBeenCalled();
+    expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when a durable recipient has no valid domain identity', async () => {
+    const recipientRows = recipients(1);
+    recipientRows[0].recipient_id = null as unknown as string;
+    const { prisma, tx } = harness({ recipientRows });
+
+    await expect(
+      claimCommunicationDispatch(prisma, TENANT, COMMUNICATION, ACTOR),
+    ).rejects.toThrow('One or more communication recipients are unavailable');
+    expect(tx.communication_role_permissions.findMany).not.toHaveBeenCalled();
+    expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the daily dispatch ledger cannot be verified', async () => {
+    const { prisma, tx } = harness({ dailyFailure: true });
+
+    await expect(
+      claimCommunicationDispatch(prisma, TENANT, COMMUNICATION, ACTOR),
+    ).rejects.toThrow('Unable to verify the SMS communication limit');
+    expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects an exhausted daily dispatch limit before reserving plan usage', async () => {
+    const { prisma, tx, rawStatements } = harness({ dailyClaimed: false });
+
+    const result = claimCommunicationDispatch(
+      prisma,
+      TENANT,
+      COMMUNICATION,
+      ACTOR,
+    );
+    await expect(result).rejects.toBeInstanceOf(HttpException);
+    await expect(result).rejects.toMatchObject({ status: 429 });
+    expect(
+      rawStatements.some((statement) =>
+        sqlText(statement).includes('INSERT INTO public.usage_counters'),
+      ),
+    ).toBe(false);
+    expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('fails closed when the paid reservation ledger cannot be verified', async () => {
+    const { prisma, tx } = harness({ reservationFailure: true });
+
+    await expect(
+      claimCommunicationDispatch(prisma, TENANT, COMMUNICATION, ACTOR),
+    ).rejects.toThrow('Unable to verify SMS entitlement and quota');
+    expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects an exhausted tenant SMS quota before queueing', async () => {
+    const { prisma, tx } = harness({ reserved: false });
+
+    const result = claimCommunicationDispatch(
+      prisma,
+      TENANT,
+      COMMUNICATION,
+      ACTOR,
+    );
+    await expect(result).rejects.toBeInstanceOf(HttpException);
+    await expect(result).rejects.toMatchObject({ status: 429 });
+    expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('fails closed on an unrecognized SMS reservation denial', async () => {
+    jest.spyOn(smsGovernance, 'reserveSmsDispatch').mockResolvedValueOnce({
+      allowed: false,
+      entitled: true,
+      reserved: true,
+      limit: 500,
+      reason: 'SMS_GOVERNANCE_UNAVAILABLE',
+    });
+    const { prisma, tx } = harness();
+
+    await expect(
+      claimCommunicationDispatch(prisma, TENANT, COMMUNICATION, ACTOR),
+    ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('revalidates each paid role row while building recipient authority', async () => {
+    let roleReads = 0;
+    const changingRole = {
+      organization_id: SCHOOL,
+      get role() {
+        roleReads += 1;
+        return roleReads === 1 ? 'admin' : 'not-a-role';
+      },
+    };
+    const actor = {
+      ...ACTOR,
+      authorizedRoleRows: [changingRole],
+    };
+    const { prisma, tx } = harness({ recipientRows: recipients(1) });
+
+    await expect(
+      claimCommunicationDispatch(prisma, TENANT, COMMUNICATION, actor),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(roleReads).toBeGreaterThanOrEqual(2);
+    expect(tx.communications.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('authorizes a student recipient only through its live school record', async () => {
+    const recipientRows = recipients(1);
+    recipientRows[0].recipient_type = 'student';
+    const { prisma, tx } = harness({ recipientRows });
+    tx.students.findMany.mockResolvedValue([
+      { profile_id: recipientRows[0].recipient_id },
+    ]);
+    tx.staff.findMany.mockResolvedValue([]);
+
+    await expect(
+      claimCommunicationDispatch(prisma, TENANT, COMMUNICATION, ACTOR),
+    ).resolves.toMatchObject({ paidPermit: { recipientCount: 1 } });
+    expect(tx.students.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tenant_id: TENANT,
+          organization_id: { in: [SCHOOL] },
+        }),
+      }),
+    );
   });
 
   it('preserves the canonical paid-message segment bound', async () => {

@@ -130,6 +130,17 @@ describe('AutomationWorkflowsService', () => {
     expect(prisma.automation_workflows.findFirst).not.toHaveBeenCalled();
   });
 
+  it('update fails closed when the row vanishes after the guarded write', async () => {
+    prisma.automation_workflows.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.update(AUTHORITY, WF, { name: 'x' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.automation_workflows.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: WF, tenant_id: TENANT } }),
+    );
+  });
+
   it('toResponse defaults missing actions/config/timestamps safely', async () => {
     prisma.automation_workflows.findMany.mockResolvedValue([
       {

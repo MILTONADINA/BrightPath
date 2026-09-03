@@ -83,6 +83,16 @@ describe('AutomationWorkflowsController', () => {
     expect(service.list).not.toHaveBeenCalled();
   });
 
+  it('fails closed when a tenant-wide request lacks an actor or tenant identity', () => {
+    expect(() =>
+      controller.list({
+        user: {},
+        organizationScope: { tenantWide: true, organizationIds: [] },
+      } as never),
+    ).toThrow('Workflow actor and tenant are required');
+    expect(service.list).not.toHaveBeenCalled();
+  });
+
   it('denies every tenant-global workflow route to a school-scoped principal', async () => {
     const schoolScoped = {
       user: { sub: USER, tenant_id: TENANT },

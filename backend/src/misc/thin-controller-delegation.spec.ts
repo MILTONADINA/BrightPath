@@ -265,7 +265,24 @@ describe('thin controller delegation contracts', () => {
       service as never,
       audit as never,
     );
-    const req = { user: { tenant_id: 'tenant-a', sub: 'actor-a' } };
+    const authorizedRoleRows = [
+      {
+        role: 'principal',
+        organization_id: organizationScope.organizationIds[0],
+      },
+    ];
+    const req = {
+      user: { tenant_id: 'tenant-a', sub: 'actor-a' },
+      organizationScope,
+      authorizedRoleRows,
+      authorizedRoles: ['principal'],
+    };
+    const authority = {
+      userId: 'actor-a',
+      organizationScope,
+      authorizedRoleRows,
+      authorizedRoles: ['principal'],
+    };
     const listQuery = { status: 'pending' };
     const createDto = { communicationId: 'communication-a' };
     const reviewDto = { status: 'approved', reviewNotes: 'Ready' };
@@ -275,16 +292,20 @@ describe('thin controller delegation contracts', () => {
     expect(
       controller.review('approval-a', reviewDto as never, req as never),
     ).toBe('reviewed');
-    expect(service.list).toHaveBeenCalledWith('tenant-a', listQuery);
+    expect(service.list).toHaveBeenCalledWith(
+      'tenant-a',
+      organizationScope,
+      listQuery,
+    );
     expect(service.create).toHaveBeenCalledWith(
       'tenant-a',
-      'actor-a',
+      authority,
       createDto,
     );
     expect(service.review).toHaveBeenCalledWith(
       'tenant-a',
       'approval-a',
-      'actor-a',
+      authority,
       reviewDto,
     );
     expect(audit.log).toHaveBeenCalledTimes(3);

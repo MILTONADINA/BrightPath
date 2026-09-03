@@ -81,6 +81,19 @@ describe('FinancePaymentHistoryController', () => {
     });
   });
 
+  it('fails closed when a stored payment lacks authoritative money fields', async () => {
+    prisma.payments.findMany.mockResolvedValue([
+      { ...row('pay-incomplete'), amount: null },
+    ]);
+    prisma.payments.count.mockResolvedValue(1);
+
+    await expect(
+      controller.getStudentPaymentHistory(req, 'stu-1', { limit: 20 }),
+    ).rejects.toThrow(
+      'Payment pay-incomplete is missing an authoritative amount, currency, or status',
+    );
+  });
+
   it('pushes invoiceId into the tenant/student DB predicate before pagination', async () => {
     prisma.payments.findMany.mockResolvedValue([
       row('payment-older-than-100-W007', 'invoice-target-W007'),

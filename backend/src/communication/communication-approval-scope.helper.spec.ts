@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import {
+  approvalExistsInScope,
   approvalAuthorityFromRequest,
   createApprovalInScope,
   reviewApprovalInScope,
@@ -156,6 +157,46 @@ describe('communication approval scope helper', () => {
     expect(sqlText($queryRaw.mock.calls[0][0])).not.toContain(
       'template.organization_id IN',
     );
+  });
+
+  it('turns an empty school scope into an explicit false SQL predicate', async () => {
+    const $queryRaw = jest.fn().mockResolvedValue([]);
+
+    await expect(
+      approvalExistsInScope({ $queryRaw } as never, TENANT, APPROVAL, {
+        tenantWide: false,
+        organizationIds: [],
+      }),
+    ).resolves.toBe(false);
+
+    expect(sqlText($queryRaw.mock.calls[0][0])).toContain('AND FALSE');
+  });
+
+  it('ignores malformed and non-authorizing role rows in the review predicate', async () => {
+    const $queryRaw = jest.fn().mockResolvedValue([]);
+    const authority = {
+      userId: REVIEWER,
+      organizationScope: {
+        tenantWide: false,
+        organizationIds: [SCHOOL_A],
+      },
+      authorizedRoleRows: [
+        { role: 'client-invented-role', organization_id: SCHOOL_A },
+        { role: 'teacher', organization_id: SCHOOL_A },
+      ],
+      authorizedRoles: ['principal'],
+    } as unknown as ApprovalRouteAuthority;
+
+    await expect(
+      reviewApprovalInScope({ $queryRaw } as never, {
+        tenantId: TENANT,
+        approvalId: APPROVAL,
+        decision: ApprovalDecision.APPROVED,
+        authority,
+      }),
+    ).resolves.toBeNull();
+
+    expect(sqlText($queryRaw.mock.calls[0][0])).toContain('AND FALSE');
   });
 
   it('binds pending, identity, effective role, expiry, tenant, and school in the terminal CAS', async () => {

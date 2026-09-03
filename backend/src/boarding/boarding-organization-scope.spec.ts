@@ -1,8 +1,10 @@
-import { NotFoundException } from '@nestjs/common';
+import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { BoardingAllocationsService } from './boarding-allocations.service';
 import { BoardingExeatService } from './boarding-exeat.service';
 import { BoardingHostelsService } from './boarding-hostels.service';
 import {
+  assertSameBoardingOrganization,
+  boardingNullableOrganizationScopeSql,
   boardingOrganizationScopeSql,
   TENANT_WIDE_BOARDING_SCOPE,
 } from './boarding-organization-scope.helper';
@@ -30,6 +32,18 @@ const ORG_FILTER = { organization_id: { in: [SCHOOL_A] } };
 const sqlText = (query: Prisma.Sql) => query.strings.join('');
 
 describe('R123 boarding organization isolation', () => {
+  it('fails closed for an empty nullable scope and mismatched residence school', () => {
+    const predicate = boardingNullableOrganizationScopeSql(
+      Prisma.sql`row.organization_id`,
+      { tenantWide: false, organizationIds: [] },
+    );
+
+    expect(sqlText(predicate)).toContain('AND FALSE');
+    expect(() => assertSameBoardingOrganization(SCHOOL_A, SCHOOL_B)).toThrow(
+      ForbiddenException,
+    );
+  });
+
   it('returns school A dormitories only, while a real tenant-wide role sees both schools', async () => {
     const rows = [
       { id: 'dorm-a', organization_id: SCHOOL_A, name: 'A' },

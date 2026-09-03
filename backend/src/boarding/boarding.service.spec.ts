@@ -309,6 +309,18 @@ describe('BoardingService', () => {
         'Dormitory not found',
       );
     });
+
+    it('fails closed when the locked dormitory vanishes before delete', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'd1' }]);
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      (mockPrismaService.dormitories as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 0 });
+
+      await expect(service.deleteDormitory('d1', 'tenant-1')).rejects.toThrow(
+        'Dormitory not found',
+      );
+    });
   });
 
   // =========================================================================
@@ -506,6 +518,18 @@ describe('BoardingService', () => {
       mockPrismaService.dormitory_rooms.findFirst.mockResolvedValue(null);
 
       await expect(service.allocateBed(bedData)).rejects.toThrow(
+        'Room not found',
+      );
+    });
+
+    it('fails closed when the locked room vanishes before delete', async () => {
+      mockPrismaService.$queryRaw.mockResolvedValue([{ id: 'r1' }]);
+      mockPrismaService.bed_allocations.count.mockResolvedValue(0);
+      (mockPrismaService.dormitory_rooms as any).deleteMany = jest
+        .fn()
+        .mockResolvedValue({ count: 0 });
+
+      await expect(service.deleteRoom('r1', 'tenant-1')).rejects.toThrow(
         'Room not found',
       );
     });

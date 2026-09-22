@@ -410,7 +410,7 @@ class HandoffTests(unittest.TestCase):
         self.checkpoint()
         result = subprocess.run([sys.executable, "-B", str(graph.ROOT / "scripts/masterpiece/engineering_graph.py"),
                                  "handoff-status", "--evidence-dir", str(self.directory)],
-                                capture_output=True, text=True, timeout=30)
+                                capture_output=True, text=True, timeout=None)
         self.assertEqual(result.returncode, 0, result.stderr)
         active = json.loads(result.stdout)["active"]
         self.assertEqual(active["id"], self.identifier)

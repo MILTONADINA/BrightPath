@@ -13,17 +13,27 @@ function safeError(error) {
   return String(error?.message ?? error).replace(/\/(?:Users|private|tmp|home)\/[^\s,;]+/g, '[local path]').slice(0, 700);
 }
 
+// A freshness probe that outlives the bounded race must not strip a real,
+// loaded-build identity or its confirmed state. Keep the newest confirmed
+// reading per assets object in a WeakMap so a copied Map of assets (as in
+// tests) does not inherit a stale reading and still observes the cold path.
+const rendererStatusCache = new WeakMap();
+
 async function rendererStatus(assets) {
   if (!assets.rendererStatus) return { state: 'UNBOUND_BUILD' };
+  const fallBack = () => rendererStatusCache.get(assets) ?? { state: 'UNAVAILABLE' };
   let timer;
   try {
     const result = await Promise.race([
       Promise.resolve().then(() => assets.rendererStatus()),
-      new Promise(resolve => { timer = setTimeout(() => resolve({ state: 'UNAVAILABLE' }), RENDERER_STATUS_TIMEOUT_MS); }),
+      new Promise(resolve => { timer = setTimeout(resolve, RENDERER_STATUS_TIMEOUT_MS); }),
     ]);
-    return result && typeof result === 'object' && typeof result.state === 'string'
-      ? result : { state: 'UNAVAILABLE' };
-  } catch { return { state: 'UNAVAILABLE' }; }
+    if (result && typeof result === 'object' && typeof result.state === 'string') {
+      rendererStatusCache.set(assets, result);
+      return result;
+    }
+    return fallBack();
+  } catch { return fallBack(); }
   finally { clearTimeout(timer); }
 }
 
